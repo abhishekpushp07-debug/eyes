@@ -1,0 +1,22 @@
+{"A": [
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt", "if (note.status.selected) desk.reel.jump(note.placeMs)", "desk.reel.jump(note.placeMs)"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt", "if (!stays) opened = null", "if (!stays && now.known.isEmpty()) opened = null"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt", "if (opened == null) Modifier else Modifier.clearAndSetSemantics { }", "if (opened == null) Modifier else Modifier.semantics { }"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/NoteHandle.kt", "REACH = 24", "REACH = 240"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt", "if (once.due) once.shown()", "if (once.due) Unit"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt", "if (known) slot.seek(target, atMs)", "if (known) Unit"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt", "CLOSE_MS = 25L", "CLOSE_MS = 250L"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt", "PATIENCE_MS = 1_000L", "PATIENCE_MS = 30_000L"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt", "            layers.seek(at)\n", ""],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt", "if (done || layers == BenchRun.BROKEN) layers", "if (done) layers"]],
+"B": [
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt", "now.desk.run == BenchRun.RUNS && !silent", "now.desk.run == BenchRun.RUNS && (silent || !silent)"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt", "!frame.director.locked && ", ""],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt", ".let { if (it > START) it else last }", ""],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt", "if (runs && !known) slot.seek(target, atMs)", "if (runs && !known) Unit"]],
+"C": [
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt", "target.asset.id !in benches || asked", "target.asset.id !in benches"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/NoteHandle.kt", "const val FAR = 32", "const val FAR = 10"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt", "once.due && first === target.asset", "once.due"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt", "        if (!done.value) play()\n        layers.under(atMs)", "        layers.under(atMs)"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt", "ahead -= apart", "ahead += apart"]]}

@@ -17,10 +17,10 @@ internal class CompositionTest {
         )
     private val rules =
         listOf(
-            ClauseRule.Needs("day", "Which day was it?"),
-            ClauseRule.Bars("knew", "Nobody asked what you knew."),
+            ClauseRule("Which day was it?", needs = "day"),
+            ClauseRule("Nobody asked what you knew.", bars = "knew"),
         )
-    private val inPen = Statement(ASK, Statement.Kind.STATEMENT, clauses, rules, pen = true)
+    private val inPen = Statement(Desk.place(ASK), Statement.Kind.STATEMENT, clauses, rules, pen = true)
     private val inPencil = inPen.copy(pen = false)
 
     private fun Composition.text() = lines.map { if (it.struck) "(${it.text})" else it.text }
@@ -76,7 +76,7 @@ internal class CompositionTest {
     @Test
     fun aReplyReadsInTheOrderOfTheTaps() {
         val words = listOf(Clause("tea", "tea"), Clause("no", "no"), Clause("nell", "Nell"))
-        val reply = Statement(ASK, Statement.Kind.REPLY, words, words = TIMES)
+        val reply = Statement(Desk.place(ASK), Statement.Kind.REPLY, words, words = TIMES)
         assertEquals(listOf("no", "Nell", "tea"), reply.page("no", "nell", "tea").text())
         assertEquals(listOf("no", "tea"), reply.page("no", "nell", "tea").takeBack(FIRST_PLACE.inc().inc()).text())
     }
@@ -90,6 +90,22 @@ internal class CompositionTest {
         assertEquals(listOf(day, knew), inPen.page("knew").reasons())
         assertEquals(listOf(knew), inPen.page("knew", "monday").reasons())
         assertEquals(emptyList(), inPen.page("knew", "monday").takeBack(LAST_PLACE).reasons())
+    }
+
+    /** The line he wrote last is the one that made the pair, wherever it stands on the form. */
+    @Test
+    fun twoThingsThatCannotBothBeTrueStandOnlyAlone() {
+        val both = "Did you know, or did you open it?"
+        val tagged = clauses.map { if (it.id == "opened") it.copy(says = listOf("deed")) else it }
+        val form = inPen.copy(clauses = tagged, rules = listOf(ClauseRule(both, apart = listOf("deed", "knew"))))
+
+        fun Composition.reasons() = missing.map { it.why to it.place }
+        for (alone in listOf("opened", "knew", "monday")) assertEquals(emptyList(), form.page(alone).reasons(), alone)
+        assertEquals(listOf(both to LAST_PLACE), form.page("opened", "knew").reasons())
+        assertEquals(listOf(both to FIRST_PLACE.inc()), form.page("knew", "monday", "opened").reasons())
+        val struck = Composition.of(form, listOf("opened", "knew")).takeBack(LAST_PLACE)
+        assertEquals(emptyList(), struck.reasons())
+        assertEquals(listOf("I opened the box.", "(I knew it was empty.)"), struck.text(), "it can still be read")
     }
 
     @Test

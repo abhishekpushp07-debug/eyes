@@ -7,10 +7,11 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.Block
+import studio.engine.vm.Emit
 import studio.engine.vm.Input
+import studio.engine.vm.Step
 import studio.engine.vm.Vm
 import studio.engine.vm.declared
-import studio.engine.world.Carry
 import studio.engine.world.Ctx
 import studio.engine.world.World
 import studio.kernel.Rng
@@ -20,16 +21,24 @@ import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 
 /** A robot drives visible actions only. Its independent replay model supplies answer keys to the policy. */
-@Suppress("LongParameterList") // The last two have a default.
+@Suppress("LongParameterList") // The last two have a default. After a reload [step] is where the saved evening stands.
 internal class LiveSession(
     private val session: TitleSession,
     private val title: TitlePack,
     private val pack: EpisodePack,
     private val advance: (Long) -> Unit,
-    carry: Carry = Carry(),
+    step: Step = Vm.run(pack, World.start(title, pack)),
     private val observe: (Input) -> Unit = {},
 ) {
-    private var current = Vm.run(pack, World.start(title, pack, carry))
+    private val written = mutableMapOf<Int, Emit.ItemAdded>()
+    private var current = step.also(::note)
+
+    /** Every row its own model has written so far, by number, with the operation behind it. */
+    val rows: Map<Int, Emit.ItemAdded> get() = written
+
+    private fun note(step: Step) {
+        step.emits.filterIsInstance<Emit.ItemAdded>().associateByTo(written) { it.item.seq }
+    }
 
     fun run(
         policy: Policy<Input>,
@@ -77,6 +86,9 @@ internal class LiveSession(
         )
     }
 
+    /** What he could do now. Empty while the story runs. */
+    fun moves(rng: Rng): List<Move<Input>> = frame(rng).moves
+
     private fun attention(state: SessionState): SessionAttention<Ctx> {
         val director = state.director
         val notices = director.notices.map { it.context }
@@ -102,7 +114,7 @@ internal class LiveSession(
             else -> null
         }
 
-    private fun play(input: Input) {
+    fun play(input: Input) {
         val action = action(input)
         val focus = destination(action)
         if (focus != null && focus != session.state.value.director.focus) {
@@ -111,7 +123,7 @@ internal class LiveSession(
         }
         observe(action)
         session.intent(Intent.Play(action))
-        current = requireNotNull(Vm.apply(pack, current.world, action).getOrNull())
+        current = requireNotNull(Vm.apply(pack, current.world, action).getOrNull()).also(::note)
     }
 
     private fun action(input: Input): Input {

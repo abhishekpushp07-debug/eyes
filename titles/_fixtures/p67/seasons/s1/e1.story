@@ -40,7 +40,7 @@
 * Three papers, three handwritings, three clocks.
 * 21:16 · The yard door · Binod's umbrella hangs dripping on its hook
 * A till receipt is stuck to the wet handle.
-+ P01 | A wet receipt | Mill Road Copy House, 20:36. One old map, A1, scanned flat. Paid in cash.
++ P01 | A wet receipt | Mill Road Copy House, 20:34. One old map, A1, scanned flat. Paid in cash.
 * 21:19 · The porch · Nafisa, the last reader, is still waiting for a bus
 * "The tall one from the desk? He came in from the yard at seventeen minutes to nine," she says. "I was watching the hall clock for my bus. I missed it anyway."
 * "His shoes were soaked. He held a long tube the way you hold a baby."

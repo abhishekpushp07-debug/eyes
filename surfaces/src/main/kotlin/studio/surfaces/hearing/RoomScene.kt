@@ -93,7 +93,7 @@ private fun person(
     val unit = size.height * place.spot.size
     val head = Offset(place.x * size.width, place.spot.y * size.height)
     val foot = size.height * if (place.spot == Spot.BENCH) BENCH_TOP else END
-    val outline = facing(Build.entries[at % Build.entries.size], head, unit, foot + unit)
+    val outline = facing(Bearing.entries[at % Bearing.entries.size], head, unit, foot + unit)
     // Whoever is nearest would cover the bench by standing up as far as the others.
     val rise = if (place.spot == Spot.OURS) NEAR_RISE else RISE
     return Figure(outline, unit, Offset(START, -END), Offset(START, -rise), tones, presence)
@@ -115,7 +115,7 @@ private fun underTheLamp(
             val unit = size.height * place.spot.size
             val head = Offset(place.x * size.width, place.spot.y * size.height)
             val left = head.x > middle
-            val outline = sideways(Build.entries[at % Build.entries.size], head, unit, toTheLeft = left)
+            val outline = sideways(Bearing.entries[at % Bearing.entries.size], head, unit, toTheLeft = left)
             val across = if (left) -END else END
             Figure(outline, unit, Offset(across, -MIDDLE), Offset(across * LEAN, START), tones, present[at])
         }

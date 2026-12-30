@@ -18,6 +18,7 @@ import org.robolectric.annotation.Config
 import studio.render.fx.relief.RELIEF_SOURCE
 import studio.render.fx.relief.ReliefParams
 import studio.script.model.story.LampSpot
+import studio.script.model.story.PaperLight
 import studio.ui.kit.effects.DeviceTier
 import kotlin.math.abs
 import kotlin.test.assertEquals
@@ -71,11 +72,31 @@ internal class ReliefTest {
         }
     }
 
-    private fun lit(lamp: Float): Bitmap {
-        shader.setInputBuffer("heights", BitmapShader(heights(), Shader.TileMode.CLAMP, Shader.TileMode.CLAMP))
+    /** Red is for the lamp on the left, green for the one above, blue for the one on the right, as `relief.py` writes them. */
+    @Test
+    fun aDentInOneHeightStandsUnderItsOwnLampAlone() {
+        val dents = mapOf(PaperLight.LEFT to Color.RED, PaperLight.TOP to Color.GREEN, PaperLight.RIGHT to Color.BLUE)
+        for (lamp in PaperLight.entries) {
+            val spot = LampSpot.of(lamp).let { Offset(it.x.toFloat(), it.y.toFloat()) }
+            val bare = lit(spot, dent(Color.BLACK))
+            for ((side, height) in dents) {
+                val page = lit(spot, dent(height))
+                val most = PIT.maxOf { y -> PIT.maxOf { x -> abs(page.light(x, y) - bare.light(x, y)) } }
+                assertTrue(if (side == lamp) most > SEEN else most == FIRST, "a dent for $side, the lamp $lamp: $most")
+            }
+        }
+    }
+
+    private fun lit(lamp: Float): Bitmap = lit(Offset(lamp, NONE), heights())
+
+    private fun lit(
+        lamp: Offset,
+        heights: Bitmap,
+    ): Bitmap {
+        shader.setInputBuffer("heights", BitmapShader(heights, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP))
         for (name in listOf("size", "mapSize")) shader.setFloatUniform(name, SIDE.toFloat(), SIDE.toFloat())
-        shader.setFloatUniform("lamp", lamp, NONE)
-        shader.setFloatUniform("shows", LampSpot.shows(abs(lamp)))
+        shader.setFloatUniform("lamp", lamp.x, lamp.y)
+        shader.setFloatUniform("shows", LampSpot.shows(lamp.getDistance()))
         val picture = Picture()
         val canvas = picture.beginRecording(SIDE, SIDE)
         canvas.drawColor(Color.WHITE)
@@ -86,13 +107,25 @@ internal class ReliefTest {
         return picture.readback()
     }
 
-    private fun Bitmap.column(x: Int): Double = (FIRST until SIDE).map { y -> Color.green(getPixel(x, y)) }.average()
+    private fun Bitmap.column(x: Int): Double = (FIRST until SIDE).map { y -> light(x, y) }.average()
+
+    private fun Bitmap.light(
+        x: Int,
+        y: Int,
+    ): Int = Color.green(getPixel(x, y))
 
     /** A flat sheet with one groove from top to bottom. */
     private fun heights(): Bitmap =
         Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888).apply {
             eraseColor(Color.LTGRAY)
             for (y in FIRST until SIDE) for (x in GROOVE - WALL..GROOVE + WALL) setPixel(x, y, Color.GRAY)
+        }
+
+    /** A flat sheet with a dent in the middle that only the heights of this colour know. */
+    private fun dent(height: Int): Bitmap =
+        Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(Color.LTGRAY)
+            for (y in DENT) for (x in DENT) setPixel(x, y, Color.LTGRAY and (height and DEEP).inv())
         }
 
     private fun source(): String =
@@ -117,5 +150,9 @@ internal class ReliefTest {
         const val NONE = 0f
         const val RIM = 1f
         const val CLEAR = 1.3
+        const val SEEN = 40
+        const val DEEP = 0x404040
+        val DENT = HALF - WALL..HALF + WALL
+        val PIT = HALF - EDGE..HALF + EDGE
     }
 }

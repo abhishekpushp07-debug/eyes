@@ -8,11 +8,13 @@ import studio.kernel.StoryClock
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.Anchors
+import studio.script.compiler.bind.Laters
 import studio.script.compiler.bind.SealPill
 import studio.script.compiler.bind.SealPills
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.StoryNames
 import studio.script.compiler.bind.forwardedCount
+import studio.script.compiler.bind.setForLater
 import studio.script.compiler.check.NightAsk
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.Context
@@ -20,6 +22,7 @@ import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.compiler.resolve.withCalls
 import studio.script.compiler.resolve.withoutClockPrefix
+import studio.script.compiler.sem.Anchor as SemanticAnchor
 import studio.script.compiler.sem.Beats
 import studio.script.compiler.sem.ChoiceContext
 import studio.script.compiler.sem.EventGrammar
@@ -33,7 +36,6 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.PageDef
 import studio.script.model.ir.SeedHistory
 import studio.script.model.ir.SysEvent
-import studio.script.compiler.sem.Anchor as SemanticAnchor
 
 public object Lowering {
     public fun lower(
@@ -119,12 +121,16 @@ private class LoweringRun(
             PackTimeline(resolved, interactions.toList(), pages.toList(), firstAuthoredTime = firstAuthoredTime)
         val timeline = written.direct(overrides, refs, player)
         val timed = timeline.withClocks(overrides, refs, season.pacing, problems) ?: return Outcome.Err(problems)
-        return tables(timed.ops).flatMap { tables ->
-            val full = timed.copy(direction = timed.direction + tables.pictures)
+        return tables(timed.ops).flatMap { tables -> timed.pack(tables) }
+    }
+
+    /** What the tables say of a line itself goes into the line: here the minute at which a message was set. */
+    private fun PackTimeline.pack(tables: StoryData): Outcome<LoweredEpisode> =
+        ops.setForLater(tables.of(Laters), refs, overrides.stage).flatMap { said ->
+            val full = copy(ops = said, direction = direction + tables.pictures)
             val pack = makePack(source.manifest, season.season.id, ast, full, season.pins, narration.places.toMap())
             Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList()), tables), problems)
         }
-    }
 
     private fun tables(played: List<Op>): Outcome<StoryData> {
         val file = overrides.file ?: return Outcome.Ok(StoryData())
@@ -238,7 +244,7 @@ private class LoweringRun(
         nights: List<NightAsk>,
     ) {
         if (index == ast.items.lastIndex) nights.forEach(::ask)
-        phones.before(item, ast.items.getOrNull(index.inc()))?.let { emit(item, listOf(it)) }
+        phones.before(item)?.let { emit(item, listOf(it)) }
     }
 
     private fun ask(night: NightAsk) {

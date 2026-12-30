@@ -14,9 +14,7 @@ panel/src/main/kotlin/studio/panel/ScreenMark.kt S05's mark in a picture of the 
 apps/photos/src/main/kotlin/studio/apps/photos/PhotosPlugin.kt S06's photos, mounted with Phase 58's wiring.
 engine/src/main/kotlin/studio/engine/query/GalleryPictures.kt S06's albums, read by the photos of Phase 58.
 sim/src/main/kotlin/studio/sim/ExamMoves.kt S06's moves of a robot on a borrowed phone, used by the campaign of Phase 58.
-surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt S04's wall of recordings, mounted with the tool of Phase 54.
 ui/phone/src/main/kotlin/studio/ui/phone/examine/TimeOver.kt S06's last page of an examination, mounted with Phase 58's wiring.
-script/compiler/src/main/kotlin/studio/script/compiler/report/LedgerReport.kt P61.22 the writer's page of the ledger; S01 calls it from :script:cli and takes the line out with that use.
 surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt P65.23 puts the field kit into the phone and takes this line out.
 panel/src/main/kotlin/studio/panel/round/Remark.kt S05's remark of a panel round, read by the desk of Phase 60.
 surfaces/src/main/kotlin/studio/surfaces/place/PlaceDelivery.kt S13's place, mounted with P68.23.
@@ -24,4 +22,7 @@ surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt S13's place, mount
 surfaces/src/main/kotlin/studio/surfaces/timeline/NightBoard.kt S12's board of a night, mounted with the tool screen of Phase 67.
 surfaces/src/main/kotlin/studio/surfaces/timeline/NightCoach.kt S12's board of a night, mounted with the tool screen of Phase 67.
 surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt S12's board of a night, mounted with the tool screen of Phase 67.
-ui/kit/src/main/kotlin/studio/ui/kit/components/CreditRoll.kt S15's roll of the names, shown by P73.14, which takes this line out.
+engine/src/main/kotlin/studio/engine/paper/WrittenPapers.kt S14's papers, read from P71.20 and by the files app of S06.
+script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt S05's round of testers, called by studioc with Phase 60.
+sim/src/main/kotlin/studio/sim/SittingMoves.kt S14's moves of a sitting for the robot, used with the gate of Phase 70.
+ui/kit/src/main/kotlin/studio/ui/kit/components/CreditRoll.kt S15's credits, mounted with P73.14.

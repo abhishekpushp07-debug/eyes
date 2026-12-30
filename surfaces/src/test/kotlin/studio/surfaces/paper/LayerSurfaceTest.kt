@@ -1,6 +1,12 @@
 package studio.surfaces.paper
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -60,6 +66,27 @@ internal class LayerSurfaceTest {
             assertEquals(listOf("", wheel, note, line), told)
         }
 
+    /** The phone builds the page anew when it is turned. The lamp that found the place still burns, and what it told is not told again. */
+    @Test
+    fun aTurnedPhoneKeepsTheLampAndTheChosenPlace() {
+        var kept = SaveableStateRegistry(null) { true }
+        var open by mutableStateOf(true)
+        spokenScreen({
+            if (open) CompositionLocalProvider(LocalSaveableStateRegistry provides kept) { table() }
+        }) {
+            lamp(60)
+            nodes().last { it.clickable && it.description == note }.activate()
+            kept = SaveableStateRegistry(kept.performSave()) { true }
+            open = false
+            assertEquals(emptyList<String>(), places())
+            open = true
+            assertEquals(listOf(wheel, note), places())
+            assertEquals("", spoken())
+            pick("Use this place")
+            assertEquals(listOf(Target.Hotspot(AssetId("slip"), "note")), sent)
+        }
+    }
+
     /** Few pictures stand for all of them. The bench draws every tenth of the lamp, dark and light. */
     @Test
     fun eachLayerComesAtItsOwnStrength() {
@@ -81,15 +108,13 @@ internal class LayerSurfaceTest {
         }
     }
 
-    private fun play(game: SpokenScreen.() -> Unit) =
-        spokenScreen(
-            {
-                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
-                    PaperSample.desk(PaperSample.lit) { sent += it }.paperTool()
-                }
-            },
-            game,
-        )
+    private fun play(game: SpokenScreen.() -> Unit) = spokenScreen({ table() }, game)
+
+    @Composable
+    private fun table() =
+        CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
+            PaperSample.desk(PaperSample.lit) { sent += it }.paperTool()
+        }
 
     private fun SpokenScreen.lamp(strength: Int) {
         val set = nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.SetProgress)?.action }

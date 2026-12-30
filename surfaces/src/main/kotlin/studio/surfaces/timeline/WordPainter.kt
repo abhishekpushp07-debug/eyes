@@ -140,7 +140,7 @@ internal class WordPainter(
     /** `21:07`, or `21:07 – 21:40` for a stay, and the place where there is room for it. */
     private fun DrawScope.times(caption: Caption): List<TextLayoutResult> {
         val thing = caption.thing
-        val clock = words.clock(caption.minute)
+        val clock = if (thing.isSure) words.clock(caption.minute) else words.about(caption.minute)
         val place = if (alone && thing.note.place != null) listOf(words.under(thing.index)) else emptyList()
         if (thing.to == thing.from) return listOf(clock) + place
         val stay = listOf(clock, words.dash, words.clock(caption.minute + thing.to - thing.from))

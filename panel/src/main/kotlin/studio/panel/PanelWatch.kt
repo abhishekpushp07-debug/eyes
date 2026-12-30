@@ -7,6 +7,7 @@ import studio.engine.query.recordedToolMisses
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.world.Item
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 
@@ -25,6 +26,8 @@ public data class PanelPause(
     val at: PanelLine,
     val day: PanelDay,
     val epochMs: Long,
+    /** How much he had done in the episode by then. Less than this at the return means an older save. */
+    val inputs: Int = 0,
 )
 
 /**
@@ -48,14 +51,19 @@ public class PanelWatch(
     private var unsure: Asked? = null
     private var refused: Boolean? = null
 
+    /** The misses at each question on the road that he is on now. */
+    private val made = mutableMapOf<PanelLine, Int>()
+
+    /** He has been here before: he began again, or an older save came back. What he repeats is written down already. */
+    private var again = false
+    private var inputsAtStart = NONE
+    private var inputsAtLeave = NONE
+
     public fun see(state: SessionState) {
+        if (state.status == SessionStatus.BOOTING) return
         val old = last
         last = state
-        if (old?.playback != state.playback || old.episode != state.episode) asked = null
-        if (old?.committedInputs != state.committedInputs) {
-            unsure = null
-            refused = null
-        }
+        begin(old, state)
         val before = asked
         val shown = state.question(before)
         when {
@@ -73,6 +81,24 @@ public class PanelWatch(
         if (state.over) place.of(state)?.let { note(PanelRecord.Finished(it, now().day)) }
     }
 
+    /** What was waited for ends with a new start, with another episode and with the next thing he does. */
+    private fun begin(
+        old: SessionState?,
+        state: SessionState,
+    ) {
+        if (old == null) inputsAtStart = state.committedInputs
+        if (old?.playback != state.playback || old.episode != state.episode) {
+            asked = null
+            made.clear()
+            again = again || old != null
+        }
+        if (state.notice != null) again = true
+        if (old?.committedInputs != state.committedInputs) {
+            unsure = null
+            refused = null
+        }
+    }
+
     /** The two sounds of a proof, `proof.reject` and `proof.confirm`. Every other cue is ignored. */
     public fun hear(cue: String) {
         if (cue != REJECT && cue != CONFIRM) return
@@ -80,20 +106,25 @@ public class PanelWatch(
         unsure?.let(::proven)
     }
 
-    /** The app goes away. Gives what has to be kept until he is back, and nothing when no story was interrupted. */
-    public fun leave(): PanelPause? {
+    /**
+     * The app goes away. Gives what has to be kept until he is back, and nothing when no story was interrupted. When
+     * nothing has happened since an [earlier] pause that nobody came back from, that one goes on.
+     */
+    public fun leave(earlier: PanelPause? = null): PanelPause? {
         val state = last?.takeUnless { it.over } ?: return null
         val at = place.of(state)?.takeUnless(::finished) ?: return null
-        asked?.takeIf { it.passed(state, at) }?.let {
-            closed(it, state)
-            asked = null
+        if (earlier?.at == at && earlier.inputs == state.committedInputs) return earlier
+        asked?.takeIf { it.isAnswered(state) }?.let {
+            val gone = at.line > it.at.line
+            if (closed(it, state, gone) || gone) asked = null
         }
         val left = now()
         note(PanelRecord.Left(at, left.day))
-        return PanelPause(at, left.day, left.epochMs)
+        return PanelPause(at, left.day, left.epochMs, state.committedInputs)
     }
 
     public fun back(from: PanelPause) {
+        inputsAtLeave = from.inputs
         val back = now()
         if (back.day <= from.day || back.epochMs - from.epochMs < STOP_MS) return
         val away = if (back.day.number == from.day.number.inc()) Away.DAY else Away.LONGER
@@ -147,20 +178,35 @@ public class PanelWatch(
         kind: MissKind = question.kind,
         option: Int? = null,
     ) {
-        val before = known.count { it is PanelRecord.Miss && it.at == question.at }
-        note(PanelRecord.Miss(question.at, now().day, kind, before.inc(), option))
+        val nth = (made[question.at] ?: missesBefore(question)).inc()
+        made[question.at] = nth
+        note(PanelRecord.Miss(question.at, now().day, kind, nth, option))
     }
 
-    /** It is open no more. Where the state alone cannot say that he answered it, nothing is claimed. */
+    /** On a road that he has been on before only the save can say how far he had come at this question. */
+    private fun missesBefore(question: Asked): Int =
+        if (again || inputsAtStart < inputsAtLeave) {
+            question.tools + question.tried.size
+        } else {
+            known.count { it is PanelRecord.Miss && it.at == question.at }
+        }
+
+    /** Gives false when nobody can say how he answered. Then nothing is claimed. */
     private fun closed(
         question: Asked,
         state: SessionState,
-    ) {
+        gone: Boolean = true,
+    ): Boolean {
         val view = question.view
+        val given = place.answer(state, view.index, question.row, gone)
         when {
-            view.present == Presentation.PROOF && (view.dismissible || view.patienceLeft == ONE) -> proven(question)
-            !view.dismissible || state.repliedTo(question, own = true) -> solved(question)
+            given?.result == ChoiceResult.RIGHT -> solved(question)
+            given?.option != null && view.options.isNotEmpty() -> miss(question, MissKind.OPTION, given.option)
+            given != null -> miss(question)
+            gone && view.present == Presentation.PROOF && view.patienceLeft != null -> proven(question)
+            else -> return false
         }
+        return true
     }
 
     private fun proven(question: Asked) {
@@ -182,7 +228,6 @@ public class PanelWatch(
         known.any { it is PanelRecord.Finished && it.at.season == at.season && it.at.episode == at.episode }
 
     private companion object {
-        const val ONE = 1
         const val STOP_MS = 12 * 60 * 60 * 1000L
         const val REJECT = "proof.reject"
         const val CONFIRM = "proof.confirm"
@@ -214,11 +259,9 @@ private class Asked(
                 else -> MissKind.OPTION
             }
 
-    /** The answer is in and the story has gone on past the question, even if the next one is not there yet. */
-    fun passed(
-        state: SessionState,
-        at: PanelLine,
-    ): Boolean = state.interaction == null && !sending && state.committedInputs > commits && at.line > this.at.line
+    /** The answer is in, and what follows from it has begun or is about to. */
+    fun isAnswered(state: SessionState): Boolean =
+        state.interaction == null && !sending && state.committedInputs > commits
 }
 
 private const val NONE = 0
@@ -229,20 +272,18 @@ private val SessionState.over: Boolean get() = view.ended || status == SessionSt
 private val SessionState.settled: Boolean
     get() = over || director.ready != null || director.mode == DirectorMode.IDLE
 
-/** Something new stands under the question. The first of it is his [own] doing when he has answered. */
-private fun SessionState.repliedTo(
-    question: Asked,
-    own: Boolean = false,
-): Boolean =
+/** Something new stands under the question. */
+private fun SessionState.repliedTo(question: Asked): Boolean =
     listOfNotNull(question.view.context, question.view.anchor?.let { OpContext.InThread(it.thread) }).any { chat ->
         val first = view.items(chat).firstOrNull { it.seq > question.row }
-        if (own) first is Item.PlayerAction else first != null && first !is Item.PinDrop
+        first != null && first !is Item.PinDrop
     }
 
 /** A question that was solved once is not asked again by the panel, whatever happens to it in a second reading. */
 private fun PanelRecord.covers(next: PanelRecord): Boolean =
-    if (this is PanelRecord.Solved && (next is PanelRecord.Solved || next is PanelRecord.Miss)) {
-        at == next.at
-    } else {
-        this == next
+    when {
+        at != next.at -> false
+        this is PanelRecord.Solved -> next is PanelRecord.Solved || next is PanelRecord.Miss || this == next
+        this is PanelRecord.Miss && next is PanelRecord.Miss -> nth == next.nth
+        else -> this == next
     }

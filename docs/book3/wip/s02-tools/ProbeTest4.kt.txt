@@ -1,0 +1,100 @@
+package studio.engine
+
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+import studio.engine.save.CurrentEpisode
+import studio.engine.session.ReplayCodes
+import studio.engine.session.ViewState
+import studio.engine.vm.Input
+import studio.engine.vm.Vm
+import studio.engine.vm.given
+import studio.engine.vm.messageRow
+import studio.engine.vm.table
+import studio.engine.world.World
+import studio.kernel.AssetId
+import studio.kernel.Outcome
+import studio.kernel.PinId
+import studio.kernel.ThreadId
+import studio.script.model.ir.ClaimId
+import studio.script.model.ir.ClauseTarget
+import studio.script.model.ir.ClauseTerms
+import studio.script.model.ir.Details
+import studio.script.model.ir.Grounds
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Phrase
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.Target
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import studio.engine.session.tells
+import studio.script.model.ir.SysEvent
+
+internal class ProbeTest4 : UpdateRig() {
+    private fun choice(vararg options: Pair<String, String>) =
+        InteractionDef(
+            Presentation.DIALOG,
+            null,
+            Resolution.COMMIT,
+            "?",
+            null,
+            options.map { (label, flag) -> OptionDef(label, flags = listOf(studio.kernel.FlagId(flag))) },
+        )
+
+    private fun evening(vararg options: Pair<String, String>) =
+        pack(listOf("alpha one"), listOf(Op.Ask(0)), listOf(choice(*options)))
+
+    @Test
+    fun q1SwappedAndRenamed() {
+        val then = evening("yes" to "went", "no" to "stayed")
+        val now = evening("no" to "stayed", "yes" to "left")
+        val old = assertNotNull(play(then, Input.Choose(0, 0)).first.result)
+        val new = assertNotNull(play(now, Input.Choose(0, 0)).first.result)
+        assertFalse(new.tells(old, now), "he said yes and the evening says no")
+    }
+
+    @Test
+    fun q2AnEarlierLineHoldsTheWordsToo() {
+        val question = ask("exhibit", listOf(alpha, beta))
+        val before = first(question, "alpha one", "beta two")
+        val after = first(question, "alpha beta", "beta two")
+        readBack(before, after, Input.Submit(0, row("beta two", 2))) { world, name ->
+            assertEquals(beta, world.given(if (name == "before") before else after, 0), name)
+        }
+    }
+
+    @Test
+    fun q4ASilentPillHasItsRow() {
+        val rows = { words: String ->
+            val pill = Op.Sys(SysEvent("weather", mapOf("text" to words)))
+            val pack = pack(listOf("alpha one"), listOf(pill, Op.Ask(0)), listOf(ask("exhibit", listOf(alpha))))
+            play(pack, Input.Submit(0, alpha)).first.run { seq to threads[thread.id]?.items?.map { it.seq } }
+        }
+        assertEquals(rows("Rain"), rows(""))
+    }
+
+    @Test
+    fun q15ATakenTableKeepsNoWords() {
+        val pack = first(ask("exhibit", listOf(table(Phrase(alpha, "one"), beta)), listOf(paper)))
+        val saved = readBack(pack, pack, Input.Submit(0, table(Phrase(row("alpha one", 1), "one"), row("beta two", 2)))) { _, _ -> }
+        assertFalse("alpha one" in saved || "beta two" in saved, saved)
+    }
+
+    @Test
+    fun q16ATakenGroundsTableKeepsNoWords() {
+        val pack = first(ask("exhibit", listOf(Grounds(listOf(table(Phrase(alpha, "one"), beta)))), listOf(paper)))
+        val saved = readBack(pack, pack, Input.Submit(0, table(row("alpha one", 1), row("beta two", 2)))) { _, _ -> }
+        assertFalse("alpha one" in saved || "beta two" in saved, saved)
+    }
+
+    private val paper = Target.File(AssetId("paper"))
+
+    private fun table(vararg things: Target) = SetOf(things.toSet())
+}

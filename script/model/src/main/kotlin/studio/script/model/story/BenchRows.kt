@@ -21,6 +21,7 @@ public data class BenchRows(
     }
 
     public companion object {
+        /** Only the compiler reads it. The pack holds the [SoundTable] made from it, which restarts nobody. */
         public val TABLE: StoryTable<BenchRows> = StoryTable("bench", serializer())
     }
 }

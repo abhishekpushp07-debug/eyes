@@ -19,9 +19,10 @@ internal fun rememberChatCues(host: AppPluginHost): ChatCues {
     val fallback = LocalHapticFeedback.current
     val touch = Studio.haptics
     val directed = LocalDirectedCues.current
-    return remember(host, player, fallback, touch, directed) {
+    val phone = host.title.manifest.phone
+    return remember(host, phone, player, fallback, touch, directed) {
         val overrides = if (directed) directedOverrides else emptyMap()
-        ChatCues(host.title.manifest.phone, overrides, { _, id -> host.cue(id) }) { _, cue ->
+        ChatCues(phone, overrides, { _, id -> host.cue(id) }) { _, cue ->
             if (cue == "tick") {
                 player?.invoke(touch.tick) ?: fallback.performHapticFeedback(HapticFeedbackType.SegmentTick)
             } else {

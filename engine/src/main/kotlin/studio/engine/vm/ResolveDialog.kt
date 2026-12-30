@@ -20,24 +20,39 @@ internal fun EpisodePack.closesAt(index: Int): StoryInstant? =
  * Whoever sends this owns the clock: the director for a question with a deadline, the look log of an examination for one
  * that names only what an empty purse answers. Replay needs nothing but the input.
  */
-internal fun Execution.timeout(index: Int): String? {
+internal fun Execution.timeout(input: Input.Timeout): String? {
+    val index = input.interaction
     val def = open(index) ?: return "Interaction is not open"
-    val named = (pack.choiceDirection(index)?.get("onTimeout") as? JsonPrimitive)?.intOrNull
-    if (pack.deadlineSeconds(index) == null && named == null) return "Interaction has no deadline"
-    val option = named ?: pack.fieldSilence(index)
+    val option = (input.option ?: pack.silence(index))?.takeIf { it in def.options.indices }
     if (option == null) {
         val blocking = world.pending.interaction == index
         close(index, CloseReason.TIMED_OUT)
         if (blocking) advance()
         recordInput(Input.Timeout(index))
     } else {
-        val selected = def.options.getOrNull(option) ?: return "Timeout option is out of range"
         attempt(index, option)
         answer(index, option, retry = false, late = true)
         if (def.present == Presentation.ACTION) offerActionPin(index)
-        recordInput(Input.Choose(index, option), selected.result)
+        recordInput(Input.Choose(index, option), def.options[option].result)
     }
     return null
 }
+
+/** Why silence cannot end this question. It can where time runs, or where the writer says what an empty purse leads to. */
+internal fun EpisodePack.silenceFault(interaction: Int): String? {
+    val named = timing(interaction, "onTimeout")
+    return when {
+        named == null -> "Interaction has no deadline".takeIf { deadlineSeconds(interaction) == null }
+        named in interactions[interaction].options.indices -> null
+        else -> "Timeout option is out of range"
+    }
+}
+
+private fun EpisodePack.silence(interaction: Int): Int? = timing(interaction, "onTimeout") ?: fieldSilence(interaction)
+
+private fun EpisodePack.timing(
+    interaction: Int,
+    field: String,
+): Int? = (choiceDirection(interaction)?.get(field) as? JsonPrimitive)?.intOrNull
 
 private const val ZERO = 0

@@ -6,6 +6,7 @@ import studio.engine.paper.Desk.andThen
 import studio.engine.paper.Desk.kept
 import studio.engine.paper.Desk.page
 import studio.engine.paper.Desk.play
+import studio.engine.paper.Desk.replay
 import studio.engine.vm.Input
 import studio.engine.vm.Vm
 import studio.engine.world.World
@@ -83,7 +84,7 @@ internal class SignedStatementsTest {
         val played = desk.play(*route)
         val live = desk.papers(played.first).single()
         for (journal in listOf(played.second, desk.kept(played))) {
-            val again = desk.papers(desk.play(*journal.inputs.toTypedArray()).first).single()
+            val again = desk.papers(desk.replay(journal)).single()
             assertEquals(live.words(), again.words())
             assertEquals(live.signed?.at, again.signed?.at)
         }
@@ -103,7 +104,7 @@ internal class SignedStatementsTest {
         assertEquals(ONE, desk.papers(world, before.seq.inc()).size)
     }
 
-    private val other = form.copy(ask = ONE, paper = form.paper?.copy(id = AssetId("second")))
+    private val other = form.copy(at = Desk.next, paper = form.paper?.copy(id = AssetId("second")))
 
     private fun anything(vararg reaction: Op) =
         OptionDef(

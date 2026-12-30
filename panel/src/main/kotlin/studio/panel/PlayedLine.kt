@@ -12,6 +12,14 @@ import studio.script.model.pack.StructureHash
 /** Which line of the script a player is looking at. Nothing when that cannot be said for sure. */
 public fun interface PlayedLine {
     public fun of(state: SessionState): PanelLine?
+
+    /** How he answered the question [asked], judged by the first row after [since]. Nothing when that is not certain. */
+    public fun answer(
+        state: SessionState,
+        asked: Int,
+        since: Int,
+        gone: Boolean,
+    ): GivenAnswer? = null
 }
 
 /** The place of one operation. Everybody who writes or reads a [PanelLine] makes it here. */
@@ -41,10 +49,23 @@ public class ShownLine(
     private var script: Script? = null
 
     override fun of(state: SessionState): PanelLine? {
-        val key = state.episode
-        val current = script?.takeIf { it.key == key } ?: pack(key)?.let { Script(key, it) } ?: return null
-        script = current
+        val current = script(state) ?: return null
         return current.operation(state)?.let(current.pack::lineAt)
+    }
+
+    override fun answer(
+        state: SessionState,
+        asked: Int,
+        since: Int,
+        gone: Boolean,
+    ): GivenAnswer? {
+        val current = script(state) ?: return null
+        return current.pack.given(asked, current.first(state, since), gone)
+    }
+
+    private fun script(state: SessionState): Script? {
+        val key = state.episode
+        return (script?.takeIf { it.key == key } ?: pack(key)?.let { Script(key, it) }).also { script = it }
     }
 
     private class Script(
@@ -75,12 +96,21 @@ public class ShownLine(
                 ?.let { places[it.words()] }
         }
 
+        /** What came first after a row, in any chat. */
+        fun first(
+            state: SessionState,
+            since: Int,
+        ): Item? =
+            chats
+                .mapNotNull { chat -> state.view.items(chat).firstOrNull { it.seq > since } }
+                .minByOrNull(Item::seq)
+
         private fun replies(op: Op): List<Op> =
             if (op is Op.Ask) pack.interactions[op.interaction].options.flatMap { it.outcome } else emptyList()
     }
 }
 
-private fun Op.words(): List<Any>? =
+internal fun Op.words(): List<Any>? =
     when (this) {
         is Op.Say -> listOf(from, body)
         is Op.Sys -> listOf(event)
@@ -88,7 +118,7 @@ private fun Op.words(): List<Any>? =
         else -> null
     }
 
-private fun Item.words(): List<Any>? =
+internal fun Item.words(): List<Any>? =
     when (this) {
         is Item.Bubble -> listOf(from, body)
         is Item.Pill -> listOf(event)

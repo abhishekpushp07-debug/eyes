@@ -42,9 +42,12 @@ internal class TitleFolders(
 
     /** The door through which a player came in here. Nothing in a build that has no doors. */
     fun door(id: TitleId): Door? {
-        val statement = select(id).getOrNull()?.seal ?: return null
+        val statement = seal(id) ?: return null
         return statement.doors.firstOrNull { seal.doors.key(id, it) != null }
     }
+
+    /** What the studio signed for a title that can be read. */
+    fun seal(id: TitleId): SealStatement? = select(id).getOrNull()?.seal
 
     fun select(id: TitleId): Outcome<TitleSource> {
         if (TitleId.of(id.value).getOrNull() == null) return missing()

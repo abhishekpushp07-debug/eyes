@@ -2,9 +2,12 @@ package studio.script.cli
 
 import studio.panel.PanelBook
 import studio.panel.PanelDay
+import studio.panel.PanelFile
 import studio.panel.PanelGuest
 import studio.panel.PanelLanguage
+import studio.script.cli.round.tag
 import studio.script.model.seal.Invitation
+import studio.script.model.words.P60LetterWords
 import java.security.SecureRandom
 import java.time.LocalDate
 
@@ -61,7 +64,7 @@ private fun invite(
             ?: refuse(book.whyNot(name))
     folder.save(new)
     val guest = new.guests.last()
-    call.output.appendLine(invitationText(language, guest.door.code))
+    call.output.appendLine(P60LetterWords.INVITATION.text(language.tag).replace("{code}", guest.door.code))
     call.output.appendLine(
         "\n---\nDoor ${guest.door.number}, mark ${guest.door.mark}. ${new.guests.size} of ${new.cap} are in.",
     )
@@ -87,17 +90,21 @@ private fun list(
     folder: PanelFolder,
 ) {
     val old = folder.book()
-    val book = old.heard(folder.handedIn())
+    val files = folder.handedIn()
+    val book = old.heard(files)
     if (book != old) folder.save(book)
     call.output.appendLine("${book.guests.size} of ${book.cap} are in, ${book.left} left")
-    for (guest in book.guests) call.output.appendLine(guest.row())
+    for (guest in book.guests) call.output.appendLine(guest.row(files))
 }
 
-private fun PanelGuest.row(): String {
+private fun PanelGuest.row(files: List<PanelFile>): String {
     val said = listOfNotNull("counts".takeIf { yes.counts != null }, "road".takeIf { yes.road != null })
     val yes = said.joinToString(" and ").ifEmpty { "nothing yet" }
+    val his = files.filter { it.mark.shown == door.mark }
+    val newest = his.mapNotNull { it.paper.handed }.maxOrNull()?.toString() ?: "an unknown day"
+    val age = if (his.isEmpty() || said.isEmpty()) "" else ", file of $newest"
     val spoken = language.name.lowercase()
-    return listOf("${door.number}", name, phone, spoken, "${door.day}", door.mark, "yes to $yes").joinToString("\t")
+    return listOf("${door.number}", name, phone, spoken, "${door.day}", door.mark, "yes to $yes$age").joinToString("\t")
 }
 
 private fun leave(
@@ -117,9 +124,10 @@ private fun trace(
     call: PanelCall,
     folder: PanelFolder,
 ) {
-    val guest = folder.book().sought(call)
-    call.output.appendLine(guest.row())
-    call.output.appendLine("Code ${guest.door.code}. It says whose invitation this is, not whose hand it was in.")
+    val files = folder.handedIn()
+    val guest = folder.book().heard(files).sought(call)
+    call.output.appendLine(guest.row(files))
+    call.output.appendLine("Code ${guest.door.code}. $NOT_WHOSE_HAND")
 }
 
 private fun PanelBook.sought(call: PanelCall): PanelGuest =

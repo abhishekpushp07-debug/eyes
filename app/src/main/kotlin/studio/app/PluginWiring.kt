@@ -1,10 +1,7 @@
 package studio.app
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +32,6 @@ import studio.engine.session.TitleSession
 import studio.media.video.api.VideoEngine
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
-import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.surfaces.cardSurface
 import studio.surfaces.clock.clockSurface
@@ -44,16 +40,14 @@ import studio.surfaces.compare.ComparePlugin
 import studio.surfaces.cross.CrossPlugin
 import studio.surfaces.search.SearchFeedback
 import studio.surfaces.search.searchSurface
-import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.Plugins
-import studio.ui.phone.plugin.SurfaceHost
+import studio.ui.phone.plugin.ScenePlugin
 import studio.ui.phone.plugin.SurfacePlugin
-import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.MessageLinks
 import kotlin.coroutines.CoroutineContext
 
@@ -94,13 +88,13 @@ internal object PluginWiring {
         phases: List<PhaseWiring> = phaseWirings,
     ): Plugins {
         val coach = at.title.manifest.phone.gestureCoach
+        val later = phases.flatMap { phase -> phase.tools(at).map { it to phase.gestures[it.kind] } }
         return Plugins(
             applications = apps(at) + phases.flatMap { it.apps(at) },
             tools =
                 tools(at).map { it.coached(at.owner, coach) } +
-                    phases.flatMap { phase ->
-                        phase.tools(at).map { it.coached(at.owner, coach, phase.gestures[it.kind]) }
-                    },
+                    later.map { (tool, gesture) -> tool.coached(at.owner, coach, gesture) },
+            scenes = later.mapNotNull { (tool) -> tool as? ScenePlugin },
         )
     }
 
@@ -116,7 +110,7 @@ internal object PluginWiring {
     private fun tools(at: PlayingTitle): List<SurfacePlugin> =
         listOf(
             at.card,
-            PlaceholderSurface("dialog"),
+            at.card.asDialog(),
             clockSurface(at.owner, at.title, at.pack, groupInfoArtifact(at.title.cast)),
             searchSurface(at.owner, at.title, at.tools.background, at.tools.links::open, at.tools.feedback),
             ComparePlugin(
@@ -161,8 +155,15 @@ internal object PluginWiring {
     fun build(
         title: TitlePack? = null,
         phases: List<PhaseWiring> = phaseWirings,
-    ): Plugins =
-        Plugins(
+    ): Plugins {
+        val words =
+            title
+                ?.manifest
+                ?.vocab
+                ?.tools
+                ?.keys
+        val card = cardSurface(words.orEmpty())
+        return Plugins(
             applications =
                 (title?.let(ChatPlugins::forTitle) ?: listOf(ChatPlugins.chat, ChatPlugins.messages)) +
                     listOf(
@@ -171,20 +172,16 @@ internal object PluginWiring {
                         evidenceApp(),
                         ChatPlugins.recorder(title),
                     ) + phases.flatMap { it.catalog(title) },
-            tools =
-                listOf(
-                    cardSurface(
-                        title
-                            ?.manifest
-                            ?.vocab
-                            ?.tools
-                            ?.keys
-                            .orEmpty(),
-                    ),
-                    PlaceholderSurface("dialog"),
-                ),
+            tools = listOf(card, card.asDialog()),
         )
+    }
 }
+
+/** A dialog in the middle of a scene is asked on the same card as every other question. */
+private fun SurfacePlugin.asDialog(): SurfacePlugin =
+    object : SurfacePlugin by this {
+        override val kind = "dialog"
+    }
 
 internal class PlaceholderApp(
     override val kind: String,
@@ -206,23 +203,4 @@ internal class PlaceholderApp(
 
     override fun badge(state: SessionState): Int =
         state.director.notices.count { (it.context as? OpContext.InApp)?.id?.value == kind }
-}
-
-private class PlaceholderSurface(
-    override val kind: String,
-) : SurfacePlugin {
-    @Composable
-    override fun Surface(
-        request: SurfaceRequest,
-        host: SurfaceHost<Target>,
-    ) {
-        val prompt = request.interaction
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            Text(prompt.prompt)
-            for (option in prompt.options) {
-                QuietButton(option.label, { host.choose(option.index) }, enabled = !option.tried)
-            }
-            if (prompt.dismissible) QuietButton("Close", host::dismiss)
-        }
-    }
 }

@@ -29,15 +29,19 @@ internal class Playtest(
     private val finalHashes = mutableListOf<String>()
     private var invariantFailures = ZERO
     private var seed = ZERO.toLong()
+    private val campaign = Campaign(episodes.size, ::observe, ::play)
+
+    /** The season that a report of [PolicyMix.alone] names by its seed. */
+    fun replay(seed: Long): List<RunTrace<World, Input>> = campaign.replay(seed, PolicyMix.alone())
 
     fun run(
         runs: Int,
         rootSeed: Long,
         threads: Int = Runtime.getRuntime().availableProcessors(),
+        mix: PolicyMix<Input> = PolicyMix.standard(),
     ): PlaytestResult {
         seed = rootSeed
-        val runner = Campaign(episodes.size, ::observe, ::play)
-        val result = runner.run(runs, rootSeed, threads = threads)
+        val result = campaign.run(runs, rootSeed, mix, threads)
         val rows =
             metrics.mapIndexed { index, item ->
                 val number = index.inc()

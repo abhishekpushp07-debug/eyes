@@ -1,0 +1,35 @@
+unbroken: {} ['57 tests']
+RED | 06 a masked number is not found | theDigitsOfAMaskedNumberLeadNowhere
+RED | 04 counted in its own minute | theLastEpisodeSaysWhatStandsUnderTheName; theNumberOfFollowersIsTheOneOfThisMinute
+RED | 04 a link to new words leads to the line they changed | aLinkToAnyLineOfAPostLeadsToThePost; everyWordingLeadsToThePostAndHoldsWhatHeTook
+RED | 07 the beats of a line on its way | aLineThatIsOnItsWayShowsItsBeatsAndNoOtherLineIsLookedUp
+RED | 07 what is still to come does not betray its number | theLastOfTwoCountsNeitherSooner; halfALineShowsItsBeatsAndNothingElse; theCaptionNeverHasMoreBeatsThanTheDirectorHasShown
+RED | 33 only an earlier evening | theMachineTakesOnlyAnEarlierEpisode
+RED | 33 only the right picture is the evidence | anotherLineOrOnePictureOfThisOneIsNotTheEvidence; onePictureOfAClipIsEvidenceOfItsOwn
+RED | 33 not on these pages is not nowhere | aPartOfAPaperSaysOnlyWhatIsKnown; aStatedNumberBelongsToOneWordOnly
+RED | 33 however the player spells it | aWordIsKnownInEveryWritingOfItAndUnknownIsNotNone; aPackCountsTheSameAndHoldsNoWord
+NO BUILD | 33 kept this morning it is the evidence | e: warnings found and -Werror specified
+NO BUILD | 33 a pin he had already is not given again | e: warnings found and -Werror specified
+RED | 06 the words of a reel are found | aWriterATagAndTheWordsOfAReelAreWaysToo
+RED | 04 the last episode says what stands under the name | theLastEpisodeSaysWhatStandsUnderTheName
+RED | 04 a link to a part leads to its line | everyWordingLeadsToThePostAndHoldsWhatHeTook
+RED | 07 another app has no room | anotherAppAndATitleWithoutABroadcastHaveNone
+RED | 07 ten minutes after the end it is empty | theRoadWithoutTheLastLineEndsWhenThePlaceIsLeftAndIsToldForTenMinutes; tenMinutesAreEnoughAndAClockThatIsSetBackDoesNotBringTheEndBack
+RED | 33 no word of the writer leaves in a pack | aPackCountsTheSameAndHoldsNoWord
+RED | 06 comments are found | whatHeKeptIsFoundByTheWordsHeTookAndAStoryWithAllUnderIt; aWriterATagAndTheWordsOfAReelAreWaysToo; thePhoneAndTheFeedFindTheSameInFortySeasons; theSameWordBeforeAndAfterAnEditADeletionAndAnEnd; whatIsFoundStandsInTheOrderOfTheFeed
+RED | 04 a row is no proof that somebody is there | whoHasSaidNothingYetHasNoPageAndGivesNothingAway
+RED | 04 a link to a comment leads to its post | aLinkToAnyLineOfAPostLeadsToThePost
+RED | 07 what comes after the end is no part of it | theEndIsToldWithItsMinuteAndThenTheRoomIsEmpty
+RED | 07 another place ends it | theRoadWithoutTheLastLineEndsWhenThePlaceIsLeftAndIsToldForTenMinutes
+RED | 33 the replay writes the evidence | aFinishedEpisodeRemembersThem
+GREEN | 33 only what he kept tonight goes into the morning | 
+RED | 06 what he kept is found | whatHeKeptIsFoundByTheWordsHeTookAndAStoryWithAllUnderIt; thePhoneAndTheFeedFindTheSameInFortySeasons
+RED | 04 the numbers of last night count this morning | theNumberOfFollowersIsTheOneOfThisMinute
+RED | 07 what was written before is no part of it | theEndIsToldWithItsMinuteAndThenTheRoomIsEmpty; theRoomHoldsWhatIsWrittenBetweenItsFirstAndItsLastLine
+RED | 07 reactions of the opening line | theLastOfTwoCountsNeitherSooner
+RED | 06 gone means its words of now | thePhoneAndTheFeedFindTheSameInFortySeasons
+RED | 07 the one opened last | theOneThatWasOpenedLastIsOn
+RED | 06 a line without a clock stands where it was said | whatIsFoundStandsInTheOrderOfTheFeed
+RED | 07 the last number that was told | theLastOfTwoCountsNeitherSooner
+RED | 06 the phone search does not find what a feed took away | thePhoneAndTheFeedFindTheSameInFortySeasons
+RED | 07 a clock set back does not end it early | theRoadWithoutTheLastLineEndsWhenThePlaceIsLeftAndIsToldForTenMinutes; aSceneRightAfterTheEndClearsIt; theRoadWithTheLastLineEndsOnItAndTheNextPlaceClearsIt; tenMinutesAreEnoughAndAClockThatIsSetBackDoesNotBringTheEndBack

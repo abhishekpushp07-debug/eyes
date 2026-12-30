@@ -121,7 +121,7 @@ language; a room with its own mains hum, harmonics and noise; behind it a two-to
 piece out of every layer, so the hum jumps in phase exactly there. Same score, same bytes. No recording, no voice of a person, no download.
 
 Done when:
-- [JVM] test_soundscape (python): same score twice gives the same bytes; the hum breaks at the cut within 20 ms and nowhere else; each layer is silent where the score is silent
+- [TOOL] `tools/assets/test_soundscape.py`: same score twice gives the same bytes; the hum breaks at the cut within 20 ms and nowhere else; each layer is silent where the score is silent
 
 ## P62.05 [U] tools: Soundprint, one command from layers to bench
 
@@ -138,7 +138,7 @@ weak phone gets a wide texture. The tool measures and refuses: the voice leaks i
 `--cut 12.40` when no break of the hum lies within 40 ms; `--same-room other.ogg` when the hums differ.
 
 Done when:
-- [JVM] test_soundprint (python): the four refusals each on a sound made to earn it; the picture of a 1 kHz tone has its line in the right row within 2 rows and its first column within one column; ten minutes export under 60 s, picture under 300 KB
+- [TOOL] `tools/assets/test_soundprint.py`: the four refusals each on a sound made to earn it; the picture of a 1 kHz tone has its line in the right row within 2 rows and its first column within one column; ten minutes export under 60 s, picture under 300 KB
 
 ## P62.06 [U] :script:compiler: The layered file is checked, not trusted
 
@@ -160,7 +160,7 @@ Builder W1. Depends on: P62.02, P62.06, `TableSpec` (S01)
 
 Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundBinding.kt`
-- `script/compiler/src/test/kotlin/studio/script/compiler/SoundBindingTest.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/SoundBindingTest.kt`, `SoundPackTest.kt`
 - `docs/bindings.md` (own section)
 
 `[[bench]]` with `[[bench.mark]]` and `[[hour]]`; `tool = "bench"` with `form = "moment" | "side" | "clock" | "rooms"`. Refused as unfair: a note that no message of the
@@ -170,7 +170,9 @@ that no mark puts into words, for the same reason; an hour whose source is not s
 clock question whose hour and mark do not lead to the declared time; a sound behind the voice of which no word can ever become clear.
 
 Done when:
-- [JVM] SoundBindingTest: the four forms bind; each of the nine refusals has its own fixture and its own words; a title without a bench compiles to the bytes it had
+- [JVM] SoundBindingTest: the four forms bind; each of the nine refusals has its own fixture and its own words
+- [JVM] BenchSidecarTest: layers that no `[[bench]]` opens are named with their size (G33); a question about rooms needs both rooms in words
+- [JVM] SoundPackTest: a title without a bench compiles to the bytes it had; a better word for a sound restarts no saved game (decision 60)
 
 ## P62.08 [S] titles: The fixture title of the phase
 
@@ -183,7 +185,7 @@ One short episode, two characters, five questions, one for each form and one for
 Dull names, no word of any real title. Everything that sounds comes from P62.04.
 
 Done when:
-- [SIM] the title compiles with 0 findings, and once more without its bindings (level 0) and plays to its end both times
+- [SIM] `sim/src/test/kotlin/studio/sim/BenchTitleTest.kt`: the title compiles with 0 findings, and once more without its bindings (level 0) and plays to its end both times
 
 ## P62.09 [U] :engine: What is open to be taken apart
 
@@ -357,6 +359,7 @@ words before he presses: "Shuru hui: 4:09 pm". The time under the line would be 
 
 Done when:
 - [JVM] SoundClockTest: over midnight both ways; the minute is the one in which the beginning lies; a slip on the wrong sound gives a wrong time and no warning
+- [JVM] SoundClockTest: the answer of the bench is the true minute, so a recorder that runs fast is put right once, on the line (G48)
 - [SHOT] slips, slip laid
 
 ## P62.20 [U] :engine :surfaces: Two rooms
@@ -426,7 +429,7 @@ Three walks through P62.08 by the real interface: with sound, with the sound off
 Each walk writes down every second in which he did not know what to do.
 
 Done when:
-- [SIM] the walks reach the end; the notes stand in the report with what was changed because of them
+- [SIM] `app/src/test/kotlin/studio/app/book3/BenchWalkTest.kt`: the walks reach the end; the notes stand in the report with what was changed because of them
 
 ## P62.25 The gate
 

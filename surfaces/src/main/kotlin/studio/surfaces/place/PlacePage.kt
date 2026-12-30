@@ -64,7 +64,8 @@ internal class PlacePage(
     }
 
     private fun change(next: PlaceState) {
-        if (next == hand.state) moves?.reset() else hand.change(next)
+        if (next.at == hand.state.at) moves?.reset()
+        if (next != hand.state) hand.change(next)
     }
 
     fun round(

@@ -11,6 +11,7 @@ public class TargetBinding(
     apps: Set<AppId> = anchors.tree.apps,
 ) {
     private val scope = TargetScope(anchors, file, apps)
+    private val forms = ClauseBinding(anchors, file)
 
     public fun resolve(choice: InteractionBinding): Outcome<Map<Int, List<Target>>> {
         val block = choice.block
@@ -33,6 +34,7 @@ public class TargetBinding(
         tool: String?,
     ): Outcome<Map<Int, List<Target>>> {
         if (tool == "chain") return ChainBinding(choice, scope).resolve()
+        if (forms.answers(choice, tool)) return forms.targets(choice)
         val block = choice.block
         val assigned = mutableMapOf<Target, Int>()
         val results = mutableMapOf<Int, List<Target>>()

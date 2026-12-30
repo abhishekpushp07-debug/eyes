@@ -127,3 +127,27 @@ Done when:
 ## P63.37 [S] docs: The writer's page and the report
 
 Builder L. The four tables in `docs/bindings.md` with one example each; the numbers in `docs/book3/phase-63-report.md`.
+
+# Found on the way
+
+## P63.38 [U] :apps:social: The feed with everything else gone
+
+Builder L, checked by B. Depends on: P63.06, P63.13. Files: `apps/social/src/main/kotlin/studio/apps/social/find/{FindScreen,FoundRow}.kt`
+
+P63.06 finds, but no page let the player look. The sign over the feed opens one: a field with the keyboard, and below it what is left of the feed, at the same minutes, under the
+same days, newest first. A row has the writer, the words with every place marked, what the picture shows, and what it is: a story, or a comment and to whom.
+What is gone stands nowhere, and the page says no more than that. The search works away from the screen.
+
+Done when:
+- [JVM] FoundRowTest; PageFacesTest: what was found leads to where it stands, also a comment under a story that only he still has
+- [JVM] SocialFindRoadTest: letter by letter; to a comment and back to the same list; a story that is up and one that ended; a line that comes while he looks
+- [SHOT] found, nowhere, empty, Hindi; dark and light, 1.0 and 1.5
+
+## P63.39 [U] :apps:social: What people write under a story
+
+Builder L, checked by B. Depends on: P63.15. The compiler lets a story have comments, the search finds them, and the page of a story did not show them.
+They stand under it as under a post, can be kept while the story is up, and go with it.
+
+Done when:
+- [JVM] StoryScreenTest: read, kept, and only read once the story has ended; SocialRoadsTest: a link to such a comment leads to the story
+- [SHOT] a story with a comment

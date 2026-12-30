@@ -30,7 +30,7 @@ def setUpModule():
         film = make_film.Film(FILMS, name)
         make_film.write(film, OUT / f"{name}.mp4")
         intake.intake(Namespace(source=OUT / f"{name}.mp4", id=name, out=OUT, kind="clip", episode=1, source_kind="composed",
-                                by="tests", licence="own work", tool=None, consent=None, date="2026-01-01", mute=False))
+                                by="tests", licence="own work", tool=None, person=None, consent=None, date="2026-01-01", mute=False))
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(one, FILMS))
 

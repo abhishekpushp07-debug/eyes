@@ -2,6 +2,8 @@
 
 [[choice]]
 at = "She looks at you"
+present = "tool"
+tool = "objection"
 route = "scene"
 deadline = 8
 [[choice.option]]

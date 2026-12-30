@@ -116,7 +116,8 @@ internal class MountedJourneyAuditTest {
                     val layout = Rect(control.positionInRoot, control.size.toSize())
                     assertEquals(
                         "target=$id root=1 observation=1 scale=1.0 layout${layout.diagnostic()} " +
-                            "visible${control.boundsInRoot.diagnostic()} touch${control.touchBoundsInRoot.diagnostic()} " +
+                            "visible${control.boundsInRoot.diagnostic()} " +
+                            "touch${control.touchBoundsInRoot.diagnostic()} " +
                             "viewport.dp=none focused=false placed=true",
                         reports.single(),
                     )

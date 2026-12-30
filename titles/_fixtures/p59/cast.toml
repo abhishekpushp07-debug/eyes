@@ -1,0 +1,26 @@
+[[contacts]]
+id = "pip"
+name = "Pip"
+aliases = ["ME"]
+kind = "ME"
+[[contacts]]
+id = "wren"
+name = "Wren"
+typing = { cps=26.0, burstGapMs=180 }
+brushOffs = ["Look at the paper, not at me.", "Not that one."]
+exhausted = "The counter closes."
+
+[[threads]]
+id = "wren"
+written = "Wren"
+title = "Wren"
+kind = "CHAT"
+host = "chat"
+members = ["pip", "wren"]
+[[threads]]
+id = "files"
+written = "Files"
+title = "Files"
+kind = "APP"
+host = "files"
+members = ["pip"]

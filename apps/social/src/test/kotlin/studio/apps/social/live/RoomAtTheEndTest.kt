@@ -21,6 +21,7 @@ import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.SessionStatus
 import studio.engine.session.ViewState
+import studio.script.model.StreamCount
 import studio.script.model.StreamDef
 import studio.script.model.StreamTable
 import studio.script.model.ir.Op
@@ -49,6 +50,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
 internal class RoomAtTheEndTest {
+    private val watching = listOf(StreamCount(lineAt(1), viewers = 61))
     private val pack =
         evening(
             Op.Enter(OpContext.InThread(booth)),
@@ -56,7 +58,7 @@ internal class RoomAtTheEndTest {
             say(ben, "louder", 23, 31),
             say(ben, "what is that", 23, 32),
             Op.Lock("Night", true),
-            streams = StreamTable(listOf(StreamDef(beam, lineAt(1)))),
+            streams = StreamTable(listOf(StreamDef(beam, lineAt(1), counts = watching))),
         )
 
     /**

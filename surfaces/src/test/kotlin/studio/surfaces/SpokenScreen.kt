@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -28,6 +29,7 @@ import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.ShotConfig
+import studio.ui.testkit.audit.readAloud
 import java.time.Duration
 
 /** Re-fetch each semantics action from the latest composed frame. No pointer or model fallback. */
@@ -96,6 +98,18 @@ internal class SpokenScreen(
         return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
     }
 
+    /** What the eye has of it, pixel by pixel. */
+    fun picture(): Bitmap {
+        val _ = initialNodes()
+        return createBitmap(screen.width, screen.height).also { screen.draw(Canvas(it)) }
+    }
+
+    /** What the phone's own reader finds, in no order. */
+    fun readAloud(): List<String> {
+        val _ = nodes()
+        return screen.readAloud()
+    }
+
     /** What he sees now. The semantics do not tell whether anything is drawn. */
     fun drawn(): Bitmap {
         nodes()
@@ -110,6 +124,16 @@ internal class SpokenScreen(
         checkNotNull(options.singleOrNull { it.label == label }) {
             "Expected a single button '$label', found ${options.map { it.label }}"
         }.activate()
+    }
+
+    /** A finger that is put down and lifted again. */
+    fun touch(at: Offset) {
+        val start = SystemClock.uptimeMillis()
+        for (type in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(start, start + FRAME, type, at.x, at.y, FIRST)
+            screen.dispatchTouchEvent(event)
+            event.recycle()
+        }
     }
 
     fun custom(label: String) {

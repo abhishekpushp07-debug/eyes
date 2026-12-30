@@ -9,9 +9,9 @@ import studio.script.model.story.Order
 import studio.script.model.story.fieldOption
 import studio.script.model.story.fieldScene
 
-/** The number of an option stays what it is in every other question. */
+/** The number of an option stays what it is in every other question. An order that was taken once is not played again. */
 internal fun EpisodePack.takesOrder(input: Input.Submit): Boolean =
-    input.target !is Target.Pick && fieldScene(input.interaction) != null
+    input.option == null && input.target !is Target.Pick && fieldScene(input.interaction) != null
 
 /** The order itself is kept: a later chapter may ask who stood where. A broken one is refused and is no miss. */
 internal fun Execution.give(input: Input.Submit): String? {

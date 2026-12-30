@@ -88,6 +88,7 @@ public data class Round(
             if (old.title != story.title) wrong("title", "round $after was of ${old.title}")
             if (old.season != story.season) wrong("season", "round $after was of another season")
             if (old.through > story.through) wrong("through", "round $after went through episode ${old.through}")
+            if (days.first < earlier.days.first) wrong("first", "round $after began on ${earlier.days.first}")
         }
     }
 }
@@ -117,6 +118,9 @@ private fun wrong(
 private class RoundReader(
     private val text: String,
 ) {
+    /** Every name that is written in the file, in its order. */
+    private val written = names.findAll(text).map { it.groupValues.last() }.toList()
+
     fun round(): Round {
         val file = Fields(whole(), "round", "after", "story", "days", "people")
         val number = file.number("round", FIRST..Int.MAX_VALUE)
@@ -125,7 +129,7 @@ private class RoundReader(
         return Round(number, after, story(file), days(file), people(file))
     }
 
-    /** JSON takes the last of two answers in silence. Every name but those of a placeholder stands once in the file. */
+    /** JSON takes the last of two answers in silence. Every name but those of a placeholder stands once in the file, and those once in each. */
     private fun whole(): JsonObject {
         val all =
             try {
@@ -133,8 +137,7 @@ private class RoundReader(
             } catch (_: IllegalArgumentException) {
                 null
             } ?: wrong(Round.FILE, "this is no JSON object")
-        val written = names.findAll(text).map { it.groupValues.last() }.toList() - setOf("asset", "digest")
-        written.firstOrNull { name -> written.count { it == name } > FIRST }?.let { wrong(it, "it stands there twice") }
+        (written - ofPlaceholder).firstOrNull { it.times() > FIRST }?.let { wrong(it, TWICE) }
         return all
     }
 
@@ -144,12 +147,16 @@ private class RoundReader(
         TitleId.of(title).getOrNull() ?: wrong("title", "this is no name of a title")
         val season = story.number("season", FIRST..MOST)
         val through = story.number("through", FIRST..MOST)
-        return RoundStory(title, season, through, story.list("placeholders").map(::placeholder))
+        val placeholders = story.list("placeholders").map(::placeholder)
+        ofPlaceholder.firstOrNull { it.times() > placeholders.size }?.let { wrong(it, TWICE) }
+        return RoundStory(title, season, through, placeholders)
     }
+
+    private fun String.times(): Int = written.count { it == this }
 
     private fun placeholder(row: JsonElement): PlaceholderYes {
         if (row !is JsonObject) wrong("placeholders", "one is no asset with a digest")
-        val yes = Fields(row, "asset", "digest")
+        val yes = Fields(row, *ofPlaceholder.toTypedArray())
         val digest = yes.text("digest")
         if (!digests.matches(digest)) wrong("digest", "expected 64 signs of 0 to 9 and a to f")
         return PlaceholderYes(yes.text("asset"), digest)
@@ -181,6 +188,8 @@ private class RoundReader(
         const val NOBODY = 0
         const val FIRST = 1
         const val MOST = 99
+        const val TWICE = "it stands there twice"
+        val ofPlaceholder = setOf("asset", "digest")
         val names = Regex(""""(\w+)"\s*:""")
         val digests = Regex("[0-9a-f]{64}")
     }

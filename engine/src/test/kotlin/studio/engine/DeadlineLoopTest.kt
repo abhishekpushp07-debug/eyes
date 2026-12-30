@@ -151,7 +151,7 @@ internal class DeadlineLoopTest {
             it.director.setPace(Pace.INSTANT)
             it.director.setTimePolicy(policy)
             it.director.focus(focus)
-            it.director.beginStep(step, recap, null)
+            it.director.beginStep(step, emptyMap(), recap, null)
             it.advance(NONE)
         }
     }

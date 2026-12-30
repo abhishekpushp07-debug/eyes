@@ -1,0 +1,1590 @@
+base 7e24630f1 (book3/s05). 4 commit(s) of the hand w3, NOT merged into this tree. git am <this file> after deleting this line.
+From e3165fc85ed76067427c460dccb0d5015b1cd721 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:59:15 +0000
+Subject: [PATCH 1/4] WIP P60.11: Of two rounds before this one none is taken
+ by chance
+
+Two folders beside a round may hold the same number. RoundFolder.read took whichever the disk gave first. A plain copy
+is still fine; two that differ are refused, with the names of the folders, because only the owner knows which was played.
+
+Ran: RoundFolder.kt in this form with its test ofTwoRoundsBeforeItNoneIsTakenByChance, *cli.round.* 22 tests, 0 failed.
+Never compiled: RoundFixture.kt and RoundFolderTest.kt (the test class was split afterwards, because of its length) and
+the line about "somebody" in RoundCheckTest. New tests for five breaks that nothing seemed to notice, found by reading:
+--after not read, the build of another title, the book in the folder of the round, the folder of the writer, the compiled
+story left on the disk. The break "nobody clears it is us" changed nothing in its old form and is rewritten.
+NOT ONE of the 24 breaks has run. They are grouped into seven runs in which none should hide another; 26 with two new ones.
+
+Next: tools/book3/p.sh :script:cli:test --tests '*cli.round.*', then
+STUDIO_PURE=1 python3 docs/book3/wip/s05/batches.py docs/book3/wip/s05/breaks-p60.11.json batches :script:cli:test --tests '*cli.round.*'
+(batches.py has not run in this form) and read the messages: with several breaks in one test each has to stand in its list.
+
+[skip ci]
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqDPsnnrnc3KEMzD7Gv
+---
+ docs/book3/wip/s05/batches.py                 |  18 ++
+ docs/book3/wip/s05/breaks-p60.11.json         | 189 +++++++++++++++++-
+ .../studio/script/cli/round/RoundFolder.kt    |  24 ++-
+ .../studio/script/cli/round/RoundCheckTest.kt |  67 +------
+ .../studio/script/cli/round/RoundFixture.kt   |  64 ++++++
+ .../script/cli/round/RoundFolderTest.kt       |  95 +++++++++
+ 6 files changed, 387 insertions(+), 70 deletions(-)
+ create mode 100644 docs/book3/wip/s05/batches.py
+ create mode 100644 script/cli/src/test/kotlin/studio/script/cli/round/RoundFixture.kt
+ create mode 100644 script/cli/src/test/kotlin/studio/script/cli/round/RoundFolderTest.kt
+
+diff --git a/docs/book3/wip/s05/batches.py b/docs/book3/wip/s05/batches.py
+new file mode 100644
+index 000000000..daabc2952
+--- /dev/null
++++ b/docs/book3/wip/s05/batches.py
+@@ -0,0 +1,18 @@
++# one build for each run of a breaks file: batches.py <file.json> <key> :module:test --tests '*X*'. For Android and pure modules.
++import json,sys,subprocess,re
++R=subprocess.run(['git','rev-parse','--show-toplevel'],capture_output=True,text=True).stdout.strip()+'/'
++batches=[[x if isinstance(x,dict) else dict(zip(('name','file','old','new'),x)) for x in b] for b in json.load(open(sys.argv[1]))[sys.argv[2]]]
++tasks=sys.argv[3:]
++for n,batch in enumerate(batches):
++    keep={}
++    try:
++        for x in batch:
++            p=R+x['file']; s=open(p).read(); keep.setdefault(p,s)
++            if s.count(x['old'])!=1: print('NO PLACE',x['name'],s.count(x['old']),flush=True); continue
++            open(p,'w').write(s.replace(x['old'],x['new']))
++        r=subprocess.run(['bash','tools/book3/g.sh','--continue',*tasks],cwd=R,capture_output=True,text=True); o=r.stdout
++    finally:
++        for p,s in keep.items(): open(p,'w').write(s)
++    log=open(R+re.search(r'log (\S+)',o).group(1)).read()
++    red=sorted(set(re.findall(r'\w+ > (\w+) FAILED',log)))
++    print(n,'RED  ' if red else 'GREEN',' + '.join(x['name'] for x in batch),'|',' '.join(red),'|',re.findall(r'^e: .*',log,re.M)[:1],o.strip().splitlines()[-1].split(' · log')[0],flush=True)
+diff --git a/docs/book3/wip/s05/breaks-p60.11.json b/docs/book3/wip/s05/breaks-p60.11.json
+index 80e023d9c..afd1a977b 100644
+--- a/docs/book3/wip/s05/breaks-p60.11.json
++++ b/docs/book3/wip/s05/breaks-p60.11.json
+@@ -1 +1,188 @@
+-{"run": [":script:cli:test", "--tests", "*cli.round.*"], "dirs": ["script/cli"], "batches": [[{"name": "any digest will do", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RobotsReport.kt", "old": "digest == round.digest && ", "new": ""}], [{"name": "any last episode will do", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RobotsReport.kt", "old": " && through == last", "new": ""}, {"name": "the last day is over at its beginning", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "round.days.last < today", "new": "round.days.last <= today"}], [{"name": "the language of the title wants a table", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "        if (language == title.language) return null\n", "new": ""}], [{"name": "a whole translation stands in the way", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "        if (done.whole) return null\n", "new": ""}], [{"name": "later episodes count", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "title.met.filter { (_, thing) -> thing.episode <= story.through }", "new": "title.met"}], [{"name": "a stand-in is told twice", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "(need.lacks - setOf(Lack.FILE, Lack.STAND_IN))", "new": "(need.lacks - setOf(Lack.FILE))"}], [{"name": "we write the words", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "if (lack == Lack.WORDS) Clears.WRITER else Clears.US", "new": "Clears.US"}], [{"name": "a changed file is only a stand-in", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "if (row.word == OwnersWord.NOTHING)", "new": "if (true)"}], [{"name": "full is too many", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "invited > most", "new": "invited >= most"}], [{"name": "just enough is too few", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "invited < finishFirst", "new": "invited <= finishFirst"}], [{"name": "nobody invited is fine", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "invited == NOBODY -> \"nobody is invited, and a build without doors opens for everybody\"", "new": "invited == NOBODY -> null"}], [{"name": "any language of a door", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "it.language !in round.people.languages", "new": "false"}], [{"name": "the build of another title is compared", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "if (earlier != null && earlier.pack.manifest.id.value != story.title) refuse(\"$AFTER is a build of another title\")", "new": ""}], [{"name": "the notes are silent", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "for (note in title?.released?.notes.orEmpty())", "new": "for (note in emptyList<String>())"}], [{"name": "always zero", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "return if (lines.isEmpty()) SUCCESS else CONTENT_ERROR", "new": "return SUCCESS"}], [{"name": "--after is not read", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "call.options(AFTER)[AFTER]?.let { TitleFolder.read(call.file(it)) }", "new": "null"}], [{"name": "the book lies above only", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt", "old": "listOfNotNull(path, path.parent).map", "new": "listOfNotNull(path.parent).map"}], [{"name": "the book lies here only", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt", "old": "listOfNotNull(path, path.parent).map", "new": "listOfNotNull(path).map"}], [{"name": "any title will do", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt", "old": ".also { it.mustBe(story.title) }", "new": ""}], [{"name": "builders may be named", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt", "old": "if (folder.any { \"$it\".equals(BUILDERS, ignoreCase = true) }) refuse(\"This is not the folder of a title\")", "new": ""}], [{"name": "the compiled story stays on the disk", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt", "old": "stage.toFile().deleteRecursively()", "new": "stage.hashCode()"}], [{"name": "nobody clears it is us", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RobotsReport.kt", "old": "            val clears = Clears.entries.first { it.name.lowercase() == said.getValue(\"clears\").jsonPrimitive.content }", "new": "            val clears = Clears.entries.first { it.name.lowercase() == said.getValue(\"clears\").jsonPrimitive.content } ?: Clears.US"}], [{"name": "without a title nothing else is looked at", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "return ofTitle + doors() + RoundAnswer.Ran(RoundPart.DAYS, days())", "new": "return ofTitle + (if (ofTitle.first() is RoundAnswer.Ran) listOf(doors()) else emptyList()) + RoundAnswer.Ran(RoundPart.DAYS, days())"}], [{"name": "no first round", "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "old": "val after = round.after ?: return RoundAnswer.Ran(RoundPart.CORRECTIONS, emptyList())", "new": "val after = round.after ?: 0"}]]}
+\ No newline at end of file
++{
++ "run": [
++  ":script:cli:test",
++  "--tests",
++  "*cli.round.*"
++ ],
++ "dirs": [
++  "script/cli"
++ ],
++ "batches": [
++  [
++   {
++    "name": "a stand-in is told twice",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "(need.lacks - setOf(Lack.FILE, Lack.STAND_IN))",
++    "new": "(need.lacks - setOf(Lack.FILE))"
++   },
++   {
++    "name": "we write the words",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "if (lack == Lack.WORDS) Clears.WRITER else Clears.US",
++    "new": "Clears.US"
++   },
++   {
++    "name": "any digest will do",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RobotsReport.kt",
++    "old": "digest == round.digest && ",
++    "new": ""
++   },
++   {
++    "name": "later episodes count",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "title.met.filter { (_, thing) -> thing.episode <= story.through }",
++    "new": "title.met"
++   },
++   {
++    "name": "nobody invited is fine",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "invited == NOBODY -> \"nobody is invited, and a build without doors opens for everybody\"",
++    "new": "invited == NOBODY -> null"
++   },
++   {
++    "name": "any title will do",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
++    "old": ".also { it.mustBe(story.title) }",
++    "new": ""
++   },
++   {
++    "name": "without a title nothing else is looked at",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "return ofTitle + doors() + RoundAnswer.Ran(RoundPart.DAYS, days())",
++    "new": "return ofTitle + (if (ofTitle.first() is RoundAnswer.Ran) listOf(doors()) else emptyList()) + RoundAnswer.Ran(RoundPart.DAYS, days())"
++   },
++   {
++    "name": "whichever round lies first is taken",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt",
++    "old": "found.distinctBy { it.second }.size > 1",
++    "new": "found.isEmpty()"
++   },
++   {
++    "name": "--after is not read",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "call.options(AFTER)[AFTER]?.let { TitleFolder.read(call.file(it)) }",
++    "new": "null"
++   },
++   {
++    "name": "the compiled story stays on the disk",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
++    "old": "stage.toFile().deleteRecursively()",
++    "new": "stage.hashCode()"
++   },
++   {
++    "name": "the book lies here only",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt",
++    "old": "listOfNotNull(path, path.parent).map",
++    "new": "listOfNotNull(path).map"
++   }
++  ],
++  [
++   {
++    "name": "the last day is over at its beginning",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "round.days.last < today",
++    "new": "round.days.last <= today"
++   },
++   {
++    "name": "a whole translation stands in the way",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "        if (done.whole) return null\n",
++    "new": ""
++   },
++   {
++    "name": "any last episode will do",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RobotsReport.kt",
++    "old": " && through == last",
++    "new": ""
++   },
++   {
++    "name": "a changed file is only a stand-in",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "if (row.word == OwnersWord.NOTHING)",
++    "new": "if (true)"
++   },
++   {
++    "name": "any language of a door",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "it.language !in round.people.languages",
++    "new": "false"
++   },
++   {
++    "name": "builders may be named",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
++    "old": "if (folder.any { \"$it\".equals(BUILDERS, ignoreCase = true) }) refuse(\"This is not the folder of a title\")",
++    "new": ""
++   },
++   {
++    "name": "a plain copy is refused too",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt",
++    "old": "found.distinctBy { it.second }.size > 1",
++    "new": "found.size > 1"
++   },
++   {
++    "name": "the build of another title is compared",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "if (earlier != null && earlier.pack.manifest.id.value != story.title) refuse(\"$AFTER is a build of another title\")",
++    "new": ""
++   },
++   {
++    "name": "the book lies above only",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt",
++    "old": "listOfNotNull(path, path.parent).map",
++    "new": "listOfNotNull(path.parent).map"
++   }
++  ],
++  [
++   {
++    "name": "the notes are silent",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "for (note in title?.released?.notes.orEmpty())",
++    "new": "for (note in emptyList<String>())"
++   }
++  ],
++  [
++   {
++    "name": "nobody clears it is us",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RobotsReport.kt",
++    "old": "Clears.entries.first { it.name.lowercase() == said.getValue(\"clears\").jsonPrimitive.content }",
++    "new": "Clears.entries.firstOrNull { it.name.lowercase() == said.getValue(\"clears\").jsonPrimitive.content } ?: Clears.US"
++   }
++  ],
++  [
++   {
++    "name": "the language of the title wants a table",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "        if (language == title.language) return null\n",
++    "new": ""
++   },
++   {
++    "name": "full is too many",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "invited > most",
++    "new": "invited >= most"
++   },
++   {
++    "name": "no first round",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "val after = round.after ?: return RoundAnswer.Ran(RoundPart.CORRECTIONS, emptyList())",
++    "new": "val after = round.after ?: 0"
++   }
++  ],
++  [
++   {
++    "name": "just enough is too few",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "invited < finishFirst",
++    "new": "invited <= finishFirst"
++   }
++  ],
++  [
++   {
++    "name": "always zero",
++    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
++    "old": "return if (lines.isEmpty()) SUCCESS else CONTENT_ERROR",
++    "new": "return SUCCESS"
++   }
++  ]
++ ]
++}
+\ No newline at end of file
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt b/script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt
+index 8f5c8f62b..00c8c7c97 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt
+@@ -33,22 +33,36 @@ internal class RoundFolder(
+     val book: PanelBook? =
+         listOfNotNull(path, path.parent).map(::PanelFolder).firstOrNull(PanelFolder::hasBook)?.book()
+ 
+-    private fun earlier(): List<String> =
++    private fun earlier(): Map<Path, String> =
+         path.parent
+             ?.listDirectoryEntries()
+             .orEmpty()
+             .filter { it != path && Files.isDirectory(it) }
+-            .mapNotNull(::text)
++            .mapNotNull { folder -> text(folder)?.let { folder to it } }
++            .toMap()
+ 
+     private fun text(folder: Path): String? = folder.resolve(Round.FILE).takeIf(Files::isRegularFile)?.readText()
+ 
+     /** A round is read against the one it names, and that one against its own, down to the first. */
+     private fun read(
+         text: String,
+-        others: List<String>,
++        others: Map<Path, String>,
+     ): RoundReading {
+-        val before = number(text, "after")?.let { after -> others.firstOrNull { number(it, "round") == after } }
+-        return Round.read(text, before?.let { (read(it, others - it) as? RoundReading.Whole)?.round })
++        val (folder, before) = number(text, "after")?.let { before(it, others) } ?: return Round.read(text)
++        return Round.read(text, (read(before, others - folder) as? RoundReading.Whole)?.round)
++    }
++
++    /** A plain copy says the same and does no harm. Of two that differ only the owner knows which one was played. */
++    private fun before(
++        after: Int,
++        others: Map<Path, String>,
++    ): Pair<Path, String>? {
++        val found = others.filterValues { number(it, "round") == after }.toList()
++        if (found.distinctBy { it.second }.size > 1) {
++            val folders = found.map { "${it.first.fileName}" }.sorted().joinToString()
++            refuse("Round $after is here more than once and not the same: $folders. Leave the one you gave out")
++        }
++        return found.firstOrNull()
+     }
+ 
+     private fun number(
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/round/RoundCheckTest.kt b/script/cli/src/test/kotlin/studio/script/cli/round/RoundCheckTest.kt
+index 92d88c740..472c74c2f 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/round/RoundCheckTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/round/RoundCheckTest.kt
+@@ -1,15 +1,10 @@
+ package studio.script.cli.round
+ 
+-import org.junit.Rule
+-import org.junit.rules.TemporaryFolder
+ import studio.panel.PanelBook
+ import studio.panel.PanelDay
+ import studio.panel.PanelLanguage
+ import studio.panel.round.PlaceholderYes
+ import studio.panel.round.Round
+-import studio.panel.round.RoundDays
+-import studio.panel.round.RoundPeople
+-import studio.panel.round.RoundStory
+ import studio.script.cli.CONTENT_ERROR
+ import studio.script.cli.SUCCESS
+ import studio.script.cli.USAGE
+@@ -20,48 +15,14 @@ import studio.script.compiler.text.TwinLine
+ import java.io.ByteArrayOutputStream
+ import java.io.PrintStream
+ import java.nio.file.Files
+-import java.nio.file.Path
+-import java.time.LocalDate
+ import kotlin.io.path.writeText
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+-import kotlin.test.assertNotNull
+ import kotlin.test.assertTrue
+ 
+ @Suppress("MagicNumber") // Days, doors and episodes, counted.
+-class RoundCheckTest {
+-    @get:Rule val temporary = TemporaryFolder()
+-    private val season: Path by lazy { temporary.newFolder("season").toPath() }
+-    private val folder: Path by lazy { Files.createDirectory(season.resolve("one")) }
+-    private val today = PanelDay(LocalDate.now().toEpochDay().toInt())
+-
+-    /** The practice title with a file for everything it shows. */
+-    private val practice by lazy {
+-        PracticeRound().apply {
+-            for (name in listOf("return-gate", "return-slip")) picture("box-back", name, "img/e1", standIn = false)
+-        }
+-    }
+-
+-    private fun round(
+-        through: Int = 2,
+-        number: Int = 1,
+-        languages: List<PanelLanguage> = listOf(PanelLanguage.ENGLISH),
+-        yes: List<PlaceholderYes> = emptyList(),
+-        people: Int = 1,
+-    ) = Round(
+-        number,
+-        (number - 1).takeIf { it > 0 },
+-        RoundStory("mini", 1, through, yes),
+-        RoundDays(PanelDay(today.number - 60), PanelDay(today.number + 30)),
+-        RoundPeople(people, languages, 1, 1),
+-    )
+-
+-    private fun book(vararg languages: PanelLanguage) =
+-        languages.foldIndexed(PanelBook()) { at, book, language ->
+-            assertNotNull(book.invite("Quartz $at", "", language, today) { ByteArray(it) { n -> (n + at).toByte() } })
+-        }
+-
++class RoundCheckTest : RoundFixture() {
+     private fun report(
+         title: RoundTitle,
+         through: Int = 2,
+@@ -130,16 +91,6 @@ class RoundCheckTest {
+         assertEquals(emptyList(), none)
+     }
+ 
+-    private fun check(
+-        title: Path = practice.title,
+-        vararg more: String,
+-    ): Pair<Int, String> {
+-        val bytes = ByteArrayOutputStream()
+-        val words = arrayOf("round", "check", "$folder", "$title", *more)
+-        val code = runCli(words, season, PrintStream(bytes, true, Charsets.UTF_8))
+-        return code to bytes.toString(Charsets.UTF_8)
+-    }
+-
+     @Test
+     fun withoutThePlayOfTheRobotsItIsNotFine() {
+         folder.resolve(Round.FILE).writeText(round(through = 1).text())
+@@ -155,6 +106,8 @@ class RoundCheckTest {
+         assertTrue("not run: there is no through.json" in robots(null))
+         assertTrue("cannot be read" in robots("{\"title\": \"mini\"}"))
+         val whole = RoundTitle.of(practice.title, "s1/e2")
++        val somebody = report(whole, 1, RoundFinding(Clears.US, "stuck")).replace("\"us\"", "\"somebody\"")
++        assertTrue("\"somebody\"" in somebody && "cannot be read" in robots(somebody), "we do not guess who clears it")
+         assertTrue("is of another build" in robots(report(whole, 1)), "a later episode is in it")
+         val title = RoundTitle.of(practice.title, "s1/e1")
+         assertTrue("is of another build" in robots(report(title, 2)))
+@@ -194,20 +147,6 @@ class RoundCheckTest {
+         assertEquals(listOf("corrections · the studio · pin P01 is gone"), corrections(both))
+     }
+ 
+-    @Test
+-    fun theRoundBeforeItLiesBesideIt() {
+-        folder.resolve(Round.FILE).writeText(round(number = 3).text())
+-        assertTrue("round.json, after: there is no round 2 beside this one" in check().second)
+-        for (number in 1..2) {
+-            Files
+-                .createDirectory(
+-                    season.resolve("$number"),
+-                ).resolve(Round.FILE)
+-                .writeText(round(number = number).text())
+-        }
+-        assertTrue("Round 3 of mini, through episode 2" in check().second)
+-    }
+-
+     @Test
+     fun everybodyWhoIsInvitedFitsIntoTheRound() {
+         val title = RoundTitle.of(practice.title, "s1/e2")
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/round/RoundFixture.kt b/script/cli/src/test/kotlin/studio/script/cli/round/RoundFixture.kt
+new file mode 100644
+index 000000000..bcc6cbb8f
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/round/RoundFixture.kt
+@@ -0,0 +1,64 @@
++package studio.script.cli.round
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.panel.PanelBook
++import studio.panel.PanelDay
++import studio.panel.PanelLanguage
++import studio.panel.round.PlaceholderYes
++import studio.panel.round.Round
++import studio.panel.round.RoundDays
++import studio.panel.round.RoundPeople
++import studio.panel.round.RoundStory
++import studio.script.cli.runCli
++import java.io.ByteArrayOutputStream
++import java.io.PrintStream
++import java.nio.file.Files
++import java.nio.file.Path
++import java.time.LocalDate
++import kotlin.test.assertNotNull
++
++/** The owner's private folder of a season with one round in it, and the practice title. */
++@Suppress("MagicNumber") // Days, doors and episodes, counted.
++abstract class RoundFixture {
++    @get:Rule val temporary = TemporaryFolder()
++    internal val season: Path by lazy { temporary.newFolder("season").toPath() }
++    internal val folder: Path by lazy { Files.createDirectory(season.resolve("one")) }
++    internal val today = PanelDay(LocalDate.now().toEpochDay().toInt())
++
++    /** The practice title with a file for everything it shows. */
++    internal val practice by lazy {
++        PracticeRound().apply {
++            for (name in listOf("return-gate", "return-slip")) picture("box-back", name, "img/e1", standIn = false)
++        }
++    }
++
++    internal fun round(
++        through: Int = 2,
++        number: Int = 1,
++        languages: List<PanelLanguage> = listOf(PanelLanguage.ENGLISH),
++        yes: List<PlaceholderYes> = emptyList(),
++        people: Int = 1,
++    ) = Round(
++        number,
++        (number - 1).takeIf { it > 0 },
++        RoundStory("mini", 1, through, yes),
++        RoundDays(PanelDay(today.number - 60), PanelDay(today.number + 30)),
++        RoundPeople(people, languages, 1, 1),
++    )
++
++    internal fun book(vararg languages: PanelLanguage) =
++        languages.foldIndexed(PanelBook()) { at, book, language ->
++            assertNotNull(book.invite("Quartz $at", "", language, today) { ByteArray(it) { n -> (n + at).toByte() } })
++        }
++
++    internal fun check(
++        title: Path = practice.title,
++        vararg more: String,
++    ): Pair<Int, String> {
++        val bytes = ByteArrayOutputStream()
++        val words = arrayOf("round", "check", "$folder", "$title", *more)
++        val code = runCli(words, season, PrintStream(bytes, true, Charsets.UTF_8))
++        return code to bytes.toString(Charsets.UTF_8)
++    }
++}
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/round/RoundFolderTest.kt b/script/cli/src/test/kotlin/studio/script/cli/round/RoundFolderTest.kt
+new file mode 100644
+index 000000000..edf4e311a
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/round/RoundFolderTest.kt
+@@ -0,0 +1,95 @@
++package studio.script.cli.round
++
++import studio.panel.PanelBook
++import studio.panel.PanelLanguage
++import studio.panel.round.Round
++import studio.script.cli.CONTENT_ERROR
++import studio.script.cli.PanelFolder
++import studio.script.cli.PracticeTitle
++import java.nio.file.Files
++import java.nio.file.Path
++import kotlin.io.path.writeText
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** What lies in the folder of a round, above it and beside it. */
++@Suppress("MagicNumber") // Rounds, counted.
++class RoundFolderTest : RoundFixture() {
++    @Test
++    fun theRoundBeforeItLiesBesideIt() {
++        folder.resolve(Round.FILE).writeText(round(number = 3).text())
++        assertTrue("round.json, after: there is no round 2 beside this one" in check().second)
++        for (number in 1..2) beside("$number", round(number = number))
++        assertTrue("Round 3 of mini, through episode 2" in check().second)
++    }
++
++    private fun beside(
++        name: String,
++        round: Round,
++    ) = Files.createDirectories(season.resolve(name)).resolve(Round.FILE).writeText(round.text())
++
++    /** Which of the two is found first is the mood of the disk, and a round must not hang on that. */
++    @Test
++    fun ofTwoRoundsBeforeItNoneIsTakenByChance() {
++        folder.resolve(Round.FILE).writeText(round(number = 2).text())
++        beside("played", round())
++        beside("played-copy", round())
++        assertTrue("Round 2 of mini, through episode 2" in check().second, "a copy says the same")
++        beside("a-try", round(through = 1))
++        val (code, said) = check()
++        assertEquals(CONTENT_ERROR, code)
++        assertTrue("Round 1 is here more than once and not the same: a-try, played, played-copy." in said, said)
++        beside("a-try", round(number = 4))
++        assertTrue("Round 2 of mini, through episode 2" in check().second, "a later round is nothing to this one")
++    }
++
++    @Test
++    fun theBookLiesBesideTheRoundOrOneFolderHigher() {
++        folder.resolve(Round.FILE).writeText(round().text())
++
++        fun doors() = check().second.lines().filter { it.startsWith("doors") }
++
++        fun Path.keep(book: PanelBook) = resolve(PanelFolder.BOOK).writeText(book.text())
++        assertTrue("there is no panel book" in doors().single())
++        season.keep(book(PanelLanguage.HINDI))
++        assertTrue("door 1 reads hindi" in doors().single())
++        folder.keep(book(PanelLanguage.ENGLISH))
++        assertEquals(emptyList(), doors(), "the nearer book is the book of this round")
++    }
++
++    @Test
++    fun theBuildBeforeItIsOfTheSameTitle() {
++        folder.resolve(Round.FILE).writeText(round(number = 2).text())
++        beside("played", round())
++        val stranger = PracticeRound().apply { change("title.toml", "id = \"mini\"", "id = \"other\"") }
++        val other = season.resolve("other")
++        PracticeTitle.write(RoundTitle.of(stranger.title, "s1/e1").released.folder, other)
++        val (code, said) = check(practice.title, "--after", "$other")
++        assertEquals(CONTENT_ERROR, code)
++        assertTrue("--after is a build of another title" in said, said)
++        val own = season.resolve("own")
++        PracticeTitle.write(RoundTitle.of(practice.title, "s1/e1").released.folder, own)
++        assertTrue("Round 2 of mini" in check(practice.title, "--after", "$own").second)
++    }
++
++    /** What is compiled for a look holds the whole story in clear, so it may not stay behind. */
++    @Test
++    fun nothingOfTheStoryIsLeftOnTheDisk() {
++        val stages = Regex("round-\\d+")
++
++        fun left() = checkNotNull(practice.title.parent.toFile().list()).filter(stages::matches).toSet()
++        val before = left()
++        RoundTitle.of(practice.title, "s1/e1")
++        practice.bind("e2", "message(nell,\"Zebra\")", "attic")
++        check()
++        assertEquals(before, left())
++    }
++
++    @Test
++    fun theTextOfTheWriterIsNoFolderOfATitle() {
++        folder.resolve(Round.FILE).writeText(round().text())
++        val here = Files.createDirectories(season.resolve("Builders/one"))
++        assertTrue("This is not the folder of a title" in check(here).second)
++    }
++}
+-- 
+2.43.0
+
+
+From ea24c86bd608703970e18fc531246508ccd60e1d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:59:15 +0000
+Subject: [PATCH 2/4] WIP P57.22, P60.14: The letter and the app speak to him
+ with one voice, and both say what is true
+
+The letter says tum like the app (WORDS.md). It no longer says when the app will ask for the code, because a lost key and
+a return after leaving ask too. It says that the app sends nothing, not the phone: the store may show the owner crashes.
+Whoever leaves reads that his things are gone from the app, and that a file he saved himself stays. The button says what it
+does, Leave and delete it all, instead of our word panel. build is version now. round-store.md names the new button.
+
+Ran on the words BEFORE this change: the seven breaks of breaks-p57.22-p60.14.json, all red (16 tests, 6 failed; the test
+nonePromisesMoreThanTheSealDoes names both of its breaks).
+Never compiled and never ran: everything in this commit. The pictures page-*.png in ui/settings/src/test/snapshots show the
+old words and will be red.
+
+Next: tools/book3/p.sh :script:model:test --tests '*Words*' :script:cli:test --tests '*RoundLetters*', then
+tools/book3/g.sh :ui:settings:recordShots --tests '*PageShotsTest*', look at them, and :ui:settings:testDebugUnitTest. Then a
+break for each new test in PanelWordsTest.
+
+[skip ci]
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqDPsnnrnc3KEMzD7Gv
+---
+ docs/book3/round-store.md                     |  4 +-
+ .../studio/script/model/words/P57PageWords.kt | 26 ++---
+ .../studio/script/model/words/P57Words.kt     |  6 +-
+ .../script/model/words/P60LetterWords.kt      | 97 +++++++++++--------
+ .../studio/script/model/PanelWordsTest.kt     | 44 ++++++++-
+ 5 files changed, 111 insertions(+), 66 deletions(-)
+
+diff --git a/docs/book3/round-store.md b/docs/book3/round-store.md
+index 19964ea5d..b681d0323 100644
+--- a/docs/book3/round-store.md
++++ b/docs/book3/round-store.md
+@@ -78,7 +78,7 @@ The answers are true for a round made as described here. If anything is added to
+ | Does the app collect or share user data? | No | Nothing is sent. The build has no permission to use the network, and the release check looks. What stays on the phone need not be declared. [3] |
+ | Is the form needed on a closed track? | Yes | Only an app that is on the *internal* track alone is free of it. [3] |
+ | And the page a player hands over? | Not collected | The player saves a file and gives it to you by a way of their own choosing. |
+-| Can people ask for deletion? | They do it themselves | *Your page*, *Leave the panel* deletes page, words, key and saves. |
++| Can people ask for deletion? | They do it themselves | *Your page*, *Leave and delete it all* deletes page, words, key and saves. |
+ | Ads? | No | |
+ | Purchases? | No | |
+ | Is part of the app restricted? | Yes | The thirteenth door, above. |
+@@ -98,7 +98,7 @@ Two things that others collect, and we do not:
+ 
+ > This is a private test of an unfinished story. The game sends nothing. What you do is written down on your phone only: always
+ > your place in the story and your answers, and if you say yes, where you stopped and what was hard. You can read all of it under "Your page", and
+-> delete all of it under "Leave the panel". It reaches me only if you save that page and give it to me yourself. The screen carries
++> delete all of it under "Leave and delete it all". It reaches me only if you save that page and give it to me yourself. The screen carries
+ > a faint mark that belongs to your invitation. Google Play may show me installs and crashes, if you allowed that on your phone.
+ > Questions: [address]
+ 
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P57PageWords.kt b/script/model/src/main/kotlin/studio/script/model/words/P57PageWords.kt
+index 67de348c6..52259579d 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P57PageWords.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P57PageWords.kt
+@@ -63,9 +63,9 @@ public object P57PageWords {
+                 ),
+             PAGE_SKIPPED to
+                 Line(
+-                    "{count} line is build se padhi nahi jaati.",
+-                    "{count} लाइन इस बिल्ड से पढ़ी नहीं जाती।",
+-                    "Lines this build cannot read: {count}",
++                    "{count} line is version se padhi nahi jaati.",
++                    "{count} लाइन इस वर्ज़न से पढ़ी नहीं जाती।",
++                    "Lines this version cannot read: {count}",
+                 ),
+             PAGE_PLACE to
+                 Line(
+@@ -106,7 +106,7 @@ public object P57PageWords {
+                     "सिर्फ़ वह, और सिर्फ़ तब जब यह पन्ना उस तक पहुँचे।",
+                     "Only the writer, and only once this page is handed over.",
+                 ),
+-            LEAVE_NAME to Line("Panel chhod do", "पैनल छोड़ दो", "Leave the panel"),
++            LEAVE_NAME to Line("Chhod do aur sab mita do", "छोड़ दो और सब मिटा दो", "Leave and delete it all"),
+             LEAVE_ASK to
+                 Line(
+                     "Yahan ka sab kuch mit jaayega: page, shabd, chaabi aur kahani ke saves. Chhod dein?",
+@@ -124,15 +124,15 @@ public object P57PageWords {
+             GONE_HEAD to Line("Sab mit gaya. Shukriya.", "सब मिट गया। शुक्रिया।", "It is all gone. Thank you."),
+             GONE_WHAT to
+                 Line(
+-                    "Page, shabd, chaabi aur saves ab is phone mein nahi hain.",
+-                    "पन्ना, शब्द, चाबी और सेव अब इस फ़ोन में नहीं हैं।",
+-                    "Your page, your words, your key and your saves are no longer on this phone.",
++                    "Page, shabd, chaabi aur saves ab is app mein nahi hain.",
++                    "पन्ना, शब्द, चाबी और सेव अब इस ऐप में नहीं हैं।",
++                    "Your page, your words, your key and your saves are no longer in this app.",
+                 ),
+             GONE_STAYS to
+                 Line(
+-                    "Jo pehle hi kisi ko de diya, aur jo tumhe yaad hai, woh rehta hai.",
+-                    "जो पहले ही किसी को दे दिया, और जो तुम्हें याद है, वह रहता है।",
+-                    "What stays is what you already gave away, and what you remember.",
++                    "Jo file tumne khud save ki, jo pehle hi kisi ko de diya, aur jo tumhe yaad hai, woh rehta hai.",
++                    "जो फ़ाइल तुमने ख़ुद सेव की, जो पहले ही किसी को दे दिया, और जो तुम्हें याद है, वह रहता है।",
++                    "What stays is any file you saved yourself, what you already gave away, and what you remember.",
+                 ),
+             ROW_LEFT to
+                 Line(
+@@ -205,9 +205,9 @@ public object P57PageWords {
+                 ),
+             ROW_BROKEN_RESTARTED to
+                 Line(
+-                    "Naye build ne yeh din shuru se chalaya.",
+-                    "नए बिल्ड ने यह दिन शुरू से चलाया।",
+-                    "A new build made this day begin again.",
++                    "Naye version ne yeh din shuru se chalaya.",
++                    "नए वर्ज़न ने यह दिन शुरू से चलाया।",
++                    "A new version made this day begin again.",
+                 ),
+             ROW_BROKEN_BACKUP to
+                 Line(
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P57Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P57Words.kt
+index 28c72a0df..b164f9565 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P57Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P57Words.kt
+@@ -123,9 +123,9 @@ public object P57Words {
+                 ),
+             CODE_OTHER to
+                 Line(
+-                    "Yeh code kisi aur build ka hai. Sabse naye message wala code lo.",
+-                    "यह कोड किसी और बिल्ड का है। सबसे नए मैसेज वाला कोड लो।",
+-                    "This code belongs to another build. Use the one from the newest message.",
++                    "Yeh code kisi aur version ka hai. Sabse naye message wala code lo.",
++                    "यह कोड किसी और वर्ज़न का है। सबसे नए मैसेज वाला कोड लो।",
++                    "This code belongs to another version. Use the one from the newest message.",
+                 ),
+             *P57AfterWords.lines,
+             *P57PageWords.lines,
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P60LetterWords.kt b/script/model/src/main/kotlin/studio/script/model/words/P60LetterWords.kt
+index c96c92961..5eaff9e3e 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P60LetterWords.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P60LetterWords.kt
+@@ -13,42 +13,41 @@ public enum class P60LetterWords(
+     INVITATION(
+         Line(
+             """
+-            Yeh sirf aapke liye hai: ek kahani jo phone ke andar chalti hai. Abhi adhoori hai, sabke liye nahi hai, aur
+-            aapse pehle bahut kam logon ne dekhi hai.
++            Yeh sirf tumhare liye hai: ek kahani jo phone ke andar chalti hai. Abhi adhoori hai, sabke liye nahi hai,
++            aur tumse pehle bahut kam logon ne dekhi hai.
+ 
+-            Aapka code:
++            Tumhara code:
+ 
+             {code}
+ 
+-            Jo app mil raha hai, use install kijiye, kholiye, aur yeh poora message paste kar dijiye. Code apne aap mil
+-            jaayega.
++            Jo app mil raha hai, use install karo, kholo, aur yeh poora message paste kar do. Code apne aap mil jaayega.
+ 
+-            Code aur kahani apne tak rakhiye. Aapki screen par ek halka nishaan hai, aur uski tasveer se pata chal sakta
+-            hai ki phone kiska tha. Aur jahan kahani samajh na aaye, wahin ek tap se bata dijiye. Taareef se zyada yahi
+-            kaam aata hai.
++            Code aur kahani apne tak rakhna. Tumhari screen par ek halka nishaan hai, aur uski tasveer se pata chal
++            sakta hai ki phone kiska tha. Aur jahan kahani samajh na aaye, wahin ek tap se bata dena. Taareef se zyada
++            yahi kaam aata hai.
+ 
+-            Phone apne aap kuch nahi bhejta. Pehle sab kuch dekhiye, phir chahen toh dijiye. Rukna ho toh bata dijiye,
+-            mere paas aapka jo bhi hai, mita diya jaayega.
++            App apne aap kuch nahi bhejta. Pehle sab kuch dekh lo, phir chaho toh do. Rukna ho toh bata dena, mere paas
++            tumhara jo bhi hai, mita diya jaayega.
+             """,
+             """
+-            यह सिर्फ़ आपके लिए है: एक कहानी जो फ़ोन के अंदर चलती है। अभी अधूरी है, सबके लिए नहीं है, और आपसे पहले बहुत कम लोगों ने
+-            देखी है।
++            यह सिर्फ़ तुम्हारे लिए है: एक कहानी जो फ़ोन के अंदर चलती है। अभी अधूरी है, सबके लिए नहीं है, और तुमसे पहले
++            बहुत कम लोगों ने देखी है।
+ 
+-            आपका कोड:
++            तुम्हारा कोड:
+ 
+             {code}
+ 
+-            जो ऐप मिल रहा है, उसे इंस्टॉल कीजिए, खोलिए, और यह पूरा मैसेज पेस्ट कर दीजिए। कोड अपने आप मिल जाएगा।
++            जो ऐप मिल रहा है, उसे इंस्टॉल करो, खोलो, और यह पूरा मैसेज पेस्ट कर दो। कोड अपने आप मिल जाएगा।
+ 
+-            कोड और कहानी अपने तक रखिए। आपकी स्क्रीन पर एक हल्का निशान है, और उसकी तस्वीर से पता चल सकता है कि फ़ोन किसका था।
+-            और जहाँ कहानी समझ न आए, वहीं एक टैप से बता दीजिए। तारीफ़ से ज़्यादा यही काम आता है।
++            कोड और कहानी अपने तक रखना। तुम्हारी स्क्रीन पर एक हल्का निशान है, और उसकी तस्वीर से पता चल सकता है कि फ़ोन
++            किसका था। और जहाँ कहानी समझ न आए, वहीं एक टैप से बता देना। तारीफ़ से ज़्यादा यही काम आता है।
+ 
+-            फ़ोन अपने आप कुछ नहीं भेजता। पहले सब कुछ देखिए, फिर चाहें तो दीजिए। रुकना हो तो बता दीजिए, मेरे पास आपका जो भी है,
+-            मिटा दिया जाएगा।
++            ऐप अपने आप कुछ नहीं भेजता। पहले सब कुछ देख लो, फिर चाहो तो दो। रुकना हो तो बता देना, मेरे पास तुम्हारा जो भी
++            है, मिटा दिया जाएगा।
+             """,
+             """
+-            This is for you alone: a story that happens inside a phone. It is not finished and not public, and few people
+-            have seen it before you.
++            This is for you alone: a story that happens inside a phone. It is not finished and not public, and few
++            people have seen it before you.
+ 
+             Your code:
+ 
+@@ -59,21 +58,27 @@ public enum class P60LetterWords(
+             Please keep the code and the story to yourself. Your screen carries a faint mark, and a picture of it can be
+             traced back to you. And where the story loses you, say so with one tap. That helps more than praise.
+ 
+-            Your phone sends nothing by itself. You see everything first and then decide. If you want to stop, tell me, and
++            The app sends nothing by itself. You see everything first and then decide. If you want to stop, tell me, and
+             all I have of yours is deleted.
+             """,
+         ),
+     ),
+ 
+-    /** The next letters begin with this. */
++    /** The next letters begin with this. Whoever removes the old app first loses his place in the story. */
+     BACK(
+         Line(
+             """
+-            Kahani ka naya build aa gaya hai. Ise purane ke upar hi install kijiye. Jahan ruke the, kahani wahin se aage
+-            chalegi.
++            Kahani ka naya version aa gaya hai. Ise purane ke upar hi install karna, purana mat hatana. Jahan ruke the,
++            kahani wahin se aage chalegi.
++            """,
++            """
++            कहानी का नया वर्ज़न आ गया है। इसे पुराने के ऊपर ही इंस्टॉल करना, पुराना मत हटाना। जहाँ रुके थे, कहानी वहीं
++            से आगे चलेगी।
++            """,
++            """
++            There is a new version of the story. Install it over the old one, and do not remove that first. You go on
++            where you stopped.
+             """,
+-            "कहानी का नया बिल्ड आ गया है। इसे पुराने के ऊपर ही इंस्टॉल कीजिए। जहाँ रुके थे, कहानी वहीं से आगे चलेगी।",
+-            "There is a new build of the story. Install it over the old one. You go on where you stopped.",
+         ),
+     ),
+ 
+@@ -81,37 +86,42 @@ public enum class P60LetterWords(
+     CHANGED(
+         Line(
+             """
+-            Aapki aur baaki logon ki baaton se kahani badli hai. Ab itni jagah alag hain: {count}. Unmein se koi aapki
+-            thi, toh kahani khud bata degi.
++            Tumhari aur baaki logon ki baaton se kahani badli hai. Ab itni jagah alag hain: {count}. Unmein se koi
++            tumhari thi, toh kahani khud bata degi.
+             """,
+             """
+-            आपकी और बाक़ी लोगों की बातों से कहानी बदली है। अब इतनी जगहें अलग हैं: {count}। उनमें से कोई आपकी थी, तो कहानी ख़ुद बता
+-            देगी।
++            तुम्हारी और बाक़ी लोगों की बातों से कहानी बदली है। अब इतनी जगहें अलग हैं: {count}। उनमें से कोई तुम्हारी थी,
++            तो कहानी ख़ुद बता देगी।
+             """,
+             """
+-            What you and the others said has changed the story. Places that are different now: {count}. If one of them was
+-            yours, the story itself tells you.
++            What you and the others said has changed the story. Places that are different now: {count}. If one of them
++            was yours, the story itself tells you.
+             """,
+         ),
+     ),
++
++    /** On a new phone, after leaving, and when this phone has lost the key, the app asks for the same code again. */
+     SAME_CODE(
+         Line(
+-            "Aapka code wahi hai. Woh sirf doosre phone par chahiye hoga:\n\n{code}",
+-            "आपका कोड वही है। वह सिर्फ़ दूसरे फ़ोन पर चाहिए होगा:\n\n{code}",
+-            "Your code is still the same. You need it only on another phone:\n\n{code}",
++            "Tumhara code wahi hai. App phir se maange, toh yahi daal dena:\n\n{code}",
++            "तुम्हारा कोड वही है। ऐप फिर से माँगे, तो यही डाल देना:\n\n{code}",
++            "Your code is still the same. If the app asks for it again, this is the one:\n\n{code}",
+         ),
+     ),
+     LINK(Line("App yahan hai: {link}", "ऐप यहाँ है: {link}", "The app is here: {link}")),
+     UNTIL(
+         Line(
+             """
+-            Yeh round {day} tak hai. Uske baad bhi kahani aapke phone par khuli rahegi. Par badlaav usi se hoga jo aap tab
+-            tak de denge.
++            Yeh round {day} tak hai. Uske baad bhi kahani tumhare phone par khuli rahegi. Par badlaav usi se hoga jo tum
++            tab tak de doge.
++            """,
++            """
++            यह दौर {day} तक है। उसके बाद भी कहानी तुम्हारे फ़ोन पर खुली रहेगी। पर बदलाव उसी से होगा जो तुम तब तक दे
++            दोगे।
+             """,
+-            "यह दौर {day} तक है। उसके बाद भी कहानी आपके फ़ोन पर खुली रहेगी। पर बदलाव उसी से होगा जो आप तब तक दे देंगे।",
+             """
+-            This round lasts until {day}. The story stays open on your phone after that. But only what you hand over by then
+-            can still change something.
++            This round lasts until {day}. The story stays open on your phone after that. But only what you hand over by
++            then can still change something.
+             """,
+         ),
+     ),
+@@ -120,11 +130,12 @@ public enum class P60LetterWords(
+     LEAVE(
+         Line(
+             """
+-            Jo bhi likha gaya, use dekhna ho ya sab mitana ho: settings kholiye, "{page}", aur wahan "{leave}".
++            Jo bhi likha gaya, use dekhna ho ya sab mitana ho: settings kholo, "{page}", aur wahan "{leave}".
+             """,
+-            "जो भी लिखा गया, उसे देखना हो या सब मिटाना हो: सेटिंग्स खोलिए, \"{page}\", और वहाँ \"{leave}\"।",
++            "जो भी लिखा गया, उसे देखना हो या सब मिटाना हो: सेटिंग्स खोलो, \"{page}\", और वहाँ \"{leave}\"।",
+             """
+-            To see everything that was written down, or to delete it all: open the settings, "{page}", and there "{leave}".
++            To see everything that was written down, or to delete it all: open the settings, "{page}", and there
++            "{leave}".
+             """,
+         ),
+     ),
+diff --git a/script/model/src/test/kotlin/studio/script/model/PanelWordsTest.kt b/script/model/src/test/kotlin/studio/script/model/PanelWordsTest.kt
+index 3b4693963..a47a58634 100644
+--- a/script/model/src/test/kotlin/studio/script/model/PanelWordsTest.kt
++++ b/script/model/src/test/kotlin/studio/script/model/PanelWordsTest.kt
+@@ -1,10 +1,12 @@
+ package studio.script.model
+ 
+ import studio.kernel.Graphemes
++import studio.script.model.words.P57PageWords
+ import studio.script.model.words.P57Words
+ import studio.script.model.words.P60LetterWords
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
++import kotlin.test.assertFalse
+ import kotlin.test.assertTrue
+ 
+ /** Every sentence of the panel is written for one person, and none promises more than the seal does. */
+@@ -17,7 +19,7 @@ internal class PanelWordsTest {
+ 
+     private val letters =
+         P60LetterWords.entries.flatMap { line ->
+-            listOf("hi-Latn", "hi", "en").map { "$line $it" to line.text(it) }
++            LANGUAGES.map { "$line $it" to line.text(it) }
+         }
+ 
+     @Test
+@@ -55,19 +57,51 @@ internal class PanelWordsTest {
+ 
+     private fun saying(words: Set<String>): List<Pair<String, String>> {
+         assertTrue(words.isNotEmpty())
+-        return (spoken + letters).filter { (_, text) ->
+-            val said = text.lowercase().split(gap).joinToString(" ", " ", " ")
+-            words.any { " $it " in said }
++        return (spoken + letters).filter { (_, text) -> words.any { " $it " in heard(text) } }
++    }
++
++    private fun heard(text: String) = text.lowercase().split(gap).joinToString(" ", " ", " ")
++
++    /** `WORDS.md`: he is "tum" or nobody. The letter is the first he reads of us, and the door the second. */
++    @Test
++    fun theLetterAndTheAppCallHimTheSame() {
++        val byItself = Regex("apne aap|अपने आप")
++        val polite = (spoken + letters).filter { (_, text) -> heard(text).replace(byItself, "").contains(aap) }
++        assertEquals(emptyList(), polite)
++    }
++
++    /** A new phone is not the only reason: his phone can lose the key, and he can leave and come back. */
++    @Test
++    fun theLetterDoesNotSayWhenTheAppWillAsk() {
++        val asks = forms(P57Words.DOOR_KEY).zip(listOf("wahi", "वही", "same"))
++        for ((index, pair) in asks.withIndex()) {
++            val (door, same) = pair
++            val letter = heard(P60LetterWords.SAME_CODE.text(LANGUAGES[index]))
++            assertTrue(" $same " in heard(door) && " $same " in letter, "$door $letter")
++            assertFalse(listOf("sirf", "phone", "सिर्फ़", "फ़ोन", "only").any { " $it " in letter }, letter)
+         }
+     }
+ 
++    /** The app takes away what it holds. A page that he saved himself lies where he put it, and only he deletes it. */
++    @Test
++    fun whoeverLeavesHearsThatHisOwnFileStays() {
++        val kept = forms(P57PageWords.GONE_STAYS).zip(listOf("file", "फ़ाइल", "file"))
++        assertEquals(emptyList(), kept.filterNot { (text, file) -> " $file " in heard(text) })
++        val gone = forms(P57PageWords.GONE_WHAT).zip(listOf("app", "ऐप", "app"))
++        assertEquals(emptyList(), gone.filterNot { (text, app) -> " $app " in heard(text) }, "not: from the phone")
++    }
++
++    private fun forms(key: String) = lines.toMap().getValue(key).let { listOf(it.hinglish, it.hindi, it.english) }
++
+     private companion object {
+         const val GLANCE = 120
++        val LANGUAGES = listOf("hi-Latn", "hi", "en")
++        val aap = Regex(" (aap|आप)")
+         val place = Regex("""\{[a-z]+}""")
+         val gap = Regex("""[^\p{L}\p{M}]+""")
+         val OFFICE =
+             setOf("user", "users", "data", "consent", "submit", "tester", "testers", "test", "playtest", "feedback") +
+-                setOf("यूज़र", "डेटा", "सहमति", "टेस्ट", "टेस्टर", "फ़ीडबैक")
++                setOf("यूज़र", "डेटा", "सहमति", "टेस्ट", "टेस्टर", "फ़ीडबैक") + setOf("panel", "build", "पैनल", "बिल्ड")
+         val PROMISES =
+             setOf(
+                 "never",
+-- 
+2.43.0
+
+
+From e38ab4d76d98ee23a95d755abc13cf77dcb3b4a0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:59:15 +0000
+Subject: [PATCH 3/4] WIP P57.10, P57.16, P57.23: Tests for what the second
+ reader could break without a sound
+
+Read: 816dc51cc and d2bba07c2, and P60.07. No fault found in them. Four claims had no test: that a phone without a key store
+keeps no key in clear; that SURE itself holds the margin; that Android 8 and 9 are spared the colour burn, which would be
+drawn there as an opaque tile over the whole story; that two steps before the library come one after the other.
+For the third MarkLayer.ways became a function, so that a test can ask it as Android 9. SURE is internal.
+
+Never compiled and never ran: everything in this commit, and none of the breaks in breaks-p57.10-23.json (31, for P57.10,
+.16, .23 and P60.07; keys android and pure, the tasks stand in the file). The merged-manifest check has not run either.
+
+Next: tools/book3/g.sh with tasks.android and tasks.pure of that file, then batches.py with each key. For the manifest
+tools/book3/g.sh :app:processReleaseMainManifest and look for uses-permission in what it writes; the whole check is
+:app:releaseAudit (it needs assembleRelease and the bundle).
+
+[skip ci]
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqDPsnnrnc3KEMzD7Gv
+---
+ .../main/kotlin/studio/app/book3/MarkLayer.kt |   5 +-
+ .../kotlin/studio/app/book3/PanelMarkTest.kt  |  14 ++
+ .../kotlin/studio/app/book3/PanelStepsTest.kt |  50 ++++
+ docs/book3/wip/s05/breaks-p57.10-23.json      | 224 ++++++++++++++++++
+ .../main/kotlin/studio/panel/ScreenMark.kt    |   2 +-
+ .../kotlin/studio/panel/ScreenMarkTest.kt     |   2 +-
+ .../kotlin/studio/platform/DoorKeysTest.kt    |   1 +
+ 7 files changed, 294 insertions(+), 4 deletions(-)
+ create mode 100644 app/src/test/kotlin/studio/app/book3/PanelStepsTest.kt
+ create mode 100644 docs/book3/wip/s05/breaks-p57.10-23.json
+
+diff --git a/app/src/main/kotlin/studio/app/book3/MarkLayer.kt b/app/src/main/kotlin/studio/app/book3/MarkLayer.kt
+index e7ac6ac1e..445c21243 100644
+--- a/app/src/main/kotlin/studio/app/book3/MarkLayer.kt
++++ b/app/src/main/kotlin/studio/app/book3/MarkLayer.kt
+@@ -37,6 +37,7 @@ internal fun MarkLayer(mark: BuildMark) {
+             val cell = size.width / ScreenMark.SIDE
+             shader.setLocalMatrix(Matrix().apply { setScale(cell, cell) })
+             val brush = ShaderBrush(shader)
++            val ways = ways()
+             onDrawBehind { for (way in ways) drawRect(brush, blendMode = way) }
+         },
+     )
+@@ -44,9 +45,9 @@ internal fun MarkLayer(mark: BuildMark) {
+ 
+ /**
+  * The first takes from what is dark, the second from what is light. Android 8 and 9 know only the second, so there a
+- * picture of a dark page names nobody.
++ * picture of a dark page names nobody. Drawn there all the same, the first would hide the whole story behind its tile.
+  */
+-private val ways = listOf(BlendMode.ColorBurn, BlendMode.Modulate).filter { it.isSupported() }
++internal fun ways() = listOf(BlendMode.ColorBurn, BlendMode.Modulate).filter { it.isSupported() }
+ 
+ private fun tileOf(mark: BuildMark) =
+     Bitmap
+diff --git a/app/src/test/kotlin/studio/app/book3/PanelMarkTest.kt b/app/src/test/kotlin/studio/app/book3/PanelMarkTest.kt
+index 285f387e5..7f669b8ed 100644
+--- a/app/src/test/kotlin/studio/app/book3/PanelMarkTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/PanelMarkTest.kt
+@@ -3,6 +3,7 @@ package studio.app.book3
+ import android.graphics.Bitmap
+ import android.graphics.Canvas
+ import android.graphics.Picture
++import android.os.Build
+ import android.view.View
+ import androidx.activity.compose.setContent
+ import androidx.compose.foundation.background
+@@ -12,11 +13,13 @@ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.BlendMode
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.toArgb
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
++import org.robolectric.util.ReflectionHelpers
+ import studio.app.MINI_ID
+ import studio.app.RootState
+ import studio.app.StudioActivity
+@@ -74,6 +77,17 @@ internal class PanelMarkTest : PanelScreens() {
+             }
+         }
+ 
++    @Test
++    fun androidNineIsSparedTheLayerItCannotDraw() {
++        val newest = Build.VERSION.SDK_INT
++        ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", Build.VERSION_CODES.P)
++        try {
++            assertEquals(listOf(BlendMode.Modulate), ways())
++        } finally {
++            ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", newest)
++        }
++    }
++
+     /** Never brighter, and never darker by more than was promised. */
+     private fun Int.isLeftOf(page: Int) =
+         listOf(RED, GREEN, BLUE).all { (page shr it and FULL) - (this shr it and FULL) in START..ScreenMark.DEEPEST }
+diff --git a/app/src/test/kotlin/studio/app/book3/PanelStepsTest.kt b/app/src/test/kotlin/studio/app/book3/PanelStepsTest.kt
+new file mode 100644
+index 000000000..6b7c794a2
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/PanelStepsTest.kt
+@@ -0,0 +1,50 @@
++package studio.app.book3
++
++import kotlinx.coroutines.ExperimentalCoroutinesApi
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.test.TestScope
++import kotlinx.coroutines.test.runTest
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.StudioApp
++import studio.kernel.TitleId
++import studio.ui.settings.panel.ReplyState
++import kotlin.test.Test
++import kotlin.test.assertSame
++
++/** A question must not push the writer's answer off the screen before he has read it. */
++@OptIn(ExperimentalCoroutinesApi::class)
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = StudioApp::class)
++internal class PanelStepsTest {
++    private val steps = PanelSteps()
++    private val one = PanelStep.Answers(TitleId("one"), ReplyState(emptyList()) {})
++    private val two = PanelStep.Answers(TitleId("two"), ReplyState(emptyList()) {})
++
++    private fun TestScope.bothAsk() {
++        for (step in listOf(one, two)) backgroundScope.launch { steps.take { step } }
++        testScheduler.runCurrent()
++    }
++
++    @Test
++    fun twoWhoAskAreAnsweredOneAfterTheOther() =
++        runTest {
++            bothAsk()
++            assertSame(one, steps.now.value)
++            steps.done(one)
++            testScheduler.runCurrent()
++            assertSame(two, steps.now.value)
++        }
++
++    /** He taps twice, or the screen of the first one goes away late. */
++    @Test
++    fun aStepThatIsDoneTwiceTakesNoOtherAway() =
++        runTest {
++            bothAsk()
++            steps.done(one)
++            testScheduler.runCurrent()
++            steps.done(one)
++            assertSame(two, steps.now.value)
++        }
++}
+diff --git a/docs/book3/wip/s05/breaks-p57.10-23.json b/docs/book3/wip/s05/breaks-p57.10-23.json
+new file mode 100644
+index 000000000..dae395dbb
+--- /dev/null
++++ b/docs/book3/wip/s05/breaks-p57.10-23.json
+@@ -0,0 +1,224 @@
++{
++ "tasks": {
++  "android": [
++   ":platform:testDebugUnitTest",
++   "--tests",
++   "*DoorKeysTest*",
++   "--tests",
++   "*EarlierEditionSourceTest*",
++   ":app:testDebugUnitTest",
++   "--tests",
++   "*SaveBackupTest*",
++   "--tests",
++   "studio.app.book3.Panel*"
++  ],
++  "pure": [
++   ":panel:test",
++   "--tests",
++   "*ScreenMarkTest*",
++   ":engine:test",
++   "--tests",
++   "*EarlierEditionTest*"
++  ]
++ },
++ "android": [
++  [
++   [
++    "aKeyThatIsKeptAlreadyOutlivesAStoreThatFails",
++    "platform/src/main/kotlin/studio/platform/seal/DoorKeys.kt",
++    "if (closed == null && file.length() > NOTHING) return false",
++    "if (file.length() < NOTHING) return false"
++   ],
++   [
++    "aPhoneThatCouldNotKeepTheKeySaysSoTheNextTime",
++    "platform/src/main/kotlin/studio/platform/seal/DoorKeys.kt",
++    "half.writeBytes(closed ?: ByteArray(NOTHING))",
++    "half.writeBytes(closed ?: key)"
++   ],
++   [
++    "whatCannotBeReadIsAskedForAgain",
++    "platform/src/main/kotlin/studio/platform/seal/DoorKeys.kt",
++    "if (key == null) lost.add(title) else lost.remove(title)",
++    "if (key != null) lost.remove(title)"
++   ],
++   [
++    "aKeyIsKeptReadBackAndForgotten",
++    "platform/src/main/kotlin/studio/platform/seal/DoorKeys.kt",
++    "open.keys.removeAll { it.startsWith(\"$title/\") }",
++    "open.keys.removeAll { it == \"$title\" }"
++   ],
++   [
++    "theLastBuildIsAskedBeforeTheOneBeforeIt",
++    "platform/src/main/kotlin/studio/platform/PackIndex.kt",
++    "(ONE_BUILD..TWO_BUILDS).map",
++    "(ONE_BUILD..TWO_BUILDS).reversed().map"
++   ],
++   [
++    "theSaveOfASealedTitleNeverLeavesThePhone",
++    "app/src/main/kotlin/studio/app/SaveBackupAgent.kt",
++    "?.let { !doors.known(it) }",
++    "?.let { true }"
++   ],
++   [
++    "aBlackPageStaysBlackAndEveryOtherNamesHim",
++    "app/src/main/kotlin/studio/app/book3/MarkLayer.kt",
++    "listOf(BlendMode.ColorBurn, BlendMode.Modulate)",
++    "listOf(BlendMode.Modulate)"
++   ],
++   [
++    "whoeverIsOnHisWayBackReadsTheAnswerWhenHeLeavesTheStory",
++    "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
++    "takeIf { it.isNotEmpty() && opened.value == null }",
++    "takeIf { it.isNotEmpty() }"
++   ],
++   [
++    "noQuestionLiesOverHisPage",
++    "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
++    "if (opened.value != null) return null\n",
++    "if (id.value.isEmpty()) return null\n"
++   ],
++   [
++    "whoIsInsideWithoutAPromiseIsAskedForItAgain",
++    "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
++    "if (open && !unsaid(id)) return@take null",
++    "if (open) return@take null"
++   ],
++   [
++    "anAppForEverybodyKeepsNothingOfATester",
++    "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
++    "if (packs.dismissAll()) folder.deleteRecursively()",
++    "packs.dismissAll()"
++   ]
++  ],
++  [
++   [
++    "theyLieWhereNoBackupLooks",
++    "platform/src/main/kotlin/studio/platform/seal/DoorKeys.kt",
++    "context.noBackupFilesDir",
++    "context.filesDir"
++   ],
++   [
++    "anEpisodeIsFoundAsItWasOneAndTwoBuildsAgo",
++    "platform/src/main/kotlin/studio/platform/PackIndex.kt",
++    "const val TWO_BUILDS = 2",
++    "const val TWO_BUILDS = 1"
++   ],
++   [
++    "whatTheIndexDoesNotKnowOrWhatDoesNotFitIsNotThere",
++    "platform/src/main/kotlin/studio/platform/AssetPackSource.kt",
++    "key.earlierPaths(structure).firstOrNull(source.index::holds)",
++    "key.earlierPaths(structure).firstOrNull()"
++   ],
++   [
++    "androidNineIsSparedTheLayerItCannotDraw",
++    "app/src/main/kotlin/studio/app/book3/MarkLayer.kt",
++    ".filter { it.isSupported() }",
++    ""
++   ],
++   [
++    "whoeverIsOnHisWayBackReadsTheAnswerWhenHeLeavesTheStory",
++    "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
++    "if (!returning) talk(id)",
++    "talk(id)"
++   ],
++   [
++    "aStepThatIsDoneTwiceTakesNoOtherAway",
++    "app/src/main/kotlin/studio/app/book3/PanelStep.kt",
++    "shown.compareAndSet(step, null)",
++    "shown.value = null"
++   ],
++   [
++    "twoWhoAskAreAnsweredOneAfterTheOther",
++    "app/src/main/kotlin/studio/app/book3/PanelStep.kt",
++    "turn.withLock {",
++    "run {"
++   ],
++   [
++    "aBuildWithoutDoorsHasNoDeskAndNoFile",
++    "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
++    "BuildMark.of(it.mark) } ?: return null",
++    "BuildMark.of(it.mark) } ?: BuildMark.create(ByteArray(BuildMark.LENGTH))"
++   ]
++  ],
++  [
++   [
++    "whoeverIsOnHisWayBackReadsTheAnswerWhenHeLeavesTheStory",
++    "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
++    "if (invited) afterwards.launch { talk(id) } else null",
++    "if (invited) afterwards.launch { steps.take { questions(id) } } else null"
++   ],
++   [
++    "oneInvitationOpensTheStoryAndEveryStepOfItIsOnThePageUntilHeLeaves",
++    "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
++    "(gone && packs.dismiss(id))",
++    "gone"
++   ]
++  ]
++ ],
++ "pure": [
++  [
++   [
++    "theTileOfAMarkIsTheSameInEveryVersion",
++    "panel/src/main/kotlin/studio/panel/ScreenMark.kt",
++    "0xFFFFFFFF.toInt()",
++    "0xFFFFFFFE.toInt()"
++   ],
++   [
++    "twoHundredForeignPicturesNameNobody",
++    "panel/src/main/kotlin/studio/panel/ScreenMark.kt",
++    "const val SURE = 8.0",
++    "const val SURE = 6.0"
++   ],
++   [
++    "anEditionThatDoesNotFitIsAsGoodAsNone",
++    "engine/src/main/kotlin/studio/engine/session/Loader.kt",
++    "takeIf { it is Outcome.Ok && it.value.notice == null }",
++    "takeIf { it is Outcome.Ok }"
++   ],
++   [
++    "whileHePlaysEverybodySeesHisEditionAndTheNextDayIsTheNewOne",
++    "engine/src/main/kotlin/studio/engine/session/Loader.kt",
++    "(this as? CachedPacks)?.begun = pack\n",
++    "\n"
++   ],
++   [
++    "heFindsTheEndOfHisEveningAsHeLeftIt",
++    "engine/src/main/kotlin/studio/engine/session/Loader.kt",
++    "?.edition\n            ?.takeIf { it != installed.header.structureHash }",
++    "?.edition\n            ?.takeIf { it.isEmpty() }"
++   ],
++   [
++    "aBuildThatFitsIsNeverAskedForAnotherEdition",
++    "engine/src/main/kotlin/studio/engine/session/Loader.kt",
++    "now.structureHash.takeIf { now.update(installed) == Update.RESTART }",
++    "now.structureHash"
++   ],
++   [
++    "whatHeHasJustFinishedInHisEditionCanBeLookedAt",
++    "engine/src/main/kotlin/studio/engine/session/PackCache.kt",
++    "begun(key) ?: digests[key]?.let { cache.history(it) }",
++    "digests[key]?.let { cache.history(it) }"
++   ]
++  ],
++  [
++   [
++    "noValueMovesByMoreThanThreeSteps",
++    "panel/src/main/kotlin/studio/panel/ScreenMark.kt",
++    "0xFFFEFEFD.toInt()",
++    "0xFFFDFDFB.toInt()"
++   ],
++   [
++    "anEditionThatDoesNotFitIsAsGoodAsNone",
++    "engine/src/main/kotlin/studio/engine/session/Loader.kt",
++    "?.takeIf { it.isEpisode(key) } ?: return null",
++    "?: return null"
++   ],
++   [
++    "aBuildThatFitsIsNeverAskedForAnotherEdition",
++    "engine/src/main/kotlin/studio/engine/session/Loader.kt",
++    "?.takeIf { it.isNotEmpty() } ?: return null",
++    "?: return null"
++   ]
++  ]
++ ]
++}
+\ No newline at end of file
+diff --git a/panel/src/main/kotlin/studio/panel/ScreenMark.kt b/panel/src/main/kotlin/studio/panel/ScreenMark.kt
+index 2f2604794..4499cc8f1 100644
+--- a/panel/src/main/kotlin/studio/panel/ScreenMark.kt
++++ b/panel/src/main/kotlin/studio/panel/ScreenMark.kt
+@@ -260,7 +260,7 @@ private const val DARK = 0xFFFEFEFD.toInt()
+ private const val LIGHT = 0xFFFFFFFF.toInt()
+ 
+ /** Measured in ScreenMarkTest: foreign pictures reach 6.1, marked ones after JPEG, scaling and a cut keep 11.7. */
+-private const val SURE = 8.0
++internal const val SURE = 8.0
+ 
+ private const val MOST_CELLS = 26.0
+ private const val FEWEST_CELLS = 8.0
+diff --git a/panel/src/test/kotlin/studio/panel/ScreenMarkTest.kt b/panel/src/test/kotlin/studio/panel/ScreenMarkTest.kt
+index e9c0c6703..026b2ef93 100644
+--- a/panel/src/test/kotlin/studio/panel/ScreenMarkTest.kt
++++ b/panel/src/test/kotlin/studio/panel/ScreenMarkTest.kt
+@@ -51,7 +51,7 @@ internal class ScreenMarkTest {
+                 val picture = foreign(Random(at.toLong()), at % 8)
+                 ScreenMark.strongest(picture, panel)?.sure ?: 0.0
+             }
+-        assertTrue(seen.max() < 6.5, "the margin to 8 shrank to ${seen.max()}")
++        assertTrue(seen.max() < SURE - 1.5, "the margin to $SURE shrank to ${seen.max()}")
+         for (kind in 0..<8) assertNull(ScreenMark.find(foreign(Random(kind.toLong()), kind), panel), "kind $kind")
+         report("nobody, strongest of ${seen.size}: ${seen.max()}")
+     }
+diff --git a/platform/src/test/kotlin/studio/platform/DoorKeysTest.kt b/platform/src/test/kotlin/studio/platform/DoorKeysTest.kt
+index ea40b386a..392670f57 100644
+--- a/platform/src/test/kotlin/studio/platform/DoorKeysTest.kt
++++ b/platform/src/test/kotlin/studio/platform/DoorKeysTest.kt
+@@ -106,6 +106,7 @@ public class DoorKeysTest {
+     public fun aPhoneThatCouldNotKeepTheKeySaysSoTheNextTime() {
+         vault.works = false
+         nextStart().keep(title, door, key)
++        assertEquals(listOf(0L), folder.walk().filter(File::isFile).map(File::length).toList(), "no key in clear")
+         val phone = nextStart()
+         assertNull(phone.key(title, door))
+         assertTrue(phone.lost(title), "he was in before, and is asked again with a sentence of its own")
+-- 
+2.43.0
+
+
+From 59de966689463f430889058eaeb36e63f214f73c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:59:15 +0000
+Subject: [PATCH 4/4] WIP P57.06: A mixed build is refused by its own name, and
+ a leak names every text it lets through
+
+The check in ReleaseSeals.of is not dead: a sealed build in which every title lies open is refused by it alone, and
+aSealedBuildHoldsNoOpenTitle asks for that. For a mixed build another rule refuses too, so only the sentence tells them
+apart. ReleaseSealTest: three lines in noPlainPackLiesAnywhereBesideASealedTitle ask for that sentence with sealedBuild on.
+nothingOfALaterEpisodeIsInAnyByte now lists all texts that got through instead of the first one.
+From reading only. Never compiled and never ran: everything in this commit and the 16 breaks in breaks-p57.06.json.
+
+Next: tools/book3/g.sh :script:cli:test --tests '*ReleasedTitle*' --tests '*SealCommand*' :build-logic:convention:test
+--tests '*ReleaseSeal*', then batches.py with the keys cli and logic.
+
+[skip ci]
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqDPsnnrnc3KEMzD7Gv
+---
+ .../src/test/kotlin/ReleaseSealTest.kt        |   3 +
+ docs/book3/wip/s05/breaks-p57.06.json         | 110 ++++++++++++++++++
+ .../studio/script/cli/ReleasedTitleTest.kt    |   6 +-
+ 3 files changed, 115 insertions(+), 4 deletions(-)
+ create mode 100644 docs/book3/wip/s05/breaks-p57.06.json
+
+diff --git a/build-logic/convention/src/test/kotlin/ReleaseSealTest.kt b/build-logic/convention/src/test/kotlin/ReleaseSealTest.kt
+index 17fda686e..3d9c8dcc9 100644
+--- a/build-logic/convention/src/test/kotlin/ReleaseSealTest.kt
++++ b/build-logic/convention/src/test/kotlin/ReleaseSealTest.kt
+@@ -145,6 +145,9 @@ class ReleaseSealTest {
+         val mixed = both.filterKeys { !it.startsWith("$ID/") } + folder.mapKeys { "$ID/${it.key}" }
+         val apk = mixed.mapKeys { "assets/titles/${it.key}" } + (KEYS to trusted.encodeToByteArray())
+         assertEquals("a plain pack beside a sealed title", refusal { inspectApk(apk) })
++        task.sealedBuild.set(true)
++        assertEquals("an open title in a sealed build", refusal { inspectApk(apk) })
++        task.sealedBuild.set(false)
+         task.requestedTitles.set(setOf(ID))
+         val pack = mapOf("assets/spare/e01.pack" to plain.getValue(EPISODE))
+         assertEquals("a plain pack beside a sealed title", refusal { inspectApk(apk(folder) + pack) })
+diff --git a/docs/book3/wip/s05/breaks-p57.06.json b/docs/book3/wip/s05/breaks-p57.06.json
+new file mode 100644
+index 000000000..9cdbec183
+--- /dev/null
++++ b/docs/book3/wip/s05/breaks-p57.06.json
+@@ -0,0 +1,110 @@
++{
++ "cli": [
++  [
++   [
++    "nothingOfALaterEpisodeIsInAnyByte",
++    "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
++    "places = whole.places - places.gone",
++    "places = whole.places"
++   ],
++   [
++    "nothingOfALaterEpisodeIsInAnyByte",
++    "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
++    "gate.words(plainKeys = false).none { it in episodes.gone || it in pins.gone }",
++    "gate.words(plainKeys = false).none { it in episodes.gone }"
++   ],
++   [
++    "nothingOfALaterEpisodeIsInAnyByte",
++    "script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt",
++    "if (known) pin else",
++    "if (known || pins.size > 0) pin else"
++   ],
++   [
++    "nothingOfALaterEpisodeIsInAnyByte",
++    "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
++    "it.thread.value !in later && (gone",
++    "(gone"
++   ],
++   [
++    "anOldMessageOfALaterDayGoes",
++    "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
++    "(gone.isEmpty() || it.at <= end)",
++    "(gone.isEmpty() || it.at >= end || it.at <= end)"
++   ],
++   [
++    "whatNobodyNamesIsRefusedByName",
++    "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
++    "if (nobody.isNotEmpty()) refuse",
++    "if (nobody.size > 1) refuse"
++   ],
++   [
++    "aPictureTakesTheKeyOfTheFirstEpisodeThatNamesIt",
++    "script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt",
++    "kept.find { episode ->",
++    "kept.findLast { episode ->"
++   ],
++   [
++    "whatWasSealedComesBackBitByBit",
++    "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
++    "val slot = slots.getValue(path)\n",
++    "val slot = slots.values.first()\n"
++   ]
++  ],
++  [
++   [
++    "nothingOfALaterEpisodeIsInAnyByte",
++    "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
++    "whole.assets.filterKeys { here.nameThe(it) }",
++    "whole.assets.filterKeys { anywhere.nameThe(it) }"
++   ],
++   [
++    "thePhoneReadsWhatIsLeft",
++    "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
++    "unused + used.filter { folder -> files.any { it.details.folder == folder.id } }",
++    "unused + used"
++   ],
++   [
++    "aSaveOfTheFirstEpisodeGoesOnWhenTheSecondArrives",
++    "script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt",
++    "JsonObject(body + (PINS to JsonArray(rows)))",
++    "JsonObject(body + (PINS to JsonArray(rows.dropLast(1))))"
++   ],
++   [
++    "theWriterIsToldInCountsWhatNoRuleCanDecide",
++    "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
++    "threads to \"threads of the cast",
++    "NONE to \"threads of the cast"
++   ],
++   [
++    "aTableNobodyKnowsIsCutRowByRow",
++    "script/cli/src/main/kotlin/studio/script/cli/PackWords.kt",
++    "if (kept || words.any { it in names.gone }) !kept else null",
++    "if (words.any { it in names.gone }) !kept else null"
++   ],
++   [
++    "aBuildThatDoesNotOpenAgainIsNeverLeftStanding",
++    "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
++    "if (!released.opensAgain(build, guests.firstOrNull(), trusted))",
++    "if (released.episodes.isEmpty())"
++   ]
++  ]
++ ],
++ "logic": [
++  [
++   [
++    "aSealedBuildHoldsNoOpenTitle",
++    "build-logic/convention/src/main/kotlin/ReleaseSeals.kt",
++    "            if (sealedBuild && titles != requested) reject(\"an open title in a sealed build\")\n",
++    ""
++   ]
++  ],
++  [
++   [
++    "noPlainPackLiesAnywhereBesideASealedTitle",
++    "build-logic/convention/src/main/kotlin/ReleaseSeals.kt",
++    "sealedBuild && titles != requested",
++    "sealedBuild && titles.isEmpty()"
++   ]
++  ]
++ ]
++}
+\ No newline at end of file
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/ReleasedTitleTest.kt b/script/cli/src/test/kotlin/studio/script/cli/ReleasedTitleTest.kt
+index c82cdc3fb..0159dd181 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/ReleasedTitleTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/ReleasedTitleTest.kt
+@@ -30,10 +30,8 @@ internal class ReleasedTitleTest {
+     fun nothingOfALaterEpisodeIsInAnyByte() {
+         val before = whole.everything()
+         val after = first.folder.everything()
+-        for (text in PracticeTitle.later) {
+-            assertTrue(text in before, "the practice title must have it: $text")
+-            assertFalse(text in after, "a released title must not: $text")
+-        }
++        assertEquals(emptyList(), PracticeTitle.later.filterNot { it in before }, "the practice title must have it")
++        assertEquals(emptyList(), PracticeTitle.later.filter { it in after }, "a released title must not")
+         assertFalse(PracticeTitle.digest("vault-door") in after)
+         assertFalse(Hash.sha256(whole.files.getValue("s1/e02.pack")).hex in after)
+         val days = ByteBuffer.wrap(first.folder.files.getValue(CATALOG_DAYS))
+-- 
+2.43.0
+

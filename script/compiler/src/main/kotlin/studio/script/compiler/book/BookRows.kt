@@ -50,6 +50,8 @@ internal class BookRow(
     val ref: SourceRef get() = page.ref(path)
     val keys: Set<String> get() = data.keys
 
+    fun ref(key: String): SourceRef = page.ref(at(key))
+
     operator fun contains(key: String): Boolean = key in data
 
     fun say(

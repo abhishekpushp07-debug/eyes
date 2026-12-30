@@ -1,0 +1,10 @@
+source = "composed"
+maker = "the tests of this engine"
+licence = "own work"
+date = "2026-12-29"
+tool = "tools/video/make_film.py"
+part_of = "assets/clip/e1/yard.mp4"
+
+[sha256]
+"input" = "dc3b5b1454189797e0a7e7079aa773d5bb1de9547e576dea44f78e09a260e57c"
+"yard-poster.webp" = "939fcdd04a344c3dd6abf1cba859e32763d66bd2b2bb79e6858a349b09271f67"

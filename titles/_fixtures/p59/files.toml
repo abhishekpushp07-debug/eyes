@@ -1,0 +1,111 @@
+[[folder]]
+id = "counter"
+name = "Counter"
+
+[[file]]
+id = "note-a"
+folder = "counter"
+name = "Note on the counter"
+kind = "image"
+date = "28 Feb 2028"
+image = "note-a"
+visibleFrom = "always"
+
+[[file]]
+id = "note-b"
+folder = "counter"
+name = "Note from the day shift"
+kind = "image"
+date = "28 Feb 2028"
+image = "note-b"
+visibleFrom = "always"
+
+[[file]]
+id = "note-c"
+folder = "counter"
+name = "Note without a name"
+kind = "image"
+date = "28 Feb 2028"
+image = "note-c"
+visibleFrom = "always"
+
+[[file]]
+id = "pad"
+folder = "counter"
+name = "Top sheet of the pad"
+kind = "image"
+date = "28 Feb 2028"
+image = "pad"
+visibleFrom = "always"
+
+[[file]]
+id = "slip"
+folder = "counter"
+name = "Shelf slip"
+kind = "document"
+date = "27 Feb 2028"
+doc = "slip"
+visibleFrom = "always"
+
+[[file]]
+id = "claim"
+folder = "counter"
+name = "Claim"
+kind = "document"
+date = "28 Feb 2028"
+doc = "claim"
+visibleFrom = "always"
+
+[[file]]
+id = "day-list"
+folder = "counter"
+name = "Day list"
+kind = "document"
+date = "28 Feb 2028"
+doc = "day-list"
+visibleFrom = "always"
+
+[[file]]
+id = "night-page"
+folder = "counter"
+name = "Night page, upper part"
+kind = "document"
+date = "28 Feb 2028"
+doc = "night-page"
+visibleFrom = "always"
+
+[[file]]
+id = "lower-piece"
+folder = "counter"
+name = "Loose piece"
+kind = "document"
+date = "28 Feb 2028"
+doc = "lower-piece"
+visibleFrom = "always"
+
+[[file]]
+id = "other-strip"
+folder = "counter"
+name = "Loose strip"
+kind = "document"
+date = "28 Feb 2028"
+doc = "other-strip"
+visibleFrom = "always"
+
+[[file]]
+id = "night-book"
+folder = "counter"
+name = "Night book"
+kind = "document"
+date = "28 Feb 2028"
+doc = "night-book"
+visibleFrom = "always"
+
+[[file]]
+id = "whole-page"
+folder = "counter"
+name = "Night page, whole"
+kind = "document"
+date = "28 Feb 2028"
+doc = "whole-page"
+visibleFrom = "P02"

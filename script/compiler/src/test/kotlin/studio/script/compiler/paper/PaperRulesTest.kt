@@ -1,11 +1,15 @@
 package studio.script.compiler.paper
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.AssetId
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.Anchors
+import studio.script.compiler.bind.BindingBlock
 import studio.script.compiler.bind.BindingFile
 import studio.script.compiler.bind.TargetScope
+import studio.script.compiler.bind.checkComparison
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonAssembler
 import studio.script.model.ir.SetOf
@@ -21,6 +25,7 @@ import studio.script.model.story.PaperLight
 import studio.script.model.story.PaperRelief
 import studio.script.model.story.PaperSheet
 import studio.script.model.story.PaperSize
+import studio.script.model.story.PaperTable
 import studio.script.model.story.TornEdge
 import studio.script.model.story.TypeHabits
 import kotlin.test.Test
@@ -67,6 +72,22 @@ internal class PaperRulesTest {
         }
     }
 
+    /** The small title asks "What do you do with the receipt?", and the first option is "Save the time". */
+    @Test
+    fun aLookDoesNotSayAnOptionOfItsQuestion() {
+        fun ask(paper: String) =
+            "[[choice]]\nat = \"What do you do with\"\ntool = \"compare\"\nform = \"hand\"\n$paper\n"
+
+        fun sheet(look: String) = "\n[papers.first]\n${TAIL}places = [$PLACE]\n".replace("\"B\"", "\"$look\"")
+        val saying = sheet("Loops that save  the TIME, all of them")
+        for (paper in listOf("earlier = \"first\"", "later = \"first\"")) {
+            val told = 2 to "tail says \"Save the time\""
+            bench.assertProblems(saying + ask(paper), ProblemCode.BIND_PAPER_INVALID, told)
+            bench.assertSound(sheet("Loops that save the times") + ask(paper))
+        }
+        bench.assertSound(saying + ask("earlier = \"third\""))
+    }
+
     @Test
     fun theHeadsTakeTheirPlacesFromTheSheets() {
         val habits = "[papers.first.machine]\nsinks = \"e\"\nmargin = 14\n[papers.second.machine]\nmargin = 12\n"
@@ -92,6 +113,17 @@ internal class PaperRulesTest {
         }
         for (words in listOf("pad", "pad,", "Pad, day", "")) {
             assertEquals(null, scope.target("paper($words)", line), words)
+        }
+    }
+
+    /** The tool `compare` was there before paper. Its check lets our questions by, and nothing it does not know. */
+    @Test
+    fun aQuestionAboutPaperIsAComparison() {
+        val scope = scope(bench.title(""))
+        for (form in PaperTable.FORMS + "smell") {
+            val question = BindingBlock(JsonObject(mapOf("form" to JsonPrimitive(form))), SourceRef("e1.bind.toml", 1))
+            val told = question.checkComparison(emptyMap(), scope.file, scope.anchors)?.message
+            assertEquals("Expected overlay or pick".takeIf { form == "smell" }, told, form)
         }
     }
 

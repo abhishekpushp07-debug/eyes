@@ -1,5 +1,6 @@
 package studio.script.compiler.book
 
+import studio.kernel.ContactId
 import studio.kernel.Outcome
 import studio.kernel.PlaceId
 import studio.kernel.ProblemCode
@@ -25,10 +26,12 @@ internal class BookFact(
     val fact: Fact,
 )
 
-/** A clock that is wrong, and the place in the script where the player reads of it. */
+/** A clock that is wrong, and where the player reads of it. [heard]: the next episode may count on it. */
 internal class BookClock(
+    val row: BookRow,
     val clock: Clock,
     val told: Home,
+    val heard: Boolean,
 )
 
 /** What a title's `book/timeline.toml` says, for the whole title. [table] cuts out what one episode may know. */
@@ -47,6 +50,17 @@ internal class TimelineBook(
 
     /** The true minute, as the writer knows it, whether the player has read of the clock or not. */
     fun truth(fact: Fact): LaneFact = fact.laid(clocks.find { it.clock.id == fact.clock }?.clock?.offset ?: RIGHT)
+
+    /** Whether the player reads the messages of [sender] there without a name. */
+    fun hides(
+        source: Target.Message,
+        sender: ContactId,
+    ): Boolean = names.hides(source, sender)
+
+    fun isBefore(
+        one: FileOrigin,
+        other: FileOrigin,
+    ): Boolean = order.indexOf(one) < order.indexOf(other)
 
     /**
      * What the player can hold in [episode]: its own things, and the clues of earlier ones, for only clues travel.
@@ -123,7 +137,23 @@ internal class TimelineBook(
     private fun Fact.knowing(told: List<BookClock>) =
         if (told.any { it.clock.id == clock }) this else copy(clock = null)
 
-    private fun Clock.since(now: Boolean) = if (now) this else copy(told = null)
+    /** A clue travels, so the board asks for it again. Everything else is known to everybody, see [unheard]. */
+    private fun Clock.since(now: Boolean) = if (now || told is Target.Pin) this else copy(told = null)
+
+    private fun TimelineTable.clock(id: String) = clocks.find { it.id == id }
+
+    /** Whoever took the other road would be told of the clock by the next episode, as if he had read of it. */
+    private fun unheard() {
+        for (clock in clocks.filterNot { it.heard }) {
+            val later = order.drop(order.indexOf(clock.told.origin).inc())
+            val needs = later.find { table(it)?.clock(clock.clock.id) != null } ?: continue
+            clock.row.say(
+                "learned",
+                "Not every player has read this, and episode ${needs.episode} needs the clock. Take a line outside " +
+                    "of every branch, or let a clue tell it, for a clue travels: learned = \"pin(P01)\"",
+            )
+        }
+    }
 
     companion object {
         const val FILE = "book/timeline.toml"
@@ -137,7 +167,7 @@ internal class TimelineBook(
         ): Outcome<TimelineBook> {
             val page = BookPage(toml, FILE, ProblemCode.BIND_TIMELINE_INVALID)
             val sources = BookSources(trees, directory, SameWords(source))
-            val book = TimelineReader(page, BookNames(page, source, trees), sources).read()
+            val book = TimelineReader(page, BookNames(page, source, trees), sources).read().also { it.unheard() }
             return if (page.problems.isEmpty()) {
                 Outcome.Ok(
                     book,

@@ -46,7 +46,7 @@ internal class TimelineReader(
         val found = told?.let { raw -> sources.find(raw) { row.say("learned", it) } }
         if (!first) row.say("id", "A clock above is called \"$id\" already")
         if (id == null || name == null || offset == null || found == null) return
-        clocks.add(BookClock(Clock(id, name, offset, found.target), found.home))
+        clocks.add(BookClock(row, Clock(id, name, offset, found.target), found.home, sources.heard(found)))
     }
 
     private fun offset(row: BookRow): Int? {
@@ -93,7 +93,7 @@ internal class TimelineReader(
         val at = found?.let { begin(row, it) }
         val lasts = at?.let { lasts(row, it) }
         val clock = dial(row, found)
-        val about = if (ABOUT in row) row.minutes(ABOUT, LEAST, HALF_A_DAY) else NONE
+        val about = row.about(ABOUT, found)
         if (lane == null || at == null || lasts == null || about == null) return null
         return once(row, BookFact(row.ref, found, Fact(found.target, lane, at, lasts, place, clock, about)))
     }
@@ -152,10 +152,22 @@ internal class TimelineReader(
         row: BookRow,
         found: Found?,
     ): LaneId? {
-        if (WHO in row || (found != null && found.by == null)) return names.lane(row, WHO)
+        if (WHO in row || (found != null && found.by == null)) return named(row, found)
         val by = found?.by ?: return null
+        if (names.hides(found.target, by)) return row.say("source", "Nobody knows whose number this is. $TELLS_OF")
         return names.lanes.find { it.contact == by }?.id
             ?: row.say("source", "The cast has nobody who writes this. Say who = \"...\"")
+    }
+
+    /** The line of the one behind a number would say whose number it is, long before the story does. */
+    private fun named(
+        row: BookRow,
+        found: Found?,
+    ): LaneId? {
+        val lane = names.lane(row, WHO) ?: return null
+        val by = found?.by
+        val shown = by == null || lane.value != by.value || !names.hides(found.target, by)
+        return if (shown) lane else row.say(WHO, "This tells the player whose number it is. $TELLS_OF")
     }
 
     /** What the thing itself prints is never written twice: the two could differ. */
@@ -171,8 +183,11 @@ internal class TimelineReader(
         val stamp =
             row.text(AT, example)?.let(::stamp)
                 ?: return if (AT in row) row.say(AT, "Write at = \"$example\"") else null
-        val date = stamp.day ?: day ?: return row.say(AT, "Write the day too: at = \"${day(found)} · ${stamp.clock}\"")
-        return StoryInstant(date, stamp.clock)
+        val date = stamp.day ?: day?.takeIf { stamp.clock.minuteOfDay >= MORNING }
+        if (date != null) return StoryInstant(date, stamp.clock)
+        val unsure = if (day == null) "" else "This is the night before the $day or the one after it. "
+        val meant = if (day == null) day(found) else (StoryInstant(day, stamp.clock) + A_DAY).date.toString()
+        return row.say(AT, "${unsure}Write the day too: at = \"$meant · ${stamp.clock}\"")
     }
 
     private fun lasts(
@@ -253,11 +268,16 @@ internal class TimelineReader(
     private fun day(found: Found) = sources.date(found.home.origin)
 
     private companion object {
+        const val A_DAY = 1_440L
+
+        /** Before six a night has not ended, and whoever writes only the hour may mean either day. */
+        const val MORNING = 360
+        const val TELLS_OF =
+            "Say who it tells of, with who = \"...\". If that is the one who writes, give the number a [[lane]] of its own"
         const val NONE = 0
         const val LEAST = 1
         const val WAY_OUT = "Correct its date, or let a second paper, clue or message tell of that night too"
         const val TWO_DAYS = 2_880
-        const val HALF_A_DAY = 720
         const val A_MONTH = 44_640
         const val DOT = " · "
         const val WHO = "who"

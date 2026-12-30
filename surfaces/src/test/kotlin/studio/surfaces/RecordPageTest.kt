@@ -19,6 +19,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.surfaces.hearing.RecordAside
 import studio.surfaces.hearing.RecordPen
 import studio.surfaces.hearing.RecordRow
 import studio.surfaces.hearing.RecordSheet
@@ -26,6 +27,7 @@ import studio.surfaces.hearing.TypingPace
 import studio.surfaces.hearing.recordPage
 import studio.ui.kit.StudioTheme
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -106,6 +108,36 @@ internal class RecordPageTest {
         assertEquals(0, TypingPace("", SPOKEN).letters(SPOKEN))
     }
 
+    @Test
+    fun whatNobodySaidStandsBetweenTheLinesAndCannotBeTakenUp() =
+        Page(2).run {
+            asides = listOf(RecordAside(1, "She looks away."))
+            play {
+                advance(SETTLE)
+                val note = nodes().single { "She looks away." in it.texts }
+                assertFalse(note.selectable)
+                val (first, second) = listOf(1, 2).map { line -> nodes().single { it.takes(line) }.boundsInRoot }
+                assertTrue(note.boundsInRoot.top >= first.bottom && note.boundsInRoot.bottom <= second.top)
+                assertTrue(nodes().any { "She looks away." in it.description && it.isAnnounced })
+                asides = asides + RecordAside(2, "Rain.")
+                advance(SETTLE)
+                assertTrue(nodes().any { it.description == "Rain." && it.isAnnounced })
+            }
+        }
+
+    @Test
+    fun aHindiVowelSignComesTogetherWithItsLetter() {
+        val name = TypingPace("मीनू", SPOKEN)
+        assertEquals(listOf(0, 1, 2), listOf(0L, SPOKEN / 2, SPOKEN).map(name::letters))
+    }
+
+    private fun SemanticsNode.takes(line: Int) = selectable && description.startsWith("Line $line.")
+
+    private val SemanticsNode.isAnnounced: Boolean get() = SemanticsProperties.LiveRegion in config
+
+    private val SemanticsNode.texts: List<String>
+        get() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+
     private fun SpokenScreen.sees(number: Int): Boolean =
         nodes().any { it.selectable && it.description.startsWith("Line $number.") }
 
@@ -139,6 +171,7 @@ private class Page(
     count: Int,
 ) {
     var rows by mutableStateOf(List(count) { RecordRow(it + 1, if (it % 2 == 0) "Nell" else "Kit", WORDS) })
+    var asides by mutableStateOf(emptyList<RecordAside>())
     var held by mutableStateOf<Int?>(null)
     private val pen = RecordPen(count)
 
@@ -153,7 +186,8 @@ private class Page(
             StudioTheme(reduceMotion = false) {
                 hearingDesk {
                     Box(Modifier.height(HEIGHT.dp)) {
-                        recordPage(RecordSheet("Hearing", rows.toPersistentList()), pen, held, { held = it })
+                        val sheet = RecordSheet("Hearing", rows.toPersistentList(), asides = asides.toPersistentList())
+                        recordPage(sheet, pen, held, { held = it })
                     }
                 }
             }

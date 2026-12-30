@@ -38,20 +38,27 @@ import kotlinx.coroutines.launch
 import studio.kernel.Lexicon
 import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
+import kotlin.math.abs
 import kotlin.math.roundToLong
 
 /**
  * The one place under the line. A finger, the run-out after it, or the player moves it, never two of them at once.
  * A hand on the strip tells the player what is [under] the line, and when it is [off] again: what was playing plays on.
+ * It never leaves [within].
  */
 @Stable
 internal class Reel(
     startMs: Long = START,
     private val running: () -> Boolean = { false },
     private val under: (Long) -> Unit = {},
+    private val within: LongRange = START..Long.MAX_VALUE,
     private val off: () -> Unit = {},
 ) {
     var placeMs: Long by mutableLongStateOf(startMs)
+        private set
+
+    /** The place as the reader says it. While the strip runs by itself it stays, or he would talk into what is to be heard. */
+    var toldMs: Long by mutableLongStateOf(startMs)
         private set
     private var run: Job? = null
 
@@ -64,9 +71,11 @@ internal class Reel(
     }
 
     fun move(ms: Long) {
-        if (ms == placeMs) return
-        placeMs = ms
-        under(ms)
+        val to = ms.coerceIn(within)
+        if (to == placeMs) return
+        placeMs = to
+        toldMs = to
+        under(to)
     }
 
     /** The player has come this far by itself. */
@@ -74,10 +83,16 @@ internal class Reel(
         placeMs = ms
     }
 
+    /** The player has stopped. */
+    fun stand() {
+        toldMs = placeMs
+    }
+
     /** A key has chosen a place: whatever still moved the strip is over. */
     fun jump(ms: Long) {
         run?.cancel()
         placeMs = ms
+        toldMs = ms
     }
 
     fun rest() = off()
@@ -116,7 +131,7 @@ internal fun strip(
     Spacer(
         modifier
             .clipToBounds()
-            .place(reel, scene.lengthMs, Studio.lexicon)
+            .place(reel, scene.lengthMs, Studio.lexicon) { here, there -> scene.bench.stop(here, there, hands().mix()) }
             .pointerInput(tape, reel) { slide(tape, reel, scope) }
             .drawWithCache {
                 val brush = TapeBrush(scene, tape, density, figures.height)
@@ -181,6 +196,8 @@ internal suspend fun PointerInputScope.slide(
     val pull = { px: Float ->
         at = tape.pulled(at, px)
         reel.move(at.roundToLong())
+        // At a stop the finger has the strip again as soon as it turns back.
+        if (reel.placeMs != at.roundToLong()) at = reel.placeMs.toDouble()
     }
     // A strip that moves is caught where it is. One that rests waits until the finger means it.
     val first =
@@ -220,28 +237,35 @@ private suspend fun PointerInputScope.point(
     reel.rest()
 }
 
-/** The reader hears whole seconds while the strip runs or rests, and moves by one second at a time. */
+/** The reader hears the place where the strip rests, and moves by one second at a time, or less if it has to [stop]. */
 @Composable
 internal fun Modifier.place(
     reel: Reel,
     lengthMs: Long,
     words: Lexicon,
+    stop: (here: Long, there: Long) -> Long,
 ): Modifier {
-    val tenths by remember(reel) { derivedStateOf { reel.placeMs / TENTH_MS } }
+    val told by remember(reel) { derivedStateOf { reel.toldMs / TENTH_MS * TENTH_MS } }
+    // A phone offers no step at the end of a slider, and a strip that runs is no longer where its place was told.
+    val stands = told.coerceIn(TENTH_MS, lengthMs - TENTH_MS)
     return semantics {
         contentDescription = words.text(P62Words.PLACE)
-        stateDescription = words.spokenPlace(tenths * TENTH_MS)
+        stateDescription = words.spokenPlace(told)
         val seconds = lengthMs / SECOND_MS
         progressBarRangeInfo =
             ProgressBarRangeInfo(
-                (tenths * TENTH_MS).toFloat() / SECOND_MS,
+                stands.toFloat() / SECOND_MS,
                 ORIGIN..lengthMs.toFloat() / SECOND_MS,
                 (seconds - NEXT).toInt().coerceAtLeast(FIRST),
             )
         setProgress { second ->
             if (!second.isFinite()) return@setProgress false
+            val asked = (second * SECOND_MS).roundToLong()
             reel.hold()
-            reel.move((second * SECOND_MS).roundToLong().coerceIn(START, lengthMs))
+            // A swipe is counted from the place that was told. The strip may have run on since then.
+            val swipe = asked - stands
+            val there = if (abs(swipe) <= SWIPE_MS) reel.placeMs + swipe else asked
+            reel.move(stop(reel.placeMs, there.coerceIn(START, lengthMs)))
             reel.rest()
             true
         }

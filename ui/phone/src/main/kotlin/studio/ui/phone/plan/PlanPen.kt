@@ -2,11 +2,13 @@ package studio.ui.phone.plan
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -27,6 +29,8 @@ import kotlin.math.ceil
 
 private const val METRE = 100
 private const val FAINT = 0.16f
+private const val LIGHT = 3f
+private const val GLOW = 0.6f
 private const val NORTH = "N"
 private const val UPWARD = 0
 private const val WALL = 3
@@ -77,7 +81,7 @@ internal class PlanPen(
     }
 }
 
-/** Draw the whole plan. Everything it needs was built beforehand. */
+/** Draw the whole plan on its floor. Everything it needs was built beforehand. */
 internal fun DrawScope.plan(
     plan: FloorPlan,
     signs: PlanSigns,
@@ -85,7 +89,6 @@ internal fun DrawScope.plan(
     pen: PlanPen,
 ) {
     val colors = pen.colors
-    drawPath(paths.floor, colors.surface1)
     drawPath(paths.sights, colors.link, alpha = FAINT)
     drawPath(paths.things, colors.surface3)
     drawPath(paths.things, colors.outline, style = Stroke(pen.fine))
@@ -96,6 +99,22 @@ internal fun DrawScope.plan(
     signs.pins.forEach { pin(it, signs, pen) }
     north(plan.frame.north, signs, pen)
     ruler(signs, pen)
+}
+
+/** The floor around the stand he came from. A light has no edge, a ring has one: nobody takes this for his choice. */
+internal fun DrawScope.light(
+    from: PlacedPin,
+    paths: PlanPaths,
+    pen: PlanPen,
+) {
+    val reach = pen.sizes.disc * LIGHT
+    val fading =
+        Brush.radialGradient(
+            listOf(pen.colors.accent.copy(alpha = GLOW), Color.Transparent),
+            from.centre,
+            reach,
+        )
+    clipPath(paths.floor) { drawCircle(fading, reach, from.centre) }
 }
 
 /** A thing without an outline. A camera is a beak, a lamp a crossed circle, a person a dot, all others a square. */

@@ -1,0 +1,66 @@
+{
+"where": {
+"PictureRulesTest": ":script:compiler:test",
+"SocialRulesTest": ":script:compiler:test",
+"SocialChangedTest": ":script:compiler:test",
+"SocialFairPlayTest": ":script:compiler:test"
+},
+"breaks": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"it.copy(severity = Severity.WARNING, ref = ref)",
+"it",
+"08 what cannot be proven stops the build",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/PictureRules.kt",
+"shown.all { it.lacking(road) != null }",
+"shown.any { it.lacking(road) != null }",
+"08 every showing of a clip must come, not one",
+"PictureRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialRules.kt",
+"private val talk = named.keys - hosts.keys",
+"private val talk = named.keys",
+"08 comment() takes a post",
+"SocialRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"flatMap { it.leaves() }.ifEmpty { listOf(this) }",
+"ifEmpty { listOf(this) }",
+"08 leaves of a set in a set",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/PictureRules.kt",
+"stuck.minByOrNull",
+"stuck.maxByOrNull",
+"08 the example is not the shortest road",
+"PictureRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt",
+"op.from == writer && ",
+"",
+"09 anybody changes anybody",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt",
+".filter { lines.thread(it) == page }",
+"",
+"09 a change reaches another page",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt",
+"said.drop(said.indexOfLast(::always).coerceAtLeast(said.indices.first))",
+"said.takeLast(1)",
+"09 only the very last message can change",
+"SocialChangedTest"
+]
+]
+}

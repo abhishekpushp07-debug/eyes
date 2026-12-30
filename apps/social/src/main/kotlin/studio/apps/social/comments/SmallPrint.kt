@@ -43,6 +43,7 @@ import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
 
 private const val SINGLE = 1
+private const val FULL = 1f
 
 /**
  * Whoever wrote it and when stays for good. What it said is only here while it stands, or while the player has it.
@@ -177,7 +178,10 @@ private fun CommentLines(
     val print = comment.print
     Column(Modifier.clearAndSetSemantics {}, Arrangement.spacedBy(Studio.dimens.space4)) {
         RailRow(style.rail, comment.by.minute, Knot.BEGIN) {
-            Text(comment.by.from.name, style = Studio.type.label, maxLines = SINGLE)
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Text(comment.by.from.name, Modifier.weight(FULL), Studio.type.label, maxLines = SINGLE)
+                if (comment.more && print.edited?.before.isNullOrEmpty()) Turned(open)
+            }
         }
         if (comment.words.isNotEmpty()) RailRow(style.rail, "", Knot.NONE) { Text(comment.words) }
         print.edited?.let {

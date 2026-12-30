@@ -22,6 +22,7 @@ Replace N with the one-based episode number. A depth map shares the photograph's
 The player finds every file by its name alone, whatever its kind or episode. Two different files with
 one name are refused, so call a photograph and a clip of the same door `door` and `door-clip`.
 A clip, place or bench file whose name is not a lower-case slug is left out of the title.
+The large size of a clip is never installed, and a clip that has only a large one is named as missing.
 
 Story tables that belong to the whole title live beside the assets in `book/<name>.toml`.
 
@@ -41,6 +42,20 @@ Story tables that belong to the whole title live beside the assets in `book/<nam
 For a season with six episodes, the average allows 48 MB of media in total.
 Every asset must be original or licensed. Record its path, author, source,
 licence and any required attribution in `assets/LICENSES.md` before shipping.
+
+## The record beside a file
+
+Beside each file lies `<name>.asset.toml`, one for all sizes of a thing. It never enters the title.
+
+```toml
+licence = "own work"
+stand_in = false
+speaker = "nell"
+```
+
+`speaker` belongs to a voice note: the id in `cast.toml` of whoever is heard. `studioc missing` names a note whose record
+gives nobody, and one that somebody else sends in the script. A release stops at both. Whose voice a forwarded note
+holds the script does not say, so there only a missing name is told.
 
 ## Voice waveforms
 

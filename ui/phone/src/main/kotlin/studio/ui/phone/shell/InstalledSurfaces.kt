@@ -18,8 +18,11 @@ import kotlinx.coroutines.flow.map
 import studio.engine.query.InteractionView
 import studio.engine.query.NotebookReader
 import studio.engine.session.SessionState
+import studio.script.model.LexKeys
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ArgumentLinks
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
@@ -50,15 +53,24 @@ internal class InstalledSurfaces(
     val showingSheet: Boolean get() = mount.controller.state.modal != null && shown?.usesSheet == true
 
     val arguments =
-        ArgumentLinks(session, { host?.pin(it) }) {
+        ArgumentLinks(session, ::lookAround) {
             val tool = shown?.takeIf { it.kind == it.interaction.tool }?.interaction
             tool?.roams == true && host != null && mount.controller.state.overlay
-                ?.pinned == true
+                ?.pinned == true || mount.controller.state.away
         }
+
+    /** He goes through his phone. A tool waits under its bar, and the room of a scene waits as he left it. */
+    private fun lookAround(away: Boolean) {
+        host?.pin(away)
+        val frame = session.state.value
+        if (frame.director.scene == null && !mount.controller.state.away) return
+        mount.controller.dispatch(PhoneAction.StepOut(away))
+        mount.controller.synchronize(frame)
+    }
 
     /** A restored prompt must already own the first frame. The watcher starts only after commit. */
     fun prepare(frame: SessionState) {
-        val request = visiblePrompt(frame)?.automaticRequest() ?: return
+        val request = visiblePrompt(frame)?.automaticRequest(frame.director.scene != null) ?: return
         install(request.forScene(frame.director.scene != null))?.prepare()
     }
 
@@ -76,7 +88,8 @@ internal class InstalledSurfaces(
     }
 
     private fun install(request: PluginRequest): SurfaceLayer<Target, InteractionView>? {
-        val layer = request.layer(request.interaction.index.toString())
+        val inScene = session.state.value.director.scene != null
+        val layer = request.layer(request.interaction.index.toString(), inScene)
         val choices = if (request.kind == "card") installation.tools.choices else null
         val next = mount.sessionSurface(session, layer, scope, choices) ?: return null
         host = next
@@ -96,6 +109,7 @@ internal class InstalledSurfaces(
         val prompt = frame.interaction ?: return null
         if (frame.director.locked || frame.director.gate != null) return null
         if (frame.director.awaitingInput(prompt.context)) return null
+        if (prompt.context == OpContext.InScene && installation.roomAt(frame) != null) return null
         if (prompt.present == Presentation.CARD && frame.decisionContext == null) return null
         return prompt.overlayUnlessInline(notebook.inline(frame))
     }
@@ -124,7 +138,7 @@ internal class InstalledSurfaces(
                         }
                         host = null
                         shown = null
-                        val request = prompt?.automaticRequest() ?: return@collect
+                        val request = prompt?.automaticRequest(session.state.value.director.scene != null) ?: return@collect
                         mount.navigation.beforeModal()
                         present(request)
                     }
@@ -134,10 +148,22 @@ internal class InstalledSurfaces(
 
     @Composable
     fun promptBar() {
-        val request = shown ?: return
+        val request = shown ?: return roomBar()
         val receiver = host ?: return
-        val prompt = request.interaction.prompt.ifBlank { mount.host.title.manifest.name }
-        pinnedPrompt(prompt) { if (!arguments.resume()) receiver.pin(false) }
+        val prompt = request.interaction.prompt
+        val word = installation.wordFor(request.interaction.tool.orEmpty(), prompt)
+        val held = word?.takeIf { request.kind != "card" } ?: Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
+        pinnedPrompt(prompt.without(word.orEmpty()).ifBlank { mount.host.title.manifest.name }, held) {
+            if (!arguments.resume()) receiver.pin(false)
+        }
+    }
+
+    /** The way back into the room, under its name. */
+    @Composable
+    private fun roomBar() {
+        val frame = session.state.value
+        val name = installation.roomAt(frame)?.open(frame) ?: return
+        pinnedPrompt(name) { if (!arguments.resume()) lookAround(false) }
     }
 
     @Composable

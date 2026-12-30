@@ -136,7 +136,7 @@ internal class BoundPhoneSearch(
             frame.view.pack
                 ?.interactions
                 ?.getOrNull(input.interaction) ?: return false
-        val selected = frame.view.raw.selection(input.target, seq) ?: return false
+        val selected = frame.view.raw.selection(input.target, input.seq) ?: return false
         if (session.state.value !== frame) return false
         if (definition.matchingOption(selected) == null) {
             miss()

@@ -44,11 +44,12 @@ public data class EpisodeKey(
     val episode: Int,
 )
 
-/** Bank indices in blank order. Only the aggregate score is disclosed. */
+/** Bank indices in blank order. [signed] holds the wrong words among them. Only the aggregate score is disclosed. */
 internal data class PageResult(
     val correct: Int,
     val total: Int,
     val values: PersistentList<Int> = persistentListOf(),
+    val signed: PersistentList<String> = persistentListOf(),
 ) {
     public val correctCount: Int get() = correct
 }

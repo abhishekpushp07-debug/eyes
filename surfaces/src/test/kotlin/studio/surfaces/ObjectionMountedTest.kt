@@ -1,0 +1,183 @@
+@file:Suppress("MagicNumber") // Numbers of lines, counted by hand.
+
+package studio.surfaces
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.engine.director.DirectorState
+import studio.engine.director.TimePolicy
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
+import studio.script.model.story.Sitting
+import studio.surfaces.hearing.BreathTime
+import studio.surfaces.hearing.HearingPlugin
+import studio.surfaces.hearing.breathOf
+import studio.ui.kit.components.Text
+import studio.ui.phone.plugin.SurfaceHost
+import studio.ui.phone.plugin.SurfacePlugin
+import studio.ui.phone.plugin.SurfaceRequest
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** The objection as the player meets it: the whole instrument in the real session. No clock runs on this branch, so here he has all the time. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class ObjectionMountedTest {
+    @Test
+    fun oneTouchStopsTheAnswer() =
+        room {
+            pick(OBJECT)
+            assertEquals(listOf(WORD), chosen)
+            assertEquals(listOf("Theo: $ASKS", "Ada: Objection", "Kit: Ask her."), hearing.said())
+            assertEquals(emptyList(), offers(), "It is over")
+        }
+
+    @Test
+    fun whoeverLetsItPassHearsTheAnswer() =
+        room {
+            pick(PASS)
+            assertEquals(listOf(SILENCE), chosen)
+            assertEquals(listOf("Theo: $ASKS", "Ada: No objection", "Nell: It was him."), hearing.said())
+            assertEquals(emptyList(), offers(), "It is over")
+        }
+
+    /** The writer's words say why he should object. Nobody may read them there, with his eyes or with his ears. */
+    @Test
+    fun theGroundIsNotGivenAway() =
+        room {
+            assertEquals(listOf(PASS, OBJECT), offers())
+            val read = screen.readAloud()
+            assertTrue(read.containsAll(listOf(OBJECT, PASS, "Line 2: the answer is about to come.")), "$read")
+            val all = read + screen.nodes().flatMap { listOf(it.label, it.description) }
+            assertTrue(all.none { "never said" in it || "Let her" in it || PROMPT in it }, "$all")
+        }
+
+    /** The phone did not take his word, whatever the reason. He must not sit before a dead button. */
+    @Test
+    fun aWordThatWasNotTakenCanBeSaidAgain() =
+        room(deaf = 1) {
+            pick(OBJECT)
+            assertEquals(listOf(PASS, OBJECT), offers(), "The question is still open")
+            val again = screen.nodes().first { it.label == OBJECT }.config[SemanticsActions.OnClick].action
+            assertEquals(false, again?.invoke(), "Twice in one moment is once")
+            assertEquals(listOf(WORD), chosen)
+            screen.advance(A_WHILE)
+            pick(OBJECT)
+            assertEquals(listOf(WORD, WORD), chosen)
+            assertEquals("Ada: Objection", hearing.said()[1])
+        }
+
+    /** One button cannot say which of two objections he means, and without an end nobody would ever answer. */
+    @Test
+    fun whatIsNoSingleWordIsAskedInWords() {
+        val two = listOf(OptionDef("Object. He leads her"), OptionDef("Object. She was not there"), PASSES)
+        for (question in listOf(objection(two, silence = two.lastIndex), objection(silence = null))) {
+            room(question) { assertEquals(listOf(PROMPT), screen.nodes().map { it.label }.filter(String::isNotEmpty)) }
+        }
+    }
+
+    @Test
+    fun hisTimeIsWhatTheDirectorSays() {
+        val still = TimePolicy.Deadline(FIRST, totalMs = WHOLE, remainingMs = LEFT, closesAt = null)
+        val clock = DirectorState(deadline = still.copy(untilMs = END))
+        assertEquals(BreathTime(WHOLE, LEFT, untilMs = END), clock.breathOf(FIRST))
+        val away = clock.copy(deadline = still)
+        assertEquals(BreathTime(WHOLE, LEFT), away.breathOf(FIRST), "It stands still while the phone is put away")
+        val waits = listOf(clock.copy(timePolicy = TimePolicy.Untimed), clock.copy(deadline = null))
+        assertEquals(listOf(true, true), waits.map { it.breathOf(FIRST).untimed })
+        assertEquals(true, clock.breathOf(FIRST + 1).untimed, "That is the time of another question")
+    }
+
+    private class Room(
+        val hearing: HearingSession,
+        private val deaf: Int,
+    ) : SurfaceHost<Target> {
+        lateinit var screen: SpokenScreen
+        val chosen = mutableListOf<Int>()
+
+        fun offers() = screen.nodes().filter { it.clickable && it.label in listOf(OBJECT, PASS) }.map { it.label }
+
+        fun pick(word: String) {
+            screen.advance(A_WHILE)
+            screen.pick(word)
+        }
+
+        override fun choose(optionIndex: Int) {
+            chosen += optionIndex
+            if (chosen.size > deaf) hearing.choose(optionIndex)
+        }
+
+        override fun submit(target: Target) = error("Nothing is laid down here")
+
+        override fun dismiss() = error("Nobody left")
+    }
+
+    private fun room(
+        question: HearingQuestion = objection(),
+        deaf: Int = 0,
+        play: Room.() -> Unit,
+    ) = HearingSession(listOf(spoken("Theo: \"$ASKS\"", "10:04")), listOf(question, HearingQuestion(plainQuestion()))).use { hearing ->
+        val room = Room(hearing, deaf)
+        val plugin = HearingPlugin(hearing.session, hearing.cast, emptyList(), InWords)
+        val request = SurfaceRequest("objection", checkNotNull(hearing.state.interaction))
+        spokenScreen({ hearingDesk { plugin.Surface(request, room) } }) {
+            room.screen = this
+            val _ = nodes()
+            room.play()
+        }
+    }
+
+    private object InWords : SurfacePlugin {
+        override val kind = "card"
+
+        @Composable
+        override fun Surface(
+            request: SurfaceRequest,
+            host: SurfaceHost<Target>,
+        ) = Text(request.interaction.prompt)
+    }
+
+    private companion object {
+        const val FIRST = 0
+        const val WORD = 0
+        const val SILENCE = 1
+        const val A_WHILE = 1_200L
+        const val WHOLE = 8_000L
+        const val LEFT = 3_000L
+        const val END = 90_000L
+        const val DEADLINE = 8
+        const val ASKS = "So it was the driver you saw at the gate?"
+        const val PROMPT = "She breathes in. Do you let her answer?"
+        val OBJECT = words("hearing.breath.object")
+        val PASS = words("hearing.breath.pass")
+        val PASSES = OptionDef("Let her answer", outcome = listOf(spoken("Nell: \"It was him.\"", "10:05")))
+        val STOPS = OptionDef("Object. She never said that", outcome = listOf(spoken("Kit: \"Ask her.\"", "10:05")))
+
+        fun HearingSession.said() = view.record.lines.take(LINES).map { line -> "${line.by?.let { who -> cast.contacts.first { it.id == who }.name }}: ${line.text}" }
+
+        const val LINES = 3
+
+        fun objection(
+            options: List<OptionDef> = listOf(STOPS, PASSES),
+            silence: Int? = SILENCE,
+        ): HearingQuestion {
+            val note: JsonObject =
+                buildJsonObject {
+                    put("deadline", DEADLINE)
+                    if (silence != null) put("onTimeout", silence)
+                }
+            val def = InteractionDef(Presentation.TOOL, "objection", Resolution.COMMIT, PROMPT, null, options)
+            return HearingQuestion(def, Sitting.MoveKind.OBJECTION, note)
+        }
+    }
+}

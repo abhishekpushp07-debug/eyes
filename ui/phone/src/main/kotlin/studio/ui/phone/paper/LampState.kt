@@ -100,12 +100,13 @@ public class LampState(
         if (free && !held) lean = tilted - level
     }
 
-    /** The phone is lifted anew, and its tilt will be measured from another pose. The lamp hangs where it hung. */
+    /** The phone is lifted anew, and its tilt will be measured from another pose. The lamp hangs where it hung, and that is where it rests. */
     public fun lift() {
         hand = at
         lean = Offset.Zero
         tilted = Offset.Zero
         level = Offset.Zero
+        rest = light
     }
 
     public companion object {

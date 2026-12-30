@@ -54,6 +54,11 @@ internal data class LaneAxis(
         nearer: Boolean,
     ): LaneAxis = spread(at, at, if (nearer) STEP else WHOLE / STEP).settled()
 
+    fun steps(nearer: Boolean): Boolean = if (nearer) scale < CLOSEST else !isWhole
+
+    /** All of the night is in sight. */
+    val isWhole: Boolean get() = scale <= reach.widest + SAME
+
     fun pan(shift: Double): LaneAxis = copy(top = top - shift / scale).settled()
 
     /** The furthest down and the furthest up it may be pulled, with room for a finger over the first and the last thing. */
@@ -67,10 +72,10 @@ internal data class LaneAxis(
     fun settled(): LaneAxis =
         copy(top = if (lowest > highest) top.coerceIn(highest, lowest) else (highest + lowest) / SIDES)
 
-    /** The same look through another height, for a turned phone or a sheet that rises. */
+    /** The same look at another reach: a turned phone, a sheet that rises, something new beyond the ends. */
     fun within(next: NightReach): LaneAxis {
         val middle = minute(reach.height / SIDES)
-        val near = scale.coerceIn(next.widest, CLOSEST)
+        val near = if (isWhole) next.widest else scale.coerceIn(next.widest, CLOSEST)
         return LaneAxis(next, middle - next.height / SIDES / near, near).settled()
     }
 

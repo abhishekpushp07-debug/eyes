@@ -12,7 +12,7 @@ import kotlin.test.assertNotNull
 /** He was away for hours, and a question with eight seconds still stands there. */
 internal class RecapClockTest {
     private val pack = ClockStory.pack(listOf(Op.Enter(ClockStory.chat), ClockStory.ask), ClockStory.seconds(FUSE_S))
-    private val expired = listOf<Input>(Input.Timeout(ClockStory.QUESTION))
+    private val expired = listOf<Input>(Input.Timeout(ClockStory.QUESTION, ClockStory.LATE))
 
     /** After hours away he reads first what has happened, and the question stands behind it. */
     @Test

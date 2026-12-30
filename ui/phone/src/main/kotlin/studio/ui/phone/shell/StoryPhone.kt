@@ -1,6 +1,7 @@
 package studio.ui.phone.shell
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,8 @@ import studio.ui.phone.notify.sessionAlertContents
 import studio.ui.phone.notify.sessionLock
 import studio.ui.phone.notify.sessionRecap
 import studio.ui.phone.notify.sessionShade
+import studio.ui.phone.phone.HeldPhone
+import studio.ui.phone.phone.phoneInHand
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.PhotoServices
@@ -58,34 +61,49 @@ public fun StoryPhone(
     overrides: ShellCueOverrides = defaultOverrides,
 ) {
     key(installation) {
-        val session = installation.owner
-        val title = installation.title
         val scope = rememberCoroutineScope()
         val exit by rememberUpdatedState(leave)
         val signal by rememberUpdatedState(emit)
         val surfaces = remember { InstalledSurfaces(installation, scope) }
         val mount = rememberMount(installation, surfaces, { exit() }, { signal(it) })
         surfaces.bindMessageLinks()
-        val notices = remember { SessionNotices(session, title, installation.tools.clock, scope) }
+        val notices =
+            remember { SessionNotices(installation.owner, installation.own, installation.tools.clock, scope) }
         val minute = storyMinutes(installation.session, installation.start, installation.tools.clock)
         val travel = remember { Animatable(if (mount.controller.state.current is PhoneRoute.App) FULL else STILL) }
         bindNavigation(installation.session, mount.controller, mount.navigation, mount.thread) { travel.value }
         surfaces.observe()
-        val history = mount.controller.history
-        noticeWindow(notices, travel.isRunning || mount.controller.state.modal != null, history.reading)
-        noticeCues(notices, emit, overrides.notifications)
-        val palette = phoneWallpaperPalette()
-        val theme = rememberNoticeTheme(installation.book) { wallpaper(image, palette, WallpaperLayer.Locked) }
-        val desktop = rememberDesktop(installation, mount.host, mount.controller)
-        val slots =
-            surfaces.phoneSlots(theme, notices, minute) { route ->
-                desktop.desktop(route, { travel }) { wallpaper(image, palette, WallpaperLayer.Home) }
-            }
-        val road = remember { session.road(title, (mount.host.services as? PhotoServices)?.images) }
-        CompositionLocalProvider(LocalHistoryPlace provides history, LocalRoad provides road) {
-            installedFrame(surfaces, image, palette, { signal(it) }) {
-                surfaces.installedPages(slots, notices, theme, overrides, minute)
-            }
+        val covered = travel.isRunning || mount.controller.state.modal != null
+        noticeWindow(notices, covered, mount.controller.history.reading)
+        phoneInHand(installation, PhoneSet(image, overrides), minute, { mount.controller.state.locked }) { phone ->
+            noticeCues(notices, emit, phone.cues.notifications)
+            surfaces.pages(phone, notices, minute, { travel }) { signal(it) }
+        }
+    }
+}
+
+/** All that is drawn with the look of the phone in hand. */
+@Composable
+private fun InstalledSurfaces.pages(
+    phone: HeldPhone,
+    notices: SessionNotices,
+    minute: State<StoryInstant?>,
+    travel: () -> Animatable<Float, AnimationVector1D>,
+    signal: (String) -> Unit,
+) {
+    val image = phone.home
+    val palette = phoneWallpaperPalette()
+    val theme = rememberNoticeTheme(installation.book) { wallpaper(image, palette, WallpaperLayer.Locked) }
+    val desktop = rememberDesktop(installation, mount.host, mount.controller)
+    val slots =
+        phoneSlots(theme, notices, minute) { route ->
+            desktop.desktop(route, travel) { wallpaper(image, palette, WallpaperLayer.Home) }
+        }
+    val road =
+        remember { installation.session.road(installation.title, (mount.host.services as? PhotoServices)?.images) }
+    CompositionLocalProvider(LocalHistoryPlace provides mount.controller.history, LocalRoad provides road) {
+        installedFrame(this, image, palette, signal) {
+            phone.raise(theme.lock.heading.clock) { installedPages(slots, notices, theme, phone.cues, minute) }
         }
     }
 }
@@ -133,6 +151,7 @@ private fun rememberMount(
                 { context -> routes.destination(context, session.state.value) },
             )
         controller.mount(session, title, links, installation.services()) { signal(it) }.also {
+            it.host.follow(installation::title)
             surfaces.attach(it)
             surfaces.prepare(frame)
         }
@@ -168,7 +187,7 @@ private fun InstalledSurfaces.installedPages(
                     seenIntros,
                     status = {
                         installedStatus(installation, minute, pull, images)
-                        if (state.overlay?.pinned == true) promptBar()
+                        if (state.away || state.overlay?.pinned == true) promptBar()
                     },
                 ) {
                     pageLayers(installation, this, slots, notices, theme)
@@ -242,11 +261,13 @@ private fun shellSignals(
     pull: ShadePull,
     overrides: ShellCueOverrides,
 ) {
-    LaunchedEffect(mount, pull, overrides) {
-        val cues = ShellCues(overrides.entries, mount.host::cue)
+    // Another phone has other cues. The listener stays, or the click of the phone that is laid down would not be heard.
+    val sounds = rememberUpdatedState(remember(mount, overrides) { ShellCues(overrides.entries, mount.host::cue) })
+    LaunchedEffect(mount, pull) {
         var last = mount.controller.state
         var shade = false
         snapshotFlow { mount.controller.state to pull.shown }.collect { (next, visible) ->
+            val cues = sounds.value
             val now = clock.monotonicMs()
             if (visible && !shade) cues.play(ShellEvent.Shade, now)
             cues.transition(last, next, now)

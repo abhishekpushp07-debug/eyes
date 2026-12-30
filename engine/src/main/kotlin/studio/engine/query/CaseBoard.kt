@@ -232,7 +232,7 @@ private fun SessionState.savedPapers(): List<Cases.Paper> =
         val row = rows.getOrNull(rows.binarySearchBy(pin.seq) { it.seq }) as? Item.Bubble ?: return@mapNotNull null
         val words = row.visibleFragment().takeIf(String::isNotBlank) ?: return@mapNotNull null
         Cases.Paper(
-            Target.Message(pin.thread, words),
+            Target.Message(pin.thread, words, pin.seq),
             listOfNotNull(sourceLabel(pin.thread), words).joinToString(" · "),
         )
     }

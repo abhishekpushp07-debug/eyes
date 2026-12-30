@@ -57,8 +57,20 @@ internal class PaperShotsTest {
         shots("paper-fold-open") { desk.foldSurface(folds) }
         shots("paper-fold-one") { desk.foldSurface(folds, FoldOpening(pose = FoldPose(setOf(creases.last())))) }
         shots("paper-fold-packet") { desk.foldSurface(folds, FoldOpening("long", packet)) }
+        shot("paper-fold-half") {
+            desk.foldSurface(folds, FoldOpening("long", FoldPose(setOf(creases.last())), pushed = true))
+        }
         shots("paper-fold-in") { desk.foldSurface(folds, FoldOpening("long", packet, pushed = true)) }
         shots("paper-fold-out", large = true) { desk.foldSurface(folds, FoldOpening("small", packet, pushed = true)) }
+    }
+
+    @Test
+    fun foldedBothWays() {
+        val desk = PaperSample.desk(PaperSample.crossed)
+        val folds = checkNotNull(PaperSample.crossed.held.folds)
+        val creases = FoldedSheet(PaperSample.crossed.held.size, folds).creases
+        shot("paper-fold-crossed") { desk.foldSurface(folds, FoldOpening(pose = FoldPose(setOf(creases.first())))) }
+        shot("paper-fold-crossed-packet") { desk.foldSurface(folds, FoldOpening("small", FoldPose(creases.toSet()))) }
     }
 
     @Test
@@ -71,16 +83,34 @@ internal class PaperShotsTest {
     }
 
     @Test
+    fun aCoveredWordInHindi() {
+        val desk = PaperSample.desk(PaperSample.hindi)
+        shot("paper-bar-hindi", tag = "hi") { desk.barSurface(BarChoice(bar = "bar-1", word = "long")) }
+    }
+
+    @Test
     fun oneMachineOrTwo() {
         val desk = PaperSample.desk(PaperSample.machines)
         shots("paper-machine") { desk.machineSurface() }
         shots("paper-machine-sinks", large = true) { desk.machineSurface(KEPT) }
         shots("paper-machine-margin") { desk.machineSurface(listOf(TypeHabits.MARGIN)) }
+        val gap = listOf(TypeHabits.LEADING)
+        val close = TypeHabits(leading = SINGLE, afterStop = STOP)
+        val wide = TypeHabits(leading = DOUBLE, afterStop = STOP)
+        val large = ShotConfig.PhoneSmall.copy(fontScale = LARGE)
+        shot("paper-machine-gap") { PaperSample.desk(PaperSample.machines(close, wide)).machineSurface(gap) }
+        shot("paper-machine-gap", large) { PaperSample.desk(PaperSample.machines(close, wide)).machineSurface(gap) }
+        shot("paper-machine-gap-none") {
+            PaperSample.desk(PaperSample.machines(close, wide, PaperSample.letter.take(LATER))).machineSurface(gap)
+        }
     }
 
     private companion object {
         const val LATER = 1
         const val LARGE = 1.5f
+        const val SINGLE = 100
+        const val DOUBLE = 200
+        const val STOP = 2
         val KEPT = listOf(TypeHabits.MARGIN, TypeHabits.LEADING, TypeHabits.SINKS)
     }
 
@@ -91,11 +121,18 @@ internal class PaperShotsTest {
     ) {
         val plain = listOf(ShotConfig.PhoneSmall, ShotConfig.PhoneTall.copy(dark = true))
         for (screen in if (large) plain + ShotConfig.PhoneSmall.copy(fontScale = LARGE) else plain) {
-            Shot.capture(name, screen) {
-                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
-                    StudioTheme(dark = screen.dark, reduceMotion = true) { content() }
-                }
-            }
+            shot(name, screen, content = content)
+        }
+    }
+
+    private fun shot(
+        name: String,
+        screen: ShotConfig = ShotConfig.PhoneSmall,
+        tag: String = "en",
+        content: @Composable () -> Unit,
+    ) = Shot.capture(name, screen) {
+        CompositionLocalProvider(LocalStudioLexicon provides Words.of(tag)) {
+            StudioTheme(dark = screen.dark, reduceMotion = true) { content() }
         }
     }
 }

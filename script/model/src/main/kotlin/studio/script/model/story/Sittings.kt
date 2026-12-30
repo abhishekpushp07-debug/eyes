@@ -182,7 +182,9 @@ public fun EpisodePack.place(pc: Int): OpContext =
     } ?: OpContext.InScene
 
 /** The question of a move, by its index in the pack. Null when the line is something else. */
-public fun EpisodePack.question(move: Sitting.Move): Int? = (ops.getOrNull(move.at.pc) as? Op.Ask)?.interaction
+public fun EpisodePack.question(move: Sitting.Move): Int? = question(move.at)
+
+public fun EpisodePack.question(at: StoryLine): Int? = (ops.getOrNull(at.pc) as? Op.Ask)?.interaction
 
 /** The one option that begins with these words of the writer. */
 public fun InteractionDef.option(words: String): Int? =

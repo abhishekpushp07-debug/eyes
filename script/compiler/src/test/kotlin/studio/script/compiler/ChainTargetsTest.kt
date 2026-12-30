@@ -9,7 +9,6 @@ import studio.script.compiler.bind.ProofVoices
 import studio.script.compiler.bind.TargetScope
 import studio.script.compiler.bind.Voice
 import studio.script.compiler.bind.apart
-import studio.script.compiler.bind.pinSources
 import studio.script.compiler.bind.written
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
@@ -32,7 +31,7 @@ internal class ChainTargetsTest {
         private val block = room.file.blocks("choice").single { it["at"] == prompt }
         private val answers = TargetScope(room.anchors, room.file, emptySet())
         val ref = block.ref
-        private val voices = ProofVoices(room.anchors, declared, room.file.pinSources(::item))
+        private val voices = ProofVoices(answers, declared)
 
         fun item(raw: String): Target? = answers.target(raw, ref)
 
@@ -64,7 +63,7 @@ internal class ChainTargetsTest {
     fun threeProofsOfTwoVoicesMakeTwoPairs() {
         val table = table(mapOf("P01" to "nell"))
         assertEquals(
-            listOf("pin(P01) and pin(P02)", "message(nell, \"i closed at nine\") and pin(P02)"),
+            listOf("pin(P01) and pin(P02)", "message(nell, \"I closed at nine.\") and pin(P02)"),
             table.sets("shut", "2", "pin(P01)", "message(nell, \"I closed\")", "pin(P02)"),
         )
     }
@@ -76,7 +75,7 @@ internal class ChainTargetsTest {
             room.sittings.values
                 .single()
                 .voices
-        val driver = "message(bea, \"i was at her side hatch \")"
+        val driver = "message(bea, \"I was at her side hatch \")"
         val mine = arrayOf("pin(P01)", "pin(P02)", "line(register, 4)")
         val sets =
             Table(room, voices, "What do you show Miss Odell now?")

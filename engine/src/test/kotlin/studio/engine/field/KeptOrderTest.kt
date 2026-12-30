@@ -84,6 +84,14 @@ class KeptOrderTest {
 
     private fun Order.submitted() = Input.Submit(FieldSamples.QUESTION, target())
 
+    /** The orders as they were given. What came of each one stands beside it in the journal. */
+    private fun Iterable<Input>.given() =
+        map { input ->
+            input as Input.Submit
+            assertNotNull(input.option)
+            input.copy(option = null)
+        }
+
     @Test
     fun `nobody learns what an order leads to before it is given`() {
         for ((fixture, orders) in every) {
@@ -131,7 +139,7 @@ class KeptOrderTest {
 
                     val past = assertNotNull(rig.open().world.result)
                     val codes = ReplayCodes(fixture.first, fixture.second, past)
-                    assertEquals(listOf<Input>(order.submitted()), codes.journalOrNull()?.inputs?.toList())
+                    assertEquals(listOf(order.submitted()), codes.journalOrNull()?.inputs?.given())
                 }
             }
         }
@@ -143,7 +151,7 @@ class KeptOrderTest {
         val (title, pack) = raid
         val episode = World.start(title, pack).episode
         for (order in every.flatMap { it.second }) {
-            val journal = Journal().append(order.submitted())
+            val journal = Journal().append(order.submitted().copy(option = TAKEN))
             val current = CurrentEpisode(episode, "a", "b", journal = journal)
             val slot = AtomicStore(MemoryFileSpace())
             assertIs<Outcome.Ok<Unit>>(
@@ -216,12 +224,13 @@ class KeptOrderTest {
             rig.runOut(session)
             assertNotNull(Field.run(session.frame, order), "he still watches it")
             rig.tell(session, Intent.Play(order.submitted()))
-            assertEquals(listOf<Input>(order.submitted()), session.journal.inputs.toList())
+            assertEquals(listOf(order.submitted()), session.journal.inputs.given())
             assertEquals(order.target(), session.world.given(hurried.second, FieldSamples.QUESTION))
         }
     }
 
     private companion object {
+        const val TAKEN = 0
         const val ONE = 1
     }
 }

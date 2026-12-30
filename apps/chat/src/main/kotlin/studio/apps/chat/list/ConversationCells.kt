@@ -53,7 +53,7 @@ internal class ConversationCells(
                 Delivery.READ -> Receipt.READ
                 null -> null
             }
-        return kinds.decorate(ThreadRowData(label, row.preview, time, row.unread, ticks, opened), sender)
+        return kinds.decorate(ThreadRowData(label, row.preview, time, row.unread, ticks, opened, waits), sender)
     }
 
     private class Entry(

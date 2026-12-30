@@ -1,0 +1,798 @@
+# base 0f8de738c38c934983db9af3364b8a58eec11660
+# For S02 and S13: a road from a held pin, or from any page, to one file (HOLES G31). Apply at the root: git apply docs/book3/wip/s07-open-file.patch
+# (git apply passes over these lines). S13: MessageLinks.openFile(file, from) opens the file; leave out from if no pin's card asked.
+# What it does: a pin with source = "file(id)" shows "Show source" on its card. Files opens at that file, Back leads to the card again. A file
+# that is not revealed gives no button. 90 lines added without the tests, 66 of them code.
+# Proved on this very text: FileLinkTest 4, PinFileTest 2 (real activity), and with them all tests of ui/phone, apps/evidence and apps/files and eight
+# classes of app: 744 tests, 0 failed. checkPurity, checkGenericity, mountCheck and lint are green. Four breaks made on purpose, on the longer first
+# version, each turned a test red.
+# Red: :engine:apiCheck. One line of it is new here (TitleSession.pinFile); the lines about Papers$Question were red before. S11 makes the dump.
+# Never run on this text: the terminal phone (played to the end with the longer first version only), the rest of the app tests, the gate, a phone.
+# Read in the code, not tried: after the app was killed while the file lay open, Files stands there with its list and Back no longer finds the card.
+# Orders of tools/book3/desk/walk/walk.sh that play the p59 fixture on the right road to the cards, one "do" for each line:
+#   do 7;wait 1500;do 4;wait 46000;do 5;wait 1500;do 7;wait 30000
+#   do 2;wait 3000;do 1 0;wait 500;do 2 0;wait 1000;do 1 0;wait 500;do 2 0;wait 1000;do 1 0;wait 500;do 2 0;wait 1500;tap 54 704;wait 25000
+#   do 2;wait 3000;do 16;wait 400;do 20;wait 400;do 22;wait 600;tap 190 698;wait 25000
+#   do 2;wait 3000;do 5;wait 1500;do 3;wait 1000;do 8;wait 26000
+#   do 2;wait 3000;do 7 100;wait 1500;do 6;wait 1000;tap 282 704;wait 20000
+#   do 2;wait 3000;do 5;wait 2000;do 6;wait 2000;do 6;wait 9000
+#   do 2;wait 3000;do 3;wait 500;do 4;wait 1000;do 7;wait 12000
+#   do 15;wait 3000;do 11;wait 3000 (the card) and then do 9;wait 3000 (its source) and back;wait 3000 (the card again)
+diff --git a/app/src/main/kotlin/studio/app/PluginWiring.kt b/app/src/main/kotlin/studio/app/PluginWiring.kt
+index 567425636..d4d604a33 100644
+--- a/app/src/main/kotlin/studio/app/PluginWiring.kt
++++ b/app/src/main/kotlin/studio/app/PluginWiring.kt
+@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.collectAsState
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.vector.ImageVector
+@@ -28,10 +29,12 @@ import studio.apps.files.documentSource
+ import studio.apps.files.filesApp
+ import studio.apps.ledger.LedgerPlugin
+ import studio.apps.ledger.page.signedPageSource
++import studio.engine.query.pinFile
+ import studio.engine.query.selectors
+ import studio.engine.session.PackSource
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
++import studio.kernel.PinId
+ import studio.media.video.api.VideoEngine
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.OpContext
+@@ -137,6 +140,16 @@ internal object PluginWiring {
+         val evidence =
+             EvidenceActions(
+                 answers = at.details.answers,
++                source = { key ->
++                    val file =
++                        at.owner.pinFile(
++                            at.owner.state
++                                .collectAsState()
++                                .value,
++                            PinId(key),
++                        )
++                    file?.let { { at.tools.links.openFile(it, PinId(key)) } }
++                },
+                 history = at.owner.selectors::pinFacts,
+                 media =
+                     EvidenceMedia(
+diff --git a/app/src/test/kotlin/studio/app/PinFileTest.kt b/app/src/test/kotlin/studio/app/PinFileTest.kt
+new file mode 100644
+index 000000000..73be37c0f
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/PinFileTest.kt
+@@ -0,0 +1,229 @@
++package studio.app
++
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.add
++import kotlinx.serialization.json.buildJsonObject
++import kotlinx.serialization.json.put
++import kotlinx.serialization.json.putJsonArray
++import org.junit.Rule
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.director.Pace
++import studio.engine.session.Intent
++import studio.engine.session.PackSource
++import studio.engine.world.EpisodeKey
++import studio.kernel.AppId
++import studio.kernel.AssetId
++import studio.kernel.ContactId
++import studio.kernel.EngineApi
++import studio.kernel.EpisodeId
++import studio.kernel.Outcome
++import studio.kernel.PinId
++import studio.kernel.SeasonId
++import studio.kernel.StoryClock
++import studio.kernel.StoryDate
++import studio.kernel.StoryInstant
++import studio.kernel.ThreadId
++import studio.kernel.TitleId
++import studio.script.model.AttentionMode
++import studio.script.model.Cast
++import studio.script.model.CatalogEntry
++import studio.script.model.Contact
++import studio.script.model.ContactKind
++import studio.script.model.EpisodeRef
++import studio.script.model.LexKeys
++import studio.script.model.Lexicons
++import studio.script.model.SeasonDef
++import studio.script.model.ThreadDef
++import studio.script.model.ThreadKind
++import studio.script.model.TitleManifest
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.FileContent
++import studio.script.model.ir.FileDef
++import studio.script.model.ir.FileDetails
++import studio.script.model.ir.FileDirectory
++import studio.script.model.ir.FileFolder
++import studio.script.model.ir.FileOrigin
++import studio.script.model.ir.FileVisibility
++import studio.script.model.ir.GrantMode
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.PackHeader
++import studio.script.model.ir.PinDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.pack.TitlePack
++import java.io.InputStream
++import kotlin.test.Test
++import kotlin.test.assertFalse
++
++/** What was taken from a page leads to that page, on the phone that the player holds. */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    shadows = [SliceAudio::class],
++    sdk = [Config.NEWEST_SDK],
++    application = PinFileApp::class,
++    qualifiers = "w412dp-h915dp-mdpi",
++)
++internal class PinFileTest {
++    @get:Rule val frames = ActivityFrames()
++
++    private val source = Lexicons.defaults.text(LexKeys.EVIDENCE_SOURCE)
++
++    @Test
++    fun aCardOpensThePageItWasTakenFromAndBackOpensTheCardAgain() =
++        SlicePlayer(frames).use { player ->
++            player.openBoard()
++            player.tap("card", PageStory.TAKEN)
++            assertFalse(player.shows(PageStory.LINE))
++            player.tap("source", source)
++            player.advanceUntil("page") { player.shows(PageStory.LINE) }
++            player.back()
++            player.advanceUntil("card again") { player.shows(PageStory.WHY) && player.offers(source) }
++            player.back()
++            player.boardAgain(PageStory.WHY)
++            assertFalse(player.shows(PageStory.WHY), "a new visit begins with the board")
++        }
++
++    @Test
++    fun aCardOfALineOpensTheLineAndAHiddenPageOffersNothing() =
++        SlicePlayer(frames).use { player ->
++            player.openBoard()
++            player.tap("hidden", PageStory.HIDDEN)
++            player.advanceUntil("card") { player.shows(PageStory.HIDDEN_WHY) }
++            assertFalse(player.offers(source))
++            player.back()
++            player.boardAgain(PageStory.HIDDEN_WHY)
++            player.tap("line", PageStory.SAID)
++            player.tap("source", source)
++            player.advanceUntil("chat") { player.state.director.focus == PageStory.chat }
++            player.advanceUntil("line") { player.shows(PageStory.NOTE) }
++        }
++
++    private fun SlicePlayer.openBoard() {
++        advanceUntil("catalog") { host.startup.value != null }
++        tap("library", PageStory.NAME)
++        tap("play", "Play")
++        advanceUntil("player") { host.state.value is RootState.InTitle && host.title.value != null }
++        session.intent(Intent.SetPace(Pace.INSTANT))
++        session.intent(Intent.Unlock())
++        advanceUntil("question") { state.interaction != null }
++        tap("evidence", EVIDENCE)
++        advanceUntil("board") { offers(PageStory.SAID) }
++    }
++
++    /** Home first: a page that is still closing keeps its card. */
++    private fun SlicePlayer.boardAgain(card: String) {
++        advanceUntil("home") { offers(EVIDENCE) && !shows(card) }
++        tap("evidence", EVIDENCE)
++        advanceUntil("board") { offers(PageStory.SAID) }
++    }
++
++    private fun SlicePlayer.back() {
++        activity.onBackPressedDispatcher.onBackPressed()
++        settle()
++    }
++
++    private fun SlicePlayer.shows(text: String) = nodes().any { node -> node.labels().any { text in it } }
++
++    private fun SlicePlayer.offers(label: String) = nodes().any { label in it.labels() && it.action() != null }
++
++    private companion object {
++        const val EVIDENCE = "Evidence"
++    }
++}
++
++internal class PinFileApp : FrameApp() {
++    override fun source(): PackSource = PageStory
++}
++
++/** Three cards: of a line, of a page on this phone, and of a page that nobody has shown yet. */
++private object PageStory : PackSource {
++    const val NAME = "Station"
++    const val NOTE = "The page is in the box."
++    const val LINE = "One parcel out."
++    const val SAID = "What Jo said"
++    const val TAKEN = "The torn page"
++    const val WHY = "It was in the box."
++    const val HIDDEN = "The other page"
++    const val HIDDEN_WHY = "Nobody has it yet."
++    val chat = OpContext.InThread(ThreadId("direct"))
++    private const val ZERO = 0
++    private const val ONE = 1
++    private const val YEAR = 2028
++    private const val NOON = 720
++    private const val FIRST_PIN = 2
++    private val id = TitleId("station")
++    private val season = SeasonId("s1")
++    private val date = StoryDate(YEAR, ONE, ONE)
++    private val jo = Contact(ContactId("jo"), "Jo")
++    private val cards = listOf("line" to (SAID to NOTE), "page" to (TAKEN to WHY), "other" to (HIDDEN to HIDDEN_WHY))
++    private val pins = cards.map { (key, card) -> PinDef(PinId(key), card.first, card.second) }
++
++    private val title: TitlePack by lazy {
++        val seasons = listOf(SeasonDef(season, NAME, listOf(EpisodeRef(EpisodeId("e1"), ONE, "one.story"))))
++        val manifest =
++            TitleManifest(id, NAME, ONE, EngineApi.CURRENT, seasons = seasons, attention = AttentionMode.FREE)
++        val people = listOf(Contact(ContactId("me"), "Me", kind = ContactKind.ME), jo)
++        val thread = ThreadDef(chat.id, jo.name, ThreadKind.CHAT, jo.name, AppId("chat"), people.map { it.id })
++        val files =
++            FileDirectory(
++                listOf(FileFolder("box", "Box")),
++                listOf(
++                    file("page", FileVisibility.Always),
++                    file("other", FileVisibility.Granted(PinId("never"), season)),
++                ),
++            )
++        TitlePack(
++            manifest,
++            Cast(people, listOf(thread)),
++            emptyMap(),
++            CatalogEntry.from(manifest),
++            emptyMap(),
++            emptyMap(),
++            false,
++        ).copy(files = files)
++    }
++
++    private fun file(
++        key: String,
++        visible: FileVisibility,
++    ): FileDef {
++        val document = FileContent.Document(key, FileOrigin(season, ONE), ONE)
++        return FileDef(AssetId(key), FileDetails("box", key, date), document, visible)
++    }
++
++    private fun source(told: String): JsonObject = buildJsonObject { put("source", told) }
++
++    private val episode: EpisodePack by lazy {
++        val line = Op.Say(jo.id, Body.Text(NOTE), StoryInstant(date, StoryClock(NOON)))
++        val ask = InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "Wait", null, listOf(OptionDef("OK")))
++        val ops =
++            listOf(Op.Enter(chat), line) + pins.map { Op.Grant(it.id, GrantMode.AUTO) } +
++                listOf(Op.Ask(ZERO), Op.Lock("End", true))
++        val page =
++            buildJsonObject {
++                put("template", "plain")
++                putJsonArray("pages") { add(LINE) }
++            }
++        val told = listOf("message(direct, 12:00, \"$NOTE\")", "file(page)", "file(other)")
++        val direction = told.withIndex().associate { (index, text) -> "pin.${FIRST_PIN + index}" to source(text) }
++        val header = PackHeader(id, season, ONE, NAME, date, "")
++        EpisodePack(header, ops, listOf(ask), pins = pins, direction = direction + ("doc.page" to page))
++    }
++
++    override suspend fun titles(): List<TitleId> = listOf(id)
++
++    override suspend fun title(id: TitleId): Outcome<TitlePack> = Outcome.Ok(title)
++
++    override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> = Outcome.Ok(episode)
++
++    override fun openAsset(
++        title: TitleId,
++        asset: AssetId,
++    ): Outcome<InputStream> = unavailable()
++}
+diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt
+index ba31b689d..514683491 100644
+--- a/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt
++++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt
+@@ -55,6 +55,7 @@ import studio.kernel.Lexicon
+ import studio.kernel.PinId
+ import studio.script.model.LexKeys
+ import studio.script.model.ir.PinDef
++import studio.script.model.ir.Target
+ import studio.ui.kit.LocalStudioLexicon
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Text
+@@ -117,7 +118,7 @@ internal class EvidencePlugin(
+             val board by stream.collectAsState(initial = null)
+             val photos = (host.services as? PhotoServices)?.images
+             CompositionLocalProvider(LocalStudioLexicon provides words, LocalEvidencePhotos provides photos) {
+-                board?.let { EvidenceScreen(it, host, tile, actions) }
++                board?.let { EvidenceScreen(it, host, tile, actions, (route.target as? Target.Pin)?.id) }
+             }
+         }
+     }
+@@ -133,8 +134,9 @@ private fun EvidenceScreen(
+     host: AppPluginHost,
+     tile: @Composable (HeldPin) -> Unit,
+     links: EvidenceActions?,
++    returning: PinId?,
+ ) {
+-    var selected by rememberBoardClue(host, board)
++    var selected by rememberBoardClue(host, board, returning)
+     val labels = links?.media?.recent?.names ?: remember { mutableStateOf(emptyMap<String, String>()) }
+     var names by labels
+     val saved = remember(names) { PlayerPins(BOOKMARK_LIMIT, names) }
+diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardClue.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardClue.kt
+index b63486ad5..0af77970a 100644
+--- a/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardClue.kt
++++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardClue.kt
+@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+ import androidx.compose.runtime.staticCompositionLocalOf
++import studio.kernel.PinId
+ import studio.ui.phone.plugin.AppPluginHost
+ 
+ /** A viewer may request a part once, after it has bound the current question and display policy. */
+@@ -162,13 +163,14 @@ private fun List<*>.selection(): ViewerSelection? {
+ internal fun rememberBoardClue(
+     host: AppPluginHost,
+     board: BoardState,
++    returning: PinId? = null,
+ ): MutableState<BoardClue?> {
+     val registry = LocalSaveableStateRegistry.current
+     val choice =
+         remember(registry, host) {
+             val scope = host.session.clueScope()
+             val saved = scope?.let { registry?.consumeRestored(it) as? List<*> }
+-            val clue = BoardClue.restore(saved, board, host.session::clueScope)
++            val clue = BoardClue.restore(saved ?: returning?.let { listOf(it.value) }, board, host.session::clueScope)
+             mutableStateOf(clue?.takeIf { it.scope == scope })
+         }
+     // Capture each tap's question, including a new question that arrives while the board stays mounted.
+diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/detail/EvidenceActions.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/detail/EvidenceActions.kt
+index c0e8372ae..c77243cc1 100644
+--- a/apps/evidence/src/main/kotlin/studio/apps/evidence/detail/EvidenceActions.kt
++++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/detail/EvidenceActions.kt
+@@ -16,7 +16,7 @@ import studio.ui.phone.plugin.rememberAnswerPrompt
+ @Stable
+ public class EvidenceActions(
+     internal val answers: EvidenceAnswers? = null,
+-    internal val source: (String) -> (() -> Unit)? = { null },
++    internal val source: @Composable (String) -> (() -> Unit)? = { null },
+     internal val history: (String) -> PinFacts? = { null },
+     internal val media: EvidenceMedia? = null,
+     internal val bookmarks: EvidenceBookmarks? = null,
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
+index 14b616a55..1f4e60771 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
+@@ -95,10 +95,11 @@ private class EpisodeFiles(
+         if (!accepts(route, frame)) return
+         val initialPlayback = remember(session, route) { frame.playback }
+         val directory = session.revealedFiles(frame) ?: return
+-        var selected by remember(frame.playback, route) {
+-            val address = route.at?.takeIf { initialPlayback == frame.playback }
+-            mutableStateOf(address?.let { FilesPage.open(session, title)?.archive(it) })
+-        }
++        val arrival =
++            remember(frame.playback, route) {
++                FilesPage.open(session, title)?.takeIf { initialPlayback == frame.playback }?.arrival(route)
++            }
++        var selected by remember(frame.playback, route) { mutableStateOf(arrival) }
+         val hit = selected?.takeIf { row -> directory.files.any { it === row.file } }
+         val plugin =
+             remember(frame.playback, route, directory) {
+@@ -109,7 +110,8 @@ private class EpisodeFiles(
+         if (hit == null) {
+             plugin.Screen(route, host)
+         } else {
+-            PageBackHandler { if (selected === hit) selected = null }
++            // Back from a file that another app opened leads to that app, not to a list he never saw.
++            if (route.target == null || hit !== arrival) PageBackHandler { if (selected === hit) selected = null }
+             withFileVisit({ selected === hit }) {
+                 Column(Modifier.fillMaxSize()) {
+                     fileActionButton(Studio.lexicon.text(LexKeys.FILES_TITLE), null) { selected = null }
+@@ -124,7 +126,7 @@ private class EpisodeFiles(
+         frame: SessionState,
+     ): Boolean {
+         if (route.thread != null) return false
+-        if (route.at != null && frame.director.focus != OpContext.InApp(route.app)) return false
++        if ((route.at ?: route.target) != null && frame.director.focus != OpContext.InApp(route.app)) return false
+         return title.manifest.apps.any { it.id == route.app && it.kind == kind }
+     }
+ 
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/FilesPage.kt b/apps/files/src/main/kotlin/studio/apps/files/FilesPage.kt
+index 670c9ac23..d065bf727 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/FilesPage.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/FilesPage.kt
+@@ -12,7 +12,9 @@ import studio.script.model.ir.FileContent
+ import studio.script.model.ir.FileDef
+ import studio.script.model.ir.FileDirectory
+ import studio.script.model.ir.OpContext
++import studio.script.model.ir.Target
+ import studio.script.model.pack.TitlePack
++import studio.ui.phone.plugin.AppRoute
+ 
+ /** A directory belongs to one focused app and one reveal frame. Its rows expire together. */
+ public class FilesPage private constructor(
+@@ -44,6 +46,10 @@ public class FilesPage private constructor(
+         return FileHit(this, index.inc())
+     }
+ 
++    /** Where a road from another app leads: one old chat or one file. Null shows the list. */
++    internal fun arrival(route: AppRoute): FileHit? =
++        route.at?.let(::archive) ?: (route.target as? Target.File)?.let { open(it.id) }?.let { FileHit(it) }
++
+     internal fun attached(
+         route: AppId,
+         expected: SessionState,
+diff --git a/engine/src/main/kotlin/studio/engine/query/PinArrival.kt b/engine/src/main/kotlin/studio/engine/query/PinArrival.kt
+index cc6b2e341..a3cc2ad82 100644
+--- a/engine/src/main/kotlin/studio/engine/query/PinArrival.kt
++++ b/engine/src/main/kotlin/studio/engine/query/PinArrival.kt
+@@ -3,7 +3,9 @@ package studio.engine.query
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionState.PinArrival
+ import studio.engine.session.SessionStatus
++import studio.engine.session.TitleSession
+ import studio.engine.world.Item
++import studio.kernel.AssetId
+ import studio.kernel.PinId
+ import studio.kernel.ThreadId
+ import studio.script.model.ir.OpContext
+@@ -27,6 +29,16 @@ internal fun SessionState.visibleArrival(id: PinId): PinArrival? {
+     return null
+ }
+ 
++/** The file that a held pin was taken from, once that file is on this phone. */
++public fun TitleSession.pinFile(
++    frame: SessionState,
++    id: PinId,
++): AssetId? {
++    val grant = frame.view.raw.inventory.pins[id] ?: return null
++    if (grant.grantedSeq > frame.view.revealed) return null
++    return revealedFiles(frame)?.files?.singleOrNull { grant.source == "file(${it.id.value})" }?.id
++}
++
+ private fun SessionState.allowsArrival(): Boolean =
+     status == SessionStatus.PLAYING && !director.locked && director.gate == null
+ 
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AppPlugin.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AppPlugin.kt
+index 7e906d3f5..bc10875c1 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AppPlugin.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AppPlugin.kt
+@@ -9,6 +9,7 @@ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.kernel.AppId
+ import studio.kernel.ThreadId
++import studio.script.model.ir.Target
+ import studio.script.model.pack.TitlePack
+ 
+ @Immutable
+@@ -19,6 +20,8 @@ public data class AppRoute(
+     val at: Long? = null,
+     /** A notice can arrive before its first unread row. This hint is never saved. */
+     val openedFromNotice: Boolean = false,
++    /** The one file or pin to open, never saved. The app must find it among its own revealed things. */
++    val target: Target? = null,
+ )
+ 
+ /** The installation owns the service set. The shell supplies typed routing and selectors. */
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/MessageLinks.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/MessageLinks.kt
+index d741b495f..ce7c20a86 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/MessageLinks.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/MessageLinks.kt
+@@ -5,11 +5,14 @@ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
+ import studio.engine.session.TitleSession
+ import studio.engine.world.Item
++import studio.kernel.AssetId
++import studio.kernel.PinId
+ import studio.kernel.ThreadId
+ import studio.script.model.ThreadKind
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.FileContent
+ import studio.script.model.ir.OpContext
++import studio.script.model.ir.Target
+ import studio.script.model.pack.TitlePack
+ import studio.ui.phone.plugin.AppRoute
+ 
+@@ -19,6 +22,7 @@ public class MessageLinks {
+ 
+     private var active: InstalledMount? = null
+     private var navigate: ((ThreadId, Int, Origin) -> Unit)? = null
++    private var enter: ((AssetId, PinId?) -> Unit)? = null
+ 
+     internal fun attach(
+         installation: PhoneInstallation,
+@@ -36,12 +40,14 @@ public class MessageLinks {
+             if (owner.state.value !== state || !mount.leaveSearch(origin != Origin.TOOL, state)) return@follow
+             mount.controller.openChild(parent, route)
+         }
++        enter = { file, from -> if (owner.state.value.playback == playback) mount.enter(installation, file, from) }
+     }
+ 
+     internal fun detach(mount: InstalledMount) {
+         if (mount === active) {
+             active = null
+             navigate = null
++            enter = null
+         }
+     }
+ 
+@@ -70,6 +76,30 @@ public class MessageLinks {
+     ) {
+         navigate?.invoke(thread, seq, Origin.CHAT)
+     }
++
++    /** Only a file that is on this phone opens. Back returns to the page that asked, and there to the card of [from]. */
++    public fun openFile(
++        file: AssetId,
++        from: PinId? = null,
++    ) {
++        enter?.invoke(file, from)
++    }
++}
++
++private fun InstalledMount.enter(
++    phone: PhoneInstallation,
++    file: AssetId,
++    from: PinId?,
++) {
++    val state = phone.owner.state.value
++    val shown = phone.owner.revealedFiles(state)?.files ?: return
++    if (!host.attachedTo(phone.owner) || shown.none { it.id == file }) return
++    val apps = phone.title.manifest.apps
++    val app = apps.singleOrNull { it.kind == "files" } ?: return
++    val page = phone.routes.destination(OpContext.InApp(app.id)) ?: return
++    if (!leaveSearch(controller.state.modal == null, state)) return
++    val opened = page.copy(route = page.route.copy(target = Target.File(file)))
++    controller.cover(opened) { below -> if (from == null) below else below.copy(target = Target.Pin(from)) }
+ }
+ 
+ /** A saved chat belongs to its revealed document. It must never open as a live conversation. */
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt
+index fe78694cf..4215f9a5f 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt
+@@ -186,6 +186,16 @@ internal class ShellController<R>(
+         if (base !== state) commit(PhoneReducer.reduce(base, PhoneAction.Push(child)))
+     }
+ 
++    /** The page of another app covers this one. One Back uncovers it, as [below] leaves it. */
++    fun cover(
++        page: PhoneRoute.App<R>,
++        below: (R) -> R,
++    ) {
++        val top = state.current as? PhoneRoute.App ?: return applyAction(PhoneAction.OpenApp(page.app, page.route))
++        val left = state.stack.replacingAt(state.stack.lastIndex, top.copy(route = below(top.route)))
++        commit(state.copy(stack = left.adding(page)))
++    }
++
+     fun synchronize(frame: SessionState) = commit(state.withDirector(frame))
+ 
+     private fun PhoneUiState<R>.visibleThread(): ThreadId? {
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/FileLinkTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/FileLinkTest.kt
+new file mode 100644
+index 000000000..47a247c30
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/FileLinkTest.kt
+@@ -0,0 +1,212 @@
++package studio.ui.phone
++
++import androidx.compose.runtime.Composable
++import kotlinx.coroutines.CoroutineDispatcher
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.director.Pace
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.kernel.AppId
++import studio.kernel.AssetId
++import studio.kernel.PinId
++import studio.kernel.SeasonId
++import studio.kernel.StoryDate
++import studio.script.model.ir.Body
++import studio.script.model.ir.FileContent
++import studio.script.model.ir.FileDef
++import studio.script.model.ir.FileDetails
++import studio.script.model.ir.FileDirectory
++import studio.script.model.ir.FileFolder
++import studio.script.model.ir.FileVisibility
++import studio.script.model.ir.Op
++import studio.script.model.ir.Target
++import studio.testkit.VirtualDirector
++import studio.ui.kit.icons.Icons
++import studio.ui.phone.NoticePlayback.Companion.app
++import studio.ui.phone.NoticePlayback.Companion.chat
++import studio.ui.phone.NoticePlayback.Companion.sender
++import studio.ui.phone.plugin.AppPlugin
++import studio.ui.phone.plugin.AppPluginHost
++import studio.ui.phone.plugin.AppRoute
++import studio.ui.phone.plugin.PlaybackServices
++import studio.ui.phone.plugin.Plugins
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.InstalledMount
++import studio.ui.phone.shell.MessageLinks
++import studio.ui.phone.shell.Overlay
++import studio.ui.phone.shell.PhoneAction
++import studio.ui.phone.shell.PhoneInstallation
++import studio.ui.phone.shell.PhoneRoute
++import studio.ui.phone.shell.PhoneUiState
++import studio.ui.phone.shell.PluginRoutes
++import studio.ui.phone.shell.ShellController
++import studio.ui.phone.shell.mount
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertSame
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class FileLinkTest {
++    private val season = SeasonId("s1")
++    private val page = AssetId("page")
++    private val later = AssetId("later")
++    private val pin = PinId("card")
++    private val board = AppId("evidence")
++    private val program = NoticeProgram(listOf(Op.Enter(chat), Op.Say(sender, Body.Text("A note"))), follow = false)
++    private val title =
++        program.title.copy(
++            files =
++                FileDirectory(
++                    listOf(FileFolder("box", "Box")),
++                    listOf(file(page, FileVisibility.Always), file(later, FileVisibility.Granted(PinId("no"), season))),
++                ),
++        )
++
++    private fun file(
++        id: AssetId,
++        visible: FileVisibility,
++    ) = FileDef(id, FileDetails("box", "Page", StoryDate(YEAR, ONE, ONE)), FileContent.Image(id), visible)
++
++    @Test
++    fun backFromTheFileLeadsToTheCardThatAsked() =
++        phone { _, mount, links ->
++            mount.host.nav.open(board, AppRoute(board))
++            links.openFile(page, pin)
++            val files = AppId("files")
++            assertEquals(opened(files, Target.File(page)), mount.controller.state.current)
++            mount.controller.back()
++            assertEquals(opened(board, Target.Pin(pin)), mount.controller.state.current)
++            mount.controller.back()
++            assertEquals(PhoneRoute.Home, mount.controller.state.current)
++            links.openFile(page)
++            assertEquals(PhoneRoute.Home, mount.controller.state.current, "no page has asked")
++        }
++
++    @Test
++    fun aPageThatAsksWithoutACardIsFoundAsItWasWithTheListBelow() =
++        phone { _, mount, links ->
++            val thread = AppRoute(app, chat.id)
++            mount.host.nav.open(app, AppRoute(app))
++            mount.host.nav.push(thread)
++            links.openFile(page)
++            mount.controller.back()
++            assertEquals(PhoneRoute.App(app, thread), mount.controller.state.current)
++            mount.controller.back()
++            assertEquals(opened(app, null), mount.controller.state.current)
++        }
++
++    @Test
++    fun nothingOpensThatIsNotOnThisPhoneNow() =
++        phone { time, mount, links ->
++            val controller = mount.controller
++            mount.host.nav.open(board, AppRoute(board))
++            val before = controller.state
++
++            fun closed(why: String) {
++                links.openFile(page, pin)
++                assertEquals(before.stack, controller.state.stack, why)
++            }
++            links.openFile(later, pin)
++            links.openFile(AssetId("unknown"), pin)
++            assertSame(before, controller.state, "a file nobody has shown him")
++            val busy = Overlay("busy", required = false, coversContext = false)
++            controller.dispatch(PhoneAction.ShowOverlay(busy))
++            closed("something else lies over the page")
++            controller.dispatch(PhoneAction.HideOverlay(busy.key))
++            controller.dispatch(PhoneAction.Lock)
++            closed("the phone is locked")
++            controller.dispatch(PhoneAction.Unlock)
++            val session = time.director
++            val played = session.state.value.playback
++            session.intent(Intent.Route("title", null, played))
++            session.intent(Intent.RestartEpisode)
++            time.unlock()
++            assertNotEquals(played, session.state.value.playback)
++            assertNotNull(session.revealedFiles(session.state.value))
++            closed("the evening began again")
++        }
++
++    @Test
++    fun aPhoneThatIsPutAwayOpensNothing() =
++        phone { _, mount, links ->
++            mount.host.nav.open(board, AppRoute(board))
++            links.detach(mount)
++            links.openFile(page, pin)
++            assertEquals(opened(board, null), mount.controller.state.current)
++        }
++
++    private fun opened(
++        id: AppId,
++        target: Target?,
++    ) = PhoneRoute.App(id, AppRoute(id, target = target))
++
++    private fun VirtualDirector<TitleSession, *>.unlock() {
++        director.intent(Intent.SetPace(Pace.INSTANT))
++        director.intent(Intent.Unlock())
++        advanceUntilIdle()
++    }
++
++    private fun phone(check: (VirtualDirector<TitleSession, *>, InstalledMount, MessageLinks) -> Unit) =
++        VirtualDirector(
++            { scope, clock ->
++                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                TitleSession(scope, title, program.episode, clock, dispatcher = dispatcher)
++            },
++            { it.state },
++        ).use { time ->
++            time.unlock()
++            val plugins = Plugins(listOf("chat", "files", "evidence").map(::Page), listOf(Card))
++            val phone = PhoneInstallation(time.director, title, plugins, time.clock) { Services }
++            val controller = ShellController(PhoneUiState<AppRoute>(locked = false), {}, {}, {})
++            val routes =
++                PluginRoutes<AppRoute, SurfaceRequest>(phone.routes::destination, { _, route -> route.thread }, {})
++            val mount = controller.mount(time.director, title, routes, phone.services()) {}
++            mount.host.use {
++                phone.tools.links.attach(phone, mount)
++                check(time, mount, phone.tools.links)
++            }
++        }
++
++    private class Page(
++        override val kind: String,
++    ) : AppPlugin {
++        override val defaultIcon get() = Icons.File
++        override val labelKey get() = kind
++
++        override fun badge(state: SessionState): Int = 0
++
++        @Composable
++        override fun Screen(
++            route: AppRoute,
++            host: AppPluginHost,
++        ) = Unit
++    }
++
++    private object Card : SurfacePlugin {
++        override val kind = "card"
++
++        @Composable
++        override fun Surface(
++            request: SurfaceRequest,
++            host: SurfaceHost<Target>,
++        ) = Unit
++    }
++
++    private object Services : PlaybackServices {
++        override fun close() = Unit
++    }
++
++    private companion object {
++        const val YEAR = 2028
++        const val ONE = 1
++    }
++}

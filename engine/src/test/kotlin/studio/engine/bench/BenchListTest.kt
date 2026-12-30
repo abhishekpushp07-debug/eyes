@@ -152,12 +152,12 @@ class BenchListTest {
     fun theListOpensAfterThreeMissesAndSubmitsWhatItsRowDeclares() {
         for (side in listOf(true, false)) {
             play(side) {
-                for ((index, case) in cases.withIndex()) {
+                for (index in cases.indices) {
                     assertTrue(rows(2).isEmpty())
                     val wrong = side || index < cases.lastIndex
                     assertEquals(listOfNotNull("Wrong".takeIf { wrong }, "Right"), rows(3).map { it.label })
-                    if (wrong) assertEquals(Input.Submit(index + 1, case.wrong), pick("Wrong"))
-                    assertEquals(Input.Submit(index + 1, case.right), pick("Right"))
+                    if (wrong) assertEquals(Input.Choose(index + 1, WRONG), pick("Wrong"))
+                    assertEquals(Input.Choose(index + 1, RIGHT), pick("Right"))
                 }
                 assertEquals(SessionStatus.EPISODE_ENDED, director.state.value.status)
             }
@@ -195,3 +195,7 @@ class BenchListTest {
         }
     }
 }
+
+/** The places of the two rows among the options. The journal keeps the option and not the thing. */
+private const val WRONG = 1
+private const val RIGHT = 2

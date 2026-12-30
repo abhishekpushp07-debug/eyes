@@ -122,6 +122,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `doc` | `pin` | pin ID | absent | `P01` |
 | `log` | `id` | string | required | `gate-log` |
 | `log` | `columns` | string array | empty | `["Gate", "Badge"]` |
+| `log` | `form` | string | a printed list | `"book"` |
 | `log` | `rows` | table array | empty | `[{time="06:05", text="Opened"}]` |
 | `log.rows` | `time` | string | required | `06:05` |
 | `log.rows` | `text` | string | required | `Opened` |
@@ -250,6 +251,8 @@ For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof op
 | Ordered combination | `sequence(thread(contact), pin(P01))` |
 
 The answers of the third book (words inside a message, moments of a clip, sets, papers) are in `docs/bindings/targets.md`.
+Posts, stories and comments are in `docs/bindings/social.md`, a live broadcast in `stream.md`, changed messages in `edits.md`, messages set for
+later in `later.md`, how often a word stands in a long paper in `finds.md`, each with an example to copy.
 
 Use `compare` to identify the two assets whose aspect ratios must agree. Keep targets unique within each choice. Options keep their authored order and remain available through the option list.
 
@@ -336,7 +339,7 @@ Who reads along and who knows what have a file for the whole title: `bindings/wa
 - `BIND_INVALID` — use a supported key and value shape.
 - `BIND_OPTION_NOT_FOUND` — match an existing option label.
 - `BIND_TARGET_SHARED` — assign the target to one option.
-- `BIND_PIN_SOURCE_UNREACHABLE` — place the source before its manual grant on every path.
+- `BIND_PIN_SOURCE_UNREACHABLE` — place the source before its manual grant on every path. A picture `moment(clip, 288)` needs the clip above the pin.
 - `BIND_CUE_UNKNOWN` — choose a default cue ID, declare the sound in the title's sounds.toml, or explicitly select none.
 - `ASSET_AUDIO_TOO_LARGE` — shorten or compress the audio file for its channel before packaging.
 - `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates.
@@ -357,7 +360,7 @@ Who reads along and who knows what have a file for the whole title: `bindings/wa
 - `BIND_TABLE_UNKNOWN` — rename the file or block to one the title format knows.
 - `BIND_TABLE_INVALID` — check the keys and values of this table against its format.
 - `BIND_TABLE_REFERENCE` — name a contact, thread, file, flag or line that exists in this title.
-- `BIND_PHONE_INVALID` — give the phone an ID, an owner from the cast and at least one conversation.
+- `BIND_PHONE_INVALID` — name a phone that is in the file, and keep its look to the rules of `phone` in `title.toml`.
 - `BIND_PHONE_THREAD_SHARED` — keep each conversation on one phone and mark the second copy of a message with SAME.
 - `BIND_WATCH_INVALID` — check who reads through whom, over which conversations, and that the window opens before it shuts.
 - `BIND_CLIP_INVALID` — check the clip, its frames and the marked moments.
@@ -368,10 +371,10 @@ Who reads along and who knows what have a file for the whole title: `bindings/wa
 - `BIND_FACT_INVALID` — check the row of the ledger that is named: its fact, its line and its people.
 - `BIND_BENCH_INVALID` — check the layers, the marks and the text road of the recording.
 - `BIND_SOCIAL_LINE` — point the block at one message with a clock under the heading of a page, and keep its times in order and inside its life. Ask questions in a chat or in a scene, or route them there: a page has no place for an answer.
-- `BIND_SOCIAL_GONE` — let the story stay up longer, or let the comment come earlier.
+- `BIND_SOCIAL_GONE` — let the story stay up longer, let the comment or the question come earlier, or pin the story for the player. As a warning: lead the player to the story.
 - `BIND_STREAM_CUE` — open with a notice of the app, show lines that tell what the picture shows, and stop before a scene in another place.
 - `BIND_EDIT_LINE` — name the line that edits or deletes, and an earlier message of the same writer and heading.
-- `BIND_LATER_LINE` — bind a message set for later to one line of the player with a later time.
+- `BIND_LATER_LINE` — name one message with a clock, of the player or of anybody else, and a time before it goes.
 - `BIND_CALL_INVALID` — check the speakers, the lines and the end of the call, its clips and who may be filmed.
 - `BIND_FIND_COUNT` — name a document of `files.toml` that is longer than what the phone shows, and count no fewer places than the shown pages hold.
 - `BIND_FIELD_INVALID` — check the places, the orders and the outcomes of the field work.
@@ -529,6 +532,7 @@ who = "contact"                 # a cast ID or a lane; a message speaks for its 
 place = "Yard"                  # a place of a scene or of a road
 until = "21:30"                 # or lasts = 25; without either it holds for that minute
 about = 10                      # "about nine": up to so many minutes earlier or later, and nobody is caught in a lie by that
+                                # not on a message: the phone shows its very minute
 
 [[fact]]
 source = "pin(P01)"

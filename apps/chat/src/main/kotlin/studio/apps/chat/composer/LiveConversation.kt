@@ -42,6 +42,7 @@ import studio.ui.phone.envelope.SealingEnvelope
 import studio.ui.phone.envelope.WaitingEnvelope
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.LocalToolAside
 import kotlin.math.roundToLong
 
 private const val NO_DURATION = 0L
@@ -184,7 +185,7 @@ private fun pendingStrip(
     state: SessionState,
     sender: LiveSending,
 ) {
-    val interaction = state.interaction ?: return
+    val interaction = state.interaction?.takeUnless { LocalToolAside.current } ?: return
     val kind = interaction.tool ?: interaction.present.name.lowercase()
     val open = { if (sender.canOpen(state)) host.nav.showSurface(SurfaceRequest(kind, interaction)) }
     if (kind == Cases.ENVELOPE) return WaitingEnvelope(sender.playback.session, state, open)

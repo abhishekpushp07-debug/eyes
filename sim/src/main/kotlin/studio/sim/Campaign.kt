@@ -48,6 +48,10 @@ internal fun interface PolicyMix<I : Any> {
                     else -> Weighted(visits)
                 }
             }
+
+        /** The same robots, but none knows what others did before it. So the seed of a season is enough to play it again. */
+        fun <I : Any> alone(): PolicyMix<I> =
+            standard<I>().let { mix -> PolicyMix { draw, _ -> mix.choose(draw, emptyMap()) } }
     }
 }
 

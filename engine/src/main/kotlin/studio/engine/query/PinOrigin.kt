@@ -76,7 +76,7 @@ internal fun Cast.shownName(id: ContactId): String? {
     return if (contact.kind == ContactKind.UNKNOWN_NUMBER) ANONYMOUS else contact.name
 }
 
-private const val ANONYMOUS = "••••"
+internal const val ANONYMOUS = "••••"
 
 private fun SessionState.sourceBubble(
     thread: ThreadId,

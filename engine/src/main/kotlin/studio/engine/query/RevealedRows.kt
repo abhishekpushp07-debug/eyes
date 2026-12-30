@@ -72,7 +72,7 @@ internal fun RevealedWorld.threadRows(
             )
         }
     return ThreadRows.project(selections, storyClock) { row ->
-        val waiting = row.activities.firstOrNull()?.let { it.seq > revealed } == true
+        val waiting = row.activities.firstOrNull()?.let { it.seq > revealed && it.countsAsUnread } == true
         incoming.unread(row.definition.id, row.readThrough, waiting)
     }
 }
@@ -129,7 +129,7 @@ private fun RevealedWorld.waitingActivity(
         notice.preview
             .takeIf { seq != null && it.isNotBlank() }
             ?.let { ThreadPreview(ListPreviewKind.TEXT, it, sender?.name) }
-    return RevealedActivity(seq?.toLong() ?: revealed.toLong().inc(), at, preview, true)
+    return RevealedActivity(seq?.toLong() ?: revealed.toLong().inc(), at, preview, brings(thread.id, notice))
 }
 
 /** Keep latest activity time, but skip over narration and player actions when choosing a preview. */

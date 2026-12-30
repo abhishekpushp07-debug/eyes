@@ -36,7 +36,7 @@ internal class MediaGateTest {
     private fun faults(
         change: Map<String, Int> = emptyMap(),
         pack: EpisodePack = MediaSample.pack(),
-    ): List<String> = MediaGate(MediaWeights(MediaSample.files(change))).faults(listOf(pack))
+    ): List<String> = MediaGate(MediaWeights(MediaSample.files(change))).faults(listOf(pack)).map { it.sentence }
 
     /** The same episode with other options in one question. */
     private fun EpisodePack.asking(
@@ -71,14 +71,47 @@ internal class MediaGateTest {
         )
         assertContains(faults(mapOf("model/box.glb" to 701)).single(), "model box weighs 701 KB of 700 KB")
         val small = faults(mapOf("clip/e3/call.mp4" to 7_701)).single()
-        assertContains(small, "its films in the small size weighs 8,401 KB of 8,389 KB")
+        assertContains(small, "its films in the small size weighs 8,401 KB of 8,000 KB")
         assertContains(small, "Heaviest: call 7,701 KB, cart 700 KB.")
         assertContains(
             faults(mapOf("clip/e3/cart.large.mp4" to 22_701)).last(),
-            "large size weighs 25,201 KB of 25,166 KB",
+            "large size weighs 25,201 KB of 24,000 KB",
         )
         val whole = faults(mapOf("img/e3/photo.webp" to 14_000)).single()
-        assertContains(whole, "of 16,778 KB. Make one of the heaviest smaller. Heaviest: photo 14,000 KB, room ")
+        assertContains(whole, "of 12,000 KB. Make one of the heaviest smaller. Heaviest: photo 14,000 KB, room ")
+    }
+
+    /** Films of seven megabytes and everything else of almost twelve: each stays inside its own budget. */
+    @Test
+    fun filmsHaveABudgetBesideTheRest() {
+        val full = mapOf("clip/e3/call.mp4" to 6_300, "img/e3/photo.webp" to 9_000)
+        assertEquals(emptyList(), faults(full))
+        assertContains(faults(full + ("img/e3/photo.webp" to 10_000)).single(), "what else it installs weighs")
+    }
+
+    /** The other files of the sample are 3,210 KB, so the picture brings them to 79, 80 and more than 100 percent. */
+    @Test
+    fun whatIsNearlyFullIsSaidBeforeItIsForbidden() {
+        fun near(photo: Int): List<String> {
+            val files = MediaSample.files(mapOf("img/e3/photo.webp" to photo))
+            return MediaGate(MediaWeights(files)).warnings(listOf(MediaSample.pack())).map { it.sentence }
+        }
+        assertEquals(emptyList(), near(6_570))
+        val warned = "s1.e3: what else it installs weighs 9,600 KB of 12,000 KB, so little is left. Heaviest: photo "
+        assertContains(near(6_690).single(), warned)
+        assertEquals(emptyList(), faults(mapOf("img/e3/photo.webp" to 6_690)), "it still fits")
+        assertEquals(emptyList(), near(9_300), "now it is a fault")
+        assertContains(faults(mapOf("img/e3/photo.webp" to 9_300)).single(), "weighs 12,210 KB of 12,000 KB. Make one")
+    }
+
+    @Test
+    fun aVoiceCountsBesideThePictures() {
+        val refs = listOf(AssetRef("photo", "image", false), AssetRef("rae-1", "voice", false))
+        val pack = MediaSample.pack(header = MediaSample.header(refs = refs))
+        assertContains(
+            faults(mapOf("voice/e3/rae-1.ogg" to 9_000), pack).single(),
+            "weighs 12,210 KB of 12,000 KB. Make one of the heaviest smaller. Heaviest: rae-1 9,000 KB, room 1,200 KB,",
+        )
     }
 
     @Test
@@ -91,13 +124,15 @@ internal class MediaGateTest {
             val next = MediaSample.pack(header = MediaSample.header().copy(episode = 4))
             val quiet = EpisodePack(next.header, next.ops, direction = next.direction)
             val packs = listOf(first, if (isAsked) next else quiet)
-            return MediaGate(MediaWeights(MediaSample.files(change))).faults(packs).map { it.substringBefore(" of ") }
+            return MediaGate(
+                MediaWeights(MediaSample.files(change)),
+            ).faults(packs).map { it.sentence.substringBefore(" of ") }
         }
         val heavy = mapOf("place/room.glb" to 2_621)
         assertEquals(listOf("s1.e3: place room weighs 3,001 KB"), both(heavy, isAsked = false))
         assertEquals(2, both(heavy, isAsked = true).size)
         val whole = both(mapOf("img/e3/photo.webp" to 14_000), isAsked = true)
-        assertContains(whole.single(), "s1.e3: what it installs weighs")
+        assertContains(whole.single(), "s1.e3: what else it installs weighs")
     }
 
     @Test

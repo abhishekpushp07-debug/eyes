@@ -20,19 +20,32 @@ internal class ReadRoads(
         val here = talk.given(at)
         val inside =
             speech.readers().flatMap { person ->
-                val seat = speech.thread?.takeIf { person != speech.from && person != talk.player }
-                val ways = seat?.let { standing(Door.Seat(it, person), at) } ?: everywhere
-                ways.map { here + it }.roads(person, at, null)
+                val thread = speech.thread?.takeIf { person !in setOf(speech.from, speech.holder, talk.player) }
+                val seat = thread?.let { Door.Seat(it, person) }
+                val ways = (seat?.let { standing(it, at) } ?: everywhere).map { here + it }
+                if (seat == null || !speech.delivered) ways.roads(person, at, null) else ways.opened(seat, at, here)
             }
         val always = inside.filter { it.given == here.by(at)?.expr() }.mapTo(mutableSetOf()) { it.person }
         val along = speech.thread?.let { watchers(it, at, here) }.orEmpty()
         return inside + along.filter { it.person !in always }
     }
 
+    /** What was only delivered reaches him when he is next seen there. After a time that is sure nothing later counts. */
+    private fun List<Terms>.opened(
+        seat: Door.Seat,
+        after: Moment,
+        here: Terms,
+    ): List<ReadRoad> {
+        val times = talk.wakes[seat].orEmpty().filter { it > after }
+        val sure = times.firstOrNull { here.containsAll(talk.given(it)) }
+        val counted = times.filter { sure == null || it <= sure }
+        return counted.flatMap { moment -> map { it + talk.given(moment) }.roads(seat.person, moment, null) }
+    }
+
     private val first = talk.chapters.firstOrNull()?.number ?: BEFORE_EPISODE
 
     private fun Speech.readers(): Set<ContactId> =
-        setOfNotNull(from, talk.player) + near.orEmpty() + seats[thread].orEmpty()
+        setOfNotNull(from, holder, talk.player) + near.orEmpty() + seats[thread].orEmpty()
 
     private fun watchers(
         thread: ThreadId,

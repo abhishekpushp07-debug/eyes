@@ -42,7 +42,7 @@ import kotlin.test.assertTrue
 /** What format 3 adds to a save: fields for every phase of the third book, each absent until it is used. */
 internal class SavedPlayerTest {
     private val file = miniSave()
-    private val place = PhoneView("app/files", ThreadId("nell"), LINE)
+    private val place = PhoneView("app/files", ThreadId("nell"), LINE, callsThrough = MANY, reelAt = ONE)
     private val full =
         Player(
             coached = persistentListOf("compare"),
@@ -56,13 +56,14 @@ internal class SavedPlayerTest {
             writing = Writing(TWO, persistentListOf("saw", "~nine")),
             ordering = Ordering(ONE, LINE, given = false),
             creditsSeen = true,
+            kept = persistentListOf(Target.Hotspot(AssetId("room"), "door")),
         )
 
     @Test
     fun eachFieldIsWrittenOnlyOnceItIsSet() {
         val alone =
             mapOf(
-                "phones" to Player(phones = full.phones),
+                "phones" to Player(phones = persistentMapOf(PhoneId("first") to PhoneView("home"))),
                 "rowPins" to Player(rowPins = full.rowPins),
                 "watched" to Player(watched = full.watched),
                 "reelAt" to Player(reelAt = full.reelAt),
@@ -71,8 +72,10 @@ internal class SavedPlayerTest {
                 "laid" to Player(laid = full.laid),
                 "writing" to Player(writing = full.writing),
                 "ordering" to Player(ordering = full.ordering),
+                "kept" to Player(kept = full.kept),
             )
         assertFalse("\"player\"" in json(Player()))
+        assertTrue("{\"route\":\"home\"}" in json(alone.getValue("phones")))
         for ((field, player) in alone) {
             val written = json(player)
             assertEquals(listOf(field), alone.keys.filter { "\"$it\"" in written })
@@ -99,6 +102,7 @@ internal class SavedPlayerTest {
                 "\"since\":$MANY" to "\"since\":-1",
                 "\"episode\":1,\"phone\":\"second\"" to "\"episode\":0,\"phone\":\"second\"",
                 "\"phone\":\"second\"" to "\"phone\":\"Second Phone\"",
+                "\"kept\":[" to "\"kept\":[{\"type\":\"text\",\"folded\":\"typed\"},",
                 "\"type\":\"text\"" to "\"type\":\"unheard\"",
                 "\"~nine\"" to "\"\"",
                 "\"writing\":{\"ask\":2" to "\"writing\":{\"ask\":-2",
@@ -108,6 +112,8 @@ internal class SavedPlayerTest {
                 "\"register\"" to "\"../register\"",
                 "\"route\":\"app/files\"" to "\"route\":\"\"",
                 "\"thread\":\"nell\"}}" to "\"thread\":\"Not a chat\"}}",
+                "\"callsThrough\":$MANY" to "\"callsThrough\":-1",
+                "\"reelAt\":1," to "\"reelAt\":-1,",
                 "\"phones\":{\"first\"" to "\"phones\":{\"First Phone\"",
             )
         for ((before, after) in damaged) {
@@ -159,6 +165,7 @@ internal class SavedPlayerTest {
         assertFalse(room(Player(rowPins = rows)))
         assertTrue(room(Player(rowPins = rows.removingAt(rows.lastIndex))))
         assertFalse(room(Player(rowPins = rows.removingAt(rows.lastIndex), linePins = persistentListOf(LINE))))
+        assertFalse(room(Player(rowPins = rows.removingAt(rows.lastIndex), kept = full.kept)))
     }
 
     private fun json(player: Player): String =

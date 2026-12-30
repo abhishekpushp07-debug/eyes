@@ -41,7 +41,7 @@ internal class BadGroundsTest {
                 QUIET_FOR_EXAMPLE,
             "others said it before" to
                 "e1.bind.toml:1 Ground 2 of $wick can never be held: " +
-                "message(olm, \"keep the sheet i have to answer\") comes after this question (e1 line 31).",
+                "message(olm, \"Keep the sheet. I have to answer\") comes after this question (e1 line 31).",
             "comes later" to
                 "e1.bind.toml:1 Ground 2 of $wick can never be held: pin(P05) comes after this question (e2 line 7).",
             "left lying" to

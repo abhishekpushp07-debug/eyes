@@ -56,7 +56,8 @@ internal class FoldPoseTest {
     @Test
     fun theMiddleStaysOnTheTableAndTheRestTurnsOverIt() {
         val uneven = FoldedSheet(PaperSize(), PaperFolds(listOf(0.4, 0.55)))
-        for (sheet in listOf(thirds, crossed, uneven)) {
+        val low = FoldedSheet(PaperSize(), PaperFolds(listOf(0.6, 0.8)))
+        for (sheet in listOf(thirds, crossed, uneven, low)) {
             for (some in listOf(sheet.creases.take(1), sheet.creases.drop(1), sheet.creases)) {
                 val pose = FoldPose(some.toSet())
                 val place = sheet.place(pose)
@@ -81,6 +82,9 @@ internal class FoldPoseTest {
         // Folded once in the middle, the first crease lies on the third. The first hangs further out.
         val half = open.tap(second)
         assertEquals(first, quarters.nearest(half, PaperPoint(0.5, 0.75)))
+        // Folded at the second, the third crease lies on the first. Here the third hangs further out.
+        val late = FoldedSheet(PaperSize(), PaperFolds(listOf(0.3, 0.6, 0.9)))
+        assertEquals(late.creases[2], late.nearest(open.tap(late.creases[1]), PaperPoint(0.5, 0.3)))
         val (across, down) = crossed.creases
         assertEquals(
             listOf(across, down),

@@ -18,7 +18,7 @@ internal interface PhaseWiring {
     /** Apps while a title plays. The launcher shows only the kinds that the title declares. */
     fun apps(at: PlayingTitle): List<AppPlugin> = emptyList()
 
-    /** Tools while a title plays. */
+    /** Tools while a title plays. One that is a ScenePlugin too also draws the scene while its room is open. */
     fun tools(at: PlayingTitle): List<SurfacePlugin> = emptyList()
 
     /** What the gesture coach shows once in a tool of this phase, by its kind. A tool without a row has no coach. */

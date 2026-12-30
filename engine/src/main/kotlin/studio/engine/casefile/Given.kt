@@ -1,6 +1,7 @@
 package studio.engine.casefile
 
 import studio.engine.director.RevealedWorld
+import studio.engine.edit.said
 import studio.engine.query.CaseFile
 import studio.engine.query.sentences
 import studio.engine.query.visibleFragment
@@ -8,8 +9,8 @@ import studio.engine.query.withoutKeyword
 import studio.engine.vm.Input
 import studio.engine.vm.declared
 import studio.engine.vm.given
+import studio.engine.vm.grounds
 import studio.engine.vm.messageRow
-import studio.engine.vm.settledBy
 import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.PinId
@@ -160,7 +161,7 @@ internal class Answers(
     private fun sentence(index: Int): String? {
         val def = pack.interactions[index]
         val given = answered(index)
-        val said = given as? Target.Against ?: given?.let(def::settledBy)?.let(def::declared) as? Target.Against
+        val said = given as? Target.Against ?: given?.let { world.grounds(pack, index, it) } as? Target.Against
         return pack.sentences(index).firstOrNull { it.id == said?.claim }?.words
     }
 
@@ -212,7 +213,10 @@ internal class Answers(
     private fun words(
         thread: ThreadId,
         seq: Int,
-    ): String? = (world.threads[thread]?.items?.firstOrNull { it.seq == seq } as? Item.Bubble)?.visibleFragment()
+    ): String? {
+        val row = world.threads[thread]?.items?.firstOrNull { it.seq == seq }
+        return (row as? Item.Bubble)?.visibleFragment() ?: row?.said()
+    }
 
     private companion object {
         val PROVING = setOf("case", "cross")

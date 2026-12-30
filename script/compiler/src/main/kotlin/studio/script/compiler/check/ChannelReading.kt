@@ -10,6 +10,7 @@ import studio.script.compiler.bind.invalid
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.blocks
 import studio.script.compiler.lower.player
+import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.InteractionDef
@@ -78,9 +79,11 @@ internal class ChannelReading(
         val ways = question.options.indices.map(question::way)
         val threads = ways.filterIsInstance<Target.Thread>().map { it.id }
         val shut = threads.firstOrNull { kind(it) !in open }
+        val homeless = threads.firstOrNull { !hasApp(it) }
         val unseen = threads.firstOrNull { kind(it) in found && !stands(it, pc) }
         return when {
             shut != null -> "Nobody can write in '$shut'"
+            homeless != null -> "The app of '$homeless' is not on this phone"
             unseen != null -> "The player has seen nothing in '$unseen' yet, so he cannot write there"
             null in ways -> "Every option names its way: thread(<id>) or contact(<id>)"
             ways.toSet().size < ENOUGH -> "One way is no choice. Bind a second one"
@@ -160,10 +163,17 @@ internal class ChannelReading(
 
     private val Op.leavesARow get() = this is Op.Say || this is Op.Sys || this is Op.Narrate
 
-    private fun kind(id: ThreadId): ThreadKind? =
+    private fun thread(id: ThreadId): ThreadDef? =
         input.source.cast.threads
             .find { it.id == id }
-            ?.kind
+
+    private fun kind(id: ThreadId): ThreadKind? = thread(id)?.kind
+
+    private fun hasApp(id: ThreadId): Boolean {
+        val host = thread(id)?.host
+        return input.source.manifest.apps
+            .any { it.id == host }
+    }
 
     private fun fault(
         ref: SourceRef,

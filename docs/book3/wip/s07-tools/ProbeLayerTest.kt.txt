@@ -1,0 +1,55 @@
+@file:Suppress("ALL")
+package studio.surfaces.paper
+
+import android.view.View
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.kernel.AssetId
+import studio.script.model.Words
+import studio.script.model.story.PaperBox
+import studio.script.model.story.PaperLayer
+import studio.script.model.story.PaperLayers
+import studio.surfaces.*
+import studio.ui.kit.LocalStudioLexicon
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class ProbeLayerTest {
+    @Test
+    fun touched() {
+        val log = StringBuilder()
+        fun layer(id: String, box: PaperBox) = PaperLayer(id, PaperLayer.Kind.WATERMARK, AssetId("slip-wheel"), id, box, 0, 50)
+        val whole = layer("whole", PaperBox(0.05, 0.05, 0.9, 0.9))
+        val small = layer("small", PaperBox(0.2, 0.4, 0.5, 0.1))
+        val near = layer("near", PaperBox(0.2, 0.52, 0.5, 0.03))
+        for (order in listOf(listOf(small, whole), listOf(whole, small), listOf(small, near), listOf(near, small))) {
+            val held = PaperSample.lit.held
+            val question = studio.engine.paper.Papers.Question("layers", studio.engine.paper.Papers.Sheet(held.file, held.source, held.size, layers = PaperLayers(order)))
+            var view: View? = null
+            spokenScreen({
+                view = LocalView.current
+                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) { PaperSample.desk(question).paperTool() }
+            }) {
+                check(nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.SetProgress)?.action }(100f))
+                for (aim in order) {
+                    val node = nodes().single { it.clickable && it.description.endsWith(aim.id) }
+                    val box = node.boundsInRoot
+                    with(PaperHand(view!!)) { down(listOf(box.center)); up() }
+                    advance(400)
+                    val got = nodes().filter { it.clickable && it.config.getOrNull(SemanticsProperties.Selected) == true }.map { it.description }
+                    log.append("order ${order.map { it.id }} aim ${aim.id} at ${box.center} size ${box.size}: $got\n")
+                }
+            }
+        }
+        File("/tmp/probe/layers.txt").writeText(log.toString())
+    }
+}

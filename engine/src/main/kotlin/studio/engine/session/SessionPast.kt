@@ -1,13 +1,19 @@
 package studio.engine.session
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.withContext
 import studio.engine.casefile.Book
 import studio.engine.casefile.book
 import studio.engine.director.RevealedWorld
+import studio.engine.paper.WrittenPaper
 import studio.engine.query.NotebookPage
+import studio.engine.query.faces
 import studio.engine.world.SeasonState
+import studio.kernel.ContactId
 import studio.kernel.ThreadId
 import kotlin.coroutines.CoroutineContext
 
@@ -31,6 +37,31 @@ internal class SessionPast(
 
     suspend fun episodes(frame: SessionState): PersistentList<RevealedWorld> =
         list(frame) { archive.episodes(frame.episode, it) }
+
+    /** The same episodes as finished frames, for readers of a frame. Empty once [frame] belongs to a run that is over. */
+    suspend fun evenings(frame: SessionState): List<SessionState> {
+        val (season) = boundary { it.playback == frame.playback } ?: return emptyList()
+        val ends = withContext(io) { archive.episodes(frame.episode, season) }
+        return ends.map { frame.copy(view = it, status = SessionStatus.EPISODE_ENDED) }
+    }
+
+    @Volatile private var before: Pair<Long, PersistentSet<ContactId>>? = null
+
+    /** Everybody whom he had met when this evening began. They stay the same while a playback runs. */
+    suspend fun met(frame: SessionState): PersistentSet<ContactId> {
+        before?.takeIf { it.first == frame.playback }?.let { return it.second }
+        val met = evenings(frame).flatMap { it.faces() }.toPersistentSet()
+        // An evening that went while its past was being read leaves nothing for the next one.
+        if (actor.state.value.playback == frame.playback) before = frame.playback to met
+        return met
+    }
+
+    /** The same without waiting. Whoever asks him for a face has waited for [met] before he drew them. */
+    fun known(frame: SessionState): PersistentSet<ContactId> =
+        before?.takeIf { it.first == frame.playback }?.second ?: persistentSetOf()
+
+    suspend fun papers(frame: SessionState): PersistentList<WrittenPaper> =
+        list(frame) { archive.papers(frame.episode, it) }
 
     /** Null once [frame] belongs to a run that is over. */
     suspend fun book(frame: SessionState): Book? {

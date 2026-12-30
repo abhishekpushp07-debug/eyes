@@ -1,0 +1,416 @@
+# base 34d52d18cce1f57ab83c9867ef03a94a393b7324 · work in progress of lead, saved 21:09:38 UTC; resume/s07.md says what of it ran
+diff --git a/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
+new file mode 100644
+index 000000000..4e16f37b3
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
+@@ -0,0 +1,118 @@
++package studio.app.book3
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.FrameApp
++import studio.app.RootState
++import studio.app.SliceAudio
++import studio.app.SlicePlayer
++import studio.app.action
++import studio.app.labels
++import studio.app.select
++import studio.engine.session.SessionStatus
++import studio.kernel.PinId
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** "The Grey Parcel" on the phone that a player holds: library, notices, all six papers, the card he won, the end. Nothing here knows an option. */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    shadows = [SliceAudio::class],
++    sdk = [Config.NEWEST_SDK],
++    application = FrameApp::class,
++    qualifiers = "w360dp-h740dp-mdpi",
++)
++internal class GreyParcelTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    fun everyPaperIsAnsweredOnThePhoneAndTheParcelGetsItsSignature() =
++        SlicePlayer(frames).use { player ->
++            player.advanceUntil("catalog") { player.host.startup.value != null }
++            player.advanceUntil("library") { player.nodes().any { it.action() != null } }
++            player.select("library", "The Grey Parcel")
++            player.tap("play", "Play")
++            player.advanceUntil("player") { player.host.state.value is RootState.InTitle && player.host.title.value != null }
++            for ((form, road) in roads) {
++                player.reachDecision()
++                val question = assertNotNull(player.state.interaction, form).index
++                road(player)
++                player.advanceUntil("$form is taken") { player.state.interaction?.index != question }
++            }
++            assertTrue(PinId("P02") in player.state.view.raw.inventory.pins, "The whole night page")
++            player.reachDecision()
++            player.tap("evidence", "Tray")
++            player.tap("card", "The whole night page")
++            player.tap("counter", "Show to Wren")
++            player.reachDecision()
++            assertEquals(SessionStatus.EPISODE_ENDED, player.state.status)
++        }
++
++    private companion object {
++        /** What the thing with this name does when a reader presses it, or the first of its further actions with this name. */
++        fun SlicePlayer.press(words: String) {
++            var act: (() -> Boolean)? = null
++            advanceUntil(words) {
++                val here = nodes()
++                act =
++                    here.lastOrNull { node -> node.labels().any { words in it } && node.action() != null }?.action()
++                        ?: here
++                            .flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
++                            .firstOrNull { words in it.label }
++                            ?.action
++                act != null
++            }
++            check(checkNotNull(act)()) { "$words does nothing" }
++            settle()
++        }
++
++        fun SlicePlayer.slide(
++            words: String,
++            to: Float,
++        ) {
++            advanceUntil(words) { nodes().any { node -> node.labels().any { words in it } } }
++            val rail = nodes().single { SemanticsActions.SetProgress in it.config }
++            check(rail.config[SemanticsActions.SetProgress].action?.invoke(to) == true)
++            settle()
++        }
++
++        val roads: List<Pair<String, SlicePlayer.() -> Unit>> =
++            listOf(
++                "hand" to {
++                    for (trait in listOf("Tail of the g", "Cross-stroke", "Dot of the i")) repeat(2) { press(trait) }
++                    press("One hand")
++                },
++                "machine" to {
++                    for (habit in listOf("Left margin", "After a full stop", "A low letter")) press("Keep: $habit")
++                    press("Two machines")
++                },
++                "light" to {
++                    press("Low lamp on the left")
++                    press("Pressed into the paper: No 3864")
++                    press("Use this place")
++                },
++                "layers" to {
++                    slide("Light behind the page", 100f)
++                    press("Do not ring")
++                    press("Use this place")
++                },
++                "fit" to {
++                    press("Loose piece")
++                    press("Lay it against the tear")
++                    press("Use this piece")
++                },
++                "bars" to {
++                    press("Covered, letters: 4")
++                    press("Wren")
++                    press("Use this bar")
++                },
++            )
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/ToolSession.kt b/surfaces/src/test/kotlin/studio/surfaces/ToolSession.kt
+index 4bc5212d8..6b0042f2a 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/ToolSession.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/ToolSession.kt
+@@ -170,7 +170,7 @@ private class ToolPacks(
+     }
+ }
+ 
+-private class ToolStorage : FileSpace {
++internal class ToolStorage : FileSpace {
+     private val bytes = mutableMapOf<String, ByteArray>()
+ 
+     override fun read(name: String) = bytes[name]?.copyOf()
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/AnswerWordsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/AnswerWordsTest.kt
+new file mode 100644
+index 000000000..bd85e2cca
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/AnswerWordsTest.kt
+@@ -0,0 +1,60 @@
++package studio.surfaces.paper
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.requiredWidth
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.TextLayoutResult
++import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.dp
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.paper.Papers
++import studio.script.model.Words
++import studio.surfaces.activate
++import studio.surfaces.clickable
++import studio.surfaces.description
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.testkit.ShotConfig
++import kotlin.test.assertTrue
++
++/** Whoever needs large letters reads what he is about to say in full, before he says it. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class AnswerWordsTest {
++    @Test
++    fun theChosenPaperIsNamedInFullWithLargeLettersOnASmallPhone() {
++        named(PaperSample.folded, "Small envelope", before = "Slide it in")
++        named(PaperSample.torn, "Half from the coat", before = "Lay it against the tear")
++    }
++
++    private fun named(
++        question: Papers.Question,
++        paper: String,
++        before: String,
++    ) = spokenScreen({
++        val large = Density(LocalDensity.current.density, ShotConfig.ACCESSIBLE_FONT)
++        CompositionLocalProvider(LocalStudioLexicon provides Words.of("en"), LocalDensity provides large) {
++            Box(Modifier.requiredWidth(ShotConfig.PhoneSmall.widthDp.dp)) { PaperSample.desk(question).paperTool() }
++        }
++    }) {
++        nodes().last { it.clickable && paper in it.description }.activate()
++        pick(before)
++        advance(SETTLE)
++        val drawn = mutableListOf<TextLayoutResult>()
++        val name = nodes().single { it.label == paper }
++        assertTrue(name.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(drawn) == true)
++        assertTrue(drawn.isNotEmpty() && drawn.none { it.hasVisualOverflow }, "$paper is cut off")
++    }
++
++    private companion object {
++        const val SETTLE = 400L
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/FingerRoundTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/FingerRoundTest.kt
+new file mode 100644
+index 000000000..f803a38a0
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/FingerRoundTest.kt
+@@ -0,0 +1,108 @@
++package studio.surfaces.paper
++
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.lerp
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import kotlin.test.assertEquals
++import kotlin.test.assertNotEquals
++import kotlin.test.assertNull
++
++/** The same questions once by a finger on the glass and once by what a screen reader does: the save cannot tell them apart. */
++@Suppress("MagicNumber") // Ways of a finger in pixels.
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class FingerRoundTest {
++    @Test
++    fun theSaveIsTheSameWhetherSomebodySeesThePaperOrHearsIt() {
++        assertEquals(PaperRound.roads.map { it.first }, roads.map { it.first })
++        assertEquals(played(PaperRound.roads), played(roads))
++    }
++
++    /** The save after each question. A road that changes nothing would make every comparison true. */
++    private fun played(way: List<Pair<String, PaperPlay.() -> Unit>>): List<Map<String, String>> =
++        PaperRound().use { round ->
++            val saves = mutableListOf(round.saved)
++            for ((form, road) in way) {
++                val question = round.prompt?.index
++                round.read(road)
++                assertNotEquals(question, round.prompt?.index, "$form is still open")
++                assertEquals("sent", round.heard.last(), form)
++                saves += round.saved
++            }
++            assertNull(round.prompt)
++            assertEquals(way.size, round.heard.size, "Nothing was tried twice")
++            assertEquals(saves.size, saves.toSet().size, "Each answer is in the save")
++            saves
++        }
++
++    private companion object {
++        fun PaperPlay.drag(
++            from: Offset,
++            way: Offset,
++        ) = touch(List(21) { lerp(from, from + way, it / 20f) })
++
++        /** The same letter on both notes, each where it is seen. */
++        fun PaperPlay.touchLetters(vararg traits: String) =
++            HandNotes("note-a", "note-c", "same", *traits).use { notes ->
++                val table = HandTable(notes.desk().question)
++                for (trait in traits) {
++                    for ((note, name, second) in NOTES) {
++                        val window = seen(name)
++                        val page = HandNotes.picture(note)
++                        val pose = SheetPose().apply { lie(window.size, page.width.toFloat() / page.height) }
++                        val letter = table.spots(second).first { it.trait == trait }
++                        touch(listOf(window.topLeft + pose.box(letter.box).center))
++                    }
++                }
++            }
++
++        val NOTES = listOf(Triple("note-a", "Note from March", false), Triple("note-c", "Note from May", true))
++
++        val roads: List<Pair<String, PaperPlay.() -> Unit>> =
++            listOf(
++                "hand" to {
++                    touchLetters("tail", "cross-stroke", "dot")
++                    tap("One hand")
++                },
++                "machine" to {
++                    tap("Keep: Line gap")
++                    tap("Keep: After a full stop")
++                    tap("One machine")
++                },
++                "light" to {
++                    drag(seen("Pad").center, Offset(-150f, 0f))
++                    tap("Pressed into the paper: No 3864")
++                    tap("Use this place")
++                },
++                "layers" to {
++                    val rail = seen("Light behind the page")
++                    drag(rail.centerLeft + Offset(8f, 0f), Offset(rail.width, 0f))
++                    tap("Rubbed out: Take it back on Tuesday")
++                    tap("Use this place")
++                },
++                "fit" to {
++                    tap("Half from the coat")
++                    for (way in listOf(Offset(0f, -160f), Offset(-22f, 24f), Offset(3f, -40f))) {
++                        drag(lying("Half from the coat").center, way)
++                    }
++                    tap("Use this piece")
++                },
++                "fit" to {
++                    // The letter is folded where the finger touches it, above the first crease and below the last one.
++                    touch(listOf(seen("Letter").run { Offset(center.x, top + height / 8) }))
++                    touch(listOf(seen("Letter").run { Offset(center.x, bottom - height / 8) }))
++                    tap("Long envelope")
++                    tap("Slide it in")
++                    tap("Use this envelope")
++                },
++                "bars" to {
++                    tap("Covered, letters: 6")
++                    tap("Norton")
++                    tap("Use this bar")
++                },
++            )
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
+index 9fee0c227..17bb53681 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
+@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+ import androidx.compose.runtime.saveable.SaveableStateRegistry
+ import androidx.compose.runtime.setValue
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Rect
+ import androidx.compose.ui.semantics.CustomAccessibilityAction
+ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsNode
+@@ -74,6 +76,24 @@ internal class PaperPlay(
+         check(rail.set()?.invoke(to) == true)
+     }
+ 
++    /** Where a thing that says [words] is seen. */
++    fun seen(words: String): Rect = bounds { words in it.description || words in it.label }
++
++    /** Of two that bear one name the one on the table: it says how it lies, the small one in the tray says nothing. */
++    fun lying(words: String): Rect = bounds { words in it.description && it.state().isNotEmpty() }
++
++    private fun bounds(what: (SemanticsNode) -> Boolean) =
++        screen.nodes().last { what(it) && !it.boundsInRoot.isEmpty }.boundsInRoot
++
++    /** A fingertip in its middle. */
++    fun tap(words: String) = touch(listOf(seen(words).center))
++
++    /** A finger comes down on the first point and lifts at the last. */
++    fun touch(way: List<Offset>) {
++        screen.touch(way)
++        screen.advance(SETTLE)
++    }
++
+     fun actions(): List<CustomAccessibilityAction> =
+         screen.nodes().flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperRound.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperRound.kt
+index 3d052196d..0d8253799 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperRound.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperRound.kt
+@@ -47,6 +47,8 @@ internal class PaperRound : AutoCloseable {
+     val prompt: InteractionView? get() = papers.prompt
+     val coached: List<String> get() = papers.session.state.value.viewState.coached
+ 
++    val saved: Map<String, String> get() = papers.saved()
++
+     /** In its order: `sent` is an answer that reached the host, which closes the tool, `missed` one that settled nothing. */
+     val heard = mutableListOf<String>()
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSession.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSession.kt
+index 388cbccab..f27efcf9e 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSession.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSession.kt
+@@ -7,7 +7,9 @@ import kotlinx.serialization.json.JsonObject
+ import kotlinx.serialization.json.JsonPrimitive
+ import studio.engine.director.Pace
+ import studio.engine.query.InteractionView
++import studio.engine.save.AtomicStore
+ import studio.engine.session.Intent
++import studio.engine.session.SessionStorage
+ import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
+ import studio.kernel.AssetId
+@@ -35,6 +37,7 @@ import studio.script.model.pack.TitlePack
+ import studio.script.model.story.PAPERS
+ import studio.script.model.story.PaperSheet
+ import studio.script.model.story.PaperTable
++import studio.surfaces.ToolStorage
+ import studio.testkit.VirtualDirector
+ import kotlin.coroutines.ContinuationInterceptor
+ 
+@@ -107,11 +110,13 @@ internal class PaperSession(
+                             JsonObject(mapOf("pages" to JsonArray(listOf(JsonPrimitive(lines.joinToString("\n"))))))
+                     } + (PaperTable.NAME to PAPERS.encode(sheets.mapKeys { it.key.id })),
+         )
++    private val disk = ToolStorage()
+     private val time =
+         VirtualDirector(
+             { scope, clock ->
+                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+-                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
++                val storage = SessionStorage(AtomicStore(disk), dispatcher)
++                TitleSession(scope, title, pack, clock, dispatcher = dispatcher, storage = storage)
+             },
+             TitleSession::state,
+         )
+@@ -126,6 +131,9 @@ internal class PaperSession(
+     /** The open question, or null when every one of them is answered. */
+     val prompt: InteractionView? get() = session.state.value.interaction
+ 
++    /** What the phone would find after a restart: every file with its text. */
++    fun saved(): Map<String, String> = disk.list().associateWith { checkNotNull(disk.read(it)).decodeToString() }
++
+     fun submit(target: Target) {
+         session.intent(Intent.Play(Input.Submit(checkNotNull(prompt).index, target)))
+         time.advanceUntilIdle()

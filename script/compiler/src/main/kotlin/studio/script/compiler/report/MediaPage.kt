@@ -16,12 +16,14 @@ internal class MediaPage(
     fun html(
         episodes: List<MediaEpisode>,
         faults: List<String>,
+        near: List<String> = emptyList(),
     ): String {
-        val head =
-            if (faults.isEmpty()) GOOD else list(faults)
-        val average = weights.installed() / episodes.size.coerceAtLeast(ONE_EPISODE)
-        val season = bar("The season, an episode on average", average, MediaLimit.SEASON)
+        val head = (if (faults.isEmpty()) GOOD else list(faults)) + soon(near)
         val loads = episodes.map { it.pack }.loads()
+        val films = loads.values.flatMap { it.films }.sumOf(weights::small)
+        val average = (weights.installed() - films) / episodes.size.coerceAtLeast(ONE_EPISODE)
+        val season =
+            bar("Without films, with the room tones of the title, an episode on average", average, MediaLimit.SEASON)
         return PAGE_HEAD + "<h1>Films and rooms</h1>" + head + season +
             episodes.joinToString("") { episode(it, loads.getValue(it.pack)) } +
             "</main></html>\n"
@@ -33,6 +35,9 @@ internal class MediaPage(
             "<h2 class=bad>${faults.size} to mend</h2><ul class=bad>",
             "</ul>",
         ) { "<li>${it.safe()}</li>" }
+
+    private fun soon(near: List<String>) =
+        if (near.isEmpty()) "" else "<h2>Nearly full</h2>" + near.joinToString("") { "<p>${it.safe()}</p>" }
 
     private fun episode(
         episode: MediaEpisode,
@@ -52,7 +57,7 @@ internal class MediaPage(
             listOf(
                 Triple("Films, small phone", load.films.sumOf(weights::small), MediaLimit.SMALL_FILMS),
                 Triple("Films, large phone", load.films.sumOf(weights::large), MediaLimit.LARGE_FILMS),
-                Triple("All it brings", load.files.sumOf(weights::small), MediaLimit.EPISODE),
+                Triple("Everything else", load.others.sumOf(weights::small), MediaLimit.EPISODE),
             )
         return bars.joinToString("") { (label, bytes, limit) -> bar(label, bytes, limit) }
     }

@@ -30,7 +30,7 @@
 - [ok] That's kind of you => Rask: "You were always the fair one." {KIND}
 - [ok] Ask her yourself => Rask: "She doesn't answer. You know that." · "Four years, Ona. I can worry about a pair of feet." {COLD}
 @ Talk
-* Your account is open in 2 places · this phone · SM-T510, Norrby, last active 18.13
+* Your account is open in 2 places · this phone · SM-T510, Norrby, last active 18.14
 ? What do you do with SM-T510?
 - [ok] Log it out => It is gone from the list before you have read the name again. {OUT}
 - [ok] Leave it as it is => The list closes. Two places. {LEFT}
@@ -80,7 +80,7 @@
 % END
 % IF CUT | He has noticed
 @ Rask
-21:33 Rask: My screen has gone white.
+21:33 Rask: It has stopped in the middle. Nothing comes any more.
 21:34 Rask: I thought you and I were friends too.
 % END
 % IF SAID | Six minutes

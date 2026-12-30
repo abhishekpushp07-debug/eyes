@@ -2,6 +2,8 @@ package studio.engine.sitting
 
 import studio.engine.query.routeAnswer
 import studio.engine.session.SessionState
+import studio.engine.sitting.SittingReader.ChainVerdict
+import studio.engine.sitting.SittingReader.Tender
 import studio.engine.vm.Input
 import studio.engine.vm.matchingOption
 import studio.engine.vm.selection
@@ -10,25 +12,6 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
-
-/** What becomes of a paper he lays before the bench. Only what was [Sent] is in the journal. */
-public sealed interface Tender {
-    public data object Sent : Tender
-
-    public data class Refused(
-        val verdict: ChainVerdict,
-    ) : Tender
-
-    public data class OutOfTurn(
-        val floor: ContactId,
-    ) : Tender
-
-    /** It answers nothing, and the bench says "Go on". The screen counts these as on the cross board. */
-    public data object Unmoved : Tender
-
-    /** The room had moved on, or he does not hold the thing. Nothing happened, nothing counts, he may press again. */
-    public data object Late : Tender
-}
 
 /**
  * Lays [items] down against one [line] of the record, or against the last thing the other side said: laying a paper down
@@ -52,15 +35,14 @@ public fun SittingReader.tender(
 
 /** Whose turn he would break into. When the story stands still and waits for his answer, it is his whatever the table says. */
 private fun SittingReading.interrupted(): ContactId? {
-    val move = view.move
-    val his =
-        move != null && (move.kind == Sitting.MoveKind.OBJECTION || frame.view.raw.pending.interaction == move.ask)
+    val waits = frame.interaction != null && frame.view.raw.pending.interaction != null
+    val his = waits || view.move?.kind == Sitting.MoveKind.OBJECTION
     return view.floor?.takeUnless { his || it == frame.view.raw.player }
 }
 
 /** One voice speaking twice is never two proofs, whatever was asked for. */
 private fun SittingReading.verdict(items: List<Target>): ChainVerdict {
-    val voices = frame.voices(sitting)
+    val voices = frame.voices(sitting, names.opened)
     val spoken = items.flatMap(voices::each)
     val verdict = ChainVerdict.of(spoken, view.move?.voices ?: ONE_VOICE)
     if (verdict !is ChainVerdict.SameVoice) return verdict
@@ -76,7 +58,7 @@ private fun SittingReading.answer(
     items: List<Target>,
     line: Int?,
 ): Input.Submit? {
-    val ask = view.move?.ask?.takeIf { frame.interaction?.present == Presentation.TOOL } ?: return null
+    val ask = view.move?.ask?.takeIf { frame.question(it)?.present == Presentation.TOOL } ?: return null
     val against = (line ?: view.asked)?.let(view.record.lines::getOrNull)
     val thing = items.singleOrNull() ?: SetOf(items.toSet())
     val claims = book.pack.claims(ask)

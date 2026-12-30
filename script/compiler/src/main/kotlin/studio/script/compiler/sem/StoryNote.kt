@@ -7,11 +7,13 @@ import studio.kernel.StoryClock
 public sealed interface StoryNote {
     public val ref: SourceRef
 
-    /** From here the player holds the phone of [who], a name or alias of the cast. */
+    /** From here the player holds the phone of [who], as [holder] where that is somebody else. Both are names of the cast. */
     public data class Phone(
         val who: String,
         val from: StoryClock?,
         override val ref: SourceRef,
+        val day: DayPhrase? = null,
+        val holder: String? = null,
     ) : StoryNote
 
     /** What came between two times while this phone lay away. */
@@ -116,4 +118,30 @@ public sealed interface Way {
 
     /** Free words: somebody has to read them. */
     public data object Other : Way
+}
+
+/** The date a PHONE note means, by the words right after its hour. Any other words there are for people. */
+public data class DayPhrase(
+    val kind: DayWord,
+    val word: String,
+) {
+    override fun toString(): String = kind.form.replace("%s", word)
+
+    internal companion object {
+        fun read(clause: String): DayPhrase? =
+            DayWord.entries.firstNotNullOfOrNull { kind ->
+                kind.words.matchEntire(clause)?.let { DayPhrase(kind, it.groupValues.last()) }
+            }
+    }
+}
+
+public enum class DayWord(
+    internal val form: String,
+) {
+    AGAIN("the same %s again"),
+    NEXT("the next %s"),
+    LATER("later the same %s"),
+    ;
+
+    internal val words: Regex = Regex(form.replace("%s", """(\p{L}+)"""))
 }

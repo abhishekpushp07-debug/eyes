@@ -61,24 +61,33 @@ Files:
 - `sim/src/test/kotlin/studio/sim/RobotTargetsTest.kt`
 
 Fourteen forms. Each accepts itself, because the robot submits what was declared. What a form holds is named once in `Target.parts()`. A finished
-episode still knows the paper the player composed and which of several accepted things he handed in: by the option and the place in it, never by a number that
-counts across options. Marked words are compared as they stand; only capitals and spaces are levelled.
+episode still knows the paper the player composed and which of several accepted things he handed in: by the option and the name of the thing, never by a number
+that an update can move.
+
+Two voice notes of ten seconds, or a father and a husband who differ by one sign: what he hands in names its row, and what the writer asks for says every sign of its
+bubble, so the right one is taken and the other is not (decisions 54 and 58). Only capitals and spaces are levelled.
 
 Accepted exception to "every byte": where an option of `cross`, `exhibit` and their like takes several things, a finished save now says which one it was. In 12 of 120
-played episodes, all of them mini 2, the codes of the finished episode differ for that reason. Packs, hashes of the world and running journals are the same in all 120.
+played episodes, all of them mini 2, the codes of the finished episode differ for that reason. Packs and hashes of the world are the same in all 120. A running journal
+is not: it keeps the option that took an answer, never what he gave and never a line of the story. Journals from before still open.
 
 Contract:
 ```kotlin
 public fun Target.parts(): List<Target>
+Target.Message(thread, fragment, row: Int? = null)   // the row he took it from; no script says it
+public fun Body.words(): String                      // every word of a bubble, what is said in a voice note too
 internal fun World.given(pack: EpisodePack, interaction: Int): Target?
 ```
 Done when:
 - [JVM] TargetFormsTest, TargetWorldTest: every form accepts itself in a played world; a phrase marked in one bubble is not taken from another
 - [JVM] TargetWorldTest: a set of twenty loose parts is decided; GivenAnswerTest: what was handed in survives a restore and the end of the episode
-- [JVM] `engine/src/test/kotlin/studio/engine/GivenAfterUpdateTest.kt`: an update that adds a thing to an earlier option, or takes the answered one away, moves no answer, running or finished
-- [JVM] `engine/src/test/kotlin/studio/engine/WrappedMessageTest.kt`: a message inside a phrase, a panel or a set is no more visible than alone, for four tools, with a row and without
-- [JVM] `engine/src/test/kotlin/studio/engine/vm/GivenNumberTest.kt`: a kept number means the same when it is read back; two papers are two worlds
+- [JVM] TargetWorldTest, GivenNumberTest: a kept number means the same when it is read back; two papers are two worlds
 - [JVM] TargetWorldTest: पिता is not पति, ₹500 is not $500; a whole bubble is never taken for a longer one around the same words
+- [JVM] TargetWorldTest, GivenAfterUpdateTest: an update that adds a thing to an earlier option, or takes the answered one away, moves no answer. When the thing itself is
+  gone, the option stands and no other thing is shown in its place; a raw answer of an older save still opens
+- [JVM] TargetWorldTest, WrappedMessageTest: a message inside a phrase, a panel or a set is no more visible than alone, for four tools, with a row and without
+- [JVM] TargetWorldTest, MessageTargetTest, VisibleToolOptionsTest: a packed message says what its bubble says; a voice note is never taken for another, on the board and in the
+  list of last resort, and nobody is told its words
 - [SIM] RobotTargetsTest: the robot solves every nested form and offers nothing that was not delivered
 
 ## P52.03 [S] :engine: One list of tool kinds
@@ -103,7 +112,9 @@ Done when:
 
 Depends on: nothing
 
-Files, one commit each; no behaviour changes, so the tests that stand already are the proof:
+One commit each; no behaviour changes, so the tests that stand already are the proof.
+
+Files:
 - `engine/src/main/kotlin/studio/engine/session/SessionActor.kt`
 - `ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt`
 - `app/src/main/kotlin/studio/app/RootHost.kt`
@@ -116,7 +127,7 @@ Pure moves, no change of behaviour. A new derived index is one line in the actor
 Contract: no public name changes.
 
 Done when:
-- [JVM] all tests of :engine: green before and after each commit, the dump of the API unchanged
+- [JVM] TareekhE1VirtualPlayTest and all other tests of :engine: green before and after each commit, the dump of the API unchanged
 - [BUILD] each file stands at least 60 lines under the limit. `Selectors.kt` does not: with 270 lines it stands 30 under it. What is left there is its public
   face, and moving that would change every caller. So it takes no new body: the selector of a phase is an extension in a file of its own
 
@@ -126,7 +137,6 @@ Depends on: P52.01
 
 Files:
 - `script/model/src/main/kotlin/studio/script/model/story/Phones.kt`
-- `script/model/src/main/kotlin/studio/script/model/story/PhoneTurns.kt`
 - `engine/src/main/kotlin/studio/engine/phone/Phones.kt`
 - `engine/src/test/kotlin/studio/engine/PhonesTest.kt`
 
@@ -154,14 +164,24 @@ Files:
 The one change of format in Book 3. All fields are optional and never written when empty; the list stands in `DECISIONS.md` 2, 4, 5, 7, 8. A second
 slot holds a replay beside the real game, and the two never write into each other.
 
+Somebody reads the evening on, and overnight an update mends a letter. In the morning everything he found is still his: what was accepted once is never judged again. The
+journal keeps the option that took an answer, and names what it needs; live input is refused before it is played, a journal is played without a question (decisions 52, 53).
+
 Contract:
 ```kotlin
 public enum class SaveSlot { Main, Replay }   // each slot has a folder and a lease of its own; where a replay begins stands in its own save
+Submit.option, Timeout.option: Int?     // which option took it, or Input.UNANSWERED; only a journal says it
+Fill.signed: PersistentList<String>?    // his words, blank by blank
+internal fun Execution.refusal(input: Input): String?
 ```
 Done when:
 - [JVM] v1 and v2 fixtures load, nothing lost, and are never rewritten by loading
 - [JVM] a v3 save with every field filled comes back equal; one with none filled is byte for byte a v2 save but for its number
 - [JVM] a replay slot cannot take the lease of the main slot
+- [JVM] SavedPlayerTest, AfterTheEndSaveTest: what the player opens after the last episode is kept
+- [JVM] HistoricalSaveTest, AcceptedOnceTest: an update that rewrites a marked line, moves a film or an hour, or takes a file away restarts no running evening and empties
+  no finished one; the session itself refuses a mark that nobody said (PinPartTest)
+- [JVM] HistoricalSaveTest, LaidPapersTest: one file and one conversation more in front change no paper and no mark, below a running and below a finished episode
 
 ## P52.07 [U] :engine: From a row to its line in the story
 
@@ -208,13 +228,15 @@ Depends on: P52.05, S01's title table registry
 Files:
 - `docs/bindings/phones.md`
 - `script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneCheck.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneFile.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/PhoneScriptTest.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt`
 
 `[[phone]]` with id, owner, skin, wall, lock wall, carrier, battery, sounds, grid, dock and the names under which it keeps its contacts. Everything but
 id and owner has a default. `guests` names who may hold the phone without owning it. Without the file, everybody named in a `# PHONE` note gets a plain phone. The conversations are not listed by hand: they follow from the script (P52.10).
 
-Contract: `BIND_PHONE_INVALID`, `BIND_PHONE_THREAD_SHARED`, `BIND_TABLE_REFERENCE`, each with file and line and one sentence that says what to do.
+Contract: `BIND_PHONE_INVALID` for a rule of phones, `BIND_INVALID` for a name or value the title does not have, `BIND_DUPLICATE_KEY` for an id given twice, as in every other
+table, each with file and line and one sentence that says what to do.
 
 Done when:
 - [JVM] a table with only ids and owners compiles; each kind of mistake gives its code at its line
@@ -231,8 +253,8 @@ Files:
 - `script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt`
 
 Every heading `@ Name` under a phone becomes the conversation of that phone. The phone's owner becomes `ME` there and leaves the list of the others.
-Each change becomes one silent row with phone, holder and minute. A walk over every road checks that all roads into a line carry the same phone:
-if not, `STORY_PHONE_UNSURE` names both changes. The same code says that a line has no phone yet. Who may hold a phone that is not his stands in `guests` (P52.09), so the note stays short.
+Each change becomes one silent row with phone, holder and minute. A change inside an `% IF` ends with it: the phone from before is back in the hand, so all roads into a line carry the
+same phone. `STORY_PHONE_UNSURE` says that a line has no phone yet, or that a chat does not belong on the one in the hand. Who has no phone and holds one that is not theirs stands in `guests` (P52.09); everybody else is named in the note, `# PHONE: Kit, held by Ash, from 10:10`.
 
 Contract:
 ```kotlin
@@ -240,7 +262,7 @@ internal class PhoneCast { val cast: Cast; fun table(written: PhonesTable?): Pho
 ```
 Done when:
 - [JVM] `@ Ravi` on two phones gives two conversations with the right members; a group loses the holder and keeps the others
-- [JVM] a change behind a flag compiles when both roads meet again on one phone, and is refused at the meeting line when they do not
+- [JVM] after a change behind a flag the phone from before is back in the hand; where the next note follows at once, it is handed on without that
 - [JVM] a chapter that begins without a phone, and a message sent as `ME` by somebody who does not hold one, are errors with their line
 
 ## P52.11 [U] :script:compiler: One clock across all phones
@@ -274,13 +296,13 @@ Files:
 - `script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt`
 
 `# AWAY: 09:00 to 09:20` to `# AWAY END` holds what reached this phone, or was sent from it, while it lay elsewhere. `# SAME: M0101` before two messages says
-they are one. All of them agree in every letter and in their minute, come from the same person, and lie in different conversations. A message to a group may
-lie on three phones, so there is no limit of two. Pointing at one copy answers a question that asks for another: the compiler gives the answer every copy as a target.
+they are one. All of them agree in every letter and in their minute, come from the same person, and lie on different phones: one between two
+people on their two phones, one to a group in the same group. A message to a group may lie on three phones, so there is no limit of two. Pointing at one copy answers a question that asks for another: the compiler gives the answer every copy as a target.
 
 Contract: `PhoneTurns.away`, `PhoneTurns.copies`; `STORY_SAME_MESSAGE_DIFFERS` shows both lines and marks the first letter that differs.
 
 Done when:
-- [JVM] SameMessagesTest: one changed letter, one changed minute, a mark without a partner, two copies in one conversation, another sender: each refused
+- [JVM] SameMessagesTest: one changed letter, one changed minute, a mark without a partner, two copies on one phone, another sender, another day, the chat of a third person: each refused
 - [JVM] SameMessagesTest: an answer takes every copy, also inside a set or a sequence
 - [JVM] PhoneFaultsTest: a block that never ends, lies inside another or reaches past its change of phone is refused
 - [JVM] a question inside a block is refused: nobody could answer it
@@ -334,7 +356,7 @@ Done when:
 
 ## P52.15 [U] :sim: titles/_fixtures: An hour on three phones
 
-Depends on: P52.14
+Depends on: P52.13
 
 Files:
 - `titles/_fixtures/three/`
@@ -454,6 +476,8 @@ Contract: `public fun Phones.heldBy(frame: SessionState, holder: ContactId): Set
 Done when:
 - [JVM] a thing kept on one phone is on the board with its phone after three changes and a restore
 - [JVM] a question whose answer lies elsewhere is refused with the line of the pin and of the question
+- [JVM] a pin of another lead is not in the list, and is refused when it is submitted all the same (G50)
+- [JVM] a tap on a card whose phone is not in the hand opens that phone's own page to read, and the card says so before (G52)
 - [SHOT] the board with things of three phones
 
 ## P52.21 [U] :ui:phone: :apps:chat: The keypad phone
@@ -528,6 +552,6 @@ Depends on: P52.24
 `docs/book3/phase-52-report.md`, one page: what is there, the numbers that were measured, what is open and why.
 
 Done when:
-- [JVM] [SIM] every line of the exit gate has its command and its result in the report
+- [DOC] every line of the exit gate has its command and its result in the report
 - [BUILD] `g.sh gate` green, or the exact list of what waits for the Android tools
 - [DOC] every row in `ledger/s02.csv` agrees with what ran

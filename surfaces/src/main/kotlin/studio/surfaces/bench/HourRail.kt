@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -79,14 +80,15 @@ internal fun hourRail(
 }
 
 /**
- * Hangs right below the map and is as wide, so a time stands where its moment is. It says first what a slip is for, and then
- * what came of it: when the recording began and when it ended. It never says that a slip fits.
+ * Hangs right below the map and is as wide, so a time stands where its moment is. Where an hour is [asked] for it says first what
+ * a slip is for, and then what came of it: when the recording began and when it ended. It never says that a slip fits.
  */
 @Composable
 internal fun hourAxis(
     clock: SoundClock?,
     lengthMs: Long,
     modifier: Modifier = Modifier,
+    asked: Boolean = true,
 ) {
     val line =
         with(LocalDensity.current) {
@@ -94,17 +96,15 @@ internal fun hourAxis(
                 .toDp()
         }
     Box(modifier.fillMaxWidth().height(line + AXIS.dp + AXIS.dp), Alignment.Center) {
-        if (clock == null) {
-            Text(
-                Studio.lexicon.text(P62Words.HOURS),
-                style = Studio.type.label,
-                color = Studio.colors.onSurfaceMedium,
-                maxLines = NEXT,
-            )
-        }
+        if (asked && clock == null) slipsSay()
         times(clock, lengthMs)
     }
 }
+
+/** What a slip is for. */
+@Composable
+internal fun slipsSay(modifier: Modifier = Modifier) =
+    Text(Studio.lexicon.text(P62Words.HOURS), modifier, Studio.type.label, Studio.colors.onSurfaceMedium, NEXT)
 
 /** A slip that is laid leaves its empty place behind, so that it can be found and taken back. */
 @Composable
@@ -159,24 +159,34 @@ private fun times(
                 contentDescription = span
                 liveRegion = LiveRegionMode.Polite
             }.drawWithCache {
-                val first = measurer.measure(began, style)
-                val last = measurer.measure(ended, style)
+                val ends =
+                    Ends(measurer.measure(began, style), measurer.measure(ended, style), size.width, SIDE.dp.toPx())
                 val from = Tape.map(size.width, lengthMs).px(clock.laidAtMs)
                 val soft = SOFT.dp.toPx()
                 val high = AXIS.dp.toPx()
-                val margin = SIDE.dp.toPx()
                 onDrawBehind {
                     val way = wave.value * size.width
-                    val ends = Offset((from + way).coerceAtMost(size.width), high)
-                    drawLine(light, Offset((from - way).coerceAtLeast(ORIGIN), high), ends, density)
+                    val right = Offset((from + way).coerceAtMost(size.width), high)
+                    drawLine(light, Offset((from - way).coerceAtLeast(ORIGIN), high), right, density)
                     drawCircle(light, DOT.dp.toPx(), Offset(from, high))
                     val start = reached(wave.value, from, ORIGIN, size.width, soft)
                     val end = reached(wave.value, from, size.width, size.width, soft)
-                    drawText(first, topLeft = Offset(margin, high + high), alpha = start)
-                    drawText(last, topLeft = Offset(size.width - margin - last.size.width, high + high), alpha = end)
+                    drawText(ends.first, topLeft = Offset(ends.margin, high + high), alpha = start)
+                    ends.last?.let { drawText(it, topLeft = Offset(ends.lastPx, high + high), alpha = end) }
                 }
             },
     )
+}
+
+/** The times at both ends of the recording. With large letters only the beginning has room, and that is what the player asks for. */
+internal class Ends(
+    val first: TextLayoutResult,
+    last: TextLayoutResult,
+    widthPx: Float,
+    val margin: Float,
+) {
+    val lastPx: Float = widthPx - margin - last.size.width
+    val last: TextLayoutResult? = last.takeIf { margin + first.size.width + margin <= lastPx }
 }
 
 /** The slip on the strip. It is pinned to the sound and not to the line: when the strip slides, it goes with its sound. */

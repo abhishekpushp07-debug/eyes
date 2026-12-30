@@ -23,6 +23,7 @@ A register is its own ledger: change a line on the paper and the gap moves with 
 - `[[fact]]` is something people can know.
 - `[[told]]` and `[[acts]]` are for what no message says itself: something said at a door, something somebody does.
 - `[[paper]]` is a register the player can open. Every line of it is a hand on a thing or an eye on a place.
+  It goes on into the later episodes of its season, so a later question may ask about it. A register without a `[[paper]]` stays in its own episode.
 - `[[held]]` is what no paper shows.
 - `[[leak]]` makes a question of it: somebody uses words that the player wrote to one person only. Whose copy was it?
 
@@ -66,6 +67,8 @@ A register is its own ledger: change a line on the paper and the gap moves with 
 
 - **Whose words came back?** `tool = "leak"`. The options name people, `contact(anna)`, or messages of the player, never both. The words that
   come back went to one person only, and the player wrote it in at least two ways.
+- `form = "book"` on the `[[log]]` of a register says that a person kept it by hand: ruled lines, one hand, a page for each night. Without it the
+  page is the printed list of a machine. The rows may run over midnight, they are read downwards.
 - **When did nobody have it, when did nobody look?** `tool = "clock"` with `artifact = "log(gate-book)"` and `time(01:00,02:00)` as the right
   answer. It must be the one gap of this file in every world in which the question is asked. Bags and books say who had it, never that a line is
   missing.

@@ -2,7 +2,6 @@ package studio.engine.paper
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
-import studio.engine.session.SessionState
 import studio.engine.world.EpisodeKey
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -19,7 +18,7 @@ public class WrittenPaper internal constructor(
     /** Absent while the paper is still being written. */
     public val signed: Signature? = null,
 ) {
-    public enum class Kind { RECORD, STATEMENT, CHRONOLOGY }
+    public enum class Kind { RECORD, STATEMENT, CHRONOLOGY, SPEECH }
 
     /**
      * [says] are the writer's tags of a composed line, for the ledger of who knows what. [mark] stands beside what somebody
@@ -33,7 +32,7 @@ public class WrittenPaper internal constructor(
         public val by: ContactId? = null,
         public val at: StoryInstant? = null,
         public val struck: Boolean = false,
-        public val says: PersistentList<String> = persistentListOf(),
+        internal val says: PersistentList<String> = persistentListOf(),
         public val mark: String? = null,
         public val called: String? = null,
     )
@@ -42,13 +41,4 @@ public class WrittenPaper internal constructor(
         public val by: ContactId,
         public val at: StoryInstant?,
     )
-
-    /** Every paper the player's road has written, as far as he has seen it. */
-    public interface Shelf {
-        /** This episode's papers at this frame, the newest first. */
-        public fun now(frame: SessionState): PersistentList<WrittenPaper>
-
-        /** Signed papers of finished episodes, the newest first. */
-        public suspend fun earlier(frame: SessionState): PersistentList<WrittenPaper>
-    }
 }

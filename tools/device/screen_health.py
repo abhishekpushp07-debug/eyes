@@ -4,10 +4,12 @@
 python3 tools/device/screen_health.py film <package>          the screen stands open already, ANDROID_SERIAL names the phone
 python3 tools/device/screen_health.py film <package> 60       a first look of one minute, which proves nothing
 
-Reads what the phone itself says: dumpsys meminfo, gfxinfo, media.resource_manager and battery. A report without the field we look for is "not
-measured", never a zero. The limits stand in docs/book3/screens.toml. Exit code 0 when all are kept, 1 when one is not, 2 when one is not measured.
+Reads what the phone itself says: dumpsys meminfo, gfxinfo, media.resource_manager, battery and thermalservice. A report without the field we look for is "not
+measured", never a zero. The limits stand in docs/book3/screens.toml, the one for heat in season.toml. Exit code 0 when all are kept, 1 when one is not, 2 when one is not measured.
 A cable charges the phone, so the battery needs adb over Wi-Fi. A room draws on its own surface: its frames come from tools/device/bench-3d.sh.
+A room at rest draws nothing and costs nothing, so `place` is turned by a finger all the while. Open it in the room of p68 first.
 """
+import itertools
 import json
 import re
 import sys
@@ -26,13 +28,18 @@ REPORTS = {
     "memory": ("dumpsys", "meminfo", "{pid}"),
     "decoders": ("dumpsys", "media.resource_manager"),
     "battery": ("dumpsys", "battery"),
+    "heat": ("dumpsys", "thermalservice"),
 }
 # Up to Android 11 the line says TOTAL, since 12 TOTAL PSS.
 PSS = re.compile(r"^\s*TOTAL(?: PSS)?:\s+(\d+)\s+TOTAL (?:SWAP|RSS)", re.M)
 CODEC = re.compile(r"(?:non-)?secure-codec/\S*video-codec\S*:\[(\d+)\]")
 FRAMES = re.compile(r"^Total frames rendered: (\d+)", re.M)
 SLOWEST = re.compile(r"^95th percentile: (\d+)ms", re.M)
+HEAT = re.compile(r"^\s*Thermal Status: (\d+)\s*$", re.M)
+SIZE = re.compile(r"(\d+)x(\d+)")
 KIB_PER_MB = 1024
+# A slow finger, in shares of the width and milliseconds. It keeps away from the edges, where a swipe means back.
+TURNED, LEFT, RIGHT, SWIPE_MS = {"place"}, 0.25, 0.75, 1500
 
 
 def only(pattern, text):
@@ -61,6 +68,11 @@ def frames(text):
     return only(SLOWEST, text) if drawn else None
 
 
+def heat(text):
+    """0 is cool, 3 is when the phone slows down. A status that somebody has set by hand says nothing."""
+    return None if "IsStatusOverride: true" in text else only(HEAT, text)
+
+
 def battery(before, after):
     """Percent of a full battery between two reports. The level alone is too coarse, so it is the counter in millionths of an ampere hour."""
     fields = [dict(re.findall(r"^\s*([A-Za-z ]+): (\S+)\s*$", text, re.M)) for text in (before, after)]
@@ -77,15 +89,32 @@ def battery(before, after):
 
 def numbers(looks, drawn, pid):
     """The worst of all [looks] at the phone. One look without a number makes the whole line unknown."""
-    kept = {"memory_mb": [memory(look["memory"]) for look in looks], "decoders": [decoders(look["decoders"], pid) for look in looks]}
+    kept = {"memory_mb": [memory(look["memory"]) for look in looks], "decoders": [decoders(look["decoders"], pid) for look in looks], "heat": [heat(look["heat"]) for look in looks]}
     worst = {name: None if None in values else max(values) for name, values in kept.items()}
     return {**worst, "frame_ms": frames(drawn), "battery": battery(looks[0]["battery"], looks[-1]["battery"])}
 
 
 def judge(line, found):
-    """[(name, number or None, limit, word)] for the four limits of a [line] in screens.toml."""
+    """[(name, number or None, limit, word)] for the limits of a [line] in screens.toml."""
     words = {name: "not measured" if number is None else "passed" if number <= line[name] else "failed" for name, number in found.items()}
     return [(name, number, line[name], words[name]) for name, number in found.items()]
+
+
+def turning(adb, clock=time.monotonic):
+    """Waits like time.sleep, with a finger that turns the room to and fro."""
+    sizes = SIZE.findall(adb("shell", "wm", "size"))
+    if not sizes:
+        raise RuntimeError("The phone does not say how large its screen is, so nobody can turn the room.")
+    width, height = map(int, sizes[-1])
+    ways = itertools.cycle(((LEFT, RIGHT), (RIGHT, LEFT)))
+
+    def wait(seconds):
+        end = clock() + seconds
+        while clock() < end:
+            start, stop = (str(round(width * share)) for share in next(ways))
+            adb("shell", "input", "swipe", start, str(height // 3), stop, str(height // 3), str(SWIPE_MS))
+
+    return wait
 
 
 def watch(adb, package, seconds, wait=time.sleep, clock=time.monotonic):
@@ -114,9 +143,10 @@ def main(name, package, seconds=SECONDS):
     if name not in lines:
         raise RuntimeError(f"No line for '{name}'. There are: {', '.join(lines)}.")
     adb = adb_command(find_adb())
-    looks, drawn, pid = watch(adb, package, int(seconds))
+    looks, drawn, pid = watch(adb, package, int(seconds), turning(adb) if name in TURNED else time.sleep)
     phone = {key: adb("shell", "getprop", prop) for key, prop in {"model": "ro.product.model", "android": "ro.build.version.release"}.items()}
-    result = judge(lines[name], numbers(looks, drawn, pid))
+    season = tomllib.loads((ROOT / "docs/book3/season.toml").read_text(encoding="utf-8"))
+    result = judge({**lines[name], "heat": season["thermal_status"]["value"]}, numbers(looks, drawn, pid))
     for key, number, limit, word in result:
         print(f"{word:13}{key:10} {'-' if number is None else round(number, 1)} of at most {limit}")
     path = ROOT / f"build/reports/device/screen-{name}.json"

@@ -30,6 +30,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -37,6 +39,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import studio.script.model.words.P67Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.liveRegion
 import studio.ui.kit.components.Pressable
@@ -131,6 +134,7 @@ internal fun factPeek(
     val rises =
         modifier
             .fillMaxWidth()
+            .then(if (holding.several.isEmpty()) Modifier else Modifier.pile(holding.several.size))
             .onSizeChanged { peek.height = it.height.toDouble() / density }
             .graphicsLayer { translationY = size.height * (LIES - peek.risen) }
     Surface(TIER, rises, Studio.shapes.sheet) {
@@ -143,6 +147,13 @@ internal fun factPeek(
             if (holding.several.isEmpty()) slips(view, holding) else pile(view, holding)
         }
     }
+}
+
+/** A screen reader says that a choice has come up. */
+@Composable
+private fun Modifier.pile(count: Int): Modifier {
+    val says = Studio.lexicon.text(P67Words.KNOT, "count" to "$count")
+    return semantics { paneTitle = says }
 }
 
 /** Two slips lie beside each other line by line, so that what differs stands at one height. */
@@ -205,11 +216,7 @@ private fun pile(
                 Alignment.CenterVertically,
             ) {
                 bead(thing in holding.things)
-                Text(
-                    thing.fact.at.clock
-                        .format(),
-                    style = Studio.type.label,
-                )
+                Text(view.night.speech.at(thing.fact), style = Studio.type.label)
                 Column {
                     Text(slip.words, style = Studio.type.body, maxLines = SHORT)
                     Text(slip.paper, Modifier, Studio.type.bodySmall, Studio.colors.onSurfaceMedium, SHORT)

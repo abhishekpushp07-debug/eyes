@@ -70,6 +70,30 @@ internal class TornPoseTest {
     }
 
     @Test
+    fun aStrangerThatIsLetGoStillLiesBesideTheOther() {
+        for (loose in (2..9).map { TornEdge(TornEdge.Side.TOP, tear(it)) }) {
+            val fit = TornFit(held, loose)
+            for (start in starts) {
+                val pose = fit.released(fit.moved(start), REACH)
+                val touch = assertNotNull(held.touch(loose, pose.slip.toDouble(), pose.lean.toDouble()))
+                assertTrue(pose.away >= touch.rest.toFloat() - 1e-6f, "$pose")
+            }
+        }
+    }
+
+    @Test
+    fun aPieceThatIsLetGoTurnsUntilItSits() {
+        val loose = TornEdge(TornEdge.Side.TOP, tear(1).mapIndexed { at, it -> it - at * 0.002 })
+        val fit = TornFit(held, loose)
+        val pose = fit.released(fit.moved(TornPose(0f, 0f, -10f)), REACH)
+        val (before, after) =
+            listOf(TornPose(0f, 0f, -10f), pose).map {
+                assertNotNull(held.touch(loose, it.slip.toDouble(), it.lean.toDouble())).gap
+            }
+        assertTrue(after < before / 2, "$before $after")
+    }
+
+    @Test
     fun aClosedSheetStaysClosedUntilItIsMoved() {
         val nearly = TornFit(held, TornEdge(TornEdge.Side.TOP, tear(1).mapIndexed { at, it -> it - at % 2 * 0.004 }))
         assertTrue(nearly.closed(nearly.moved(nearly.laid())))

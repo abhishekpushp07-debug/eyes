@@ -9,6 +9,8 @@ import studio.script.compiler.bind.StoryTables
 import studio.script.compiler.bind.WriterTable
 import studio.script.compiler.bind.bindCalls
 import studio.script.compiler.bind.callProblems
+import studio.script.compiler.book.TimelineBook
+import studio.script.compiler.book.TimelineStep
 import studio.script.compiler.check.NightAsk
 import studio.script.compiler.check.Nights
 import studio.script.compiler.check.SeasonInput
@@ -43,13 +45,12 @@ public fun checkSeason(
     strict: Boolean = false,
     authorRules: Path? = null,
 ): CheckedSeason {
-    fun check(one: SeasonDef): CheckedSeason {
-        val tree = bindSeason(source, one, strict)
-        return checkBoundSeason(source, tree, SeedBinding.compileTitle(source, listOf(tree)), authorRules)
-    }
     // A file of the whole title may point into any season, so the others are read too, but only then.
     val others = if (source.book.isEmpty()) emptyList() else source.manifest.seasons - season
-    return finishSeasons(source, listOf(check(season)) + others.map(::check)).first()
+    val times = TimelineStep.of(source, (listOf(season) + others).map { bindSeason(source, it, strict) })
+    return times
+        .finish { checkBoundSeason(source, it, SeedBinding.compileTitle(source, listOf(it)), authorRules) }
+        .first()
 }
 
 /**
@@ -61,6 +62,7 @@ internal fun finishSeasons(
     seasons: List<CheckedSeason>,
     tables: List<WriterTable<*>> = StoryTables.all.title,
     rules: SeasonRules = SeasonRules.all,
+    times: TimelineBook? = null,
 ): List<CheckedSeason> {
     val nights = askAtNight(source, seasons, tables)
     val asked = nights.getOrNull() ?: return seasons.map { it.with(nights.problemsOrEmpty()) }
@@ -70,7 +72,7 @@ internal fun finishSeasons(
         if (books == null || season.isBroken) {
             return@map season.with(read.problemsOrEmpty())
         }
-        val input = SeasonInput(source, season.tree, season.episodes, books)
+        val input = SeasonInput(source, season.tree, season.episodes, books, times)
         val made = rules.make(input, tables)
         val episodes = season.episodes.map { it.with(made.getOrNull()?.of(it.pack.header.episode) ?: it.tables) }
         val problems = season.problems + made.problemsOrEmpty() + rules.check(input.with(episodes))

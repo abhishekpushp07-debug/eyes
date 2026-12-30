@@ -81,7 +81,8 @@ public fun EpisodePhone(
                         AudioManager.RINGER_MODE_VIBRATE -> Ringer.VIBRATE
                         else -> Ringer.SILENT
                     }
-                val cue = overrides.notifications.resolve(NoticeKind.DIRECT, Situation.LOCKED, ringer)
+                val cues = installation.cues ?: overrides
+                val cue = cues.notifications.resolve(NoticeKind.DIRECT, Situation.LOCKED, ringer)
                 cue.sound?.let { sound(it.token) }
                 cue.haptic?.let {
                     haptic?.invoke(it.pattern) ?: fallback.performHapticFeedback(HapticFeedbackType.SegmentTick)

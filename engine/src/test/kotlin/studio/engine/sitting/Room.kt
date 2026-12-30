@@ -132,6 +132,7 @@ internal class Room(
     sittings: Map<String, Sitting> = emptyMap(),
     carry: Carry = Carry(),
     statements: Map<String, Statement> = emptyMap(),
+    showActions: Boolean = true,
 ) {
     val title =
         sample().first.copy(
@@ -171,7 +172,7 @@ internal class Room(
                     (Sittings.TABLE.name to Sittings.TABLE.encode(sittings)) +
                     (Clauses.TABLE.name to Clauses.TABLE.encode(statements)),
         )
-    private val start = World.start(title, pack, carry)
+    private val start = World.start(title, pack, carry).run { if (showActions) this else copy(showActions = false) }
     private var journal = Journal()
     private val opening = Vm.run(pack, start)
     private val rows = StoryRows.Builder().record(opening)

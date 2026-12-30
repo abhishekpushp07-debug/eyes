@@ -75,7 +75,8 @@ internal fun ReleasedTitle.seal(
             ring.wrap(place, guest.invitation.keyFor(place), fresh(SealedPack.NONCE))
         }
     val index = folder.index()
-    val statement = SealStatement(manifest.id, manifest.version, Hash.sha256(index).hex, episodes, doors).encode()
+    val digest = Hash.sha256(index).hex
+    val statement = SealStatement(manifest.id, manifest.version, digest, episodes, manifest.locale, doors).encode()
     val payload =
         if (guests.isEmpty()) {
             folder.files

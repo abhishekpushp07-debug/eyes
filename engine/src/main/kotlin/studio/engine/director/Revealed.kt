@@ -22,6 +22,7 @@ import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
 
 private const val START = 0
 private const val HALF = 2
@@ -122,6 +123,9 @@ public class RevealedWorld internal constructor(
     /** The main operation behind a row. Null for a seed, for a line of an answer and for a row not seen yet. */
     internal fun pcOf(seq: Int): Int? = if (seq > revealed) null else story.pcOf(seq)
 
+    /** The main operation behind the row that comes next. Only for the row whose first parts are on the screen already. */
+    internal val arriving: Int? get() = story.pcOf(revealed.inc())
+
     /** The question and the option whose answer this row belongs to, the player's own line included. */
     internal fun answerOf(seq: Int): Input.Choose? = if (seq > revealed) null else story.answerOf(seq)
 
@@ -151,6 +155,15 @@ public class RevealedWorld internal constructor(
             if (revealed < raw.seq || pack == null) return null
             val index = raw.pending.interaction ?: raw.pending.optional.firstOrNull() ?: return null
             return raw.interactionView(pack, index)
+        }
+
+    /** A tool that stays open while something else is asked. He may answer with a thing he lays down. */
+    internal val window: InteractionView?
+        get() {
+            if (revealed < raw.seq || pack == null || raw.pending.interaction == null) return null
+            return raw.pending.optional
+                .mapNotNull { raw.interactionView(pack, it) }
+                .firstOrNull { it.present == Presentation.TOOL }
         }
 
     public val offers: PersistentMap<PinId, PinOffer>

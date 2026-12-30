@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -149,6 +150,7 @@ private fun <C : Any> noticeContent(
         modifier
             .clearAndSetSemantics {
                 contentDescription = description
+                if (group.count > SINGLE) stateDescription = group.count.toString()
                 if (announce) liveRegion = LiveRegionMode.Polite
                 if (onTap != null) {
                     role = Role.Button

@@ -61,7 +61,7 @@ internal class PageStep(
 )
 
 internal class PageRoad(
-    val name: String,
+    val who: String,
     records: List<PanelRecord>,
     lines: PageLines,
 ) {

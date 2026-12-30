@@ -103,6 +103,26 @@ internal class SignLabelShotsTest {
         assertEquals(announced, said.chatLabel())
     }
 
+    /** Where nobody is ever online, nobody is online twice either. */
+    @Test
+    fun amongPlainTextMessagesTheWordNeverStands() {
+        fun heading(signed: Boolean): String {
+            var found = ""
+            withConversation(content = {
+                CompositionLocalProvider(LocalChatSkin provides Skin.forKind(ChatKind.MESSAGES)) {
+                    StudioTheme { header(away, signed) }
+                }
+            }) { view ->
+                val nodes = view.chatNodes()
+                assertTrue(nodes.none { it.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Polite })
+                found = nodes.single { SemanticsProperties.Heading in it.config }.chatLabel().orEmpty()
+            }
+            return found
+        }
+        assertEquals(heading(signed = false), heading(signed = true))
+        assertTrue("online" !in heading(signed = true) && label.title in heading(signed = true))
+    }
+
     @Test
     fun theSecondWordIsNeverCutAndStaysClearOfTheNextIcon() {
         for (scale in listOf(1f, 1.3f, 1.5f, 2f)) {

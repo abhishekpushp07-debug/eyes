@@ -2,6 +2,7 @@ package studio.engine.director
 
 import studio.engine.vm.Block
 import studio.engine.vm.Step
+import studio.engine.vm.ToolKinds
 import studio.engine.world.World
 import studio.engine.world.current
 import studio.script.model.ir.Op
@@ -25,7 +26,9 @@ internal fun Playback.enqueueInput(step: Step) {
         is Block.NeedsChoice -> {
             enqueueDeadline(block.interaction)
             val question = step.world.pending.attempt(block.interaction)
-            enqueueDecision(question.context, onPhone = question.presentation == Presentation.TOOL, block.interaction)
+            val tool = pack.interactions[block.interaction].tool
+            val onPhone = question.presentation == Presentation.TOOL && tool !in ToolKinds.inRoom
+            enqueueDecision(question.context, onPhone, block.interaction)
         }
 
         is Block.NeedsPage -> {

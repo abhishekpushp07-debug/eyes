@@ -10,7 +10,7 @@ internal fun StudioTitleAssets.takeSealedTitles(
     project: Project,
     release: Boolean,
 ) {
-    val folder = project.providers.gradleProperty("studio.sealedTitles").orNull
+    val folder = project.providers.gradleProperty(SEALED_TITLES).orNull
     if (!release || folder == null) return
     compiled.set(project.file(folder))
     sealed.set(true)
@@ -31,3 +31,4 @@ internal fun requireSealedTitles(directory: File) {
 }
 
 internal const val KEY_LIST = "keys.txt"
+internal const val SEALED_TITLES = "studio.sealedTitles"

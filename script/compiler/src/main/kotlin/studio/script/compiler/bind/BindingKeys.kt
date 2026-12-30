@@ -93,7 +93,7 @@ internal val bindingKeys: Map<String, Set<String>> =
         "info.members" to setOf("row", "name", "added", "removed"),
         "info.pinnedEntries" to setOf("row", "text", "pin"),
         "info.pastMembers" to setOf("row", "member", "added", "removed"),
-        "log" to setOf("id", "rows", "columns"),
+        "log" to setOf("id", "rows", "columns", "form"),
         "log.rows" to setOf("time", "text", "cells"),
         "page" to setOf("index", "bank"),
     )

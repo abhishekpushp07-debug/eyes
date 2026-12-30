@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import studio.apps.social.KeptMark
 import studio.apps.social.PictureSlot
 import studio.apps.social.SocialWords
+import studio.apps.social.read
 import studio.kernel.AssetId
 import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
@@ -268,6 +269,6 @@ internal fun Marked(
 }
 
 @Composable
-private fun ClipMark() {
-    Icon(Icons.Play, null, Modifier.size(Studio.dimens.space12), Studio.colors.onSurfaceMedium)
+internal fun ClipMark() {
+    Icon(Icons.Play, null, Modifier.size(Studio.dimens.space12.read), Studio.colors.onSurfaceMedium)
 }

@@ -57,6 +57,8 @@ public data class Attempt internal constructor(
     internal val presentation: Presentation? = null,
     internal val state: AttemptState = AttemptState.OPEN,
     internal val answers: PersistentList<Answered> = persistentListOf(),
+    /** The option to which the last proof fell. Null when it was on no list. */
+    internal val fell: Int? = null,
 ) {
     /** The composed paper, or a [Target.Pick] where several things fit one option. Null when the option says it all. */
     internal val answer: Target? get() = answers.lastOrNull()?.given

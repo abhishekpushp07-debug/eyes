@@ -137,6 +137,28 @@ internal class PaperReaderTest {
         }
     }
 
+    @Test
+    fun aVerdictThatNothingProvesLeavesTheMarksOnTheTable() =
+        PaperRound().use { round ->
+            round.read {
+                PaperRound.marks(this)
+                val laid = actions().map { it.label }
+                pick("Two hands")
+                assertEquals(listOf("missed"), round.heard)
+                assertEquals(laid, actions().map { it.label })
+                pick("One hand")
+                assertEquals(listOf("missed", "sent"), round.heard)
+            }
+        }
+
+    /** The halves are wider than high. A page in the shape of a whole sheet has its first lines above their edge. */
+    @Test
+    fun aTornPageShowsItsWritingFromTheTopOn() =
+        PaperRound().use { round ->
+            for ((_, road) in PaperRound.roads.takeWhile { it.first != "fit" }) round.read(road)
+            round.read { assertTrue(shows("To the depot, night desk.")) }
+        }
+
     private companion object {
         const val BRIGHT = 100f
     }
