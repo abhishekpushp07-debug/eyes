@@ -44,6 +44,15 @@ public object P65Words {
     public const val SEND: String = "field.raid.send"
     public const val NOBODY: String = "field.raid.nobody"
     public const val NOT_YET: String = "field.raid.later"
+    public const val FASTER: String = "field.run.faster"
+    public const val LEAVES: String = "field.run.left"
+    public const val THERE: String = "field.run.there"
+    public const val OPENED: String = "field.run.open"
+    public const val OUT: String = "field.run.out"
+    public const val LATE: String = "field.run.late"
+    public const val HELD: String = "field.run.held"
+    public const val HURT: String = "field.run.hurt"
+    public const val AT: String = "field.run.at"
 
     internal val words =
         PhaseWords(
@@ -108,5 +117,14 @@ public object P65Words {
             SEND to Line("Bhej do", "भेज दो", "Send them"),
             NOBODY to Line("Koi nahi jaayega", "कोई नहीं जाएगा", "Nobody goes"),
             NOT_YET to Line("Abhi nahi", "अभी नहीं", "Not yet"),
+            FASTER to Line("Jaldi", "जल्दी", "Faster"),
+            LEAVES to Line("{name} nikal gaye", "{name} निकल गए", "{name} on the way"),
+            THERE to Line("{name} pahunch gaye", "{name} पहुँच गए", "{name} is there"),
+            OPENED to Line("Khula", "खुला", "Open"),
+            OUT to Line("Khula, koi nikal gaya", "खुला, कोई निकल गया", "Open, somebody got out"),
+            LATE to Line("{name} der se aaye", "{name} देर से आए", "{name} is too late"),
+            HELD to Line("Rok liya", "रोक लिया", "Stopped"),
+            HURT to Line("{name} ko chot lagi", "{name} को चोट लगी", "{name} is hurt"),
+            AT to Line("{door}: {what}", "{door}: {what}", "{door}: {what}"),
         )
 }

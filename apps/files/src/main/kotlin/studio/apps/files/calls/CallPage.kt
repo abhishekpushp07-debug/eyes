@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
+import studio.engine.files.canKeepRows
 import studio.engine.query.selectors
 import studio.engine.session.TitleSession
 import studio.kernel.AssetId
@@ -46,7 +47,7 @@ internal fun callPage(
     key(source.file) {
         val paper = laid(record, source.found, marks[source.file]) { marks[source.file] = it }
         val keep: (CallAct.Keep) -> Unit = { act -> scope.launch { session.keep(act) } }
-        val actions = CallActions(keep, answer, room = selectors.canSavePin())
+        val actions = CallActions(keep, answer, selectors.canSavePin()) { session.canKeepRows(frame, it) }
         callRows(paper, record.kept(frame.viewState.player.rowPins), actions)
     }
 }

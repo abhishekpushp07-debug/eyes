@@ -96,6 +96,12 @@ public object Watch {
     /** Where the player's own account is open, in the order it was opened. A row that was shut stays. */
     public fun devices(frame: SessionState): PersistentList<Device> = frame.watching()?.devices() ?: persistentListOf()
 
+    /**
+     * Whether the page of devices can take every answer that is left: each shuts one row of its own, at most one shuts nothing.
+     * Otherwise the question belongs on a card, because the page would keep an answer from him.
+     */
+    public fun answeredByDevices(frame: SessionState): Boolean = frame.watching()?.answeredByDevices() == true
+
     /** What the player is about to say and where he can say it, in the writer's order. Nothing marks one of the ways. */
     public data class Channel(
         val question: Int,

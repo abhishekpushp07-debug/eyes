@@ -12,7 +12,7 @@ import studio.script.model.ContactKind
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class NightlyShotsTest {
-    private val names = listOf("Olm", "Tarn", "Wick", "Brenn", "Sorrel", "Ash", "Hale", "Quill", "Marlowe")
+    private val names = listOf("Olm", "पिता", "Wick", "मीनू", "Sorrel", "Ash", "Hale", "Quill", "Marlowe")
 
     @Test
     fun twoFaces() = look(faces = TWO)

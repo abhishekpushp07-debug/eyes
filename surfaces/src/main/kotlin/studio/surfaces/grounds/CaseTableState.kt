@@ -16,8 +16,13 @@ import studio.surfaces.cross.EvidenceRow
 internal sealed interface Stage {
     data object Open : Stage
 
-    /** The sentence is said. Nothing moves until this very sentence is answered, so each one is its own object. */
-    class Said : Stage
+    /**
+     * The sentence is said. Nothing moves until this very sentence is answered, so each one is its own object. One of the
+     * writer's ways brings its answer along in [then].
+     */
+    class Said(
+        val then: Held? = null,
+    ) : Stage
 
     /** The listener takes up one thing, in the [line] of the writer when there is one. Everything stays where it lies. */
     data class Refused(
@@ -109,8 +114,11 @@ internal class CaseTableState(
     /** The second of two quick taps finds the sentence already said. */
     fun say() = change { if (it.papers.isEmpty()) it else it.copy(stage = Stage.Said(), strange = null) }
 
-    /** One of the writer's ways to say it. The papers close over it as over his own. */
-    fun offer(send: () -> Unit) = change { it.copy(stage = Stage.Held(send), strange = null) }
+    /** One of the writer's ways to say it. Its [papers] lie down where he sees them, and the answer takes as long as ever. */
+    fun offer(
+        papers: PersistentList<Target>?,
+        send: () -> Unit,
+    ) = change { it.copy(papers = papers ?: it.papers, stage = Stage.Said(Stage.Held(send)), strange = null) }
 
     fun answer(
         said: Stage.Said,

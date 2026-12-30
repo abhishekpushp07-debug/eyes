@@ -18,6 +18,8 @@ import studio.script.model.story.WatchRule
 import studio.script.model.story.WatchWay
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** The names of the page of devices, as they stand in a pack. */
 internal fun deviceNames(names: Map<String, DeviceName>): Map<String, JsonObject> =
@@ -152,6 +154,37 @@ internal class WatchDevicesTest {
                 .map { it.answer },
             "tried and gone",
         )
+    }
+
+    /** Law 3: an answer without a place on the page would be out of reach. */
+    @Test
+    fun thePageTakesTheQuestionOnlyWhenItCanTakeEveryAnswer() {
+        val out = OptionDef("Out", flags = listOf(FlagId("OFF")))
+        val cut = OptionDef("Cut", flags = listOf(FlagId("CUT")))
+        val both = OptionDef("All", flags = cut.flags + out.flags)
+        val keep = OptionDef("Keep")
+
+        fun takes(
+            vararg options: OptionDef,
+            rules: List<WatchRule> = listOf(laptop, tablet),
+            names: Map<String, JsonObject> = words,
+        ): Boolean {
+            val ask = InteractionDef(Presentation.TOOL, "devices", Resolution.COMMIT, "Which?", null, options.toList())
+            val story = WatchStory(rules, listOf(inThread(ONA_CHAT), Op.Ask(0)), listOf(ask), direction = names)
+            return story.at().answeredByDevices()
+        }
+        assertTrue(takes(cut, out, keep))
+        assertTrue(takes(out), "Back is enough to leave it")
+        assertFalse(takes(keep, OptionDef("Ask her")), "nothing to shut")
+        assertFalse(takes(out, keep, OptionDef("Ask her")), "neither shuts a row nor leaves it")
+        assertFalse(takes(both, keep), "two rows with one answer")
+        assertFalse(takes(out, OptionDef("Smash it", flags = out.flags)), "one row with two answers")
+        val nameless = deviceNames(mapOf("tablet" to DeviceName("Old tablet")))
+        assertFalse(takes(cut, out, names = nameless), "a device without a row")
+        val hers = listOf(rule("laptop", given = "-CUT"), tablet)
+        assertFalse(takes(cut, out, rules = hers), "somebody else's account")
+        assertFalse(takes(both, keep, rules = hers), "it does more than its row says")
+        assertFalse(story(listOf(laptop, tablet), say(ONA)).at().answeredByDevices(), "nothing is asked")
     }
 
     @Test

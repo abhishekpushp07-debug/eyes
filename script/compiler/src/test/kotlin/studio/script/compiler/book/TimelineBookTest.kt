@@ -139,8 +139,7 @@ internal class TimelineBookTest {
             assertEquals(Target.Message(ThreadId("nell"), words), table?.facts?.single()?.source)
         }
         assertContains(read("21:03, \"[photo\"").problemsOrEmpty().single().message, "no words of its own")
-        assertContains(read("21:05, \"Going\"").problemsOrEmpty().single().message, "Line 6 reads the same")
-        assertNotNull(read("21:04, \"I am going\"").getOrNull())
+        for (source in listOf("21:04, \"I am going\"", "21:05, \"Going\"")) assertNotNull(read(source).getOrNull())
     }
 
     private fun minute(

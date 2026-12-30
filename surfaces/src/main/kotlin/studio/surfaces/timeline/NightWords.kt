@@ -64,16 +64,21 @@ internal class NightWords(
         }
     }
 
-    /** `19 minutes`: the number large, its unit as quiet as any other word. */
+    /**
+     * `19 minutes`: the number large, its unit as quiet as any other word. Where ten minutes need two lines nine do too,
+     * so that nothing hops while the number runs.
+     */
     fun length(minutes: Int): TextLayoutResult =
-        lengths.getOrPut(minutes) {
-            val said = night.speech.length(minutes)
+        lengths[minutes] ?: run {
+            val narrow = minutes < TWO_DIGITS && length(TWO_DIGITS).lineCount > ONE_LINE
+            val said = night.speech.length(minutes).let { if (narrow) it.replace(" ", "\n") else it }
             val large =
                 digits
                     .findAll(
                         said,
                     ).map { Range(letters.number.toSpanStyle(), it.range.first, it.range.last.inc()) }
             lay(AnnotatedString(said, large.toList()), letters.words.copy(lineHeight = TextUnit.Unspecified), TWO_LINES)
+                .also { lengths[minutes] = it }
         }
 
     /** Measures a few texts before they are needed. False when there is nothing left to do. */
@@ -113,5 +118,6 @@ internal class NightWords(
         const val DAY = 1_440
         const val ONE_LINE = 1
         const val TWO_LINES = 2
+        const val TWO_DIGITS = 10
     }
 }

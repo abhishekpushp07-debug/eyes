@@ -24,7 +24,8 @@ internal fun Strands.inkOf(
     if (thing !in strand.lane.things) return null
     val knot = strand.knots.firstOrNull { thing in it.things }
     if (knot != null) return HeldInk(knot.from - knot.above, knot.to + knot.below, knot.lean)
-    val (from, to) = height(thing.from) to height(thing.to)
+    val off = strand.off(thing)
+    val (from, to) = height(thing.from) + off to height(thing.to) + off
     val inside = strand.splits.firstOrNull { from >= it.from && to <= it.to }
     if (inside != null) return HeldInk(from, to, inside.sideOf(thing).lean)
     return HeldInk(from, to, Side.MIDDLE.lean, strand.splits.any { it.from >= from && it.to <= to })

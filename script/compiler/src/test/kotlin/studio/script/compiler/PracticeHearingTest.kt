@@ -2,7 +2,11 @@ package studio.script.compiler
 
 import studio.kernel.FlagId
 import studio.script.compiler.ast.Item
+import studio.script.compiler.bind.written
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
+import studio.script.model.story.question
 import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,6 +72,23 @@ internal class PracticeHearingTest {
                 "Nothing to hold her with" to "released",
             )
         assertEquals(rulings.values.toSet(), endings(SECOND, rulings))
+    }
+
+    /** Three papers of hers and two that the driver speaks through: six ways, and never two of hers. */
+    @Test
+    fun whatCarriesItIsAChainOfTwoVoices() {
+        val (room, sitting) = sitting(FIRST)
+        val move = sitting.moves.single { it.kind == Sitting.MoveKind.CHAIN }
+        val question = room.pack.interactions[checkNotNull(room.pack.question(move))]
+        assertEquals("What carries it?" to "chain", question.prompt to question.tool)
+        val hers = listOf("pin(P01)", "pin(P02)", "line(register, 4)")
+        val driver = listOf("pin(P05)", "message(bea, \"i was at her side hatch \")")
+        val ways =
+            question.options
+                .first()
+                .targets
+                .map { ((it as Target.Against).target as SetOf).written() }
+        assertEquals(hers.flatMap { one -> driver.map { "$one and $it" } }, ways)
     }
 
     private companion object {

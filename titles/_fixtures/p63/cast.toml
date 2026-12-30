@@ -1,0 +1,36 @@
+[[contacts]]
+id = "nell"
+name = "Nell"
+aliases = ["ME"]
+kind = "ME"
+[[contacts]]
+id = "tove"
+name = "Tove"
+[[contacts]]
+id = "rasmus"
+name = "Rasmus"
+[[contacts]]
+id = "pia"
+name = "Pia"
+
+[[threads]]
+id = "page"
+written = "Pinboard · Quay Street"
+title = "Quay Street"
+kind = "APP"
+host = "board"
+members = ["nell", "tove", "rasmus", "pia"]
+[[threads]]
+id = "tove"
+written = "Tove"
+title = "Tove"
+kind = "CHAT"
+host = "chat"
+members = ["nell", "tove"]
+[[threads]]
+id = "rasmus"
+written = "Rasmus"
+title = "Rasmus"
+kind = "CHAT"
+host = "chat"
+members = ["nell", "rasmus"]

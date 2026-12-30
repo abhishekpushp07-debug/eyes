@@ -29,7 +29,7 @@ internal class TablePartTest {
     private val diary = StoryTable("diary", Diary.serializer())
     private val picture = StoryTable("diary", Diary.serializer(), picture = true)
     private val title =
-        WrittenTitle().remove(SEALS).change(THIRD, REST, OWN).write(
+        WrittenTitle().remove(SEALS).remove(THREADS).change(THIRD, REST, OWN).write(
             "book/diary.toml",
             """
             [[page]]

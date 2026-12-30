@@ -10,15 +10,19 @@ import studio.script.model.story.Clauses
 import studio.script.model.story.Statement
 
 /** What he has signed in this episode, as far as he has seen it taken, the newest first. A page pushed back is no paper. */
-internal fun RevealedWorld.signedStatements(): List<WrittenPaper> {
+internal fun RevealedWorld.signedStatements(): List<WrittenPaper> = signatures().map { (_, paper) -> paper }
+
+/** The same with the row at which each was signed. */
+internal fun RevealedWorld.signatures(): List<Pair<Int, WrittenPaper>> {
     val pack = pack ?: return emptyList()
     return Clauses.TABLE
         .of(pack)
         ?.values
         .orEmpty()
-        .mapNotNull { statement -> signature(statement.ask)?.let { it.seq to pack.signed(this, statement, it) } }
-        .sortedByDescending { (seq) -> seq }
-        .mapNotNull { (_, paper) -> paper }
+        .mapNotNull { statement ->
+            val signature = signature(statement.ask) ?: return@mapNotNull null
+            pack.signed(this, statement, signature)?.let { signature.seq to it }
+        }.sortedByDescending { (seq) -> seq }
 }
 
 /** The machine takes a signature before its first row is on the screen. Until then nobody has it. */
