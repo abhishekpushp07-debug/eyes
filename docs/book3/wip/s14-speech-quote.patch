@@ -1,14 +1,12 @@
-P71.11 and P71.12, speeches and quotations. Not green, so not committed. Base ec8dbb8135de8c19ec847e31c92f961da9c7d116, use: git apply.
-Last run (05:58 UTC): SpeechBindingTest 9, 1 red; QuoteBindingTest 11, 5 red; BindingsReferenceTest and TableWordsTest green. All six were mended
-after it (tests that asked for the wrong words or stood in a chat; one dead message of SpeechCheck taken out) and have NOT been run since.
-First: tools/book3/p.sh :script:compiler:test --tests '*SpeechBindingTest' --tests '*QuoteBindingTest' --tests '*ClauseCheckTest' --tests '*BindingsReferenceTest'
-Holds the lines of P71.11, 12 and 13 in phase-71.md too (Decided while building, the path of the test of P71.13).
+Base cb75e04d3. P71.11 speeches and P71.12 quotations, by hand A, 30 December. Replaces s14-a3-speech-quote.
+Green on this code: SpeechBindingTest 9, QuoteBindingTest 12, ClauseCheckTest 8. Green one build earlier, wording changed since: BindingsReferenceTest 4, TableWordsTest 2. :script:compiler was not run whole.
+Breaks: 28 of 44 ran, 26 seen. Two want a test: the flags of the IF around the form dropped (QuotedBackCheck.watched), the longest road shown instead of the shortest (alone). 16 never ran: s14-a4-speech1.py from 29 on, s14-a4-speech2.py.
 
 diff --git a/docs/bindings.md b/docs/bindings.md
-index e899be0ec..e8c761a60 100644
+index ae8aa0e5f..788d139ab 100644
 --- a/docs/bindings.md
 +++ b/docs/bindings.md
-@@ -386,7 +386,7 @@ Who reads along and who knows what have a file for the whole title: `bindings/wa
+@@ -392,7 +392,7 @@ Who reads along and who knows what have a file for the whole title: `bindings/wa
  - `BIND_TIMELINE_NO_ANSWER` — mark a gap or a clash that the facts of this timeline really have.
  - `BIND_PLACE_INVALID` — check the model, the standing points and the floor plan of the place.
  - `BIND_SITTING_INVALID` — check the seat, the questions and the exhibits of the sitting.
@@ -138,7 +136,7 @@ index 000000000..cbded5f8a
 +| a point is the silence of another breath | give one of the two other words |
 +| another paper of this evening has the same id | give it an id of its own |
 diff --git a/docs/book3/phase-71.md b/docs/book3/phase-71.md
-index 33cb2b4dc..2a57011f7 100644
+index 33cb2b4dc..2c0960556 100644
 --- a/docs/book3/phase-71.md
 +++ b/docs/book3/phase-71.md
 @@ -237,11 +237,16 @@ Done when:
@@ -159,7 +157,7 @@ index 33cb2b4dc..2a57011f7 100644
  Done when:
  - [JVM] SpeechBindingTest: three breaths of four points lower to one record; each refusal once, with its line
  
-@@ -249,26 +254,35 @@ Done when:
+@@ -249,26 +254,36 @@ Done when:
  
  Depends on: P71.08
  
@@ -189,7 +187,8 @@ index 33cb2b4dc..2a57011f7 100644
  
 +Decided while building: the third word names nobody. She asks for two, "Nobody else", and the word beside them is "slept": now she knows that somebody lives there.
 +Whoever strikes the line and writes it again has it standing, so that answer comes before the one for a struck line. The points of the speech stand on
-+the card in his short words and are heard in others in every breath.
++the card in his short words and are heard in others in every breath. What others say of his page has to be true of every page he can write, so nobody names a
++sentence that he may have left out: neither a coat nor a tin, nor "you wrote: nobody else slept there".
 +
  Done when:
 -- [SIM] all three compile without a warning and play at level 0
@@ -198,6 +197,22 @@ index 33cb2b4dc..2a57011f7 100644
 +- [SIM] `sim/src/test/kotlin/studio/sim/PracticeStatementTest.kt`: every option is reached; the count of pages of the statement is printed and under 4,096
  
  ## P71.14 [U] :sim: The robot writes every page
+ 
+@@ -279,9 +294,13 @@ Files: `sim/src/main/kotlin/studio/sim/ClauseMoves.kt`, `sim/src/test/kotlin/stu
+ The robot takes the compiler's pages as moves, one for each different answer on its roads, and all of them once at the question itself. It also writes pages
+ the paper must refuse and expects the refusal.
+ 
++Decided while building: on his roads he hands in the longest page of each answer, for the shortest is the writer's example and stands in the list of answers. A
++refused page never reaches the machine, for the reader keeps it back: so the test writes all of them with the pen, in a real session, and nothing is sent. The
++report counts by the answers and has the numbers of options and no words, like the rest of it.
++
+ Done when:
+-- [SIM] the three exits of the statement, both replies and all orders of the speech (4 x 3 x 2 and the silences) end without a fault; the road report has
+-  the number of pages written, refused and answered
++- [SIM] `sim/src/test/kotlin/studio/sim/ClauseMovesTest.kt`: the exits of the statement, the replies and all orders of the speech (4 x 3 x 2 and the silences)
++  end without a fault; the road report has the number of pages written, refused and answered
+ 
+ ## P71.15 [U] :surfaces: The page
  
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryTables.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryTables.kt
 index 8abd06776..2d83a61bb 100644
@@ -212,6 +227,46 @@ index 8abd06776..2d83a61bb 100644
                  // 72
                  // 73
              )
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Compositions.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Compositions.kt
+index c6bb899ee..ea9cc5989 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/Compositions.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Compositions.kt
+@@ -1,6 +1,9 @@
+ package studio.script.compiler.check
+ 
++import studio.script.compiler.bind.struck
++import studio.script.model.ir.ClauseTarget
+ import studio.script.model.ir.ClauseTarget.Companion.STRUCK
++import studio.script.model.ir.InteractionDef
+ import studio.script.model.story.Clause
+ import studio.script.model.story.ClauseRule
+ import studio.script.model.story.Statement
+@@ -15,6 +18,15 @@ public class Compositions(
+     private val form: Statement,
+     asked: Collection<String> = emptyList(),
+ ) {
++    /** The pages of a form as the answers of its [question] tell them apart. */
++    public constructor(form: Statement, question: InteractionDef) : this(
++        form,
++        question.options
++            .flatMap { it.targets }
++            .filterIsInstance<ClauseTarget>()
++            .flatMap { it.terms?.struck().orEmpty() },
++    )
++
+     private val struck = asked.filter { form.pen && it.startsWith(STRUCK) }.map { it.removePrefix(STRUCK) }.toSet()
+     private val places: List<Place> =
+         form
+@@ -38,6 +50,9 @@ public class Compositions(
+     /** Those the paper itself lets him sign. */
+     public val pages: List<List<String>> by lazy { written.filter { refusing(it) == null } }
+ 
++    /** Those it sends back to him before anybody reads them. */
++    public val refused: List<List<String>> by lazy { written.filter { refusing(it) != null } }
++
+     /** Why no answer can be tried on this form: more pages than anybody can check, or none that keeps the rules. */
+     internal val fault: String? by lazy { if (count > MOST.toBigInteger()) excess() else hopeless() }
+ 
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PageRules.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PageRules.kt
 index 3858fa7ba..a44e5b946 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PageRules.kt
@@ -240,15 +295,14 @@ index 3858fa7ba..a44e5b946 100644
          val fitting = asked.indices.filter { fits(it, page) }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/QuotedBackCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/QuotedBackCheck.kt
 new file mode 100644
-index 000000000..7de0cdc64
+index 000000000..539a78478
 --- /dev/null
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/QuotedBackCheck.kt
-@@ -0,0 +1,263 @@
+@@ -0,0 +1,256 @@
 +package studio.script.compiler.check
 +
 +import studio.kernel.AssetId
 +import studio.kernel.ContactId
-+import studio.kernel.Outcome
 +import studio.kernel.Problem
 +import studio.kernel.ProblemCode
 +import studio.kernel.ProblemCode.BIND_CLAUSE_INVALID
@@ -369,16 +423,21 @@ index 000000000..7de0cdc64
 +                ?.value
 +                .orEmpty()
 +
++        /** What he has signed there in place of a page with the sentence, and which answer took it. */
 +        fun instead(road: Road): String {
 +            val page = pages(road).firstOrNull { !holds(it) }
++            val taker = answers.keys.indexOfFirst { it in road.facts }
 +            return when {
-+                page != null -> "can sign this:\n${rules.reads(page)}\n"
-+                door != null && door.failing(road).isNotEmpty() -> "never signs, for the form lies under IF $door. "
-+                else -> "never signs. "
++                page != null -> "\"${question.options[taker].label}\" takes this page:\n${rules.reads(page)}\n"
++                door != null && door.failing(road).isNotEmpty() -> "he never signs, for the form lies under IF $door. "
++                else -> "he never signs. "
 +            }
 +        }
 +
-+        /** Whether he can be read this page: a line he struck is read out as one. */
++        /** Whether whatever he can have signed on this road has the sentence. */
++        fun isSure(road: Road): Boolean = pages(road).run { isNotEmpty() && all(::holds) }
++
++        /** A line he struck is read out too, as one. */
 +        fun holds(page: List<String>): Boolean = page.any { it.removePrefix(STRUCK) in saying }
 +
 +        fun fault(): Problem? =
@@ -420,10 +479,10 @@ index 000000000..7de0cdc64
 +    }
 +
 +    private fun unknown(spoken: Boolean): String {
-+        if (spoken) return "\"${quote.paper}\" is a speech. Only a statement has sentences with a name to ask for"
++        if (spoken) return "\"${quote.paper}\" is a speech. Quote a statement: only its sentences have tags to ask for"
 +        val near = nearestKey(quote.paper.value, season.papers.keys.map { it.value })
-+        return "No statement of this season has paper = { id = \"${quote.paper}\" }" +
-+            near?.let { ". Did you mean \"$it\"?" }.orEmpty()
++        val way = near?.let { "Did you mean \"$it\"?" } ?: "There is no paper at all: it stands in a [statements.<id>]"
++        return "No statement of this season has paper = { id = \"${quote.paper}\" }. $way"
 +    }
 +
 +    /** The shortest road to the line on which the sentence is not on the paper, or on which there is no paper. */
@@ -432,28 +491,18 @@ index 000000000..7de0cdc64
 +            season.input.episodes
 +                .map { it.pack }
 +                .filter { it.header.episode <= here.episode }
-+        val roads = Roads.of(packs, form.watched + here, season.input.source.player)
-+        if (roads is Outcome.Err) return roads.problems.first().copy(severity = Severity.WARNING, ref = at(".at"))
-+        val all = roads.getOrNull()?.at(here).orEmpty()
-+        val road =
-+            all
-+                .filter {
-+                    form
-+                        .pages(
-+                            it,
-+                        ).isEmpty() || !form.pages(it).all(form::holds)
-+                }.minByOrNull { it.turns.size }
-+        if (road == null) return null
++        val roads = Roads.of(packs, form.watched + here, season.input.source.player).getOrNull()
++        if (roads == null) {
++            val text = "Too many roads lead here to tell whether his paper always says \"${quote.says}\". "
++            return warning(text + "See that this line makes sense alone as well", BIND_CLAUSE_INVALID)
++        }
++        val all = roads.at(here)
++        val road = all.filterNot(form::isSure).minByOrNull { it.turns.size } ?: return null
 +        val often = if (all.none { form.pages(it).any(form::holds) }) "On no road" else "Not on every road"
-+        val example =
-+            season.words
-+                .example(road)
-+                .ifEmpty { null }
-+                ?.plus(".")
-+                .orEmpty()
++        val example = season.words.example(road).ifEmpty { null }
 +        return warning(
 +            "$often does his paper say \"${quote.says}\" here, and without it this line stands alone." +
-+                "$example There he ${form.instead(road)}Put the line under an IF that only " +
++                example?.plus(".").orEmpty() + " There ${form.instead(road)}Put the line under an IF that only " +
 +                "the right answers set, or leave it if it makes sense alone",
 +            BIND_CLAUSE_INVALID,
 +        )
@@ -486,9 +535,8 @@ index 000000000..7de0cdc64
 +            }
 +        val paper = quote.paper
 +        return warning(
-+            "$who reads out \"$paper\" and cannot have seen it$how: he or she was not there when it was signed. " +
-+                "Let $who be there, or write a [[fact]] with id = \"$paper\" in book/ledger.toml, " +
-+                "told in the line that shows $who the paper",
++            "$who reads out \"$paper\" and cannot have seen it$how. Let $who be there when it is signed, or write " +
++                "a [[fact]] with id = \"$paper\" in book/ledger.toml, told in the line that shows $who the paper",
 +            WatchCodes.QUOTE,
 +        )
 +    }
@@ -508,10 +556,10 @@ index 000000000..7de0cdc64
 +    }
 +}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
-index d8dc4d9ca..426e5cf74 100644
+index 565371c21..e0231475e 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
-@@ -163,6 +163,8 @@ internal class SeasonRules(
+@@ -164,6 +164,8 @@ internal class SeasonRules(
                  SittingCheck,
                  // 71
                  ClauseCheck,
@@ -522,10 +570,10 @@ index d8dc4d9ca..426e5cf74 100644
                  SeasonCheck(::sealProblems),
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SpeechCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SpeechCheck.kt
 new file mode 100644
-index 000000000..9e8ad95e9
+index 000000000..6caddc523
 --- /dev/null
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SpeechCheck.kt
-@@ -0,0 +1,191 @@
+@@ -0,0 +1,190 @@
 +package studio.script.compiler.check
 +
 +import kotlinx.serialization.json.JsonPrimitive
@@ -595,9 +643,7 @@ index 000000000..9e8ad95e9
 +        ask: Int,
 +    ) {
 +        val question = ground.pack.interactions[ask]
-+        private val clock = ground.pack.direction["choice.${pcs[row]}"].orEmpty()
-+        val timed = clock["deadline"] != null
-+        val silence = (clock["onTimeout"] as? JsonPrimitive)?.intOrNull
++        val silence = (ground.pack.direction["choice.${pcs[row]}"]?.get("onTimeout") as? JsonPrimitive)?.intOrNull
 +        val quiet = silence?.let { question.options[it].label }
 +        val points = question.options.map { it.label }.filterIndexed { option, _ -> option != silence }
 +    }
@@ -631,7 +677,7 @@ index 000000000..9e8ad95e9
 +    private fun gap(breath: Breath): Problem? {
 +        val row = breath.row
 +        if (others.any { speech.breaths[row] in it.breaths }) {
-+            return fault(row, "This breath belongs to another speech already")
++            return fault(row, "This breath belongs to another speech already. Leave it to one of the two")
 +        }
 +        val before = pcs.getOrNull(row.dec()) ?: return null
 +        val asked = (before.inc() until pcs[row]).firstNotNullOfOrNull { ops[it] as? Op.Ask }
@@ -645,7 +691,8 @@ index 000000000..9e8ad95e9
 +        val never = pcs.take(row).any { !ground.roads.meets(it, pcs[row]) }
 +        return fault(
 +            row,
-+            "No road has both this breath and the ones before, and his card counts them all",
++            "No road has both this breath and the ones before, and his card counts them all. " +
++                "Ask one question for every road",
 +        ).takeIf { never }
 +    }
 +
@@ -653,17 +700,15 @@ index 000000000..9e8ad95e9
 +        val opens = breath.question.present in setOf(Presentation.PROOF, Presentation.TOOL)
 +        return fault(
 +            breath.row,
-+            "This question opens something else. A breath is one with answers in words",
++            "This question opens something else. A breath has answers in words: take present and tool from its [[choice]]",
 +        ).takeIf { opens }
 +    }
 +
++    /** With only one of the two the question has been refused before, wherever it stands. */
 +    private fun clock(breath: Breath): Problem? {
-+        if (breath.timed && breath.silence != null) return null
 +        val way = "a deadline, and onTimeout = true at the option that says nothing"
-+        return fault(
-+            breath.row,
-+            "This breath never ends, and nobody says what a silence is here. Give its [[choice]] $way",
-+        )
++        val text = "This breath never ends, and nobody says what a silence is here. Give its [[choice]] $way"
++        return fault(breath.row, text).takeIf { breath.silence == null }
 +    }
 +
 +    /** A point can come late, for the room may hand it to him. Once on his card it stays until he says it. */
@@ -675,7 +720,7 @@ index 000000000..9e8ad95e9
 +                point?.let {
 +                    fault(
 +                        breath.row,
-+                        "\"$it\" stands twice in this breath, and he could only ever say the first",
++                        "\"$it\" stands twice in this breath, and only the first could be said. One of them needs other words",
 +                    )
 +                }
 +            }
@@ -684,7 +729,8 @@ index 000000000..9e8ad95e9
 +                val point = breath.points.find { it in quiet } ?: return@mapNotNull null
 +                fault(
 +                    breath.row,
-+                    "\"$point\" is a point here and the silence of another breath. One of them needs other words",
++                    "\"$point\" is a point here, and in this speech it is also what he says when he says nothing. " +
++                        "One of the two needs other words",
 +                )
 +            }
 +        // A point that is spelled in two ways is lost twice. The first place is the slip.
@@ -701,7 +747,8 @@ index 000000000..9e8ad95e9
 +    private fun namesake(): Problem? {
 +        val id = speech.paper?.id ?: return null
 +        val taken = papers.count { it == id } > ONE
-+        return invalid(at(".paper.id"), "Another paper of this evening is called \"$id\" too", CODE).takeIf { taken }
++        return invalid(at(".paper.id"), "Another paper of this evening is called \"$id\" too. Give it its own id", CODE)
++            .takeIf { taken }
 +    }
 +
 +    private fun fault(
@@ -719,10 +766,10 @@ index 000000000..9e8ad95e9
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/QuoteBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/QuoteBindingTest.kt
 new file mode 100644
-index 000000000..b5b0064e1
+index 000000000..46e6e9396
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/QuoteBindingTest.kt
-@@ -0,0 +1,248 @@
+@@ -0,0 +1,275 @@
 +package studio.script.compiler
 +
 +import org.junit.Rule
@@ -830,6 +877,14 @@ index 000000000..b5b0064e1
 +    fun whatIsNotThereIsNamedWithTheNearestThing() {
 +        season(quotes = QUOTE.replace("\"first\"", "\"frist\"")).problems.single().isError("Did you mean \"first\"?")
 +        season(quotes = QUOTE.replace("\"knew\"", "\"kenw\"")).problems.single().isError("Did you mean \"knew\"?")
++        season(
++            quotes = QUOTE.replace("first", "closing"),
++            first = SpeechBindingTest.STORY,
++            form = SpeechBindingTest.BINDING,
++        ).problems
++            .single()
++            .isError("\"closing\" is a speech. Quote a statement")
++        season(form = "").problems.single().isError("There is no paper at all: it stands in a [statements.<id>]")
 +        val named = season(quotes = QUOTE.replace("\"knew\"", "\"tuesday\"")).problems.single()
 +        named.isError("Give the sentence of that name says = [\"tuesday\"]")
 +        val asked = season(quotes = QUOTE.replace("'event(\"Kit: \"Page one\")'", "\"And now?\"")).problems.single()
@@ -859,14 +914,14 @@ index 000000000..b5b0064e1
 +        val says =
 +            arrayOf(
 +                "Not on every road",
-+                "e1 line 4 > A letter",
-+                "    On Tuesday I had the key.\nPut the line under an IF",
++                "e1 line 4 > A letter. There \"A letter\" takes this page:\n    On Tuesday I had the key.\nPut the line under",
 +            )
 +        room.problems.single().isWarning(ProblemCode.BIND_CLAUSE_INVALID, *says)
 +        // Kit pushes every such page back, once. Whoever hands in the same page again has signed it.
-+        season().problems.single().isWarning(ProblemCode.BIND_CLAUSE_INVALID, "e1 line 4 > You sign")
++        val again = "There \"You sign\" takes this page:\n    On Tuesday I had the key.\n"
++        season().problems.single().isWarning(ProblemCode.BIND_CLAUSE_INVALID, again)
 +        val any = FormRoom.answers("clauses(needs(early))", "clauses()") + FormRoom.FORM
-+        season(form = any).problems.single().isWarning(ProblemCode.BIND_CLAUSE_INVALID, "e1 line 4 > You sign")
++        season(form = any).problems.single().isWarning(ProblemCode.BIND_CLAUSE_INVALID, "There \"You sign\" takes")
 +    }
 +
 +    @Test
@@ -909,6 +964,24 @@ index 000000000..b5b0064e1
 +            "e1 line 4 > No",
 +            "never signs, for the form lies under IF SAT",
 +        )
++    }
++
++    /** Nobody can follow so many roads. The writer hears that, for he would take a silence for a yes. */
++    @Test
++    fun whereNobodyCanTellTheWriterIsToldSo() {
++        val asks =
++            (ONE..MANY).joinToString(
++                "",
++            ) { "? Is it $it?\n- [ok] Yes => Kit nods. {F$it}\n- [ok] No => Kit writes.\n" }
++        val all = (ONE..MANY).joinToString("+") { "F$it" }
++        val problems = season(second = behind(all).replace("% IF", "$asks% IF")).problems
++        problems
++            .single { it.code == ProblemCode.BIND_CLAUSE_INVALID }
++            .isWarning(
++                ProblemCode.BIND_CLAUSE_INVALID,
++                "Too many roads lead here",
++                "See that this line makes sense alone",
++            )
 +    }
 +
 +    @Test
@@ -954,6 +1027,7 @@ index 000000000..b5b0064e1
 +        const val FIRST = 1
 +        const val SECOND = 2
 +        const val THIRD = 3
++        const val MANY = 49
 +        val QUOTE = "[quotes.page-one]\nat = 'event(\"Kit: \"Page one\")'\npaper = \"first\"\nsays = \"knew\"\n"
 +        const val LINES =
 +            "* 09:58 · You are at Room One · Kit\n* Kit: \"Page one.\"\n? And now?\n- [ok] Nothing => Kit nods.\n" +
@@ -973,10 +1047,10 @@ index 000000000..b5b0064e1
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/SpeechBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/SpeechBindingTest.kt
 new file mode 100644
-index 000000000..118564417
+index 000000000..1edf92b9b
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/SpeechBindingTest.kt
-@@ -0,0 +1,217 @@
+@@ -0,0 +1,223 @@
 +package studio.script.compiler
 +
 +import org.junit.Rule
@@ -1095,12 +1169,18 @@ index 000000000..118564417
 +            "deadline = 10\n$SILENT" to "deadline = 10\n",
 +            at = "[[choice]]",
 +        )
-+        refused("nobody says what a silence is here", "deadline = 10\n$SILENT" to SILENT)
++        // One fault, one sentence: the question says it already, whether it is a breath or not.
++        val never = "onTimeout needs one option and a deadline"
++        refused(never, "deadline = 10\n$SILENT" to SILENT, at = "[[choice]]")
 +        val other = "- [ok] Say nothing => Kit waits a" to "- [ok] Look down => Kit waits a"
 +        val quiet = "deadline = 10\n$SILENT" to "deadline = 10\n${SILENT.replace("Say nothing", "Look down")}"
 +        assertEquals("", room(other, quiet).faults(), "the silence may have other words, for it is no point")
 +        val both = "- [ok] Say nothing => Kit nods.\n- [ok] Look down => Kit waits a"
-+        refused("\"Say nothing\" is a point here and the silence of another breath", other.copy(second = both), quiet)
++        refused(
++            "\"Say nothing\" is a point here, and in this speech it is also what he says when",
++            other.copy(second = both),
++            quiet,
++        )
 +    }
 +
 +    @Test
@@ -1133,7 +1213,7 @@ index 000000000..118564417
 +    fun aBreathHasOneSpeechAndAPaperOneName() {
 +        val second = TABLE.replace("speeches.closing", "speeches.again").replace("id = \"closing\"", "id = \"again\"")
 +        val twice = room(TABLE to "$TABLE\n$second")
-+        assertEquals("This breath belongs to another speech already", twice.faults())
++        assertEquals("This breath belongs to another speech already. Leave it to one of the two", twice.faults())
 +        val form = FormRoom.FORM.replace("id = \"first\"", "id = \"closing\"")
 +        val signs = "\n" + FormRoom.answers() + form
 +        val asks =
@@ -1147,12 +1227,12 @@ index 000000000..118564417
 +        )
 +    }
 +
-+    private companion object {
-+        const val FIRST = 1
-+        val BREATHS = listOf("You have the floor.", "And then?", "Anything else?")
-+        const val LIST = "breaths = [\"You have the floor.\", \"And then?\", \"Anything else?\"]"
-+        const val LAST = "- [ok] Say nothing => It is so quiet that the lamp can be heard."
-+        const val SILENT = "[[choice.option]]\nat = \"Say nothing\"\nonTimeout = true\n"
++    internal companion object {
++        private const val FIRST = 1
++        private val BREATHS = listOf("You have the floor.", "And then?", "Anything else?")
++        private const val LIST = "breaths = [\"You have the floor.\", \"And then?\", \"Anything else?\"]"
++        private const val LAST = "- [ok] Say nothing => It is so quiet that the lamp can be heard."
++        private const val SILENT = "[[choice.option]]\nat = \"Say nothing\"\nonTimeout = true\n"
 +        val STORY =
 +            """
 +            = EP 1 | One | 29 Feb 2028 | A borrowed key and a room that listens.
@@ -1182,7 +1262,7 @@ index 000000000..118564417
 +            ! 10:09 · Chats · One new message.
 +            """.trimIndent()
 +
-+        val TABLE =
++        private val TABLE =
 +            """
 +            [speeches.closing]
 +            name = "Closing words"
