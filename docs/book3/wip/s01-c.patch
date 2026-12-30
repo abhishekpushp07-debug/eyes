@@ -1,27 +1,110 @@
-base 1405c8ccfe2a464bcfaf393c1eb835f2dfa14ab5 · head of the worker 985ef6eec · git apply --3way after leaving out this line
+base e7fc8ebe241b71d6be38ab47e9a747ee74929d7a · head of the worker 643680986 · git apply --3way after leaving out this line
 # 8035c660e WIP: P55.15: Every road of a title names its dead ends and their reasons, untried in Gradle
 # c6424fe99 Merge branch 'book3/s01' into s01-c
 # 01adfbf82 WIP: P55.15: 100 seasons again in the test, and the breaks for the five pockets written down, not compiled
 # 79bc78eee WIP: P55.15: The files of the search in the style of the house, not compiled
 # 985ef6eec WIP: P55.15: Where worker C stands, and the breaks still to run
+# 8cc49a65e Merge book3/s01 (round eleven) into s01-c, the road search kept
+# db4568639 WIP: P55.15: A proof that was put aside stays open for the search too, places and seasons are parameters, not compiled
+# e164367d8 WIP: P55.15: The files of the road search read as the style wants them, not compiled
+# ee3f1fefa WIP: P55.15: The road search compiles, its tests have not run yet
+# 9ddf1e5c6 WIP: P55.15: A test for patience lost in an earlier episode, two breaks had stayed green, not compiled
+# 862137e7a P55.15: The row in the ledger says how far the road search is
+# 643680986 P55.15: 6,000 made-up seasons agree with the walk of every single state
+diff --git a/docs/book3/ledger/s01.csv b/docs/book3/ledger/s01.csv
+index 4977eb310..7a86b9622 100644
+--- a/docs/book3/ledger/s01.csv
++++ b/docs/book3/ledger/s01.csv
+@@ -34,3 +34,4 @@ P55.11,built,c995e8464,2026-12-29,"BUILD test_story_gate.py 7 of 7: a change in
+ P55.12,built,c995e8464,2026-12-29,"BUILD test_story_words.py 6 of 6: a planted name in a module, a title added now is covered; the tree is clean","seven ordinary words explained in allow.txt; tests of the compiler and the robot, golden files and tools/reference may name title one"
+ P55.13,built,7855228df,2026-12-29,"JVM ClueLedgerTest; six breaks each red; the full run on 3ae55482f: 2342 tests, 5 failed (mended in 7ff7a6993, not run again), the :sim tests did not compile",built by C; the truth stands in clues.toml and shows only with --words
+ P55.14,built,3ae55482f,2026-12-29,"JVM HostileChaptersTest: 26 evenings, each with its one question; the full run on 3ae55482f: 2342 tests, 5 failed (mended in 7ff7a6993, not run again), the :sim tests did not compile","found faults told twice, a file asked about twice, an owner asked for in every chapter"
++P55.15,built,9ddf1e5c6,2026-12-30,"SIM quick compile without Gradle: TitleRoadsTest 6 of 7 and RoadSearchTest 8 of 8, 0 failed; the walk of title one and every Gradle run are still to come","built by C; the fault found by reading was real: a proof that was put aside stays open until it closes, the search let it end at its line (red before in both tests); a break showed that no test held patience carried over and a pin no option lists, patienceThatWasLostInAnEarlierEpisodeMakesTwoPlacesOfOne does; seeds 0 to 1,999 of the 5,000 are compared with the walk of every single state, 3 rules of patience each, 6,000 seasons, 0 disagreements"
+diff --git a/sim/src/main/kotlin/studio/sim/CompiledInputs.kt b/sim/src/main/kotlin/studio/sim/CompiledInputs.kt
+index bf6448379..bb8feb499 100644
+--- a/sim/src/main/kotlin/studio/sim/CompiledInputs.kt
++++ b/sim/src/main/kotlin/studio/sim/CompiledInputs.kt
+@@ -7,6 +7,9 @@ import studio.kernel.ProblemCode
+ import studio.kernel.SeasonId
+ import studio.kernel.Severity
+ import studio.kernel.TitleId
++import studio.script.compiler.CheckedSeason
++import studio.script.compiler.emit.DraftTitle
++import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.pack.PackExpectation
+ import studio.script.model.pack.PackReader
+@@ -81,3 +84,15 @@ internal class CompiledInputs private constructor(
+         private const val DIGITS = 2
+     }
+ }
++
++/** The packs of a draft with the lines of their source, which no pack holds. */
++internal fun CompiledInputs.traced(draft: DraftTitle): List<LoweredEpisode> =
++    episodes.map { pack ->
++        val number = pack.header.episode
++        val lines = draft.season(pack).episodes.single { it.pack.header.episode == number }.sources
++        check(lines.refs.size == pack.ops.size) { "The steps of episode $number have lost their lines" }
++        LoweredEpisode(pack, lines)
++    }
++
++internal fun DraftTitle.season(pack: EpisodePack): CheckedSeason =
++    seasons.single { it.tree.season.id.value == pack.header.season.value }
+diff --git a/sim/src/main/kotlin/studio/sim/DeskBook.kt b/sim/src/main/kotlin/studio/sim/DeskBook.kt
+index 66373b0d2..3c0b9327b 100644
+--- a/sim/src/main/kotlin/studio/sim/DeskBook.kt
++++ b/sim/src/main/kotlin/studio/sim/DeskBook.kt
+@@ -8,7 +8,6 @@ import studio.script.compiler.bind.PointedAt
+ import studio.script.compiler.emit.AssetFile
+ import studio.script.compiler.emit.DraftTitle
+ import studio.script.compiler.emit.Emitter
+-import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.read.ManifestReader
+ import studio.script.compiler.read.ManifestRules
+ import studio.script.compiler.read.TitleSource
+@@ -57,15 +56,12 @@ public class DeskBook private constructor(
+             place: Int,
+         ): DeskBook? {
+             val inputs = CompiledInputs.read(source.manifest.id) { draft.files[it] }.getOrNull() ?: return null
+-            val pack = inputs.episodes.getOrNull(place.dec()) ?: return null
+-            val number = pack.header.episode
+-            val season = draft.seasons.single { it.tree.season.id.value == pack.header.season.value }
+-            val lines = season.episodes.single { it.pack.header.episode == number }.sources
+-            check(lines.refs.size == pack.ops.size) { "The steps of episode $number have lost their lines" }
+-            val script = Files.readAllLines(source.titleDir.resolve(lines.refs.first().file))
++            val episode = inputs.traced(draft).getOrNull(place.dec()) ?: return null
++            val lines = episode.sources.refs
++            val script = Files.readAllLines(source.titleDir.resolve(lines.first().file))
+             val carry = inputs.carry(place) ?: return null
+-            val run = DeskRun(inputs.title, LoweredEpisode(pack, lines), carry, script)
+-            return DeskBook(source, season.tree, place, run, draft.assets.files)
++            val run = DeskRun(inputs.title, episode, carry, script)
++            return DeskBook(source, draft.season(episode.pack).tree, place, run, draft.assets.files)
+         }
+ 
+         internal fun missing(words: String): Outcome.Err =
 diff --git a/sim/src/main/kotlin/studio/sim/FullWalk.kt b/sim/src/main/kotlin/studio/sim/FullWalk.kt
-index 1b7de62a7..41ad007ae 100644
---- a/sim/src/main/kotlin/studio/sim/FullWalk.kt
+new file mode 100644
+index 000000000..dccead8ae
+--- /dev/null
 +++ b/sim/src/main/kotlin/studio/sim/FullWalk.kt
-@@ -1,5 +1,6 @@
- package studio.sim
- 
+@@ -0,0 +1,238 @@
++package studio.sim
++
 +import studio.engine.vm.Input
- import studio.engine.vm.Step
- import studio.engine.vm.Vm
- import studio.engine.world.Carry
-@@ -12,15 +13,23 @@ import studio.kernel.Rng
- import studio.script.compiler.lower.LoweredEpisode
- import studio.script.model.ir.Op
- import studio.script.model.pack.TitlePack
--import java.util.BitSet
- 
--/** What the robot met on its walks, in the order of the title. A line stands with the number of states it was met in. */
++import studio.engine.vm.Step
++import studio.engine.vm.Vm
++import studio.engine.world.Carry
++import studio.engine.world.Status
++import studio.engine.world.World
++import studio.kernel.ContactId
++import studio.kernel.FlagId
++import studio.kernel.PinId
++import studio.kernel.Rng
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.model.ir.Op
++import studio.script.model.pack.TitlePack
++
 +/** An episode in the order of the title, and one of its instructions. */
 +internal data class RoadPoint(
 +    val episode: Int,
@@ -31,34 +114,25 @@ index 1b7de62a7..41ad007ae 100644
 +}
 +
 +/** What the robot met on its walks. A point stands with the number of states or seasons it was met in. */
- internal class RoadsWalked(
--    val count: Int,
--    /** The episode in the title, its instruction, and whether the jump over the passage was taken. */
--    val roads: Set<Triple<Int, Int, Boolean>>,
--    val stuck: Map<Pair<Int, Int>, Int>,
--    val faults: Map<Pair<Int, Int>, Int>,
++internal class RoadsWalked(
 +    /** Each jump over a passage, and whether it was taken. */
 +    val roads: Set<Pair<RoadPoint, Boolean>>,
 +    val stuck: Map<RoadPoint, Int>,
 +    val faults: Map<RoadPoint, Int>,
 +    /** A road to each point where a player is stuck for good: what he did in every episode of its season so far. */
 +    val dead: Map<RoadPoint, List<List<Input>>>,
- )
- 
- /**
-@@ -33,20 +42,32 @@ internal class FullWalk(
-     private val limit: Int,
- ) {
-     private val player = World.start(title, episodes.first().pack).player
--    private val ahead = episodes.map { RoadAhead(it.pack, player, it.pack.ops.indices.toSet()) }
--    private val roads = mutableSetOf<Triple<Int, Int, Boolean>>()
--    private val stuck = mutableMapOf<Pair<Int, Int>, Int>()
--    private val faults = mutableMapOf<Pair<Int, Int>, Int>()
--    private var count = 0
--
--    /** Null when the title has more states than the limit. */
--    fun run(): RoadsWalked? {
--        var ends = listOf(Carry())
++)
++
++/**
++ * Plays every move in every state of a title. Two states count as one when all that follows them is alike, so what was
++ * said and done before, and makes no more difference, is not walked again.
++ */
++internal class FullWalk(
++    private val title: TitlePack,
++    private val episodes: List<LoweredEpisode>,
++    private val limit: Int,
++) {
++    private val player = World.start(title, episodes.first().pack).player
 +    private val ahead =
 +        episodes.map {
 +            RoadAhead(
@@ -80,50 +154,53 @@ index 1b7de62a7..41ad007ae 100644
 +
 +    fun run(): RoadsWalked {
 +        var last: Walk? = null
-         for (index in episodes.indices) {
--            if (index == 0 || season(index) != season(index.dec())) ends = listOf(Carry())
--            ends = Walk(index).from(ends) ?: return null
++        for (index in episodes.indices) {
 +            if (!whole) break
 +            last = Walk(index, last?.takeIf { season(index) == season(index.dec()) }).also { it.run() }
-         }
--        return RoadsWalked(count, roads, stuck, faults)
++        }
 +        return RoadsWalked(roads, stuck, faults, dead)
-     }
- 
-     private fun season(index: Int) = episodes[index].pack.header.season
-@@ -69,73 +90,112 @@ internal class FullWalk(
-         val number: Int,
-     )
- 
++    }
++
++    private fun season(index: Int) = episodes[index].pack.header.season
++
++    /** What a state is known by: where it is in its own episode, and what the later ones of the season ask for. */
++    private data class State(
++        val place: RoadPlace,
++        val later: Later,
++    )
++
++    private data class Later(
++        val flags: Set<FlagId>,
++        val pins: Set<PinId>,
++        val patience: Map<ContactId, Int>,
++    )
++
++    private class Node(
++        val step: Step,
++        val told: RoadTold,
++        val number: Int,
++    )
++
 +    /** What an episode leaves behind when it ends in the state [end]. */
 +    private class Left(
 +        val carry: Carry,
 +        val end: Int,
 +    )
 +
-     private inner class Walk(
-         private val index: Int,
++    private inner class Walk(
++        private val index: Int,
 +        private val earlier: Walk?,
-     ) {
-         private val pack = episodes[index].pack
-         private val later = ahead.indices.filter { it > index && season(it) == season(index) }.map(ahead::get)
-         private val flags = later.flatMapTo(mutableSetOf()) { it.flags.keys }
-         private val numbers = mutableMapOf<State, Int>()
--
--        /** For each state, the instruction it waits at and the states that lead to it. */
--        private val at = mutableListOf<Int>()
--        private val before = mutableListOf<MutableList<Int>>()
++    ) {
++        private val pack = episodes[index].pack
++        private val later = ahead.indices.filter { it > index && season(it) == season(index) }.map(ahead::get)
++        private val flags = later.flatMapTo(mutableSetOf()) { it.flags.keys }
++        private val numbers = mutableMapOf<State, Int>()
 +        private val graph = RoadGraph()
-         private val open = ArrayDeque<Node>()
-         private val ended = mutableListOf<Int>()
--        private val ends = mutableMapOf<Later, Carry>()
++        private val open = ArrayDeque<Node>()
++        private val ended = mutableListOf<Int>()
 +        private val starts = mutableMapOf<Int, Left>()
- 
-         /** What the next episode can begin with. */
--        fun from(starts: List<Carry>): List<Carry>? {
--            for (carry in starts) {
--                val step = Vm.run(pack, World.start(title, pack, carry))
--                reach(step, RoadTold(patience = carry.patience).after(step, null, ahead[index]), null)
++
++        /** What the next episode can begin with. */
 +        private val ends = mutableMapOf<Later, Left>()
 +        private val shortest by lazy { graph.shortest(starts.keys) }
 +
@@ -131,14 +208,9 @@ index 1b7de62a7..41ad007ae 100644
 +            for (left in earlier?.ends?.values ?: listOf(Left(Carry(), NONE))) {
 +                val (step, told) = begin(left.carry)
 +                starts.putIfAbsent(reach(step, told), left)
-             }
--            while (true) {
--                if (count > limit) return null
++            }
 +            while (whole) {
-                 val node = open.removeLastOrNull() ?: break
--                for (move in VmMoves.valid(pack, node.step, SAMPLE, title.manifest.vocab)) {
--                    val next = Vm.apply(pack, node.step.world, move.input).getOrNull()
--                    if (next == null) faults.add(at[node.number]) else reach(next, node.told.after(next, move.key, ahead[index]), node.number)
++                val node = open.removeLastOrNull() ?: break
 +                for (move in moves(node.step)) {
 +                    val next = play(node.step, node.told, move)
 +                    if (next == null) {
@@ -146,15 +218,14 @@ index 1b7de62a7..41ad007ae 100644
 +                    } else {
 +                        graph.lead(node.number, reach(next.first, next.second))
 +                    }
-                 }
-             }
--            withoutAnEnd().forEach { stuck.add(at[it]) }
--            return ends.values.toList()
++                }
++            }
 +            // A state that nobody has looked at yet may still have a way on.
 +            val lost = graph.lost(ended + open.map { it.number })
 +            lost.forEach { stuck.add(graph.place(it)) }
 +            for (state in graph.dead(lost)) {
-+                dead.getOrPut(RoadPoint(index, graph.place(state))) { road(state) }
++                val point = RoadPoint(index, graph.place(state))
++                if (point !in dead) dead[point] = road(state)
 +            }
 +        }
 +
@@ -163,11 +234,10 @@ index 1b7de62a7..41ad007ae 100644
 +        private fun begin(carry: Carry): Pair<Step, RoadTold> {
 +            val step = Vm.run(pack, World.start(title, pack, carry))
 +            return step to RoadTold(patience = carry.patience).after(step, null, ahead[index])
-         }
- 
--        private fun MutableMap<Pair<Int, Int>, Int>.add(pc: Int) = merge(index to pc, 1, Int::plus)
++        }
++
 +        private fun moves(step: Step): List<Move<Input>> = VmMoves.valid(pack, step, SAMPLE, title.manifest.vocab)
- 
++
 +        /** Null when the engine refuses the move. */
 +        private fun play(
 +            step: Step,
@@ -179,27 +249,12 @@ index 1b7de62a7..41ad007ae 100644
 +        }
 +
 +        /** The number of the state. */
-         private fun reach(
-             step: Step,
-             told: RoadTold,
--            from: Int?,
--        ) {
++        private fun reach(
++            step: Step,
++            told: RoadTold,
 +        ): Int {
-             walked(step)
-             val world = step.world
--            val state = State(ahead[index].place(world, told), later(world, told))
--            val known = numbers[state]
--            val number = known ?: numbers.size
--            if (known == null) {
--                numbers[state] = number
--                at += world.cursor.pc
--                before += mutableListOf<Int>()
--                count++
--                when (world.status) {
--                    Status.RUNNING -> open += Node(step, told, number)
--                    Status.FAULTED -> faults.add(world.cursor.pc)
--                    Status.ENDED -> ended += number
--                }
++            walked(step)
++            val world = step.world
 +            val state = state(step, told)
 +            val number = numbers[state] ?: met(step, told).also { numbers[state] = it }
 +            world.result?.let { ends.putIfAbsent(state.later, Left(it.carry, number)) }
@@ -217,48 +272,34 @@ index 1b7de62a7..41ad007ae 100644
 +                Status.RUNNING -> open += Node(step, told, number)
 +                Status.FAULTED -> faults.add(pc)
 +                Status.ENDED -> ended += number
-             }
--            if (from != null) before[number] += from
--            world.result?.let { ends.putIfAbsent(state.later, it.carry) }
++            }
 +            return number
-         }
- 
++        }
++
 +        private fun state(
 +            step: Step,
 +            told: RoadTold,
 +        ) = State(ahead[index].place(step.world, told), later(step.world, told))
 +
-         private fun later(
-             world: World,
-             told: RoadTold,
-         ) = Later(
-             world.flags.filterTo(mutableSetOf()) { it in flags },
-             world.inventory.pins.keys
--                .filterTo(mutableSetOf()) { pin -> later.any { it.shown(pin) >= 0 } },
++        private fun later(
++            world: World,
++            told: RoadTold,
++        ) = Later(
++            world.flags.filterTo(mutableSetOf()) { it in flags },
++            world.inventory.pins.keys
 +                .filterTo(mutableSetOf()) { pin -> later.any { it.shown(pin) >= NONE } },
-             told.patience.takeUnless { title.manifest.proof.resetEachEpisode || later.isEmpty() }.orEmpty(),
-         )
- 
-@@ -144,25 +204,34 @@ internal class FullWalk(
-             step.visited.forEachIndexed { offset, pc ->
-                 val jump = pack.ops[pc] as? Op.JumpUnless ?: return@forEachIndexed
-                 val next = step.visited.getOrNull(offset.inc()) ?: step.world.cursor.pc
--                roads += Triple(index, pc, next == jump.to)
++            told.patience.takeUnless { title.manifest.proof.resetEachEpisode || later.isEmpty() }.orEmpty(),
++        )
++
++        /** The jump was taken when the next instruction is not the one below. */
++        private fun walked(step: Step) {
++            step.visited.forEachIndexed { offset, pc ->
++                val jump = pack.ops[pc] as? Op.JumpUnless ?: return@forEachIndexed
++                val next = step.visited.getOrNull(offset.inc()) ?: step.world.cursor.pc
 +                roads += RoadPoint(index, pc) to (next == jump.to)
-             }
-         }
- 
--        /** The states from which no road leads to an end, back from the ends. */
--        private fun withoutAnEnd(): List<Int> {
--            val good = BitSet(at.size)
--            val back = ArrayDeque(ended)
--            while (true) {
--                val number = back.removeLastOrNull() ?: break
--                if (good[number]) continue
--                good.set(number)
--                back += before[number]
--            }
--            return at.indices.filterNot(good::get)
++            }
++        }
++
 +        /** What a player does from the first episode of the season on to come to [end], found again state by state. */
 +        private fun road(end: Int): List<List<Input>> {
 +            val states = generateSequence(end) { shortest[it] }.toList().asReversed()
@@ -276,30 +317,46 @@ index 1b7de62a7..41ad007ae 100644
 +                    move.input
 +                }
 +            return earlier?.road(left.end).orEmpty() + listOf(inputs)
-         }
-     }
- 
-     private companion object {
--        val SAMPLE = Rng(1L)
++        }
++    }
++
++    private companion object {
 +        const val NONE = 0
 +        const val ONE = 1
 +        const val SEED = 1L
 +        val SAMPLE = Rng(SEED)
-     }
- }
++    }
++}
 diff --git a/sim/src/main/kotlin/studio/sim/RoadAhead.kt b/sim/src/main/kotlin/studio/sim/RoadAhead.kt
-index 432504815..4177b4045 100644
+index 210a9f0d8..6f15615a0 100644
 --- a/sim/src/main/kotlin/studio/sim/RoadAhead.kt
 +++ b/sim/src/main/kotlin/studio/sim/RoadAhead.kt
-@@ -15,6 +15,7 @@ import studio.script.model.ir.Presentation
+@@ -4,41 +4,72 @@ import studio.kernel.ContactId
+ import studio.kernel.FlagId
+ import studio.kernel.Fold
+ import studio.kernel.PinId
++import studio.kernel.ThreadId
++import studio.script.model.ir.Anchor
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
+ import studio.script.model.ir.Presentation
  import studio.script.model.ir.Resolution
  import studio.script.model.ir.Target
- import studio.script.model.ir.parts
++import studio.script.model.ir.parts
 +import studio.script.model.story.PhoneTurns
  
  /**
   * What the way to a goal can still depend on, read once from the pack. Control only runs forward and a flag is never
-@@ -27,7 +28,8 @@ internal class RoadAhead(
+  * taken back, so each fact is kept with the last instruction that asks for it and forgotten after that.
+  */
+ internal class RoadAhead(
+-    private val pack: EpisodePack,
++    val pack: EpisodePack,
+     private val player: ContactId,
+     private val goals: Set<Int>,
  ) {
      private val ops = pack.ops
      private val guards = guards()
@@ -307,10 +364,40 @@ index 432504815..4177b4045 100644
 +    private val turns = PhoneTurns.TABLE.of(pack)
 +    private val questions = ops.indices.mapNotNull(::asked)
  
-     private val evidence: Map<PinId, Int> = lasting { it.evidence() }
+-    val pins: Map<PinId, Int> = lasting { it.evidence() }
++    private val evidence: Map<PinId, Int> = lasting { it.evidence() }
  
-@@ -60,12 +62,12 @@ internal class RoadAhead(
-     val tested: Int = questions.filter { it.def.losesPatience() }.maxOfOrNull { it.until } ?: NOWHERE
+-    /** Conditional messages that an answer points at. Every other message was heard on every road. */
+-    val heard: Map<Int, Int> = heard()
++    private val texts: Map<String, Int> = lasting { it.messages() }
+ 
+-    /** The last question that closes unasked when the contact has had enough. */
+-    val tested: Int = questions.filter { it.def.losesPatience() }.maxOfOrNull { it.until } ?: NONE
++    /** Conditional messages that an answer points at. Every other line of the script was heard on every road. */
++    val heard: Map<Int, Int> =
++        ops.indices
++            .filter { guards[it].isNotEmpty() }
++            .mapNotNull { pc -> last(listOf(ops[pc]))?.let { pc to it } }
++            .toMap()
++
++    /** Answers that bring such a message themselves. */
++    val said: Map<OptionKey, Int> =
++        pack.interactions
++            .flatMapIndexed { question, def ->
++                def.options.mapIndexedNotNull { index, option ->
++                    last(option.outcome)?.let { OptionKey(question, index) to it }
++                }
++            }.toMap()
++
++    /** Where a later proof looks for the contact it is meant for. It is bound when the question is asked. */
++    val anchors: Map<Anchor, Int> =
++        questions
++            .filter { it.def.losesPatience() }
++            .flatMap { question -> looks(question).map { it to question.pc } }
++            .toMap()
++
++    /** The last instruction at which a proof can cost patience, or close unasked because there is none left. */
++    val tested: Int = questions.filter { it.def.losesPatience() }.maxOfOrNull { it.until } ?: NOWHERE
  
      /** Flags that decide how long the way is, and the few of them that decide whether there is one. */
 -    val flags: Map<FlagId, Int> = reads { it in goals || carries(it) || asks(ops[it]) }
@@ -319,34 +406,81 @@ index 432504815..4177b4045 100644
  
      private val left = distances()
  
--    /** The last question a pin makes a difference to. Where patience can run out, showing any other pin costs some too. */
 +    /** The last question a pin makes a difference to. Where patience can run out, any other pin costs some too. */
-     fun shown(pin: PinId): Int = maxOf(evidence[pin] ?: NOWHERE, tested)
- 
++    fun shown(pin: PinId): Int = maxOf(evidence[pin] ?: NOWHERE, tested)
++
      /** Fewest inputs from here to a goal, as if the player could choose the side of every condition. */
-@@ -106,8 +108,8 @@ internal class RoadAhead(
+     fun inputs(pc: Int): Int = left[pc]
+ 
+@@ -59,10 +90,7 @@ internal class RoadAhead(
+                     term.negated != (term.flag in flags)
+                 } else {
+                     questions.any {
+-                        it.pc < guard && it.until >= pc &&
+-                            it.sets(
+-                                term.flag,
+-                            ) && possible(it.pc, pc, flags)
++                        it.pc < guard && it.until >= pc && it.sets(term.flag) && possible(it.pc, pc, flags)
+                     }
+                 }
+             }
+@@ -76,10 +104,10 @@ internal class RoadAhead(
+         return around
      }
  
-     /** An optional question can outlive its instruction. */
+-    /** An optional question can outlive its instruction. */
 -    private fun question(pc: Int): Question? {
 -        val def = pack.interactions[(ops[pc] as? Op.Ask ?: return null).interaction]
+-        val until = if (def.resolve == Resolution.OPTIONAL) def.closesAt ?: ops.lastIndex else pc
++    /** What may be answered later stays open behind its instruction until it closes, or to the end of the episode. */
 +    private fun asked(pc: Int): Question? {
 +        val def = question(pc) ?: return null
-         val until = if (def.resolve == Resolution.OPTIONAL) def.closesAt ?: ops.lastIndex else pc
++        val until = if (def.canWait()) def.closesAt ?: ops.lastIndex else pc
          return Question(pc, until, def)
      }
-@@ -119,7 +121,7 @@ internal class RoadAhead(
+ 
+@@ -90,16 +118,25 @@ internal class RoadAhead(
              }.sortedBy { it.second }
              .toMap()
  
--    /** The last question that points at one of these messages. A message without words of its own may be any of them. */
+-    private fun heard(): Map<Int, Int> {
+-        val texts = lasting { it.messages() }
+-        return ops.indices
+-            .filter { guards[it].isNotEmpty() }
+-            .mapNotNull { pc ->
+-                val say = ops[pc] as? Op.Say
+-                val words = (say?.body as? Body.Text)?.let { Fold.normalize(it.text) }
+-                val uses = texts.filterKeys { say != null && (words == null || it in words) }
+-                uses.values.maxOrNull()?.let { pc to it }
+-            }.toMap()
 +    /** The last question that points at one of these messages. One without words of its own may be any of them. */
-     private fun last(ops: List<Op>): Int? =
-         ops
-             .filterIsInstance<Op.Say>()
-@@ -164,14 +166,18 @@ internal class RoadAhead(
++    private fun last(ops: List<Op>): Int? =
++        ops
++            .filterIsInstance<Op.Say>()
++            .flatMap { say ->
++                val words = (say.body as? Body.Text)?.let { Fold.normalize(it.text) }
++                texts.filterKeys { words == null || it in words }.values
++            }.maxOrNull()
++
++    private fun looks(question: Question): List<Anchor> {
++        val anchor = question.def.anchor ?: return threads(question.pc).map(Anchor::LastFromContact)
++        return listOf(anchor)
++    }
++
++    /** The threads the story can stand in at an instruction, back to one that it enters on every road there. */
++    private fun threads(pc: Int): List<ThreadId> {
++        val entered = ops.indices.filter { it < pc && ops[it] is Op.Enter }
++        val sure = entered.indexOfLast { guards[pc].containsAll(guards[it]) }.coerceAtLeast(NONE)
++        return entered.drop(sure).mapNotNull { ((ops[it] as Op.Enter).context as? OpContext.InThread)?.id }.distinct()
+     }
  
-     private fun carries(pc: Int): Boolean = pc in heard || (ops[pc] as? Op.Grant)?.let { shown(it.pin) >= pc } == true
+     private fun reads(matters: (Int) -> Boolean): Map<FlagId, Int> =
+@@ -124,16 +161,20 @@ internal class RoadAhead(
+         }
+     }
+ 
+-    private fun carries(pc: Int): Boolean = pc in heard || (ops[pc] as? Op.Grant)?.pin in pins
++    private fun carries(pc: Int): Boolean = pc in heard || (ops[pc] as? Op.Grant)?.let { shown(it.pin) >= pc } == true
  
 -    private fun asks(op: Op): Boolean =
 -        op is Op.Ask || op is Op.Page || (op is Op.Say && op.from == player && !op.meta.dated)
@@ -369,7 +503,7 @@ index 432504815..4177b4045 100644
  
      private fun distances(): List<Int> {
          val left = MutableList(ops.size.inc()) { NEVER }
-@@ -183,7 +189,7 @@ internal class RoadAhead(
+@@ -145,7 +186,7 @@ internal class RoadAhead(
                      op is Op.Jump -> left[op.to]
                      op is Op.JumpUnless -> eitherWay(pc, op, left) ?: minOf(left[pc.inc()], left[op.to])
                      left[pc.inc()] == NEVER -> NEVER
@@ -378,7 +512,7 @@ index 432504815..4177b4045 100644
                  }
          }
          return left
-@@ -195,7 +201,7 @@ internal class RoadAhead(
+@@ -157,7 +198,7 @@ internal class RoadAhead(
          first: Op.JumpUnless,
          left: List<Int>,
      ): Int? {
@@ -387,6 +521,41 @@ index 432504815..4177b4045 100644
          val second = ops[next] as? Op.JumpUnless ?: return null
          val term = first.expr.terms.singleOrNull() ?: return null
          val opposite = second.expr.terms.singleOrNull() == term.copy(negated = !term.negated)
+@@ -175,24 +216,24 @@ internal class RoadAhead(
+ 
+     companion object {
+         const val NEVER = Int.MAX_VALUE
++        private const val NOWHERE = -1
+         private const val NONE = 0
+         private const val ONE = 1
+     }
+ }
+ 
+ private fun InteractionDef.evidence(): List<PinId> =
+-    options.flatMap { it.pins } + parts().filterIsInstance<Target.Pin>().map { it.id }
++    options.flatMap { it.pins } + leaves().filterIsInstance<Target.Pin>().map { it.id }
+ 
+-private fun InteractionDef.losesPatience(): Boolean = present == Presentation.PROOF && resolve != Resolution.COMMIT
++/** An optional question, or a proof that the player may put aside. */
++private fun InteractionDef.canWait(): Boolean =
++    resolve == Resolution.OPTIONAL || (losesPatience() && resolve == Resolution.PATIENCE)
++
++internal fun InteractionDef.losesPatience(): Boolean = present == Presentation.PROOF && resolve != Resolution.COMMIT
+ 
+ private fun InteractionDef.messages(): List<String> =
+-    parts().filterIsInstance<Target.Message>().map { Fold.normalize(it.fragment) }
++    leaves().filterIsInstance<Target.Message>().map { Fold.normalize(it.fragment) }
+ 
+-private fun InteractionDef.parts(): List<Target> = options.flatMap { it.targets }.flatMap { it.parts() }
++private fun InteractionDef.leaves(): List<Target> = options.flatMap { it.targets }.flatMap { it.leaves() }
+ 
+-private fun Target.parts(): List<Target> =
+-    when (this) {
+-        is Target.Sequence -> items.flatMap { it.parts() }
+-        is Target.Against -> target.parts()
+-        else -> listOf(this)
+-    }
++private fun Target.leaves(): List<Target> = parts().flatMap { it.leaves() }.ifEmpty { listOf(this) }
 diff --git a/sim/src/main/kotlin/studio/sim/RoadGraph.kt b/sim/src/main/kotlin/studio/sim/RoadGraph.kt
 new file mode 100644
 index 000000000..49a653765
@@ -455,48 +624,241 @@ index 000000000..49a653765
 +    }
 +}
 diff --git a/sim/src/main/kotlin/studio/sim/RoadPlace.kt b/sim/src/main/kotlin/studio/sim/RoadPlace.kt
-index 93c10b707..8851b82c0 100644
---- a/sim/src/main/kotlin/studio/sim/RoadPlace.kt
+new file mode 100644
+index 000000000..8851b82c0
+--- /dev/null
 +++ b/sim/src/main/kotlin/studio/sim/RoadPlace.kt
-@@ -12,7 +12,7 @@ import studio.kernel.PinId
- import studio.script.model.ir.Anchor
- import studio.script.model.ir.EpisodePack
- 
--/** What was told on the way: conditional messages by their instruction or by the answer that brought them, and patience. */
+@@ -0,0 +1,101 @@
++package studio.sim
++
++import studio.engine.query.interactionView
++import studio.engine.vm.Emit
++import studio.engine.vm.Step
++import studio.engine.world.Item
++import studio.engine.world.World
++import studio.engine.world.resolveAnchor
++import studio.kernel.ContactId
++import studio.kernel.FlagId
++import studio.kernel.PinId
++import studio.script.model.ir.Anchor
++import studio.script.model.ir.EpisodePack
++
 +/** What was told on the way: conditional messages by their instruction or the answer that brought them, and patience. */
- internal data class RoadTold(
-     val heard: Set<Int> = emptySet(),
-     val said: Set<OptionKey> = emptySet(),
-@@ -39,7 +39,8 @@ internal data class RoadTry(
-     val meant: Pair<ContactId?, Int?>?,
- )
- 
--/** Everything the rest of the way can depend on. All that follows on one of two equal places can follow on the other. */
++internal data class RoadTold(
++    val heard: Set<Int> = emptySet(),
++    val said: Set<OptionKey> = emptySet(),
++    /** For each contact who has lost some since the start of the search, or came with less. */
++    val patience: Map<ContactId, Int> = emptyMap(),
++) {
++    fun after(
++        step: Step,
++        given: OptionKey?,
++        ahead: RoadAhead,
++    ): RoadTold =
++        RoadTold(
++            heard + step.visited.filter { it in ahead.heard },
++            said + listOfNotNull(given).filter { it in ahead.said },
++            patience + step.emits.filterIsInstance<Emit.PatienceChanged>().associate { it.contact to it.left },
++        )
++}
++
++/** What was tried on a question that is open, and whom it is meant for with how much patience left. */
++internal data class RoadTry(
++    val tried: Set<Int>,
++    /** How many pins of each option, and how many that no option lists. */
++    val shown: Map<Int?, Int>,
++    val meant: Pair<ContactId?, Int?>?,
++)
++
 +/** Everything the rest of the way can depend on. What follows on one of two equal places can follow on the other. */
 +@Suppress("LongParameterList")
- internal data class RoadPlace(
-     val pc: Int,
-     val flags: Set<FlagId>,
-@@ -80,7 +81,10 @@ private fun World.tried(
-     val given = pending.attempt(index)
-     val def = pack.interactions[index]
-     val strict = def.losesPatience()
--    val shown = given.pins.map { pin -> def.options.indexOfFirst { pin in it.pins }.takeIf { it >= 0 } }
++internal data class RoadPlace(
++    val pc: Int,
++    val flags: Set<FlagId>,
++    val pins: Pair<Set<PinId>, Set<PinId>>,
++    val told: RoadTold,
++    val questions: Map<Int, RoadTry>,
++    val speakers: Map<Anchor, ContactId?>,
++)
++
++/** [reads] are the flags that still make a difference. */
++internal fun RoadAhead.place(
++    world: World,
++    told: RoadTold,
++    reads: Map<FlagId, Int> = flags,
++): RoadPlace {
++    val pc = world.cursor.pc
++
++    fun <T> Iterable<T>.still(last: Map<T, Int>) =
++        filterTo(mutableSetOf()) { fact -> last[fact]?.let { it >= pc } == true }
++    val open = world.pending.optional + listOfNotNull(world.pending.interaction)
++    return RoadPlace(
++        pc,
++        world.flags.still(reads),
++        world.inventory.pins.keys
++            .filterTo(mutableSetOf()) { shown(it) >= pc } to
++            world.pending.offers.keys
++                .filterTo(mutableSetOf()) { shown(it) >= pc },
++        RoadTold(told.heard.still(heard), told.said.still(said), told.patience.takeIf { pc <= tested }.orEmpty()),
++        open.associateWith { world.tried(pack, it) },
++        anchors.filterValues { it >= pc }.mapValues { world.speaker(it.key) },
++    )
++}
++
++private fun World.tried(
++    pack: EpisodePack,
++    index: Int,
++): RoadTry {
++    val given = pending.attempt(index)
++    val def = pack.interactions[index]
++    val strict = def.losesPatience()
 +    val shown =
 +        given.pins.map { pin ->
 +            def.options.indexOfFirst { pin in it.pins }.takeIf { it in def.options.indices }
 +        }
-     val view = if (strict) interactionView(pack, index) else null
-     val meant = view?.anchor?.let { at -> threads[at.thread]?.items?.find { it.seq == at.seq } as? Item.Bubble }
-     return RoadTry(
-@@ -92,4 +96,6 @@ private fun World.tried(
- 
- /** Only a contact can answer a proof, so the player's own lines are passed over. */
- private fun World.speaker(anchor: Anchor): ContactId? =
--    generateSequence(resolveAnchor(anchor)) { resolveAnchor(anchor, it.seq.dec()) }.firstOrNull { it.from != player }?.from
++    val view = if (strict) interactionView(pack, index) else null
++    val meant = view?.anchor?.let { at -> threads[at.thread]?.items?.find { it.seq == at.seq } as? Item.Bubble }
++    return RoadTry(
++        given.tried,
++        shown.filter { strict || it != null }.groupingBy { it }.eachCount(),
++        view?.let { meant?.from to it.patienceLeft },
++    )
++}
++
++/** Only a contact can answer a proof, so the player's own lines are passed over. */
++private fun World.speaker(anchor: Anchor): ContactId? =
 +    generateSequence(resolveAnchor(anchor)) { resolveAnchor(anchor, it.seq.dec()) }
 +        .firstOrNull { it.from != player }
 +        ?.from
+diff --git a/sim/src/main/kotlin/studio/sim/RoadSearch.kt b/sim/src/main/kotlin/studio/sim/RoadSearch.kt
+index 3be2c31b0..a5bc1fe79 100644
+--- a/sim/src/main/kotlin/studio/sim/RoadSearch.kt
++++ b/sim/src/main/kotlin/studio/sim/RoadSearch.kt
+@@ -1,14 +1,10 @@
+ package studio.sim
+ 
+-import studio.engine.vm.Emit
+ import studio.engine.vm.Input
+ import studio.engine.vm.Step
+ import studio.engine.vm.Vm
+ import studio.engine.world.Status
+ import studio.engine.world.World
+-import studio.kernel.ContactId
+-import studio.kernel.FlagId
+-import studio.kernel.PinId
+ import studio.kernel.Rng
+ import studio.script.model.Vocab
+ import studio.script.model.ir.EpisodePack
+@@ -75,17 +71,14 @@ internal class RoadSearch(
+     ) {
+         private val reads = if (known == null) ahead.needed else ahead.flags
+         private val nearest =
+-            compareBy<Node>({
+-                if (known ==
+-                    null
+-                ) {
+-                    it.left
+-                } else {
+-                    it.length + it.left
+-                }
+-            }, { it.left }, { it.length }, { it.order })
++            compareBy<Node>(
++                { if (known == null) it.left else it.length + it.left },
++                { it.left },
++                { it.length },
++                { it.order },
++            )
+         private val open = PriorityQueue(nearest)
+-        private val seen = mutableSetOf<Place>()
++        private val seen = mutableSetOf<RoadPlace>()
+         private var order = NONE
+         val refused = mutableSetOf<Input>()
+         val tired: Boolean get() = seen.size >= if (known == null) BUDGET else POLISH
+@@ -95,7 +88,7 @@ internal class RoadSearch(
+             while (!tired) {
+                 val node = open.poll() ?: return null
+                 if (goal.met(node.step, node.move?.key)) return node
+-                if (!seen.add(place(node))) continue
++                if (!seen.add(ahead.place(node.step.world, node.told, reads))) continue
+                 for (move in VmMoves.valid(pack, node.step, SAMPLE, vocab, sources)) {
+                     val next = Vm.apply(pack, node.step.world, move.input).getOrNull()
+                     if (next == null) refused += move.input else add(next, move, node)
+@@ -110,8 +103,8 @@ internal class RoadSearch(
+             from: Node?,
+         ) {
+             val left = left(step, move)
+-            val heard = from?.heard.orEmpty() + step.visited.filter { it in ahead.heard }
+-            val node = Node(step, move, from, Costs(left, order++), heard)
++            val told = (from?.told ?: RoadTold()).after(step, move?.key, ahead)
++            val node = Node(step, move, from, Costs(left, order++), told)
+             if (left != RoadAhead.NEVER && (known == null || node.length + left < known)) open.add(node)
+         }
+ 
+@@ -129,28 +122,6 @@ internal class RoadSearch(
+                 else -> way + if (goal.answer == null) NONE else ONE
+             }
+         }
+-
+-        private fun place(node: Node): Place {
+-            val world = node.step.world
+-            val pc = world.cursor.pc
+-
+-            fun <T> Iterable<T>.still(last: Map<T, Int>) =
+-                filterTo(mutableSetOf()) { fact ->
+-                    last[fact]?.let { it >= pc } ==
+-                        true
+-                }
+-            val questions = world.pending.optional + listOfNotNull(world.pending.interaction)
+-            return Place(
+-                pc,
+-                world.flags.still(reads),
+-                world.inventory.pins.keys
+-                    .still(ahead.pins) to
+-                    world.pending.offers.keys
+-                        .still(ahead.pins),
+-                Talk(node.heard.still(ahead.heard), if (pc <= ahead.tested) node.patience else emptyMap()),
+-                questions.associateWith { world.pending.attempt(it).let { given -> given.tried to given.pins.size } },
+-            )
+-        }
+     }
+ 
+     private class Costs(
+@@ -163,34 +134,15 @@ internal class RoadSearch(
+         val move: Move<Input>?,
+         val from: Node?,
+         costs: Costs,
+-        val heard: Set<Int>,
++        val told: RoadTold,
+     ) {
+         val left: Int = costs.left
+         val order: Int = costs.order
+         val length: Int = from?.length?.inc() ?: NONE
+ 
+-        /** What is left of it, for each contact who has lost some since the start of the search. */
+-        val patience: Map<ContactId, Int> =
+-            from?.patience.orEmpty() +
+-                step.emits.filterIsInstance<Emit.PatienceChanged>().associate { it.contact to it.left }
+-
+         fun road(): List<Move<Input>> = generateSequence(this) { it.from }.mapNotNull { it.move }.toList().asReversed()
+     }
+ 
+-    private data class Talk(
+-        val heard: Set<Int>,
+-        val patience: Map<ContactId, Int>,
+-    )
+-
+-    /** Everything the rest of the way can depend on. Only the first road to a place is followed. */
+-    private data class Place(
+-        val pc: Int,
+-        val flags: Set<FlagId>,
+-        val pins: Pair<Set<PinId>, Set<PinId>>,
+-        val talk: Talk,
+-        val tried: Map<Int, Pair<Set<Int>, Int>>,
+-    )
+-
+     private companion object {
+         const val NONE = 0
+         const val ONE = 1
 diff --git a/sim/src/main/kotlin/studio/sim/RoadWhy.kt b/sim/src/main/kotlin/studio/sim/RoadWhy.kt
 new file mode 100644
 index 000000000..95f060870
@@ -697,90 +1059,78 @@ index 000000000..95f060870
 +    }
 +}
 diff --git a/sim/src/main/kotlin/studio/sim/SimStudio.kt b/sim/src/main/kotlin/studio/sim/SimStudio.kt
-index de73b0ac9..ea3d7ee25 100644
+index de73b0ac9..995aed404 100644
 --- a/sim/src/main/kotlin/studio/sim/SimStudio.kt
 +++ b/sim/src/main/kotlin/studio/sim/SimStudio.kt
-@@ -59,6 +59,16 @@ public class SimStudio(
+@@ -59,6 +59,21 @@ public class SimStudio(
                  FairMedia(inputs.title, episodes).unfair(request.runs, request.seed)
          }
  
 +    /**
 +     * Whether everybody can play the packed [title] to its end, whatever he answers, and if not, where and why. Null when
-+     * it cannot be read. The same packs always give the same report.
++     * it cannot be read. The same packs always give the same report. A title with more than [places] is not searched to
++     * the end but played for so many [seasons].
 +     */
-+    public fun roads(title: String): RoadReport? {
++    public fun roads(
++        title: String,
++        places: Int = TitleRoads.STATES,
++        seasons: Int = TitleRoads.RUNS,
++    ): RoadReport? {
 +        val inputs = input(title) ?: return null
 +        val episodes = traced(inputs, source(inputs.title.manifest.id.value)) ?: return null
-+        return TitleRoads(inputs.title, episodes).walk(DEFAULT_SEED)
++        return TitleRoads(inputs.title, episodes).walk(DEFAULT_SEED, places, seasons)
 +    }
 +
      private class Played(
          val inputs: CompiledInputs,
          val episodes: List<LoweredEpisode>,
 diff --git a/sim/src/main/kotlin/studio/sim/TitleRoads.kt b/sim/src/main/kotlin/studio/sim/TitleRoads.kt
-index 160a5e924..dbeedddce 100644
---- a/sim/src/main/kotlin/studio/sim/TitleRoads.kt
+new file mode 100644
+index 000000000..dbeedddce
+--- /dev/null
 +++ b/sim/src/main/kotlin/studio/sim/TitleRoads.kt
-@@ -1,18 +1,11 @@
- package studio.sim
- 
--import studio.kernel.Outcome
- import studio.kernel.SourceRef
--import studio.script.compiler.emit.Emitter
- import studio.script.compiler.lower.LoweredEpisode
--import studio.script.compiler.read.ManifestReader
--import studio.script.compiler.read.ManifestRules
- import studio.script.compiler.report.BranchMap
- import studio.script.model.ContactKind
- import studio.script.model.pack.TitlePack
--import java.nio.file.Path
--
--/** [FULL] is a proof: every state was played. After [SEASONS] a road that nobody walked can still be there. */
--public enum class RoadWalk { FULL, SEASONS }
+@@ -0,0 +1,177 @@
++package studio.sim
++
++import studio.kernel.SourceRef
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.report.BranchMap
++import studio.script.model.ContactKind
++import studio.script.model.pack.TitlePack
 +import java.util.Locale
- 
- /**
-  * One side of a condition that nobody walked: its passage, or with [past] the way over it. It is [closed] when no
-@@ -24,97 +17,161 @@ public data class QuietRoad(
-     val closed: Boolean,
- )
- 
--/** [count] is the number of states or of seasons. [stuck] and [faults] say for each line how many of them stopped there. */
++
++/**
++ * One side of a condition that nobody walked: its passage, or with [past] the way over it. It is [closed] when no
++ * answers lead there.
++ */
++public data class QuietRoad(
++    val ref: SourceRef,
++    val past: Boolean,
++    val closed: Boolean,
++)
++
 +/** What came of walking every road of a title. */
 +@Suppress("LongParameterList")
- public data class RoadReport(
--    val walk: RoadWalk,
--    val count: Int,
++public data class RoadReport(
 +    /** The places looked at: every one there is, or the first of too many. */
 +    val looked: Int,
 +    /** What was played instead when there are too many places. A road that nobody walked can still be there then. */
 +    val seasons: Int?,
 +    val dead: List<DeadEnd>,
 +    /** Where a player did not get on, with the number of places or seasons that ended there. */
-     val stuck: Map<SourceRef, Int>,
--    val faults: Map<SourceRef, Int>,
++    val stuck: Map<SourceRef, Int>,
 +    /** Where the engine broke. */
 +    val faults: Set<SourceRef>,
-     val roads: Int,
-     val quiet: List<QuietRoad>,
++    val roads: Int,
++    val quiet: List<QuietRoad>,
 +    private val chapters: Map<String, String>,
- ) {
--    /** Lines and counts only: no word of the story. */
++) {
 +    /** Nobody was met who cannot play on to the end. Only without [seasons] does it hold for every player. */
 +    val clear: Boolean get() = dead.isEmpty() && stuck.isEmpty() && faults.isEmpty()
 +
 +    /** For the writer. Places and counts only: no word of the story. */
-     public fun lines(): List<String> =
-         buildList {
--            add(if (walk == RoadWalk.FULL) "Every state searched · $count" else "Too large to search · $count seasons played")
--            add("Stuck ${stuck.values.sum()}")
--            stuck.forEach { (ref, times) -> add("  ${ref.place()} · $times") }
--            add("Faults ${faults.values.sum()}")
--            faults.forEach { (ref, times) -> add("  ${ref.place()} · $times") }
--            add("Roads $roads · nobody walked ${quiet.size}")
--            for (road in quiet) {
--                val side = if (road.past) "past it" else "into it"
--                add("  ${road.ref.place()} · $side" + if (road.closed) " · no answers lead there" else "")
++    public fun lines(): List<String> =
++        buildList {
 +            val places = "${looked.shown()} places"
 +            val rest = seasons?.let { "$places looked at, then ${it.shown()} seasons played" }
 +            add(
@@ -796,10 +1146,9 @@ index 160a5e924..dbeedddce 100644
 +            for ((ref, past, closed) in quiet) {
 +                val side = if (past) "past this passage" else "into this passage"
 +                add("${ref.place()}: " + if (closed) "no answers lead $side." else "nobody came $side.")
-             }
-         }
- 
--    private fun SourceRef.place() = "$file line $line"
++            }
++        }
++
 +    private fun DeadEnd.who(): String {
 +        val lines = answers.map { it.seenFrom(at) }
 +        val word = if (lines.size == ONE) "answer" else "answers"
@@ -818,37 +1167,30 @@ index 160a5e924..dbeedddce 100644
 +    private fun SourceRef.place() = "${chapters[file].orEmpty().replaceFirstChar(Char::uppercase)}, line $line"
 +
 +    private fun Int.shown() = "%,d".format(Locale.ROOT, this)
- }
- 
++}
++
 +private const val ONE = 1
 +private const val PAIR = 2
 +
- /** Every road of a title, whatever title it is. */
- public class TitleRoads internal constructor(
-     private val title: TitlePack,
-     private val episodes: List<LoweredEpisode>,
- ) {
--    /** Searches every state when there are at most [states], and else plays [seasons] from the [seed]. */
++/** Every road of a title, whatever title it is. */
++public class TitleRoads internal constructor(
++    private val title: TitlePack,
++    private val episodes: List<LoweredEpisode>,
++) {
 +    private val seasons = episodes.map { it.pack.header.season }
 +
 +    /** Walks every road when there are at most [states] places, and else plays [runs] seasons from the [seed]. */
-     public fun walk(
-         seed: Long,
-         states: Int = STATES,
--        seasons: Int = SEASONS,
++    public fun walk(
++        seed: Long,
++        states: Int = STATES,
 +        runs: Int = RUNS,
-     ): RoadReport {
--        val all = FullWalk(title, episodes, states).run()
--        val walked = all ?: play(seed, seasons)
++    ): RoadReport {
 +        val search = FullWalk(title, episodes, states)
 +        val walked = search.run()
 +        val played = if (search.whole) null else play(seed, runs)
 +        val roads = walked.roads + played?.roads.orEmpty()
 +        val dead = (played?.dead.orEmpty() + walked.dead).toSortedMap()
-         val map = map()
--        val quiet = map.filterKeys { it !in walked.roads }.values.map { it.copy(closed = it.closed || all != null) }
--        val walk = if (all == null) RoadWalk.SEASONS else RoadWalk.FULL
--        return RoadReport(walk, walked.count, lines(walked.stuck), lines(walked.faults), map.size, quiet)
++        val map = map()
 +        return RoadReport(
 +            minOf(search.count, states),
 +            runs.takeIf { played != null },
@@ -873,88 +1215,63 @@ index 160a5e924..dbeedddce 100644
 +                    .file to it.name()
 +            },
 +        )
-     }
- 
--    private fun lines(places: Map<Pair<Int, Int>, Int>): Map<SourceRef, Int> =
--        places.entries
--            .sortedWith(compareBy({ it.key.first }, { it.key.second }))
--            .groupingBy { (place, _) -> episodes[place.first].sources.refs[place.second] }
--            .fold(0) { sum, (_, times) -> sum + times }
++    }
++
 +    private fun RoadPoint.line() = episodes[episode].sources.refs[pc]
 +
 +    private fun LoweredEpisode.name(): String {
 +        val season = seasons.distinct().takeIf { it.size > ONE }?.indexOf(pack.header.season)
 +        return "chapter ${pack.header.episode}" + season?.let { " of season ${it.inc()}" }.orEmpty()
 +    }
- 
--    private fun map(): Map<Triple<Int, Int, Boolean>, QuietRoad> =
++
 +    private fun map(): Map<Pair<RoadPoint, Boolean>, QuietRoad> =
-         buildMap {
--            val player = title.cast.contacts.first { it.kind == ContactKind.ME }.id
++        buildMap {
 +            val player =
 +                title.cast.contacts
 +                    .first { it.kind == ContactKind.ME }
 +                    .id
-             for ((_, season) in episodes.withIndex().groupBy { it.value.pack.header.season }) {
-                 val index = season.associate { it.value.pack.header.episode to it.index }
-                 for (road in BranchMap.of(season.map { it.value }, player = player).roads) {
--                    val place = Triple(index.getValue(road.at.episode), road.at.pc, road.taken)
--                    put(place, QuietRoad(road.ref, road.taken, !road.open))
++            for ((_, season) in episodes.withIndex().groupBy { it.value.pack.header.season }) {
++                val index = season.associate { it.value.pack.header.episode to it.index }
++                for (road in BranchMap.of(season.map { it.value }, player = player).roads) {
 +                    val point = RoadPoint(index.getValue(road.at.episode), road.at.pc)
 +                    put(point to road.taken, QuietRoad(road.ref, road.taken, !road.open))
-                 }
-             }
-         }
- 
-     private fun play(
-         seed: Long,
--        seasons: Int,
++                }
++            }
++        }
++
++    private fun play(
++        seed: Long,
 +        runs: Int,
-     ): RoadsWalked {
--        val played = Playtest(title, episodes, emptyList()).run(seasons, seed)
++    ): RoadsWalked {
 +        val played = Playtest(title, episodes, emptyList()).run(runs, seed)
-         val roads =
-             played.episodes.flatMapIndexedTo(mutableSetOf()) { index, episode ->
--                episode.coverage.branches.flatMap { (pc, sides) -> sides.map { Triple(index, pc, it) } }
++        val roads =
++            played.episodes.flatMapIndexedTo(mutableSetOf()) { index, episode ->
 +                episode.coverage.branches.flatMap { (pc, sides) -> sides.map { RoadPoint(index, pc) to it } }
-             }
++            }
 +        val ended = played.report.failures.groupBy { RoadPoint(it.episode.dec(), it.diagnosis?.location?.op ?: 0) }
-         val (faults, stuck) =
--            played.report.failures.partition { it.stop == Stop.FAULTED }.toList().map { failed ->
--                failed.groupingBy { it.episode.dec() to (it.diagnosis?.location?.op ?: 0) }.eachCount()
++        val (faults, stuck) =
 +            listOf(true, false).map { broke ->
 +                val these = ended.mapValues { (_, runs) -> runs.filter { (it.stop == Stop.FAULTED) == broke } }
 +                these.filterValues { it.isNotEmpty() }
-             }
--        return RoadsWalked(seasons, roads, stuck, faults)
++            }
 +        val dead =
 +            stuck.mapValues { (point, runs) ->
 +                val first = seasons.indexOf(seasons[point.episode])
 +                runs.first().journals.drop(first)
 +            }
 +        return RoadsWalked(roads, stuck.mapValues { it.value.size }, faults.mapValues { it.value.size }, dead)
-     }
- 
-     public companion object {
-         internal const val STATES = 200_000
--        internal const val SEASONS = 10_000
--
--        /** Compiled from its folder as that stands now. */
--        public fun open(folder: Path): Outcome<TitleRoads> =
--            ManifestReader.read(folder).flatMap(ManifestRules::validate).flatMap { source ->
--                Emitter.draft(source).flatMap { draft ->
--                    val inputs = CompiledInputs.read(source.manifest.id) { draft.files[it] }
--                    inputs.map { TitleRoads(it.title, it.traced(draft)) }
--                }
--            }
++    }
++
++    public companion object {
++        internal const val STATES = 200_000
 +        internal const val RUNS = 10_000
-     }
- }
++    }
++}
 diff --git a/sim/src/test/kotlin/studio/sim/RoadDraft.kt b/sim/src/test/kotlin/studio/sim/RoadDraft.kt
-index 862985b6a..753854cf1 100644
+index 679a104aa..e75a3eed7 100644
 --- a/sim/src/test/kotlin/studio/sim/RoadDraft.kt
 +++ b/sim/src/test/kotlin/studio/sim/RoadDraft.kt
-@@ -1,16 +1,22 @@
+@@ -1,23 +1,34 @@
  package studio.sim
  
 +import kotlinx.serialization.json.JsonObject
@@ -969,7 +1286,7 @@ index 862985b6a..753854cf1 100644
  import studio.kernel.Rng
 +import studio.kernel.StoryInstant
  import studio.script.model.ContactKind
- import studio.script.model.ir.Anchor
++import studio.script.model.ir.Anchor
  import studio.script.model.ir.Body
  import studio.script.model.ir.ChoiceResult
  import studio.script.model.ir.EpisodePack
@@ -977,21 +1294,91 @@ index 862985b6a..753854cf1 100644
  import studio.script.model.ir.InteractionDef
  import studio.script.model.ir.Op
  import studio.script.model.ir.OpContext
-@@ -19,8 +25,10 @@ import studio.script.model.ir.Phrase
+ import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Phrase
  import studio.script.model.ir.PinDef
  import studio.script.model.ir.Presentation
  import studio.script.model.ir.Resolution
 +import studio.script.model.ir.SayMeta
- import studio.script.model.ir.SetOf
++import studio.script.model.ir.SetOf
  import studio.script.model.ir.Target
 +import studio.script.model.story.PhoneTurns
  
  /** Small made-up episodes: every shape a road can take, or one shape many times. */
  internal class RoadDraft(
-@@ -98,6 +106,45 @@ internal class RoadDraft(
+@@ -26,25 +37,44 @@ internal class RoadDraft(
+ ) {
+     private val title = LocalSimulation.mini.title
+     private val base = LocalSimulation.mini.episodes.first()
+-    private val me =
++    val me =
+         title.cast.contacts
+             .first { it.kind == ContactKind.ME }
+             .id
+-    private val other =
++    private val others =
+         title.cast.contacts
+-            .first { it.kind != ContactKind.ME }
+-            .id
++            .filter { it.kind != ContactKind.ME }
++            .map { it.id }
++    val other = others.first()
+     private val enter = base.ops.first { it is Op.Enter && it.context is OpContext.InThread } as Op.Enter
+     private val thread = (enter.context as OpContext.InThread).id
+     private val pins = List(FEW) { PinDef(PinId("K0$it"), "Key $it", "A key") }
+     private val ops = mutableListOf<Op>(enter)
+     private val questions = mutableListOf<InteractionDef>()
+ 
++    /** As the test writes it. */
++    fun of(lines: RoadDraft.() -> Unit): EpisodePack {
++        lines()
++        return finish()
++    }
++
+     fun random(): EpisodePack {
+         body(DEPTH)
++        val asked = questions.indices.associateWith { ops.indexOf(Op.Ask(it)) }
++        for ((index, pc) in asked) questions[index] = closing(questions[index], pc.inc())
          return finish()
      }
  
++    /** What may wait closes somewhere behind it, or never. */
++    private fun closing(
++        question: InteractionDef,
++        next: Int,
++    ): InteractionDef {
++        if (question.resolve !in setOf(Resolution.OPTIONAL, Resolution.PATIENCE) || coin()) return question
++        val until = next + draw((ops.size - next).inc())
++        return question.run { InteractionDef(present, tool, resolve, prompt, anchor, options, until) }
++    }
++
+     /** Many flags set first and all of them read late, before a line that needs half of them. */
+     fun wide(paired: Boolean): EpisodePack {
+         repeat(WIDE) { ask(listOf(OptionDef("Yes", flags = listOf(FlagId("F$it"))), OptionDef("No"))) }
+@@ -64,8 +94,17 @@ internal class RoadDraft(
+         return finish()
+     }
+ 
++    /** Who says yes meets a proof whose pin is nowhere. Before that, a line that asks for yes and no at once. */
++    fun trap(): EpisodePack {
++        ask(yes("E"))
++        guard("E") { guard("-E") { say(other) } }
++        grant(NONE)
++        guard("E") { proof(LAST, Resolution.RETRY) }
++        return finish()
++    }
++
+     fun twice(): EpisodePack {
+-        pins.forEach { ops += Op.Grant(it.id) }
++        pins.indices.forEach(::grant)
+         proof(LAST, Resolution.RETRY, listOf(FlagId("F")))
+         guard("F") { repeat(FEW) { say(me) } }
+         say(me)
+@@ -73,13 +112,53 @@ internal class RoadDraft(
+         return finish()
+     }
+ 
+-    private fun yes(flag: String) = listOf(OptionDef("Yes", flags = listOf(FlagId(flag))), OptionDef("No"))
 +    /**
 +     * After yes three messages of the player go by themselves, [away] on a phone nobody holds or else at an hour set
 +     * before. After no there is one more to send than after yes.
@@ -1022,7 +1409,7 @@ index 862985b6a..753854cf1 100644
 +    /** Either of the first two answers opens the proof to whoever said [early] yes. The clue for it lies there for a while. */
 +    fun late(): EpisodePack {
 +        ask(yes("F"))
-+        ops += Op.Grant(pins.first().id)
++        grant(NONE)
 +        ask(yes("F"))
 +        val clue = ops.size
 +        ops += Op.Grant(pins[LAST].id, GrantMode.MANUAL)
@@ -1031,10 +1418,24 @@ index 862985b6a..753854cf1 100644
 +        return finish(mapOf("pin.$clue" to buildJsonObject { put("until", clue + HALF) }))
 +    }
 +
-     private fun yes(flag: String) = listOf(OptionDef("Yes", flags = listOf(FlagId(flag))), OptionDef("No"))
++    fun yes(flag: String) = listOf(OptionDef("Yes", flags = listOf(FlagId(flag))), OptionDef("No"))
  
      /** The pin before the right one is the wrong one, and the third stands on no list. */
-@@ -117,9 +164,12 @@ internal class RoadDraft(
+-    private fun proof(
++    fun proof(
+         right: Int,
+         resolve: Resolution,
+         flags: List<FlagId> = emptyList(),
++        anchor: Anchor? = null,
+     ) {
+         val wrong = pins[(right + pins.lastIndex) % FEW].id
+         val options =
+@@ -87,13 +166,16 @@ internal class RoadDraft(
+                 OptionDef("Right", pins = listOf(pins[right].id), flags = flags),
+                 OptionDef("Wrong", result = ChoiceResult.WRONG, pins = listOf(wrong)),
+             )
+-        questions.add(InteractionDef(Presentation.PROOF, null, resolve, "Prove it", null, options))
++        questions.add(InteractionDef(Presentation.PROOF, null, resolve, "Prove it", anchor, options))
          ops.add(Op.Ask(questions.lastIndex))
      }
  
@@ -1049,11 +1450,31 @@ index 862985b6a..753854cf1 100644
      }
  
      private fun draw(bound: Int): Int {
-@@ -164,13 +214,25 @@ internal class RoadDraft(
+@@ -109,7 +191,8 @@ internal class RoadDraft(
+             listOf<() -> Unit>(
+                 { say(me) },
+                 { say(other) },
+-                { ops += Op.Grant(pins[draw(FEW)].id) },
++                { say(others.last()) },
++                { grant(draw(FEW)) },
+                 { ask(answers(), if (coin()) Resolution.RETRY else Resolution.COMMIT) },
+                 { ask(answers(), Resolution.OPTIONAL) },
+                 { evidence() },
+@@ -121,7 +204,8 @@ internal class RoadDraft(
+ 
+     private fun anyProof() {
+         val resolve = if (coin()) Resolution.RETRY else Resolution.PATIENCE
+-        proof(draw(FEW), resolve, if (coin()) listOf(FlagId("F${draw(FEW)}")) else emptyList())
++        val anchor = Anchor.ByText(thread, "line ${draw(ops.size)}.").takeIf { coin() }
++        proof(draw(FEW), resolve, if (coin()) listOf(FlagId("F${draw(FEW)}")) else emptyList(), anchor)
+     }
+ 
+     private fun branch(depth: Int) {
+@@ -136,13 +220,25 @@ internal class RoadDraft(
      private fun answers() =
          listOf(ChoiceResult.RIGHT, ChoiceResult.WRONG).map { result ->
              val flags = if (coin()) listOf(FlagId("F${draw(FEW)}")) else emptyList()
--            OptionDef("Answer", result = result, flags = flags, outcome = if (coin()) listOf(line(draw(ops.size))) else emptyList())
+-            OptionDef("Answer", result = result, flags = flags)
 +            OptionDef(
 +                "Answer",
 +                result = result,
@@ -1065,7 +1486,7 @@ index 862985b6a..753854cf1 100644
      private fun evidence() {
          val pin = Target.Pin(pins[draw(FEW)].id)
          val line = Target.Message(thread, Fold.normalize("line ${draw(ops.size)}."))
--        val target = listOf(pin, line, Phrase(line, "line"), SetOf(setOf(pin, line)), SetOf(setOf(pin, line), 1))[draw(KINDS)]
+-        val target = if (coin()) pin else line
 +        val target =
 +            listOf(
 +                pin,
@@ -1077,23 +1498,84 @@ index 862985b6a..753854cf1 100644
          val show = OptionDef("Show it", targets = listOf(target), flags = listOf(FlagId("F${draw(FEW)}")))
          val present = Presentation.TOOL
          questions.add(
-@@ -216,6 +278,8 @@ internal class RoadDraft(
-         private const val FEW = 3
-         private const val KINDS = 5
+@@ -151,7 +247,7 @@ internal class RoadDraft(
+         ops.add(Op.Ask(questions.lastIndex))
+     }
  
-+        private val AT = StoryInstant(0)
+-    private fun ask(
++    fun ask(
+         options: List<OptionDef>,
+         resolve: Resolution = Resolution.COMMIT,
+     ) {
+@@ -159,11 +255,20 @@ internal class RoadDraft(
+         ops.add(Op.Ask(questions.lastIndex))
+     }
+ 
+-    private fun say(from: ContactId) {
+-        ops.add(Op.Say(from, Body.Text("line ${ops.size}.")))
++    fun say(from: ContactId) {
++        ops.add(line(ops.size, from))
++    }
 +
++    fun grant(pin: Int) {
++        ops.add(Op.Grant(pins[pin].id))
+     }
+ 
+-    private fun guard(
++    private fun line(
++        number: Int,
++        from: ContactId = others[draw(others.size)],
++    ) = Op.Say(from, Body.Text("line $number."))
++
++    fun guard(
+         raw: String,
+         body: () -> Unit,
+     ) {
+@@ -181,6 +286,9 @@ internal class RoadDraft(
+         private const val NONE = 0
+         private const val HALF = 2
+         private const val FEW = 3
++        private const val KINDS = 5
++
++        private val AT = StoryInstant(0)
+ 
          /** The question that [twice] asks at the end. */
          const val LAST = 1
-     }
 diff --git a/sim/src/test/kotlin/studio/sim/RoadSearchTest.kt b/sim/src/test/kotlin/studio/sim/RoadSearchTest.kt
-index a1a2fac42..b57905929 100644
+index a1a2fac42..4b90e4ef3 100644
 --- a/sim/src/test/kotlin/studio/sim/RoadSearchTest.kt
 +++ b/sim/src/test/kotlin/studio/sim/RoadSearchTest.kt
-@@ -111,6 +111,18 @@ internal class RoadSearchTest {
+@@ -5,13 +5,16 @@ import studio.engine.vm.Input
+ import studio.engine.vm.Vm
+ import studio.engine.world.Carry
+ import studio.engine.world.World
++import studio.kernel.FlagId
+ import studio.kernel.Rng
+ import studio.kernel.SourceRef
+ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.lower.OpSourceMap
+ import studio.script.model.ProofRules
+ import studio.script.model.TitleManifest
++import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.Op
++import studio.script.model.ir.Resolution
+ import studio.script.model.pack.TitlePack
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
+@@ -111,6 +114,28 @@ internal class RoadSearchTest {
          assertEquals(fewest, road?.size)
      }
  
++    /** Whoever puts the proof aside can still give it further on, and only then does he hear the last line. */
++    @Test
++    fun aProofThatWasPutAsideStaysOpen() {
++        val pack = RoadDraft(Rng(SEED)).aside()
++        val start = Vm.run(pack, World.start(title, pack))
++        val goal = pack.ops.lastIndex.dec()
++        val fewest = assertNotNull(AllRoads(pack, null, start).ops[goal])
++        assertEquals(fewest, RoadSearch(pack, null, RoadGoal(setOf(goal))).from(start).road?.size)
++    }
++
 +    /** Nobody types or taps for it, so the way through it is no longer than another. */
 +    @Test
 +    fun aMessageThatGoesByItselfCostsNoInput() {
@@ -1109,94 +1591,164 @@ index a1a2fac42..b57905929 100644
      @Test
      fun aWideEpisodeIsCrossedInTime() {
          for (paired in listOf(true, false)) {
+@@ -137,3 +162,14 @@ internal class RoadSearchTest {
+         const val MILLION = 1_000_000L
+     }
+ }
++
++/** The right pin comes after the proof that wants it, and only to whoever says no in between. */
++internal fun RoadDraft.aside(): EpisodePack =
++    of {
++        say(other)
++        proof(RoadDraft.LAST, Resolution.PATIENCE, listOf(FlagId("F")))
++        ask(yes("E"))
++        guard("-E") { grant(RoadDraft.LAST) }
++        say(me)
++        guard("F") { say(other) }
++    }
 diff --git a/sim/src/test/kotlin/studio/sim/TitleRoadsTest.kt b/sim/src/test/kotlin/studio/sim/TitleRoadsTest.kt
-index dc5da2868..df981be64 100644
---- a/sim/src/test/kotlin/studio/sim/TitleRoadsTest.kt
+new file mode 100644
+index 000000000..9cd7173d6
+--- /dev/null
 +++ b/sim/src/test/kotlin/studio/sim/TitleRoadsTest.kt
-@@ -20,6 +20,7 @@ import studio.script.model.ir.Op
- import studio.script.model.pack.TitlePack
- import studio.testkit.Fixtures
- import kotlin.test.assertEquals
+@@ -0,0 +1,247 @@
++package studio.sim
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.Timeout
++import studio.engine.vm.Input
++import studio.engine.vm.Step
++import studio.engine.vm.Vm
++import studio.engine.vm.WorldHash
++import studio.engine.world.Carry
++import studio.engine.world.World
++import studio.kernel.Rng
++import studio.kernel.SourceRef
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.lower.OpSourceMap
++import studio.script.model.ProofRules
++import studio.script.model.TitleManifest
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.ir.Resolution
++import studio.script.model.pack.TitlePack
++import studio.testkit.Fixtures
++import kotlin.test.assertEquals
 +import kotlin.test.assertFalse
- import kotlin.test.assertNotNull
- import kotlin.test.assertTrue
- 
-@@ -33,13 +34,13 @@ internal class TitleRoadsTest {
- 
-     @Test
-     fun everyRoadOfEveryTitleComesToAnEnd() {
--        for (name in listOf("_fixtures/mini", "_fixtures/big", "_fixtures/three", "_fixtures/p70", first)) {
--            val roads = assertNotNull(TitleRoads.open(Fixtures.repoRoot().resolve("titles/$name")).getOrNull(), name)
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** Titles as they lie in their folders, then made-up ones in which something is wrong. */
++@Suppress("MagicNumber")
++internal class TitleRoadsTest {
++    @get:Rule val limit: Timeout = Timeout.seconds(180)
++
++    private val mini = LocalSimulation.mini.title
++    private val first = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
++
++    /** To walk `big` as far as a writer's computer does would take minutes. The others are walked to the last road. */
++    @Test
++    fun everyRoadOfEveryTitleComesToAnEnd() {
++        val studio = SimStudio(Fixtures.repoRoot())
 +        for (name in listOf("mini", "big", "three", "p70", first)) {
-             val begin = System.nanoTime()
--            val report = roads.walk(1L)
-+            val report = assertNotNull(SimStudio(Fixtures.repoRoot()).roads(name), name)
-             System.out.appendLine("$name ${(System.nanoTime() - begin) / 1_000_000} ms")
-             report.lines().forEach(System.out::appendLine)
--            assertEquals(emptyMap(), report.stuck + report.faults, name)
++            val begin = System.nanoTime()
++            val many = name == "big"
++            val report = if (many) studio.roads(name, places = 20_000, seasons = 1_000) else studio.roads(name)
++            System.out.appendLine("$name ${(System.nanoTime() - begin) / 1_000_000} ms")
++            assertNotNull(report, name).lines().forEach(System.out::appendLine)
 +            assertTrue(report.clear, name)
-+            assertEquals(report, SimStudio(Fixtures.repoRoot()).roads(name), name)
-         }
-     }
- 
-@@ -51,10 +52,19 @@ internal class TitleRoadsTest {
-             for (title in listOf(mini, with(ProofRules(patience = 1)), with(ProofRules(2, resetEachEpisode = false)))) {
-                 val season = List(2) { RoadDraft(Rng(seed * 2L + it), proofs = true).random().at(it.inc()) }
-                 val slow = EveryState(title, season)
--                val fast = assertNotNull(FullWalk(title, season, Int.MAX_VALUE).run())
-+                val walk = FullWalk(title, season, Int.MAX_VALUE)
-+                val fast = walk.run()
-                 assertEquals(slow.roads, fast.roads, "Season $seed")
-                 assertEquals(slow.stuck, fast.stuck.keys, "Season $seed")
-+                assertEquals(slow.dead, fast.dead.keys, "Season $seed")
-                 assertEquals(emptyMap(), fast.faults)
-+                for ((point, road) in fast.dead) {
-+                    val end = assertNotNull(RoadWhy(title, season, point, road).find(), "Season $seed, $point")
-+                    assertEquals(season[point.episode].sources.refs[point.pc], end.at)
-+                }
-+                // Whoever stops early may miss a dead end, and never sees one where there is none.
-+                val some = FullWalk(title, season, walk.count / 2).run()
-+                assertEquals(emptySet(), some.dead.keys - fast.dead.keys, "Season $seed")
-                 stuck += slow.stuck.size
-             }
-         }
-@@ -62,15 +72,15 @@ internal class TitleRoadsTest {
-     }
- 
-     @Test
--    fun aTitleWithMoreStatesIsPlayedInstead() {
++            assertEquals(many, report.seasons != null, name)
++        }
++    }
++
++    @Test
++    fun aFullWalkMeetsWhatASearchOfEverySingleStateMeets() {
++        val stuck = compare(0 until 100)
++        assertTrue(stuck > 100, "Too few places without a way on to prove anything: $stuck")
++    }
++
++    /** The pin that somebody still needs for it makes two places of one. */
++    @Test
++    fun aProofThatWasPutAsideIsStillOpenOnAFullWalk() {
++        compare(mini, listOf(RoadDraft(Rng(1L)).aside().at(1)), "Aside")
++    }
++
++    /** Whoever lost some patience in the first episode uses up the rest with the same pin and gets on. All others are stuck. */
++    @Test
++    fun patienceThatWasLostInAnEarlierEpisodeMakesTwoPlacesOfOne() {
++        val before =
++            RoadDraft(Rng(1L)).of {
++                say(other)
++                grant(2)
++                proof(1, Resolution.PATIENCE)
++            }
++        val after =
++            RoadDraft(Rng(1L)).of {
++                say(other)
++                proof(1, Resolution.RETRY)
++                guard("F") { say(other) }
++            }
++        val title = with(ProofRules(patience = 2, resetEachEpisode = false))
++        assertEquals(1, compare(title, listOf(before.at(1), after.at(2)), "Patience"))
++    }
++
++    /**
++     * The seasons of these [seeds], two episodes each, so that what the first leaves behind counts in the second. How
++     * many places without a way on there are in them all.
++     */
++    fun compare(seeds: IntRange): Int =
++        seeds.sumOf { seed ->
++            val season = List(2) { RoadDraft(Rng(seed * 2L + it), proofs = true).random().at(it.inc()) }
++            listOf(mini, with(ProofRules(patience = 1)), with(ProofRules(2, resetEachEpisode = false)))
++                .sumOf { compare(it, season, "Season $seed") }
++        }
++
++    private fun compare(
++        title: TitlePack,
++        season: List<LoweredEpisode>,
++        name: String,
++    ): Int {
++        val slow = EveryState(title, season)
++        val walk = FullWalk(title, season, Int.MAX_VALUE)
++        val fast = walk.run()
++        assertEquals(slow.roads, fast.roads, name)
++        assertEquals(slow.stuck, fast.stuck.keys, name)
++        assertEquals(slow.dead, fast.dead.keys, name)
++        assertEquals(emptyMap(), fast.faults, name)
++        for ((point, road) in fast.dead) {
++            val end = assertNotNull(RoadWhy(title, season, point, road).find(), "$name, $point")
++            assertEquals(season[point.episode].sources.refs[point.pc], end.at, name)
++        }
++        // Whoever stops early may miss a dead end, and never sees one where there is none.
++        val some = FullWalk(title, season, walk.count / 2).run()
++        assertEquals(emptySet(), some.dead.keys - fast.dead.keys, name)
++        return slow.stuck.size
++    }
++
++    @Test
 +    fun aTitleWithMorePlacesIsPlayedInstead() {
-         val roads = TitleRoads(mini, LocalPacks.mini)
-         val full = roads.walk(1L)
--        assertEquals(RoadWalk.FULL, full.walk)
--        assertEquals(full, roads.walk(2L, states = full.count))
--        val played = roads.walk(1L, states = full.count.dec(), seasons = 300)
--        assertEquals("Too large to search · 300 seasons played", played.lines().first())
--        assertEquals(full, played.copy(walk = full.walk, count = full.count))
--        val few = List(2) { roads.walk(5L, states = 1, seasons = 3) }
++        val roads = TitleRoads(mini, LocalPacks.mini)
++        val full = roads.walk(1L)
 +        assertEquals(null, full.seasons)
 +        assertEquals(full, roads.walk(2L, states = full.looked))
 +        val played = roads.walk(1L, states = full.looked.dec(), runs = 300)
 +        assertTrue(played.lines().first().endsWith("places looked at, then 300 seasons played."), "${played.lines()}")
 +        assertEquals(full, played.copy(looked = full.looked, seasons = null))
 +        val few = List(2) { roads.walk(5L, states = 1, runs = 3) }
-         assertEquals(few[0], few[1])
-         assertTrue(few[0].quiet.isNotEmpty() && few[0].quiet.none { it.closed }, "${few[0]}")
-     }
-@@ -81,21 +91,42 @@ internal class TitleRoadsTest {
-         val roads = TitleRoads(mini, listOf(RoadDraft(Rng(1L)).trap().at(1)))
-         val rest =
-             listOf(
--                "Faults 0",
--                "Roads 6 · nobody walked 1",
--                "  made.story line 4 · into it · no answers lead there",
++        assertEquals(few[0], few[1])
++        assertTrue(few[0].quiet.isNotEmpty() && few[0].quiet.none { it.closed }, "${few[0]}")
++    }
++
++    /** Whoever says yes is asked for a pin that nobody gave him. One passage asks for yes and no at once. */
++    @Test
++    fun aRoadThatEndsNowhereAndOneThatNobodyWalksAreNamedByTheirLines() {
++        val roads = TitleRoads(mini, listOf(RoadDraft(Rng(1L)).trap().at(1)))
++        val rest =
++            listOf(
 +                "Chapter 1, line 8: whoever took the answer in line 2 cannot go on here.",
 +                "Chapter 1, line 4: no answers lead into this passage.",
-             )
--        val full = roads.walk(1L).lines()
--        assertEquals(listOf("Every state searched · 4", "Stuck 2", "  made.story line 8 · 2") + rest, full)
--        val played = roads.walk(1L, states = 3, seasons = 40)
--        assertEquals(setOf(SourceRef("made.story", 8)), played.stuck.keys)
++            )
 +        val full = roads.walk(1L)
 +        assertFalse(full.clear)
 +        assertEquals(listOf("Every road was walked, 4 places in all.") + rest, full.lines())
@@ -1204,8 +1756,7 @@ index dc5da2868..df981be64 100644
 +        val many = "There are too many roads to walk them all: 3 places looked at, then 40 seasons played."
 +        assertEquals(listOf(many) + rest, played.lines())
 +        assertEquals(setOf(SourceRef("e1.story", 8)), played.stuck.keys)
-         assertTrue(played.stuck.values.single() in 5..35, "${played.stuck}")
--        assertEquals(rest, played.lines().takeLast(3))
++        assertTrue(played.stuck.values.single() in 5..35, "${played.stuck}")
 +    }
 +
 +    /** Four questions, a clue in the hand and a clue that lies there. Only what leads into the dead end is named. */
@@ -1216,44 +1767,62 @@ index dc5da2868..df981be64 100644
 +        val end = "Chapter 2, line 8: whoever $gave and went past line 5 cannot go on here."
 +
 +        fun ends(states: Int) =
-+            TitleRoads(mini, season).walk(1L, states, runs = 200).lines().single {
-+                "cannot go on" in
-+                    it
-+            }
++            TitleRoads(mini, season)
++                .walk(1L, states, runs = 200)
++                .lines()
++                .single { "cannot go on" in it }
 +        assertEquals(end.format(4), ends(states = 200_000))
 +        // A season that was played may have gone in by the other of two doors.
 +        assertTrue(ends(states = 5) in listOf(end.format(2), end.format(4)), ends(states = 5))
-     }
- 
-     private fun EpisodePack.at(number: Int): LoweredEpisode {
--        val lines = OpSourceMap(ops.indices.map { SourceRef("made.story", it.inc()) })
--        return LoweredEpisode(EpisodePack(header.copy(episode = number), ops, interactions, pins = pins), lines)
++    }
++
++    private fun EpisodePack.at(number: Int): LoweredEpisode {
 +        val lines = OpSourceMap(ops.indices.map { SourceRef("e$number.story", it.inc()) })
 +        return LoweredEpisode(
 +            EpisodePack(header.copy(episode = number), ops, interactions, pins = pins, direction = direction),
 +            lines,
 +        )
-     }
- 
-     private fun with(rules: ProofRules): TitlePack {
-@@ -109,8 +140,11 @@ internal class TitleRoadsTest {
-         private val title: TitlePack,
-         season: List<LoweredEpisode>,
-     ) {
--        val roads = mutableSetOf<Triple<Int, Int, Boolean>>()
--        val stuck = mutableSetOf<Pair<Int, Int>>()
++    }
++
++    private fun with(rules: ProofRules): TitlePack {
++        val old = mini.manifest
++        val manifest = TitleManifest(old.id, old.name, old.version, old.engineApi, seasons = old.seasons, proof = rules)
++        return mini.run { TitlePack(manifest, cast, lexicon, catalog, places, assets, release) }
++    }
++
++    /** Every state told apart by its hash, every one of them asked again and again whether an end can be reached. */
++    internal class EveryState(
++        private val title: TitlePack,
++        season: List<LoweredEpisode>,
++    ) {
 +        val roads = mutableSetOf<Pair<RoadPoint, Boolean>>()
 +        val stuck = mutableSetOf<RoadPoint>()
 +
 +        /** Where nothing that a player does brings him to a later instruction. */
 +        val dead = mutableSetOf<RoadPoint>()
- 
-         init {
-             var starts = setOf(Carry())
-@@ -134,12 +168,24 @@ internal class TitleRoadsTest {
-                 next[key] = after.map { WorldHash.of(it.world) }
-                 open += after
-             }
++
++        init {
++            var starts = setOf(Carry())
++            season.forEachIndexed { index, episode -> starts = walk(index, episode.pack, starts) }
++        }
++
++        private fun walk(
++            index: Int,
++            pack: EpisodePack,
++            starts: Set<Carry>,
++        ): Set<Carry> {
++            val steps = mutableMapOf<String, Step>()
++            val next = mutableMapOf<String, List<String>>()
++            val open = ArrayDeque(starts.map { Vm.run(pack, World.start(title, pack, it)) })
++            while (open.isNotEmpty()) {
++                val step = open.removeLast()
++                val key = WorldHash.of(step.world)
++                sides(index, pack, step)
++                if (steps.put(key, step) != null) continue
++                val after = moves(pack, step).map { checkNotNull(Vm.apply(pack, step.world, it.input).getOrNull()) }
++                next[key] = after.map { WorldHash.of(it.world) }
++                open += after
++            }
 +
 +            fun MutableSet<String>.andAllBefore() {
 +                do {
@@ -1266,26 +1835,27 @@ index dc5da2868..df981be64 100644
 +                steps
 +                    .getValue(key)
 +                    .world.cursor.pc
-             val good = steps.filterValues { it.world.result != null }.keys.toMutableSet()
--            do {
--                val more = next.filter { (key, after) -> key !in good && after.any(good::contains) }.keys
--                good += more
--            } while (more.isNotEmpty())
--            (steps - good).values.mapTo(stuck) { index to it.world.cursor.pc }
++            val good = steps.filterValues { it.world.result != null }.keys.toMutableSet()
 +            good.andAllBefore()
 +            val going = next.filter { (key, after) -> after.any { at(it) > at(key) } }.keys.toMutableSet()
 +            going.andAllBefore()
 +            (steps.keys - good).mapTo(stuck) { RoadPoint(index, at(it)) }
 +            (steps.keys - good - going).mapTo(dead) { RoadPoint(index, at(it)) }
-             return steps.values.mapNotNullTo(mutableSetOf()) { it.world.result?.carry }
-         }
- 
-@@ -154,7 +200,7 @@ internal class TitleRoadsTest {
-             pack: EpisodePack,
-             step: Step,
-         ) = (step.visited + step.world.cursor.pc).zipWithNext { pc, next ->
--            (pack.ops[pc] as? Op.JumpUnless)?.let { roads += Triple(index, pc, next == it.to) }
++            return steps.values.mapNotNullTo(mutableSetOf()) { it.world.result?.carry }
++        }
++
++        private fun moves(
++            pack: EpisodePack,
++            step: Step,
++        ): List<Move<Input>> =
++            VmMoves.valid(pack, step, Rng(1L), title.manifest.vocab).filterNot { it.repeatsAMiss(step) }
++
++        private fun sides(
++            index: Int,
++            pack: EpisodePack,
++            step: Step,
++        ) = (step.visited + step.world.cursor.pc).zipWithNext { pc, next ->
 +            (pack.ops[pc] as? Op.JumpUnless)?.let { roads += RoadPoint(index, pc) to (next == it.to) }
-         }
-     }
- }
++        }
++    }
++}

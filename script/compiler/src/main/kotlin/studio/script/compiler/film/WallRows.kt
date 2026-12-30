@@ -30,24 +30,30 @@ internal data class WallRows(
 @Serializable
 @Suppress("LongParameterList") // One block of the binding file, as the writer fills it.
 internal data class WallRow(
-    @Words(false) val id: String,
+    @property:Words(false)
+    val id: String,
     val starts: StoryInstant,
     val minutes: Int,
     val cameras: List<CameraRow>,
     val at: StoryLine? = null,
-    @Words(false) val plan: String? = null,
+    @property:Words(false)
+    val plan: String? = null,
 )
 
 /** [fast] seconds its clock runs ahead, below zero behind. [known] is the line of the story that says so. */
 @Serializable
 @Suppress("LongParameterList") // One block of the binding file, as the writer fills it.
 internal data class CameraRow(
-    @Words(false) val id: String,
-    @Words val label: String,
+    @property:Words(false)
+    val id: String,
+    @property:Words
+    val label: String,
     @property:Shows("image") val quiet: AssetId,
     val fast: Int = 0,
-    @Words(false) val known: String? = null,
-    @Words val mark: String? = null,
+    @property:Words(false)
+    val known: String? = null,
+    @property:Words
+    val mark: String? = null,
     val films: List<PieceRow> = emptyList(),
     val dark: List<DarkRow> = emptyList(),
     val exits: List<ExitRow> = emptyList(),
@@ -63,15 +69,19 @@ internal data class PieceRow(
 internal data class DarkRow(
     @Serializable(with = SecondOfDay::class) val from: Int,
     @Serializable(with = SecondOfDay::class) val to: Int,
-    @Words val text: String? = null,
+    @property:Words
+    val text: String? = null,
 )
 
 @Serializable
 internal data class ExitRow(
-    @Words(false) val id: String,
-    @Words val label: String,
+    @property:Words(false)
+    val id: String,
+    @property:Words
+    val label: String,
     val coords: List<Double>,
-    @Words(false) val to: List<String>,
+    @property:Words(false)
+    val to: List<String>,
 )
 
 /** Typed as "07 Oct 2031, 17.00". The module of the packed types keeps its own to itself. */

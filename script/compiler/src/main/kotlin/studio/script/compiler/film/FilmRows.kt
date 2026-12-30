@@ -51,7 +51,8 @@ internal data class FrameCount(
 internal data class SeenRow(
     val from: Double,
     val to: Double,
-    @Words val text: String,
+    @property:Words
+    val text: String,
     @property:Shows("image") val still: AssetId? = null,
 )
 
@@ -59,14 +60,18 @@ internal data class SeenRow(
 internal data class HeardRow(
     val from: Double,
     val to: Double,
-    @Words val text: String,
-    @Words(false) val who: String? = null,
+    @property:Words
+    val text: String,
+    @property:Words
+    val who: String? = null,
 )
 
 @Serializable
 internal data class ThingRow(
-    @Words(false) val id: String,
-    @Words val label: String,
+    @property:Words(false)
+    val id: String,
+    @property:Words
+    val label: String,
     val path: List<PlaceRow>,
 )
 
