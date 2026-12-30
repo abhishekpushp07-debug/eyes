@@ -58,10 +58,12 @@ import kotlin.coroutines.ContinuationInterceptor
 
 /**
  * Two evenings, told in one chat. On the later one somebody was seen at ten past nine and written into a book at half
- * past, and the book runs seven minutes fast. He is asked when nobody saw her.
+ * past, and the book runs seven minutes fast. He is asked when nobody saw her, and with more [questions] he is asked again.
  */
-internal class LineStory : AutoCloseable {
-    val pack = linePack()
+internal class LineStory(
+    questions: Int = ONE,
+) : AutoCloseable {
+    val pack = linePack(questions)
     private val run: VirtualDirector<TitleSession, SessionState> =
         VirtualDirector(
             { scope, clock ->
@@ -83,15 +85,48 @@ internal class LineStory : AutoCloseable {
     fun board(): Timelines.Board = checkNotNull(Timelines.of(pack)).board(session, frame)
 
     fun keep(vararg words: String) {
-        for (word in words) {
-            val seq =
-                frame.view
-                    .items(CHAT)
-                    .first { word in ((it as? Item.Bubble)?.body as? Body.Text)?.text.orEmpty() }
-                    .seq
-            session.intent(Intent.Play(Input.SavePin(KIT, seq)))
-            settle()
+        for (word in words) tell(Intent.Play(Input.SavePin(KIT, seq(word))))
+    }
+
+    fun drop(word: String) = tell(Intent.Play(Input.DropPin(KIT, seq(word))))
+
+    private fun seq(word: String): Int =
+        frame.view
+            .items(CHAT)
+            .first { word in ((it as? Item.Bubble)?.body as? Body.Text)?.text.orEmpty() }
+            .seq
+
+    fun tell(intent: Intent) {
+        session.intent(intent)
+        settle()
+    }
+
+    /** Something changes on his phone that has nothing to do with the line. */
+    fun publish() {
+        val before = frame
+        tell(Intent.SetPace(if (before.director.pace == Pace.FAST) Pace.INSTANT else Pace.FAST))
+        check(frame !== before)
+    }
+
+    /** He starts the episode again and comes to the same question. */
+    fun begin() {
+        val before = frame.playback
+        for (step in listOf(
+            Intent.StartEpisode(ONE),
+            Intent.SetPace(Pace.INSTANT),
+            Intent.Unlock(),
+            Intent.Focus(CHAT),
+        )) {
+            tell(step)
         }
+        check(frame.playback != before)
+    }
+
+    /** The question is answered somewhere else. */
+    fun moveOn() {
+        val asked = checkNotNull(frame.interaction).index
+        tell(Intent.Play(Input.Submit(asked, right)))
+        check(frame.interaction?.index != asked)
     }
 
     /** Keeps the call that nobody took. */
@@ -124,7 +159,6 @@ internal class LineStory : AutoCloseable {
     }
 }
 
-private const val FIRST = 0
 private val SEASON = SeasonId("s")
 private val CALLS = AssetId("calls")
 private val CALL = LogRowTarget(CALLS, ONE)
@@ -204,7 +238,7 @@ private const val OPERATOR =
 
 private const val GATE = """{"rows":[{"time":"21:32","text":"Car in"}]}"""
 
-private fun linePack(): EpisodePack {
+private fun linePack(questions: Int): EpisodePack {
     val said =
         with(LineStory) { listOf(YARD, DARK, SEEN, BOOK, RANG, TOLD) }
             .map { Op.Say(kit.id, Body.Text(it), at("22:00")) }
@@ -217,8 +251,8 @@ private fun linePack(): EpisodePack {
         InteractionDef(Presentation.TOOL, "timeline", Resolution.COMMIT, "When did nobody see her?", null, options)
     return EpisodePack(
         PackHeader(manifest.id, SEASON, ONE, "", today, ""),
-        listOf(Op.Enter(CHAT)) + said + listOf(Op.Ask(FIRST), Op.Lock("End", true)),
-        listOf(asked),
+        listOf(Op.Enter(CHAT)) + said + List(questions, Op::Ask) + Op.Lock("End", true),
+        List(questions) { asked },
         places = mapOf(yard to "Yard", gate to "East gate"),
         direction =
             mapOf("log.calls" to OPERATOR, "log.gate-book" to GATE).mapValues { (_, log) ->

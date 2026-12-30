@@ -58,6 +58,40 @@ internal class NightBookTest {
     }
 
     @Test
+    fun whatHeHoldsStaysInHisHandAsFarAsTheNightHasIt() {
+        lay(LineStory.SEEN, LineStory.BOOK, LineStory.RANG)
+        story.keepRow()
+        lay()
+        view.marks.touch(rows<NightRow.Bare>().last())
+        view.asks = setOf("book")
+        assertEquals("21:15-21:32", held())
+        val before = view
+        lay(LineStory.TOLD)
+        assertNotSame(before, view)
+        assertEquals("21:15-21:32", held())
+        assertEquals(SilenceMark.DONE, view.marks.grown)
+        assertEquals(setOf("book"), view.asks)
+        // Somebody rang at 21:26: nobody can say any more that nothing was between the two.
+        story.keepCall()
+        lay()
+        assertNull(view.marks.silence)
+        view.marks.touch(rows<NightRow.Double>().single())
+        view.peek.lie(view.marks.holding)
+        lay(LineStory.YARD)
+        val things = view.marks.holding.things
+        assertEquals(listOf(LineStory.SEEN, LineStory.BOOK), things.map { it.note.words })
+        assertTrue(things.all { it in view.plan.things })
+        assertEquals(things, view.peek.shown.things)
+        story.drop(LineStory.BOOK)
+        lay()
+        assertEquals(
+            listOf(LineStory.SEEN),
+            view.marks.holding.things
+                .map { it.note.words },
+        )
+    }
+
+    @Test
     fun whatHeSawWholeStaysWhole() {
         lay(LineStory.SEEN, LineStory.BOOK)
         view.resize(HIGH)
@@ -113,6 +147,23 @@ internal class NightBookTest {
         assertEquals(listOf(LineStory.RANG), fresh())
         book.turnTo(book.nights.first())
         assertTrue(fresh().isEmpty())
+        // The button he touches may still name the night as it was laid before.
+        val old = book.nights.last()
+        lay(LineStory.TOLD)
+        book.turnTo(old)
+        assertSame(book.nights.last(), view.night)
+    }
+
+    @Test
+    fun aClockOnItsWayIsInHisHandAndAThingIsTheSameWhateverTheClockSays() {
+        lay(LineStory.SEEN, LineStory.BOOK)
+        assertTrue(!book.isInHand)
+        view.take(view.night.dials.single())
+        assertTrue(book.isInHand)
+        view.choose(right = true)
+        view.turns.lie()
+        assertTrue(!book.isInHand)
+        assertEquals(view.plan.things, NightPlan(view.night).things.map(view.plan::of))
     }
 
     /** The paper names what the clock was off by. Until he has read it, the clock says nothing of it. */
@@ -147,6 +198,13 @@ internal class NightBookTest {
         story.keep(*keep)
         book.lay(story.board(), words)
     }
+
+    private inline fun <reified R : NightRow> rows(): List<R> = view.plan.rows().filterIsInstance<R>()
+
+    private fun held(): String? =
+        view.marks.silence
+            ?.gap
+            ?.run { "${at.clock}-${until.clock}" }
 
     private fun fresh(): List<String> {
         val arrival = checkNotNull(view.arrival)

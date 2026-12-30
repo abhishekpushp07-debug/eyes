@@ -45,6 +45,15 @@ internal class NightMarks {
         holding = holding.again(plan)
     }
 
+    /** Something new has come into the night of [before]. What is still there stays in his hand. */
+    fun stay(
+        before: NightMarks,
+        plan: NightPlan,
+    ) {
+        silence = before.silence?.let { mark -> plan.of(mark.quiet)?.let(mark::now) }
+        holding = before.holding.within(plan)
+    }
+
     fun open(mark: SilenceMark) {
         if (mark.sameAs(silence)) return
         holding = Holding()

@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -27,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import studio.script.model.words.P67Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.heading
+import studio.ui.kit.a11y.liveRegion
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
 
@@ -44,7 +47,7 @@ internal fun nightTool(
     deeds: NightDeeds,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxSize().background(Studio.colors.surface0)) {
+    Column(modifier.fillMaxSize().background(Studio.colors.surface0).feels(book)) {
         if (question != null) {
             Text(
                 question.text,
@@ -63,10 +66,11 @@ internal fun nightTool(
                     style = Studio.type.body.copy(textAlign = TextAlign.Center, lineBreak = LineBreak.Heading),
                     color = Studio.colors.onSurfaceMedium,
                 )
+                refusal(book, Modifier.align(Alignment.BottomCenter))
             }
         } else {
             if (book.nights.size > ONE) nights(book, view.night)
-            key(view) { night(book, view, question?.coach, deeds) }
+            night(book, view, question?.coach, deeds)
         }
     }
 }
@@ -85,11 +89,42 @@ private fun night(
             if (asList) {
                 nightList(view, deeds = deeds)
             } else {
-                nightBoard(view, glide = glide, coach = coach)
+                key(view) { nightBoard(view, glide = glide, coach = coach) }
             }
+            refusal(book, Modifier.align(Alignment.BottomCenter))
         }
         nightFoot(view, glide, asList, { book.asList = !asList }, deeds)
     }
+}
+
+/** Looks on and takes nothing from what lies under the finger. What was said to him goes with his next touch. */
+private fun Modifier.feels(book: NightBook): Modifier =
+    pointerInput(book) {
+        awaitPointerEventScope {
+            try {
+                while (true) {
+                    val fingers = awaitPointerEvent(PointerEventPass.Initial).changes
+                    if (fingers.any { it.pressed && !it.previousPressed }) book.refusal = null
+                    book.touched = fingers.any { it.pressed }
+                }
+            } finally {
+                book.touched = false
+            }
+        }
+    }
+
+/** His answer did not go in. It lies over the foot of the night from side to side, and nothing moves for it. */
+@Composable
+private fun refusal(
+    book: NightBook,
+    modifier: Modifier,
+) {
+    val word = book.refusal ?: return
+    val card =
+        Modifier
+            .background(Studio.colors.surface3, Studio.shapes.sheet)
+            .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space12)
+    Text(Studio.lexicon.text(word), modifier.fillMaxWidth().liveRegion(polite = true).then(card), Studio.type.label)
 }
 
 /** He finds the screen by touching it and hears what lies there. */

@@ -215,6 +215,18 @@ internal class Glass(
     }
 }
 
+/** Where Mina's thread has this [time] while the whole of the later evening is in sight. */
+internal fun Glass.minas(time: String): Offset {
+    val name = place("Mina")
+    val (top, foot) = name.bottom + BESIDE to screen.height - FOOT
+    val (first, last, at) = listOf("21:10", "21:29", time).map { minuteOf(it).minutes }
+    val axis = LaneAxis.whole(NightReach(first, last, (foot - top).toDouble()))
+    return Offset(name.left + BESIDE, top + axis.y(at).toFloat())
+}
+
+private const val BESIDE = 4f
+private const val FOOT = 64f
+
 private val SemanticsNode.written: List<String>
     get() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
 

@@ -3,11 +3,12 @@ package studio.surfaces.timeline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import studio.engine.query.Timelines
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
-import studio.engine.vm.Input
 import studio.kernel.Lexicon
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
@@ -24,6 +25,7 @@ internal class TimelinePlugin(
     override val kind = "timeline"
     private var book = NightBook(session.state.value.playback)
     private val coach = NightCoach(seen = !coached || kind in session.state.value.viewState.coached, ::coached)
+    private val answer = timelines?.let { NightAnswer(session, it) { book } }
 
     @Composable
     override fun Surface(
@@ -31,13 +33,9 @@ internal class TimelinePlugin(
         host: SurfaceHost<Target>,
     ) {
         val frame = frame()
-        val miss = LocalAnswerMiss.current
         val asked = request.kind == kind && request.interaction == frame.interaction
         val question = remember(request) { NightQuestion(request.interaction.prompt, coach) }
-        val deeds =
-            remember(frame, request, host, miss) {
-                NightDeeds(give = { give(NightAnswer(frame, request.interaction.index, it), host, miss) })
-            }
+        val deeds = rememberDeeds(frame.playback, request.interaction.index, host)
         laid(frame, question.takeIf { asked }, if (asked) deeds else NightDeeds())
     }
 
@@ -45,9 +43,23 @@ internal class TimelinePlugin(
     override fun Night(open: (Target) -> Unit) =
         laid(frame(), question = null, remember(open) { NightDeeds(open = open) })
 
-    /** Taken by its value: his answer belongs to the frame he saw, not to the one that is there when he lets go. */
     @Composable
     private fun frame(): SessionState = session.state.collectAsState().value
+
+    /** Made once for a question and never for a picture of the story: the story publishes while his thumb comes down. */
+    @Composable
+    private fun rememberDeeds(
+        playback: Long,
+        question: Int,
+        host: SurfaceHost<Target>,
+    ): NightDeeds {
+        val miss = LocalAnswerMiss.current
+        val life = LocalLifecycleOwner.current.lifecycleScope
+        return remember(playback, question, host, miss, life) {
+            val asked = NightAsked(playback, question, host, miss)
+            NightDeeds(give = { answer?.send(asked, it, life) })
+        }
+    }
 
     @Composable
     private fun laid(
@@ -56,45 +68,26 @@ internal class TimelinePlugin(
         deeds: NightDeeds,
     ) {
         val words = Studio.lexicon
-        val open = remember(frame, words) { opened(frame, words) }
+        val held = book.isInHand
+        val open = remember(frame, words, held) { opened(frame, words, held) }
         val view = open.view
         if (view != null && !view.marks.holding.isEmpty) PageBackHandler { view.marks.touch(Touched.Empty) }
         nightTool(open, question, deeds)
     }
 
-    /** A frame that has passed lays nothing: its board would be empty. */
+    /**
+     * A frame that has passed lays nothing: its board would be empty. And nothing new falls in while the night is [held],
+     * for it would tear what he is doing out of his hand.
+     */
     private fun opened(
         frame: SessionState,
         words: Lexicon,
+        held: Boolean,
     ): NightBook {
         if (book.playback != frame.playback) book = NightBook(frame.playback)
         val board = timelines?.board(session, frame) ?: return book
-        if (session.state.value === frame) book.lay(board, words)
+        if (!held && session.state.value === frame) book.lay(board, words)
         return book
-    }
-
-    private fun give(
-        answer: NightAnswer,
-        host: SurfaceHost<Target>,
-        miss: (SessionState) -> Unit,
-    ) {
-        if (timelines == null) return
-        val input = Input.Submit(answer.question, answer.handed.target)
-        val missed = { now: SessionState ->
-            book.view?.let { it.asks = timelines.unturned(now, answer.handed, it.plan.turned) }
-            miss(now)
-        }
-        timelines.answer(session, answer.frame, input, missed) { host.submit(it.target) }
-    }
-
-    /** The clocks that would have made it right. Only a silence has a length that a clock can change. */
-    private fun Timelines.unturned(
-        frame: SessionState,
-        handed: Handed,
-        turned: Set<String>,
-    ): Set<String> {
-        val gap = handed.gap ?: return emptySet()
-        return forgotten(session, frame, gap, turned).mapTo(mutableSetOf()) { it.id }
     }
 
     private fun coached() {
@@ -103,10 +96,3 @@ internal class TimelinePlugin(
         session.intent(Intent.CoachSeen(frame.playback, question.index, kind))
     }
 }
-
-/** What he hands in, and the frame he saw when he did. */
-private class NightAnswer(
-    val frame: SessionState,
-    val question: Int,
-    val handed: Handed,
-)

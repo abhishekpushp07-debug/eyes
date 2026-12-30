@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -48,12 +48,13 @@ internal fun nightList(
     }
     val plan = view.plan
     val rows = remember(plan) { plan.rows() }
+    val keys = remember(rows) { rows.keys() }
     BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
         val tallest = maxHeight * LOW
         Column(Modifier.fillMaxWidth()) {
             clockChips(view)
-            LazyColumn(Modifier.fillMaxWidth()) {
-                items(rows) { row ->
+            LazyColumn(Modifier.fillMaxWidth(), view.place) {
+                itemsIndexed(rows, { index, _ -> keys[index] }) { _, row ->
                     if (row is NightRow.Name) name(row) else entry(view, row, deeds)
                 }
             }

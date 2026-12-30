@@ -37,7 +37,19 @@ internal class NightBook(
     /** Null until he has chosen: then a reader who does not see gets the list. */
     var asList by mutableStateOf<Boolean?>(null)
 
-    /** Lays out what he has kept. The night he looks at stays open, also when something new has come into it. */
+    /** His finger lies on the glass. */
+    var touched by mutableStateOf(false)
+
+    /** The word for an answer that did not go in, until he touches the glass again. */
+    var refusal by mutableStateOf<String?>(null)
+
+    /** A finger lies on the night, or a clock is on the way to where he let it go. */
+    val isInHand: Boolean get() = view?.let { touched || it.turns.turning != null } == true
+
+    /**
+     * Lays out what he has kept. The night he looks at stays open, also when something new has come into it, and so does
+     * his hand on what is still there.
+     */
     fun lay(
         board: Timelines.Board,
         words: Lexicon,
@@ -47,13 +59,17 @@ internal class NightBook(
         face = next
         nights = board.cut(words)
         val old = view
-        val same = old?.let { was -> nights.firstOrNull { it.sources.any(was.night.sources::contains) } }
+        val same = old?.let { now(it.night) }
         view = (same ?: nights.lastOrNull())?.let { open(it, old.takeIf { same != null }) }
     }
 
+    /** The night he touched may have been laid anew since. */
     fun turnTo(night: Night) {
-        if (view?.night !== night) view = open(night, before = null)
+        val now = now(night) ?: return
+        if (view?.night !== now) view = open(now, before = null)
     }
+
+    private fun now(night: Night): Night? = nights.firstOrNull { it.sources.any(night.sources::contains) }
 
     /** [before] is the same night as he left it. What he has never seen on the line falls into its place. */
     private fun open(

@@ -46,6 +46,10 @@ public object P67Words {
     public const val AS_LIST: String = "timeline.list"
     public const val AS_LINE: String = "timeline.line"
     public const val SHOW_THIS: String = "timeline.show"
+
+    /** His answer did not go in: the question is another one now, or what he marked is not on his line any more. */
+    public const val PASSED: String = "timeline.show.passed"
+    public const val CHANGED: String = "timeline.show.changed"
     public const val CLOSER: String = "timeline.closer"
     public const val FURTHER: String = "timeline.further"
     public const val COACH: String = "timeline.coach"
@@ -124,6 +128,18 @@ public object P67Words {
             AS_LIST to Line("List", "सूची", "List"),
             AS_LINE to Line("Line", "लाइन", "Line"),
             SHOW_THIS to Line("Yeh dikhao", "यह दिखाओ", "Show this"),
+            PASSED to
+                Line(
+                    "Woh sawaal nikal gaya. Jawab nahi gaya.",
+                    "वह सवाल निकल गया। जवाब नहीं गया।",
+                    "That question has passed. Your answer did not go in.",
+                ),
+            CHANGED to
+                Line(
+                    "Line badal gayi hai. Jawab nahi gaya.",
+                    "लाइन बदल गई है। जवाब नहीं गया।",
+                    "The line has changed. Your answer did not go in.",
+                ),
             CLOSER to Line("Paas se", "पास से", "Closer"),
             FURTHER to Line("Door se", "दूर से", "Further"),
             COACH to

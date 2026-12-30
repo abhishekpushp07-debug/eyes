@@ -1,5 +1,6 @@
 package studio.surfaces.timeline
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -49,10 +50,22 @@ internal class NightView(
     /** The clocks that would have made his last answer right. Each asks for itself, until he takes it. */
     var asks by mutableStateOf(emptySet<String>())
 
+    /** Where he reads in the list. */
+    val place: LazyListState = before?.place ?: LazyListState()
+
     /** Milliseconds since the new things began to fall. Read only while drawing. */
     var elapsed by mutableDoubleStateOf(TOGETHER)
     var arrival by mutableStateOf<Arrival?>(null)
         private set
+
+    init {
+        if (before != null) {
+            marks.stay(before.marks, plan)
+            asks = before.asks.intersect(night.dials.mapTo(mutableSetOf(), NightDial::id))
+            val slips = before.peek.shown.within(plan)
+            if (!slips.isEmpty) peek.lie(slips)
+        }
+    }
 
     fun arrive(fresh: (Thing) -> Boolean) {
         arrival = Arrival(plan, fresh)
