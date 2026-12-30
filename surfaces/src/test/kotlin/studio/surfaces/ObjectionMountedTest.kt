@@ -11,7 +11,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.engine.director.DeadlineState
 import studio.engine.director.DirectorState
 import studio.engine.director.TimePolicy
 import studio.script.model.ir.InteractionDef
@@ -89,12 +88,14 @@ internal class ObjectionMountedTest {
 
     @Test
     fun hisTimeIsWhatTheDirectorSays() {
-        val clock = DirectorState(deadline = DeadlineState(FIRST, totalMs = WHOLE, remainingMs = LEFT, closesAt = null))
-        assertEquals(BreathTime(WHOLE, LEFT, untilMs = END), clock.breathOf(FIRST, END))
-        assertEquals(BreathTime(WHOLE, LEFT), clock.breathOf(FIRST), "It stands still while the phone is put away")
+        val still = TimePolicy.Deadline(FIRST, totalMs = WHOLE, remainingMs = LEFT, closesAt = null)
+        val clock = DirectorState(deadline = still.copy(untilMs = END))
+        assertEquals(BreathTime(WHOLE, LEFT, untilMs = END), clock.breathOf(FIRST))
+        val away = clock.copy(deadline = still)
+        assertEquals(BreathTime(WHOLE, LEFT), away.breathOf(FIRST), "It stands still while the phone is put away")
         val waits = listOf(clock.copy(timePolicy = TimePolicy.Untimed), clock.copy(deadline = null))
-        assertEquals(listOf(true, true), waits.map { it.breathOf(FIRST, END).untimed })
-        assertEquals(true, clock.breathOf(FIRST + 1, END).untimed, "That is the time of another question")
+        assertEquals(listOf(true, true), waits.map { it.breathOf(FIRST).untimed })
+        assertEquals(true, clock.breathOf(FIRST + 1).untimed, "That is the time of another question")
     }
 
     private class Room(

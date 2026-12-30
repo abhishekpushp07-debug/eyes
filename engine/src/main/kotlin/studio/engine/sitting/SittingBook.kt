@@ -8,7 +8,9 @@ import studio.engine.world.Ctx
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.FlagId
+import studio.kernel.Lexicon
 import studio.script.model.Cast
+import studio.script.model.Words
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.Presentation
@@ -19,7 +21,10 @@ import studio.script.model.story.places
 /** The sittings of one pack, and what never changes about them. */
 internal class SittingBook(
     val pack: EpisodePack,
+    language: String? = null,
 ) {
+    /** What the clerk writes with. Read once: it is the whole lexicon of one language. */
+    val lexicon: Lexicon by lazy { if (language == null) RecordWords.english else Words.of(language) }
     private val sittings =
         Sittings.TABLE
             .of(pack)
@@ -80,10 +85,10 @@ internal class SittingReading(
     files: FileDirectory?,
 ) {
     val sitting = entry.sitting
-    private val words = frame.words()
+    private val words = frame.words(book.lexicon)
     val names = PaperNames(frame, files, words)
     private val marks = RecordMarks(frame, book.pack, entry, names, words)
-    private val taken = takenDown(frame, sitting, proceedings, entry.places)
+    private val taken = takenDown(frame, sitting, proceedings, entry.places, words)
     private val said = taken.lines
     private val record = written()
 

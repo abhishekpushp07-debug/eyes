@@ -104,6 +104,9 @@ public class TitleSession(
 
     @get:JvmSynthetic internal val mediaOrigins: SessionMediaIndex get() = actor.mediaOrigins
 
+    /** The language tag in which this title is read. */
+    @get:JvmSynthetic internal val language: String get() = title.manifest.locale
+
     @JvmSynthetic
     internal fun hasApp(target: Target.App): Boolean = title.manifest.apps.any { it.id == target.id }
 

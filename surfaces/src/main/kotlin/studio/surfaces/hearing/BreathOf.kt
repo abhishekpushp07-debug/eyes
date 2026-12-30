@@ -38,15 +38,11 @@ internal fun rememberBreath(
 /**
  * What he has left for this question. The director says it when his time begins, stops, goes on or gets longer, and the screen counts
  * between. A question that has no time waits for him, as every question does for somebody who plays without a clock.
- * [untilMs] is the end on the clock that the director reads, and that is the time since the phone was started. S10's
- * `Deadline.untilMs` belongs here as soon as it is on this branch.
+ * Its end stands on the clock that the director reads, and that is the time since the phone was started.
  */
-internal fun DirectorState.breathOf(
-    ask: Int,
-    untilMs: Long? = null,
-): BreathTime {
+internal fun DirectorState.breathOf(ask: Int): BreathTime {
     val left = deadline?.takeIf { it.interaction == ask && timePolicy != TimePolicy.Untimed }
-    return if (left == null) BreathTime(ONE.toLong(), untimed = true) else BreathTime(left.totalMs, left.remainingMs, untilMs)
+    return if (left == null) BreathTime(ONE.toLong(), untimed = true) else BreathTime(left.totalMs, left.remainingMs, left.untilMs)
 }
 
 internal const val OBJECTION = "objection"

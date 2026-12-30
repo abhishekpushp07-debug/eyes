@@ -38,7 +38,7 @@ internal fun recordLines(
         frame.view.pack
             ?.places(sitting)
             .orEmpty(),
-): PersistentList<RecordLine> = takenDown(frame, sitting, proceedings, places).lines
+): PersistentList<RecordLine> = takenDown(frame, sitting, proceedings, places, frame.words()).lines
 
 /** What is said is on the record. What only happens, he sees and the clerk does not write. */
 internal class TakenDown(
@@ -66,8 +66,9 @@ internal fun takenDown(
     sitting: Sitting,
     proceedings: Proceedings?,
     places: Set<Ctx>,
+    words: Lexicon,
 ): TakenDown {
-    val clerk = Clerk(frame, sitting)
+    val clerk = Clerk(frame, sitting, words)
     val lines =
         proceedings
             ?.rows
@@ -81,8 +82,8 @@ internal fun takenDown(
 private class Clerk(
     frame: SessionState,
     private val sitting: Sitting,
+    private val words: Lexicon,
 ) {
-    private val words = frame.words()
     private val voices = frame.voices(sitting)
     private val speeches = RoomSpeeches(frame.view.raw.cast)
     private var answer: Input.Choose? = null

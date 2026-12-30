@@ -153,7 +153,7 @@ internal class ClauseCheckTest {
         )
         val bare = room("clauses()", "") { it.replace("targets = ['']", "") }
         assertContains(bare.faults(), "\"You sign\": no page gets this answer")
-        val late = room("clauses()", "") { it.replace("targets = ['']", "onTimeout = true").replace("resolve = \"retry\"", "deadline = 9") }
+        val late = room("clauses()", "") { it.replace("targets = ['']", "onTimeout = true").replace("resolve = \"retry\"", "resolve = \"commit\"\ndeadline = 9") }
         assertEquals("", late.faults(), "whoever says nothing writes no page")
     }
 

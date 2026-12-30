@@ -204,6 +204,22 @@ internal class RecordMarksTest {
         )
     }
 
+    /** Between two lines of a Hindi story nothing is written in English, and the title still has the last word. */
+    @Test
+    fun theClerkWritesInTheLanguageOfTheTitle() {
+        val passed = hearing(objection.copy(note = deadline())).also { it.play(Input.Timeout(FIRST)) }
+        val laid = hearing(exhibit).also { it.play(Input.Choose(FIRST, OTHER)) }
+
+        fun Room.written(language: String) =
+            assertNotNull(SittingBook(pack, language).open(frame(), title.files)).view.record.lines.mapNotNull { line ->
+                line.text.takeIf { line.mark != null }
+            }
+        assertEquals(listOf("No objection"), passed.written("en"))
+        assertTrue(listOf("hi", "hi-Latn").map { passed.written(it) }.toSet().size == 2)
+        val hindi = (passed.written("hi") + laid.written("hi")).joinToString()
+        assertTrue("objection" !in hindi && "put to" !in hindi && "\u0906\u092A\u0924\u094D\u0924\u093F" in hindi, hindi)
+    }
+
     /** The screen offers "Let it pass" with it, and must not guess. */
     @Test
     fun theMoveSaysWhichOptionIsTheSilence() {

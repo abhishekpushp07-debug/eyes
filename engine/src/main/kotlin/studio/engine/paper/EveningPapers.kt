@@ -26,5 +26,5 @@ internal fun SessionState.papers(
 internal fun RevealedWorld.papers(title: TitlePack): PersistentList<WrittenPaper> {
     val whole = pack ?: return persistentListOf()
     val end = SessionState(this, DirectorState(revealed = revealed, locked = false), SessionStatus.EPISODE_ENDED)
-    return end.papers(SittingBook(whole), title.filesAt(this))
+    return end.papers(SittingBook(whole, title.manifest.locale), title.filesAt(this))
 }

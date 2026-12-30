@@ -12,10 +12,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import studio.engine.director.DeadlineState
 import studio.engine.director.DirectorState
 import studio.engine.director.ReadyToSend
-import studio.engine.director.SpanState
 import studio.engine.director.TimePolicy
 import studio.engine.vm.Input
 import studio.script.model.ir.OpContext
@@ -74,8 +72,8 @@ internal class LaidInTimeTest {
     fun onlyWhatEndsWithoutHimHurriesTheRoom() {
         val asked = DirectorState(locked = false)
         val deadline =
-            DeadlineState(interaction = FIRST, totalMs = LONG_AFTER, remainingMs = LONG_AFTER, closesAt = null)
-        val evening = SpanState(LONG_AFTER, LONG_AFTER, hearingDay("10:30"))
+            TimePolicy.Deadline(interaction = FIRST, totalMs = LONG_AFTER, remainingMs = LONG_AFTER, closesAt = null)
+        val evening = TimePolicy.Span(LONG_AFTER, LONG_AFTER, hearingDay("10:30"))
         assertFalse(asked.runsOut)
         assertFalse(asked.copy(ready = ReadyToSend(OpContext.InScene, "Yes.")).runsOut, "He sends it himself")
         for (clock in listOf(asked.copy(deadline = deadline), asked.copy(span = evening))) {
