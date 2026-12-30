@@ -45,19 +45,26 @@ public class Glass(
     /** A call stands in front. */
     public var called: Boolean by mutableStateOf(false)
         internal set
-    private val covered get() = pages > NOBODY && !called
+
+    /** A page of his own lies between him and the phone. */
+    public val covered: Boolean get() = pages > NOBODY && !called
 
     /**
      * The page around this lies over the phone. While the answer is true a call or the lock stands in front, and nobody may
      * see, hear or touch the page: draw it inside a [GlassPage]. It has to [close] with the evening, and when a question
-     * comes that opens a tool by itself. Whoever leaves the title takes the phone away and closes nothing in it.
+     * comes that opens a tool by itself, unless it is [about] this page. Whoever leaves the title takes the phone away and
+     * closes nothing in it.
      */
     @Composable
-    public fun Covered(close: () -> Unit): Boolean {
+    public fun Covered(
+        about: () -> Boolean = { false },
+        close: () -> Unit,
+    ): Boolean {
         val state = owner.state.collectAsState()
         val known = remember(this) { state.value.tool() }
+        val asks by rememberUpdatedState(about)
         val stays by remember(this) {
-            derivedStateOf { state.value.run { status in open && (tool() ?: known) == known } }
+            derivedStateOf { state.value.run { status in open && ((tool() ?: known) == known || asks()) } }
         }
         val leave by rememberUpdatedState(close)
         LaunchedEffect(stays) { if (!stays) leave() }
@@ -86,14 +93,15 @@ private fun SessionState.tool(): Int? = interaction?.takeIf { it.present == Pres
 /** Null where no phone is played, such as in a picture of one page. */
 public val LocalGlass: ProvidableCompositionLocal<Glass?> = staticCompositionLocalOf { null }
 
-/** The one way to a window of its own over the phone. */
+/** The one way to a window of its own over the phone. A question [about] what it shows does not close it. */
 @Composable
 public fun GlassWindow(
     close: () -> Unit,
     properties: DialogProperties = DialogProperties(),
+    about: () -> Boolean = { false },
     page: @Composable () -> Unit,
 ) {
-    val aside = LocalGlass.current?.Covered(close) == true
+    val aside = LocalGlass.current?.Covered(about, close) == true
     Dialog(close, properties) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect { window?.decorView?.visibility = if (aside) View.GONE else View.VISIBLE }
@@ -112,4 +120,14 @@ public fun GlassPage(
 ) {
     val life = rememberLifecycleOwner(if (aside) Lifecycle.State.CREATED else Lifecycle.State.RESUMED)
     CompositionLocalProvider(LocalLifecycleOwner provides life, content = page)
+}
+
+/**
+ * What lies in the phone itself, under a call that stands in front of it: an app, a tool. What runs there rests, whether it
+ * can be heard or not (decision 139). The lock is not in here, for it has to listen from its first moment.
+ */
+@Composable
+internal fun UnderCall(page: @Composable () -> Unit) {
+    val glass = LocalGlass.current ?: return page()
+    GlassPage(glass.called, page)
 }

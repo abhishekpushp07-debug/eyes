@@ -13,10 +13,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 import studio.app.ActivityFrames
+import studio.app.Disturbance
 import studio.app.SlicePlayer
+import studio.app.disturb
 import studio.app.labels
-import studio.app.openTool
 import studio.app.tapAt
+import studio.engine.query.filmQuestion
+import studio.engine.vm.Input
+import studio.script.model.ir.Moment
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -75,9 +79,98 @@ internal class FilmChatTest {
             touched()
             val left = runsAndStops()
             back()
-            openTool()
+            toTheQuestion()
             assertTrue(shows(QUESTION))
             assertEquals(left, stands())
+        }
+
+    @Test
+    fun aPhoneThatWasEndedComesBackToTheFilmAtItsPlace() =
+        frames.filmEvening {
+            arrives()
+            touched()
+            val left = runsAndStops()
+            disturb(Disturbance.RECREATE) {
+                wait("the film again") { page() != null && shows(PLAY) }
+                assertEquals(left, stands())
+            }
+            back()
+            staysAtHisLine()
+        }
+
+    /** The question had come before he touched the film. It does not open behind his back (decision 134). */
+    @Test
+    fun backLeadsToHisLineAndNotToTheQuestion() =
+        frames.filmEvening {
+            arrives()
+            touched()
+            settle(LONG)
+            val left = stands()
+            back()
+            staysAtHisLine()
+            toTheQuestion()
+            assertTrue(stands() >= left, "the question does not go on where he was")
+        }
+
+    /** The next question is about the film that he looks at once more. It takes nothing out of his hand. */
+    @Test
+    fun aQuestionAboutTheFilmThatHeWatchesWaitsUntilHeHasSeenIt() =
+        frames.filmEvening {
+            arrives()
+            val film = checkNotNull(session.filmQuestion(state)).films.single()
+            session.playFrom(state, Input.Submit(0, Moment(film.id, 66))) { _, _ -> }
+            wait("her word") { state.interaction == null }
+            touched()
+            reachDecision()
+            settle(LONG)
+            assertEquals(1, state.interaction?.index)
+            assertTrue(page() != null, "the question has closed the film")
+            back()
+            staysAtHisLine("For how long is the van there?")
+        }
+
+    /** The question stands at the top and he before his film, however long he stays there. */
+    private fun SlicePlayer.staysAtHisLine(question: String = QUESTION) {
+        val line = row()
+        settle(LONG)
+        assertEquals(line, row())
+        assertTrue(shows(question), "nothing tells him what is asked")
+    }
+
+    /** First with the film open over the conversation, then with the question about it. */
+    @Test
+    fun theSettingsLeaveTheFilmAsItWas() =
+        frames.filmEvening {
+            arrives()
+            touched()
+            val left = runsAndStops()
+            settings()
+            wait("the film again") { page() != null && shows(PLAY) }
+            assertEquals(left, stands())
+            back()
+            toTheQuestion()
+            assertEquals(left, stands())
+            assertTrue(checkNotNull(strips().single().config[SemanticsActions.SetProgress].action)(HUNDREDTH))
+            settle()
+            settings()
+            toTheQuestion()
+            assertEquals(HUNDREDTH.toInt(), stands())
+        }
+
+    /** Nothing runs by itself, and with one that ran when the phone was ended neither. */
+    @Test
+    fun aFilmThatRanWhenThePhoneWasEndedStands() =
+        frames.filmEvening {
+            arrives()
+            touched()
+            settle(SOME)
+            disturb(Disturbance.RECREATE) {
+                wait("the film again") { page() != null && shows(PLAY) }
+                val left = stands()
+                assertTrue(left > MOVED, "$left")
+                settle(30)
+                assertEquals(left, stands())
+            }
         }
 
     @Test
@@ -139,6 +232,21 @@ internal class FilmChatTest {
 
     private fun page() = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }
 
+    /** It waits at the top. The first touch opens it, and there is its tool. Once open it stays open. */
+    private fun SlicePlayer.toTheQuestion() {
+        if (!shows("film")) press("the question", all(QUESTION).minBy { it.boundsInWindow.top })
+        tap("its tool", "film")
+        wait("the page of the question") { shows(QUESTION) && strips().size == 1 }
+    }
+
+    private fun SlicePlayer.settings() {
+        host.openPlayerSettings()
+        settle(ARRIVAL)
+        assertNull(page())
+        host.settingsVisible.value = false
+        settle(ARRIVAL)
+    }
+
     private fun SlicePlayer.back() {
         assertIs<ComponentDialog>(page()).onBackPressedDispatcher.onBackPressed()
         wait("the conversation") { page() == null }
@@ -149,12 +257,15 @@ internal class FilmChatTest {
         const val QUESTION = "When has the man with the hat left?"
         const val ROW = "Video 0:10"
         const val SHAPE = 9f / 16
+        const val PLAY = "Play"
+        const val HUNDREDTH = 100f
 
         /** Turns of the screen until everything has come to rest. */
         const val ARRIVAL = 30
 
         /** Turns of the screen that he watches, and what a film has moved by then at the least. */
         const val SOME = 60
+        const val LONG = 240
         const val CONTROLS_GONE = 200
         const val MOVED = 5
         const val PAUSE = "Pause"

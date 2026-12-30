@@ -103,6 +103,34 @@ internal class CallErrandTest {
             assertEquals(before, story())
         }
 
+    /** A tape without a sound does not hear that the call has come back to the front (decision 139). */
+    @Test
+    fun whatRunsInTheToolRestsWhileTheCallStandsInFront() =
+        asked {
+            tapChip(LOOK)
+            assertTrue(TAPE_RUNS in view.shellText())
+            tapChip()
+            assertEquals(listOf(CALL_ROOM), shown())
+            assertFalse(TAPE_RUNS in view.shellText(), "It runs on behind the call")
+            press()
+            assertFalse(TAPE_RUNS in view.shellText(), "Nobody has touched it")
+        }
+
+    /** The same for what runs in an app, such as a silent film in the feed. */
+    @Test
+    fun whatRunsInAnAppRestsWhileTheCallStandsInFront() =
+        asked {
+            tapChip(LOOK)
+            press()
+            tapChip(REEL)
+            assertTrue(REEL_RUNS in view.shellText())
+            tapChip()
+            assertEquals(listOf(CALL_ROOM), shown())
+            press()
+            assertEquals(listOf(OPEN_CHAT), shown())
+            assertFalse(REEL_RUNS in view.shellText(), "Nobody has touched it")
+        }
+
     /** He puts the tool away and walks through his phone. The question is still hers, and so is the call. */
     @Test
     fun whoeverPutsTheToolAwayIsStillOnHisErrand() =

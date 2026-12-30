@@ -25,10 +25,11 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import studio.ui.kit.components.BottomSheet
+import studio.ui.kit.components.Overlay as KitOverlay
 import studio.ui.kit.components.OverlayHost
 import studio.ui.kit.components.PreparedSheetHost
 import studio.ui.kit.components.SystemDialog
-import studio.ui.kit.components.Overlay as KitOverlay
+import studio.ui.phone.glass.UnderCall
 
 internal val LocalAlertAccess = compositionLocalOf<() -> Boolean> { { true } }
 private val LocalPhoneOverlay = staticCompositionLocalOf<PhoneOverlaySlot?> { null }
@@ -121,7 +122,7 @@ internal fun phoneOverlayLayer(
             )
         }
         slot.render(occupied || state.locked)
-        if (layer != null) surfaces.draw(layer)
+        if (layer != null) UnderCall { surfaces.draw(layer) }
     }
 }
 

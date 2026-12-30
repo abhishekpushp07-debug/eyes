@@ -153,6 +153,19 @@ internal class FilmPagesTest {
             assertEquals(77, checkNotNull(main).frame())
         }
 
+    /** The phone may be ended while his film lies over the question about it. */
+    @Test
+    fun aFilmOverItsQuestionIsTheOneThatIsAskedWhereItStands() =
+        visit { _, _ ->
+            tool = true
+            turn(5)
+            open = true
+            turn(30)
+            val frame = checkNotNull(main).frame()
+            assertTrue("$frame", frame > 5)
+            assertEquals(frame, memory.places[memory.places.spotOf(Yard.film.id)].frame)
+        }
+
     /** The settings bring a new phone. Whoever keeps the memory keeps his place. */
     @Test
     fun aNewPhoneWithTheSameMemoryFindsThePlace() =
@@ -177,7 +190,7 @@ internal class FilmPagesTest {
             turn(3)
             checkNotNull(main).fail("NO_FILE")
             turn(120)
-            assertTrue(says("This phone shows pictures in place of the film"))
+            assertTrue(says("The film did not run. These are pictures from it"))
             assertTrue(says("The gate is open."))
         }
 

@@ -60,6 +60,9 @@ public fun SessionState.wall(id: String): WallClock? =
 public fun TitleSession.filmQuestion(frame: SessionState): FilmQuestion? =
     if (state.value === frame && frame.decisionContext != null) frame.filmQuestion() else null
 
+/** Whether the open question is about this film, or a wall with it. True already before he may answer. */
+public fun SessionState.asksAbout(film: AssetId): Boolean = filmQuestion()?.clip(film) != null
+
 /** Whether the player can point at this on the page. Whether it is right, only the question knows. */
 internal fun TitleSession.visibleFilmTarget(
     frame: SessionState,

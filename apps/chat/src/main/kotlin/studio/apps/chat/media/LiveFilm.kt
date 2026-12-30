@@ -13,8 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.GraphicsLayerScope
@@ -30,13 +28,13 @@ import studio.apps.chat.live.Receipts
 import studio.apps.chat.live.messageTime
 import studio.apps.chat.timeline.spokenMark
 import studio.apps.chat.titleLine
-import studio.engine.session.SessionState
-import studio.engine.session.SessionStatus
+import studio.engine.query.asksAbout
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.LexKeys
+import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.script.model.words.P54Words
 import studio.ui.kit.Studio
@@ -46,6 +44,7 @@ import studio.ui.phone.glass.GlassWindow
 import studio.ui.phone.media.mediaSender
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.FilmDoor
+import studio.ui.phone.plugin.OpenFilm
 import studio.ui.phone.plugin.evidenceViewer
 
 /** The films of one conversation, and the message whose film is open over it. */
@@ -54,10 +53,8 @@ internal class FilmVisit(
     val door: FilmDoor,
     val session: TitleSession,
     val thread: ThreadId,
-    opened: Int?,
 ) {
-    var seq by mutableStateOf(opened)
-        private set
+    val seq: Int? get() = door.open?.takeIf { it.thread == thread }?.seq
 
     /** Where his finger found the picture. Null when the phone came back by itself: then nobody asks for anything. */
     var from: PhotoBounds? = null
@@ -76,11 +73,11 @@ internal class FilmVisit(
         bounds: PhotoBounds,
     ) {
         from = bounds
-        seq = item.seq
+        door.open = OpenFilm(thread, item.seq)
     }
 
     fun close() {
-        seq = null
+        door.open = null
     }
 }
 
@@ -91,8 +88,7 @@ internal fun rememberFilmVisit(
     thread: ThreadId,
 ): FilmVisit? {
     val door = (host.services as? ChatServices)?.films ?: return null
-    val saver = Saver<FilmVisit, Int>({ it.seq }) { FilmVisit(door, active.session, thread, it) }
-    return rememberSaveable(door, active, thread, saver = saver) { FilmVisit(door, active.session, thread, null) }
+    return remember(door, active, thread) { FilmVisit(door, active.session, thread) }
 }
 
 /** Like a photo: its picture with the time and the ticks, its caption, and the same hands on it. */
@@ -146,20 +142,21 @@ private fun Cast.byline(
     return LocalMediaWords.current.mediaByline(mediaSender(thread, item.from).orEmpty(), time.orEmpty())
 }
 
-/** Only this reads which film is open, so the conversation below is not composed again when one opens or closes. */
+/**
+ * Only this reads which film is open, so the conversation below is not composed again when one opens or closes. The
+ * glass lays it aside for a call and a lock, and closes it with the evening and for a question about something else.
+ * Only a page of the story ends it here.
+ */
 @Composable
 internal fun openedFilm(host: AppPluginHost) {
     val visit = LocalMedia.current?.films ?: return
     val seq = visit.seq ?: return
     val now = visit.session.state.collectAsState()
-    val stays by remember(now, seq) { derivedStateOf { now.value.letsHimWatch() && visit.item != null } }
+    val stays by remember(now, seq) { derivedStateOf { now.value.director.gate == null && visit.item != null } }
     LaunchedEffect(visit, stays) { if (!stays) visit.close() }
     val item = remember(visit, seq) { visit.item } ?: return
     key(visit, seq) { filmPage(visit, item, host.title.cast.byline(visit.thread, item)) }
 }
-
-/** A phone that sleeps for a while keeps his film. A lock or a page of the story over everything takes it away. */
-private fun SessionState.letsHimWatch() = status == SessionStatus.PLAYING && !director.locked && director.gate == null
 
 /** It grows out of the picture he touched, and goes back into it. */
 @Composable
@@ -179,7 +176,11 @@ private fun filmPage(
     }
     LocalViewerCoverage.current?.cover()
     val properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    GlassWindow(leave, properties) {
+    val asked = {
+        val now = visit.session.state.value
+        (item.body as? Body.Media)?.assets.orEmpty().any(now::asksAbout)
+    }
+    GlassWindow(leave, properties, about = asked) {
         evidenceViewer()
         val paper = Studio.colors.surface0
         val grows = Modifier.graphicsLayer { growsFrom(from.takeUnless { motion.fade }, grown.value) }

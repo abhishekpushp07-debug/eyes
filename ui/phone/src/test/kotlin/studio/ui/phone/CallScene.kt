@@ -7,10 +7,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.serialization.json.JsonObject
 import org.robolectric.android.controller.ActivityController
 import studio.engine.session.CallState
@@ -54,6 +57,9 @@ internal const val OPEN_CHAT = "Conversation"
 internal const val TAPE_STOPS = "It stops here"
 internal const val TAPE_WRONG = "It never stops"
 internal const val TAPE_MARK = "Marks:"
+internal const val TAPE_RUNS = "It runs"
+internal const val REEL = "Reel"
+internal const val REEL_RUNS = "The reel runs"
 private const val FIRST = 0
 private const val TURNS = 6
 private const val FRAMES = 4
@@ -183,6 +189,9 @@ private object Inbox : AppPlugin {
         host: AppPluginHost,
     ) {
         BasicText(if (route.thread == NoticePlayback.chat.id) OPEN_CHAT else "Inbox")
+        var runs by remember { mutableStateOf(false) }
+        LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { runs = false }
+        Pressable({ runs = true }, description = REEL) { BasicText(if (runs) REEL_RUNS else REEL) }
         val call = LocalCalling.current(NoticePlayback.sender) ?: return
         Pressable(call, description = CALL_BUTTON) { BasicText(CALL_BUTTON) }
     }
@@ -212,7 +221,10 @@ private object Tape : SurfacePlugin {
         host: SurfaceHost<Target>,
     ) {
         var marks by remember { mutableIntStateOf(FIRST) }
+        var runs by remember { mutableStateOf(true) }
+        LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { runs = false }
         Column {
+            if (runs) BasicText(TAPE_RUNS)
             Pressable({ host.choose(FIRST) }, description = TAPE_STOPS) { BasicText(TAPE_STOPS) }
             Pressable({ host.choose(FIRST.inc()) }, description = TAPE_WRONG) { BasicText(TAPE_WRONG) }
             Pressable({ marks++ }, description = "$TAPE_MARK $marks") { BasicText(TAPE_MARK) }

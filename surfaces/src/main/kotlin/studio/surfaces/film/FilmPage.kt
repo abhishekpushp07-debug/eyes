@@ -39,6 +39,7 @@ import studio.script.model.story.FilmSize
 import studio.script.model.words.P54Words
 import studio.surfaces.answer.forgets
 import studio.ui.kit.Studio
+import studio.ui.kit.a11y.liveRegion
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
@@ -48,12 +49,15 @@ import kotlin.math.roundToInt
 /**
  * One film on a whole page: [above] the question, then the picture as large as it fits, what is heard in words, and
  * where the thumb is the strip, the controls and [below]. A hand is never on the picture while it looks for a place.
+ * With [trouble] this is no film but its stills, and the words say why.
  */
 @Composable
+@Suppress("LongParameterList") // The places of one page. Whoever has nothing for one leaves it out.
 internal fun FilmPage(
     state: FilmPageState,
     modifier: Modifier = Modifier,
     answer: FilmAnswer? = null,
+    trouble: String? = null,
     above: @Composable () -> Unit = {},
     below: @Composable () -> Unit = {},
 ) {
@@ -65,14 +69,14 @@ internal fun FilmPage(
     val film = state.film
     val list = rememberAsList()
     val open = list.open()
-    val words = if (open) MANY else WORDS.takeUnless { film.words.heard.isEmpty() } ?: NONE
+    val words = if (open) MANY else WORDS.takeUnless { film.words.heard.isEmpty() && trouble == null } ?: NONE
     val plan = remember(state, line, words) { PagePlan(state.takes.map { it.film.size }, line * words) }
     val whole = if (answer == null) modifier else modifier.forgets(answer.asked)
     Layout(
         content = {
             Box(Modifier.readAt(FIRST)) { above() }
             Takes(state, answer)
-            if (open) FilmSpoken(state, answer) else Heard(state)
+            if (open) FilmSpoken(state, answer, trouble) else Heard(state, trouble)
             Column {
                 if (!open) FilmStripBar(film, { state.frame }, state::go, runs = { state.playing })
                 Controls(state, list)
@@ -126,7 +130,10 @@ private class PagePlan(
 
 /** The newest line stands first, right under the picture, and is there however large the letters are. */
 @Composable
-private fun Heard(state: FilmPageState) {
+private fun Heard(
+    state: FilmPageState,
+    trouble: String?,
+) {
     val stills by produceState(false, state) {
         val all = combine(state.takes.map { it.playback.live }) { live -> live.all { it } }
         all.distinctUntilChanged().collectLatest { live ->
@@ -143,7 +150,11 @@ private fun Heard(state: FilmPageState) {
         Arrangement.spacedBy(Studio.dimens.space4),
     ) {
         val colors = Studio.colors
-        if (stills) Text(lexicon.text(P54Words.STILLS), style = Studio.type.meta, color = colors.onSurfaceMedium)
+        if (trouble != null) {
+            Trouble(trouble)
+        } else if (stills) {
+            Text(lexicon.text(P54Words.STILLS), style = Studio.type.meta, color = colors.onSurfaceMedium)
+        }
         heard.forEachIndexed { at, line ->
             val who = line.who
             Text(
@@ -154,6 +165,13 @@ private fun Heard(state: FilmPageState) {
         }
     }
 }
+
+/** Said aloud each time it is another one. */
+@Composable
+internal fun Trouble(
+    words: String,
+    modifier: Modifier = Modifier,
+) = Text(words, modifier.liveRegion(polite = true), Studio.type.meta, Studio.colors.onSurfaceHigh)
 
 /**
  * They leave while a film runs and come back when it stands. Who reads it as a list or is read to keeps them. Play stays

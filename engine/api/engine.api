@@ -1801,6 +1801,7 @@ public final class studio/engine/query/Field$View {
 }
 
 public final class studio/engine/query/FilmQueryKt {
+	public static final fun asksAbout-TdmyAuk (Lstudio/engine/session/SessionState;Ljava/lang/String;)Z
 	public static final fun film-7umsI-o (Lstudio/engine/session/SessionState;Ljava/lang/String;I)Lstudio/script/model/story/FilmDef;
 	public static final fun film-TdmyAuk (Lstudio/engine/session/SessionState;Ljava/lang/String;)Lstudio/script/model/story/FilmDef;
 	public static final fun filmQuestion (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;)Lstudio/engine/query/FilmQuestion;

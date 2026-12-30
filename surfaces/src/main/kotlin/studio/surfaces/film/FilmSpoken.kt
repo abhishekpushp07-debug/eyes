@@ -156,6 +156,7 @@ internal fun SpokenChoice(
 internal fun FilmSpoken(
     state: FilmPageState,
     answer: FilmAnswer?,
+    trouble: String? = null,
 ) {
     val lines = remember(state) { state.spoken() }
     val words = Studio.lexicon
@@ -163,6 +164,7 @@ internal fun FilmSpoken(
     val things = if (answer != null && Ask.THING in answer.asks) lines.withThings() else emptyList()
     var touched by remember(answer) { mutableStateOf(false) }
     SpokenList(words.text(P54Words.LIST_FILM, "seconds" to seconds.toString())) {
+        if (trouble != null) Trouble(trouble, Modifier.padding(horizontal = Studio.dimens.space16))
         if (answer != null && Ask.THING in answer.asks) HowToChoose(gone = touched)
         for (line in lines) {
             SpokenRow(line.place, line.text(words), state.playing) { touched = true }

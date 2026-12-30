@@ -35,6 +35,7 @@ import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
 import studio.ui.phone.call.LocalCallPlace
 import studio.ui.phone.examine.LocalShutPhone
+import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
@@ -76,6 +77,8 @@ internal fun installedQuestion(
     seen.keeps(prompt, state)
     // Under an open call nobody would see it, and it would take the first Back away from the call.
     val covered = shut || LocalCallPlace.current?.open == true
+    // Whoever looks at a page of his own finds the question at the top when he comes back, and his line where it was.
+    if (LocalGlass.current?.covered == true) SideEffect(dismiss)
     val fresh =
         prompt?.takeIf { !covered && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
     val intro = toIntroduce(fresh, state.current, open)?.let { introSheet(it.prompt, tool) { open(kind) } }

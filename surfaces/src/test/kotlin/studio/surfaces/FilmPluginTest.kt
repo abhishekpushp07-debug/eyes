@@ -29,6 +29,7 @@ import studio.media.video.api.ClipRef
 import studio.media.video.api.ClipRole
 import studio.media.video.api.PlaybackState
 import studio.media.video.api.VideoEngine
+import studio.media.video.fake.FakePlayback
 import studio.media.video.fake.FakeVideoEngine
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.Moment
@@ -264,6 +265,45 @@ internal class FilmPluginTest {
         assertEquals(emptyList<Target>(), given)
     }
 
+    /** The card has no list before his third miss, and on an empty page nobody can miss. So he answers in the stills. */
+    @Test
+    fun aFilmWhoseFileCannotBeReadIsAnsweredInItsStills() =
+        asked {
+            opened.single().seekTo(63)
+            turn(3)
+            (opened.single() as FakePlayback).fail("NO_FILE")
+            turn(3)
+            assertFalse(says(LIST))
+            assertTrue(says("When does the van come?") && says(NOT_RUN))
+            press("One frame on")
+            hold(MOMENT)
+            assertEquals(listOf<Target>(Moment(Yard.film.id, 64)), given)
+            press("Try the film again")
+            assertEquals(2, opened.size)
+            assertEquals(64, opened.last().frame())
+        }
+
+    /** The second take shows nothing of its own then. Beside a film that runs he would take that for the answer. */
+    @Test
+    fun whenOneOfTwoTakesCannotBeReadBothGoOnInTheirStills() =
+        asked(van.about("film(yard,yard-two)"), table = FilmTable(listOf(Yard.film, Yard.second))) {
+            opened.first().seekTo(63)
+            press("Play")
+            (opened.last() as FakePlayback).fail("NO_FILE")
+            turn(3)
+            assertTrue(says(NOT_RUN))
+            assertTrue("it runs on unseen", opened.first().state.value is PlaybackState.Paused)
+            press("Pause")
+            hold(MOMENT)
+            val given = given.single() as Moment
+            assertTrue("$given", given.clip == Yard.film.id && given.frame in 64..80)
+        }
+
+    private fun FilmPhone.press(label: String) {
+        tap(nodes().first { it.clickable && label in listOf(it.said, it.label) }.boundsInRoot.center)
+        turn(3)
+    }
+
     private val film =
         Yard.film.copy(
             things =
@@ -278,5 +318,6 @@ internal class FilmPluginTest {
         const val GIVE = "This is my answer"
         const val MOMENT = "This moment"
         const val LIST = "the options as a list"
+        const val NOT_RUN = "The film did not run."
     }
 }

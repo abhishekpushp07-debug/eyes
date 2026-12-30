@@ -20,7 +20,6 @@ import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.kernel.AssetId
 import studio.media.video.api.ClipRef
-import studio.media.video.api.PlaybackState
 import studio.media.video.api.VideoEngine
 import studio.script.model.ir.Target
 import studio.script.model.story.FilmDef
@@ -35,7 +34,7 @@ import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
 
-/** One tool for films and for walls. Without a film that can be shown, [fallback] asks the same question. */
+/** One tool for films and for walls. When there is no film to speak of, [fallback] asks the same question. */
 public class FilmPlugin(
     private val pages: FilmPages,
     private val fallback: SurfacePlugin,
@@ -75,8 +74,8 @@ public class FilmPlugin(
                     Wall(wall, asked, give)
                 }
 
-                question != null && films.isNotEmpty() -> {
-                    key(films.map { it.id }) { Films(question, asked, give) { fallback.Surface(request, host) } }
+                question != null && films.isNotEmpty() && films.all(FilmDef::runs) -> {
+                    key(films.map { it.id }) { Films(question, asked, give) }
                 }
 
                 question != null || frame.decisionContext != null -> {
@@ -91,21 +90,18 @@ public class FilmPlugin(
         question: FilmQuestion,
         asked: InteractionView,
         give: (Target) -> Unit,
-        broken: @Composable () -> Unit,
     ) {
         val films = question.films
         val film = films.first()
-        val playback =
-            remember(engine) {
-                if (films.size > ONE) BothTakes(engine, film, films.last()) else engine.open(film.clip())
-            }
-        DisposableEffect(playback) { onDispose(playback::close) }
-        val state by playback.state.collectAsState()
-        if (state is PlaybackState.Failed) return broken()
-        val page = rememberFilmPage(playback, film, pages.memory.places)
+        val shown =
+            pages.shown(film) { if (films.size > ONE) BothTakes(it, film, films.last()) else it.open(film.clip()) }
+        val page = rememberFilmPage(shown.playback, film, pages.memory.places)
         val answer = remember(page, question.asks, asked.index) { FilmAnswer(page, question.asks, asked.index) }
         pages.Pictured(remember(films) { films.flatMap(FilmDef::stills) }) {
-            FilmPage(page, answer = answer, above = { Question(asked.prompt) }) { FilmAnswerBar(answer, give) }
+            FilmPage(page, answer = answer, trouble = shown.trouble(), above = { Question(asked.prompt) }) {
+                FilmAnswerBar(answer, give)
+                shown.Again()
+            }
         }
     }
 

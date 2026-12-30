@@ -8,14 +8,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
-import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.core.view.allViews
+import androidx.core.view.isVisible
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Assert.assertTrue
 import org.robolectric.shadows.ShadowDialog
@@ -84,18 +85,26 @@ internal abstract class FilmConversation {
         )
     private val day = StoryDate(2031, 10, 7)
 
+    /** Whether the phone locks for the night, or only for a while. */
+    protected var lockEnds = false
+
+    /** Whether she sends the first film once more. */
+    protected var twice = false
+
     private fun pack(
         film: FilmDef,
         meta: SayMeta,
     ) = EpisodePack(
         PackHeader(manifest.id, SeasonId("s"), 1, "", day, ""),
-        listOf(
+        listOfNotNull(
             Op.Enter(chat),
             Op.Say(other.id, film(film.id, "The yard, last night."), at(41), meta),
+            if (twice) Op.Say(other.id, film(film.id, "Look again."), at(41)) else null,
             Op.Say(other.id, film(AssetId("lost")), at(42)),
             Op.Say(self.id, film(Yard.second.id), at(43)),
             Op.Say(self.id, Body.Text("Did you see it?"), at(44)),
-            Op.Lock("", true),
+            Op.Lock("", endsEpisode = lockEnds),
+            Op.Say(self.id, Body.Text("I am back."), at(45)),
         ),
         emptyList(),
         direction = mapOf("films" to FilmTable.TABLE.encode(FilmTable(listOf(film, Yard.second)))),
@@ -106,9 +115,7 @@ internal abstract class FilmConversation {
     protected var settle: () -> Unit = {}
     protected lateinit var session: TitleSession
     private lateinit var glass: Glass
-    private lateinit var registry: SaveableStateRegistry
-    private var window by mutableStateOf(true)
-    private var kept: Map<String, List<Any?>>? = null
+    private var phone by mutableStateOf<Phone?>(null)
 
     private fun film(
         name: AssetId,
@@ -157,56 +164,88 @@ internal abstract class FilmConversation {
             time.director.intent(intent)
             time.advanceUntilIdle()
         }
+        val pack = pack(film, meta)
+        phone = Phone(pack)
+        filmPhone(font, dark, { phone?.let { Shown(it) } }) {
+            turn(10)
+            time.advanceUntilIdle()
+            turn(30)
+            play()
+        }
+        phone?.close()
+        phone = null
+    }
+
+    /** Everything that is built when the phone comes into his hand. */
+    private inner class Phone(
+        private val pack: EpisodePack,
+        val hand: PhoneInHand = PhoneInHand(),
+    ) : AutoCloseable {
         val pages =
-            FilmPages(time.director, engine, FilmMemory()) { name ->
+            FilmPages(session, engine, FilmMemory()) { name ->
                 pictures += name
                 Yard.pictures.of(AssetId(name))
             }
-        val services = ChatServices(time.director, pack(film, meta), Services(pages), EpisodeMedia)
-        SessionPhoneHost(time.director, title, Nowhere, services) {}.use { host ->
-            val screen = ChatPlugins.forTitle(title).first { it.kind == "chat" }
-            filmPhone(font, dark, { Phone { screen.Screen(AppRoute(thread.host, thread.id), host) } }) {
-                turn(10)
-                time.advanceUntilIdle()
-                turn(30)
-                play()
+        val host =
+            SessionPhoneHost(session, title, Nowhere, ChatServices(session, pack, Services(pages), EpisodeMedia)) {}
+
+        fun next(ended: Boolean) = Phone(pack, hand.next(ended))
+
+        override fun close() = host.close()
+    }
+
+    @Composable
+    private fun Shown(phone: Phone) =
+        phone.hand.Around {
+            phone.pages.Kept()
+            val screen = remember { ChatPlugins.forTitle(title).first { it.kind == "chat" } }
+            CompositionLocalProvider(LocalGlass provides glass) {
+                screen.Screen(AppRoute(thread.host, thread.id), phone.host)
             }
         }
-    }
 
-    /** The phone around it. Without its window nothing is there, and the next one is built from what was [kept]. */
-    @Composable
-    private fun Phone(content: @Composable () -> Unit) {
-        if (!window) return
-        registry = remember { SaveableStateRegistry(kept) { true } }
-        CompositionLocalProvider(
-            LocalSaveableStateRegistry provides registry,
-            LocalGlass provides glass,
-            content = content,
-        )
-    }
-
-    /** Android takes the window away and makes a new one. */
-    protected fun FilmPhone.turned() {
-        kept = registry.performSave()
-        window = false
+    /** The phone goes and another one comes: out of the settings, or, with [ended], in a new process. */
+    protected fun FilmPhone.comesAgain(ended: Boolean) {
+        val old = checkNotNull(phone)
+        val next = old.next(ended)
+        phone = null
         turn(2)
         assertTrue(page().isEmpty())
-        window = true
+        old.close()
+        phone = next
         turn(60)
     }
 
+    private fun window() = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView
+
+    /** Whether he sees the page of a film. One that is laid aside is still open. */
+    protected fun seen(): Boolean = window()?.isVisible == true
+
     /** What stands on the page of a film. Empty while none is open. */
     protected fun page(): List<SemanticsNode> {
-        val window = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window ?: return emptyList()
+        val window = window() ?: return emptyList()
         val roots =
-            window.decorView.allViews
+            window.allViews
                 .filterIsInstance<RootForTest>()
                 .toList()
         return roots.onEach { it.measureAndLayoutForTest() }.flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
     }
 
     protected fun button(name: String) = page().firstOrNull { it.said == name && SemanticsActions.OnClick in it.config }
+
+    protected fun says(words: String) = page().any { words in it.said || words in it.label }
+
+    /** The picture of the film that the strip points at. While a film runs the strip says no number, and the player knows it. */
+    protected fun stands(): Int {
+        val strip = page().single { SemanticsActions.SetProgress in it.config }
+        val said = strip.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo) ?: return player().frame()
+        return said.current.toInt()
+    }
+
+    private fun player() = checkNotNull(engine.at(ClipRole.MAIN))
+
+    /** The message whose film is open, seen or not. */
+    protected fun opened() = phone?.pages?.open
 
     protected fun SemanticsNode.press() = assertTrue(checkNotNull(config[SemanticsActions.OnClick].action)())
 
