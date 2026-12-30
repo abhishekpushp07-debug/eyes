@@ -191,26 +191,6 @@ internal class ClockBindingTest {
         label("time(18:40,07:30)").outside()
     }
 
-    private fun register(vararg times: String): (String) -> Outcome<CheckedChoice> {
-        val rows =
-            times.map { time ->
-                buildJsonObject {
-                    put("time", time)
-                    put("text", "sample")
-                }
-            }
-        val data =
-            buildJsonObject {
-                put("id", "sample")
-                put("rows", JsonArray(rows))
-            }
-        val files = FileDeclarations(directory.folders, listOf(sample), checkNotNull(source.fileManifest.getOrNull()))
-        val anchors = Anchors(tree, episode, files)
-        val logs = listOf(DocBinding.read(anchors, "log", BindingBlock(data, clock.block.ref)).checked())
-        val reference = "log(${sample.id.value})"
-        return { resolve(FIRST to it, artifact = reference, documents = logs, files = files) }
-    }
-
     private fun Outcome<CheckedChoice>.outside() {
         check(problemsOrEmpty().single().code == ProblemCode.BIND_TARGET_NOT_IN_ARTIFACT)
     }

@@ -97,7 +97,7 @@ internal class ShutSample(
                 Op.Say(sender, Body.Text("Yours for an hour"), at(530)),
                 Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "spare", "holder" to player.value)), at(540)),
                 Op.Enter(chat),
-                Op.Say(sender, Body.Text(SECRET), at(541)),
+                Op.Say(sender, Body.Text(HIDDEN), at(541)),
                 Op.Ask(0),
                 Op.Ask(1),
             ),
@@ -211,6 +211,6 @@ internal class ShutSample(
         const val PAD = "Four empty places"
         const val INSIDE = "Inside"
         const val QUESTION = "What opens it?"
-        const val SECRET = "The shelf is empty"
+        const val HIDDEN = "The shelf is empty"
     }
 }

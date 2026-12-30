@@ -17,7 +17,7 @@ import studio.ui.kit.StudioTheme
 import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.examine.ShutSample.Companion.INSIDE
 import studio.ui.phone.examine.ShutSample.Companion.PAD
-import studio.ui.phone.examine.ShutSample.Companion.SECRET
+import studio.ui.phone.examine.ShutSample.Companion.HIDDEN
 import studio.ui.phone.settleShell
 import studio.ui.phone.shell.StoryPhone
 import studio.ui.phone.shellNodes
@@ -196,7 +196,7 @@ internal class ShutFramesTest {
 
     private companion object {
         /** A page, a message, the home, the card of a question: none of them stands on a shut phone. */
-        val OPENED = listOf(INSIDE, SECRET, "Work", "Photos", "unlock", "Where was he?")
+        val OPENED = listOf(INSIDE, HIDDEN, "Work", "Photos", "unlock", "Where was he?")
         const val NOW = 0L
         const val BEATS = 100
         const val BEAT_MS = 100L

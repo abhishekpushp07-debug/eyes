@@ -114,7 +114,7 @@ internal fun Road.play(
     before: Carry,
     observe: (Step) -> Unit = {},
 ): RunTrace<World, Input> {
-    val play = VmRun(episode, title.manifest.vocab, observe)
+    val play = VmRun(episode, title.manifest.vocab, observe = observe)
     val player = policy(title, episode, before)
     val heard = Policy<Input> { moves, history, rng -> player.choose(moves.filterNot { it.isMiss }, history, rng) }
     val given = (this as? Road.Given)?.answers.orEmpty()

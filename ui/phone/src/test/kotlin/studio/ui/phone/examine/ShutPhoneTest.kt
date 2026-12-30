@@ -22,7 +22,7 @@ import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sms
 import studio.ui.phone.examine.ShutSample.Companion.INSIDE
 import studio.ui.phone.examine.ShutSample.Companion.PAD
-import studio.ui.phone.examine.ShutSample.Companion.SECRET
+import studio.ui.phone.examine.ShutSample.Companion.HIDDEN
 import studio.ui.phone.settleShell
 import studio.ui.phone.shell.StoryPhone
 import studio.ui.phone.shellNodes
@@ -115,7 +115,7 @@ internal class ShutPhoneTest {
         fun spoken() = view.shellNodes().flatMap { it.spoken() }
 
         fun silent(where: String) {
-            val leaks = listOf(SECRET, INSIDE, "Yours for an hour") + title.manifest.apps.map { it.label }
+            val leaks = listOf(HIDDEN, INSIDE, "Yours for an hour") + title.manifest.apps.map { it.label }
             assertEquals(emptyList(), spoken().filter { said -> leaks.any { it in said } }, where)
         }
     }
