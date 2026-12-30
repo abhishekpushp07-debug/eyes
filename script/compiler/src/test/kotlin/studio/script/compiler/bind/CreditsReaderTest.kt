@@ -8,6 +8,7 @@ import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.emit.Emitter
 import studio.script.model.story.Credits
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 internal class CreditsReaderTest {
     private fun title(vararg changes: Pair<String, String>) =
@@ -86,6 +87,43 @@ internal class CreditsReaderTest {
                 "W credits.toml:15 No file is called like \"voice/*/todd-*\"",
             )
         assertEquals(said, found(title, files = arrayOf(BRAE, SONG)))
+        assertEquals(said, found(title, release = true, files = arrayOf(BRAE, SONG)))
+    }
+
+    /** A heading with nobody below it would be a gap in the roll. */
+    @Test
+    fun aSectionWithoutANameStaysOut() {
+        val season = title("The Depot Quartet" to "").season()
+        val roll = Credits.TABLE.of(season.episodes.last().pack)
+        assertEquals(listOf("Voices"), roll?.sections?.map { it.title })
+    }
+
+    /** A draft may be without the book. In a release somebody has to stand for every file. */
+    @Test
+    fun aReleaseWithoutTheBookNamesNobody() {
+        val bare = WrittenTitle("p73").remove(FILE)
+        assertEquals(emptyList(), found(bare))
+        assertEquals(listOf("E $MISSING"), found(bare, release = true, files = arrayOf(SONG)))
+        assertEquals(emptyList(), found(bare, release = true, files = emptyArray()))
+    }
+
+    /** Only the end of a season shows the names. A title without one hears of it and is released all the same. */
+    @Test
+    fun aReleaseThatShowsNoNamesIsOnlyWarned() {
+        val endless = WrittenTitle("p73").remove(FILE).remove("book/endings.toml")
+        assertEquals(emptyList(), found(endless))
+        assertEquals(listOf("W $MISSING"), found(endless, release = true, files = arrayOf(SONG)))
+        val gaps = title().remove("book/endings.toml")
+        val said = "E credits.toml:4 Nobody is named for cover.webp. $ADVICE"
+        assertEquals(listOf(said), found(gaps, release = true, files = arrayOf(BRAE, LODD, SONG, ICON, "cover.webp")))
+    }
+
+    /** A slip in the book has its own fault. A release says no more about it than a draft. */
+    @Test
+    fun aBookThatNobodyCanReadIsNotCalledMissing() {
+        val slip = title("title = \"Music\"" to "titel = \"Music\"")
+        assertTrue(found(slip).isNotEmpty())
+        assertEquals(found(slip), found(slip, release = true))
     }
 
     private companion object {
@@ -97,6 +135,7 @@ internal class CreditsReaderTest {
         const val SONG = "music/last.opus"
         const val ICON = "icons/bus.webp"
         const val ADVICE = "Let a line cover it, or write it under ours"
+        const val MISSING = "credits.toml:1 Nobody is named for music/last.opus. $ADVICE"
         val ROLL =
             listOf(
                 "Voices: Ada Brook, Brae | Ion Pell, Lodd",

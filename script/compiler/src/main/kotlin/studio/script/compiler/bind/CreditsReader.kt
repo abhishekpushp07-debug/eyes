@@ -3,11 +3,11 @@ package studio.script.compiler.bind
 import kotlinx.serialization.Serializable
 import studio.kernel.Problem
 import studio.kernel.Severity
+import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.check.MadeTables
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.emit.AssetFile
-import studio.script.compiler.lower.Written
 import studio.script.model.story.Credits
 import studio.script.model.story.StoryTable
 
@@ -57,29 +57,43 @@ internal fun makeCredits(
     evenings.filter { it >= after }.forEach { into.put(it, Credits.TABLE, Credits(sections)) }
 }
 
-/** Every one of the [files] has somebody who made it. A draft may still have gaps, a [release] may not. */
+/**
+ * Every one of the [files] has somebody who made it. A draft may have gaps or no book at all, a [release] may not.
+ * Only the end of a season shows the names, so for a title without one the missing book stops nothing.
+ */
 internal fun List<CheckedSeason>.creditProblems(
     files: List<AssetFile>,
     release: Boolean,
 ): List<Problem> {
-    val book = firstOrNull()?.books?.of(CreditBook.TABLE) ?: return emptyList()
-    return CreditCheck(book, files.map { it.path.removePrefix("assets/") }, release).problems()
+    val books = firstOrNull()?.books
+    val written = books?.of(CreditBook.TABLE)
+    // A book that nobody can read has its own fault.
+    val unread = any { season -> season.problems.any { it.ref?.file == FILE } }
+    if (written == null && (unread || !release)) return emptyList()
+    val book = written?.value ?: CreditBook(emptyList())
+    val names = files.map { it.path.removePrefix("assets/") }
+    val strict = release && (written != null || books?.of(EndingBook.TABLE) != null)
+    return CreditCheck(book, { written?.at(it) ?: SourceRef(FILE, FIRST_LINE) }, names, strict).problems()
 }
 
+private const val FILE = "book/credits.toml"
+private const val FIRST_LINE = 1
+
 private class CreditCheck(
-    private val book: Written<CreditBook>,
+    private val book: CreditBook,
+    private val ref: (String) -> SourceRef,
     private val files: List<String>,
-    release: Boolean,
+    strict: Boolean,
 ) {
-    private val severity = if (release) Severity.ERROR else Severity.WARNING
+    private val severity = if (strict) Severity.ERROR else Severity.WARNING
 
     /** Every pattern with the place where it is written. */
     private val patterns =
-        book.value.ours.mapIndexed { index, text -> "ours[$index]" to text } +
+        book.ours.mapIndexed { index, text -> "ours[$index]" to text } +
             lines().flatMap { (at, line) -> line.covers.mapIndexed { index, text -> "$at.covers[$index]" to text } }
 
     private fun lines() =
-        book.value.section.flatMapIndexed { section, own ->
+        book.section.flatMapIndexed { section, own ->
             own.line.mapIndexed { index, line -> "section[$section].line[$index]" to line }
         }
 
@@ -92,7 +106,7 @@ private class CreditCheck(
 
     private fun idle() =
         patterns.filter { (_, text) -> files.none(pattern(text)::matches) }.map { (at, text) ->
-            invalid(book.at(at), "No file is called like \"$text\"").copy(severity = Severity.WARNING)
+            invalid(ref(at), "No file is called like \"$text\"").copy(severity = Severity.WARNING)
         }
 
     /** One line for each folder: a hundred voices of one evening are one gap and not a hundred. */
@@ -108,7 +122,7 @@ private class CreditCheck(
     private fun gap(
         at: String,
         message: String,
-    ) = invalid(book.at(at), message).copy(severity = severity)
+    ) = invalid(ref(at), message).copy(severity = severity)
 
     private fun pattern(text: String) = Regex(text.split('*').joinToString(".*", transform = Regex::escape))
 
