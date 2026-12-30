@@ -159,7 +159,7 @@ private val nobodyKnown =
             }.toPersistentList(),
     )
 
-private val interrogation =
+internal val interrogation =
     RoomPlan(
         persistentListOf(
             RoomSeat("ada", "Ada", Side.OURS, floor = true),

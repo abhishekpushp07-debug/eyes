@@ -6,7 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Picture
 import studio.app.ActivityFrames
-import studio.app.FrameApp
+import studio.app.InterruptionApp
 import studio.app.RootState
 import studio.app.SlicePlayer
 import studio.app.TestPacks
@@ -26,7 +26,7 @@ internal const val STILL = 60
 internal const val WHOLE = 40
 private const val BEST = 100
 
-internal class HearingApp : FrameApp() {
+internal class HearingApp : InterruptionApp() {
     override fun source(): PackSource = TestPacks(listOf(TitleId("p70")))
 }
 

@@ -6,9 +6,12 @@ import studio.engine.paper.WrittenPaper
 import studio.engine.paper.papers
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.session.laid
+import studio.engine.vm.messageRow
 import studio.kernel.ContactId
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Target
 
 /** Where the sitting stands, for one session. A frame that shows nothing new gives the very same view again. */
 public class SittingReader(
@@ -18,6 +21,15 @@ public class SittingReader(
     private var last: Shown? = null
 
     public fun view(frame: SessionState): SittingView? = read(frame)?.view
+
+    /** What he left on his table for [question] with `Intent.Lay`, also when the app was closed since. A message comes without its words. */
+    public fun laid(
+        frame: SessionState,
+        question: Int,
+    ): List<Target> =
+        frame.laid(question).map { thing ->
+            thing.messageRow()?.let { (chat, row) -> Target.Message(chat, "", row) } ?: thing
+        }
 
     internal fun read(frame: SessionState): SittingReading? = shown(frame)?.sitting
 

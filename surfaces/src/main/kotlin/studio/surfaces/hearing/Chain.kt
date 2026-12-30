@@ -41,6 +41,11 @@ internal class Chain(
 
     fun lay(link: ChainLink) = put(next, link)
 
+    fun lay(
+        place: Int,
+        link: ChainLink,
+    ) = put(place, link)
+
     fun part(
         first: Int,
         second: Int,

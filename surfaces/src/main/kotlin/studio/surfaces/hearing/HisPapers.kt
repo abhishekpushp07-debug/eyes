@@ -71,6 +71,17 @@ internal fun TitleSession.fetched(
     return HisPaper(TablePaper(target.toString(), title, message?.fragment.orEmpty()), target)
 }
 
+/** The same out of the save, which knows a message by its row alone: it comes as it reads now. */
+internal fun TitleSession.fetchedAgain(
+    frame: SessionState,
+    question: InteractionView,
+    thing: Target,
+): HisPaper? {
+    val message = thing as? Target.Message ?: return fetched(frame, question, thing)
+    val now = message.row?.let { argumentMessage(frame, message.thread, it) } ?: return null
+    return fetched(frame, question, now)
+}
+
 /** Whether a message he fetched stands in his phone as he fetched it. Everything else he brought stays his. */
 internal fun TitleSession.stillSays(thing: Target): Boolean {
     val message = thing as? Target.Message ?: return true

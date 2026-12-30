@@ -48,6 +48,12 @@ public object P70Words {
                     "A part of it is already laid down",
                 ),
             "hearing.table.all" to Line("Saare kaagaz", "सारे काग़ज़", "All papers"),
+            "hearing.table.pull" to
+                Line(
+                    "Kaagaz upar kheench kar padho.",
+                    "काग़ज़ ऊपर खींचकर पढ़ें।",
+                    "Pull a paper up to read it.",
+                ),
             "hearing.paper.against" to
                 Line(
                     "Line {number} ke jawab mein: {words}",
@@ -70,6 +76,12 @@ public object P70Words {
                     "Yeh ab wahan nahi hai.",
                     "यह अब वहाँ नहीं है।",
                     "That is not there any more.",
+                ),
+            "hearing.bench.passed" to
+                Line(
+                    "Woh sawaal ab guzar gaya.",
+                    "वह सवाल अब गुज़र गया।",
+                    "That question has passed.",
                 ),
             "hearing.bench.alone" to
                 Line(
@@ -109,6 +121,27 @@ public object P70Words {
             "hearing.mark.silence" to Line("Koi jawab nahi", "कोई जवाब नहीं", "No answer"),
             "hearing.mark.hours" to
                 Line("Jitna waqt mila tha, khatam.", "जितना वक़्त मिला था, ख़त्म।", "The hours allowed are over."),
+            "hearing.clock.now" to Line("{now} baje hain.", "{now} बजे हैं।", "It is {now}."),
+            "hearing.clock.until" to
+                Line(
+                    "{who} ko {until} baje tak rok sakte hain.",
+                    "{who} को {until} बजे तक रोका जा सकता है।",
+                    "{who} can be held until {until}.",
+                ),
+            "hearing.clock.until.unnamed" to
+                Line(
+                    "{until} baje tak ka waqt mila hai.",
+                    "{until} बजे तक का वक़्त मिला है।",
+                    "The time allowed ends at {until}.",
+                ),
+            "hearing.clock.left" to
+                Line(
+                    "{hours} ghante {minutes} minute baaki.",
+                    "{hours} घंटे {minutes} मिनट बाक़ी।",
+                    "{hours} h {minutes} min left.",
+                ),
+            "hearing.clock.left.minutes" to
+                Line("{minutes} minute baaki.", "{minutes} मिनट बाक़ी।", "{minutes} min left."),
             "hearing.chain.place" to Line("Pramaan", "सबूत", "Proof"),
             "hearing.chain.empty" to
                 Line(

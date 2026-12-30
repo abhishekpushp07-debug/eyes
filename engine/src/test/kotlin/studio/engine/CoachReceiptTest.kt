@@ -68,8 +68,35 @@ internal class CoachReceiptTest {
         assertSame(restarted.viewState, restarted.withCoachSeen(receipt))
     }
 
+    /** He may lay a paper down beside a question that is asked in words. The table is shown to him then, and never again. */
+    @Test
+    fun aToolThatStaysOpenBesideTheQuestionCountsToo() {
+        val (title, episode) = sample()
+        val rows = listOf(OptionDef("A"))
+        val window = InteractionDef(Presentation.TOOL, KIND, Resolution.OPTIONAL, "Look", null, rows, closesAt = LAST)
+        val words = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Say", null, rows)
+        val ops = listOf(Op.Ask(INDEX), Op.Ask(INDEX.inc()), Op.Lock("End", true))
+        val pack = EpisodePack(episode.header, ops, listOf(window, words))
+        val world = Vm.run(pack, World.start(title, pack)).world
+        val screen = DirectorState(revealed = world.seq, locked = false)
+        val seen = RevealedWorld(world, world.seq, pack)
+        val state = SessionState(seen, screen, SessionStatus.PLAYING, playback = PLAYBACK)
+        assertEquals(INDEX.inc(), state.interaction?.index)
+        assertEquals(INDEX, state.window?.index)
+        val receipt = Intent.CoachSeen(PLAYBACK, INDEX, KIND)
+        assertEquals(listOf(KIND), state.withCoachSeen(receipt).coached)
+        assertSame(state.viewState, state.withCoachSeen(receipt.copy(kind = "search")))
+        assertSame(
+            state.viewState,
+            state.withCoachSeen(receipt.copy(interaction = INDEX.inc())),
+            "He is asked in words",
+        )
+        assertSame(state.viewState, state.copy(director = screen.copy(locked = true)).withCoachSeen(receipt))
+    }
+
     private companion object {
         const val INDEX = 0
+        const val LAST = 2
         const val KIND = "compare"
         const val PLAYBACK = 2L
         const val READ = 5

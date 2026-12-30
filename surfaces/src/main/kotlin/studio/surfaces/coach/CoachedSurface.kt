@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import studio.engine.query.argumentView
@@ -59,38 +60,55 @@ private class CoachedSurface(
         val form = remember(current, request) { current.argumentView(request.interaction)?.fields?.label("form") }
         // A paper tool says on its own table what the hands can do. The finger that pulls a divider would show it wrongly.
         if (kind == "compare" && form in paperForms) return surface.Surface(request, host)
-        val still = Studio.reduceMotion
-        val caption = Studio.lexicon.text(gesture.caption)
-        var showing by remember(request.interaction.index) { mutableStateOf<CoachHint?>(null) }
-        LaunchedEffect(request.interaction.index, still) {
-            showing = coach.open(kind, gesture, enabled = true, reduceMotion = still, caption = caption)
-            if (showing != null) {
-                owner.intent(Intent.CoachSeen(playback, request.interaction.index, kind))
-                delay(DURATION.toLong())
-                showing = null
-            }
-        }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             surface.Surface(request, host)
-            when (val hint = showing ?: return@Box) {
-                is CoachHint.Demo -> {
-                    if (!still) showGestureCoach(hint, Studio.colors.onSurfaceHigh, Studio.type.label)
-                }
-
-                is CoachHint.Caption -> {
-                    val colors = Studio.colors
-                    BasicText(
-                        hint.text,
-                        Modifier.background(colors.surface2).padding(PAD.dp),
-                        Studio.type.label.copy(color = colors.onSurfaceHigh),
-                        maxLines = SINGLE,
-                    )
-                }
-            }
+            val ask = request.interaction.index
+            coach.showOnce(kind, ask, gesture) { owner.intent(Intent.CoachSeen(playback, ask, kind)) }
         }
     }
 }
 
-private const val SINGLE = 1
+/**
+ * The first time, a finger shows on [page] what the player's own can do there, or words say it when nothing should move. Draw it last in
+ * a Box as large as the page. It has no input, so his touch goes through it. [seen] is told as soon as it stands there.
+ */
+@Composable
+internal fun GestureCoach<String>.showOnce(
+    page: String,
+    ask: Int,
+    gesture: Gesture,
+    seen: () -> Unit,
+) {
+    val still = Studio.reduceMotion
+    val caption = Studio.lexicon.text(gesture.caption)
+    var showing by remember(ask) { mutableStateOf<CoachHint?>(null) }
+    LaunchedEffect(ask, still) {
+        val hint = open(page, gesture, enabled = true, reduceMotion = still, caption = caption)
+        showing = hint
+        if (hint != null) {
+            seen()
+            delay(if (hint is CoachHint.Caption) READING_MS else SHOWING_MS)
+            showing = null
+        }
+    }
+    when (val hint = showing ?: return) {
+        is CoachHint.Demo -> {
+            if (!still) showGestureCoach(hint, Studio.colors.onSurfaceHigh, Studio.type.label)
+        }
+
+        is CoachHint.Caption -> {
+            val colors = Studio.colors
+            BasicText(
+                hint.text,
+                Modifier.background(colors.surface2).padding(PAD.dp),
+                Studio.type.label.copy(color = colors.onSurfaceHigh, textAlign = TextAlign.Center),
+            )
+        }
+    }
+}
+
 private const val PAD = 12
-private const val DURATION = 1200
+private const val SHOWING_MS = 1_200L
+
+/** Words take longer than a finger. */
+private const val READING_MS = 3_000L
