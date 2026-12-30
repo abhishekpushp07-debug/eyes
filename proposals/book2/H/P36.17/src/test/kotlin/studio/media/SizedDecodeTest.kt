@@ -206,6 +206,39 @@ internal class SizedDecodeTest {
     }
 
     @Test
+    fun anOversizedBackingCannotHideAMalformedRasterFromTheView() {
+        val side = Size(8, 8)
+        var reads = 0
+        var discarded = 0
+        var broken = 0
+        var displayed: BufferedImage? = null
+        val cache = SizedDecode<BufferedImage>(
+            256, false, ::imageBytes, discard = { discarded++ }, inspectRaster = ::imageRaster,
+        ) { _, grow ->
+            val image = BufferedImage(9, 8, BufferedImage.TYPE_INT_ARGB)
+            when (++reads) {
+                1 -> image.getSubimage(0, 0, 8, 8) // Valid dimensions, but still backed by 288 bytes.
+                2 -> image.also { assertFalse(grow(32)) }
+                3 -> image
+                else -> BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB)
+            }
+        }
+        val view = cache.Binding({ it.run() }, { it.run() }, onBroken = { broken++ }) { displayed = it }
+        cache.viewport(mapOf(photo.id to 0))
+        for (expected in listOf(0, 0, 1)) {
+            view.bind(photo, side)
+            assertNull(displayed)
+            assertEquals(reads, discarded)
+            assertEquals(0L, cache.accountedBytes)
+            assertEquals(expected, broken)
+        }
+        view.bind(photo, side)
+        assertEquals(1, broken)
+        assertEquals(256L, imageBytes(checkNotNull(displayed)))
+        assertEquals(256L, cache.accountedBytes)
+    }
+
+    @Test
     fun hardwareResultMustRespectThePlatformAndShaderEvenWhenBytesFit() {
         for (allowed in listOf(false, true)) {
             val side = Size(8, 8)

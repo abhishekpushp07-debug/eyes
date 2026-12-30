@@ -13,7 +13,10 @@ For bitmap decoders, supply `inspectRaster` with the returned width, height and 
 Only opaque values such as test byte arrays omit this check. A non-tile can be smaller after sampling.
 Tiles must match the requested dimensions exactly. A hardware bitmap is rejected when a shader
 or the platform requires software. These mismatches discard the result before refunding the
-reservation and report a broken image to active bindings. A later bind can retry.
+reservation and report a broken image to active bindings. This includes a 9 × 8 raster returned
+for an 8 × 8 request even when its 288-byte backing exceeds the 256-byte reservation.
+An 8 × 8 view of that same backing has valid dimensions. A backing overrun alone or an
+explicitly refused growth leaves the bind retryable without reporting a broken image.
 
 ## Reusable views
 
@@ -51,7 +54,7 @@ when the decoder returns. Measurement and discard cannot extend or invalidate th
 Supply a reader for the backing allocation and discard rejected results. A late overrun can be
 refused for retention, but its transient peak has already occurred.
 
-Thirty-two tests use synthetic sources, JVM array lengths and controlled queues. They include
+Thirty-three tests use synthetic sources, JVM array lengths and controlled queues. They include
 a twelve-picture scroll, the 122,880-byte exact fit and excesses of 1, 2,304 and 6,400 bytes. The host
 tests reject a 321-byte backing on a 320-byte reservation and refund 32 bytes for a 288-byte backing.
 Even with a spare byte available, a late growth request during measurement cannot cover the

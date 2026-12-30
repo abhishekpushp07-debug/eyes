@@ -303,11 +303,11 @@ internal class SizedDecode<I : Any>(
                 val actual = allocationBytes(image)
                 val raster = inspectRaster?.invoke(image)
                 synchronized(lock) {
-                    if (refused || actual !in 1..charged) return null
                     if (raster != null && !request.accepts(raster)) {
                         unreadable = true
                         return null
                     }
+                    if (refused || actual !in 1..charged) return null
                     retained[request] = Entry(image, actual)
                     used -= charged - actual
                     committed = true
