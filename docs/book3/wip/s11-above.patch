@@ -1,4 +1,4 @@
-# base 6f10b1abb (the bundle, whole). 17:08 UTC. the lines of the practice evening, the last picture counts, long names in the settings (written, not compiled)
+# base 6f10b1abb (the bundle, whole). 17:10 UTC. half a look pays nothing, held in judge (147 Python tests green)
 diff --git a/app/src/test/kotlin/studio/app/book3/DecoderProbe.kt b/app/src/test/kotlin/studio/app/book3/DecoderProbe.kt
 new file mode 100644
 index 000000000..53b9e055c
@@ -810,13 +810,13 @@ index e1998971c..95c07907e 100644
  
 diff --git a/docs/book3/marks.csv b/docs/book3/marks.csv
 new file mode 100644
-index 000000000..de059a5df
+index 000000000..64d08f156
 --- /dev/null
 +++ b/docs/book3/marks.csv
 @@ -0,0 +1,11 @@
 +mark,check,ground,needs
 +done,,yes,
-+built,,no,a second reader
++built,,no,the CTO's yes
 +back,,no,"a mend, before anything new"
 +pending-device,DEV,yes,a phone
 +pending-live,LIVE,yes,"an account, a server or people"
@@ -3018,7 +3018,7 @@ index 904b01450..78a78fa56 100644
  KOTLIN, PYTHON = ("a `Test.kt`", r".+/.*Test\.kt"), ("a `test_*.py`", r".+/test_\w+\.py")
  TESTED = {"JVM": KOTLIN, "SIM": KOTLIN, "TOOL": PYTHON}  # tools/book3/tooltests.sh runs the last kind
 diff --git a/tools/book3/season_gate.py b/tools/book3/season_gate.py
-index 0b6d87cea..137bb0765 100644
+index 0b6d87cea..0350eb919 100644
 --- a/tools/book3/season_gate.py
 +++ b/tools/book3/season_gate.py
 @@ -77,8 +77,8 @@ def never(numbers):
@@ -3032,6 +3032,63 @@ index 0b6d87cea..137bb0765 100644
      if claim.report is None:
          return claim
      runs = {ending: claim.report["numbers"][endings.RUNS + ending] for ending in endings.ids(claim.report)}
+@@ -120,16 +120,15 @@ def released(compiled):
+ 
+ def results(files, sheet, build, found):
+     """Every claim of the gate. [files] is what the reports hold, by name, and None where there is none."""
+-    read = {name: reports.judge(name, files.get(name), *build[:3]) for name in NAMES}
++    read = {name: reports.judge(name, files.get(name), *build[:3], build.files) for name in NAMES}
+     known = endings.ids(read["campaign"].report) if read["campaign"].report else []
+     limits, hand = {key: found[limit] for key, limit in PHONE.items()}, "a person with a phone"
+     season = {name: whole(read[name], name, build.episodes, "episodes") for name in (*PHONES, "phone-plain")}
+-    missing, media = (whole(read[name], name, build.files, "files") for name in ("missing", "media"))
+     readers = whole(read["readers"], "readers", found["languages"], "languages", more=True)
+     strangers = whole(read["strangers"], "strangers", found["strangers"], "people", more=True)
+     return [
+-        Result("missing", "nothing stands for something that is still to come", "S04, and whoever makes the pictures", missing),
+-        Result("media", "light enough, and a plain form for everything", "S13", season_limits.weigh(media, found, build.episodes)),
++        Result("missing", "nothing stands for something that is still to come", "S04, and whoever makes the pictures", read["missing"]),
++        Result("media", "light enough, and a plain form for everything", "S13", season_limits.weigh(read["media"], found, build.episodes)),
+         Result("endings", "every ending has a road", "S15", whole(read["endings"], "endings", len(known), "endings") if known else read["endings"]),
+         Result("campaign", "robots walk every road and are never stuck", "this computer: :sim:seasonCampaign", walked(read["campaign"], found)),
+         Result("by-hand", "a person has reached every ending", f"{hand}, see docs/book3/endings.md", endings.judge(sheet, known, *build[:3])),
+diff --git a/tools/book3/season_reports.py b/tools/book3/season_reports.py
+index 01a35dc93..95ac23449 100644
+--- a/tools/book3/season_reports.py
++++ b/tools/book3/season_reports.py
+@@ -88,8 +88,10 @@ def form(report):
+     return None if plain else "title, hash and engine must be plain names"
+ 
+ 
+-def judge(name, text, title, build, engine):
+-    """[text] is what lies in the file, as bytes or decoded, or None when there is none. [build] is the hash of the title as it is now."""
++def judge(name, text, title, build, engine, files=0):
++    """[text] is what lies in the file, as bytes or decoded, or None when there is none. [build] is the hash of the title as it is now and
++    [files] how many it holds. Whoever takes a report about files comes through here, and one that has seen a part is handed out without
++    its numbers: what nobody has looked at is neither in order, nor weighed, nor paid. Who forgets [files] waits, and does not pass."""
+     if text is None:
+         return Claim(WAITING, (f"{name}: not written yet, {WRITERS.get(name, 'its owner').format(title=title)} writes it",))
+     try:
+@@ -107,6 +109,8 @@ def judge(name, text, title, build, engine):
+     if report["seen"] < 1:
+         return Claim(WAITING, (f"{name}: has looked at nothing{NOTHING.get(name, '')}",))
+     reasons = tuple(f"{name}: {where(f['episode'])}, {f['kind']} {shown(f['id'])}: {f['what'].replace('_', ' ')}" for f in report["faults"])
++    if name in OF_FILES and report["seen"] != files:
++        return Claim(FAILED if reasons else WAITING, (*reasons, f"{name}: has seen {report['seen']} of {files} files"))
+     return Claim(FAILED if reasons else PASSED, reasons, report)
+ 
+ 
+@@ -181,9 +185,7 @@ def text_of(name):
+ 
+ 
+ def claims(build):
+-    """Who asks for these must not take a part for the whole: what is not looked at is neither in order nor paid."""
+-    found = {name: judge(name, text_of(name), *build[:3]) for name in OWNERS}
+-    return {**found, **{name: whole(found[name], name, build.files, "files") for name in OF_FILES}}
++    return {name: judge(name, text_of(name), *build[:3], build.files) for name in OWNERS}
+ 
+ 
+ def main(argv):
 diff --git a/tools/book3/test_handoff.py b/tools/book3/test_handoff.py
 index 2dfc0e49f..3f331e596 100644
 --- a/tools/book3/test_handoff.py
@@ -3089,6 +3146,53 @@ index 43f2d5ad3..3f130eef4 100644
              "P52.02 has no check": order("P52.02", checks=""),
              "P52.02 has no file: name whole paths, one with `...` does not count":
                  order("P52.02", files=0, checks="- [DOC] x\n"),
+diff --git a/tools/book3/test_season_debt.py b/tools/book3/test_season_debt.py
+index c7aae51e9..58eae0e7f 100644
+--- a/tools/book3/test_season_debt.py
++++ b/tools/book3/test_season_debt.py
+@@ -1,4 +1,5 @@
+ import csv
++import hashlib
+ import io
+ import json
+ import subprocess
+@@ -56,17 +57,25 @@ class SeasonDebtTest(unittest.TestCase):
+         self.assertEqual(before, (self.out / "debt.csv").read_text())
+ 
+     def test_a_report_that_has_not_looked_at_everything_pays_nothing(self):
+-        self.days(("d1", [CART]))
+-        before = (self.out / "debt.csv").read_text()
+-        for seen, word in ((8, WAITING), (9, PASSED)):
+-            text = json.dumps({**claim().report, "report": "missing", "seen": seen})
+-            build = debt.reports.Build("p75", "abc", "e1", 2, 9)
+-            with patch.object(debt.reports, "text_of", side_effect=lambda name: text if name == "missing" else None):
+-                found = debt.reports.claims(build)["missing"]
+-            self.assertEqual(word, found.word)
+-            said = debt.run(found, self.out, "d2")
+-            self.assertEqual(("missing: has seen 8 of 9 files", before) if word == WAITING else ("0 owed, 1 paid today", before.replace("d1,", "d1,d2")),
+-                             (said, (self.out / "debt.csv").read_text()))
++        """Who edits a story and does not compile it gets a report about fewer files than the build holds. What it did not look at
++        is not paid, and a fault in the part it did look at changes nothing about that."""
++        title = self.out.parent / "p75"
++        (title / "s1").mkdir(parents=True)
++        packs = {path: path.encode() for path in ("title.pack", "s1/e01.pack", "s1/e02.pack")}
++        for path, data in packs.items():
++            (title / path).write_bytes(data)
++        files = [{"path": path, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()} for path, data in packs.items()]
++        (title / "index.json").write_text(json.dumps({"title": "p75", "files": files}))
++        build = debt.reports.build_of(title)
++        said = io.StringIO()
++        with patch.object(debt.reports, "FOLDER", self.out.parent), redirect_stdout(said):
++            for seen, faults, code in ((3, (CART, ROOM), 0), (1, (), 2), (2, (ROOM,), 2), (4, (), 2)):
++                report = {**claim(*faults).report, "report": "missing", "hash": build.hash, "engine": build.engine, "seen": seen}
++                (self.out.parent / "missing.json").write_text(json.dumps(report))
++                self.assertEqual(code, debt.main([str(title), "--out", str(self.out)]), seen)
++        with (self.out / "debt.csv").open(newline="") as lines:
++            self.assertEqual([("cart", ""), ("shed", "")], sorted((row["id"], row["paid"]) for row in csv.DictReader(lines)))
++        self.assertEqual(["2 owed, 0 paid today", *(f"missing: has seen {seen} of 3 files" for seen in (1, 2, 4))], said.getvalue().splitlines())
+ 
+     def test_the_list_never_goes_into_a_repository(self):
+         """What is owed names every open thing of the story, and the repository is public."""
 diff --git a/tools/book3/test_season_gate.py b/tools/book3/test_season_gate.py
 index f9ba7356b..4dd2585be 100644
 --- a/tools/book3/test_season_gate.py
@@ -3128,6 +3232,45 @@ index f9ba7356b..4dd2585be 100644
                                     "campaign: the whole title, rule rules.toml: broken", "campaign: no robot reached adrift",
                                     "campaign: yellow, no robot came to s1.e2:30", "campaign: yellow, no robot gave answer 2 at s1.e1:12")), claim[:2])
  
+diff --git a/tools/book3/test_season_reports.py b/tools/book3/test_season_reports.py
+index 3ce5af473..c4c0016da 100644
+--- a/tools/book3/test_season_reports.py
++++ b/tools/book3/test_season_reports.py
+@@ -13,8 +13,8 @@ CLIP = {"kind": "clip", "id": "cart", "episode": 2, "what": "no_plain_form"}
+ CLEAN = {"report": "media", "title": "p75", "hash": "abc", "engine": "e1", "seen": 214, "faults": [], "numbers": {"episode_bytes_1": 5242880, "stuck": 0}}
+ 
+ 
+-def judged(name="media", **change):
+-    return reports.judge(name, json.dumps({**CLEAN, **change}), "p75", "abc", "e1")
++def judged(name="media", files=CLEAN["seen"], **change):
++    return reports.judge(name, json.dumps({**CLEAN, **change}), "p75", "abc", "e1", files)
+ 
+ 
+ def compiled(folder):
+@@ -75,7 +75,7 @@ class SeasonReportsTest(unittest.TestCase):
+         silent = json.dumps({key: value for key, value in CLEAN.items() if key != "report"})
+         words = {("media", text): reports.PASSED, ("phone-floor", text): reports.FAILED, ("missing", text): reports.FAILED,
+                  ("media", silent): reports.FAILED, ("phone-floor", silent): reports.FAILED, ("debt", silent): reports.FAILED}
+-        self.assertEqual(words, {(name, report): reports.judge(name, report, "p75", "abc", "e1").word for name, report in words})
++        self.assertEqual(words, {(name, report): reports.judge(name, report, "p75", "abc", "e1", CLEAN["seen"]).word for name, report in words})
+ 
+     def test_a_damaged_file_fails_and_is_named(self):
+         whole = json.dumps(CLEAN)
+@@ -113,8 +113,12 @@ class SeasonReportsTest(unittest.TestCase):
+         self.assertIn("failed  media\n  media: is no JSON\n", said.getvalue())
+ 
+     def test_a_part_that_has_found_a_fault_has_failed_and_says_both(self):
+-        claim = reports.whole(judged(faults=[CLIP], seen=2), "media", 3, "files")
+-        self.assertEqual((reports.FAILED, ("media: episode 2, clip cart: no plain form", "media: has seen 2 of 3 files")), claim[:2])
++        """What it says about the rest is worth nothing, so its numbers are not handed out."""
++        for name in reports.OF_FILES:
++            wrong = (f"{name}: episode 2, clip cart: no plain form", f"{name}: has seen 2 of 3 files")
++            self.assertEqual((reports.FAILED, wrong, None), judged(name, 3, report=name, faults=[CLIP], seen=2))
++            self.assertEqual((reports.WAITING, wrong[1:], None), judged(name, 3, report=name, seen=2))
++            self.assertEqual(reports.WAITING, reports.judge(name, json.dumps({**CLEAN, "report": name}), "p75", "abc", "e1").word, "nobody said how many")
+ 
+     def test_a_title_that_does_not_lie_there_as_its_index_says_has_no_build(self):
+         with tempfile.TemporaryDirectory() as folder:
 diff --git a/tools/device/test_season_health.py b/tools/device/test_season_health.py
 index 5b4042dd8..c8b131922 100644
 --- a/tools/device/test_season_health.py
