@@ -106,12 +106,14 @@ internal class FieldKitTest {
             touch(door)
         }
         touch(word(P65Words.ORDER))
-        touch(word(P65Words.SEND))
+        touch(word(if (posts.isEmpty()) P65Words.NOBODY else P65Words.SEND))
         over(RAID)
     }
 
     private fun EveningPhone.opens(question: String) {
         until(question) { said().any { question in it } }
+        // The first time an introduction stands there. Afterwards the way lies under the line of the question.
+        if (said().none { word(P65Words.OPEN) in it }) touch(question)
         touch(word(P65Words.OPEN))
     }
 

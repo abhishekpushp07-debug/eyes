@@ -93,6 +93,7 @@ internal class FieldPluginTest {
     fun aLookIntoAChatCostsNoPictureAndGivesNoneBack() =
         watch.play { phone ->
             nodes().single { it.description == words.text(P65Words.KEEP) }.activate()
+            phone.settle(this)
             phone.open = false
             assertTrue(nodes().none { it.clickable })
             phone.open = true
@@ -105,6 +106,7 @@ internal class FieldPluginTest {
     fun whatHeHasInHisHandIsThereAfterALookIntoAChat() =
         fieldEvening(HouseSample.scene, HouseSample.clean).play { phone ->
             fun away() {
+                phone.settle(this)
                 phone.open = false
                 nodes()
                 phone.open = true
