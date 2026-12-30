@@ -138,6 +138,8 @@ internal class Nights(
 
     /** The line stands where it stood, but what follows a question of an earlier night has moved down. */
     private fun StoryLine.place(evenings: List<LoweredEpisode>): Fact.Passed? {
+        val here = evenings.first().pack.header
+        if (season != here.season) return null
         val ref =
             this@Nights
                 .evenings
