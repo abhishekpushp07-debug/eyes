@@ -31,7 +31,10 @@ internal class StoryNames(
         val file = type == ASSET
         if (file) return "'$text' is no name of a file. $GRAMMAR".takeIf { AssetId.of(text).getOrNull() == null }
         if (type == PHONE) {
-            return "'$text' cannot be the id of a phone. $ONE_WORD".takeIf { '-' in text || PhoneId.of(text).getOrNull() == null }
+            return "'$text' cannot be the id of a phone. $ONE_WORD".takeIf {
+                '-' in text ||
+                    PhoneId.of(text).getOrNull() == null
+            }
         }
         val words =
             if (type ==

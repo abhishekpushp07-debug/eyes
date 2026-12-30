@@ -45,18 +45,23 @@ internal class PhoneMinutes(
             scene.episode.story
                 .notes<StoryNote.Away>()
                 .associate { scene.turn(it.note.ref)?.note to it.note.ref }
-        return rows.groupBy { it.turn.note }.mapNotNull { (note, own) ->
-            val opening = listOfNotNull(note.ref, blocks[note]).mapNotNull { ref -> times[ref]?.let { Place(ref, it) } }
-            val first = opening.map { own.first() to it }
-            // After an `% END` a phone goes on without a note of its own.
-            (first + own.map { it to Place(it.ref, it.at) }).firstNotNullOfOrNull { (row, place) ->
-                early(place, row, rows)
+        return rows
+            .groupBy { it.turn.note }
+            .mapNotNull { (note, own) ->
+                val opening =
+                    listOfNotNull(note.ref, blocks[note]).mapNotNull { ref ->
+                        times[ref]?.let { Place(ref, it) }
+                    }
+                val first = opening.map { own.first() to it }
+                // After an `% END` a phone goes on without a note of its own.
+                (first + own.map { it to Place(it.ref, it.at) }).firstNotNullOfOrNull { (row, place) ->
+                    early(place, row, rows)
+                }
+            }.also {
+                for ((phone, shown) in rows.groupBy { it.turn.device.id }) {
+                    past[phone] = (past[phone].orEmpty() + shown).sortedByDescending { it.at }
+                }
             }
-        }.also {
-            for ((phone, shown) in rows.groupBy { it.turn.device.id }) {
-                past[phone] = (past[phone].orEmpty() + shown).sortedByDescending { it.at }
-            }
-        }
     }
 
     private fun early(

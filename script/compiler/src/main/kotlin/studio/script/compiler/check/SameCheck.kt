@@ -20,6 +20,7 @@ internal object SameCheck : SeasonCheck {
      * [people] are the owners of both phones, or for a group its heading in cast.toml. [app] tells a text message from one
      * in a chat. [road] is the IF around the message, and [split] says that its phone is in the hand on other roads too.
      */
+    @Suppress("LongParameterList") // One flat record of all that two copies must share.
     private class Placed(
         val copy: SameMessages.Copy,
         val turn: Turn?,
@@ -45,7 +46,9 @@ internal object SameCheck : SeasonCheck {
     ): List<Placed> {
         val cast = input.source.written
         val player = cast.contacts.find { it.kind == ContactKind.ME }?.id
-        val apps = input.source.manifest.apps.associate { it.id to it.label }
+        val apps =
+            input.source.manifest.apps
+                .associate { it.id to it.label }
         return SameMessages(episode, input.tree.resolved.contexts).copies.map { copy ->
             val message = copy.message
             val turn = input.source.phones?.turnAt(episode.story, message.ref.line)
@@ -69,7 +72,11 @@ internal object SameCheck : SeasonCheck {
                 people,
                 chat?.host?.let { apps[it] ?: it.value },
                 episode.media[message.ref]?.media.orEmpty(),
-                open?.expr?.terms.orEmpty().toSet(),
+                open
+                    ?.expr
+                    ?.terms
+                    .orEmpty()
+                    .toSet(),
                 open != null && (turn == null || turn.note.ref.line < open.ref.line),
             )
         }
@@ -165,7 +172,11 @@ internal object SameCheck : SeasonCheck {
 
     /** Nobody sees which space it is, whether a dot is a letter's own, or a sign that only joins. */
     private fun looks(letter: String): String =
-        Normalizer.normalize(letter, Normalizer.Form.NFKC).filterNot { Character.getType(it) == Character.FORMAT.toInt() }
+        Normalizer
+            .normalize(
+                letter,
+                Normalizer.Form.NFKC,
+            ).filterNot { Character.getType(it) == Character.FORMAT.toInt() }
 
     private fun named(letter: String): String =
         letter.codePoints().toArray().joinToString(" + ") { Character.getName(it).orEmpty().lowercase() }

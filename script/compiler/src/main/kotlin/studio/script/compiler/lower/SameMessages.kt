@@ -45,7 +45,12 @@ internal class SameMessages(
         if (parts.isEmpty()) return listOf(target)
         if (parts.fold(ONE) { all, part -> minOf(all * part.size, MANY) } == MANY) return onEachPhone(target)
         val none = listOf(emptyList<Target>())
-        return parts.fold(none) { rows, part -> rows.flatMap { row -> part.map { row + it } } }.mapNotNull(target::holding)
+        return parts
+            .fold(none) { rows, part ->
+                rows.flatMap { row ->
+                    part.map { row + it }
+                }
+            }.mapNotNull(target::holding)
     }
 
     /** Every copied part doubles the forms. Where there are too many, he points at all of it on one phone or as it is asked. */

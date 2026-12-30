@@ -130,7 +130,12 @@ public data class DayPhrase(
     internal companion object {
         /** A capital, a second space, a full stop or a missing "the" leaves the date as clear as it was. */
         fun read(clause: String): DayPhrase? {
-            val said = clause.lowercase().replace(spaces, " ").removeSuffix(".").replace(bare, "$1the $2 $3")
+            val said =
+                clause
+                    .lowercase()
+                    .replace(spaces, " ")
+                    .removeSuffix(".")
+                    .replace(bare, "$1the $2 $3")
             return DayWord.entries.firstNotNullOfOrNull { kind ->
                 kind.words.matchEntire(said)?.let { DayPhrase(kind, it.groupValues.last()) }
             }
