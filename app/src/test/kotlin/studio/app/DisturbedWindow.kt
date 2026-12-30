@@ -74,8 +74,12 @@ private fun SlicePlayer.resumed(event: Disturbance) {
     settle(CHANGE_FRAMES)
 }
 
-// Simulate losing the reader and application after the normal OS save barrier. Only storage and the test clock survive.
-private fun SlicePlayer.reopen() {
+/** He wipes the app out of the list of the last ones. It begins in the library, with nothing but what lies on the disk. */
+internal fun SlicePlayer.swipeAway() = reopen(window = false)
+
+// Simulate losing the reader and application after the normal OS save barrier. Only storage and the test clock survive, and the
+// saved [window] when the system has ended the app by itself.
+private fun SlicePlayer.reopen(window: Boolean = true) {
     val initial = RuntimeEnvironment.getApplication() as InterruptionApp
     val graph = host.graph
     val previous = session
@@ -95,8 +99,9 @@ private fun SlicePlayer.reopen() {
     fresh.onCreate()
     owner = Robolectric.buildActivity(StudioActivity::class.java)
     shadowOf(activity).setApplication(fresh)
-    owner.setup(restored)
+    if (window) owner.setup(restored) else owner.setup()
     check(host.graph !== graph && activity.application === fresh)
+    if (!window) return
     advanceUntil("new session") { host.state.value is RootState.InTitle }
     check(session !== previous)
 }

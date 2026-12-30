@@ -15,8 +15,7 @@ import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.Runnable
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
-import studio.app.AppGraph
-import studio.app.FrameApp
+import studio.app.InterruptionApp
 import studio.app.RootState
 import studio.app.SlicePlayer
 import studio.app.TestGraph
@@ -58,11 +57,11 @@ private class Aside(
 
 /** The app with the title of phase 68 beside its own, as a phone has it after a download. */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal open class WalkApp : FrameApp() {
+internal open class WalkApp : InterruptionApp() {
     /** The files that this phone has lost. Only a file that is gone is refused on every way that leads to it. */
     protected open fun lost(asset: String): Boolean = false
 
-    override fun createGraph(): AppGraph {
+    override val ports by lazy {
         val home = File(filesDir, "titles/$TITLE")
         Fixtures
             .repoRoot()
@@ -78,7 +77,7 @@ internal open class WalkApp : FrameApp() {
 
                 override fun epochMs(): Long = tasks.scheduler.currentTime
             }
-        return TestGraph(tasks.dispatchers.copy(default = Aside(turn)), source(), time).graph
+        TestGraph(tasks.dispatchers.copy(default = Aside(turn)), source(), time)
     }
 }
 
