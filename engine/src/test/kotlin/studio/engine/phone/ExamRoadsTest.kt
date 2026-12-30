@@ -64,8 +64,10 @@ internal class ExamRoadsTest {
             assertEquals(4 to 8, asks to left, "Whoever knows the way has half of his time left")
             give(right[4])
             // The save keeps which option it was, and no code.
-            val kept = right.map { if (it.target is Target.Text) Input.Choose(it.interaction, 0) else it }
-            assertEquals(kept, session.journal.inputs.filter { it != Input.Send })
+            assertEquals(
+                right.map { Input.Choose(it.interaction, 0) },
+                session.journal.inputs.filter { it != Input.Send },
+            )
             assertEquals(setOf("OPEN", "YARD", "SHED"), flags)
             next()
             assertEquals(setOf("OPEN", "YARD", "SHED"), flags)
@@ -123,7 +125,7 @@ internal class ExamRoadsTest {
             assertEquals(1 to 4, asks to left)
             look(Target.Text("0471"))
             over()
-            assertEquals(Input.Timeout(1), session.journal.inputs.last { it != Input.Send })
+            assertEquals(Input.Timeout(1, option = 2), session.journal.inputs.last { it != Input.Send })
             assertEquals(emptySet(), flags)
             next()
             assertEquals(listOf(10, 14, 18, 22).map { "$it WRONG_CODE null" }, list())
@@ -141,7 +143,7 @@ internal class ExamRoadsTest {
             look(cars)
             over()
             val asked = session.journal.inputs.filter { it != Input.Send }
-            assertEquals(Input.Timeout(2), asked.last())
+            assertEquals(Input.Timeout(2, option = 2), asked.last())
             assertTrue("LATE" in flags && "SHED" !in flags)
             next()
             assertEquals(6, list().size)
