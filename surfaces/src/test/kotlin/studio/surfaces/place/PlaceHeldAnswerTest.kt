@@ -2,6 +2,7 @@ package studio.surfaces.place
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -154,7 +155,8 @@ internal class PlaceHeldAnswerTest {
             val inputs = phone.state.committedInputs
             yes()
             val told = words.text(P68Words.ASK_OVER)
-            assertTrue(reads(told))
+            val line = nodes().single { it.label == told }
+            assertTrue(SemanticsProperties.LiveRegion in line.config, "the reader says it without being asked")
             assertTrue(told in readAloud())
             assertFalse(reads(CARD) || reads(confirm), "there is nothing to confirm")
             advance(A_MOMENT)

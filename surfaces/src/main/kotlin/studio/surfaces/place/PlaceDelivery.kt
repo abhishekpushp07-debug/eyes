@@ -53,9 +53,7 @@ internal class PlaceDelivery(
 
     /** At once, or as soon as the story waits for this question again. */
     fun whenItWaits(deed: (question: Int) -> Unit) {
-        val waits = yes != null
         yes = deed
-        if (waits) return
         send?.invoke { question ->
             val last = yes
             yes = null
