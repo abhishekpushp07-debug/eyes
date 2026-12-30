@@ -51,8 +51,9 @@ class StreamWords(viewers: String, chat: String) {
             """([0-9]{1,3}(?:,[0-9]{3})++|[0-9]++)\h+""" +
             Regex.escape(viewers) + """(?![\p{L}\p{M}\p{N}_])"""
     )
+    // Consume other straight-quoted pairs whole so a closing quote cannot open a reaction.
     private val quoted = Regex(
-        """(?<![\p{L}\p{M}\p{N}_])""" + Regex.escape(chat) + """\h*:?\h*"([^"]+)""" + '"'
+        """(?<![\p{L}\p{M}\p{N}_])""" + Regex.escape(chat) + """\h*+(?::\h*+)?"([^"]+)"|"[^"]*""" + '"'
     )
     private val symbols = Regex("""\p{S}[\p{S}\uFE0E\uFE0F]*(?:(?:\h++|\u200D)\p{S}[\p{S}\uFE0E\uFE0F]*+)*+""")
 
