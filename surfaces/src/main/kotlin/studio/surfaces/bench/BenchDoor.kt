@@ -64,8 +64,11 @@ public class BenchDoor(
     private val benches = SoundTable.of(pack).benches.associateBy { it.note.value }
     private var opened: OpenNote? by mutableStateOf(null)
     private var first: AssetRef? by mutableStateOf(null)
-    private val playing =
-        with(session.state.value) { "${episode.title.value}/${episode.season.value}/${episode.episode}/$playback" }
+    private val played = {
+        with(session.state.value) {
+            Played("${episode.title.value}/${episode.season.value}/${episode.episode}", playback, committedInputs)
+        }
+    }
 
     /** Around the [wave] of a voice note. A note without a bench keeps its wave and gets nothing else. */
     @Composable
@@ -104,7 +107,7 @@ public class BenchDoor(
     /** The phone, and the opened note over all of it. */
     @Composable
     public fun Around(content: @Composable () -> Unit) {
-        memory.keep(playing)
+        memory.keep(played)
         val glass = LocalGlass.current
         val aside = opened?.let { key(it) { glass?.Covered { opened = null } } } == true
         Box(Modifier.fillMaxSize()) {

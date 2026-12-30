@@ -17,6 +17,8 @@ class Pattern private constructor() {
 class Matcher private constructor() {
     fun find(): Boolean = standIn()
 
+    fun group(): String = standIn()
+
     fun matches(): Boolean = standIn()
 
     fun region(from: Int, end: Int): Matcher = standIn()

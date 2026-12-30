@@ -2,6 +2,7 @@ package studio.sim
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -44,6 +45,14 @@ internal fun PlaytestResult.write(
     writeFailure(directory.resolve("failure.journal"), report.failures.firstOrNull())
 }
 
+/** Questions of one episode that somebody came to and could not answer from what he had. */
+internal fun PlaytestResult.guesses(index: Int): List<String> =
+    proofs
+        .getOrNull(index)
+        .orEmpty()
+        .filter { it.without > ZERO }
+        .map { it.sentence() }
+
 private fun PlaytestResult.row(index: Int): JsonObject =
     buildJsonObject {
         val item = episodes[index]
@@ -68,6 +77,7 @@ private fun PlaytestResult.row(index: Int): JsonObject =
         put("rareLines", JsonArray(lines.rare.map { JsonPrimitive(it.position()) }))
         put("dominantChoices", JsonArray(item.notes.choices.map(::JsonPrimitive)))
         put("missableProofs", JsonArray(item.notes.proofs.map(::JsonPrimitive)))
+        guesses(index).takeIf { it.isNotEmpty() }?.let { put("beforeTheirProof", JsonArray(it.map(::JsonPrimitive))) }
         put("unsetFlags", JsonArray(item.notes.flags.map(::JsonPrimitive)))
         put("endingRules", JsonArray(item.notes.rules.map(::JsonPrimitive)))
         if (report.stops[index].keys == setOf(Stop.ENDED)) {
@@ -75,16 +85,17 @@ private fun PlaytestResult.row(index: Int): JsonObject =
             put("endingCounts", JsonArray(counts))
         }
         put("seasonRules", JsonArray(item.notes.season.map(::JsonPrimitive)))
-        val words = item.words
-        if (words != null) {
-            put("minimumWords", words.minimum)
-            put("medianWords", words.median)
-            put("maximumWords", words.maximum)
-            put("minimumMinutes", words.minimumMinutes)
-            put("medianMinutes", words.medianMinutes)
-            put("maximumMinutes", words.maximumMinutes)
-        }
+        item.words?.let(::words)
     }
+
+private fun JsonObjectBuilder.words(words: ReadingRange) {
+    put("minimumWords", words.minimum)
+    put("medianWords", words.median)
+    put("maximumWords", words.maximum)
+    put("minimumMinutes", words.minimumMinutes)
+    put("medianMinutes", words.medianMinutes)
+    put("maximumMinutes", words.maximumMinutes)
+}
 
 private const val ZERO = 0
 private const val TWO = 2

@@ -8,7 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -94,3 +96,16 @@ internal fun Modifier.unfolds(
         }
         if (open) collapse(action = act) else expand(action = act)
     }
+
+/** What a screen reader can do with a thing without looking for the word under it. A deed without a name or a way is none. */
+internal fun Modifier.named(vararg deeds: Pair<String?, (() -> Unit)?>): Modifier {
+    val known =
+        deeds.mapNotNull { (name, act) ->
+            if (name == null || act == null) return@mapNotNull null
+            CustomAccessibilityAction(name) {
+                act()
+                true
+            }
+        }
+    return if (known.isEmpty()) this else semantics { customActions = known }
+}

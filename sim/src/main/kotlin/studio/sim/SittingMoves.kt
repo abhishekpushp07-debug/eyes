@@ -5,9 +5,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
+import studio.engine.edit.standingSequence
 import studio.engine.vm.Input
 import studio.engine.vm.Step
-import studio.engine.vm.firstMessageSequence
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.script.model.ir.ChoiceResult
@@ -67,7 +67,7 @@ internal class SittingMoves(
     /** Every pin, and what the question itself names outside the pins once he can have read it. */
     private fun World.papers(targets: List<Target>): List<Target> {
         val named = targets.flatMap { it.parts() }.flatMap { if (it is SetOf) it.items else setOf(it) }
-        val read = named.filter { it !is Target.Pin && (it !is Target.Message || firstMessageSequence(it) != null) }
+        val read = named.filter { it !is Target.Pin && (it !is Target.Message || standingSequence(pack, it) != null) }
         return (inventory.pins.keys.map(Target::Pin) + read).distinct()
     }
 

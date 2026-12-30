@@ -21,10 +21,12 @@ internal object OwnJudges {
             },
             // CaseRules
             { pack.interactions.indices.filter { pack.interactions[it].isCase() } },
-            // SittingCheck
+            // SittingCheck, by EveryRoad. A question of the room without papers is one like any other.
             {
                 val sittings = tables.of(Sittings.TABLE)?.value.orEmpty()
-                sittings.values.flatMap { it.moves }.mapNotNull(pack::question)
+                sittings.values.flatMap { it.moves }.mapNotNull(pack::question).filter { ask ->
+                    pack.interactions[ask].options.any { it.papers().isNotEmpty() }
+                }
             },
         )
 

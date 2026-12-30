@@ -33,7 +33,7 @@ import kotlin.test.assertTrue
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
 internal class SocialReelRoadTest {
     private val film = ReelSamples.film()
-    private val reel = Reel("visit", lineAt(1), film.id, film.stills.poster, "A man crosses the room")
+    private val reel = Reel("visit", lineAt(1), film.id, film.stills.poster, SHOWS)
     private val pack = pack(listOf(film))
 
     private fun pack(sheets: List<FilmDef>) =
@@ -120,6 +120,7 @@ internal class SocialReelRoadTest {
             touch(VISIT)
             assertTrue(sees(VISIT) && sees("1 comment"), "${screen.said()}")
             assertFalse(sees(ON) || sees(KEEP))
+            assertTrue(screen.print().containsAll(listOf(BELOW, SHOWS)), "the eye misses it too: ${screen.print()}")
         }
 
     @Test
@@ -187,5 +188,7 @@ internal class SocialReelRoadTest {
         const val ON = "One frame on"
         const val GONE = "Taken down"
         const val KEEP = "Keep this frame"
+        const val SHOWS = "A man crosses the room"
+        const val BELOW = "The clip does not play. Its words are below."
     }
 }

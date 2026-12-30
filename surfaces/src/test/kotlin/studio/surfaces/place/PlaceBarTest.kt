@@ -12,6 +12,8 @@ import studio.script.model.Words
 import studio.script.model.ir.Target
 import studio.surfaces.SpokenScreen
 import studio.surfaces.StoreRoomPlace
+import studio.surfaces.clickable
+import studio.surfaces.description
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import kotlin.test.assertEquals
@@ -84,13 +86,37 @@ internal class PlaceBarTest {
     }
 
     @Test
+    fun aKeptLengthThatStillLiesInHisHandStandsOnceAndThePictureStays() {
+        fun SpokenScreen.lengths() = nodes().map { it.label }.filter { " cm, " in it }
+
+        fun SpokenScreen.room() = nodes().last { it.description == place.label && !it.clickable }.boundsInRoot
+        asked(Ask.TAPE) {
+            pick("Plan")
+            listOf("crate-a", "crate-b").forEach { custom(name(it)) }
+            val before = room()
+            val read = lengths().single()
+            pick("Keep")
+            assertEquals(listOf(read), lengths())
+            assertEquals(before, room())
+            custom(name("square-a"))
+            assertEquals(listOf("From ${name("square-a")} to where?\n$read"), lengths(), "one end is no second length")
+            custom(name("square-b"))
+            assertTrue(read in lengths() && lengths() != listOf(read), "now they are two")
+            listOf("crate-b", "crate-a").forEach { custom(name(it)) }
+            pick("Remove")
+            assertTrue(reads("Keep"), "it is only in his hand again")
+            assertEquals("100 cm, ${name("crate-b")} to ${name("crate-a")}", lengths().single())
+        }
+    }
+
+    @Test
     fun whatIsTakenOffSaysNothingAboutTheLengthBefore() {
         asked(Ask.TAPE) {
             pick("Plan")
             listOf("crate-a", "crate-b").forEach { custom(name(it)) }
             pick("Keep")
-            pick("Lay it here")
             listOf("square-a", "square-b").forEach { custom(name(it)) }
+            pick("Lay it here")
             assertTrue(nodes().any { "The old one is 100 cm" in it.label })
             custom(name("crate-a"))
             pick("Take it off")

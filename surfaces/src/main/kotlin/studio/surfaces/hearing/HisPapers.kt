@@ -3,6 +3,7 @@ package studio.surfaces.hearing
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.query.InteractionView
 import studio.engine.query.argumentFiles
+import studio.engine.query.argumentMessage
 import studio.engine.query.argumentView
 import studio.engine.query.heldPins
 import studio.engine.query.revealedPages
@@ -68,4 +69,11 @@ internal fun TitleSession.fetched(
                 ?.name
             ?: return null
     return HisPaper(TablePaper(target.toString(), title, message?.fragment.orEmpty()), target)
+}
+
+/** Whether a message he fetched stands in his phone as he fetched it. Everything else he brought stays his. */
+internal fun TitleSession.stillSays(thing: Target): Boolean {
+    val message = thing as? Target.Message ?: return true
+    val row = message.row ?: return true
+    return argumentMessage(state.value, message.thread, row) == message
 }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,7 +27,6 @@ import studio.script.model.story.FilmDef
 import studio.script.model.story.WallClock
 import studio.surfaces.wall.WallAnswers
 import studio.surfaces.wall.WallPage
-import studio.surfaces.wall.WallState
 import studio.surfaces.wall.rememberWallLook
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
@@ -37,19 +35,22 @@ import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
 
-/**
- * One tool for films and for walls. It keeps where he left each of them, so there is one for as long as the phone is
- * there. Without a film that can be shown, [fallback] asks the same question.
- */
+/** One tool for films and for walls. Without a film that can be shown, [fallback] asks the same question. */
 public class FilmPlugin(
-    private val session: TitleSession,
-    private val engine: VideoEngine,
+    private val pages: FilmPages,
     private val fallback: SurfacePlugin,
-    private val image: @Composable (String) -> ImageBitmap?,
 ) : SurfacePlugin {
+    /** A tool alone, without a conversation that opens the same films. */
+    public constructor(
+        session: TitleSession,
+        engine: VideoEngine,
+        fallback: SurfacePlugin,
+        image: @Composable (String) -> ImageBitmap?,
+    ) : this(FilmPages(session, engine, FilmMemory(), image), fallback)
+
     override val kind: String = "film"
-    private val places = FilmPlaces()
-    private val walls = mutableMapOf<Int, WallState>()
+    private val session = pages.session
+    private val engine = pages.engine
 
     @Composable
     override fun Surface(
@@ -68,6 +69,7 @@ public class FilmPlugin(
         val wall = question?.wall
         val films = question?.films.orEmpty()
         Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+            if (pages.covered) return@Box
             when {
                 wall != null -> {
                     Wall(wall, asked, give)
@@ -100,10 +102,9 @@ public class FilmPlugin(
         DisposableEffect(playback) { onDispose(playback::close) }
         val state by playback.state.collectAsState()
         if (state is PlaybackState.Failed) return broken()
-        val stills = remember(films) { films.flatMap(FilmDef::stills) }.associateWith { key(it) { image(it.value) } }
-        val page = rememberFilmPage(playback, film, places)
+        val page = rememberFilmPage(playback, film, pages.memory.places)
         val answer = remember(page, question.asks, asked.index) { FilmAnswer(page, question.asks, asked.index) }
-        CompositionLocalProvider(LocalFilmPictures provides remember(stills) { FilmPictures(stills::get) }) {
+        pages.Pictured(remember(films) { films.flatMap(FilmDef::stills) }) {
             FilmPage(page, answer = answer, above = { Question(asked.prompt) }) { FilmAnswerBar(answer, give) }
         }
     }
@@ -114,14 +115,9 @@ public class FilmPlugin(
         asked: InteractionView,
         give: (Target) -> Unit,
     ) {
-        val state =
-            remember(wall, asked.index) {
-                val earlier = walls.values.lastOrNull { it.wall.id == wall.wall.id }
-                walls.getOrPut(asked.index) { WallState(wall, earlier) }
-            }
+        val state = remember(wall, asked.index) { pages.memory.wall(wall, asked.index) }
         DisposableEffect(state) { onDispose(state::pause) }
-        val stills = remember(wall) { wall.stills() }.associateWith { key(it) { image(it.value) } }
-        CompositionLocalProvider(LocalFilmPictures provides remember(stills) { FilmPictures(stills::get) }) {
+        pages.Pictured(remember(wall) { wall.stills() }) {
             WallPage(asked.prompt, state, rememberWallLook(engine), answers = WallAnswers(give))
         }
     }
@@ -146,7 +142,7 @@ private fun Question(words: String) {
 /** Only the small film is ever installed. */
 internal fun FilmDef.clip() = ClipRef(id, hasSmall = true, hasLarge = false, frameCount = size.frames, fps = size.fps)
 
-private fun FilmDef.stills(): List<AssetId> =
+internal fun FilmDef.stills(): List<AssetId> =
     listOf(stills.poster, stills.strip.sheet) + words.seen.mapNotNull { it.still }
 
 private fun WallClock.stills(): List<AssetId> =

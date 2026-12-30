@@ -58,6 +58,15 @@ internal fun Playback.readUntil(context: Ctx): Long {
     return if (paceNow() == Pace.INSTANT) ZERO_MS else maxOf(behind, clock.monotonicMs()) + reading
 }
 
+internal fun Playback.readingLeft(): Long {
+    if (!asksWithATool || current.readUntilMs == ZERO_MS) return Long.MAX_VALUE
+    return (current.readUntilMs - clock.monotonicMs()).coerceAtLeast(ZERO_MS)
+}
+
+internal fun Playback.endReading() {
+    if (readingLeft() == ZERO_MS) current = current.copy(readUntilMs = ZERO_MS)
+}
+
 private fun Playback.readingAll(
     context: Ctx,
     item: Item,

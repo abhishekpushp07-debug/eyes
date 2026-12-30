@@ -75,9 +75,9 @@ internal class SessionSurfaceTest {
             time.advanceUntilIdle()
         }
 
-    private fun pinnedEpisode(): EpisodePack {
+    private fun pinnedEpisode(kind: String = "finder"): EpisodePack {
         val tool =
-            InteractionDef(Presentation.TOOL, "finder", Resolution.COMMIT, "Pick", null, listOf(OptionDef("Continue")))
+            InteractionDef(Presentation.TOOL, kind, Resolution.COMMIT, "Pick", null, listOf(OptionDef("Continue")))
         return EpisodePack(fixture.episode.header, incoming + Op.Ask(FIRST) + Op.Lock("End", true), listOf(tool))
     }
 
@@ -120,6 +120,31 @@ internal class SessionSurfaceTest {
             assertEquals(SessionStatus.EPISODE_ENDED, actor.state.value.status)
             assertNull(controller.state.overlay)
             mount.host.close()
+        }
+    }
+
+    /** The sheet stands open, and the list of his pins, or a paper of last week, makes another picture of the story. */
+    @Test
+    fun whatHeChoosesOnAnOpenSheetCountsWhateverTheStoryPublished() {
+        for (tool in listOf("night", "envelope")) {
+            active(pinnedEpisode(tool)).use { time ->
+                val actor = time.director
+                val before = actor.state.value
+                val prompt = assertNotNull(before.interaction)
+                val request = SurfaceRequest(tool, prompt, SurfaceStyle.Full, required = true, canPin = false)
+                val mount = controller.mount(actor, fixture.title, routes, Unit, {})
+                val sheet = assertNotNull(mount.sessionSurface(actor, request, time.scope))
+                sheet.present()
+                val line = before.view.items(chat).single()
+                actor.intent(Intent.Play(Input.SavePin(chat.id, line.seq)))
+                time.advanceUntilIdle()
+                assertNotSame(before.view, actor.state.value.view)
+                sheet.choose(FIRST)
+                time.advanceUntilIdle()
+                assertNull(actor.state.value.interaction, "$tool: his finger was not heard")
+                assertNull(controller.state.overlay)
+                mount.host.close()
+            }
         }
     }
 

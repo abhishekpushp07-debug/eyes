@@ -1,0 +1,2098 @@
+# base ab46779f2, everything of E: decision 124, the call record in Files, everybody by time, the hour fold. NEVER COMPILED. Holds s12-e-1.patch
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/calls/CallLine.kt b/apps/files/src/main/kotlin/studio/apps/files/calls/CallLine.kt
+index 58d5de85e..be33e94fb 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/calls/CallLine.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/calls/CallLine.kt
+@@ -121,11 +121,18 @@ internal fun LazyItemScope.callRow(
+             verticalAlignment = Alignment.CenterVertically,
+         ) {
+             mark(kept.takeIf { keep != null }) { keep?.let { touch(it.second) } }
+-            print(row, state, widths, touch)
++            print(row, state, widths, paper.byTime(row, state), touch)
+         }
+     }
+ }
+ 
++/** While a row is asked for, the first touch on its time takes it in hand and the next one keeps the calls of its hour. */
++private fun FoldedPaper.byTime(
++    row: CallRow,
++    state: CallState,
++): CallAct =
++    if (state.asked && held != row.number) CallAct.Hold(row.number) else CallAct.Fold(Cell(row.number, TIME_CELL))
++
+ /** The margin of the paper: a pin where a row is kept, its outline where it can be. */
+ @Composable
+ private fun mark(
+@@ -146,6 +153,7 @@ private fun RowScope.print(
+     row: CallRow,
+     state: CallState,
+     widths: ImmutableList<Dp>,
++    time: CallAct,
+     act: (CallAct) -> Unit,
+ ) {
+     val air = Studio.dimens.space4
+@@ -155,15 +163,14 @@ private fun RowScope.print(
+             .fillMaxHeight()
+             .padding(top = if (row.folded > NONE) air + air else air, bottom = air)
+             .wrapContentHeight()
+-    val time = if (state.asked) Modifier.clickable { act(CallAct.Hold(row.number)) } else Modifier
+-    cell("${row.number}", widths.first(), high)
+-    cell(row.time.format(), widths[TIME], time.then(high), Studio.colors.onPaper)
+     val marker = Studio.colors.accent.copy(alpha = MARKER)
+-    for (column in row.cells.indices) {
++    cell("${row.number}", widths.first(), high)
++    for (column in TIME_CELL..row.cells.lastIndex) {
+         val marked = if (state.touched.any { it.column == column }) Modifier.background(marker) else Modifier
+-        val fold = CallAct.Fold(Cell(row.number, column))
+-        val touch = if (row.says(column)) Modifier.clickable { act(fold) } else Modifier
+-        cell(row.shown(column, LINE), widths[column + PRINTED], touch.then(marked).then(high), Studio.colors.onPaper)
++        val wanted = if (column == TIME_CELL) time else CallAct.Fold(Cell(row.number, column))
++        val touch = if (row.says(column)) Modifier.clickable { act(wanted) } else Modifier
++        val value = if (column == TIME_CELL) row.time.format() else row.shown(column, LINE)
++        cell(value, widths[column + PRINTED], touch.then(marked).then(high), Studio.colors.onPaper)
+     }
+ }
+ 
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/calls/CallPage.kt b/apps/files/src/main/kotlin/studio/apps/files/calls/CallPage.kt
+index 06ee96cfc..703e378d2 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/calls/CallPage.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/calls/CallPage.kt
+@@ -1,16 +1,20 @@
+ package studio.apps.files.calls
+ 
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.SideEffect
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.key
++import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.setValue
+ import kotlinx.collections.immutable.persistentListOf
+ import kotlinx.coroutines.launch
+ import kotlinx.serialization.json.JsonObject
+ import studio.engine.files.canKeepRows
+ import studio.engine.query.selectors
++import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.kernel.AssetId
+ import studio.script.model.Cast
+@@ -47,11 +51,23 @@ internal fun callPage(
+     key(source.file) {
+         val paper = laid(record, source.found, marks[source.file]) { marks[source.file] = it }
+         val keep: (CallAct.Keep) -> Unit = { act -> scope.launch { session.keep(act) } }
+-        val actions = CallActions(keep, answer, selectors.canSavePin()) { session.canKeepRows(frame, it) }
++        val actions = CallActions(keep, frame.steady(answer), selectors.canSavePin()) { session.canKeepRows(frame, it) }
+         callRows(paper, record.kept(frame.viewState.player.rowPins), actions)
+     }
+ }
+ 
++/**
++ * While the story is in the middle of something it asks for nothing, and in the next moment the same question stands there
++ * again. The row he has in hand stays there meanwhile, and what he says of it waits for the story.
++ */
++@Composable
++private fun SessionState.steady(answer: ((Target) -> Unit)?): ((Target) -> Unit)? {
++    var last by remember(playback, interaction?.index) { mutableStateOf(answer) }
++    val busy = interaction != null && decisionContext == null
++    SideEffect { if (!busy) last = answer }
++    return if (busy) last else answer
++}
++
+ /** One row after the other, each on the frame that the last one made. A row that is there already changes nothing. */
+ internal suspend fun TitleSession.keep(act: CallAct.Keep) {
+     for (row in act.rows) setRowPin(state.value, row, act.keep)
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/calls/CallRecord.kt b/apps/files/src/main/kotlin/studio/apps/files/calls/CallRecord.kt
+index 4cfb6046d..0f51b0a7d 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/calls/CallRecord.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/calls/CallRecord.kt
+@@ -22,7 +22,10 @@ import studio.script.model.ir.LogRowTarget
+ import studio.script.model.words.CallWords
+ import studio.script.model.words.P67Words
+ 
+-/** A cell the player has touched. It names the row and not the words, so its value is always one that is on the paper. */
++/**
++ * A cell the player has touched, [TIME_CELL] for the time of the call. It names the row and not the words, so its value is
++ * always one that is on the paper.
++ */
+ internal data class Cell(
+     val row: Int,
+     val column: Int,
+@@ -48,7 +51,16 @@ internal data class CallRow(
+     ): String = if (column == NUMBER && name != null) name + between + cells[column] else cells[column]
+ 
+     /** A missed call has no length. There is nothing to touch in an empty cell. */
+-    fun says(column: Int): Boolean = cells[column] != CallWords.BLANK
++    fun says(column: Int): Boolean = column == TIME_CELL || cells[column] != CallWords.BLANK
++
++    /** The words by which rows belong together. Hardly two calls have one minute, so a time stands for its hour. */
++    fun group(column: Int): String = if (column == TIME_CELL) hour else cells[column]
++
++    private val hour: String
++        get() {
++            val first = time.minuteOfDay - time.minuteOfDay % HOUR
++            return "${StoryClock(first).format()} – ${StoryClock(first + HOUR.dec()).format()}"
++        }
+ }
+ 
+ /** What can be done with a row. A finger and a screen reader get the same list. */
+@@ -96,22 +108,25 @@ internal class CallRecord private constructor(
+             .toPersistentList()
+ 
+     /** The words of a touched cell, as they stand on the paper and above it. */
+-    fun value(cell: Cell): String = rows[cell.row.dec()].shown(cell.column)
++    fun value(cell: Cell): String =
++        rows[cell.row.dec()].run { if (cell.column == TIME_CELL) group(TIME_CELL) else shown(cell.column) }
+ 
+     /** What still lies on this paper of [touched], for a paper that is opened again. */
+     fun known(touched: Collection<Cell>): PersistentList<Cell> =
+         touched
+-            .filter { rows.getOrNull(it.row.dec())?.run { it.column in cells.indices && says(it.column) } == true }
+-            .toPersistentList()
++            .filter {
++                rows.getOrNull(it.row.dec())?.run { it.column in TIME_CELL..cells.lastIndex && says(it.column) } ==
++                    true
++            }.toPersistentList()
+ 
+     fun target(row: Int): LogRowTarget = LogRowTarget(file, row)
+ 
+     /** The rows that say the same as every touched cell. There is always one: the row that was touched. */
+     fun left(touched: Collection<Cell>): ImmutableList<CallRow> {
+-        val wanted = touched.map { it.column to rows[it.row.dec()].cells[it.column] }
++        val wanted = touched.map { it.column to rows[it.row.dec()].group(it.column) }
+         var last = NOTHING
+         return rows
+-            .filter { row -> wanted.all { (column, value) -> row.cells[column] == value } }
++            .filter { row -> wanted.all { (column, value) -> row.group(column) == value } }
+             .map { row -> row.copy(folded = row.number.dec() - last).also { last = row.number } }
+             .toPersistentList()
+     }
+@@ -151,7 +166,7 @@ internal class CallRecord private constructor(
+         val keep = listOf(row).keep(state)?.let { words.text(it) to it }
+         val hold = CallAct.Hold(row.number).takeIf { state.asked }?.let { words.text(LexKeys.EVIDENCE_USE) to it }
+         val folds =
+-            row.cells.indices.filter(row::says).map { column ->
++            (TIME_CELL..row.cells.lastIndex).filter(row::says).map { column ->
+                 val cell = Cell(row.number, column)
+                 (if (state.touched.any { it.column == column }) off(cell) else only(cell)) to CallAct.Fold(cell)
+             }
+@@ -175,7 +190,7 @@ internal class CallRecord private constructor(
+     /** A length is said as a length, a number digit by digit: nobody recognises forty thousand one hundred. */
+     private fun spoken(cell: Cell): String {
+         val row = rows[cell.row.dec()]
+-        val value = row.cells[cell.column]
++        val value = row.group(cell.column)
+         return when (cell.column) {
+             NUMBER -> {
+                 val digits = value.filterNot(Char::isWhitespace).toList().joinToString(" ")
+@@ -256,6 +271,9 @@ internal fun Lexicon.text(act: CallAct.Keep): String =
+ internal fun Lexicon.left(count: Int): String =
+     if (count == ALONE) text(P67Words.CALL_LEFT_ONE) else text(P67Words.CALL_LEFT, "count" to "$count")
+ 
++/** The time stands before what was printed of the call. */
++internal const val TIME_CELL = -1
++
+ /** Name and number stand in one cell, one under the other. */
+ internal const val LINE = "\n"
+ private const val NUMBER = 1
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/calls/CallFingerTest.kt b/apps/files/src/test/kotlin/studio/apps/files/calls/CallFingerTest.kt
+index d6338ba3e..674ab7409 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/calls/CallFingerTest.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/calls/CallFingerTest.kt
+@@ -44,9 +44,9 @@ internal class CallFingerTest {
+     @Test
+     fun aScreenReaderHasEveryActOnTheRowItself() =
+         page {
+-            val folds = listOf("Only Out", "Only 4 0 1 1 4", "Only 41 sec", "Only Canal")
++            val folds = listOf("Only 01:00 – 01:59", "Only Out", "Only 4 0 1 1 4", "Only 41 sec", "Only Canal")
+             assertEquals(listOf("Keep") + folds, acts(FIRST).map { it.label })
+-            assertEquals(true, acts(FIRST).single { it.label == folds[NUMBER_CELL] }.action())
++            assertEquals(true, acts(FIRST).single { it.label == "Only 4 0 1 1 4" }.action())
+             settle()
+             assertEquals(shopRows, rows())
+             assertEquals("Keep", press(FIRST))
+@@ -55,6 +55,35 @@ internal class CallFingerTest {
+             assertEquals(listOf(null, null, null, null), states())
+         }
+ 
++    @Test
++    fun aTouchOnTheTimeLeavesItsHour() =
++        page {
++            touch(FIRST, TIME_CELL)
++            assertEquals(firstHour, rows())
++            touch(FIRST, TIME_CELL)
++            assertTrue(rows().size > firstHour.size)
++        }
++
++    /** While a row is asked for, its time is where he takes it. What he holds he can then lay beside the calls of its hour. */
++    @Test
++    fun theTimeOfARowThatIsAskedForTakesItInHandFirst() =
++        page(answer = {}) {
++            touch(FIRST, TIME_CELL)
++            assertTrue(isHeld())
++            assertTrue(rows().size > firstHour.size)
++            touch(FIRST, TIME_CELL)
++            assertTrue(isHeld())
++            assertEquals(firstHour, rows())
++        }
++
++    private fun CallScreen.isHeld(): Boolean =
++        nodes().any { node ->
++            node.config
++                .getOrNull(SemanticsProperties.Text)
++                .orEmpty()
++                .any { it.text == HELD }
++        }
++
+     /** He folds the paper, looks something up in another app and comes back. */
+     @Test
+     fun whoComesBackFindsThePaperAsHeLeftIt() =
+@@ -68,30 +97,32 @@ internal class CallFingerTest {
+             assertEquals(shopRows, rows())
+         }
+ 
+-    private fun page(play: CallScreen.() -> Unit) =
+-        callTitle.playing(callPack).use { run ->
+-            run.director.intent(Intent.Focus(inFiles))
+-            run.advanceUntilIdle()
+-            val source = CallSource(FILE, callLog, null)
+-            callScreen({
+-                StudioTheme(dark = true) {
+-                    CompositionLocalProvider(LocalStudioLexicon provides Lexicon.layered(Studio.lexicon, words)) {
+-                        margin = Studio.dimens.minTouchTarget
+-                        widths = columnWidths(sixtyCalls)
+-                        if (open) callPage(run.director, callTitle.cast, source, null) {}
+-                    }
++    private fun page(
++        answer: ((Target) -> Unit)? = null,
++        play: CallScreen.() -> Unit,
++    ) = callTitle.playing(callPack).use { run ->
++        run.director.intent(Intent.Focus(inFiles))
++        run.advanceUntilIdle()
++        val source = CallSource(FILE, callLog, null)
++        callScreen({
++            StudioTheme(dark = true) {
++                CompositionLocalProvider(LocalStudioLexicon provides Lexicon.layered(Studio.lexicon, words)) {
++                    margin = Studio.dimens.minTouchTarget
++                    widths = columnWidths(sixtyCalls)
++                    if (open) callPage(run.director, callTitle.cast, source, answer) {}
+                 }
+-            }) {
+-                settle = {
+-                    repeat(ROUNDS) {
+-                        pass(ROUND)
+-                        run.advanceUntilIdle()
+-                    }
++            }
++        }) {
++            settle = {
++                repeat(ROUNDS) {
++                    pass(ROUND)
++                    run.advanceUntilIdle()
+                 }
+-                settle()
+-                play()
+             }
++            settle()
++            play()
+         }
++    }
+ 
+     /** The rows on the glass, each a single thing for a screen reader. */
+     private fun CallScreen.lines(): List<Pair<Int, SemanticsNode>> =
+@@ -134,7 +165,9 @@ internal class CallFingerTest {
+     private companion object {
+         val ROW = Regex("^Row (\\d+), ")
+         val shopRows = sixtyCalls.rows.filter { it.cells[NUMBER_CELL] == SHOP }.map { it.number }
+-        const val PIN = -1
++        val firstHour = sixtyCalls.rows.filter { it.time.format().startsWith("01:") }.map { it.number }
++        const val HELD = "01:30 · Out · 40114 · 0:41 · Canal"
++        const val PIN = -2
+         const val HALF = 2f
+         const val ROUNDS = 4
+         const val ROUND = 160L
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/calls/CallInFilesTest.kt b/apps/files/src/test/kotlin/studio/apps/files/calls/CallInFilesTest.kt
+new file mode 100644
+index 000000000..a09971f72
+--- /dev/null
++++ b/apps/files/src/test/kotlin/studio/apps/files/calls/CallInFilesTest.kt
+@@ -0,0 +1,186 @@
++package studio.apps.files.calls
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.AnnotatedString
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.apps.files.filesApp
++import studio.apps.files.filesHost
++import studio.apps.files.playing
++import studio.engine.director.Pace
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.LogRowTarget
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.testkit.VirtualDirector
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.plugin.AppRoute
++import kotlin.coroutines.EmptyCoroutineContext
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotSame
++import kotlin.test.assertTrue
++
++/** The call record where he meets it: in his Files, beside a story that goes on. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class CallInFilesTest {
++    @Test
++    fun aSearchOpensItAtTheRowAndFourRowsAreKeptThere() =
++        files { run ->
++            val field = nodes().single { SemanticsActions.SetText in it.config }
++            assertEquals(true, field.config[SemanticsActions.SetText].action?.invoke(AnnotatedString("mill")))
++            settle(run)
++            press("Calls")
++            settle(run)
++            assertEquals(MILL, rows().first())
++            act(MILL, "Keep")
++            settle(run)
++            assertEquals(listOf(MILL), run.kept())
++            act(MILL, "Only Mill")
++            settle(run)
++            assertEquals(listOf(MILL, SECOND, LAST), rows())
++            press("Keep these 3")
++            settle(run)
++            assertEquals(listOf(MILL, SECOND, LAST), run.kept())
++        }
++
++    /** Decision 124: he presses, the story publishes, he says yes. */
++    @Test
++    fun hisYesOutlivesTheNextPictureOfTheStory() =
++        files { run ->
++            press("Calls")
++            settle(run)
++            act(MILL, "Use as answer")
++            settle(run)
++            press("Use as answer")
++            settle(run)
++            val before = run.director.state.value
++            for (step in listOf(Intent.SetPace(Pace.FAST), Intent.Pause, Intent.Resume)) {
++                run.director.intent(step)
++                settle(run)
++                assertTrue(says("Confirm"), "$step took the question away")
++            }
++            assertNotSame(before, run.director.state.value)
++            press("Confirm")
++            settle(run)
++            assertEquals(ONE, run.asked())
++        }
++
++    /** Both questions want the same row. The first one is answered somewhere else while he still thinks. */
++    @Test
++    fun hisYesNeverAnswersTheNextQuestion() =
++        files { run ->
++            press("Calls")
++            settle(run)
++            act(MILL, "Use as answer")
++            settle(run)
++            press("Use as answer")
++            settle(run)
++            val late = button("Confirm")
++            run.director.intent(Intent.Play(Input.Submit(FIRST_ASKED, row)))
++            run.advanceUntilIdle()
++            assertTrue(late())
++            settle(run)
++            assertEquals(ONE, run.asked())
++            assertTrue(!says("Confirm"))
++        }
++
++    private fun files(play: CallScreen.(VirtualDirector<TitleSession, SessionState>) -> Unit) =
++        callTitle.playing(asks).use { run ->
++            run.director.intent(Intent.Focus(inFiles))
++            run.advanceUntilIdle()
++            val plugin = filesApp(run.director, callTitle, asks, EmptyCoroutineContext)
++            val host = callTitle.filesHost(run.director)
++            callScreen({ StudioTheme { plugin.Screen(AppRoute(inFiles.app), host) } }) {
++                settle(run)
++                play(run)
++            }
++        }
++
++    private fun CallScreen.settle(run: VirtualDirector<TitleSession, SessionState>) =
++        repeat(ROUNDS) {
++            run.advanceUntilIdle()
++            pass(ROUND)
++        }
++
++    private fun VirtualDirector<TitleSession, SessionState>.kept(): List<Int> =
++        director.state.value.viewState.player.rowPins
++            .map { it.number }
++            .sorted()
++
++    private fun VirtualDirector<TitleSession, SessionState>.asked(): Int? =
++        director.state.value.interaction
++            ?.index
++
++    private fun CallScreen.rows(): List<Int> = nodes().mapNotNull(::numberOf)
++
++    private fun numberOf(node: SemanticsNode): Int? =
++        node.config
++            .getOrNull(SemanticsProperties.ContentDescription)
++            ?.firstNotNullOfOrNull(ROW::find)
++            ?.groupValues
++            ?.last()
++            ?.toInt()
++
++    /** What a reader does with a row; a finger has the same acts on its words. */
++    private fun CallScreen.act(
++        row: Int,
++        name: String,
++    ) {
++        val acts = nodes().first { numberOf(it) == row }.config[SemanticsActions.CustomActions]
++        assertTrue(acts.single { it.label == name }.action(), name)
++    }
++
++    private fun CallScreen.says(words: String): Boolean = nodes().any { it.isCalled(words) }
++
++    private fun CallScreen.button(words: String): () -> Boolean =
++        checkNotNull(
++            nodes()
++                .first { it.isCalled(words) && SemanticsActions.OnClick in it.config }
++                .config[SemanticsActions.OnClick]
++                .action,
++        )
++
++    private fun CallScreen.press(words: String) = assertTrue(button(words)(), words)
++
++    private fun SemanticsNode.isCalled(words: String): Boolean =
++        config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == words }
++
++    private companion object {
++        const val FIRST_ASKED = 0
++        const val MILL = 12
++        const val SECOND = 33
++        const val ROUNDS = 4
++        const val ROUND = 160L
++        val ROW = Regex("^Row (\\d+), ")
++        val row = LogRowTarget(FILE, MILL)
++        val question =
++            InteractionDef(
++                Presentation.TOOL,
++                "search",
++                Resolution.COMMIT,
++                "Who called from the mill?",
++                null,
++                listOf(OptionDef("Row twelve", targets = listOf(row))),
++            )
++        val asks =
++            EpisodePack(
++                callPack.header,
++                listOf(Op.Enter(inFiles), Op.Ask(FIRST_ASKED), Op.Ask(ONE), Op.Lock("", true)),
++                listOf(question, question),
++                direction = callPack.direction,
++            )
++    }
++}
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/calls/CallRecordTest.kt b/apps/files/src/test/kotlin/studio/apps/files/calls/CallRecordTest.kt
+index 15ee774ed..86a485fbf 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/calls/CallRecordTest.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/calls/CallRecordTest.kt
+@@ -49,6 +49,19 @@ class CallRecordTest {
+         assertEquals(paper.rows, paper.left(paper.touch(tower, tower.single())))
+     }
+ 
++    /** Hardly two calls have one minute, so a time stands for its hour, and the tab says which. */
++    @Test
++    fun aTouchOnTheTimeLeavesTheCallsOfItsHour() {
++        val hour = paper.touch(persistentListOf(), Cell(LAST, TIME_CELL))
++        assertEquals("14:00 – 14:59", paper.value(hour.single()))
++        assertEquals("57 58 59 60", paper.numbers(hour))
++        assertEquals("Keep these 4", paper.keepLeft(CallState(hour, persistentSetOf()))?.let(words::text))
++        assertEquals("59", paper.numbers(paper.touch(hour, Cell(LAST, NUMBER_CELL))))
++        assertEquals(hour, paper.known(hour))
++        assertEquals("Take off 14:00 – 14:59", paper.off(hour.single()))
++        assertEquals(paper.rows, paper.left(paper.touch(hour, Cell(LAST.dec(), TIME_CELL))))
++    }
++
+     @Test
+     fun theSameWordInAnotherColumnIsSomethingElse() {
+         val odd = record("out 101 0:10 102", "in 102 0:20 101")
+@@ -112,13 +125,19 @@ class CallRecordTest {
+         assertEquals("Row 59, 14:30, Out, 4 0 1 1 4, 41 sec, Mill", paper.heard(row))
+         assertEquals("14:30 · Out · 40114 · 0:41 · Mill", row.printed)
+         val acts = paper.acts(row, CallState(kept = persistentSetOf()))
+-        assertEquals("Keep, Only Out, Only 4 0 1 1 4, Only 41 sec, Only Mill", acts.joinToString { it.first })
++        assertEquals(
++            "Keep, Only 14:00 – 14:59, Only Out, Only 4 0 1 1 4, Only 41 sec, Only Mill",
++            acts.joinToString {
++                it.first
++            },
++        )
+         assertEquals(CallAct.Keep(persistentListOf(LogRowTarget(FILE, LAST))), acts.first().second)
+         val folds = acts.map { it.second }.filterIsInstance<CallAct.Fold>().map { it.cell }
+-        assertEquals(row.cells.indices.map { Cell(LAST, it) }, folds)
+-        val touched = paper.touch(persistentListOf(), folds[NUMBER_CELL])
++        assertEquals((TIME_CELL..row.cells.lastIndex).map { Cell(LAST, it) }, folds)
++        val touched = paper.touch(persistentListOf(), folds.single { it.column == NUMBER_CELL })
+         val after = paper.acts(paper.left(touched).first(), CallState(touched, persistentSetOf(FIRST)))
+-        assertEquals("Let go, Only Out, Take off 4 0 1 1 4, Only 41 sec, Only Canal", after.joinToString { it.first })
++        val heard = "Let go, Only 01:00 – 01:59, Only Out, Take off 4 0 1 1 4, Only 41 sec, Only Canal"
++        assertEquals(heard, after.joinToString { it.first })
+         assertEquals("4 rows left, One row left", "${words.left(paper.left(touched).size)}, ${words.left(ONE)}")
+     }
+ 
+@@ -155,7 +174,7 @@ class CallRecordTest {
+         val shop = CallState(persistentListOf(Cell(FIRST, NUMBER_CELL)), persistentSetOf(FIRST), room = false)
+         assertNull(paper.keepLeft(shop))
+         val (kept, other) = paper.left(shop.touched).map { row -> paper.acts(row, shop).first().first }
+-        assertEquals("Let go, Only Out", "$kept, $other")
++        assertEquals("Let go, Only 04:00 – 04:59", "$kept, $other")
+         val all = paper.kept(paper.left(shop.touched).map { paper.target(it.number) })
+         assertEquals("Let these 4 go", paper.keepLeft(shop.copy(kept = all))?.let(words::text))
+     }
+@@ -197,7 +216,10 @@ class CallRecordTest {
+         val paper = record("missed 40114 – –")
+         val row = paper.rows.single()
+         assertEquals("Row 1, 00:00, Missed, 4 0 1 1 4", paper.heard(row))
+-        assertEquals("Only Missed, Only 4 0 1 1 4", paper.acts(row, CallState()).joinToString { it.first })
++        assertEquals(
++            "Only 00:00 – 00:59, Only Missed, Only 4 0 1 1 4",
++            paper.acts(row, CallState()).joinToString { it.first },
++        )
+     }
+ 
+     @Test
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P67Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P67Words.kt
+index 982f263e1..2202d3fd5 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P67Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P67Words.kt
+@@ -45,7 +45,15 @@ public object P67Words {
+     public const val EMPTY: String = "timeline.empty"
+     public const val AS_LIST: String = "timeline.list"
+     public const val AS_LINE: String = "timeline.line"
++
++    /** Both stand over the list and say what comes next: everybody in one order, or one after the other. */
++    public const val TOGETHER: String = "timeline.list.together"
++    public const val APART: String = "timeline.list.apart"
+     public const val SHOW_THIS: String = "timeline.show"
++
++    /** His answer did not go in: the question is another one now, or what he marked is not on his line any more. */
++    public const val PASSED: String = "timeline.show.passed"
++    public const val CHANGED: String = "timeline.show.changed"
+     public const val CLOSER: String = "timeline.closer"
+     public const val FURTHER: String = "timeline.further"
+     public const val COACH: String = "timeline.coach"
+@@ -123,7 +131,21 @@ public object P67Words {
+                 ),
+             AS_LIST to Line("List", "सूची", "List"),
+             AS_LINE to Line("Line", "लाइन", "Line"),
++            TOGETHER to Line("Sab ek saath, time se", "सब एक साथ, समय से", "Everybody by time"),
++            APART to Line("Ek ek karke", "एक-एक करके", "One by one"),
+             SHOW_THIS to Line("Yeh dikhao", "यह दिखाओ", "Show this"),
++            PASSED to
++                Line(
++                    "Woh sawaal nikal gaya. Jawab nahi gaya.",
++                    "वह सवाल निकल गया। जवाब नहीं गया।",
++                    "That question has passed. Your answer did not go in.",
++                ),
++            CHANGED to
++                Line(
++                    "Line badal gayi hai. Jawab nahi gaya.",
++                    "लाइन बदल गई है। जवाब नहीं गया।",
++                    "The line has changed. Your answer did not go in.",
++                ),
+             CLOSER to Line("Paas se", "पास से", "Closer"),
+             FURTHER to Line("Door se", "दूर से", "Further"),
+             COACH to
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/Holding.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/Holding.kt
+index 81c81b969..604c90aa3 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/Holding.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/Holding.kt
+@@ -24,6 +24,14 @@ internal data class Holding(
+     /** The same things after a clock was turned. */
+     fun again(plan: NightPlan): Holding = Holding(things.map(plan::again), several.map(plan::again), dial)
+ 
++    /** As much of it as another night has too. */
++    fun within(plan: NightPlan): Holding =
++        Holding(
++            things.mapNotNull(plan::of),
++            several.mapNotNull(plan::of),
++            plan.night.dials.firstOrNull { it.id == dial?.id },
++        )
++
+     /** Whose words must be readable now. */
+     val asked: List<Thing> get() = things + several.take(ONE)
+ 
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightAnswer.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightAnswer.kt
+new file mode 100644
+index 000000000..131962fca
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightAnswer.kt
+@@ -0,0 +1,86 @@
++package studio.surfaces.timeline
++
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.CoroutineStart
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.launch
++import studio.engine.query.Timelines
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.script.model.ir.Target
++import studio.script.model.words.P67Words
++import studio.ui.phone.plugin.SurfaceHost
++
++/** The question he answers, and who hears of it. It stays the same however often the story publishes. */
++internal class NightAsked(
++    val playback: Long,
++    val index: Int,
++    val host: SurfaceHost<Target>,
++    val miss: (SessionState) -> Unit,
++)
++
++/**
++ * Takes what he hands in to the story as it stands then. It belongs to the question he was asked and not to the picture he
++ * pressed in, and what cannot go in is said to him in the [book].
++ */
++internal class NightAnswer(
++    private val session: TitleSession,
++    private val timelines: Timelines,
++    private val book: () -> NightBook,
++) {
++    private var waits: Job? = null
++    private var sent: NightAsked? = null
++
++    /** While the story is in the middle of something his answer waits for it. Only the last one does. */
++    fun send(
++        asked: NightAsked,
++        handed: Handed,
++        life: CoroutineScope,
++    ) {
++        waits?.cancel()
++        book().refusal = null
++        waits =
++            life.launch(start = CoroutineStart.UNDISPATCHED) {
++                session.state.first { now -> now.playback != asked.playback || isHeard(now, asked, handed) }
++            }
++    }
++
++    /** False as long as the next picture has to be waited for. */
++    private fun isHeard(
++        now: SessionState,
++        asked: NightAsked,
++        handed: Handed,
++    ): Boolean {
++        if (now.interaction?.index != asked.index) {
++            // A second tap on an answer that went in is no answer to the next question, and nothing was refused.
++            if (sent !== asked) book().refusal = P67Words.PASSED
++            return true
++        }
++        if (now.decisionContext == null) return false
++        val input = Input.Submit(asked.index, handed.target)
++        val missed = { frame: SessionState ->
++            book().view?.let { it.asks = timelines.unturned(frame, handed, it.plan.turned) }
++            asked.miss(frame)
++        }
++        val taken =
++            timelines.answer(session, now, input, missed) {
++                sent = asked
++                asked.host.submit(it.target)
++            }
++        if (!taken && session.state.value !== now) return false
++        if (!taken) book().refusal = P67Words.CHANGED
++        return true
++    }
++
++    /** The clocks that would have made it right. Only a silence has a length that a clock can change. */
++    private fun Timelines.unturned(
++        frame: SessionState,
++        handed: Handed,
++        turned: Set<String>,
++    ): Set<String> {
++        val gap = handed.gap ?: return emptySet()
++        return forgotten(session, frame, gap, turned).mapTo(mutableSetOf()) { it.id }
++    }
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt
+index 561b5f534..919a6bc13 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt
+@@ -37,7 +37,22 @@ internal class NightBook(
+     /** Null until he has chosen: then a reader who does not see gets the list. */
+     var asList by mutableStateOf<Boolean?>(null)
+ 
+-    /** Lays out what he has kept. The night he looks at stays open, also when something new has come into it. */
++    /** Whether the list tells of everybody in one order of time, or of one after the other. */
++    var together by mutableStateOf(false)
++
++    /** His finger lies on the glass. */
++    var touched by mutableStateOf(false)
++
++    /** The word for an answer that did not go in, until he touches the glass again. */
++    var refusal by mutableStateOf<String?>(null)
++
++    /** A finger lies on the night, or a clock is on the way to where he let it go. */
++    val isInHand: Boolean get() = view?.let { touched || it.turns.turning != null } == true
++
++    /**
++     * Lays out what he has kept. The night he looks at stays open, also when something new has come into it, and so does
++     * his hand on what is still there.
++     */
+     fun lay(
+         board: Timelines.Board,
+         words: Lexicon,
+@@ -47,14 +62,18 @@ internal class NightBook(
+         face = next
+         nights = board.cut(words)
+         val old = view
+-        val same = old?.let { was -> nights.firstOrNull { it.sources.any(was.night.sources::contains) } }
++        val same = old?.let { now(it.night) }
+         view = (same ?: nights.lastOrNull())?.let { open(it, old.takeIf { same != null }) }
+     }
+ 
++    /** The night he touched may have been laid anew since. */
+     fun turnTo(night: Night) {
+-        if (view?.night !== night) view = open(night, before = null)
++        val now = now(night) ?: return
++        if (view?.night !== now) view = open(now, before = null)
+     }
+ 
++    private fun now(night: Night): Night? = nights.firstOrNull { it.sources.any(night.sources::contains) }
++
+     /** [before] is the same night as he left it. What he has never seen on the line falls into its place. */
+     private fun open(
+         night: Night,
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightCoach.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightCoach.kt
+index fd1ba8b40..402e92168 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightCoach.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightCoach.kt
+@@ -108,19 +108,7 @@ internal fun nightHint(
+         }
+ 
+         NightHint.Words -> {
+-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+-                val said =
+-                    Modifier
+-                        .background(
+-                            Studio.colors.surface2,
+-                            Studio.shapes.card,
+-                        ).padding(Studio.dimens.space12)
+-                Text(
+-                    Studio.lexicon.text(P67Words.COACH),
+-                    Modifier.padding(Studio.dimens.space16).then(said),
+-                    Studio.type.label,
+-                )
+-            }
++            Box(Modifier.fillMaxSize()) { nightWord(P67Words.COACH, Modifier.align(Alignment.BottomCenter)) }
+         }
+ 
+         is NightHint.Hand -> {
+@@ -129,6 +117,16 @@ internal fun nightHint(
+     }
+ }
+ 
++/** Something the tool says to him for a moment. */
++@Composable
++internal fun nightWord(
++    word: String,
++    modifier: Modifier,
++) {
++    val card = Modifier.background(Studio.colors.surface2, Studio.shapes.card).padding(Studio.dimens.space12)
++    Text(Studio.lexicon.text(word), modifier.padding(Studio.dimens.space16).then(card), Studio.type.label)
++}
++
+ @Composable
+ private fun hand(
+     hint: NightHint.Hand,
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightList.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightList.kt
+index f90934f87..63aec4dd8 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightList.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightList.kt
+@@ -1,14 +1,14 @@
+ package studio.surfaces.timeline
+ 
+ import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.BoxWithConstraints
+ import androidx.compose.foundation.layout.Column
+-import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.lazy.LazyColumn
+-import androidx.compose.foundation.lazy.items
++import androidx.compose.foundation.lazy.itemsIndexed
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.remember
+@@ -33,28 +33,41 @@ import studio.ui.kit.Studio
+ import studio.ui.kit.a11y.action
+ import studio.ui.kit.a11y.heading
+ import studio.ui.kit.components.Pressable
++import studio.ui.kit.components.QuietButton
+ import studio.ui.kit.components.Text
+ 
++/** Everybody [together] by time, or one after the other as the threads hang. [turn] is the way to the other order. */
++internal class NightOrder(
++    val together: Boolean,
++    val turn: () -> Unit,
++)
++
+ /** The same night in rows, with the same hand: what he marks here is marked on the threads too. */
+ @Composable
+ internal fun nightList(
+     view: NightView,
+     modifier: Modifier = Modifier,
+     deeds: NightDeeds = NightDeeds(),
++    order: NightOrder? = null,
+ ) {
+     // A row says all of its paper, so only the sentence about a clock needs a slip here.
+     LaunchedEffect(view) {
+         snapshotFlow { view.marks.holding.dial }.collect { view.peek.lie(Holding(dial = it)) }
+     }
+     val plan = view.plan
+-    val rows = remember(plan) { plan.rows() }
++    val choice = order?.takeIf { plan.lanes.size > ONE }
++    val together = choice?.together == true
++    val rows = remember(plan, together) { if (together) plan.together() else plan.rows() }
++    val keys = remember(rows) { rows.keys() }
+     BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
+         val tallest = maxHeight * LOW
+         Column(Modifier.fillMaxWidth()) {
+             clockChips(view)
+-            LazyColumn(Modifier.fillMaxWidth()) {
+-                items(rows) { row ->
+-                    if (row is NightRow.Name) name(row) else entry(view, row, deeds)
++            LazyColumn(Modifier.fillMaxWidth(), view.place) {
++                if (choice != null) item(ORDER) { order(choice) }
++                itemsIndexed(rows, { index, _ -> keys[index] }) { _, row ->
++                    val who = if (together) view.night.who(row) else null
++                    if (row is NightRow.Name) name(row) else entry(view, row, deeds, who)
+                 }
+             }
+         }
+@@ -62,6 +75,15 @@ internal fun nightList(
+     }
+ }
+ 
++/** It says what comes next, as the button at the foot does. */
++@Composable
++private fun order(choice: NightOrder) {
++    val next = Studio.lexicon.text(if (choice.together) P67Words.APART else P67Words.TOGETHER)
++    Box(Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space8), Alignment.CenterEnd) {
++        QuietButton(next, choice.turn)
++    }
++}
++
+ @Composable
+ private fun name(row: NightRow.Name) {
+     Text(
+@@ -75,18 +97,23 @@ private fun name(row: NightRow.Name) {
+     )
+ }
+ 
+-/** What the button at the foot would do is done from the row too, so that nobody has to look for it. */
++/**
++ * What the button at the foot would do is done from the row too, so that nobody has to look for it. The row says [who] it
++ * is about where no name stands over it.
++ */
+ @Composable
+ private fun entry(
+     view: NightView,
+     row: NightRow,
+     deeds: NightDeeds,
++    who: String?,
+ ) {
+     val held = view.marks.holds(row)
+     val hold = Studio.lexicon.text(P67Words.HOLD)
+     val deed = deeds.of(row.handed(), listOfNotNull((row as? NightRow.Fact)?.thing))
+     val ways = if (deed == null) Modifier else Modifier.action(Studio.lexicon.text(deed.word), deed.act)
+-    val inks = threadInks()
++    val inks = threadInks(hangs = who == null)
++    val says = view.night.says(row)
+     Pressable(
+         { view.marks.touch(row) },
+         Modifier
+@@ -96,16 +123,17 @@ private fun entry(
+                 onClick(hold, null)
+             }.then(ways)
+             .drawBehind { thread(row, held, inks) },
+-        description = view.night.says(row),
++        description = listOfNotNull(who, says).joinToString(),
+     ) {
+-        Row(
++        Column(
+             Modifier
+                 .fillMaxWidth()
+                 .padding(start = BESIDE.dp, end = Studio.dimens.space16)
+                 .padding(vertical = Studio.dimens.space8),
+-            verticalAlignment = Alignment.CenterVertically,
++            Arrangement.spacedBy(Studio.dimens.space4),
+         ) {
+-            if (row is NightRow.Fact) paper(view.night.slip(row.thing)) else said(view.night.says(row), held)
++            if (who != null) Text(who, style = Studio.type.label, color = Studio.colors.onSurfaceMedium)
++            if (row is NightRow.Fact) paper(view.night.slip(row.thing)) else said(says, held)
+         }
+     }
+ }
+@@ -144,8 +172,10 @@ private class ThreadInks(
+     val mark: Color,
+ )
+ 
++/** Where everybody's rows follow each other they do not hang on one thread. */
+ @Composable
+-private fun threadInks() = with(Studio.colors) { ThreadInks(onSurfaceHigh, pin, onSurfaceLow, accent) }
++private fun threadInks(hangs: Boolean) =
++    with(Studio.colors) { ThreadInks(onSurfaceHigh, pin, if (hangs) onSurfaceLow else Color.Transparent, accent) }
+ 
+ /** The rows hang on a thread as on the line: a bead, a stroke for a stay, nothing for a silence, two beads abreast. */
+ private fun DrawScope.thread(
+@@ -217,6 +247,8 @@ private fun DrawScope.bracket(
+     for (y in listOf(top, foot)) drawLine(ink, Offset(left, y), Offset(x, y), THICK.dp.toPx(), StrokeCap.Square)
+ }
+ 
++private const val ORDER = "order"
++private const val ONE = 1
+ private const val TOP = 0f
+ private const val DOT = " · "
+ private const val BESIDE = 48
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightMarks.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightMarks.kt
+index cc4095c65..d8b4ec77a 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightMarks.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightMarks.kt
+@@ -45,6 +45,15 @@ internal class NightMarks {
+         holding = holding.again(plan)
+     }
+ 
++    /** Something new has come into the night of [before]. What is still there stays in his hand. */
++    fun stay(
++        before: NightMarks,
++        plan: NightPlan,
++    ) {
++        silence = before.silence?.let { mark -> plan.of(mark.quiet)?.let(mark::now) }
++        holding = before.holding.within(plan)
++    }
++
+     fun open(mark: SilenceMark) {
+         if (mark.sameAs(silence)) return
+         holding = Holding()
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightPlan.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightPlan.kt
+index 6e16a40b6..bf25a11a8 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightPlan.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightPlan.kt
+@@ -87,10 +87,17 @@ internal class NightPlan(
+     fun again(thing: Thing): Thing = things[thing.index]
+ 
+     /** The silence between the same two things, when they are neighbours here too. */
+-    fun again(quiet: Quiet): Quiet? =
+-        lanes.flatMap(PlannedLane::silences).firstOrNull {
+-            it.after.index == quiet.after.index && it.before.index == quiet.before.index
+-        }
++    fun again(quiet: Quiet): Quiet? = between(again(quiet.after), again(quiet.before))
++
++    /** The thing of another night that is this one too, whatever the clocks say there. Null when he has let go of it since. */
++    fun of(thing: Thing): Thing? = things.firstOrNull { it.fact.asPrinted() == thing.fact.asPrinted() }
++
++    fun of(quiet: Quiet): Quiet? = between(of(quiet.after), of(quiet.before))
++
++    private fun between(
++        after: Thing?,
++        before: Thing?,
++    ): Quiet? = lanes.flatMap(PlannedLane::silences).firstOrNull { it.after === after && it.before === before }
+ 
+     /** Whether these are the two sides of a split, the first strand first. */
+     fun parts(things: List<Thing>): Boolean =
+@@ -126,6 +133,8 @@ internal class NightPlan(
+     }
+ }
+ 
++private fun LaneFact.asPrinted(): LaneFact = copy(offset = EXACT)
++
+ internal val StoryInstant.minutes: Double get() = epochMinute.toDouble()
+ 
+ /**
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightRows.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightRows.kt
+index d352b5a80..c5f9be475 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightRows.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightRows.kt
+@@ -23,15 +23,50 @@ internal sealed interface NightRow {
+ }
+ 
+ /** By time in each thread. What two things say together stands under the later one of them. */
+-internal fun NightPlan.rows(): List<NightRow> = lanes.flatMap { listOf(NightRow.Name(it.lane)) + it.rows() }
++internal fun NightPlan.rows(): List<NightRow> =
++    lanes.flatMap { lane -> listOf(NightRow.Name(lane.lane)) + lane.timed().map { it.second } }
+ 
+-private fun PlannedLane.rows(): List<NightRow> {
++/** By time and nothing else: who only hears the night can follow it from one person to the next. */
++internal fun NightPlan.together(): List<NightRow> =
++    lanes.flatMap(PlannedLane::timed).sortedBy { it.first }.map { it.second }
++
++private fun PlannedLane.timed(): List<Pair<Double, NightRow>> {
+     val facts = things.map { it.from to NightRow.Fact(it) }
+     val pairs = doubles.map { maxOf(it.first.from, it.second.from) to NightRow.Double(it) }
+     val bare = silences.map { it.gap.at.minutes to NightRow.Bare(lane, it) }
+-    return (facts + pairs + bare).sortedBy { it.first }.map { it.second }
++    return (facts + pairs + bare).sortedBy { it.first }
++}
++
++/** Whose row it is. */
++internal fun Night.who(row: NightRow): String =
++    when (row) {
++        is NightRow.Name -> row.lane.name
++        is NightRow.Bare -> row.lane.name
++        is NightRow.Fact -> named(row.thing)
++        is NightRow.Double -> named(row.pair.first)
++    }
++
++private fun Night.named(thing: Thing): String = lanes.first { it.id == thing.fact.lane }.name
++
++/** A name for each row that it keeps when another one comes in over it, so that the list stays where he reads. */
++internal fun List<NightRow>.keys(): List<String> {
++    val taken = mutableMapOf<String, Int>()
++    return map { row ->
++        val count = taken.getOrDefault(row.key, NONE)
++        taken[row.key] = count + ONE
++        "${row.key} $count"
++    }
+ }
+ 
++private val NightRow.key: String
++    get() =
++        when (this) {
++            is NightRow.Name -> "name ${lane.id}"
++            is NightRow.Fact -> "fact ${thing.fact.lane} ${thing.fact.source}"
++            is NightRow.Bare -> "bare ${lane.id} ${quiet.after.fact.source}"
++            is NightRow.Double -> "double ${pair.first.fact.source} ${pair.second.fact.source}"
++        }
++
+ /** What the row says. */
+ internal fun Night.says(row: NightRow): String =
+     when (row) {
+@@ -85,4 +120,6 @@ private fun NightRow.Bare.mark(): SilenceMark {
+     return SilenceMark(lane.id, quiet, from + (to - from) / HALF)
+ }
+ 
++private const val NONE = 0
++private const val ONE = 1
+ private const val HALF = 2
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightTool.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightTool.kt
+index 592a06f73..dd22ba08b 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightTool.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightTool.kt
+@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.drawBehind
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.input.pointer.PointerEventPass
++import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.semantics.selected
+ import androidx.compose.ui.semantics.semantics
+@@ -27,6 +29,7 @@ import androidx.compose.ui.unit.dp
+ import studio.script.model.words.P67Words
+ import studio.ui.kit.Studio
+ import studio.ui.kit.a11y.heading
++import studio.ui.kit.a11y.liveRegion
+ import studio.ui.kit.components.Pressable
+ import studio.ui.kit.components.Text
+ 
+@@ -44,7 +47,7 @@ internal fun nightTool(
+     deeds: NightDeeds,
+     modifier: Modifier = Modifier,
+ ) {
+-    Column(modifier.fillMaxSize().background(Studio.colors.surface0)) {
++    Column(modifier.fillMaxSize().background(Studio.colors.surface0).feels(book)) {
+         if (question != null) {
+             Text(
+                 question.text,
+@@ -63,10 +66,11 @@ internal fun nightTool(
+                     style = Studio.type.body.copy(textAlign = TextAlign.Center, lineBreak = LineBreak.Heading),
+                     color = Studio.colors.onSurfaceMedium,
+                 )
++                refusal(book, Modifier.align(Alignment.BottomCenter))
+             }
+         } else {
+             if (book.nights.size > ONE) nights(book, view.night)
+-            key(view) { night(book, view, question?.coach, deeds) }
++            night(book, view, question?.coach, deeds)
+         }
+     }
+ }
+@@ -83,15 +87,42 @@ private fun night(
+     Column(Modifier.fillMaxSize()) {
+         Box(Modifier.fillMaxWidth().weight(REST)) {
+             if (asList) {
+-                nightList(view, deeds = deeds)
++                nightList(view, deeds = deeds, order = NightOrder(book.together) { book.together = !book.together })
+             } else {
+-                nightBoard(view, glide = glide, coach = coach)
++                key(view) { nightBoard(view, glide = glide, coach = coach) }
+             }
++            refusal(book, Modifier.align(Alignment.BottomCenter))
+         }
+         nightFoot(view, glide, asList, { book.asList = !asList }, deeds)
+     }
+ }
+ 
++/** Looks on and takes nothing from what lies under the finger. What was said to him goes with his next touch. */
++private fun Modifier.feels(book: NightBook): Modifier =
++    pointerInput(book) {
++        awaitPointerEventScope {
++            try {
++                while (true) {
++                    val fingers = awaitPointerEvent(PointerEventPass.Initial).changes
++                    if (fingers.any { it.pressed && !it.previousPressed }) book.refusal = null
++                    book.touched = fingers.any { it.pressed }
++                }
++            } finally {
++                book.touched = false
++            }
++        }
++    }
++
++/** His answer did not go in. It lies over the foot of the night, and nothing moves for it. */
++@Composable
++private fun refusal(
++    book: NightBook,
++    modifier: Modifier,
++) {
++    val word = book.refusal ?: return
++    nightWord(word, modifier.liveRegion(polite = true))
++}
++
+ /** He finds the screen by touching it and hears what lies there. */
+ @Composable
+ private fun isSpoken(): Boolean =
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightView.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightView.kt
+index 76e3758e2..159786d91 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightView.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightView.kt
+@@ -1,5 +1,6 @@
+ package studio.surfaces.timeline
+ 
++import androidx.compose.foundation.lazy.LazyListState
+ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableDoubleStateOf
+@@ -49,11 +50,23 @@ internal class NightView(
+     /** The clocks that would have made his last answer right. Each asks for itself, until he takes it. */
+     var asks by mutableStateOf(emptySet<String>())
+ 
++    /** Where he reads in the list. */
++    val place: LazyListState = before?.place ?: LazyListState()
++
+     /** Milliseconds since the new things began to fall. Read only while drawing. */
+     var elapsed by mutableDoubleStateOf(TOGETHER)
+     var arrival by mutableStateOf<Arrival?>(null)
+         private set
+ 
++    init {
++        if (before != null) {
++            marks.stay(before.marks, plan)
++            asks = before.asks.intersect(night.dials.mapTo(mutableSetOf(), NightDial::id))
++            val slips = before.peek.shown.within(plan)
++            if (!slips.isEmpty) peek.lie(slips)
++        }
++    }
++
+     fun arrive(fresh: (Thing) -> Boolean) {
+         arrival = Arrival(plan, fresh)
+         elapsed = START
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt
+index bb13da026..77ff151db 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt
+@@ -3,11 +3,12 @@ package studio.surfaces.timeline
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.remember
++import androidx.lifecycle.compose.LocalLifecycleOwner
++import androidx.lifecycle.lifecycleScope
+ import studio.engine.query.Timelines
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+-import studio.engine.vm.Input
+ import studio.kernel.Lexicon
+ import studio.script.model.ir.Target
+ import studio.ui.kit.Studio
+@@ -24,6 +25,7 @@ internal class TimelinePlugin(
+     override val kind = "timeline"
+     private var book = NightBook(session.state.value.playback)
+     private val coach = NightCoach(seen = !coached || kind in session.state.value.viewState.coached, ::coached)
++    private val answer = timelines?.let { NightAnswer(session, it) { book } }
+ 
+     @Composable
+     override fun Surface(
+@@ -31,13 +33,9 @@ internal class TimelinePlugin(
+         host: SurfaceHost<Target>,
+     ) {
+         val frame = frame()
+-        val miss = LocalAnswerMiss.current
+         val asked = request.kind == kind && request.interaction == frame.interaction
+         val question = remember(request) { NightQuestion(request.interaction.prompt, coach) }
+-        val deeds =
+-            remember(frame, request, host, miss) {
+-                NightDeeds(give = { give(NightAnswer(frame, request.interaction.index, it), host, miss) })
+-            }
++        val deeds = rememberDeeds(frame.playback, request.interaction.index, host)
+         laid(frame, question.takeIf { asked }, if (asked) deeds else NightDeeds())
+     }
+ 
+@@ -45,10 +43,24 @@ internal class TimelinePlugin(
+     override fun Night(open: (Target) -> Unit) =
+         laid(frame(), question = null, remember(open) { NightDeeds(open = open) })
+ 
+-    /** Taken by its value: his answer belongs to the frame he saw, not to the one that is there when he lets go. */
+     @Composable
+     private fun frame(): SessionState = session.state.collectAsState().value
+ 
++    /** Made once for a question and never for a picture of the story: the story publishes while his thumb comes down. */
++    @Composable
++    private fun rememberDeeds(
++        playback: Long,
++        question: Int,
++        host: SurfaceHost<Target>,
++    ): NightDeeds {
++        val miss = LocalAnswerMiss.current
++        val life = LocalLifecycleOwner.current.lifecycleScope
++        return remember(playback, question, host, miss, life) {
++            val asked = NightAsked(playback, question, host, miss)
++            NightDeeds(give = { answer?.send(asked, it, life) })
++        }
++    }
++
+     @Composable
+     private fun laid(
+         frame: SessionState,
+@@ -56,57 +68,31 @@ internal class TimelinePlugin(
+         deeds: NightDeeds,
+     ) {
+         val words = Studio.lexicon
+-        val open = remember(frame, words) { opened(frame, words) }
++        val held = book.isInHand
++        val open = remember(frame, words, held) { opened(frame, words, held) }
+         val view = open.view
+         if (view != null && !view.marks.holding.isEmpty) PageBackHandler { view.marks.touch(Touched.Empty) }
+         nightTool(open, question, deeds)
+     }
+ 
+-    /** A frame that has passed lays nothing: its board would be empty. */
++    /**
++     * A frame that has passed lays nothing: its board would be empty. And nothing new falls in while the night is [held],
++     * for it would tear what he is doing out of his hand.
++     */
+     private fun opened(
+         frame: SessionState,
+         words: Lexicon,
++        held: Boolean,
+     ): NightBook {
+         if (book.playback != frame.playback) book = NightBook(frame.playback)
+         val board = timelines?.board(session, frame) ?: return book
+-        if (session.state.value === frame) book.lay(board, words)
++        if (!held && session.state.value === frame) book.lay(board, words)
+         return book
+     }
+ 
+-    private fun give(
+-        answer: NightAnswer,
+-        host: SurfaceHost<Target>,
+-        miss: (SessionState) -> Unit,
+-    ) {
+-        if (timelines == null) return
+-        val input = Input.Submit(answer.question, answer.handed.target)
+-        val missed = { now: SessionState ->
+-            book.view?.let { it.asks = timelines.unturned(now, answer.handed, it.plan.turned) }
+-            miss(now)
+-        }
+-        timelines.answer(session, answer.frame, input, missed) { host.submit(it.target) }
+-    }
+-
+-    /** The clocks that would have made it right. Only a silence has a length that a clock can change. */
+-    private fun Timelines.unturned(
+-        frame: SessionState,
+-        handed: Handed,
+-        turned: Set<String>,
+-    ): Set<String> {
+-        val gap = handed.gap ?: return emptySet()
+-        return forgotten(session, frame, gap, turned).mapTo(mutableSetOf()) { it.id }
+-    }
+-
+     private fun coached() {
+         val frame = session.state.value
+         val question = frame.interaction ?: return
+         session.intent(Intent.CoachSeen(frame.playback, question.index, kind))
+     }
+ }
+-
+-/** What he hands in, and the frame he saw when he did. */
+-private class NightAnswer(
+-    val frame: SessionState,
+-    val question: Int,
+-    val handed: Handed,
+-)
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/EverybodyTest.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/EverybodyTest.kt
+new file mode 100644
+index 000000000..9d8627b12
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/EverybodyTest.kt
+@@ -0,0 +1,97 @@
++package studio.surfaces.timeline
++
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.Words
++import kotlin.test.AfterTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** One list of everybody by time, for who only hears the night and wants to follow it from one person to the next. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h4000dp-mdpi")
++internal class EverybodyTest {
++    private val story = LineStory()
++    private val given = mutableListOf<Handed>()
++    private val book = NightBook(story.frame.playback).also { it.asList = true }
++    private val view get() = checkNotNull(book.view)
++
++    @AfterTest
++    fun close() = story.close()
++
++    @Test
++    fun everyRowSaysWhomItIsAboutAndTheNightRunsOnceFromItsBeginningToItsEnd() =
++        tool {
++            assertEquals(listOf("Mina", "Desk"), headings())
++            val before = rows()
++            press(TOGETHER)
++            assertTrue(headings().isEmpty())
++            assertEquals(
++                listOf(
++                    "Mina, I saw her at ten past nine, 21:10, Yard, Chat with Kit",
++                    "Mina, Nothing from 21:10 to 21:29, 19 minutes",
++                    "Desk, The desk phone rang at quarter past, 21:15, Chat with Kit",
++                    "Desk, Nothing from 21:15 to 21:32, 17 minutes",
++                    "Mina, The book says half past nine, 21:29, East gate, Chat with Kit",
++                    "Mina, 21:29: Yard, and East gate too",
++                    "Desk, Car in, 21:32, Gate book",
++                ),
++                rows(),
++            )
++            press(APART)
++            assertEquals(before, rows())
++            assertEquals(listOf("Mina", "Desk"), headings())
++        }
++
++    @Test
++    fun hisHandAndHisOrderStayWhereTheyWere() =
++        tool {
++            press("Nothing from 21:10 to 21:29, 19 minutes")
++            press(TOGETHER)
++            assertEquals(listOf("Mina, Nothing from 21:10 to 21:29, 19 minutes"), chosen())
++            press("Show this")
++            assertEquals(LineStory.right.from, given.single().gap?.at)
++            press("28 Feb")
++            // Only Mina is in that night, and one person needs no order.
++            assertTrue(!says(TOGETHER) && !says(APART))
++            assertEquals(listOf("Mina"), headings())
++            press("14 Mar")
++            assertTrue(says(APART) && headings().isEmpty())
++        }
++
++    private fun tool(test: Glass.() -> Unit) {
++        with(LineStory) { story.keep(YARD, DARK, SEEN, BOOK, RANG) }
++        story.keepRow()
++        book.lay(story.board(), Words.of("en"))
++        assertEquals(TWO, view.plan.lanes.size)
++        Glass(still = true).show({
++            nightTool(book, NightQuestion("When"), NightDeeds(give = { given += it }))
++        }, test)
++    }
++
++    private fun Glass.headings(): List<String> =
++        nodes().filter { SemanticsProperties.Heading in it.config }.flatMap { it.names } - "When"
++
++    private fun Glass.rows(): List<String> =
++        nodes(
++            merged = true,
++        ).filter { it.config.getOrNull(SemanticsProperties.Selected) != null }.map { it.names.first() } -
++            NIGHTS
++
++    private fun Glass.chosen(): List<String> =
++        nodes(
++            merged = true,
++        ).filter { it.config.getOrNull(SemanticsProperties.Selected) == true }.map { it.names.first() } -
++            NIGHTS
++
++    private companion object {
++        const val TWO = 2
++        const val TOGETHER = "Everybody by time"
++        const val APART = "One by one"
++        val NIGHTS = setOf("28 Feb", "14 Mar")
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/Glass.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/Glass.kt
+index 47ab050f5..c5d635366 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/timeline/Glass.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/Glass.kt
+@@ -215,6 +215,18 @@ internal class Glass(
+     }
+ }
+ 
++/** Where Mina's thread has this [time] while the whole of the later evening is in sight. */
++internal fun Glass.minas(time: String): Offset {
++    val name = place("Mina")
++    val (top, foot) = name.bottom + BESIDE to screen.height - FOOT
++    val (first, last, at) = listOf("21:10", "21:29", time).map { minuteOf(it).minutes }
++    val axis = LaneAxis.whole(NightReach(first, last, (foot - top).toDouble()))
++    return Offset(name.left + BESIDE, top + axis.y(at).toFloat())
++}
++
++private const val BESIDE = 4f
++private const val FOOT = 64f
++
+ private val SemanticsNode.written: List<String>
+     get() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/LineStory.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/LineStory.kt
+index af8aeee8e..7839b2ca8 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/timeline/LineStory.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/LineStory.kt
+@@ -58,10 +58,12 @@ import kotlin.coroutines.ContinuationInterceptor
+ 
+ /**
+  * Two evenings, told in one chat. On the later one somebody was seen at ten past nine and written into a book at half
+- * past, and the book runs seven minutes fast. He is asked when nobody saw her.
++ * past, and the book runs seven minutes fast. He is asked when nobody saw her, and with more [questions] he is asked again.
+  */
+-internal class LineStory : AutoCloseable {
+-    val pack = linePack()
++internal class LineStory(
++    questions: Int = ONE,
++) : AutoCloseable {
++    val pack = linePack(questions)
+     private val run: VirtualDirector<TitleSession, SessionState> =
+         VirtualDirector(
+             { scope, clock ->
+@@ -83,15 +85,48 @@ internal class LineStory : AutoCloseable {
+     fun board(): Timelines.Board = checkNotNull(Timelines.of(pack)).board(session, frame)
+ 
+     fun keep(vararg words: String) {
+-        for (word in words) {
+-            val seq =
+-                frame.view
+-                    .items(CHAT)
+-                    .first { word in ((it as? Item.Bubble)?.body as? Body.Text)?.text.orEmpty() }
+-                    .seq
+-            session.intent(Intent.Play(Input.SavePin(KIT, seq)))
+-            settle()
++        for (word in words) tell(Intent.Play(Input.SavePin(KIT, seq(word))))
++    }
++
++    fun drop(word: String) = tell(Intent.Play(Input.DropPin(KIT, seq(word))))
++
++    private fun seq(word: String): Int =
++        frame.view
++            .items(CHAT)
++            .first { word in ((it as? Item.Bubble)?.body as? Body.Text)?.text.orEmpty() }
++            .seq
++
++    fun tell(intent: Intent) {
++        session.intent(intent)
++        settle()
++    }
++
++    /** Something changes on his phone that has nothing to do with the line. */
++    fun publish() {
++        val before = frame
++        tell(Intent.SetPace(if (before.director.pace == Pace.FAST) Pace.INSTANT else Pace.FAST))
++        check(frame !== before)
++    }
++
++    /** He starts the episode again and comes to the same question. */
++    fun begin() {
++        val before = frame.playback
++        for (step in listOf(
++            Intent.StartEpisode(ONE),
++            Intent.SetPace(Pace.INSTANT),
++            Intent.Unlock(),
++            Intent.Focus(CHAT),
++        )) {
++            tell(step)
+         }
++        check(frame.playback != before)
++    }
++
++    /** The question is answered somewhere else. */
++    fun moveOn() {
++        val asked = checkNotNull(frame.interaction).index
++        tell(Intent.Play(Input.Submit(asked, right)))
++        check(frame.interaction?.index != asked)
+     }
+ 
+     /** Keeps the call that nobody took. */
+@@ -124,7 +159,6 @@ internal class LineStory : AutoCloseable {
+     }
+ }
+ 
+-private const val FIRST = 0
+ private val SEASON = SeasonId("s")
+ private val CALLS = AssetId("calls")
+ private val CALL = LogRowTarget(CALLS, ONE)
+@@ -204,7 +238,7 @@ private const val OPERATOR =
+ 
+ private const val GATE = """{"rows":[{"time":"21:32","text":"Car in"}]}"""
+ 
+-private fun linePack(): EpisodePack {
++private fun linePack(questions: Int): EpisodePack {
+     val said =
+         with(LineStory) { listOf(YARD, DARK, SEEN, BOOK, RANG, TOLD) }
+             .map { Op.Say(kit.id, Body.Text(it), at("22:00")) }
+@@ -217,8 +251,8 @@ private fun linePack(): EpisodePack {
+         InteractionDef(Presentation.TOOL, "timeline", Resolution.COMMIT, "When did nobody see her?", null, options)
+     return EpisodePack(
+         PackHeader(manifest.id, SEASON, ONE, "", today, ""),
+-        listOf(Op.Enter(CHAT)) + said + listOf(Op.Ask(FIRST), Op.Lock("End", true)),
+-        listOf(asked),
++        listOf(Op.Enter(CHAT)) + said + List(questions, Op::Ask) + Op.Lock("End", true),
++        List(questions) { asked },
+         places = mapOf(yard to "Yard", gate to "East gate"),
+         direction =
+             mapOf("log.calls" to OPERATOR, "log.gate-book" to GATE).mapValues { (_, log) ->
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/NightBookTest.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/NightBookTest.kt
+index 9af02c0aa..c428965e6 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/timeline/NightBookTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/NightBookTest.kt
+@@ -57,6 +57,40 @@ internal class NightBookTest {
+         assertEquals(near, checkNotNull(view.axis).scale)
+     }
+ 
++    @Test
++    fun whatHeHoldsStaysInHisHandAsFarAsTheNightHasIt() {
++        lay(LineStory.SEEN, LineStory.BOOK, LineStory.RANG)
++        story.keepRow()
++        lay()
++        view.marks.touch(rows<NightRow.Bare>().last())
++        view.asks = setOf("book")
++        assertEquals("21:15-21:32", held())
++        val before = view
++        lay(LineStory.TOLD)
++        assertNotSame(before, view)
++        assertEquals("21:15-21:32", held())
++        assertEquals(SilenceMark.DONE, view.marks.grown)
++        assertEquals(setOf("book"), view.asks)
++        // Somebody rang at 21:26: nobody can say any more that nothing was between the two.
++        story.keepCall()
++        lay()
++        assertNull(view.marks.silence)
++        view.marks.touch(rows<NightRow.Double>().single())
++        view.peek.lie(view.marks.holding)
++        lay(LineStory.YARD)
++        val things = view.marks.holding.things
++        assertEquals(listOf(LineStory.SEEN, LineStory.BOOK), things.map { it.note.words })
++        assertTrue(things.all { it in view.plan.things })
++        assertEquals(things, view.peek.shown.things)
++        story.drop(LineStory.BOOK)
++        lay()
++        assertEquals(
++            listOf(LineStory.SEEN),
++            view.marks.holding.things
++                .map { it.note.words },
++        )
++    }
++
+     @Test
+     fun whatHeSawWholeStaysWhole() {
+         lay(LineStory.SEEN, LineStory.BOOK)
+@@ -113,6 +147,23 @@ internal class NightBookTest {
+         assertEquals(listOf(LineStory.RANG), fresh())
+         book.turnTo(book.nights.first())
+         assertTrue(fresh().isEmpty())
++        // The button he touches may still name the night as it was laid before.
++        val old = book.nights.last()
++        lay(LineStory.TOLD)
++        book.turnTo(old)
++        assertSame(book.nights.last(), view.night)
++    }
++
++    @Test
++    fun aClockOnItsWayIsInHisHandAndAThingIsTheSameWhateverTheClockSays() {
++        lay(LineStory.SEEN, LineStory.BOOK)
++        assertTrue(!book.isInHand)
++        view.take(view.night.dials.single())
++        assertTrue(book.isInHand)
++        view.choose(right = true)
++        view.turns.lie()
++        assertTrue(!book.isInHand)
++        assertEquals(view.plan.things, NightPlan(view.night).things.map(view.plan::of))
+     }
+ 
+     /** The paper names what the clock was off by. Until he has read it, the clock says nothing of it. */
+@@ -148,6 +199,13 @@ internal class NightBookTest {
+         book.lay(story.board(), words)
+     }
+ 
++    private inline fun <reified R : NightRow> rows(): List<R> = view.plan.rows().filterIsInstance<R>()
++
++    private fun held(): String? =
++        view.marks.silence
++            ?.gap
++            ?.run { "${at.clock}-${until.clock}" }
++
+     private fun fresh(): List<String> {
+         val arrival = checkNotNull(view.arrival)
+         return view.plan.lanes
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/NightListTest.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/NightListTest.kt
+index 2523c891f..3048c2e3a 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/timeline/NightListTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/NightListTest.kt
+@@ -68,6 +68,15 @@ internal class NightListTest {
+         }
+     }
+ 
++    /** Two rows that say the same would stop the list. */
++    @Test
++    fun noTwoRowsHaveOneName() {
++        val rows = NightView(NightSamples.split).plan.rows()
++        val names = (rows + rows).keys()
++        assertEquals(names, names.distinct())
++        assertEquals(names.take(rows.size), rows.keys())
++    }
++
+     @Test
+     fun onlyASilenceAndAPairCanBeHandedInFromTheirRow() =
+         list(NightView(NightSamples.split)) {
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/NightToolShotsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/NightToolShotsTest.kt
+index 678373d19..2d3f67ebd 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/timeline/NightToolShotsTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/NightToolShotsTest.kt
+@@ -10,6 +10,7 @@ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+ import studio.script.model.Words
++import studio.script.model.words.P67Words
+ import studio.ui.kit.LocalStudioLexicon
+ import studio.ui.kit.Studio
+ import studio.ui.kit.StudioTheme
+@@ -53,6 +54,35 @@ internal class NightToolShotsTest {
+         Shot.capture("night-tool-hindi", big) { asked(asList = false, dark = false, "hi") }
+     }
+ 
++    @Test
++    fun everybodyByTime() {
++        with(LineStory) { story.keep(SEEN, BOOK, RANG, TOLD) }
++        for (config in listOf(ShotConfig.PhoneSmall, big.copy(dark = true))) {
++            Shot.capture("night-tool-together", config) {
++                asked(asList = true, dark = config.dark, together = true)
++            }
++        }
++    }
++
++    /** The slips lie at the foot, and the word lies over them until he touches the glass again. */
++    @Test
++    fun hisAnswerDidNotGoIn() {
++        with(LineStory) { story.keep(SEEN, BOOK, RANG, TOLD) }
++        for (config in listOf(ShotConfig.PhoneSmall, big.copy(dark = true))) {
++            Shot.capture("night-tool-refused", config) {
++                val book =
++                    remember {
++                        NightBook(story.frame.playback).also {
++                            it.lay(story.board(), Words.of("en"))
++                            it.view?.hold<NightRow.Double>()
++                            it.refusal = P67Words.PASSED
++                        }
++                    }
++                screen(config.dark) { nightTool(book, question = null, NightDeeds()) }
++            }
++        }
++    }
++
+     @Test
+     fun beforeHeHasKeptAnything() {
+         for (config in listOf(ShotConfig.PhoneSmall, big.copy(dark = true))) {
+@@ -66,12 +96,14 @@ internal class NightToolShotsTest {
+         asList: Boolean,
+         dark: Boolean,
+         language: String = "en",
++        together: Boolean = false,
+     ) {
+         val book =
+             remember {
+                 NightBook(story.frame.playback).also { it.lay(story.board(), Words.of(language)) }
+             }
+         book.asList = asList
++        book.together = together
+         book.view?.let { view ->
+             if (view.marks.silence == null) view.hold<NightRow.Bare>()
+             view.asks = setOf("book")
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/StoryGoesOnTest.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/StoryGoesOnTest.kt
+new file mode 100644
+index 000000000..bb91e55f3
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/StoryGoesOnTest.kt
+@@ -0,0 +1,296 @@
++package studio.surfaces.timeline
++
++import android.os.SystemClock
++import android.view.MotionEvent
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.script.model.ir.Target
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.LocalAnswerMiss
++import kotlin.test.AfterTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** Decision 124: the story goes on under his hand, and what he holds or hands in outlives its next picture. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class StoryGoesOnTest {
++    private val story = LineStory(questions = ONE + ONE).apply { keep(LineStory.SEEN, LineStory.BOOK) }
++    private val plugin = timelineSurface(story.session, story.pack, coached = false)
++    private val given = mutableListOf<Target>()
++    private val misses = mutableListOf<SessionState>()
++    private var open by mutableStateOf(true)
++    private val host =
++        object : SurfaceHost<Target> {
++            override fun submit(target: Target) {
++                given += target
++            }
++
++            override fun choose(optionIndex: Int) = Unit
++
++            override fun dismiss() = Unit
++        }
++
++    @AfterTest
++    fun close() = story.close()
++
++    @Test
++    fun whatHeShowsGoesInAlsoWhenTheStoryPublishesInThatMoment() =
++        tool {
++            press(RIGHT)
++            bracket()
++            val button = click(SHOW)
++            story.publish()
++            button()
++            press(LIST)
++            val row = action(BARE, SHOW)
++            story.publish()
++            assertTrue(row())
++            assertEquals(listOf<Target>(LineStory.right, LineStory.right), given)
++            assertTrue(misses.isEmpty() && refusals().isEmpty())
++        }
++
++    @Test
++    fun aStoryInTheMiddleOfSomethingHearsHimAfterwards() =
++        tool {
++            press(RIGHT)
++            bracket()
++            story.tell(Intent.Pause)
++            repeat(ONE + ONE) { click(SHOW)() }
++            assertTrue(given.isEmpty())
++            story.tell(Intent.Resume)
++            pass()
++            assertEquals(listOf<Target>(LineStory.right), given)
++        }
++
++    /** Both questions want the same silence. The first one is answered somewhere else while he still thinks. */
++    @Test
++    fun hisAnswerNeverGoesToTheNextQuestionAndHeIsTold() =
++        tool {
++            press(RIGHT)
++            bracket()
++            val late = click(SHOW)
++            story.moveOn()
++            late()
++            pass()
++            assertEquals(ONE, story.frame.interaction?.index)
++            assertTrue(given.isEmpty() && misses.isEmpty())
++            assertEquals(listOf(PASSED), refusals())
++            press(LIST)
++            assertTrue(refusals().isEmpty())
++        }
++
++    @Test
++    fun anAnswerThatWentInIsNotRefusedAfterwards() =
++        tool {
++            press(RIGHT)
++            bracket()
++            val twice = click(SHOW)
++            twice()
++            story.moveOn()
++            twice()
++            pass()
++            assertEquals(listOf<Target>(LineStory.right), given)
++            assertTrue(refusals().isEmpty())
++        }
++
++    @Test
++    fun whatStandsOnHisLineNoMoreIsRefusedAloud() =
++        tool {
++            press(RIGHT)
++            press(LIST)
++            val pair = action(BOTH, SHOW)
++            story.drop(LineStory.BOOK)
++            assertTrue(pair())
++            pass()
++            assertTrue(given.isEmpty() && misses.isEmpty())
++            assertEquals(listOf(CHANGED), refusals())
++            story.keep(LineStory.BOOK)
++            pass()
++            assertTrue(action(BOTH, SHOW)())
++            pass()
++            assertEquals(listOf<Target>(LineStory.pair), given)
++            assertTrue(refusals().isEmpty())
++        }
++
++    /** The same question stands there again, and he has begun anew. */
++    @Test
++    fun anAnswerOfAnEarlierPlaybackGoesNowhere() =
++        tool {
++            press(RIGHT)
++            bracket()
++            val late = click(SHOW)
++            story.begin()
++            assertEquals(ZERO, story.frame.interaction?.index)
++            late()
++            pass()
++            assertTrue(given.isEmpty() && misses.isEmpty() && refusals().isEmpty())
++        }
++
++    @Test
++    fun whatHeHoldsStaysInHisHandWhenSomethingNewComesIn() =
++        tool {
++            press(RIGHT)
++            bracket()
++            story.keep(LineStory.RANG)
++            pass()
++            press(SHOW)
++            press(LIST)
++            assertEquals(listOf(BARE), chosen())
++            press(BOTH)
++            val row = heard(BOTH)
++            story.keep(LineStory.TOLD)
++            pass()
++            assertEquals(PAIR, chosen())
++            // The row is the same one for a reader who stands on it.
++            assertEquals(row, heard(BOTH))
++            open = false
++            pass()
++            open = true
++            pass()
++            assertEquals(PAIR, chosen())
++            press(SHOW)
++            assertEquals(listOf(LineStory.right, LineStory.pair), given)
++        }
++
++    @Test
++    fun aPressIsNotTornBySomethingNew() =
++        tool {
++            press(RIGHT)
++            bracket()
++            under(place(SHOW).center) { it }
++            assertEquals(listOf<Target>(LineStory.right), given)
++            assertTrue(says(SHOW))
++        }
++
++    @Test
++    fun aBracketUnderHisFingerIsNotTornBySomethingNew() =
++        tool {
++            under(minas("21:19")) { it + Offset(ONE.toFloat(), ONE.toFloat()) }
++            assertTrue(says(SHOW))
++        }
++
++    @Test
++    fun aClockUnderHisFingerIsNotTornBySomethingNew() =
++        tool {
++            val handle = place(FAST).center
++            under(handle + Offset(PULL, NONE), from = handle) { it - Offset(PULL + PULL + PULL, NONE) }
++            assertTrue(says("$FAST, now set right"))
++        }
++
++    /** Three rows of the desk, and then two more over them. */
++    @Test
++    @Config(qualifiers = "w360dp-h400dp-mdpi")
++    fun theListStaysWhereHeReads() {
++        story.drop(LineStory.BOOK)
++        story.keep(LineStory.RANG)
++        story.keepCall()
++        story.keepRow()
++        tool {
++            press(LIST)
++            val scroll = nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.ScrollBy)?.action }
++            assertTrue(scroll(NONE, FAR))
++            pass()
++            val there = place(CAR).top
++            story.keep(LineStory.BOOK)
++            pass()
++            assertEquals(there, place(CAR).top)
++            open = false
++            pass()
++            open = true
++            pass()
++            assertEquals(there, place(CAR).top)
++        }
++    }
++
++    private fun tool(test: Glass.() -> Unit) {
++        val request = SurfaceRequest(plugin.kind, checkNotNull(story.frame.interaction))
++        val miss: (SessionState) -> Unit = { misses += it }
++        Glass(still = true).show({
++            CompositionLocalProvider(LocalAnswerMiss provides miss) { if (open) plugin.Surface(request, host) }
++        }, test)
++    }
++
++    private fun Glass.bracket() {
++        val spot = minas("21:19")
++        press(spot.x, spot.y)
++        pass()
++    }
++
++    /** A finger comes down, something he keeps falls into the night, and the finger goes on to [end] and is lifted. */
++    private fun Glass.under(
++        spot: Offset,
++        from: Offset = spot,
++        end: (Offset) -> Offset,
++    ) {
++        val down = SystemClock.uptimeMillis()
++        at(MotionEvent.ACTION_DOWN, from.x, from.y, down)
++        at(MotionEvent.ACTION_MOVE, spot.x, spot.y, down)
++        story.keep(LineStory.TOLD)
++        pass()
++        assertTrue(!says(NEW))
++        val last = end(spot)
++        at(MotionEvent.ACTION_MOVE, last.x, last.y, down)
++        at(MotionEvent.ACTION_UP, last.x, last.y, down)
++        pass()
++        assertTrue(says(NEW))
++    }
++
++    /** What his thumb would do now, to be done later. */
++    private fun Glass.click(words: String): () -> Unit {
++        val node = nodes(merged = true).first { it.isCalled(words) }
++        val act = checkNotNull(node.config[SemanticsActions.OnClick].action)
++        return { assertTrue(act()) }
++    }
++
++    private fun Glass.heard(row: String): Int = nodes(merged = true).first { it.isCalled(row) }.id
++
++    private fun Glass.chosen(): List<String> =
++        nodes(merged = true)
++            .filter { it.config.getOrNull(SemanticsProperties.Selected) == true }
++            .map { it.names.first() }
++
++    /** What he hears of an answer that did not go in. */
++    private fun Glass.refusals(): List<String> =
++        nodes(merged = true)
++            .filter { SemanticsProperties.LiveRegion in it.config }
++            .flatMap { it.names }
++            .filter { "did not go in" in it }
++
++    private companion object {
++        const val ZERO = 0
++        const val ONE = 1
++        const val NONE = 0f
++        const val PULL = 40f
++        const val FAR = 2_000f
++        const val SHOW = "Show this"
++        const val LIST = "List"
++        const val NEW = "Kit"
++        const val FAST = "Gate book, 7 minutes fast"
++        const val RIGHT = "Gate book, Set it right"
++        const val PASSED = "That question has passed. Your answer did not go in."
++        const val CHANGED = "The line has changed. Your answer did not go in."
++        const val BARE = "Nothing from 21:10 to 21:22, 12 minutes"
++        const val BOTH = "21:22: Yard, and East gate too"
++        const val CAR = "Car in, 21:32, Gate book"
++        val PAIR =
++            listOf(
++                "I saw her at ten past nine, 21:10, Yard, Chat with Kit",
++                "The book says half past nine, 21:29 on paper, Really 21:22, East gate, Chat with Kit",
++                BOTH,
++            )
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/TimelinePluginTest.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/TimelinePluginTest.kt
+index 04b882c48..6cca46bd3 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/timeline/TimelinePluginTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/TimelinePluginTest.kt
+@@ -79,18 +79,19 @@ internal class TimelinePluginTest {
+             assertEquals(NONE, misses.size)
+         }
+ 
++    /** Decision 124. That it goes to no other question and to no other line is the business of [StoryGoesOnTest]. */
+     @Test
+-    fun aFrameThatHasPassedHandsInNothing() =
++    fun aPictureThatHasPassedTakesNothingOutOfHisHand() =
+         tool {
+             press(LIST)
+             press(RIGHT)
+             val old = action(BARE, SHOW)
+             story.keep(LineStory.TOLD)
+             assertTrue(old())
+-            assertEquals(NONE to NONE, given.size to misses.size)
++            assertEquals(ONE to NONE, given.size to misses.size)
+             pass()
+             assertTrue(action(BARE, SHOW)())
+-            assertEquals(listOf<Target>(LineStory.right), given)
++            assertEquals(listOf<Target>(LineStory.right, LineStory.right), given)
+         }
+ 
+     @Test
+@@ -216,22 +217,15 @@ internal class TimelinePluginTest {
+ 
+     private fun Glass.threadAt(time: String) {
+         story.settle()
+-        val name = place("Mina")
+-        val foot = screen.height - FOOT
+-        val top = name.bottom + BESIDE
+-        val axis = LaneAxis.whole(NightReach(minute("21:10"), minute("21:29"), (foot - top).toDouble()))
+-        press(name.left + BESIDE, top + axis.y(minute(time)).toFloat())
++        val spot = minas(time)
++        press(spot.x, spot.y)
+         pass()
+     }
+ 
+-    private fun minute(time: String): Double = minuteOf(time).minutes
+-
+     private companion object {
+         const val NONE = 0
+         const val ONE = 1
+         const val MISSES = 3
+-        const val BESIDE = 4f
+-        const val FOOT = 64f
+         const val SHOW = "Show this"
+         const val LIST = "List"
+         const val QUESTION = "When did nobody see her?"

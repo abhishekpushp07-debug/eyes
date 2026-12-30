@@ -38,6 +38,10 @@ internal class PeopleLines(
 
     fun name(lane: LaneId): String = cast.find { it.id.value == lane.value }?.name ?: things[lane]?.name ?: lane.value
 
+    /** Where it is told, by its place among the episodes. Less than zero: in another season. */
+    fun episode(one: Presence): Int =
+        one.spot?.episode ?: one.stated?.let { origins.indexOf(it.found.home.origin) } ?: NOWHERE
+
     /** Whether the script goes from the scene of one straight to the scene of the other. */
     fun nextScene(
         a: Presence,
@@ -62,6 +66,10 @@ internal class PeopleLines(
             val fact = checkNotNull(book).truth(stated.fact)
             Presence(fact, pc?.let { Spot(chapter, it) }, stated.ref, words, stated = stated)
         }
+
+    private companion object {
+        const val NOWHERE = -1
+    }
 }
 
 /** `Kit: "..."` at the beginning of a beat or of a sentence. `Kit on the tape: "..."` is not a voice in the room. */

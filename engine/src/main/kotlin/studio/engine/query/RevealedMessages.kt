@@ -11,13 +11,13 @@ import studio.engine.director.Notice
 import studio.engine.director.NoticeKind
 import studio.engine.director.RevealedWorld
 import studio.engine.edit.held
-import studio.engine.edit.readable
-import studio.engine.edit.reads
+import studio.engine.edit.onScreen
 import studio.engine.search.GroupLabelIndex
 import studio.engine.search.allowedSearchOptions
 import studio.engine.search.submitSearchOption
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.social.standsOnPage
 import studio.engine.vm.Input
 import studio.engine.vm.firstMessageSequence
 import studio.engine.vm.messageSequences
@@ -27,7 +27,9 @@ import studio.engine.world.World
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
+import studio.script.model.ir.CommentTarget
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.PostTarget
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
@@ -191,6 +193,14 @@ private fun TitleSession.shows(
             target.items.all { shows(frame, it, rows[it]) }
         }
 
+        is PostTarget -> {
+            frame.standsOnPage(target.id)
+        }
+
+        is CommentTarget -> {
+            frame.standsOnPage(target.id)
+        }
+
         else -> {
             target.parts().all { shows(frame, it, seq.takeIf { target !is Target.Sequence }) }
         }
@@ -205,8 +215,7 @@ private fun TitleSession.showsRow(
     kept: Boolean = false,
 ): Boolean {
     val context = OpContext.InThread(thread)
-    val row = (if (kept) frame.held(thread, seq) else frame.view.readable(context, seq)) ?: return false
-    if (!kept && !frame.view.reads(context, seq)) return false
+    val row = (if (kept) frame.held(thread, seq) else frame.view.onScreen(context, seq)) ?: return false
     return row.seq >= FIRST_ARGUMENT_ROW || archiveFragment(frame, thread, row) != null
 }
 

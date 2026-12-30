@@ -1,6 +1,7 @@
 package studio.app.book3
 
 import android.app.Application
+import android.graphics.BitmapFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -67,6 +68,48 @@ internal class FilmStillsTest {
             for (feed in walls.flatMap { it.feeds }) assertNotNull(stills.read(feed.camera.quiet), feed.id)
             assertNull(stills.read(AssetId("nowhere")))
         }
+
+    /** The others of the app are brought to the size of the window. A strip would then begin between two pixels. */
+    @Test
+    fun everyPictureComesInTheSizeOfItsFile() =
+        runBlocking {
+            for (name in listOf("street-poster", "street-strip", "yard-quiet")) {
+                val file = Fixtures.repoRoot().resolve("titles/_fixtures/p54/assets/img/e1/$name.webp")
+                val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.toString(), size)
+                val still = assertNotNull(stills.read(AssetId(name)), name)
+                assertEquals(size.outWidth to size.outHeight, still.width to still.height, name)
+            }
+        }
+
+    @Test
+    fun aBrokenFileAndAFileThatIsNoPictureAreNothing() =
+        runBlocking {
+            spoil("street-poster") { it.copyOf(it.size / 2) }
+            spoil("yard-poster") { bytes -> bytes.also { it[it.size / 2] = it[it.size / 2].inc() } }
+            spoil("store-quiet") { ByteArray(0) }
+            assertNotNull(stills.read(AssetId("yard-quiet")), "one broken file spoils no other")
+            assertNull(stills.read(AssetId("street")), "a film is no picture")
+        }
+
+    /** An update may put another picture under the same name while the old story is still open. */
+    @Test
+    fun aPictureThatIsNotTheOneOfThisTitleIsNothing() =
+        runBlocking {
+            val told = title.assets + ("street-poster" to title.assets.getValue("yard-poster"))
+            val stills = FilmStills(BenchFiles(title.copy(assets = told), packs, Dispatchers.IO), Dispatchers.IO)
+            assertNotNull(stills.read(AssetId("yard-poster")))
+            assertNull(stills.read(AssetId("street-poster")))
+        }
+
+    private suspend fun spoil(
+        name: String,
+        change: (ByteArray) -> ByteArray,
+    ) {
+        val file = File(app.filesDir, "titles/p54/assets/${title.assets.getValue(name)}")
+        file.writeBytes(change(file.readBytes()))
+        assertNull(stills.read(AssetId(name)), name)
+    }
 
     private fun dispatchers() = Dispatchers.IO.let { AppDispatchers(it, it, it) }
 

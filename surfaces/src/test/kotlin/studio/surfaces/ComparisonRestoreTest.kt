@@ -89,8 +89,9 @@ internal class ComparisonRestoreTest {
             )
             check(!next.picker.confirm(checkNotNull(old.picker.selected)) { error("Stale pick") })
             check(selection(listOf(left)).pickSaver(key).restore(saved) == null)
-            val other = before.copy(playback = before.playback.inc()).comparisonKey(phone.index, view)
-            check(selection(offered).pickSaver(other).restore(saved) == null)
+            // Every sitting counts from nought how often the story began. That a new beginning finds nothing is ToolMemory's work.
+            val again = before.copy(playback = before.playback.inc()).comparisonKey(phone.index, view)
+            check(again == key) { "In the next sitting his table is empty" }
             val question = before.comparisonKey(phone.index.inc(), view)
             check(selection(offered).pickSaver(question).restore(saved) == null)
         }

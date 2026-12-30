@@ -101,12 +101,15 @@ internal class TestVoice : FilmVoice {
     var pause: (() -> Unit)? = null
     var volume: (Float) -> Unit = {}
     var free = true
+    var asked = 0
+        private set
 
     override fun take(
         pause: () -> Unit,
         volume: (Float) -> Unit,
     ): Boolean {
         check(this.pause == null) { "taken twice" }
+        asked++
         this.volume = volume
         if (!free) return false
         this.pause = pause

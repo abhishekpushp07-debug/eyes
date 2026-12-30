@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -62,27 +63,19 @@ internal fun FilmPage(
                 .roundToPx()
         }
     val film = state.film
-    val plan =
-        remember(state, line) {
-            PagePlan(
-                state.takes.map { it.film.size },
-                if (film.words.heard.isEmpty()) {
-                    NONE
-                } else {
-                    line *
-                        WORDS
-                },
-            )
-        }
+    val list = rememberAsList()
+    val open = list.open()
+    val words = if (open) MANY else WORDS.takeUnless { film.words.heard.isEmpty() } ?: NONE
+    val plan = remember(state, line, words) { PagePlan(state.takes.map { it.film.size }, line * words) }
     val whole = if (answer == null) modifier else modifier.forgets(answer.asked)
     Layout(
         content = {
-            Box { above() }
+            Box(Modifier.readAt(FIRST)) { above() }
             Takes(state, answer)
-            Heard(state)
+            if (open) FilmSpoken(state, answer) else Heard(state)
             Column {
-                FilmStripBar(film, { state.frame }, state::go, runs = { state.playing })
-                Controls(state)
+                if (!open) FilmStripBar(film, { state.frame }, state::go, runs = { state.playing })
+                Controls(state, list)
                 below()
             }
         },
@@ -113,12 +106,13 @@ private class PagePlan(
         val broad = if (most == whole) wide else ((most - apart) / films.map { WHOLE / it.shape }.sum()).toInt()
         val high = high(broad, apart)
         val shown = picture.measure(Constraints.fixed(broad, high))
-        val text = heard.measure(Constraints.fixed(wide, room - high))
+        // A film without words stands in the middle. What is said below it must not lie over it, or no finger reaches it.
+        val free = if (words == NONE) (room - high) / HALF else NONE
+        val text = heard.measure(Constraints.fixed(wide, room - high - free))
         return layout(wide, constraints.maxHeight) {
-            val free = if (words == NONE) (room - high) / HALF else NONE
             top.place(NONE, NONE)
             shown.place((wide - shown.width) / HALF, top.height + free)
-            text.place(NONE, top.height + high)
+            text.place(NONE, top.height + free + high)
             foot.place(NONE, constraints.maxHeight - foot.height)
         }
     }
@@ -161,9 +155,15 @@ private fun Heard(state: FilmPageState) {
     }
 }
 
-/** They leave while a film runs and come back when it stands. Whoever has the screen read to them keeps them. */
+/**
+ * They leave while a film runs and come back when it stands. Who reads it as a list or is read to keeps them. Play stays
+ * under the line of the strip, so the place before the steps is kept free where there is nothing to lay over.
+ */
 @Composable
-private fun Controls(state: FilmPageState) {
+private fun Controls(
+    state: FilmPageState,
+    list: AsList,
+) {
     val reader = LocalContext.current.getSystemService(AccessibilityManager::class.java)
     val away by produceState(false, state.playing) {
         value = false
@@ -172,12 +172,13 @@ private fun Controls(state: FilmPageState) {
             value = reader?.isTouchExplorationEnabled != true
         }
     }
-    val seen by animateFloatAsState(if (away) GONE else THERE, Studio.motion.pillIn.spec)
+    val seen by animateFloatAsState(if (away && !list.open()) GONE else THERE, Studio.motion.pillIn.spec)
     Row(
         Modifier.fillMaxWidth().padding(vertical = Studio.dimens.space4).graphicsLayer { alpha = seen },
         Arrangement.SpaceEvenly,
         Alignment.CenterVertically,
     ) {
+        if (state.takes.size > ONE_FILM) Overlay(state) else Spacer(Modifier.size(Studio.dimens.minTouchTarget))
         Step(P54Words.STEP_BACK, BACK) { state.step(-ONE_FRAME) }
         Pressable(
             state::toggle,
@@ -187,13 +188,16 @@ private fun Controls(state: FilmPageState) {
             Icon(if (state.playing) Icons.Pause else Icons.Play, null, Modifier.size(ICON.dp))
         }
         Step(P54Words.STEP_ON, NO_TURN) { state.step(ONE_FRAME) }
-        if (state.takes.size > ONE_FILM) {
-            val word = if (state.over == null) P54Words.OVERLAY else P54Words.TAKES
-            Pressable(state::lay, description = Studio.lexicon.text(word)) {
-                val color = if (state.over == null) Studio.colors.onSurfaceHigh else Studio.colors.accent
-                Icon(Icons.Compare, null, Modifier.size(ICON.dp), color)
-            }
-        }
+        ListButton(list)
+    }
+}
+
+@Composable
+private fun Overlay(state: FilmPageState) {
+    val word = if (state.over == null) P54Words.OVERLAY else P54Words.TAKES
+    Pressable(state::lay, description = Studio.lexicon.text(word)) {
+        val color = if (state.over == null) Studio.colors.onSurfaceHigh else Studio.colors.accent
+        Icon(Icons.Compare, null, Modifier.size(ICON.dp), color)
     }
 }
 
@@ -215,6 +219,10 @@ private const val HALF = 2
 
 /** Lines of text that a high film leaves room for. */
 private const val WORDS = 4
+
+/** More than there is room for, so a list and the picture share it. */
+private const val MANY = 100
+private const val FIRST = -2f
 
 /** A decoder that shows nothing for so long will not. */
 private const val PATIENCE_MS = 1_500L

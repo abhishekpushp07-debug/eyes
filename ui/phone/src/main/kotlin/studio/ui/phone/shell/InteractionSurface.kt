@@ -37,14 +37,19 @@ private fun SurfaceRequest<InteractionView>.forDisplay() = copy(required = requi
 private fun SurfaceRequest<InteractionView>.returnsToQuestion(result: SurfaceResult<Target>) =
     roaming && result == SurfaceResult.Dismiss
 
-/** Bind a request to the revealed world it was drawn from. Return acknowledgements on the UI scope. */
+/**
+ * Bind a request to its question. The story may publish a line, a presence or a receipt while the tool lies open, and his
+ * answer goes to the story as it stands then. When it asks something else by now, [gone] tells him so, and a press that
+ * was waiting never answers the next question. Return acknowledgements on the UI scope.
+ */
 internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurface(
     owner: TitleSession,
     request: SurfaceRequest<InteractionView>,
     ui: CoroutineScope,
     choices: ToolChoices? = null,
+    gone: () -> Unit = {},
 ): SurfaceLayer<Target, InteractionView>? {
-    var bound = owner.state.value
+    val bound = owner.state.value
     val prompt = request.view
     if (!isMounted(owner, ui) || bound.interaction != prompt) return null
     val extra = choices?.forHiddenOptions(bound, prompt)
@@ -57,26 +62,24 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
         ) { result, complete ->
             val current = owner.state.value
             val finish = outcomeReceipt(current, result, ui, complete)
-            if (current.view !== bound.view || !isMounted(owner, ui)) {
+            // Another picture of the same question takes nothing out of his hand: he answers the story as it is now.
+            val asked = current.interaction?.takeIf { current.asksTheSame(bound) }
+            if (!isMounted(owner, ui)) {
                 complete(false)
+            } else if (asked == null) {
+                complete(false)
+                gone()
             } else if (request.returnsToQuestion(result)) {
                 // Back closes the instrument, never the question in the journal.
                 complete(true)
             } else if (result is SurfaceResult.Choose && extra != null) {
-                val choice = extra.getOrNull(result.index)
+                val choice = extra.getOrNull(result.index)?.takeIf { it.isStillOn(choices.options(current)) }
                 choices.submitExtra(current, choice, finish::post)
             } else {
-                owner.submitInput(current, prompt.input(result), finish)
+                owner.submitInput(current, asked.input(result), finish)
             }
         }
-    // A saved message changes the visible inventory while a tool is minimized. Rebind only on
-    // that owner's explicit reopen, never during delivery of a retained click.
-    layer.onReopen {
-        val frame = owner.state.value
-        if (!mayReopen(owner, ui, frame, bound)) return@onReopen false
-        bound = frame
-        true
-    }
+    layer.onReopen { isMounted(owner, ui) && owner.state.value.asksTheSame(bound) }
     return layer
 }
 
@@ -85,24 +88,19 @@ private fun PhoneMount<*, *, *>.isMounted(
     ui: CoroutineScope,
 ): Boolean = ui.isActive && host.attachedTo(owner)
 
-private fun PhoneMount<*, *, *>.mayReopen(
-    owner: TitleSession,
-    ui: CoroutineScope,
-    frame: SessionState,
-    previous: SessionState,
-): Boolean = isMounted(owner, ui) && frame.sameQuestion(previous)
+/** The question and not the picture: what is tried or shown may have changed, he still answers the same one. */
+private fun SessionState.asksTheSame(previous: SessionState): Boolean =
+    playback == previous.playback && episode == previous.episode &&
+        interaction?.index == previous.interaction?.index
 
-private fun SessionState.sameQuestion(previous: SessionState): Boolean =
-    playback == previous.playback &&
-        episode == previous.episode &&
-        view.revealed == previous.view.revealed &&
-        interaction == previous.interaction
+private fun OptionView.isStillOn(shown: List<OptionView>): Boolean =
+    shown.any { it.index == index && it.label == label && !it.tried }
 
 /** A message is followed into the conversation it was sent to. Every other answer leads back to its question. */
 private fun SessionState.goesTo(result: SurfaceResult<Target>): Ctx? =
     when (result) {
-        is SurfaceResult.Choose -> decisionContext
-        is SurfaceResult.Submit -> sentTo(result.target) ?: decisionContext
+        is SurfaceResult.Choose -> repliesIn
+        is SurfaceResult.Submit -> sentTo(result.target) ?: repliesIn
         SurfaceResult.Dismiss -> null
     }
 
@@ -116,9 +114,8 @@ private fun <R, Request, Services> PhoneMount<R, Request, Services>.outcomeRecei
     ui: CoroutineScope,
     complete: (Boolean) -> Unit,
 ): MountedOutcome {
-    // A code is said to nobody. Whoever opens a phone stands on its home and has not opened a conversation.
-    // And whoever is asked on the line goes back to the call, which has no page of its own in the phone underneath.
-    val target = frame.goesTo(result).takeIf { frame.interaction?.tool != UNLOCK && it != frame.callLine }
+    // Whoever is asked on the line goes back to the call, which has no page of its own in the phone underneath.
+    val target = frame.goesTo(result).takeIf { it != frame.callLine }
     return MountedOutcome(ui) { accepted ->
         complete(accepted)
         if (accepted && target != null && controller.state.overlay == null) navigation.followChoice(target)

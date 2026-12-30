@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.IntOffset
-import studio.engine.place.Slip
+import studio.engine.place.Places.Slip
 import studio.kernel.AssetId
 import studio.script.model.words.P68Words
 import studio.ui.kit.Studio

@@ -169,6 +169,8 @@ internal class RoundMathTest {
         assertEquals(listOf("circle", "corner", "rect"), picture.names(PicturePoint(0.45, 0.46), emptyList()))
         assertEquals(listOf("rect"), picture.names(PicturePoint(0.62, 0.62), emptyList()))
         assertEquals(emptyList<String>(), picture.names(PicturePoint(0.8, 0.5), listOf("nowhere")))
+        val beside = picture.names(PicturePoint(0.62, 0.62), listOf("circle"))
+        assertEquals("what lies under the finger goes before its neighbour", listOf("rect", "circle"), beside)
     }
 
     /** The camera of the app against the pictures of the baker: what a stand sees lies where its region is. */

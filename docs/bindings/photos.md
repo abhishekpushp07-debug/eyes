@@ -3,6 +3,15 @@
 In `eNN.bind.toml`. A picture that arrives in a conversation is in the gallery already. Write a row when its file has something to say about
 itself, when it lies in an album, or when nobody ever sent it.
 
+The player opens them in the gallery, and the phone has one only when `title.toml` lists it. A draft warns of rows without a gallery, a release stops:
+
+```toml
+[[apps]]
+id = "photos"
+kind = "photos"
+label = "Photos"
+```
+
 ```toml
 [[album]]
 id = "trips"

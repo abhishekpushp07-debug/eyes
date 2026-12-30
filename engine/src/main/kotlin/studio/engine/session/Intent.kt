@@ -1,5 +1,6 @@
 package studio.engine.session
 
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.coroutines.CompletableDeferred
 import studio.engine.director.Notice
 import studio.engine.director.Pace
@@ -7,6 +8,7 @@ import studio.engine.paper.Composition
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
 import studio.kernel.Outcome
+import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.Target
 import studio.script.model.story.Order
@@ -60,6 +62,22 @@ public sealed interface Intent {
         val playback: Long,
         val order: Order,
         val given: Boolean = false,
+    ) : Intent
+
+    /** What he calls a line he kept. His own word for it, never a story action. */
+    public data class NamePin(
+        val pin: PinId,
+        val name: String,
+    ) : Intent
+
+    /**
+     * All that lies on the table of an open [question] now, in its order, after every touch. The story does not hear
+     * it. [Nothing][studio.script.model.ir.Nothing] keeps a place empty.
+     */
+    public data class Lay(
+        val playback: Long,
+        val question: Int,
+        val things: PersistentList<Target>,
     ) : Intent
 
     /** Words and the selected blank are view state, never a story action. */

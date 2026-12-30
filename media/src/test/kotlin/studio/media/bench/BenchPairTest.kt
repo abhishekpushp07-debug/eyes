@@ -99,6 +99,23 @@ class BenchPairTest {
     }
 
     @Test
+    fun whenAVoiceWouldBeHeardAgainTheSilentTurnsStopAndTheNextPressSounds() {
+        open()
+        slot.allowed = false
+        pair.play()
+        last.run(100)
+        assertEquals(true to 0, pair.mute.value to pair.heard.value)
+        slot.allowed = true
+        pair.regained()
+        assertEquals(false to null, pair.mute.value to pair.heard.value)
+        assertEquals(0, last.run(400).max())
+        pair.play()
+        assertTrue(last.run(100).max() > 0)
+        pair.regained()
+        assertTrue(last.run(100).max() > 0, "who is heard goes on")
+    }
+
+    @Test
     fun aFingerTakesTheSoundAlongAndTheTurnStaysAsLongAsItIs() {
         open()
         pair.play()
