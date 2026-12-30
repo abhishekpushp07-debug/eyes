@@ -78,6 +78,21 @@ internal class FairMediaTest {
     fun whatWasShownOnEveryRoadIsFair() =
         assertEquals(emptyList(), FairMedia(title, listOf(episode(both, branch = false))).unfair(50, 1))
 
+    /** As the compiler binds it since films have rows: the message holds the film, and no reference says where it stands. */
+    @Test
+    fun aMessageThatHoldsTheFilmShowsIt() {
+        val sent = listOf(Op.Say(player, Body.Media("video", assets = listOf(film.id))), Op.Grant(pin.id))
+
+        fun said(branch: Boolean): List<String> {
+            val whole = episode(sent, branch)
+            val refs = listOf(AssetRef("call", "clip", false))
+            val pack = whole.pack.withAssets(false, refs)
+            return FairMedia(title, listOf(LoweredEpisode(pack, whole.sources))).unfair(50, 1)
+        }
+        assertEquals(emptyList(), said(branch = false))
+        assertEquals(1, said(branch = true).count { "asks about film call" in it })
+    }
+
     @Test
     fun aRoadRoundTheMessageThatShowsItIsFound() {
         val said = FairMedia(title, listOf(episode(both, branch = true))).unfair(50, 1)
