@@ -247,7 +247,10 @@ private fun SessionState.exhibitPapers(exhibits: List<CaseFile.Exhibit>): List<C
         .sortedBy { it.number ?: Int.MAX_VALUE }
 }
 
-/** The messages that he saved himself, in his own order and in the words he took. A picture he took lies at a message and is none. */
+/**
+ * The messages that he saved himself, in his own order and in the words he took. A picture he took lies at a message and
+ * is none.
+ */
 private fun SessionState.savedPapers(): List<Cases.Paper> =
     visiblePins()
         .saved
