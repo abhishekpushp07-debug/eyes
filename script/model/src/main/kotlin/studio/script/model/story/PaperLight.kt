@@ -60,7 +60,7 @@ public data class LampSpot(
             return WHOLE - rest * rest
         }
 
-        /** The spot of each still. A phone without the shader moves between these and nothing else. */
+        /** The spot of each still. Without the shader a finger leaves the lamp at one of these; between them the stills fade. */
         public fun of(side: PaperLight): LampSpot =
             when (side) {
                 PaperLight.LEFT -> LampSpot(-RIM, MIDDLE)

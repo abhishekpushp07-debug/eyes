@@ -18,11 +18,16 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import studio.kernel.AssetId
 import studio.script.model.Words
+import studio.script.model.ir.Target
+import studio.script.model.story.PaperDent
+import studio.script.model.story.PaperLight
 import studio.surfaces.SpokenScreen
 import studio.surfaces.activate
 import studio.surfaces.clickable
 import studio.surfaces.description
+import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
@@ -31,6 +36,7 @@ import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.phone.paper.HandTilt
 import studio.ui.phone.paper.LocalHandTilt
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The lamp under a real finger, in a hand that tilts the phone, and for somebody who hears the page. */
 @Suppress("MagicNumber") // Ways of a finger in pixels, and how far a phone is tilted.
@@ -63,11 +69,14 @@ internal class LampHandsTest {
 
     @Test
     fun aTiltedPhoneMovesTheLampUnlessMotionIsReduced() {
-        for ((still, seen) in listOf(false to listOf(NUMBER, TIME), true to emptyList())) {
-            play(still = still) {
-                phone.tilt(-0.9f, 0f)
-                assertEquals(seen, places(), "Reduced motion: $still")
-                assertEquals(!still, phone.followed)
+        for (tier in listOf(DeviceTier.STANDARD, DeviceTier.LOW)) {
+            for ((still, seen) in listOf(false to listOf(NUMBER, TIME), true to emptyList())) {
+                play(tier, still) {
+                    nodes()
+                    phone.tilt(-0.9f, 0f)
+                    assertEquals(seen, places(), "$tier, reduced motion: $still")
+                    assertEquals(!still, phone.followed)
+                }
             }
         }
     }
@@ -114,9 +123,48 @@ internal class LampHandsTest {
             assertEquals(listOf(NUMBER, TIME), places())
         }
 
+    /** No sensor, less motion, a reader running. He hears at once what each lamp shows, and the line he begins with is one he can follow. */
+    @Test
+    fun whoOnlyHearsThePageFindsWhatWasPressedIntoItAndEveryTouchBringsHimOn() {
+        reader(true)
+        for (tier in listOf(DeviceTier.STANDARD, DeviceTier.LOW)) {
+            val cost =
+                PaperLight.entries.associateWith { side ->
+                    val sent = mutableListOf<Target>()
+                    val dent = PaperSample.number.run { PaperDent(id, text, place, listOf(side)) }
+                    val desk = PaperSample.desk(PaperSample.pressed(dent)) { sent += it }
+                    var touches = 0
+                    play(tier, tilt = null, desk = desk) {
+                        fun touch(name: String) {
+                            nodes().single { it.clickable && name in listOf(it.description, it.label) }.activate()
+                            advance(LONG)
+                            touches++
+                        }
+                        assertEquals(
+                            listOf("Choose a low lamp"),
+                            readAloud().filter { "Choose" in it || "finger" in it },
+                        )
+                        for (lamp in readAloud().filter { it.startsWith("Low lamp") }) {
+                            touch(lamp)
+                            if (NUMBER in spoken()) break
+                            assertEquals("$lamp. In this light the paper is smooth.", spoken())
+                        }
+                        assertTrue(NUMBER in readAloud())
+                        touch(NUMBER)
+                        touch("Use this place")
+                    }
+                    assertEquals(listOf<Target>(Target.Hotspot(AssetId("pad"), "number")), sent)
+                    touches
+                }
+            assertEquals(mapOf(PaperLight.LEFT to 3, PaperLight.TOP to 4, PaperLight.RIGHT to 5), cost, "$tier")
+        }
+    }
+
     private fun play(
         tier: DeviceTier = DeviceTier.STANDARD,
         still: Boolean = true,
+        tilt: HandTilt? = phone,
+        desk: PaperDesk = PaperSample.desk(PaperSample.pressed),
         game: SpokenScreen.() -> Unit,
     ) = spokenScreen(
         {
@@ -125,9 +173,9 @@ internal class LampHandsTest {
                 CompositionLocalProvider(
                     LocalStudioLexicon provides Words.of("en"),
                     LocalDeviceTier provides tier,
-                    LocalHandTilt provides phone,
+                    LocalHandTilt provides tilt,
                     LocalLifecycleOwner provides owner,
-                ) { PaperSample.desk(PaperSample.pressed).paperTool() }
+                ) { desk.paperTool() }
             }
         },
         game,

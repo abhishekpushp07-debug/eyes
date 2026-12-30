@@ -92,8 +92,11 @@ internal class LampStateTest {
                 assertEquals(light, lamp.light)
                 assertEquals(light, lamp.rest)
                 assertEquals(light?.let(LampSpot::of) ?: LampSpot.OVERHEAD, lamp.spot)
-                lamp.tilt(0.5f, 0.5f)
-                assertEquals(light?.let(LampSpot::of) ?: LampSpot.OVERHEAD, lamp.spot)
+                val stop = lamp.at
+                lamp.tilt(0f, 0f)
+                assertEquals(stop, lamp.at)
+                lamp.tilt(-0.5f * stop.x, 0.5f)
+                assertNear(Offset(0.5f * stop.x, stop.y + 0.5f), lamp)
             }
         }
 

@@ -10,6 +10,9 @@ public object P59Words {
     public const val START_FOLD: String = "paper.start.fold"
     public const val START_BAR: String = "paper.start.bar"
     public const val START_LIGHT: String = "paper.start.light"
+
+    /** The same for somebody who hears the page: his finger reads, it does not draw. */
+    public const val START_LAMP: String = "paper.start.lamp"
     public const val START_LAYERS: String = "paper.start.layers"
     public const val USE_PLACE: String = "paper.usePlace"
     public const val ONE_HAND: String = "paper.hand.one"
@@ -107,6 +110,7 @@ public object P59Words {
                     "पन्ने पर उँगली चलाओ, लैंप नीचे आता है",
                     "Draw a finger across the page to lower the lamp",
                 ),
+            START_LAMP to Line("Ek neecha lamp chuno", "एक नीचा लैंप चुनो", "Choose a low lamp"),
             START_LAYERS to
                 Line(
                     "Panne ke peeche ki roshni badhao",

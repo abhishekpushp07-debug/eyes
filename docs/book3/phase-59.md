@@ -226,12 +226,14 @@ Files:
 - `ui/phone/src/test/kotlin/studio/ui/phone/paper/LampStateTest.kt`
 
 One finger anywhere on the sheet drags the lamp, two fingers zoom and pan. Tilt adds to where the finger left it and never fights a finger that is
-down. Four named stops (overhead, left, above, right) are buttons of 48 dp and the screen reader's actions, and the only positions where the phone
-shows stills. When a reader user stops at a light, what can be read there is spoken once.
+down. Four named stops (overhead, left, above, right) are buttons of 48 dp and the screen reader's actions. Where the phone shows stills, a finger always
+leaves the lamp at one of them. When a reader user stops at a light, what can be read there is spoken once.
+**Changed by decision 148:** until 30 December the stops were the only positions of a phone with stills, so tilting did nothing on the cheap phones. Now tilt moves the lamp there too.
 
 Done when:
 - [JVM] LampStateTest: a drag past the rim stays on the rim; tilt during a drag does nothing and starts from zero after it; in stills mode every drag
-  ends at a stop; the same path gives the same dents in both modes at every stop
+  ends at a stop and from there the tilt takes it on; the same path gives the same dents in both modes at every stop
+- [JVM] LampHandsTest: tilt shows the same dents on a phone with and without the shader; who only hears the page finds a dent in three touches, in five at most
 
 ## P59.12 [U] :platform: Tilt that stays where you hold it
 
@@ -243,10 +245,13 @@ Files:
 
 Today's `DeviceTilt` glides back to zero in half a second, so a lamp would slide away while the hand is still. `HeldTilt` measures from the pose in which the
 page was lifted: 25 degrees is the rim, 80 ms smoothing, 0.6 degrees of trembling is still. It listens only while a sheet is lifted and the app is
-in front, and never under reduced motion.
+in front, and never under reduced motion. The rotation sensor is made with a gyroscope, which many cheap phones do not have: there the pull of the ground tells the
+tilt (decision 148), and the middle is the way he holds the phone when he takes the page up. The pull is the mean of the last third of a second, taken
+twice, so a bus that shakes three times a second or faster moves nothing. A slower sway moves the light: without a gyroscope nobody can tell it from the hand.
 
 Done when:
 - [JVM] HeldTiltTest: held at 20 degrees for ten seconds it stays within 1 per cent; trembling gives no change; a jump across the half turn does not spin the lamp; no listener after the sheet is put down
+- [JVM] HeldTiltListenerTest: without a gyroscope the same tilt gives the same light in four poses; in a shaking bus it does not flicker; a phone that lies still asks for no frame
 
 ## P59.13 [S] :surfaces: One door for the forms of compare
 

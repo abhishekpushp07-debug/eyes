@@ -62,7 +62,7 @@ public val LocalHandTilt: ProvidableCompositionLocal<HandTilt?> = staticComposit
 
 /**
  * A sheet and the lamp over it. One finger anywhere drags the lamp, two fingers zoom and pan. [free] says that [page] draws
- * every place of the lamp; without it the lamp rests at its four stops only.
+ * every place of the lamp alike; without it a finger leaves the lamp at one of its four stops.
  */
 @Composable
 public fun LampView(
@@ -83,7 +83,7 @@ public fun LampView(
     }
     // Whoever hears the page would hear another one at every turn of the wrist. For them the lamp goes where it is sent and stays.
     val steady = Studio.reduceMotion || pageHeard()
-    tilted(lamp, LocalHandTilt.current.takeIf { free && !steady })
+    tilted(lamp, LocalHandTilt.current.takeIf { !steady })
 
     fun go(stop: PaperLight?) {
         scope.launch { lamp.go(stop, motion) }

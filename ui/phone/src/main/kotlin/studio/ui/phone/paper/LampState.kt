@@ -30,7 +30,7 @@ public class LampState(
     private var held = false
     private var move = NONE
 
-    /** With the shader the lamp may stay wherever it is left. A phone that shows stills has a picture for the stops only. */
+    /** With the shader the lamp stays wherever a finger leaves it. A phone that shows stills has its clearest pictures at the stops. */
     public var free: Boolean by mutableStateOf(free)
         internal set
 
@@ -62,9 +62,9 @@ public class LampState(
         hand = (hand + by).inRim()
     }
 
-    /** Let go, the lamp hangs where it is. Between two stills there is nothing to see, so there it goes on to the nearer one. */
+    /** Let go, the lamp hangs where it is, with stills at the nearest stop, and from there the tilt of the phone takes it on. */
     public suspend fun release(motion: AnimationSpec<Float>?) {
-        if (!free) return go(light, motion)
+        if (!free && !arrives(light, motion)) return
         level = tilted
         held = false
         rest = light
@@ -75,20 +75,30 @@ public class LampState(
         stop: PaperLight?,
         motion: AnimationSpec<Float>?,
     ) {
+        arrives(stop, motion)
+    }
+
+    /** False when a finger or another button took the lamp over on the way. */
+    private suspend fun arrives(
+        stop: PaperLight?,
+        motion: AnimationSpec<Float>?,
+    ): Boolean {
         press()
         val mine = move
         val from = hand
         val goal = stop?.let(LampSpot::of) ?: LampSpot.OVERHEAD
         val to = Offset(goal.x.toFloat(), goal.y.toFloat())
         try {
-            if (motion == null) return
-            animate(START, END, animationSpec = motion) { part, _ -> if (mine == move) hand = lerp(from, to, part) }
+            if (motion != null && from != to) {
+                animate(START, END, animationSpec = motion) { part, _ -> if (mine == move) hand = lerp(from, to, part) }
+            }
         } finally {
             if (mine == move) {
                 hand = to
                 rest = light
             }
         }
+        return mine == move
     }
 
     /** How far the phone is tilted from the pose it was lifted in, as `HeldTilt` tells it. It adds to where the finger left the lamp. */
@@ -97,7 +107,7 @@ public class LampState(
         y: Float,
     ) {
         tilted = Offset(x, y)
-        if (free && !held) lean = tilted - level
+        if (!held) lean = tilted - level
     }
 
     /** The phone is lifted anew, and its tilt will be measured from another pose. The lamp hangs where it hung, and that is where it rests. */

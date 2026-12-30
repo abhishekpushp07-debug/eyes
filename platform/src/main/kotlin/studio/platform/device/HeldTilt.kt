@@ -5,9 +5,12 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.view.Surface
+import kotlin.math.atan
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.sin
 
 /**
  * A lamp that hangs in the room, straight above the page at the moment it was lifted. The page turns under it, so the light
@@ -94,8 +97,104 @@ internal class HeldPose(
     }
 }
 
+/** The mean of what came in the last third of a second. A bus shakes at least three times a second, and that is gone in it. */
+private class Lately {
+    private val times = LongArray(MOST)
+    private val values = Array(MOST) { FloatArray(AXES) }
+    private var next = EMPTY
+    private var held = EMPTY
+
+    fun forget() {
+        held = EMPTY
+    }
+
+    fun mean(
+        timeNs: Long,
+        now: FloatArray,
+        mean: FloatArray,
+    ) {
+        times[next] = timeNs
+        now.copyInto(values[next], endIndex = AXES)
+        next = next.inc() % MOST
+        held = minOf(held.inc(), MOST)
+        while (timeNs - times[back(held)] >= SPAN_NS) held--
+        val rows = (held downTo LATEST).map { values[back(it)] }
+        for (axis in mean.indices) mean[axis] = rows.sumOf { it[axis].toDouble() }.toFloat() / held
+    }
+
+    private fun back(ago: Int): Int = (next - ago + MOST) % MOST
+
+    companion object {
+        const val AXES = 3
+        private const val EMPTY = 0
+        private const val LATEST = 1
+        const val SPAN_NS = 320_000_000L
+
+        /** Enough for a sensor that tells two hundred times a second. */
+        private const val MOST = 64
+    }
+}
+
 /**
- * UI-thread bridge for the one sheet in the hand. Without the sensor the lamp stays overhead and the finger moves it.
+ * The pose of a phone without a gyroscope, read from where the ground pulls. Whether he turns round with it nobody can tell,
+ * so it says he does not. A bus pulls as well, so the pull is weighed over a third of a second, and what comes out once more.
+ */
+internal class GroundPose {
+    private val first = Lately()
+    private val again = Lately()
+    private val pull = FloatArray(Lately.AXES)
+    private var startNs: Long? = null
+
+    fun forget() {
+        startNs = null
+        first.forget()
+        again.forget()
+    }
+
+    /** Writes the [turn] that takes the phone's axes to the room's. False until both have weighed a whole span. */
+    fun sample(
+        timeNs: Long,
+        now: FloatArray,
+        turn: FloatArray,
+    ): Boolean {
+        val start = startNs ?: timeNs.also { startNs = it }
+        first.mean(timeNs, now, pull)
+        again.mean(timeNs, pull, pull)
+        if (timeNs - start < Lately.SPAN_NS + Lately.SPAN_NS) return false
+        write(turn)
+        return true
+    }
+
+    private fun write(turn: FloatArray) {
+        val (x, y, z) = pull
+        // On its edge a phone cannot tell a turn in its own plane from a raised side. There the side counts less and less.
+        val edge = LEAST * hypot(hypot(x, y), z)
+        val roll = atan(-x * z / maxOf(z * z, edge * edge))
+        val pitch = atan2(y, z * cos(roll) - x * sin(roll))
+        val rows =
+            floatArrayOf(
+                cos(roll),
+                NONE,
+                sin(roll),
+                sin(pitch) * sin(roll),
+                cos(pitch),
+                -sin(pitch) * cos(roll),
+                -cos(pitch) * sin(roll),
+                sin(pitch),
+                cos(pitch) * cos(roll),
+            )
+        rows.copyInto(turn)
+    }
+
+    private companion object {
+        const val NONE = 0f
+        const val LEAST = 0.35f
+    }
+}
+
+/**
+ * UI-thread bridge for the one sheet in the hand. Without a gyroscope the pull of the ground tells the tilt. Without any sensor
+ * the lamp stays overhead and the finger moves it.
  * [rotation] is `Display.getRotation` of the screen that shows the sheet. It is asked every time, because a screen that turns
  * by half tells nobody.
  */
@@ -105,6 +204,7 @@ public class HeldTilt(
     private val changed: (x: Float, y: Float) -> Unit,
 ) : SensorEventListener {
     private val turn = FloatArray(TURN_SIZE)
+    private val ground = GroundPose()
     private val pose = HeldPose(::listen)
 
     /** Call with every change of the three, and with [lifted] false when the sheet leaves the screen. */
@@ -122,12 +222,17 @@ public class HeldTilt(
             manager.unregisterListener(this)
             return false
         }
-        val vector = manager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR) ?: return false
-        return manager.registerListener(this, vector, SensorManager.SENSOR_DELAY_GAME)
+        ground.forget()
+        val sensor = SENSORS.firstNotNullOfOrNull(manager::getDefaultSensor) ?: return false
+        return manager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        SensorManager.getRotationMatrixFromVector(turn, event.values)
+        if (event.sensor.type == Sensor.TYPE_GAME_ROTATION_VECTOR) {
+            SensorManager.getRotationMatrixFromVector(turn, event.values)
+        } else if (!ground.sample(event.timestamp, event.values, turn)) {
+            return
+        }
         pose.sample(event.timestamp, turn)
         tell()
     }
@@ -148,5 +253,8 @@ public class HeldTilt(
 
     private companion object {
         const val TURN_SIZE = 9
+
+        /** The first is made with a gyroscope, which many cheap phones do not have. */
+        val SENSORS = listOf(Sensor.TYPE_GAME_ROTATION_VECTOR, Sensor.TYPE_GRAVITY, Sensor.TYPE_ACCELEROMETER)
     }
 }
