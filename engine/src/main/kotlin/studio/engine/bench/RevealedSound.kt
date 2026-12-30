@@ -20,7 +20,7 @@ import studio.script.model.ir.Target
 import studio.script.model.story.SoundTable
 
 internal fun TitleSession.revealedSound(frame: SessionState): SoundTable? {
-    val files = fileProjection(frame) ?: return null
+    val files = knownFiles(frame) ?: return null
     val sound = SoundTable.of(frame.view.pack ?: return null)
     if (sound.benches.isEmpty() && sound.hours.isEmpty()) return sound
     val benches = sound.benches.associateBy { it.note }

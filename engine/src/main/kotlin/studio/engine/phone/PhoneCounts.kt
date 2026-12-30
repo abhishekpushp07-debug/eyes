@@ -67,11 +67,15 @@ internal fun RevealedWorld.changeAt(seq: Int): Pair<PhoneId, PhoneId>? {
     return (old to new).takeIf { old != new }
 }
 
+/** Every phone that he has had in his hand by now. Empty for a title that is one phone. */
+internal val RevealedWorld.phonesHeld: Set<PhoneId>
+    get() {
+        val first = Phones.handAt(this, FIRST_ROW)?.phone ?: return emptySet()
+        return raw.hands.filter { it.since <= revealed }.mapTo(mutableSetOf(first)) { it.phone }
+    }
+
 /** What he may know of: a conversation on a phone that he has held. One that he never held gives nothing away. */
-internal fun RevealedWorld.hasHeld(chat: ThreadId): Boolean {
-    val phone = raw.phones[chat] ?: return true
-    return Phones.handAt(this, FIRST_ROW)?.phone == phone || raw.hands.any { it.since <= revealed && it.phone == phone }
-}
+internal fun RevealedWorld.hasHeld(chat: ThreadId): Boolean = raw.phones[chat]?.let { it in phonesHeld } != false
 
 internal val RevealedWorld.conversationsInHand: List<ThreadDef>
     get() {

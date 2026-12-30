@@ -49,7 +49,8 @@ internal class KeptThings(
     private val all: Boolean,
 ) {
     private val pins = frame.visiblePins()
-    private val directory: FileDirectory? = session.revealedFiles(frame)
+    private val known = session.knownFiles(frame)
+    private val here: FileDirectory? = session.revealedFiles(frame)
     private val pages = mutableMapOf<AssetId, ArgumentFile?>()
     private val calls = mutableMapOf<AssetId, List<List<String>>?>()
     private val words by lazy { Lexicon.layered(ENGLISH, Lexicon(frame.view.raw.lexicon)) }
@@ -73,10 +74,12 @@ internal class KeptThings(
         when (source) {
             is Target.Message -> messages.firstOrNull { it.says(source) }
             is Target.Pin -> clue(source)
-            is Target.Line -> passage(source.file, source).takeIf { all || source in frame.viewState.linePins }
-            is LogRowTarget -> if (all || source in frame.viewState.player.rowPins) row(source) else null
+            is Target.Line -> passage(source.file, source).takeIf { inReach(source.file) || source in frame.viewState.linePins }
+            is LogRowTarget -> if (inReach(source.file) || source in frame.viewState.player.rowPins) row(source) else null
             else -> null
         }
+
+    private fun inReach(file: AssetId): Boolean = all && here?.files.orEmpty().any { it.id == file }
 
     /** A clock's error is known when the sentence that tells it can be read, whether it is kept or not. */
     fun read(source: Target): Timelines.Told? =
@@ -120,7 +123,7 @@ internal class KeptThings(
     }
 
     private fun page(id: AssetId): ArgumentFile? =
-        pages.getOrPut(id) { directory?.files?.singleOrNull { it.id == id }?.let(pack::filePage) }
+        pages.getOrPut(id) { known?.visible?.files?.singleOrNull { it.id == id }?.let(pack::filePage) }
 
     private fun passage(
         file: AssetId,
@@ -153,7 +156,7 @@ internal class KeptThings(
             .asSequence()
             .filter { frame.view.hasHeld(thread) }
             .filterIsInstance<Item.Bubble>()
-            .filter { it.seq >= FIRST_ARGUMENT_ROW || session.archiveFragment(frame, thread, it) != null }
+            .filter { it.seq >= FIRST_ARGUMENT_ROW || session.archiveFragment(frame, thread, it, known) != null }
 }
 
 /** The book writes a message out in full. One that only repeats its words is another message. */
