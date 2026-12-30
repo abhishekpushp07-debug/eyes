@@ -37,6 +37,18 @@ class Budgets(unittest.TestCase):
         legacy = (ref / "docs/budgets.md").read_text()
         self.assertEqual(len(rows(legacy)), 15)
         self.assertEqual([r[:3] for r in rows(legacy)], [[r[0], r[2], r[4]] for r in phones[:15]])
+        # Changing returnMb from 10 MB to 10 ms preserves both numeric maxima and the key set.
+        routes = (
+            ("P13.25, P25.07", "coldMs"), ("P13.10, P25.07", "lockMs"),
+            ("P25.07", "scrollP95Ms"), ("P25.07", "jankPercent"), ("P12.09", "touchFrames"),
+            ("P25.08", "chatPssMb"), ("P25.08", "viewerPssMb"), ("P07.15*", "—"),
+            ("P06.22", "decodeMs"), ("P10.08", "loadMs"), ("P21.03", "—"),
+            ("P13.22, P25.09", "—"), ("P06.22, P25.09", "—"), ("P06.10", "—"),
+            ("P11.25, P25.04", "—"), ("P25.08", "returnMb"),
+        )
+        self.assertEqual(phones[15][:5], ["Absolute hub PSS delta on return", "—", "10 MB", "—", "10 MB"])
+        for row, (route, key) in zip(phones[:16], routes, strict=True):
+            self.assertEqual((row[1], row[3], row[5], row[6]), ("—", "—", route, key), row[0])
         self.assertIn(next(s for s in legacy.splitlines() if s.startswith("Asset limits:")), budget)
         self.assertIn("Change zero Book 1 numbers", adr)
         self.assertIn("P07.15*", budget)
@@ -44,6 +56,10 @@ class Budgets(unittest.TestCase):
 
     def test_pinned_phone_maxima(self):
         limits = tomllib.loads((ref / "docs/book1/slice.toml").read_text())["budgets"]
+        for key, maximum in limits["floor"]["maximum"].items():
+            reference = limits["reference"]["maximum"].get(key)
+            expected = (None, str(maximum), None, None if reference is None else str(reference))
+            self.assertEqual(preview["BUDGETS"][key], expected, key)
         for tier, cell in [("floor", 2), ("reference", 4)]:
             for key, maximum in limits[tier]["maximum"].items():
                 value = keyed[key][cell].split(" / ")[-1].split()[0]
