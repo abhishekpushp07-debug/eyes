@@ -220,12 +220,15 @@ internal class Answers(
 
     private companion object {
         val PROVING = setOf("case", "cross")
+
+        /** Here he takes a side and finds nothing: to object or to let her go on, and what he asks of the court. */
+        val SIDES = setOf("objection", "plea")
         const val START = 0
         const val ALONE = 1
 
         /** To pick something up is no decision, and neither is the only thing that he could do. */
         fun InteractionDef.decides(): Boolean =
-            tool == null && options.size > ALONE &&
+            (tool == null || tool in SIDES) && options.size > ALONE &&
                 (present != Presentation.ACTION || resolve != Resolution.OPTIONAL)
     }
 }
