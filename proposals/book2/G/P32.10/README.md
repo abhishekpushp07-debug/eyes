@@ -54,3 +54,11 @@ message and withhold the opening delivery. The stage after Enter must report FIR
 Restore the opening delivery and the cue must land on the message, never on Enter.
 This exercises branch lowering and synthetic source positions. Full episode
 lowering, delivery guarantees and title coverage remain outside this test.
+
+Use readAnchoredViewingStages with Anchors and the corresponding main program and refs.
+Only message(thread, optional-clock, "prefix") and event("prefix") select deliveries.
+Run binding.sh with the same inputs as above. The pinned Anchors.kt runs against small
+AST and context fixtures, outside the proposed module. With an untimed message, try
+99:99 then omit the clock. The first must fail at the stage header and the second
+must select the exact Say after Enter. Event anchors select Sys or Narrate only.
+No title, full lowering, or actual delivery guarantee is exercised here.

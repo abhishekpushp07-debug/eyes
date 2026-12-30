@@ -8,6 +8,8 @@ import studio.kernel.PinId
 import studio.script.model.ir.Op
 import studio.script.model.ir.ViewKind
 import studio.kernel.SourceRef
+import studio.kernel.StoryClock
+import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.WhileViewingBinding as V
 import studio.script.model.ir.ViewKey
 
@@ -112,5 +114,42 @@ internal fun readSourceViewingStages(
     }.groupBy { refs[it] }
     return readProgramViewingStages(path, program, sites, deliveries, committedPins, otherAccess) { anchor ->
         resolve(anchor)?.let { items[it]?.singleOrNull() }
+    }
+}
+
+private val messageAt = Regex("""message\(\s*([^,]+),\s*(?:(\d{1,2}[.:]\d\d),\s*)?"(.+)"\s*\)""")
+private val eventAt = Regex("""event\("(.+)"\)""")
+
+/** Resolve the authored item before checking emission. Archive messages may have no instruction. */
+internal fun readAnchoredViewingStages(
+    path: Path,
+    anchors: Anchors,
+    program: List<Op>,
+    refs: List<SourceRef>,
+    sites: Map<Int, V.Site>,
+    deliveries: Set<Int>,
+    committedPins: Set<Int>,
+    otherAccess: Map<ViewKey, Set<Int>>,
+): Outcome<V.Bound> {
+    val emitted = program.indices.filter { program[it] is Op.Say }.mapNotNull { refs.getOrNull(it) }.toSet()
+    return readSourceViewingStages(path, program, refs, sites, deliveries, committedPins, otherAccess) { raw ->
+        val message = messageAt.matchEntire(raw)
+        val item = when {
+            message != null -> {
+                val (thread, time, prefix) = message.destructured
+                // An invalid clock otherwise compares equal to an untimed message.
+                if (thread.isBlank() || prefix.isBlank()) return@readSourceViewingStages null
+                if (time.isNotEmpty() && StoryClock.parse(time).getOrNull() == null) return@readSourceViewingStages null
+                anchors.resolve(AnchorRef.Message(thread.trim(), time.ifEmpty { null }, prefix)).getOrNull()
+            }
+            eventAt.matchEntire(raw)?.groupValues?.get(1)?.isNotBlank() == true ->
+                anchors.at(raw, SourceRef(path.fileName.toString(), 1)).getOrNull()
+            else -> null
+        }
+        when (item) {
+            is Item.Message -> item.ref.takeIf { it in emitted }
+            is Item.Event -> item.ref.takeUnless { it in emitted }
+            else -> null
+        }
     }
 }
