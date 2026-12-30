@@ -3,12 +3,14 @@ package studio.script.compiler.bind
 import studio.kernel.AssetId
 import studio.kernel.Outcome
 import studio.kernel.PinId
+import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.StoryDate
 import studio.script.compiler.ast.Item
 import studio.script.compiler.resolve.BranchBlock
 import studio.script.compiler.resolve.Context
 import studio.script.model.ir.GrantMode
+import studio.script.model.ir.pictureSource
 
 public data class PinBinding(
     val pin: Item.Pin,
@@ -34,16 +36,33 @@ public data class PinBinding(
                 GrantMode.entries.find { it.name.lowercase() == (block["grant"] ?: "auto") }
                     ?: return Outcome.Err(listOf(invalid(block.ref, "Expected auto or manual")))
             val binding = PinBinding(pin, mode, block)
-            val source = binding.source
-            if (source != null && source.startsWith("file(") && anchors.fileEntry(source) == null) {
-                val code = ProblemCode.BIND_FILE_TARGET_MISSING
-                return Outcome.Err(listOf(invalid(block.ref, "Expected one declared source file", code)))
-            }
+            unreadable(anchors, binding)?.let { return Outcome.Err(listOf(it)) }
             if (mode == GrantMode.MANUAL && !reachable(anchors, binding)) {
                 val code = ProblemCode.BIND_PIN_SOURCE_UNREACHABLE
                 return Outcome.Err(listOf(invalid(block.ref, "Source must precede this grant on every path", code)))
             }
             return Outcome.Ok(binding)
+        }
+
+        private fun unreadable(
+            anchors: Anchors,
+            binding: PinBinding,
+        ): Problem? {
+            val source = binding.source ?: return null
+            val ref = binding.block.ref
+            return when {
+                source.startsWith("file(") && anchors.fileEntry(source) == null -> {
+                    invalid(ref, "Expected one declared source file", ProblemCode.BIND_FILE_TARGET_MISSING)
+                }
+
+                source.startsWith("moment(") && pictureSource(source) == null -> {
+                    invalid(ref, "Expected moment(clip, frame), and a third number for how many frames may be off")
+                }
+
+                else -> {
+                    null
+                }
+            }
         }
 
         private fun reachable(
@@ -61,7 +80,7 @@ public data class PinBinding(
                     return name == thread && pin.description.startsWith(date) && pin.description.contains("\"$prefix")
                 }
             }
-            if (source == "info($thread)" || source == "scene") return true
+            if (source in setOf("info($thread)", "scene") || pictureSource(source) != null) return true
             val item = anchors.at(source, binding.block.ref).getOrNull() as? Item.Message ?: return false
             return delivered(anchors, item, pin)
         }

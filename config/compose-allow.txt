@@ -106,3 +106,6 @@ app.studio.app.book3.P54Wiring.rememberVideo | Returns the one player of the mou
 app.studio.app.book3.PhaseWiring.Around | Overridable frame around the phone. It only calls its content, which is checked separately.
 app.studio.app.book3.PhaseWiring.Outside | Overridable frame around the library. It only calls its content, which is checked separately.
 phone.studio.ui.phone.plugin.VideoSlot.Clip | Abstract interface method with no body to skip. The player's own implementation is checked separately.
+social.studio.apps.social.feed.railLine | Returns the modifier that draws the line of minutes behind a row in the current ink.
+social.studio.apps.social.feed.rememberRail | Returns the line of minutes measured once for the current type size.
+social.studio.apps.social.story.ringInk | Returns the colours and the width of a story's ring for the current theme.

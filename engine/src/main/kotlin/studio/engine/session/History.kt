@@ -16,13 +16,17 @@ import studio.engine.query.signedPage
 import studio.engine.vm.Input
 import studio.engine.vm.Replayer
 import studio.engine.vm.StoryRows
+import studio.engine.vm.evidenceIn
 import studio.engine.vm.history
+import studio.engine.vm.pinSources
 import studio.engine.vm.yields
 import studio.engine.world.EpisodeKey
 import studio.engine.world.EpisodeResult
 import studio.engine.world.Item
+import studio.engine.world.PlayerPin
 import studio.engine.world.SeasonState
 import studio.engine.world.World
+import studio.kernel.PinId
 import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
@@ -121,6 +125,25 @@ internal class History(
             }
         }
 
+    /** [input] with the story's own pin for it. Null when the player never had this row, or [input] names a part that is not in it. */
+    suspend fun found(
+        key: EpisodeKey,
+        season: SeasonState,
+        input: Input.SavePin,
+    ): Input.SavePin? {
+        val episode = input.episode ?: return null
+        val played =
+            mutex.withLock {
+                if (season !== cached) update(key, season)
+                episodes.take(key.episode.dec()).getOrNull(episode.dec())
+            }
+        val rows = played?.end?.items(OpContext.InThread(input.thread)).orEmpty()
+        val row = rows.find { it.seq == input.seq && it.seq >= FIRST_LIVE }
+        if (row == null || input.part?.let { row.yields(input.thread, it) } == false) return null
+        val pin = PlayerPin(input.thread, input.seq, episode, input.part)
+        return input.copy(evidence = row.evidenceIn(played?.sources.orEmpty(), pin))
+    }
+
     /** The same episodes as the case file tells them. */
     suspend fun chapters(
         key: EpisodeKey,
@@ -133,17 +156,6 @@ internal class History(
 
     /** When the season began, also when that evening tells another story now. Null when its pack is gone. */
     suspend fun firstDay(): StoryDate? = mutex.withLock { episodes.firstOrNull()?.date }
-
-    /** Whether the player had this row in an earlier episode, and whether [input] names a part that is in it. */
-    suspend fun showed(
-        key: EpisodeKey,
-        season: SeasonState,
-        input: Input.SavePin,
-    ): Boolean {
-        val end = episodes(key, season).find { it.raw.episode.episode == input.episode } ?: return false
-        val row = end.items(OpContext.InThread(input.thread)).find { it.seq == input.seq } ?: return false
-        return row.seq >= FIRST_LIVE && input.part?.let { row.yields(input.thread, it) } != false
-    }
 
     private suspend fun update(
         key: EpisodeKey,
@@ -206,12 +218,13 @@ internal class History(
                 .sortedDescending()
                 .mapNotNull { pack.signedPage(world, it) }
         val end = RevealedWorld(world, world.seq, pack.finished(), story.build())
-        return Transcript(end, pages, chapter = Chapter(title, end, pack))
+        return Transcript(end, pages, pack.pinSources(), chapter = Chapter(title, end, pack))
     }
 
     private data class Transcript(
         val end: RevealedWorld?,
         val pages: List<NotebookPage> = emptyList(),
+        val sources: List<Pair<PinId, String>> = emptyList(),
         val date: StoryDate? = null,
         val chapter: Chapter? = null,
         val places: RevealedWorld? = null,

@@ -1,0 +1,184 @@
+# The watch. A thinking player waits for the lamp over the lock: that is where a face can be seen.
+[[choice]]
+at = "Which pictures do you keep"
+present = "tool"
+tool = "field"
+resolve = "commit"
+deadline = 180
+[[choice.option]]
+at = "His face"
+targets = ["order(yard-gate: 1500)"]
+[[choice.option]]
+at = "Only the red umbrella"
+targets = ["order(yard-gate: 980)"]
+[[choice.option]]
+at = "Rain on a gate"
+targets = ["order()"]
+
+[[field]]
+at = "Which pictures do you keep"
+[field.watch]
+clip = "yard-gate"
+fps = 24
+shots = 3
+[[field.watch.sight]]
+frame = 300
+line = "A girl wheels a bicycle out of the yard. The gate falls shut behind her."
+[[field.watch.sight]]
+frame = 980
+line = "A red umbrella stops in the dark before the gate. A long roll of paper sticks out under it."
+[[field.watch.sight]]
+frame = 1500
+line = "He closes the umbrella to find the lock. The lamp shines on his face."
+[[field.watch.sight]]
+frame = 2100
+line = "The gate is shut. Rain runs over the lamp."
+[[field.watch.window]]
+from = 900
+to = 1379
+degree = "costly"
+[[field.watch.window]]
+from = 1440
+to = 1619
+degree = "clean"
+[[field.call]]
+on = "kept.yard-gate"
+sign = "Moss"
+line = "That one is on the roll."
+
+# The walk. Each cue says where he goes and how many people are about.
+[[choice]]
+at = "Where does he go"
+present = "tool"
+tool = "field"
+resolve = "commit"
+deadline = 300
+[[choice.option]]
+at = "Behind him to the last door"
+targets = ["order(stalls: tram.near, stop: bridge.far, bridge: steps.far, theatre: lane.near, lane: dust.far)"]
+[[choice.option]]
+at = "He has seen your face"
+targets = ["order(stalls: tram.near, stop: bridge.near, bridge: steps.near, theatre: lane.near, lane: dust.far)"]
+[[choice.option]]
+at = "He is gone"
+targets = ["order(stalls: river.far, stop: back.far)"]
+onTimeout = true
+
+[[field]]
+at = "Where does he go"
+[field.walk]
+plan = "market"
+sight = 2
+patience = 2
+[[field.walk.corner]]
+at = "stalls"
+cue = "Shoulder to shoulder between the fish stalls. He holds the umbrella high and counts coins for the tram."
+ways = { tram = "To the tram stop", river = "Down to the river" }
+right = "tram"
+crowded = true
+[[field.walk.corner]]
+at = "stop"
+cue = "The last tram has left and the street is empty. He looks at his watch, then over at the bridge."
+ways = { bridge = "Over the bridge", back = "Back to the stalls" }
+right = "bridge"
+eyes = "the ferryman"
+[[field.walk.corner]]
+at = "bridge"
+cue = "Nobody else on the other bank. Wet footprints go down the steps, and the path along the wall is dry."
+ways = { steps = "Down the steps", wall = "Along the wall" }
+right = "steps"
+[[field.walk.corner]]
+at = "theatre"
+cue = "The theatre lets out, and the square is full of umbrellas. The red one turns to where it smells of ink."
+ways = { square = "Across the square", lane = "Into the lane with the printers" }
+right = "lane"
+crowded = true
+[[field.walk.corner]]
+at = "lane"
+cue = "The lane is empty and quiet. White paper dust lies on one doorstep, and the court behind it is dark."
+ways = { dust = "To the door with the dust", court = "On into the court" }
+right = "dust"
+eyes = "the lamplighter"
+[[field.call]]
+on = "noticed.the ferryman"
+sign = "Moss"
+line = "The ferryman has just whistled at you. Not so close."
+[[field.call]]
+on = "looked.bridge"
+sign = "Moss"
+line = "He looked back. Did he see you?"
+[[field.call]]
+on = "lost.stalls"
+sign = "Moss"
+line = "I cannot see him. Can you?"
+
+# The raid. Two for the printer, at the back door or a minute later at the gate, and one for the boy on the roof.
+[[choice]]
+at = "Who stands where"
+present = "tool"
+tool = "field"
+resolve = "commit"
+deadline = 240
+[[choice.option]]
+at = "Everybody is held"
+targets = ["order(back: one, roof: two)"]
+[[choice.option]]
+at = "It has cost something"
+targets = ["order(back: three, roof: two)"]
+[[choice.option]]
+at = "An empty shed"
+targets = ["order()"]
+
+[[field]]
+at = "Who stands where"
+[field.raid]
+plan = "shed"
+[field.raid.doors]
+back = "Back door"
+gate = "Yard gate"
+roof = "Skylight"
+[[field.raid.unit]]
+id = "one"
+sign = "Unit 1"
+strength = 2
+walk = { gate = 1, back = 2 }
+[[field.raid.unit]]
+id = "two"
+sign = "Unit 2"
+strength = 1
+walk = { gate = 2, back = 3, roof = 3 }
+[[field.raid.unit]]
+id = "three"
+sign = "Unit 3"
+strength = 1
+walk = { gate = 1, back = 2, roof = 4 }
+[[field.raid.runner]]
+name = "the printer"
+minute = 2
+doors = ["back", "gate"]
+strength = 2
+[[field.raid.runner]]
+name = "the boy"
+minute = 3
+doors = ["roof"]
+strength = 1
+matters = false
+[[field.call]]
+on = "reached.back"
+line = "At the back door. I hear the press."
+[[field.call]]
+on = "open.back"
+sign = "Desk"
+line = "The back door stands open, and nobody is there."
+[[field.call]]
+on = "held.back"
+line = "We have him at the back door."
+[[field.call]]
+on = "held.gate"
+line = "He ran into us at the gate."
+[[field.call]]
+on = "gone.roof"
+line = "The skylight is open. Somebody small went over the roofs."
+[[field.call]]
+on = "hurt.three"
+line = "He is down, but my hand is broken."

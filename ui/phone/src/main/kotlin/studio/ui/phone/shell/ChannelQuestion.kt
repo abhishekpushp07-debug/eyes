@@ -16,7 +16,7 @@ private const val DEVICES = "devices"
 private const val LEAK = "leak"
 
 /**
- * Words that can go more than one way stand in the composer of the conversation they were asked in, like any answer.
+ * Words that can go more than one way stand in the composer of the conversation they were asked in, like every other reply.
  * There the phone has nothing to add. Everywhere else the bar leads back to them.
  */
 internal fun PhoneInstallation.inComposer(

@@ -115,9 +115,9 @@ internal class MountedJourneyAuditTest {
                     assertTrue("$id target " in checkNotNull(failure.message).lines().single())
                     val layout = Rect(control.positionInRoot, control.size.toSize())
                     assertEquals(
-                        "target=$id layout${layout.diagnostic()} visible${control.boundsInRoot.diagnostic()} " +
-                            "touch${control.touchBoundsInRoot.diagnostic()} " +
-                            "viewport.dp=none focused=false placed=true observation=1",
+                        "target=$id root=1 observation=1 scale=1.0 layout${layout.diagnostic()} " +
+                            "visible${control.boundsInRoot.diagnostic()} touch${control.touchBoundsInRoot.diagnostic()} " +
+                            "viewport.dp=none focused=false placed=true",
                         reports.single(),
                     )
                 }
@@ -200,9 +200,9 @@ internal class MountedJourneyAuditTest {
         val id = "control${partial.id}"
         val layout = Rect(partial.positionInRoot, partial.size.toSize())
         assertEquals(
-            "target=$id layout${layout.diagnostic()} visible${partial.boundsInRoot.diagnostic()} " +
-                "touch${partial.touchBoundsInRoot.diagnostic()} " +
-                "viewport${viewport.boundsInRoot.diagnostic()} focused=false placed=true observation=1",
+            "target=$id root=0 observation=1 scale=1.0 layout${layout.diagnostic()} " +
+                "visible${partial.boundsInRoot.diagnostic()} touch${partial.touchBoundsInRoot.diagnostic()} " +
+                "viewport${viewport.boundsInRoot.diagnostic()} focused=false placed=true",
             reports.single(),
         )
         assertTrue("$id target " in message.lines().single())

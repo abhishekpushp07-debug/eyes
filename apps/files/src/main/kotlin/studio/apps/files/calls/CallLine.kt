@@ -30,7 +30,10 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toPersistentList
 import studio.apps.files.withRowChoice
 import studio.script.model.words.P67Words
 import studio.ui.kit.Studio
@@ -47,19 +50,32 @@ internal fun smallPrint(): TextStyle {
 @Composable
 internal fun RowScope.cell(
     value: String,
-    letters: Int,
+    width: Dp,
     modifier: Modifier = Modifier,
     ink: Color = faded(),
 ) {
     val inside = Modifier.padding(horizontal = Studio.dimens.space4)
-    Text(value, modifier.weight(columnWidth(letters).value).then(inside), smallPrint(), ink)
+    Text(value, modifier.weight(width.value).then(inside), smallPrint(), ink)
 }
 
-/** What a column needs: its letters and half a gutter on each side, which the marker fills. */
+/** What each column needs: its widest word, half a gutter on each side, which the marker fills, and a hair to round. */
 @Composable
-internal fun columnWidth(letters: Int): Dp {
-    val letter = with(LocalDensity.current) { smallPrint().fontSize.toDp() } * LETTER
-    return letter * letters + Studio.dimens.space8
+internal fun columnWidths(record: CallRecord): ImmutableList<Dp> {
+    val measurer = rememberTextMeasurer()
+    val print = smallPrint()
+    val density = LocalDensity.current
+    val space = Studio.dimens
+    return remember(record, measurer, print, density, space) {
+        val wide = { word: String ->
+            with(density) {
+                measurer
+                    .measure(word, print)
+                    .size.width
+                    .toDp()
+            }
+        }
+        record.widest.map { words -> words.maxOf(wide) + space.space8 + space.space2 }.toPersistentList()
+    }
 }
 
 /** What the form itself prints, paler than what was typed into it. */
@@ -72,6 +88,7 @@ internal fun LazyItemScope.callRow(
     paper: FoldedPaper,
     row: CallRow,
     state: CallState,
+    widths: ImmutableList<Dp>,
     perform: (CallAct) -> Unit,
 ) {
     val record = paper.record
@@ -104,7 +121,7 @@ internal fun LazyItemScope.callRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             mark(kept.takeIf { keep != null }) { keep?.let { touch(it.second) } }
-            print(record, row, state, touch)
+            print(row, state, widths, touch)
         }
     }
 }
@@ -126,9 +143,9 @@ private fun mark(
 
 @Composable
 private fun RowScope.print(
-    record: CallRecord,
     row: CallRow,
     state: CallState,
+    widths: ImmutableList<Dp>,
     act: (CallAct) -> Unit,
 ) {
     val air = Studio.dimens.space4
@@ -139,14 +156,14 @@ private fun RowScope.print(
             .padding(top = if (row.folded > NONE) air + air else air, bottom = air)
             .wrapContentHeight()
     val time = if (state.asked) Modifier.clickable { act(CallAct.Hold(row.number)) } else Modifier
-    cell("${row.number}", record.digits, high)
-    cell(row.time.format(), CLOCK, time.then(high), Studio.colors.onPaper)
+    cell("${row.number}", widths.first(), high)
+    cell(row.time.format(), widths[TIME], time.then(high), Studio.colors.onPaper)
     val marker = Studio.colors.accent.copy(alpha = MARKER)
     for (column in row.cells.indices) {
         val marked = if (state.touched.any { it.column == column }) Modifier.background(marker) else Modifier
         val fold = CallAct.Fold(Cell(row.number, column))
         val touch = if (row.says(column)) Modifier.clickable { act(fold) } else Modifier
-        cell(row.shown(column, LINE), record.widths[column], touch.then(marked).then(high), Studio.colors.onPaper)
+        cell(row.shown(column, LINE), widths[column + PRINTED], touch.then(marked).then(high), Studio.colors.onPaper)
     }
 }
 
@@ -163,10 +180,10 @@ internal fun Modifier.crease(folded: Boolean): Modifier {
 
 private val untouched: (Boolean) -> Unit = {}
 private const val NONE = 0
-internal const val CLOCK = 5
+internal const val TIME = 1
+
+/** The row number and the time stand before what was printed. */
+internal const val PRINTED = 2
 private const val FADED = .7f
 private const val MARKER = .35f
 private const val RULE = .2f
-
-/** A little more than the letter itself, or a number of two digits breaks in the middle. */
-private const val LETTER = 0.64f

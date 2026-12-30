@@ -26,7 +26,7 @@ internal data class Shutting(
     val again: Press,
 )
 
-/** One row of the page. There is a way to shut it only while the story asks and the page can take every answer. */
+/** One row of the page. There is a way to shut it only while the story asks and the page can take whatever he says. */
 @Immutable
 internal data class DeviceRow(
     val name: String,

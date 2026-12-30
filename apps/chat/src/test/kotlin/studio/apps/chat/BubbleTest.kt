@@ -11,6 +11,7 @@ import studio.apps.chat.timeline.PixelOffset
 import studio.apps.chat.timeline.PixelSize
 import studio.apps.chat.timeline.PreparedBubble
 import studio.apps.chat.timeline.TextBounds
+import studio.apps.chat.timeline.TimeMark
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -20,7 +21,7 @@ import kotlin.test.assertSame
 class BubbleTest {
     @Test
     fun highlightOnlyAddsAnOverlayAndReusesTheOriginalOutline() {
-        val input = BubbleInput(1, "Text", "Name", "12:00", delayed = true)
+        val input = BubbleInput(1, "Text", "Name", "12:00", mark = TimeMark.TYPED)
         val clock = PixelOffset(80, 32)
         val layout =
             BubbleSpec

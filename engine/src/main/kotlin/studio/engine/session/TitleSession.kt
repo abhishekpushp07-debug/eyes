@@ -85,12 +85,8 @@ public class TitleSession(
     private val past = SessionPast(actor, archive, storage?.io ?: EmptyCoroutineContext)
 
     private val hurryObserver =
-        if (storage?.debug == true) {
-            AtomicReference<(() -> Unit)?>().also { observer ->
-                actor.reader.invokeOnCompletion { observer.set(null) }
-            }
-        } else {
-            null
+        AtomicReference<(() -> Unit)?>().takeIf { storage?.debug == true }?.also { observer ->
+            actor.reader.invokeOnCompletion { observer.set(null) }
         }
 
     @get:JvmSynthetic internal val shownTranscripts: ShownTranscripts = ShownTranscripts()

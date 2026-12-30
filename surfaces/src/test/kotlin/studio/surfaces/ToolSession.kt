@@ -33,8 +33,12 @@ import kotlin.coroutines.ContinuationInterceptor
 /** The real loader and private save store share virtual time. Only the oracle sees unrevealed state. */
 internal class ToolSession private constructor(
     private val packs: ToolPacks,
+    private val storage: ToolStorage = ToolStorage(),
 ) : AutoCloseable {
     constructor(fixture: (EpisodePack) -> EpisodePack = { it }) : this(ToolPacks(fixture))
+
+    /** Two of these with one [storage] are the same phone before and after a new start of the app. */
+    constructor(fixture: (EpisodePack) -> EpisodePack, storage: ToolStorage) : this(ToolPacks(fixture), storage)
 
     constructor(id: String) : this(ToolPacks({ it }, id))
 
@@ -49,7 +53,7 @@ internal class ToolSession private constructor(
         VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                Loader(scope, packs, { AtomicStore(ToolStorage()) }, clock, dispatcher, dispatcher, debug = true)
+                Loader(scope, packs, { AtomicStore(storage) }, clock, dispatcher, dispatcher, debug = true)
             },
             { MutableStateFlow(Unit) },
         )
@@ -170,7 +174,7 @@ private class ToolPacks(
     }
 }
 
-private class ToolStorage : FileSpace {
+internal class ToolStorage : FileSpace {
     private val bytes = mutableMapOf<String, ByteArray>()
 
     override fun read(name: String) = bytes[name]?.copyOf()

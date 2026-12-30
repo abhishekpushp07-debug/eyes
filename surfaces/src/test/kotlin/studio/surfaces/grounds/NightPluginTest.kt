@@ -46,6 +46,13 @@ internal class NightPluginTest {
         }
     }
 
+    @Test
+    fun everybodyHasAFaceAndTheLastWayOutHasNone() {
+        val asked = question(listOf("Olm", "Tarn", "Somebody else", NOBODY)).options
+        val faces = CaseSample.pictures.suspects(asked).map { it.face?.name }
+        assertEquals(listOf("Olm", "Tarn", "Somebody else", null), faces)
+    }
+
     private fun question(labels: List<String>) =
         InteractionView(
             index = FIRST,
