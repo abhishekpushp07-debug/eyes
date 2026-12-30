@@ -92,6 +92,13 @@ internal class ClockBindingTest {
         }
     }
 
+    /** Two came and went at the same minutes of one night. These are the same hours, and no book of two nights. */
+    @Test
+    fun theHoursOfTwoMembersAreOneAnswer() {
+        val rows = stamps("2 Jan 2020 · 00:15", "2 Jan 2020 · 00:15")
+        resolve(FIRST to "time(00:05,00:15)", documents = rows).checked()
+    }
+
     @Test
     fun oneDaySpanCannotBeEncodedByMinuteOfDay() {
         resolve(FIRST to RANGE, documents = stamps("2 Jan 2020 · 23:55")).outside()
@@ -206,20 +213,22 @@ internal class ClockBindingTest {
         check(problemsOrEmpty().single().code == ProblemCode.BIND_TARGET_NOT_IN_ARTIFACT)
     }
 
-    private fun stamps(end: String): List<DocBinding> {
-        val stamp =
-            buildJsonObject {
-                put("row", "interval")
-                put("member", "sample")
-                put("added", "2 Jan 2020 · 00:05")
-                put("removed", end)
+    private fun stamps(vararg ends: String): List<DocBinding> {
+        val stamps =
+            ends.mapIndexed { index, end ->
+                buildJsonObject {
+                    put("row", "interval$index")
+                    put("member", "sample$index")
+                    put("added", "2 Jan 2020 · 00:05")
+                    put("removed", end)
+                }
             }
         val info =
             buildJsonObject {
                 put("thread", thread.value)
                 put("createdBy", "sample")
                 put("createdOn", "1 Jan 2020 · 23:55")
-                put("pastMembers", JsonArray(listOf(stamp)))
+                put("pastMembers", JsonArray(stamps))
             }
         val anchors = Anchors(tree, episode, directory)
         return listOf(DocBinding.read(anchors, "info", BindingBlock(info, clock.block.ref)).checked())
