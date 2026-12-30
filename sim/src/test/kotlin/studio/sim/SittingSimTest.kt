@@ -166,7 +166,8 @@ internal class SittingSimTest {
     fun theRecordOfAnEveningIsTheOneItsSaveGivesBack() {
         val met = mutableSetOf<Any>()
         val some = some(met)
-        assertEquals(emptySet(), sitting.answers() - met, "Nobody gives this answer")
+        val beside = pack.wordsBeside().map { it.interaction to it.option }.toSet()
+        assertEquals(beside, sitting.answers() - met, "Nobody gives this answer")
         assertTrue(met.any { it is Input.Timeout }, "He never lets a clock run out")
         for (road in some) {
             val evening = HearingEvening(data.title, pack, road, closing(road))

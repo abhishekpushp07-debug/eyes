@@ -80,6 +80,7 @@ internal object VmMoves {
         val view = world.interactionView(pack, index) ?: return
         val definition = pack.interactions[index]
         if (definition.tool == Cases.KIND) return // A sentence without papers is no move. CaseMoves lays them.
+        val permits = RoomTable.permits(pack, world, index)
         val attempt = world.pending.attempt(index)
         val builder = InteractionMoves(index, definition, attempt.tried)
         when (view.present) {
@@ -101,7 +102,7 @@ internal object VmMoves {
                 builder.targets(this, miss) { target ->
                     // A comparison lays its own two pictures on the table.
                     val own = definition.tool == COMPARE && target is Target.Hotspot
-                    world.submit(pack, index, target, table, hand.takeUnless { own })
+                    if (permits(target)) world.submit(pack, index, target, table, hand.takeUnless { own }) else null
                 }
                 fallback(index, definition, builder) { world.hadOnce(pack, it) }
             }
