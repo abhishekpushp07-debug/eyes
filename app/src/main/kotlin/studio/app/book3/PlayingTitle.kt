@@ -26,6 +26,9 @@ internal class PlayingTitle(
         require(pack.header.title == title.manifest.id)
     }
 
+    /** The same evening with other names for the people in it. */
+    fun named(title: TitlePack) = PlayingTitle(title, pack, owner, tools, details)
+
     /** The registered card. A tool that cannot be drawn hands its question to it. */
     val card: SurfacePlugin = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback.choices)
 

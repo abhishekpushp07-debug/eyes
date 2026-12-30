@@ -52,6 +52,7 @@ import studio.ui.phone.plugin.VideoServices
 import studio.ui.phone.shell.LocalLockWallpaperImage
 import studio.ui.phone.shell.LocalLockWallpaperMotion
 import studio.ui.phone.shell.LocalPhoneSets
+import studio.ui.phone.shell.LocalPhoneTitle
 import studio.ui.phone.shell.MessageLinks
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.PhoneTools
@@ -131,9 +132,8 @@ private fun MountedPhone(
             if (pack != null) {
                 val dock = remember(pack) { source.evidenceDock(pack) }
                 val media = rememberMedia(host, source, pack, images)
-                val shown = source.asSavedOnThisPhone()
                 val at =
-                    remember(pack, lifecycle, media, feedback, shown) { host.graph.playingTitle(shown, pack, media) }
+                    remember(pack, lifecycle, media, feedback) { host.graph.playingTitle(source, pack, media) }
                 val phone =
                     remember(at) {
                         val audio = AppAudio(lifecycle, host.graph.packs, images, feedback.audio)
@@ -148,11 +148,21 @@ private fun MountedPhone(
                     LocalPlayerClock provides remember(host) { PlayerClock(host.graph.settings, host.scope) },
                     LocalEvidenceAnchors provides dock.anchors,
                 ) {
-                    FramedPhone(at, phone, feedback, background, leave)
+                    FramedPhone(at.asSavedOnThisPhone(source), phone, feedback, background, leave)
                 }
             }
         }
     }
+}
+
+/**
+ * Only what stands around the phone is named anew when another one is taken up. The installation goes on, or nobody would see
+ * the change of hands: it carries the movement, its sounds and its line for a reader.
+ */
+@Composable
+private fun PlayingTitle.asSavedOnThisPhone(source: PhonePlayback): PlayingTitle {
+    val shown = source.asSavedOnThisPhone()
+    return remember(this, shown) { named(shown.title) }
 }
 
 @Composable
@@ -258,8 +268,7 @@ private fun RootHost.installPhone(
     val links = tools.links
     val phoneTools =
         PhoneTools(graph.clock, links, tools.feedback.choices) { PlaybackEvidenceDock(it, dock) { tools.recent } }
-    val search = SearchEntry(owner, title, tools.background, links::openFromChat, tools.feedback)
-    return PhoneInstallation(owner, title, PluginWiring.install(at), phoneTools) {
+    return PhoneInstallation(owner, title, { PluginWiring.install(at.named(it)) }, phoneTools) {
         val media = audio.forSession(owner, title, at.pack)
         val pictures =
             object : PhotoServices by media, VideoServices, FilmServices {
@@ -273,6 +282,11 @@ private fun RootHost.installPhone(
                 tools.background,
                 pagePreview = { template, excerpt -> TypedPagePreview(template, excerpt) },
             ) { thread, close ->
+                val named = LocalPhoneTitle.current ?: title
+                val search =
+                    remember(named) {
+                        SearchEntry(owner, named, tools.background, links::openFromChat, tools.feedback)
+                    }
                 search.Show(thread, close)
             }
         ChatServices(owner, at.pack, pictures, media, chatTools)

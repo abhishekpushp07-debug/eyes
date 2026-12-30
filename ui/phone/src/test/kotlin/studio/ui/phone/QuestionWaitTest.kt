@@ -77,22 +77,22 @@ internal class QuestionWaitTest {
 
     @Test
     fun theSheetComesWhenTheLineCanHaveBeenReadAndSaysTheToolOnce() =
-        phone { _, view ->
+        phone { time, view ->
             assertEquals(1, view.bars())
             assertFalse(view.sheet())
-            view.settleShell(FRAMES_TO_READ / 2)
+            view.pass(time, FRAMES_TO_READ / 2)
             assertFalse(view.sheet())
-            view.settleShell(FRAMES_TO_READ)
+            view.pass(time, FRAMES_TO_READ)
             assertTrue(view.sheet())
             assertEquals(1, view.shellText().count { WORD in it })
         }
 
     @Test
     fun aTouchOnTheBarOpensAtOnceAndNoSheetComesAfterIt() =
-        phone { _, view ->
+        phone { time, view ->
             view.press { it.spoken()?.endsWith(QUESTION) == true }
             assertTrue(WORD in view.shellText())
-            view.settleShell(FRAMES_TO_READ * 2)
+            view.pass(time, FRAMES_TO_READ * 2)
             assertFalse(view.sheet())
             view.tapShell(WORD)
             assertTrue(WRONG in view.shellText())
@@ -108,8 +108,8 @@ internal class QuestionWaitTest {
             setEnabled(true)
             setTouchExplorationEnabled(true)
         }
-        phone { _, view ->
-            view.settleShell(FRAMES_TO_READ * 2)
+        phone { time, view ->
+            view.pass(time, FRAMES_TO_READ * 2)
             assertFalse(view.sheet())
             val bar = view.shellNodes().single { it.spoken()?.endsWith(QUESTION) == true }
             assertEquals(LiveRegionMode.Polite, bar.config.getOrNull(SemanticsProperties.LiveRegion))
@@ -118,7 +118,7 @@ internal class QuestionWaitTest {
 
     @Test
     fun aRefusalStandsAtTheFingerUntilHePressesAgain() =
-        phone { _, view ->
+        phone { time, view ->
             view.press { it.spoken()?.endsWith(QUESTION) == true }
             view.tapShell(WORD)
             val button = view.shellNodes().single { it.says(WRONG) }.boundsInRoot
@@ -127,7 +127,7 @@ internal class QuestionWaitTest {
             // The button lies at the very top, so the line stands below the finger. It never lies under it.
             assertTrue(hint.top - button.center.y in 1f..NEAR, "$hint $button")
             assertEquals(button, view.shellNodes().single { it.says(WRONG) }.boundsInRoot)
-            view.settleShell(FRAMES_TO_READ * 2)
+            view.pass(time, FRAMES_TO_READ * 2)
             assertEquals(1, view.refusal().size)
             view.touch(Offset(EDGE, view.height - EDGE))
             assertTrue(view.refusal().isEmpty())
@@ -223,4 +223,14 @@ internal fun VirtualDirector<TitleSession, SessionState>.untilAsked() {
     do advance(TICK_MS) while (director.state.value.visibleTool() == null)
 }
 
+/** So many frames of the story and a few of the screen. Only the director knows when he has read. */
+internal fun ComposeView.pass(
+    time: VirtualDirector<TitleSession, SessionState>,
+    frames: Int,
+) {
+    time.advance(frames * FRAME_MS)
+    settleShell()
+}
+
+private const val FRAME_MS = 16L
 private const val TICK_MS = 1L

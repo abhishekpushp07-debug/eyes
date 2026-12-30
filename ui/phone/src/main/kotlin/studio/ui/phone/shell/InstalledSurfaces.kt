@@ -54,6 +54,9 @@ internal class InstalledSurfaces(
     private var host: SurfaceLayer<Target, InteractionView>? = null
     private var pulseRevision by mutableIntStateOf(INITIAL_PULSE)
 
+    /** Says it where every refusal is said. */
+    var late: () -> Unit = {}
+
     val showingSheet: Boolean get() = mount.controller.state.modal != null && shown?.usesSheet == true
 
     val arguments =
@@ -100,7 +103,7 @@ internal class InstalledSurfaces(
         val prompt = request.interaction
         val layer = request.layer(prompt.index.toString(), prompt.coveredByRoom(session.state.value.director))
         val choices = if (request.kind == "card") installation.tools.choices else null
-        val next = mount.sessionSurface(session, layer, scope, choices) ?: return null
+        val next = mount.sessionSurface(session, layer, scope, choices) { late() } ?: return null
         host = next
         shown = request
         return next

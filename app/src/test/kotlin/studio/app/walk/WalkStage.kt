@@ -37,7 +37,7 @@ internal abstract class WalkApp(
     /** The language of the words around the story. Null: as the title has them. */
     var language: String? = null
 
-    override fun source() = TranslatedPacks(TestPacks(listOf(title))) { language }
+    override fun source(): PackSource = TranslatedPacks(TestPacks(listOf(title))) { language }
 }
 
 /** The same title with the phone's own words in another language. The story keeps its own. */
