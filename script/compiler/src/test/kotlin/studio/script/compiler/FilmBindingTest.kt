@@ -14,6 +14,7 @@ import studio.script.compiler.emit.Lack
 import studio.script.compiler.emit.Missing
 import studio.script.compiler.emit.Need
 import studio.script.compiler.emit.Placeholders
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Moment
 import studio.script.model.ir.RegionAt
 import studio.script.model.ir.Stretch
@@ -242,11 +243,36 @@ internal class FilmBindingTest {
         assertEquals(emptyList(), unused)
     }
 
+    @Test
+    fun aFilmWithItsRowIsAskedForOnce() {
+        assertEquals(listOf("yard", "gate"), needs(title()).filter { it.kind == "clip" }.map { it.id })
+        val named = packs(title()).single().header.assetRefs
+        assertEquals(listOf("yard", "gate"), named.filter { it.kind == "clip" }.map { it.id })
+    }
+
+    /** The phone plays a film only by its row. Without one the bubble says "Unavailable", whatever lies in the folder. */
+    @Test
+    fun aFilmWithoutItsRowIsNotReadyWhateverLiesInTheFolder() {
+        val row = GATE.substringBefore("[[art]]")
+        val rowless = made().film("gate.mp4", "plain.mp4").change(row, "")
+        val gate = needs(rowless).filter { it.id == "gate" }
+        assertEquals(listOf("clip"), gate.map { it.kind }, "it is a film and no picture")
+        assertEquals(setOf(Lack.ROW), gate.single().lacks)
+        assertEquals("e1.story" to 9, gate.single().place.run { file.substringAfterLast('/') to line })
+
+        val art = GATE.substringAfterLast("[[art]]")
+        val nameless = made().film("clip-e1-l9-1.mp4", "plain.mp4").change(row, "").change("[[art]]$art", "")
+        assertEquals(setOf(Lack.ROW), needs(nameless).single { it.id == "clip-e1-l9-1" }.lacks)
+    }
+
     private fun needs(title: FilmTitle): List<Need> {
         val shelf = AssetManifest.collect(title.source)
-        val season = title.season()
-        val packs = assertNotNull(Placeholders.resolve(title.source, season, shelf).getOrNull())
-        return Missing(shelf) { good }.needs(listOf(season), packs)
+        return Missing(shelf) { good }.needs(listOf(title.season()), packs(title))
+    }
+
+    private fun packs(title: FilmTitle): List<EpisodePack> {
+        val shelf = AssetManifest.collect(title.source)
+        return assertNotNull(Placeholders.resolve(title.source, title.season(), shelf).getOrNull())
     }
 
     /** With all its files, which last a second: too short for a fair answer, so its options have none. */

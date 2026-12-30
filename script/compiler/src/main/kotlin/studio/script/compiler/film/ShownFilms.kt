@@ -26,6 +26,9 @@ internal class ShownFilms(
 
     operator fun contains(file: String): Boolean = file in byFile
 
+    /** Whether the phone can play it: only a film with a row has its frames, its poster and its strip. */
+    fun has(film: String): Boolean = byFile[film]?.id?.value == film
+
     /** The opening film comes before the first line. */
     fun opens(file: String): Boolean = byFile[file]?.opening == true
 

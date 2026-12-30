@@ -1,4 +1,4 @@
-It can be played tonight. 3 questions for the writer. 5 pictures and sounds to make. 12 things play as plain text.
+It can be played tonight. 3 questions for the writer. 6 pictures and sounds to make. 12 things play as plain text.
 
 Read from the folder: chapter 1.
 
@@ -45,6 +45,7 @@ If nobody answers: What the studio wrote stays.
 | --- | ---: | --- |
 | image | 2 | 1: 9, 835 |
 | voice | 3 | 1: 88, 504, 918 |
+| clip | 1 | 1: 422 |
 
 ## These wait for a phase and play as plain text until then
 

@@ -33,6 +33,7 @@ public enum class Lack(
     public val says: String,
 ) {
     FILE("has no file"),
+    ROW("has no [[film]] in the binding file of its evening"),
     STAND_IN("is a stand-in"),
     LIMIT("is over its limit"),
     RECORD("has no record of where it comes from"),
@@ -44,7 +45,7 @@ public enum class Lack(
 
     internal companion object {
         /** What the line lacks that shows the file, and not the file. */
-        val ofItsLine = setOf(VOICE, WORDS)
+        val ofItsLine = setOf(ROW, VOICE, WORDS)
     }
 }
 
@@ -128,7 +129,8 @@ public class Missing(
                 .map { it.need(this, films) }
         val (opening, later) = tables.partition { films.opens(it.id) }
         val (told, rest) = later.partition { films.line(it.id) != null }
-        val script = messages + cards(bound).filterNot { it.id in films } + told
+        val rowless = messages.filter { Lack.ROW in it.lacks }.map { it.id }
+        val script = messages + cards(bound).filterNot { it.id in films || it.id in rowless } + told
         return opening + script.sortedBy { it.place.line } + rest
     }
 
@@ -180,7 +182,9 @@ public class Missing(
                 ?.children("stills")
                 ?.firstOrNull { it["asset"] == asset.id }
         val silent = if (still?.get("alt").isNullOrBlank() && !tells(asset)) setOf(Lack.WORDS) else emptySet()
-        return Need(header.episode, asset.kind, asset.id, lacks + silent, place, header.season)
+        // The line of a film asks only when its table does not.
+        val row = setOfNotNull(Lack.ROW.takeIf { asset.kind == "clip" })
+        return Need(header.episode, asset.kind, asset.id, lacks + row + silent, place, header.season)
     }
 
     /** A voice note is spoken by whoever sends it. Whose a forwarded one is, the script does not say. */
