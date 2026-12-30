@@ -42,7 +42,13 @@ internal class StoryScreenShotsTest {
     @Test
     fun keptAndKeptAfterItsEnd() {
         shoot("kept", persistentListOf(ann.kept()))
-        shoot("kept-ended", persistentListOf(ann.over().copy(watched = persistentListOf())), HINDI)
+        val over = ann.over()
+        val hindi =
+            over.copy(
+                by = over.by.copy(minute = "कल रात, 23:40"),
+                life = over.life.copy(until = "आज सुबह, 08:10"),
+            )
+        shoot("kept-ended", persistentListOf(hindi.copy(watched = persistentListOf())), HINDI)
     }
 
     private fun shoot(

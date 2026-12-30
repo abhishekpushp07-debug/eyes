@@ -2,6 +2,7 @@ package studio.engine.social
 
 import studio.kernel.AssetId
 import studio.script.model.story.Account
+import studio.script.model.story.Comment
 import studio.script.model.story.SocialTable
 import studio.script.model.story.Tally
 import kotlin.test.Test
@@ -20,7 +21,7 @@ internal class SocialAccountTest {
                 ),
         )
     private val second =
-        SocialTable(account = listOf(Account(ann, "Early trains", followers = listOf(Tally(day(2, 10), 900)))))
+        SocialTable(account = listOf(Account(ann, "Early trains", AssetId("dawn"), listOf(Tally(day(2, 10), 900)))))
 
     @Test
     fun theNumberOfFollowersIsTheOneOfThisMinute() {
@@ -38,13 +39,23 @@ internal class SocialAccountTest {
             Social.AccountView("Late trains", AssetId("face"), 10),
             source(said.take(1), day(1, 21), first).account(ann),
         )
-        assertEquals("Early trains", source(said, day(2, 9), first, second).account(ann)?.about)
+        assertEquals(
+            Social.AccountView("Early trains", AssetId("dawn"), 12),
+            source(said, day(2, 9), first, second).account(ann),
+        )
     }
 
     @Test
     fun whoHasSaidNothingYetHasNoPageAndGivesNothingAway() {
         assertNull(source(said, day(2, 9), first).account(bo))
         assertNull(source(emptyList(), day(1, 20), first).account(ann))
+        val under = first.copy(comment = listOf(Comment(pc(1), on = "home")))
+        val commented = said + line(2, day(1, 21), "Welcome", bo)
+        assertEquals(
+            "Nobody has heard of him",
+            source(commented, day(2, 9), under).account(bo)?.about,
+            "a comment is a word",
+        )
         assertNull(source(said, day(2, 9)).account(ann), "without a row there is nothing to say")
     }
 }

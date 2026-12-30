@@ -58,11 +58,12 @@ internal data class Stamp(
     val minute: String,
 )
 
-/** Who did something, and in which minute. */
+/** Who did something, and in which minute. [day] stands only where it was another one than that of the thing it stands under. */
 @Immutable
 internal data class Signed(
     val from: Person,
     val minute: String,
+    val day: String = "",
 )
 
 /** [words] is what a player reads who cannot see the picture. */

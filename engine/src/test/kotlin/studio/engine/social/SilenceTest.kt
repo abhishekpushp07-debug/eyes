@@ -44,10 +44,11 @@ internal class SilenceTest {
         tool: String?,
         clock: Boolean = false,
         right: Boolean = true,
+        silence: Target = Nothing,
     ): EpisodePack {
         val results = listOf(ChoiceResult.RIGHT, ChoiceResult.WRONG).run { if (right) this else reversed() }
         val options =
-            listOf(Nothing, Target.Thread(pond)).zip(results) { target, result ->
+            listOf(silence, Target.Thread(pond)).zip(results) { target, result ->
                 OptionDef("$target", result = result, targets = listOf(target))
             }
         val resolve = if (clock) Resolution.COMMIT else Resolution.RETRY
@@ -123,6 +124,18 @@ internal class SilenceTest {
             val now = time.director.state.value
             assertTrue(now.isSilent(0))
             assertFalse(time.director.takesSilence(now))
+        }
+
+    /** Else the line over the phone would lie open at every question and promise a way that leads nowhere. */
+    @Test
+    fun whereSilenceIsNoOptionThereIsNoButton() =
+        evening(Presentation.TOOL, "search", silence = Target.Thread(talk)).asked { time ->
+            assertFalse(
+                time.director.state.value
+                    .isSilent(0),
+            )
+            assertFalse(time.director.takesSilence(time.director.state.value))
+            assertFalse(time.silent())
         }
 
     @Test

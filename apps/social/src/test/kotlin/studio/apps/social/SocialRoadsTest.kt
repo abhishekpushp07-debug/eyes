@@ -130,7 +130,7 @@ internal class SocialRoadsTest {
             )
         played(pack) {
             turnTo(OpContext.InApp(square))
-            assertTrue(sees("Ann’s story was taken down at 22:30."), "${screen.said()}")
+            assertTrue(sees("Ann’s story, taken down: 22:30."), "${screen.said()}")
             assertFalse(sees(NIGHT) || sees("Story by Ann"))
             follow(
                 pond,

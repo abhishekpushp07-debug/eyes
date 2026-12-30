@@ -25,6 +25,7 @@ internal class SilenceCheckTest {
     private val silent = option("Nothing", "targets = ['nothing()']")
     private val words = option("His words", "targets = ['message(bruno, \"Is that yours\")']")
     private val search = "present = \"tool\"\ntool = \"search\""
+    private val said = "e1.bind.toml:1 Nobody can say nothing here once the clock is off. Ask it as a card"
     private val clock = "resolve = \"commit\"\ndeadline = 10"
 
     private fun faults(vararg rows: String) =
@@ -36,15 +37,24 @@ internal class SilenceCheckTest {
         for (way in ways) assertEquals(emptyList(), title(way, silent, words).faults, way)
     }
 
+    /** Whoever listens to the screen plays without a clock. A clock alone would leave him no way to say it. */
     @Test
-    fun whoIsAskedInARoomNeedsAClock() {
-        val said = "e1.bind.toml:1 Nobody can say nothing here. Give the question a deadline, or ask it as a card"
-        for (tool in listOf("exhibit", "chain", "objection", "plea", "envelope")) {
-            val room = "present = \"tool\"\ntool = \"$tool\""
-            assertEquals(listOf(said), faults(room, silent, words), tool)
-            assertEquals(emptyList(), faults(room, clock, silent, words), tool)
-        }
-        assertEquals(listOf(said), faults("present = \"proof\"", silent, words))
+    fun whoIsAskedInARoomOrInASceneHasNoButtonForIt() {
+        val rooms = listOf("exhibit", "chain", "plea", "envelope").map { "present = \"tool\"\ntool = \"$it\"" }
+        val scene = listOf(search, "present = \"action\"").map { "$it\nroute = \"scene\"" }
+        val ways = (rooms + scene + "present = \"proof\"").flatMap { listOf(it, "$it\n$clock") }
+        val heard = ways.associateWith { faults(it, silent, words) }
+        assertEquals(emptySet(), heard.filterValues { it.isEmpty() }.keys, "nobody warns the writer")
+        assertEquals(setOf(listOf(said)), heard.values.toSet())
+        assertEquals(emptyList(), faults("present = \"card\"\nroute = \"scene\"", silent, words))
+    }
+
+    /** An objection has a button of its own to let it pass, and only while its breath lasts. */
+    @Test
+    fun anObjectionNeedsItsBreath() {
+        val breath = "present = \"tool\"\ntool = \"objection\""
+        assertEquals(listOf(said), faults(breath, silent, words))
+        assertEquals(emptyList(), faults(breath, clock, silent, words))
     }
 
     /** The writer names the silence once. The pack holds it as what comes when the time is over. */
@@ -62,6 +72,7 @@ internal class SilenceCheckTest {
         assertEquals(listOf(true, false), options.map { Nothing in it.targets })
         val marked = title(search, clock, option("Nothing", "targets = ['nothing()']", "onTimeout = true"), words)
         assertEquals(emptyList(), marked.faults)
+        assertEquals(emptyList(), title(search, clock, option("Nothing", "targets = ['nothing( )']"), words).faults)
     }
 
     @Test

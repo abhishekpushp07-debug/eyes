@@ -1,6 +1,7 @@
 package studio.apps.social
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,11 +44,11 @@ internal fun PageBar(
     }
 }
 
-/** The name first, then its minute, on one line of letters. */
+/** The name first, then when it was: on one line of letters, or under each other where they are large. */
 @Composable
 internal fun RowScope.SignedLine(by: Signed) {
-    Row(Modifier.weight(FULL), Arrangement.spacedBy(Studio.dimens.space8)) {
-        val name = Modifier.weight(FULL, fill = false).alignByBaseline().heading()
+    FlowRow(Modifier.weight(FULL), Arrangement.spacedBy(Studio.dimens.space8)) {
+        val name = Modifier.alignByBaseline().heading()
         Text(by.from.name, name, Studio.type.header, maxLines = SINGLE)
         Text(by.minute, Modifier.alignByBaseline(), Studio.type.mono, Studio.colors.onSurfaceMedium, SINGLE)
     }

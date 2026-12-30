@@ -433,6 +433,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.vm.ReplayResult$Finished` | Carries the step reached after all inputs were accepted. |
 | `studio.engine.vm.ReplayResult$Rejected` | Locates the first invalid entry with the last accepted step. |
 | `studio.engine.vm.Replayer` | Applies saved inputs to the supplied initial state. |
+| `studio.engine.vm.ResolveDialogKt` | Tells whether an answer to a question is to say nothing. |
 | `studio.engine.vm.ResolveToolKt` | Looks up the first message delivered to a thread that matches the tool target. |
 | `studio.engine.vm.Step` | Returns a snapshot, ordered events, visited operations and the reason for pausing. |
 | `studio.engine.vm.TargetsKt` | Holds the public functions of Targets.kt. |

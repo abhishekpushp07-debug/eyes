@@ -4,6 +4,7 @@ import studio.apps.social.SocialWords
 import studio.apps.social.feed.Change
 import studio.apps.social.feed.PostFace
 import studio.apps.social.feed.changes
+import studio.apps.social.feed.dated
 import studio.script.model.words.P63Words
 
 /** What one touch does to a thing at this minute. */
@@ -15,7 +16,8 @@ internal fun SocialWords.before(change: Change): String = this[P63Words.WORDS_BE
 
 /** Who and when, what he said if it is still there, and what has become of it. */
 internal fun SocialWords.spoken(comment: CommentFace): String {
-    val writer = this[P63Words.A11Y_POST, "name" to comment.by.from.name, "time" to comment.by.minute]
+    val by = comment.by
+    val writer = this[P63Words.A11Y_POST, "name" to by.from.name, "time" to dated(by.minute, by.day)]
     return (listOf(writer, comment.words) + changes(comment.print)).filter(String::isNotEmpty).reduce(::spoken)
 }
 

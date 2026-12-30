@@ -1,13 +1,9 @@
 package studio.apps.social
 
-import kotlinx.collections.immutable.toPersistentList
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Runnable
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.save.AtomicStore
-import studio.engine.session.FileSpace
 import studio.engine.session.Intent
 import studio.engine.session.SessionStorage
 import studio.script.model.ir.Body
@@ -16,7 +12,6 @@ import studio.script.model.ir.OpContext
 import studio.script.model.story.Comment
 import studio.script.model.story.Post
 import studio.script.model.story.SocialTable
-import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -93,45 +88,6 @@ internal class EarlierEveningTest {
             settle()
             assertTrue(sees(MINE) && sees("Comment to Ann"), "${screen.said()}")
         }
-
-    /** What was played, in memory. It answers at once, or when the test lets it. */
-    private class Disk :
-        CoroutineDispatcher(),
-        FileSpace {
-        private val slots = mutableMapOf<String, ByteArray>()
-        private val asked = ArrayDeque<Runnable>()
-        var waits = false
-
-        override fun dispatch(
-            context: CoroutineContext,
-            block: Runnable,
-        ) = if (waits) asked += block else block.run()
-
-        fun answers() {
-            waits = false
-            while (asked.isNotEmpty()) asked.removeFirst().run()
-        }
-
-        override fun read(name: String) = slots[name]?.copyOf()
-
-        override fun writeTemp(
-            name: String,
-            bytes: ByteArray,
-        ) = slots.set(name, bytes.copyOf())
-
-        override fun sync(name: String) = Unit
-
-        override fun rename(
-            from: String,
-            to: String,
-        ): Boolean = slots.remove(from)?.let { slots[to] = it } != null
-
-        override fun delete(name: String) {
-            slots.remove(name)
-        }
-
-        override fun list() = slots.keys.toPersistentList()
-    }
 
     private companion object {
         const val HOME = "Home by nine"

@@ -69,20 +69,19 @@ internal fun SessionState.replyTo(past: Social.Past): ContactId? {
 }
 
 /**
- * Whether the player has the thing of this [id] before him: it stands on a page now, or he kept it. What the table of this
- * evening does not name is no answer of this evening, or he has had it on an earlier one.
+ * Whether the player has the thing of this [id] before him: it stands on a page now, or he kept it. [past] is what the page
+ * begins with. A name that no evening until now has given to anything is no answer, so nobody has to be told that it is missing.
  */
-internal fun RevealedWorld.standsOnPage(id: String): Boolean {
-    val named =
-        pack
-            ?.let(SocialTable.TABLE::of)
-            ?.rows
-            .orEmpty()
-            .any { it.id == id }
+internal fun RevealedWorld.standsOnPage(
+    id: String,
+    past: Social.Past,
+): Boolean {
+    val tables = (past.episodes + this).mapNotNull { it.pack?.let(SocialTable.TABLE::of) }
+    val named = tables.any { table -> table.rows.any { it.id == id } }
     val apps =
         raw.cast.threads
             .filter { it.kind == ThreadKind.APP }
             .map { it.host }
             .distinct()
-    return !named || apps.any { app -> feedSource(app, Social.Past.None).feed().things().any { it.id == id } }
+    return !named || apps.any { app -> feedSource(app, past).feed().things().any { it.id == id } }
 }

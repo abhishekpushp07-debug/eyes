@@ -75,10 +75,7 @@ internal fun installedQuestion(
     // The glass has asked for the code. No card asks for it again on the phone that it opened.
     if (shut) SideEffect(dismiss)
     seen.keeps(prompt, state)
-    // Under an open call nobody would see it, and it would take the first Back away from the call.
-    val covered = shut || LocalCallPlace.current?.open == true
-    val fresh =
-        prompt?.takeIf { !covered && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
+    val fresh = installation.read(prompt?.takeIf { !shut && state.modal == null && it.index !in seen.value })
     val intro = toIntroduce(fresh, state.current, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
@@ -120,6 +117,13 @@ private fun MutableState<Set<Int>>.keeps(
         if (was && !asked) value += prompt.index
         was = was || asked
     }
+}
+
+/** What he can have read. Under an open call nobody would see it, and it would take the first Back away from the call. */
+@Composable
+private fun PhoneInstallation.read(fresh: InteractionView?): InteractionView? {
+    val covered = LocalCallPlace.current?.open == true
+    return fresh?.takeIf { !covered && hasReadOn(it) }
 }
 
 /** Not in a scene, not under a lock, not while he has put it aside, and not where the composer asks it already. */
@@ -171,9 +175,7 @@ internal fun rememberSeenIntros(installation: PhoneInstallation): MutableState<S
 private fun PhoneInstallation.currentTool(state: PhoneUiState<AppRoute>): InteractionView? {
     val questions = remember(owner) { owner.state.map { it.atTheBar() }.distinctUntilChanged() }
     val current by questions.collectAsState(owner.state.value.atTheBar())
-    return current?.takeIf {
-        state.showsPhoneStatus && (isSilent(it) || !inComposer(it, state))
-    }
+    return current?.takeIf { state.showsPhoneStatus && !inComposer(it, state) }
 }
 
 private fun PhoneInstallation.isSilent(prompt: InteractionView?): Boolean =

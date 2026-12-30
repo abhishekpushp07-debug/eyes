@@ -39,6 +39,7 @@ import studio.apps.social.feed.Knot
 import studio.apps.social.feed.RailRow
 import studio.apps.social.feed.Said
 import studio.apps.social.feed.Signed
+import studio.apps.social.feed.Small
 import studio.apps.social.feed.railLine
 import studio.apps.social.feed.spoken
 import studio.apps.social.preview
@@ -210,7 +211,12 @@ private fun Watchers(
         if (open) {
             Column(Modifier.railLine(rail).padding(vertical = size.space8), Arrangement.spacedBy(size.space8)) {
                 for (one in watched) {
-                    RailRow(rail, one.minute, Knot.BEGIN) { Text(one.from.name, maxLines = SINGLE) }
+                    RailRow(rail, one.minute, Knot.BEGIN) {
+                        Column {
+                            Text(one.from.name, maxLines = SINGLE)
+                            if (one.day.isNotEmpty()) Small(one.day)
+                        }
+                    }
                 }
             }
         }

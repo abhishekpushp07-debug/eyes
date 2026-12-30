@@ -1,0 +1,36 @@
+base f0e8cf8c8 Â· breaks of worker A for P63.02 to .07: the plan is s09-a-r16.json, run with s09-b-mutq.py (one class per break there; mine took a list with commas)
+== round 1, 27 breaks, before the new tests
+GREEN | 02 two pages of an evening lie one after the other and not in the order of the evening | 
+GREEN | 02 a comment without a name has none at all | 
+GREEN | 02 a change on one page takes the words from another | 
+RED | 02 before the first word of the morning last night is not there | SocialMorningTest.whatEndedInTheNightIsOverBeforeTheMorningSaysAWord: java.util.NoSuchElementException: List is empty.; SocialMorningTest.whatStillRunsHasTheTimeLeftThatItHasWhenTheMorning
+RED | 02 a comment that came down leaves no trace | SocialEditTest.aLinkToAnyLineOfAPostLeadsToThePost: java.lang.AssertionError: expected:<PostView(id=gate, line=Line(place=PlayerPin(thread=pond, seq=1, episode=1, part=null), from=ann, at=StoryInstant(e; Soci
+GREEN | 03 who watches this very minute is missing | 
+GREEN | 03 of two empty rings the older one stands first | 
+RED | 03 a story without a minute is gone at once | StoryLifeTest.withoutAMinuteNothingEnds: java.lang.AssertionError: expected:<600> but was:<0>
+GREEN | 03 what he kept is known by its own pins | 
+RED | 03 a story has a life below nothing | NextMorningAnswerTest.whatIsOverOrTakenDownOrNotToldYetIsRefused: java.lang.AssertionError: lake expected:<[false, false, false]> but was:<[true, true, true]>; PostAnswerTest.aCommentThatNobodySeesIsRefusedToo: org.j
+GREEN | 04 in the morning nobody of last night has a page | 
+GREEN | 04 who only comments has no page | 
+GREEN | 04 the picture is the first one for ever | 
+GREEN | 05 new words take a picture away | 
+GREEN | 05 a change without a minute has the minute of the one before | 
+RED | 05 words of a person change his last picture | WordingTest.newWordsWithoutARowPassAPictureBy: org.junit.ComparisonFailure: expected:<[Two]> but was:<[One]>
+GREEN | 05 two lines that read alike are one | 
+RED | 06 the oldest find stands first | SocialSearchTest.aWriterATagAndTheWordsOfAReelAreWaysToo: java.lang.AssertionError: expected:<[Which gate?, Take the gate]> but was:<[Take the gate, Which gate?]>; SocialSearchTest.theSameWordBeforeAndAfterAnEditADeletio
+RED | 06 a story he kept is not found once it ended | SocialSearchTest.whatHeKeptIsFoundByTheWordsHeTookAndAStoryWithAllUnderIt: java.lang.AssertionError: expected:<[Take the gate, Look at the gate, Which gate?]> but was:<[Which gate?, Take the gate]>; SocialS
+GREEN | 06 his own words are not found by his name | 
+GREEN | 06 on an evening without a post of its own the phone finds what ended last night | 
+GREEN | 07 what was taken down in the room still stands there | 
+GREEN | 07 the room has the name of the page where the first word was | 
+GREEN | 07 the later minute wins and not the later line | 
+RED | 07 a cue with symbols alone takes the number away | StreamSelectorTest.halfALineShowsItsBeatsAndNothingElse: java.lang.AssertionError: expected:<Live(open=StoryLine(season=s, episode=1, pc=3), app=live, viewers=1204, caption=[The gate opens, the chat: ðŸ
+RED | 07 the end of the evening is that of the view | SocialPhonesTest.theRoomIsTheOneOfThePhoneInHand: java.lang.AssertionError: expected:<(90, [Whose light is it?, Come down])> but was:<(null, [Whose light is it?, Come down])>; StreamSelectorTest.onlyThePlac
+GREEN | 07 a scene without a clock does not count | 
+== round 2, the unnoticed ones against the new tests; stopped by hand, what is not listed did NOT run
+RED | 02 two pages of an evening lie one after the other and not in the order of the evening | SocialReaderTest.twoPagesAreOneEveningAndAChangeStaysOnItsOwn: java.lang.AssertionError: expected:<[Since when?]> but was:<[]>
+RED | 02 a comment without a name has none at all | SocialFeedTest.twoEpisodesMakeOneFeedNewestFirst: java.lang.AssertionError: a list with two of one name stops the phone expected:<[where, line-2-1]> but was:<[where, ]>
+RED | 02 a change on one page takes the words from another | SocialReaderTest.twoPagesAreOneEveningAndAChangeStaysOnItsOwn: java.lang.AssertionError: expected:<[Home by nine, The boat is back, Last winter]> but was:<[The boat is back, The boat is gone, Last wi
+RED | 03 who watches this very minute is missing | SocialFeedTest.aNumberStandsFromItsMinuteOn: java.lang.AssertionError: in its own minute expected:<[bo]> but was:<[]>
+RED | 03 of two empty rings the older one stands first | StoryLifeTest.theOneThatIsAboutToGoStandsFirstAndTheEmptyOnesLast: java.lang.AssertionError: the one that has just gone out first expected:<[sleeve, lamp]> but was:<[lamp, sleeve]>
+RED | 03 of two empty rings the older one stands first | StoryLifeTest.theOneThatIsAboutToGoStandsFirstAndTheEmptyOnesLast: java.lang.AssertionError: the one that has just gone out first expected:<[sleeve, lamp]> but was:<[lamp, sleeve]>
