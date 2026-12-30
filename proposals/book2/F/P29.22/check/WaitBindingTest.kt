@@ -222,6 +222,8 @@ internal class WaitBindingTest {
             private set
         var offers = 0
             private set
+        var claims = 0
+            private set
 
         private fun open(step: Step, journal: List<Input>): SavedStep {
             val index = (step.block as Block.NeedsChoice).interaction
@@ -314,6 +316,7 @@ internal class WaitBindingTest {
 
         @Synchronized
         private fun claim(checkpoint: SavedStep): Boolean {
+            claims++
             if (saved != checkpoint) return false
             claimed = DeadlineTimer.restore(checkpoint.save, this) ?: return false
             replayed = null
@@ -327,8 +330,11 @@ internal class WaitBindingTest {
             return checkNotNull(claimed?.snapshot ?: offered.wait).run { interaction to remainingMs }
         }
 
+        @Synchronized
         private fun advance(pack: EpisodePack, world: World, input: Input): Publication {
-            check(pack === episode && world === saved.step.world)
+            check(pack === episode)
+            // Another controller may already have committed the very input our policy chose.
+            if (world !== saved.step.world) return Publication.Fault
             val count = saved.journal.size
             val timer = claimed ?: DeadlineTimer.restore(offered, this) ?: return Publication.Fault
             claimed = null
@@ -978,6 +984,61 @@ internal class WaitBindingTest {
             check(shared.current.wait == null && shared.saved.step.world.clock == secondClose)
             check(trace.journal == listOf(first) && !trace.ops[2])
         }
+    }
+
+    @Test fun theLastBudgetedCommitDoesNotClaimOrCreditTheNextOwnersEnding() {
+        val seed = Rng(31)
+        for (first in listOf(manual, timeout)) for (limit in listOf(2, 3)) {
+            val original = VmStore(moreAsks(0))
+            val refusal = original.begin(Policy { moves, history, _ ->
+                original.refuse = history.isNotEmpty()
+                moves.single { it.input == if (history.isEmpty()) first else secondTimeout }
+            }, seed, budget = 3)
+            val shared = original.restart()
+            val wait = WaitPolicy(0, expiry = shared.active::expiry)
+            lateinit var prefix: SavedStep
+            val result = shared.resume(refusal, wait, seed, limit) { committed ->
+                prefix = committed
+                val owner = checkNotNull(DeadlineTimer.restore(committed.save, shared))
+                owner.lifecycle(0, emptySet())
+                owner.tick(25_000, owner.run)
+            }
+            val trace = result.trace
+            check(trace.stop == if (limit == 2) Stop.BUDGET else Stop.FAULTED)
+            check(shared.claims == limit - 1 && shared.offers == 1 && shared.staged == 2)
+            check(result.refused == null && trace.journal == listOf(first, secondTimeout))
+            check(trace.world === prefix.step.world && trace.world.clock == secondClose)
+            check(trace.picks == mapOf(OptionKey(0, 0) to 1, OptionKey(1, 1) to 1))
+            check(trace.ops.stream().toArray().toList() == listOf(0, 1, 2))
+            check(shared.saved.journal == trace.journal + Input.Timeout(2))
+            check(shared.saved.step.block == Block.Ended && shared.current.wait == null)
+            val coverage = WaitCoverage(shared.active.domain, shared.active::expiry)
+            coverage.record(trace)
+            assertThrows(IllegalStateException::class.java) { coverage.report() }
+        }
+    }
+
+    @Test fun anotherOwnerFinishingTheOfferedLastMoveCannotCrashOrCreditTheRetry() {
+        val seed = Rng(31)
+        val original = VmStore(twoAsks(1))
+        val refusal = original.begin(Policy { moves, history, _ ->
+            original.refuse = history.isNotEmpty()
+            moves.single { it.input is Input.Timeout }
+        }, seed, budget = 2)
+        val shared = original.restart()
+        val previous = shared.saved
+        val lost = shared.resume(refusal, Policy { moves, _, _ ->
+            val owner = checkNotNull(DeadlineTimer.restore(shared.current, shared))
+            owner.lifecycle(0, emptySet())
+            check(shared.saved.step.block == Block.Ended)
+            moves.single()
+        }, seed)
+        val trace = lost.trace
+        check(trace.stop == Stop.FAULTED && lost.refused == null && trace.world === previous.step.world)
+        check(trace.journal == listOf(timeout) && trace.picks == refusal.trace.picks)
+        check(trace.ops == refusal.trace.ops && trace.counts == refusal.trace.counts)
+        check(shared.claims == 1 && shared.offers == 1 && shared.staged == 1)
+        check(shared.saved.journal == listOf(timeout, secondTimeout) && shared.current.wait == null)
     }
 
     @Test fun anInvalidRetryMoveCannotLeaveItsClaimOnTheSharedController() {

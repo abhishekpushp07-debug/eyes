@@ -63,6 +63,9 @@ A terminal Step or a depleted budget skips the next claim. A replacement before 
 rejects resume. Losing a later claim faults the run, keeping the accepted prefix and leaving the
 other owner's visit untouched. Clear any unused timer handle when the run exits, including when
 the policy returns an invalid move and advance never runs. Fresh runs retain their existing behavior.
+At submit, check the offered World and timer ownership under the same writer lock as publication.
+Another controller may have completed the same input while the policy was choosing. Return
+`Publication.Fault` in that case. The other controller's journal and ending belong to its own run.
 Fresh runs use the bot's default limit unless given a budget. Each StoredRun keeps the total
 input limit. A retry inherits it and may lower it as far as the committed journal length.
 After a refusal the same policy draw and committed prefix remain available for the next retry.
@@ -191,6 +194,12 @@ With seed 31, refuse the first manual zero or timeout, restore, then let a secon
 the next eleven-second visit as soon as the first input commits. Only the new controller can finish
 that visit. Another check returns an invalid move after claiming a saved zero, then starts fresh on
 the same store. The forward jump still misses question 1. Consecutive Asks miss neither question.
+
+Two seed 31 checks let a second controller finish while the retry is still on the stack. If it
+commits the offered last timeout before submission, the retry faults with only its first input.
+If it takes the third question immediately after the retry commits its second input, the retry
+stops at its two-input limit without another claim. With a three-input limit it tries to claim
+the third visit once and faults. Neither unfinished trace receives the other controller's ending.
 
 The engine SaveCodec serializes CurrentEpisode and DirectorSnapshot. The inspected records carry
 the seed and journal but lack the visit revision, remaining deadline and simulator retry budget.
