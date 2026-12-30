@@ -91,7 +91,7 @@ internal class GlassWindowTest {
             open = true
             settle()
             pass(left)
-            assertEquals(ONCE, state.committedInputs, "A paper stops a clock that he has seen")
+            assertNull(state.interaction, "A paper stops a clock that he has seen")
         }
     }
 

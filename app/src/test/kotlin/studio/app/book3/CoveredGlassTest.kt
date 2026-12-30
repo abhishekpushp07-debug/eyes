@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -18,15 +19,20 @@ import org.robolectric.shadows.ShadowSystemClock
 import studio.app.ActivityFrames
 import studio.app.FrameApp
 import studio.app.SlicePlayer
+import studio.app.chat
 import studio.app.labels
 import studio.app.visibleAtCheckpoint
+import studio.engine.director.TimePolicy
 import studio.engine.session.CallState
 import studio.engine.session.Intent
 import studio.engine.session.PackSource
 import studio.engine.session.call
 import studio.engine.world.EpisodeKey
 import studio.kernel.Outcome
+import studio.kernel.ThreadId
 import studio.kernel.TitleId
+import studio.script.model.LexKeys
+import studio.script.model.Words
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
@@ -35,6 +41,8 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SysEvent
+import studio.script.model.words.P62Words
+import studio.script.model.words.P64Words
 import studio.testkit.Fixtures
 import java.time.Duration
 import kotlin.test.assertEquals
@@ -55,7 +63,7 @@ internal class CoveredGlassTest {
         atTheBench {
             pass("the ring") { state.call is CallState.Ringing }
             settle(A_WHILE)
-            assertTrue(sees("Answer"), "Nobody sees that somebody calls: ${words()}")
+            assertTrue(sees(word(P64Words.ANSWER)), "Nobody sees that somebody calls: ${words()}")
             assertTrue(!benchIsOpen(), "The bench still lies over the call")
             pass("the end of the ring") { state.call == CallState.Idle }
             settle(A_WHILE)
@@ -72,7 +80,7 @@ internal class CoveredGlassTest {
             assertNull(state.director.deadline)
             assertNotNull(state.interaction)
             val inputs = state.committedInputs
-            press("back", nodes().last { "Back" in it.labels() && it.config.contains(SemanticsActions.OnClick) })
+            press("back", nodes().last { word(LexKeys.CHAT_BACK) in it.labels() && it.config.contains(SemanticsActions.OnClick) })
             settle(A_WHILE)
             assertTrue(!benchIsOpen())
             step()
@@ -93,16 +101,13 @@ internal class CoveredGlassTest {
     private fun atTheBench(play: SlicePlayer.() -> Unit) =
         SlicePlayer(frames).use { phone ->
             phone.boot(NOTES)
+            phone.runsAsTold()
             phone.pass("the lock") {
                 phone.state.director.notices
                     .isNotEmpty()
             }
-            phone.session.intent(
-                Intent.Unlock(
-                    phone.state.director.notices
-                        .last(),
-                ),
-            )
+            phone.session.intent(Intent.Unlock())
+            phone.chat(ThreadId("una"))
             phone.pass("the note") { phone.handle() != null }
             assertTrue(checkNotNull(phone.handle())())
             phone.settle(A_WHILE)
@@ -110,11 +115,22 @@ internal class CoveredGlassTest {
             phone.play()
         }
 
+    private fun word(key: String) = Words.of("en").text(key)
+
+    /** He has met a countdown in this title before, so nobody asks him about his time. */
+    private fun SlicePlayer.runsAsTold() {
+        val settings = host.graph.settings
+        host.scope.launch {
+            settings.update { it.copy(timePolicy = TimePolicy.Standard, countdownsMet = it.countdownsMet + NOTES) }
+        }
+        advanceUntil("the clock") { NOTES in settings.state.value.countdownsMet }
+    }
+
     /** The pull on a voice note, as a screen reader offers it. */
     private fun SlicePlayer.handle(): (() -> Boolean)? =
         nodes()
             .flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
-            .firstOrNull { it.label == APART }
+            .firstOrNull { it.label == word(P62Words.APART) }
             ?.action
 
     /** Its page is called after the note: who sent it, and when. */
@@ -125,6 +141,9 @@ internal class CoveredGlassTest {
 
     private fun SlicePlayer.words() = seen().flatMap { it.labels() }.distinct()
 
+    private fun SlicePlayer.acts() =
+        nodes().flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }.map { it.label }
+
     private fun SlicePlayer.sees(word: String) = seen().any { node -> node.labels().any { it.startsWith(word) } }
 
     private fun SlicePlayer.pass(
@@ -133,7 +152,7 @@ internal class CoveredGlassTest {
     ) {
         var steps = NONE
         while (!there()) {
-            check(steps++ < A_MINUTE * TWO) { "Never came: $what. ${state.director}" }
+            check(steps++ < A_MINUTE * TWO) { "Never came: $what. ${words()} ${acts()} ${state.director}" }
             step()
         }
     }
@@ -201,7 +220,6 @@ internal class CoveredGlassTest {
     private companion object {
         val NOTES = TitleId("p62")
         const val OWNER = "Una"
-        const val APART = "Hear its sounds apart"
         const val STEP_MS = 100L
         const val A_WHILE = 40
         const val A_MINUTE = 600
