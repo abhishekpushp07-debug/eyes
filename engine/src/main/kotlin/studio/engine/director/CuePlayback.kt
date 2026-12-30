@@ -8,7 +8,7 @@ internal fun Playback.publishItem(
     reply: ProofReply?,
 ) {
     val context = event.context
-    val batch = title.banners(context, event.item)
+    val batch = title.banners(context, event.item, here)
     if (batch.isNotEmpty()) current = current.copy(notices = current.notices.addingAll(batch))
     val stage = event.pc?.let { pack.direction["stage.$it"] }
     val signals = title.signals(context, event.item, current.focus, stage, lastContext != context)

@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Test
 import studio.kernel.Hash
+import studio.kernel.PhoneId
 import studio.script.model.CanonicalJson
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.SeedHistory
@@ -12,6 +13,8 @@ import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.script.model.pack.StructureHash
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.Device
+import studio.script.model.story.PhonesTable
 import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.time.LocalDate
@@ -133,6 +136,29 @@ internal class ReleasedTitleTest {
                 .releasedThrough("s1/e01")
                 .folder.pack.seeds
         assertEquals(listOf(old.entries.first().text), cut?.entries?.map { it.text })
+    }
+
+    /** The drawer goes with its only paper. Then the phone that has it in its folders may not name it either. */
+    @Test
+    fun aPhoneDoesNotNameAFolderThatIsNotThereYet() {
+        val owner =
+            whole.pack.cast.contacts
+                .first()
+                .id
+        val phones = PhonesTable(listOf(Device(PhoneId("one"), owner, folders = listOf("desk", "nine"))))
+        val tables = whole.pack.tables + (PhonesTable.TABLE.name to PhonesTable.TABLE.encode(phones))
+        val cut =
+            whole
+                .with(whole.pack.copy(tables = tables))
+                .releasedThrough("s1/e01")
+                .folder.pack
+        assertEquals(
+            listOf("desk"),
+            PhonesTable.TABLE
+                .of(cut)
+                ?.devices
+                ?.flatMap { it.folders },
+        )
     }
 
     @Test

@@ -2901,10 +2901,10 @@ index 000000000..520291d8d
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/PhoneFoldersTest.kt b/engine/src/test/kotlin/studio/engine/PhoneFoldersTest.kt
 new file mode 100644
-index 000000000..68dacd4ae
+index 000000000..cd321af33
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/PhoneFoldersTest.kt
-@@ -0,0 +1,193 @@
+@@ -0,0 +1,195 @@
 +package studio.engine
 +
 +import kotlinx.coroutines.launch
@@ -3060,16 +3060,17 @@ index 000000000..68dacd4ae
 +            val line = Target.Line(AssetId("list"), SINGLE)
 +
 +            fun keep(saved: Boolean) {
-+                time.perform(Intent.Focus(OpContext.InApp(browser.id)))
++                val phone = held(session.state.value)
 +                val done = mutableListOf<Boolean>()
 +                time.scope.launch { done += session.setLinePin(session.state.value, line, saved) }
 +                time.advance(START.toLong())
-+                assertEquals(listOf(true), done)
++                assertEquals(phone to listOf(true), held(session.state.value) to done)
 +            }
 +            time.advance(START.toLong())
 +            time.takeUp()
 +            time.perform(Intent.Focus(hour.old))
 +            time.advanceUntilIdle()
++            time.perform(Intent.Focus(OpContext.InApp(browser.id)))
 +            keep(true)
 +            time.perform(Intent.Focus(hour.old))
 +            time.perform(Intent.Play(Input.Choose(0, 0)))
@@ -3077,6 +3078,7 @@ index 000000000..68dacd4ae
 +            time.takeUp()
 +            assertEquals(KIT, held(session.state.value))
 +            assertEquals(listOf(line), session.savedLines(session.state.value).map { it.line })
++            // From what he has kept, not from a folder: the paper lies on the other phone.
 +            keep(false)
 +            assertTrue(session.savedLines(session.state.value).isEmpty())
 +        }
@@ -4642,6 +4644,101 @@ index cdaf57795..874051690 100644
      fun lines(): String {
          val board = board()
          val rows =
+diff --git a/engine/src/test/kotlin/studio/engine/phone/ExamSample.kt b/engine/src/test/kotlin/studio/engine/phone/ExamSample.kt
+index 51ad9d2a4..e1813e55c 100644
+--- a/engine/src/test/kotlin/studio/engine/phone/ExamSample.kt
++++ b/engine/src/test/kotlin/studio/engine/phone/ExamSample.kt
+@@ -84,7 +84,7 @@ internal object ExamSample {
+                             PhonesTable(
+                                 listOf(
+                                     Device(own, ash, listOf(foreign.id)),
+-                                    Device(spare, nell, listOf(chat.id, group.id)),
++                                    Device(spare, nell, listOf(chat.id, group.id), folders = listOf("papers", "zip")),
+                                 ),
+                             ),
+                         ),
+@@ -121,7 +121,10 @@ internal object ExamSample {
+         again: Boolean = false,
+         number: Int = 1,
+         front: Int = 0,
++        /** Whether he gives the phone back when the first question is answered. */
++        back: Boolean = true,
+     ): EpisodePack {
++        val own = Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "own", "holder" to "ash")), at(600))
+         val copy =
+             if (again) {
+                 listOf(
+@@ -142,15 +145,15 @@ internal object ExamSample {
+                     Op.Say(nell, Body.Text("The shelf is empty"), at(541)),
+                     Op.Say(nell, Body.Media("photo"), at(542)),
+                 ) + copy +
+-                listOf(
++                listOfNotNull(
+                     Op.Ask(0),
+-                    Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "own", "holder" to "ash")), at(600)),
++                    own.takeIf { back },
+                     Op.Enter(OpContext.InThread(foreign.id)),
+                     Op.Say(kit, Body.Text("Thank you"), at(601)),
+                     Op.Ask(1),
+                     Op.Lock("End", true),
+                 )
+-        val tables = mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(own, ash)))
++        val tables = mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(this.own, ash)))
+         val shown =
+             mapOf(
+                 ExamTable.TABLE.name to ExamTable.TABLE.encode(ExamTable(listOf(exam))),
+diff --git a/engine/src/test/kotlin/studio/engine/phone/ShutFolderTest.kt b/engine/src/test/kotlin/studio/engine/phone/ShutFolderTest.kt
+index f0b633c0a..f48e3a6df 100644
+--- a/engine/src/test/kotlin/studio/engine/phone/ShutFolderTest.kt
++++ b/engine/src/test/kotlin/studio/engine/phone/ShutFolderTest.kt
+@@ -11,6 +11,7 @@ import studio.kernel.ThreadId
+ import studio.script.model.Cast
+ import studio.script.model.ThreadDef
+ import studio.script.model.ThreadKind
++import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.FileContent
+ import studio.script.model.ir.FileDef
+ import studio.script.model.ir.FileDirectory
+@@ -27,7 +28,12 @@ import kotlin.test.assertSame
+ @Suppress("MagicNumber") // Minutes, rows and options of the sample, written where they are read.
+ internal class ShutFolderTest {
+     private val sample = ExamSample
+-    private val pack = sample.episode(sample.exam(minutes = 3), sample.lock(before = LockDef.Door.Folder("zip")))
++
++    /** The folders lie on the phone from the table, so he keeps it in his hand while the test looks into them. */
++    private val pack = episode(back = false)
++
++    private fun episode(back: Boolean) =
++        sample.episode(sample.exam(minutes = 3), sample.lock(before = LockDef.Door.Folder("zip")), back = back)
+ 
+     /** The sample with last year's chat in the locked folder. */
+     private val title: TitlePack =
+@@ -65,8 +71,11 @@ internal class ShutFolderTest {
+     }
+ 
+     /** One search stays open the whole way, as it does on the phone. */
+-    private fun after(vararg way: (TitleSession) -> Intent): Found =
+-        sample.open(pack, title).use { time ->
++    private fun after(
++        vararg way: (TitleSession) -> Intent,
++        story: EpisodePack = pack,
++    ): Found =
++        sample.open(story, title).use { time ->
+             PhoneSearch(time.director, title).use { search ->
+                 assertShut(time.director.look(search))
+                 for (step in way) {
+@@ -93,4 +102,11 @@ internal class ShutFolderTest {
+         assertEquals(listOf("list", "sheet", "hidden", "year"), open.files)
+         assertEquals(1, open.hits)
+     }
++
++    /** The folder was open. With the phone it is gone, and his own shows and finds nothing of it. */
++    @Test
++    fun whenHeHasGivenThePhoneBackNothingOfItLiesOnHisOwn() {
++        val own = after({ Intent.Play(Input.Choose(0, 0)) }, story = episode(back = true))
++        assertEquals(Triple(emptyList(), emptyList(), 0), Triple(own.folders, own.files, own.hits))
++    }
+ }
 diff --git a/engine/src/test/kotlin/studio/engine/query/ChannelAnswerTest.kt b/engine/src/test/kotlin/studio/engine/query/ChannelAnswerTest.kt
 index 09d5c9323..a6e75e9e4 100644
 --- a/engine/src/test/kotlin/studio/engine/query/ChannelAnswerTest.kt

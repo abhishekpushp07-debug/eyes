@@ -1,6 +1,7 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.phone.holds
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
@@ -35,7 +36,7 @@ internal fun SessionState.channel(): Watch.Channel? {
 private fun SessionState.reaches(way: Target): Boolean =
     when (way) {
         is ContactTarget -> true
-        is Target.Thread -> writable(way.id)
+        is Target.Thread -> view.holds(OpContext.InThread(way.id)) && writable(way.id)
         else -> false
     }
 

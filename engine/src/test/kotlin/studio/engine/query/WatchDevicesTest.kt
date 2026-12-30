@@ -1,6 +1,9 @@
 package studio.engine.query
 
 import kotlinx.serialization.json.JsonObject
+import studio.engine.HandOverStory
+import studio.engine.HandOverStory.Companion.ASH
+import studio.engine.HandOverStory.Companion.KIT
 import studio.engine.vm.Input
 import studio.kernel.ContactId
 import studio.kernel.FlagId
@@ -82,6 +85,34 @@ internal class WatchDevicesTest {
         assertEquals(
             emptyList(),
             WatchStory(listOf(laptop), listOf(say(ONA)), carried = setOf(FlagId("CUT"))).at().devices(),
+        )
+    }
+
+    /** Whoever holds it wrote to the group on the other phone at nine past noon. On this one she was last there at noon. */
+    @Test
+    fun theLastMinuteOfADeviceIsThatOfThePhoneInHand() {
+        val hour = HandOverStory()
+        val away = listOf(hour.handOver(KIT, noon + 9L), inThread(CLUB), say(ONA, at = noon + 9L))
+        val ops = listOf(inThread(ONA_CHAT), say(ONA, at = noon)) + away + hour.handOver(ASH, noon + 1L)
+        val story = WatchStory(listOf(own("tablet")), ops, direction = words, elsewhere = listOf(CLUB))
+        assertEquals(listOf(noon), story.at().devices().map { it.active })
+        assertEquals(listOf(noon + 9L), story.at(story.world.seq.dec()).devices().map { it.active })
+    }
+
+    /** Somebody reads along on the account of the second phone. The page of the first one does not say so. */
+    @Test
+    fun aDeviceOnTheAccountOfAnotherPhoneIsNotOnThisPage() {
+        val there = rule("laptop", through = PLAYER, threads = listOf(TOVE_CHAT))
+        val ops = listOf(inThread(ONA_CHAT), say(ONA), HandOverStory().handOver(KIT, null))
+        val story = WatchStory(listOf(own("tablet"), there), ops, direction = words, elsewhere = listOf(TOVE_CHAT))
+        assertEquals(listOf("Old tablet"), story.at(1).devices().map { it.name })
+        assertEquals(
+            setOf("Old tablet", "Lamp desk"),
+            story
+                .at()
+                .devices()
+                .map { it.name }
+                .toSet(),
         )
     }
 

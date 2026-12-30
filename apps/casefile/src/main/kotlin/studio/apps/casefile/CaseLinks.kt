@@ -1,10 +1,12 @@
 package studio.apps.casefile
 
+import studio.engine.phone.Phones
 import studio.engine.query.CaseFile
 import studio.engine.query.CaseFile.MomentKind
 import studio.engine.session.TitleSession
 import studio.kernel.PinId
 import studio.kernel.StoryInstant
+import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.AppRoute
 
@@ -52,6 +54,7 @@ private fun <T> List<T>.closest(
 /**
  * The message that brought it, in the conversation where he read it. The rows of earlier evenings stand further up in the
  * same conversation, under keys below every row of tonight. A paper that lay in another app is found in that app.
+ * From one phone no link leads to another.
  */
 internal suspend fun TitleSession.origin(
     exhibit: CaseFile.Exhibit,
@@ -59,6 +62,7 @@ internal suspend fun TitleSession.origin(
 ): AppRoute? {
     val chat =
         title.cast.threads.firstOrNull { it.id == exhibit.thread } ?: return exhibit.app?.let { AppRoute(it) }
+    if (!Phones.holds(state.value, OpContext.InThread(chat.id))) return null
     val line =
         history(chat.id).firstOrNull { it.episode == exhibit.episode && it.item.seq == exhibit.row } ?: return null
     val tonight = line.episode == state.value.episode.episode

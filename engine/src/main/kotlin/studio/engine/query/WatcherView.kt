@@ -3,6 +3,7 @@ package studio.engine.query
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.phone.holds
 import studio.engine.session.TitleSession
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
@@ -33,9 +34,11 @@ private class Eyes(
 private fun Watching.given(pill: Int): Eyes? {
     val row = frame.view.pills("watch.seen").firstOrNull { it.seq == pill }
     val fields = row?.event?.fields ?: return null
-    val threads = frame.view.raw.cast.threads
     val reader = rules.firstOrNull { it.id == fields["rule"] }?.reader ?: return null
-    return threads.firstOrNull { it.id.value == fields["thread"] }?.let { Eyes(reader, it.id) }
+    val chats =
+        frame.view.raw.cast.threads
+            .filter { frame.view.holds(OpContext.InThread(it.id)) }
+    return chats.firstOrNull { it.id.value == fields["thread"] }?.let { Eyes(reader, it.id) }
 }
 
 private fun Watching.windows(eyes: Eyes): List<Window> = windows(eyes.thread).filter { it.rule.reader == eyes.reader }

@@ -13,6 +13,7 @@ import studio.apps.files.list.FileHit
 import studio.apps.files.list.FileQueries
 import studio.apps.files.list.FilesList
 import studio.apps.files.list.fileListing
+import studio.engine.phone.Phones
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
@@ -98,7 +99,7 @@ internal class FilesPlugin(
                 OpContext.InApp(route.app)
         val narration =
             contexts
-                .flatMap { frame.view.items(it) }
+                .flatMap { place -> frame.view.items(place).filter { Phones.holds(frame, place, it.seq) } }
                 .filterIsInstance<Item.Narration>()
                 .sortedBy { it.seq }
                 .flatMap { it.beats }

@@ -110,7 +110,7 @@ private fun Execution.delivery(
     sent: Op.Say? = null,
 ): Op? {
     if (sent != null && pc == world.cursor.pc) return sent
-    if (pack.away(pc) != null) return null
+    if (elsewhere || pack.away(pc) != null) return null
     return when (val op = pack.ops.getOrNull(pc)) {
         is Op.Say -> op.takeUnless { waitsForSend(it) }
         is Op.Narrate, is Op.Hold -> op

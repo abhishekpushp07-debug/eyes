@@ -1,15 +1,18 @@
-# S02, 30 December, 12:45 UTC: what changed since the pause below
+# S02 at the end of 30 December, 14:45 UTC. Newest first; what stands below it is older
 
-The lead worked alone from 12:37. **At 12:41 and 12:42 the permission check of this session refused two test runs through `tools/book3/g.sh`** (the first one also held the end of the merge of `s02-k1` and `apiDump`). Nothing was tried around it. So no test ran on what follows, and none of it is in a JOIN.
+All four patches apply on **76b01c471**, each alone (`git apply --check`). None is in a JOIN. The branch itself holds only finished code (round fourteen; round fifteen, 1fdc4a617, is **not** merged in yet).
 
-- **`s02-d.patch` is new** (P52.14 and `Device.folders` on 7d2964257, applies there). One Gradle run at 12:37 to 12:40 showed: main and tests of `:ui:phone`, `:surfaces`, `:apps:chat`, `:apps:files`, `:apps:casefile` and `:app` **compile for the first time**, no error.
-  The same run was red in `compileTitles`: `p58` asks for papers of the found phone, and no phone named its folders. The patch adds `folders = ["papers", "shed"]` to `titles/_fixtures/p58/book/phones.toml` (**S06, your title: one line**); it was not compiled again.
-- `PhoneFoldersTest.aKeptLineStaysWithHimOnEveryPhone` is written anew, with a question that waits, and was **not run**. The formatter went over 33 files after that build, so they were not compiled in this form.
-- `:script:model:apiDump` has to be made again, `model.api` is not in the patch (new: `Device.folders`, `PhonesTable.deviceOfFolder`); `engine.api` is.
-- `s02-k1.patch`: `HeldOverUpdateTest`, `KeptOverUpdateTest`, `FileBookmarksTest`, `KeptFrameCutAgainTest`, `FilmCutAgainTest` ran at 12:39 outside Gradle, **21 of 21 green**, on its own branch. The lead has read its engine part. It meets `s02-d.patch` in one place, two imports of `World.kt` (`PhoneId` and `PinId`, both stay). Not run: engine whole, `EngineApiTest`, sim, speed.
-- `s02-m2.patch`: as below.
+**`s02-d.patch`: P52.14 and `Device.folders`, nearly done.** The user of the session allowed the runs at 14:35, the CTO ended them at 14:42.
+- Ran, in Gradle: 106 named tests of model, compiler, cli and engine, 1 red (`PhoneFoldersTest`, my test, mended, 3 of 3). Then **the engine whole once: 1,863 tests, 5 red**: `CustodyPageTest.aMessageMoreInFrontChangesNoLineOfAnOldPage`,
+  `ExamSessionTest.aFirstLookTakesItsMinutesAndASecondOneNone`, `ShutFolderTest` three. One cause: the found phone of `ExamSample` did not say that its folders lie on it, as in `p58`.
+- Mended after that: `ExamSample` names the two folders and can keep the phone in his hand (`back`), no assertion of `ShutFolderTest` was changed, one test is new (a phone that was given back leaves nothing on his own). All ten classes that use the sample, and `PhoneFoldersTest`: **68 of 68**.
+- **Not run in this last form: the engine whole again**, sim, model, compiler and cli whole, any Android test, guards. Android compiled at 12:40, before the formatter went over 17 files there.
+- To do: the engine whole, `:script:model:apiDump` (`model.api` is not in the patch, `engine.api` is), Android, guards, a ledger row, then the hash to S06. `ExamSample.episode` is one line too long for detekt.
+- **S06, two changes in your files**: `titles/_fixtures/p58/book/phones.toml` (one line, `folders`) and `ExamSample.kt`, `ShutFolderTest.kt`. A folder that no phone names lies on the first phone, so every title with a found phone has to name them.
 
-**Next:** the narrow classes for the folders (`PhonesTableTest`, `PhoneFaultsTest`, `PhoneReachTest`, `ReleasedTitleTest`, `PhoneFoldersTest`, `FilesAtEndTest`, `RevealedFilesTest`, `Phones*Test`, `PhoneCountsTest`, `SocialWayBackTest`, `EngineApiTest`), `compileTitles`, then the engine whole.
+**`s02-k1.patch`: the kept frame.** 21 of 21 of its own tests (12:39). Not run: engine whole, `EngineApiTest`, sim, speed; ADR-3052 not updated. It meets `s02-d.patch` in two imports of `World.kt`, both stay.
+**`s02-m2.patch`: the nine red tests of P52.09 to 12.** All nine were green once; edited after that and not run; compiler and cli whole not run.
+**`s02-walk.patch`: the hour on three phones by finger.** Two of four ways red (with a screen reader; small phone with large letters), cause not looked into.
 
 # S02 at the pause of 30 December, 12:30 UTC: four patches, what ran, what is next
 

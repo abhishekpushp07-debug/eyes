@@ -1,3 +1,5 @@
+@file:UseSerializers(SavedPhoneId::class)
+
 package studio.engine.director
 
 import kotlinx.collections.immutable.PersistentList
@@ -9,12 +11,15 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import studio.engine.save.OmittedText
 import studio.engine.save.SavedList
 import studio.engine.save.SavedMap
+import studio.engine.save.SavedPhoneId
 import studio.engine.world.Ctx
+import studio.kernel.PhoneId
 
 /** The journal reconstructs story facts. Only presentation facts survive here. */
 @Suppress("LongParameterList")
@@ -49,6 +54,7 @@ public data class DirectorSnapshot(
      * nothing is rounded, and the policy is a setting that may be another one when the save is opened.
      */
     @Suppress("LongParameterList")
+    @OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
     @Serializable
     public data class Clocks(
         /** The question he has seen, by its interaction. One at 0 has run out and says so as soon as it is back. */
@@ -62,6 +68,11 @@ public data class DirectorSnapshot(
         val stretchMs: Long = 0,
         /** 0: it goes at the player's pace and runs out for nobody. */
         val stretchTotalMs: Long = 0,
+        /** The stretches that stand still on phones that lie elsewhere. */
+        @IntroducedAt("1.4")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedMap::class)
+        val elsewhere: PersistentMap<PhoneId, Clocks> = persistentMapOf(),
     )
 }
 

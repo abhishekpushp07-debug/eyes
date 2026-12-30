@@ -1,7 +1,10 @@
 package studio.engine.files
 
+import studio.engine.HandOverStory.Companion.ASH
+import studio.engine.HandOverStory.Companion.KIT
 import studio.engine.files.FileTimeline
 import studio.engine.files.filesAt
+import studio.engine.onTwoPhones
 import studio.engine.sitting.Room
 import studio.engine.sitting.at
 import studio.engine.sitting.desk
@@ -12,8 +15,10 @@ import studio.engine.vm.Input
 import studio.engine.vm.Vm
 import studio.engine.world.World
 import studio.kernel.AssetId
+import studio.kernel.ContactId
 import studio.kernel.PinId
 import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileFolder
 import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.InteractionDef
@@ -21,6 +26,8 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.story.Device
+import studio.script.model.story.PhonesTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -91,6 +98,30 @@ internal class FilesAtEndTest {
             )
         }
         assertEquals(listOf(listOf("always", "said"), listOf("always", "said", "later", "granted")), his)
+    }
+
+    /** A paper in a folder of a phone that he never had is not among those he had. */
+    @Test
+    fun aFolderOfAPhoneHeNeverHeldGivesNothing() {
+        val paper = assertNotNull(room.title.files).files.first().copy(visibleFrom = FileVisibility.Always)
+        val folder = paper.details.folder
+        val chats =
+            room.title.cast.threads
+                .map { it.id }
+        val devices =
+            listOf(
+                Device(ASH, ContactId("ash"), chats),
+                Device(KIT, ContactId("kit"), emptyList(), folders = listOf(folder)),
+            )
+        val title =
+            room.title.copy(
+                files = FileDirectory(listOf(FileFolder(folder, folder)), listOf(paper)),
+                tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),
+            )
+        for ((held, his) in listOf(false to emptyList(), true to listOf(paper))) {
+            assertEquals(his, title.filesAt(room.frame(0).onTwoPhones(emptyList(), held).view)?.files)
+        }
+        assertEquals(listOf(paper), title.filesAt(room.frame(0).view)?.files)
     }
 
     private companion object {

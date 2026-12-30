@@ -5,12 +5,17 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import studio.engine.HandOverStory
+import studio.engine.HandOverStory.Companion.ASH
+import studio.engine.HandOverStory.Companion.KIT
 import studio.engine.sample
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.StoryDate
+import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.Contact
+import studio.script.model.ThreadDef
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDetails
@@ -110,6 +115,31 @@ internal class LabelPageTest {
         )
     }
 
+    /** Tove has a chat on the second phone only. Whoever has held it can read her name on a paper, whatever he holds now. */
+    @Test
+    fun aNameLearnedOnAnotherPhoneCanBeRead() {
+        val (there, back) = HandOverStory().run { handOver(KIT, null) to handOver(ASH, null) }
+        val old =
+            watchCast.threads
+                .first {
+                    it.id == TOVE_CHAT
+                }.run { ThreadDef(id, written, kind, title, host, members, true) }
+        val cast = Cast(watchCast.contacts, watchCast.threads.filter { it.id != TOVE_CHAT } + old)
+        val away = story(there, back, cast = cast, elsewhere = listOf(TOVE_CHAT))
+        assertEquals(
+            listOf(null, "Tove", "Tove"),
+            (1..3).map { row ->
+                Ledgers
+                    .page(away.frame(row), paper())
+                    ?.lines
+                    ?.get(2)
+                    ?.cells
+                    ?.get(1)
+                    ?.words
+            },
+        )
+    }
+
     /** A scrawl is somebody he has not met. Whoever stood at his door last night is no such person. */
     @Test
     fun whomHeMetLastEveningSignsWithAName() {
@@ -162,11 +192,13 @@ internal class LabelPageTest {
         vararg more: Op,
         cast: Cast = watchCast,
         direction: Map<String, JsonObject> = mapOf("log.desk" to register()),
+        elsewhere: List<ThreadId> = emptyList(),
     ) = WatchStory(
         emptyList(),
         listOf(inThread(ONA_CHAT), say(ONA, "Look")) + more,
         direction = direction,
         cast = cast,
+        elsewhere = elsewhere,
     )
 
     private fun log(

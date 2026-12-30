@@ -38,6 +38,7 @@ internal object PhoneDevices {
         val id: String,
         val owner: String,
         val guests: List<String> = emptyList(),
+        val folders: List<String> = emptyList(),
         val profile: JsonObject = JsonObject(emptyMap()),
     )
 
@@ -56,7 +57,9 @@ internal object PhoneDevices {
             try {
                 val rows = loose.decodeFromJsonElement(Owners.serializer(), source.data).phone
                 rows.associate {
-                    Device(PhoneId(it.id), ContactId(it.owner), guests = it.guests.map(::ContactId)) to it.profile.keys
+                    val guests = it.guests.map(::ContactId)
+                    Device(PhoneId(it.id), ContactId(it.owner), guests = guests, folders = it.folders) to
+                        it.profile.keys
                 }
             } catch (_: SerializationException) {
                 null
