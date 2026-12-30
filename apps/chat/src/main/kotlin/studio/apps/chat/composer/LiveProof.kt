@@ -28,6 +28,7 @@ import studio.apps.chat.timeline.QuoteMode
 import studio.apps.chat.timeline.QuotedLine
 import studio.engine.edit.worded
 import studio.engine.query.Pins
+import studio.engine.query.Selectors.ProofChoice
 import studio.engine.query.mediaPreview
 import studio.engine.session.SessionState
 import studio.engine.world.Item
@@ -75,6 +76,7 @@ internal val LocalConversationProof = staticCompositionLocalOf<ConversationProof
 @Composable
 internal fun rememberLiveProof(
     host: AppPluginHost,
+    state: SessionState,
     sending: State<LiveSending>,
     bottom: State<BottomRequest>,
     scroll: () -> Unit,
@@ -92,9 +94,14 @@ internal fun rememberLiveProof(
                 .collect { it.proofFeedback(context, sender.visible(), host::cue) }
         }
     }
-    val frame = sender.playback.session.state.value
-    sender.notifyReady(presentation, frame)
-    val selection = remember(presentation, sender.thread, frame.view) { presentation.requestedProof(sender.thread) }
+    val open = sender.visible(state)
+    LaunchedEffect(presentation, sender.thread, open) {
+        // Focus alone does not say it: a phone that was locked or paused when he came is ready when that has ended.
+        if (open) presentation.onConversationReady(sender.thread)
+    }
+    // A request is used up while its picker stands open, so it is kept until the view moves on. "None yet" is not kept.
+    val asked = remember(presentation, sender.thread, state.view) { Kept<ProofChoice>() }
+    val selection = asked.made ?: presentation.requestedProof(sender.thread).also { asked.made = it }
     if (request.resolve() != BottomKind.PROOF && selection == null) return null
     val inventory = LocalInventory.current?.value ?: return null
     val proof =
@@ -106,18 +113,8 @@ internal fun rememberLiveProof(
         ) { posted ->
             if (posted) scroll()
         } ?: return null
-    if (!sender.visible() || proof.thread != sender.thread) return null
+    if (!open || proof.thread != sender.thread) return null
     return remember(presentation, proof, inventory) { LiveProof(presentation, proof, inventory) }
-}
-
-@Composable
-private fun LiveSending.notifyReady(
-    presentation: ProofPresentation,
-    frame: SessionState,
-) {
-    LaunchedEffect(presentation, thread, frame.director.focus) {
-        if (visible()) presentation.onConversationReady(thread)
-    }
 }
 
 /** Keep the picker measured while the live proof owns the conversation. The session owns the resulting reply. */

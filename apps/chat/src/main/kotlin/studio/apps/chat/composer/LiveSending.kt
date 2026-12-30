@@ -59,7 +59,9 @@ internal class LiveSending(
 
     fun field(current: ComposerState): ComposerState = reply?.ready ?: display?.field ?: current
 
-    fun visible(): Boolean = active() && playback.current.allowsControls(owner)
+    /** What is drawn asks its own [frame]. A touch asks the story as it is now, which may be ahead. */
+    fun visible(frame: SessionState = session.state.value): Boolean =
+        active() && playback.project(frame).allowsControls(owner)
 
     // Reading is local to the mounted page. Another thread can own the next reply.
     fun canRevealHistory(): Boolean {
