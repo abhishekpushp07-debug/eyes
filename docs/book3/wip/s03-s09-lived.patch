@@ -1,0 +1,398 @@
+base 929c91436188b6ac1ea8b25894ac2c3c771ec059 (book3/s09) · only tests, for S09 · git apply after leaving out the first two lines
+Tests for breaks of P63.15, P63.09, P63.21 and of s09-a-r16 that lived. Ran by Gradle unbroken: engine and sim 40, compiler 38 together with the mend of s03-s09-one-road.patch, :apps:social 67, all 0 failed. Each new test was red under its break, the pure ones by the quick tool without Gradle; not run: the break 's1' (no day under who watched, StoryScreenTest), and BurnedWordsTest in this exact cut (its 7 tests were green in the uncut file, without the mend). r8 changes nothing: line.kept and held say the same.
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt b/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt
+index 213b3670c..6ca616b69 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt
+@@ -163,6 +163,17 @@ internal class PageFacesTest {
+         assertEquals("Ben, 08:05 · Today. Alone?", words.spoken(face.comments.first()))
+     }
+ 
++    /** Under a post of last night the minute alone would be read as one of that night. */
++    @Test
++    fun aCommentOfTheNextMorningNamesItsDay() {
++        val morning = at(490) + 1_440
++        val late = Social.CommentView("c", line(2, "Alone?").copy(at = morning + -5))
++        val host = post(line(1, "Home."), late, Social.CommentView("d", line(3, "Good night")))
++        val feed = Social.Feed(morning, persistentListOf(host), persistentListOf(), persistentListOf())
++        val comments = assertNotNull(PageFaces(faces, feed) { true }.post("home")).comments
++        assertEquals(listOf("08:05" to "Today", "23:47" to ""), comments.map { it.by.minute to it.by.day })
++    }
++
+     @Test
+     fun aReelThatWasTakenDownOpensWhatPeopleWroteAndNoEmptyStage() {
+         val clip = Reel("home", StoryLine(SeasonId("s"), 1, 1), AssetId("room"), AssetId("poster"), "A room")
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/comments/SmallPrintTest.kt b/apps/social/src/test/kotlin/studio/apps/social/comments/SmallPrintTest.kt
+index 1fe535f44..6a0724df3 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/comments/SmallPrintTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/comments/SmallPrintTest.kt
+@@ -120,6 +120,17 @@ internal class SmallPrintTest {
+             assertFalse(PostSamples.BEFORE in said())
+         }
+ 
++    /** The words of a comment are one label for the ear. For the eye the day has a line of its own. */
++    @Test
++    fun aCommentOfAnotherDayShowsItsDay() {
++        val dated = PostSamples.plain.run { copy(id = "dated", by = by.copy(day = "Today")) }
++        opened(persistentListOf(PostSamples.plain, dated)) {
++            val (plain, day) =
++                listOf("Ben, 23:49", "Ben, 23:49 · Today").map { node("$it. ${PostSamples.WORDS}").boundsInRoot.height }
++            assertTrue(day > plain, "$day is not higher than $plain")
++        }
++    }
++
+     /** What does nothing does not look as if it did. Where words were changed the sign stands beside the change, and there is only one. */
+     @Test
+     fun whatAnswersATouchShowsIt() {
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/feed/MomentsTest.kt b/apps/social/src/test/kotlin/studio/apps/social/feed/MomentsTest.kt
+index 90dc746b4..585032b8a 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/feed/MomentsTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/feed/MomentsTest.kt
+@@ -51,6 +51,14 @@ internal class MomentsTest {
+         assertEquals("last night, 23:40", said(at(14, 23, 40), at(15, 23, 50)))
+     }
+ 
++    /** At noon the morning is over, and at six the evening has begun. */
++    @Test
++    fun everyPartOfTheDayBeginsOnItsMinute() {
++        val told = listOf(at(15, 3, 59), at(15, 4), at(15, 11, 59), at(15, 12), at(14, 17, 59), at(14, 18))
++        val names = listOf("last night, 03:59", "this morning, 04:00", "this morning, 11:59", "12:00")
++        assertEquals(names + "yesterday, 17:59" + "last night, 18:00", told.map { said(it, at(15, 12, 30)) })
++    }
++
+     @Test
+     fun whatIsLongerAgoHasItsDate() {
+         assertEquals("13 Mar 2030, 23:40", said(at(13, 23, 40), at(15, 8)))
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt b/apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt
+index 7e92f394b..0ace2f93c 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt
+@@ -30,6 +30,7 @@ import studio.apps.social.story.StorySamples.WORDS
+ import studio.apps.social.story.StorySamples.card
+ import studio.apps.social.story.StorySamples.gone
+ import studio.apps.social.story.StorySamples.over
++import studio.apps.social.tree
+ import studio.ui.kit.StudioTheme
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+@@ -144,6 +145,7 @@ internal class StoryScreenTest {
+             press("2 people watched")
+             settle()
+             assertTrue(listOf("23:50", "Kabir").all { it in said() })
++            assertTrue("Today" in tree(), "Ben came after midnight: ${tree()}")
+         }
+ 
+     @Test
+diff --git a/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt b/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt
+index ab51961f7..7c3b190c4 100644
+--- a/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt
++++ b/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt
+@@ -212,6 +212,15 @@ internal class StreamSelectorTest {
+         assertEquals(over, road.at(road.rest.world, last, SessionStatus.EPISODE_ENDED))
+     }
+ 
++    /** The evening begins in the yard before anybody told a minute, and comes back to it: he has not been elsewhere. */
++    @Test
++    fun aPlaceFromBeforeTheFirstMinuteIsAPlaceToo() {
++        val early = listOf(ops.first(), Op.Scene(PlaceId("yard"), emptyList(), null))
++        val again = listOf(Op.Enter(OpContext.InScene), Op.Scene(PlaceId("yard"), listOf("Still here"), nine + 9))
++        val road = Road(episode(early + ops.subList(2, 9) + again + ops.last()), persistentSetOf(noEnd))
++        assertEquals(listOf(dark, dark, dark), road.states().takeLast(3))
++    }
++
+     @Test
+     fun theCaptionNeverHasMoreBeatsThanTheDirectorHasShown() {
+         val road = Road(episode())
+diff --git a/engine/src/test/kotlin/studio/engine/edit/StandingTest.kt b/engine/src/test/kotlin/studio/engine/edit/StandingTest.kt
+index 4152705d9..79b0045f3 100644
+--- a/engine/src/test/kotlin/studio/engine/edit/StandingTest.kt
++++ b/engine/src/test/kotlin/studio/engine/edit/StandingTest.kt
+@@ -13,7 +13,9 @@ import studio.engine.session.Intent
+ import studio.engine.session.TitleSession
+ import studio.engine.sessionClock
+ import studio.engine.vm.Input
++import studio.engine.vm.Vm
+ import studio.engine.world.Item
++import studio.engine.world.World
+ import studio.kernel.AppId
+ import studio.kernel.PinId
+ import studio.kernel.ThreadId
+@@ -164,4 +166,17 @@ internal class StandingTest {
+             }
+         assertTrue(Target.Pin(note) in ((taken.last() as Input.Submit).target as SetOf).items)
+     }
++
++    /** Whoever keeps no line asks the world. Two lines read alike, and only the one that the writer named was changed. */
++    @Test
++    fun ofTwoLinesThatReadAlikeOnlyTheOneThatWasNamedHasChanged() {
++        val lamp = "Bring the lamp"
++        val ops = listOf(Op.Enter(open), said(lamp, 0), said(lamp, 1), edited(ann, "Bring the rope", 2))
++        val standing =
++            (1..2).map { named ->
++                val pack = episode(1, ops, Edit(line(3), line(named)))
++                Vm.run(pack, World.start(title, pack)).world.standingSequence(pack, Target.Message(well, lamp))
++            }
++        assertEquals(listOf<Int?>(2, 1), standing)
++    }
+ }
+diff --git a/engine/src/test/kotlin/studio/engine/social/NextMorningAnswerTest.kt b/engine/src/test/kotlin/studio/engine/social/NextMorningAnswerTest.kt
+index 94c8961a3..ab4f33127 100644
+--- a/engine/src/test/kotlin/studio/engine/social/NextMorningAnswerTest.kt
++++ b/engine/src/test/kotlin/studio/engine/social/NextMorningAnswerTest.kt
+@@ -13,6 +13,7 @@ import studio.engine.vm.Input
+ import studio.engine.vm.Vm
+ import studio.engine.world.Carry
+ import studio.engine.world.World
++import studio.kernel.SeasonId
+ import studio.script.model.ir.ChoiceResult
+ import studio.script.model.ir.CommentTarget
+ import studio.script.model.ir.EpisodePack
+@@ -31,6 +32,7 @@ import studio.script.model.story.EditTable
+ import studio.script.model.story.Post
+ import studio.script.model.story.SocialTable
+ import studio.script.model.story.Story
++import studio.script.model.story.StoryLine
+ import studio.script.model.story.Tally
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+@@ -192,4 +194,24 @@ internal class NextMorningAnswerTest {
+             assertEquals(all, handed(PostTarget(id), kept = line, again = true), "$id after a killed app")
+         }
+     }
++
++    /** The pages of a season begin empty. What people wrote under a post of the last one is on none of them. */
++    @Test
++    fun whatStoodOnThePagesOfAnotherSeasonTheRobotHasNoMore() {
++        val asks = CommentTarget("asks")
++        val same = morning(asks, liked = false)
++        val summer = SeasonId("summer")
++        val table = SocialTable(comment = listOf(Comment(StoryLine(summer, 2, 1), "home", "asks")))
++        val other =
++            EpisodePack(same.header.copy(season = summer), same.ops, same.interactions)
++                .withTables(emptyMap(), mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(table)))
++        assertEquals(
++            true to false,
++            robotHas(listOf(night, same), QUIET, asks) to robotHas(listOf(night, other), QUIET, asks),
++        )
++    }
++
++    private companion object {
++        val QUIET = listOf(Input.Choose(0, 0))
++    }
+ }
+diff --git a/engine/src/test/kotlin/studio/engine/social/SocialMorningTest.kt b/engine/src/test/kotlin/studio/engine/social/SocialMorningTest.kt
+index a32bc5e94..18e21b5b1 100644
+--- a/engine/src/test/kotlin/studio/engine/social/SocialMorningTest.kt
++++ b/engine/src/test/kotlin/studio/engine/social/SocialMorningTest.kt
+@@ -135,6 +135,19 @@ internal class SocialMorningTest {
+             rig.time.scope.launch { read += session.pastEpisodes(over).size }
+             rig.time.advance(0)
+             assertEquals(listOf(1, 0), read, "a run that is over")
++            // Whoever still asks for that run takes last night from nobody: an answer on the page would be refused for good.
++            assertEquals(
++                1,
++                session.past
++                    .read(session.state.value)
++                    .episodes.size,
++            )
++            assertEquals(
++                0,
++                session.past
++                    .read(over)
++                    .episodes.size,
++            )
+         }
+ 
+     private fun assertOver(
+diff --git a/engine/src/test/kotlin/studio/engine/social/SocialRoomTest.kt b/engine/src/test/kotlin/studio/engine/social/SocialRoomTest.kt
+index c395151d3..18e2d6a3d 100644
+--- a/engine/src/test/kotlin/studio/engine/social/SocialRoomTest.kt
++++ b/engine/src/test/kotlin/studio/engine/social/SocialRoomTest.kt
+@@ -203,4 +203,29 @@ internal class SocialRoomTest {
+         assertEquals(listOf<Body?>(Body.Text("I know that key")), said(2))
+         assertEquals(listOf<Body?>(null), said(3))
+     }
++
++    /** People go on writing on the page of somebody else while it runs. The name over the room is that of now. */
++    @Test
++    fun theRoomIsCalledAsThePageThatWasWrittenOnLast() {
++        val ops =
++            listOf(
++                Op.Enter(OpContext.InThread(pond)),
++                Op.Sys(SysEvent("app.notice", mapOf("text" to "Ann is live")), day(1, 22)),
++                say("Whose is it?", day(1, 22, 1), bo),
++                Op.Enter(OpContext.InThread(lake)),
++                say("Come over here", day(1, 22, 2), bo),
++                Op.Lock("Night", true),
++            )
++        val told = pack(1, ops)
++        val table = StreamTable(listOf(StreamDef(square, pc(1))))
++        val live = told.withTables(told.tables, mapOf(StreamTable.TABLE.name to StreamTable.TABLE.encode(table)))
++        val step = CheckedVm.run(live, World.start(villageTitle, live))
++        val lines = StoryRows.Builder().record(step).build()
++        val names =
++            (1..3).map { revealed ->
++                val view = RevealedWorld(step.world, revealed, live, lines)
++                Social.room(SessionState(view, DirectorState(revealed = revealed), SessionStatus.PLAYING), square).name
++            }
++        assertEquals(listOf("", "Ann", "Bo"), names)
++    }
+ }
+diff --git a/sim/src/test/kotlin/studio/sim/LastNightsPageTest.kt b/sim/src/test/kotlin/studio/sim/LastNightsPageTest.kt
+index 7cf46dc33..4140f6c7d 100644
+--- a/sim/src/test/kotlin/studio/sim/LastNightsPageTest.kt
++++ b/sim/src/test/kotlin/studio/sim/LastNightsPageTest.kt
+@@ -12,22 +12,26 @@ import kotlin.test.assertEquals
+ internal class LastNightsPageTest {
+     @get:Rule val folder = TemporaryFolder()
+ 
+-    /** A night with one post, and a morning in which Kit writes under it and then asks for [answer]. */
++    /** A night with one post, [between] days on which nobody writes, and a morning in which Kit writes under it and then asks for [answer]. */
+     private fun play(
+         answer: String,
+         likes: String,
++        between: Int = 0,
+     ): PlaytestResult {
+         val root = folder.newFolder().toPath().resolve("page")
+         val season = root.resolve("seasons/s1").createDirectories()
+-        root.resolve("title.toml").writeText(TITLE)
++        val quiet = List(between) { "@ Kit\n08:00 Kit: Nothing new.\n" }
++        val evenings = listOf("@ Board · Nell\n20:00 Nell: Home by nine.\n") + quiet + "$MORNING\n"
++        val list = List(evenings.size) { "{ id = \"e${it + 1}\", number = ${it + 1}, file = \"e${it + 1}.story\" }" }
++        root.resolve("title.toml").writeText(TITLE.replace("EPISODES", list.joinToString()))
+         root.resolve("cast.toml").writeText(CAST)
+-        season
+-            .resolve(
+-                "e1.story",
+-            ).writeText("= EP 1 | One | 3 Mar 2031 | One\n@ Board · Nell\n20:00 Nell: Home by nine.\n! End\n")
++        for ((day, lines) in evenings.withIndex()) {
++            val name = "Day ${day + 1}"
++            val script = "= EP ${day + 1} | $name | ${day + 3} Mar 2031 | $name\n$lines! End\n"
++            season.resolve("e${day + 1}.story").writeText(script)
++        }
+         season.resolve("e1.bind.toml").writeText("$POST\nlikes = [{ at = \"3 Mar 2031, 20.00\", count = 3 }$likes]\n")
+-        season.resolve("e2.story").writeText("= EP 2 | Two | 4 Mar 2031 | Two\n$MORNING\n! End\n")
+-        season.resolve("e2.bind.toml").writeText(COMMENT + ASK.replace("ANSWER", answer))
++        season.resolve("e${evenings.size}.bind.toml").writeText(COMMENT + ASK.replace("ANSWER", answer))
+         val made = EmittedTitle(root, folder.newFolder().toPath())
+         return Playtest(made.inputs.title, made.episodes, emptyList()).run(20, 1)
+     }
+@@ -36,18 +40,25 @@ internal class LastNightsPageTest {
+     fun whatTheCompilerLetsAWriterAskOfItIsInHisHand() {
+         val overNight = ", { at = \"4 Mar 2031, 07.00\", count = 12 }"
+         for (answer in listOf("post(home)", "comment(whom)")) {
+-            for (likes in listOf("", overNight)) {
+-                val season = play(answer, likes)
+-                assertEquals(List(2) { mapOf(Stop.ENDED to 20) }, season.report.stops, "$answer$likes")
+-                assertEquals(
+-                    AskedProof("s1.e2:6", 20, listOf(1), 0, null),
+-                    season.proofs.flatten().single(),
+-                    "$answer$likes",
+-                )
+-            }
++            for (likes in listOf("", overNight)) assertAnswered(play(answer, likes), 2, "$answer$likes")
+         }
+     }
+ 
++    /** The page still has it, whatever the evenings between them brought. */
++    @Test
++    fun whatIsTwoNightsOldIsInHisHandToo() {
++        for (answer in listOf("post(home)", "comment(whom)")) assertAnswered(play(answer, "", between = 1), 3, answer)
++    }
++
++    private fun assertAnswered(
++        season: PlaytestResult,
++        evenings: Int,
++        what: String,
++    ) {
++        assertEquals(List(evenings) { mapOf(Stop.ENDED to 20) }, season.report.stops, what)
++        assertEquals(AskedProof("s1.e$evenings:6", 20, listOf(1), 0, null), season.proofs.flatten().single(), what)
++    }
++
+     private companion object {
+         const val POST = "[[post]]\nid = \"home\"\nat = 'message(page, \"Home by nine\")'"
+         const val COMMENT = "[[comment]]\nid = \"whom\"\non = \"home\"\nat = 'message(page, \"With whom\")'\n"
+@@ -74,18 +85,19 @@ id = "page"
+ name = "Page"
+ version = 1
+ engineApi = 1
+-apps = [{ id = "chat", kind = "chat", label = "Chats" }, { id = "board", kind = "social", label = "Board" }]
++apps = [{ id = "chat", kind = "chat", label = "Chats" }, { id = "wall", kind = "social", label = "Wall" }, { id = "board", kind = "social", label = "Board" }]
+ [[seasons]]
+ id = "s1"
+ name = "One"
+-episodes = [{ id = "e1", number = 1, file = "e1.story" }, { id = "e2", number = 2, file = "e2.story" }]
++episodes = [EPISODES]
+ [vocab]
+ tools = { FIND = "search" }
+-appNames = ["Board"]
++appNames = ["Wall", "Board"]
+ """
+         const val CAST = """
+ contacts = [{ id = "me", name = "ME", kind = "ME" }, { id = "nell", name = "Nell" }, { id = "kit", name = "Kit" }]
+ threads = [
++  { id = "wall", written = "Wall · Kit", title = "Kit", kind = "APP", host = "wall", members = ["me", "kit"] },
+   { id = "page", written = "Board · Nell", title = "Nell", kind = "APP", host = "board", members = ["me", "nell", "kit"] },
+   { id = "kit", written = "Kit", title = "Kit", kind = "CHAT", host = "chat", members = ["me", "kit"] },
+ ]
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt
+index 92595222a..950a35eb1 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt
+@@ -11,6 +11,7 @@ import kotlin.test.assertEquals
+  * Last night he put the phone away before he had seen the story, and in the morning it is gone. A question that asks for what
+  * stood in it leaves him nothing but a guess, and the ring tells him only that he is too late.
+  */
++@Suppress("MagicNumber")
+ internal class BurnedWordsTest {
+     private val night = Evening(POSTED, STORY)
+ 
+@@ -71,4 +72,48 @@ internal class BurnedWordsTest {
+         val meant = Evening(late.script.replace("? How", "# MEANT: he may only guess\n? How"))
+         assertEquals(emptyList(), told(night, meant))
+     }
++
++    /** Half of it, a word that only looks like it, and what is said when he has already answered are no help. */
++    @Test
++    fun whatIsNotSaidInTimeOrNotInFullIsNotKnown() {
++        val ferry = Evening(POSTED.replace("night bus", "harbour ferry"), STORY.replace("night bus", "harbour ferry"))
++
++        fun after(line: String) = told(ferry, card("08:05", "The harbour ferry", "08:06 Bruno: $line\n")).size
++        assertEquals(0, after("A ferry from the harbour."))
++        for (line in listOf("The ferry was late.", "I like the harbour.", "The harbourmaster knows the ferryman.")) {
++            assertEquals(1, after(line), line)
++        }
++        val late = Evening("${card("08:05").script}\n08:07 Bruno: The night bus, you say.")
++        assertEquals(1, told(night, late).size, "said after the question")
++    }
++
++    /** The writer may put the right answer anywhere. */
++    @Test
++    fun itIsTheRightAnswerThatHeHasToKnow() {
++        val first = card("08:05").script
++        val (right, wrong) = first.lines().filter { it.startsWith("- ") }
++        val last = Evening(first.replace("$right\n$wrong", "$wrong\n$right"))
++        assertEquals(1, told(night, last).size)
++        val boat = "08:06 Bruno: She came by boat.\n"
++        assertEquals(
++            1,
++            told(night, Evening(last.script.replace("? How", "$boat? How"))).size,
++            "only the wrong one was said",
++        )
++    }
++
++    /** The second story says it as well, and it is still up. */
++    @Test
++    fun oneOfTwoStoriesIsEnough() {
++        val again =
++            STORY
++                .replace(
++                    "night-bus",
++                    "still-up",
++                ).replace("On the night bus", "Night bus again")
++                .replace("600", "900")
++        val both = Evening("$POSTED\n22:30 Ines: Night bus again.", STORY + again)
++        assertEquals(emptyList(), told(both, card("08:05")))
++        assertEquals(1, told(both, card("13:30")).size)
++    }
+ }

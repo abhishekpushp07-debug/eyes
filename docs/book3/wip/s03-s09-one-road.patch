@@ -1,0 +1,121 @@
+base 929c91436188b6ac1ea8b25894ac2c3c771ec059 (book3/s09) with s03-s09-lived.patch on it · a proposal, S09 decides · git apply after leaving out the first two lines
+P63.09, a player can stand still for good: what a vanished story said is said again on one road only, or in a chat line that was deleted, and the compiler tells the writer nothing. Two tests, red without the mend, green with it: 49 tests of BurnedWords, SocialFairPlay, ChangedAnswer and FairPlay by Gradle, 0 failed; 6 breaks of the mend by the quick tool, 5 noticed; the sixth, counting words of every day, lives. Not run: compileTitles, simTitles, :script:compiler whole. A chat line alone, without a story, is still not told, as before.
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt
+index 9c2ac2e0b..28c702cb9 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt
+@@ -135,20 +135,27 @@ internal class FeedThings(
+         }.takeIf { things -> things.any { it.isFleeting || holds(it) } }.orEmpty()
+ 
+     /**
+-     * What in a feed says these [words], in any order, when nothing else before the question [asked] does: then they go with
+-     * it. Words that everybody uses are no knowledge.
++     * What in a feed says these [words], in any order, and the places at which something else before the question [asked]
++     * says them too, each on some road only. Nothing when no feed says them, or when everybody hears them elsewhere. Words
++     * that everybody uses are no knowledge.
+      */
+     fun saying(
+         words: String,
+         asked: SourceRef?,
+-    ): List<FeedThing> {
++    ): Pair<List<FeedThing>, List<Fact>> {
+         val told = Fold.normalize(words).split(' ').filterNot { it in EverydayWords }
+-        if (told.isEmpty()) return emptyList()
+         val from = said.takeWhile { (ref) -> ref != asked }.filter { (_, all) -> all.containsAll(told) }
+-        val feeds = from.map { (ref) -> episode(ref)?.place(ref)?.let(lines::line)?.takeIf(lines::inFeed) }
+-        return if (null in feeds) emptyList() else feeds.filterNotNull().map(::thing)
++        val places = from.map { (ref) -> episode(ref)?.place(ref)?.let(lines::line) }
++        // What was taken down or changed in a chat can be missing there as it can in a feed.
++        val (things, others) = places.filterNotNull().partition { lines.inFeed(it) || it in changes }
++        val known = told.isEmpty() || null in places || things.none(lines::inFeed) || others.any(::isForAll)
++        if (known) return emptyList<FeedThing>() to emptyList()
++        return things.map(::thing) to others.map(StoryLine::passed)
+     }
+ 
++    private fun isForAll(line: StoryLine) =
++        input.episodes.any { it.pack.header.episode == line.episode && it.pack.guard(line.pc) == null }
++
+     private fun episode(ref: SourceRef) = input.episodes.find { ref in it.sources.refs }
+ 
+     /** Every line that brings an [answer] of another kind. None when he has it from the start, or never. */
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt
+index 562ee9dd8..02297953e 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt
+@@ -174,23 +174,25 @@ private class FeedQuestion(
+      * everybody while he is still asked is in time.
+      */
+     private fun need(leaf: Target): Pair<Target, Need>? {
+-        val words = words(leaf)
+-        val things =
+-            when {
+-                words != null -> feed.saying(words, episode.sources.refs[pc])
+-                leaf is Target.Pin -> feed.shownBy(leaf.id)
+-                else -> feed.things(leaf, place)
+-            }
+-        if (things.isNotEmpty()) {
+-            val pins = if (leaf is Target.Pin) setOf(leaf.id) else feed.pins(things)
+-            return leaf to Need(things, pins.map(Fact::Held))
+-        }
++        val (things, ways) = shown(leaf)
++        if (things.isNotEmpty()) return leaf to Need(things, ways)
+         val from = feed.brought(leaf, place)
+         val sure = from.filter { it.guard == null || it.guard == pack.guard(pc) }
+         val waits = sure.any { it.place.episode == place.episode && it.place.op in open }
+         return if (from.isEmpty() || waits) null else leaf to Need(emptyList(), from.map { it.fact })
+     }
+ 
++    /** What shows it and can be gone by now, and what gives it to him all the same. */
++    private fun shown(leaf: Target): Pair<List<FeedThing>, List<Fact>> {
++        val (things, ways) =
++            words(leaf)?.let { feed.saying(it, episode.sources.refs[pc]) }
++                ?: (feed.things(leaf) to emptyList())
++        val pins = if (leaf is Target.Pin) setOf(leaf.id) else feed.pins(things)
++        return things to pins.map(Fact::Held) + ways
++    }
++
++    private fun FeedThings.things(leaf: Target) = if (leaf is Target.Pin) shownBy(leaf.id) else things(leaf, place)
++
+     /** What he has to know for an answer that he types or takes from a list. Null when he hands something in. */
+     private fun words(leaf: Target): String? =
+         when (leaf) {
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt
+index 950a35eb1..44faa937c 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt
+@@ -1,8 +1,10 @@
+ package studio.script.compiler
+ 
+ import studio.kernel.ProblemCode
++import studio.script.compiler.FairEvenings.FORK
+ import studio.script.compiler.FairEvenings.POSTED
+ import studio.script.compiler.FairEvenings.STORY
++import studio.script.compiler.FairEvenings.onlyIf
+ import kotlin.test.Test
+ import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+@@ -116,4 +118,24 @@ internal class BurnedWordsTest {
+         assertEquals(emptyList(), told(both, card("08:05")))
+         assertEquals(1, told(both, card("13:30")).size)
+     }
++
++    /** Whoever left before Bruno talked of it has heard it from nobody, and what Bruno took back nobody reads any more. */
++    @Test
++    fun whatIsSaidAgainOnOneRoadAloneIsNotKnownOnTheOther() {
++        val again = onlyIf("STAY", "08:06 Bruno: She talks about a night bus.")
++        val fork = FORK.substringAfter('\n')
++        val some = told(night, card("08:05", before = "$fork\n$again\n")).singleOrNull()
++        assertContains(some.orEmpty(), "cannot be answered on every road: the story 'night-bus' (e1 line 3) is gone")
++        val both = "$again\n${onlyIf("GO", "08:07 Bruno: By night bus, she says.")}"
++        assertEquals(emptyList(), told(night, card("08:05", before = "$fork\n$both\n")))
++    }
++
++    @Test
++    fun whatWasTakenBackIsSaidByNobody() {
++        val said = "08:06 Bruno: She talks about a night bus.\n* This message was deleted\n"
++        val rows = "[[edit]]\nat = 'event(\"This message was deleted\")'\nof = 'message(bruno, \"She talks\")'\n"
++        val taken = Evening(card("08:05", before = said).script, rows)
++        assertEquals(1, told(night, taken).size)
++        assertEquals(emptyList(), told(Evening("@ Bruno\n22:05 Bruno: Good night."), taken), "no story ever said it")
++    }
+ }
