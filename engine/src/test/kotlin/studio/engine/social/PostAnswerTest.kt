@@ -40,12 +40,17 @@ import kotlin.test.assertTrue
 @Suppress("MagicNumber")
 internal class PostAnswerTest {
     private val square = OpContext.InThread(pond)
-    private val table =
-        SocialTable(
-            post = listOf(Post("home", pc(1)), Post("regret", pc(4)), Post("late", pc(9))),
-            story = listOf(Story("brief", pc(2), minutes = 30)),
-            comment = listOf(Comment(pc(3), "home", "asks")),
-        )
+    private var host = "home"
+
+    /** A question in the chat before she takes her post down, if he is to do something in that moment. */
+    private var stop: List<Op> = emptyList()
+    private val table
+        get() =
+            SocialTable(
+                post = listOf(Post("home", pc(1)), Post("regret", pc(4)), Post("late", pc(9 + stop.size))),
+                story = listOf(Story("brief", pc(2), minutes = 30)),
+                comment = listOf(Comment(pc(3), host, "asks")),
+            )
 
     private fun evening(vararg answers: Target): EpisodePack {
         val options =
@@ -61,6 +66,7 @@ internal class PostAnswerTest {
                 say("Look at the lake", day(1, 20, 1)),
                 say("With whom?", day(1, 20, 5), bo),
                 say("I hate them all", day(1, 20, 10)),
+                *stop.toTypedArray(),
                 Op.Sys(SysEvent(Edit.DELETED), day(1, 20, 12)),
                 say("Good night", day(1, 21)),
                 Op.Enter(OpContext.InThread(talk)),
@@ -68,8 +74,8 @@ internal class PostAnswerTest {
                 say("One more thing", day(1, 22)),
                 Op.Lock("Night", true),
             )
-        val told = pack(1, ops, table, EditTable(listOf(Edit(pc(5), pc(4)))))
-        return EpisodePack(told.header, told.ops, listOf(which), direction = told.direction)
+        val told = pack(1, ops, table, EditTable(listOf(Edit(pc(5 + stop.size), pc(4)))))
+        return EpisodePack(told.header, told.ops, listOf(which, CARD), direction = told.direction)
     }
 
     private fun played(
@@ -137,6 +143,30 @@ internal class PostAnswerTest {
         for ((id, why) in gone) assertEquals("refused", handed(PostTarget(id), PostTarget(id)), why)
     }
 
+    /** Its half hour is over, and what somebody wrote under it went with it. */
+    @Test
+    fun aCommentThatNobodySeesIsRefusedToo() {
+        host = "brief"
+        val under = CommentTarget("asks")
+        assertEquals("refused", handed(under, under))
+    }
+
+    /** She took it down after he had kept it. Her words are in his hand, and what he has he can hand in. */
+    @Test
+    fun whatHeKeptBeforeSheTookItDownHeStillHas() {
+        val chat = OpContext.InThread(talk)
+        stop = listOf(Op.Enter(chat), Op.Ask(1), Op.Enter(square))
+        val regret = PostTarget("regret")
+        played(regret) { time ->
+            val session = time.director
+            val deeds = listOf(Input.SavePin(pond, session.row("I hate them all")), Input.Choose(1, 0))
+            for (deed in deeds.map(Intent::Play) + listOf(square, chat).map { Intent.Focus(it) }) time.perform(deed)
+            val now = session.state.value
+            assertEquals("Which?", now.interaction?.prompt)
+            assertTrue(session.submitAnswer(now, Input.Submit(0, regret)) { error("a miss") })
+        }
+    }
+
     @Test
     fun whatHeKeptHeStillHas() {
         val brief = PostTarget("brief")
@@ -158,5 +188,9 @@ internal class PostAnswerTest {
         assertEquals(false to true, kinds(CommentTarget("asks")))
         assertEquals(true to true, kinds(PostTarget("home"), CommentTarget("asks")))
         assertTrue(handed(CommentTarget("asks"), PostTarget("home")) == "refused", "nobody asked for a comment")
+    }
+
+    private companion object {
+        val CARD = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Well?", null, listOf(OptionDef("Yes")))
     }
 }
