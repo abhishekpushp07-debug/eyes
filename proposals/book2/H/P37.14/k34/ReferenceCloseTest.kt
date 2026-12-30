@@ -32,17 +32,23 @@ class ReferenceCloseTest {
     @Test fun finalRefundPendingAllowsExactCoveredUpload() = compete(83, Fresh.Covered)
     @Test fun idleUploadOneByteShortWaitsForFinalRefund() = compete(82, Fresh.Idle)
     @Test fun coveredUploadOneByteShortWaitsForFinalRefund() = compete(82, Fresh.Covered)
+    @Test fun lateWorkerCannotRetireReacquiredIdleDraw() = compete(83, Fresh.Idle, workerFirst = true)
+    @Test fun lateWorkerCannotRetireReacquiredCoveredDraw() = compete(83, Fresh.Covered, workerFirst = true)
+    @Test fun idleRetryNeedsOnlyWorkerRefundAndSurvivesLateDelivery() = compete(82, Fresh.Idle, workerFirst = true)
+    @Test fun coveredRetryNeedsOnlyWorkerRefundAndSurvivesLateDelivery() =
+        compete(82, Fresh.Covered, workerFirst = true)
 
     private enum class Fresh { Idle, Covered }
 
-    private fun compete(room: Long, fresh: Fresh) =
-        closeWithWorker(room, stageFirst = false, failRefund = true, fresh = fresh)
+    private fun compete(room: Long, fresh: Fresh, workerFirst: Boolean = false) =
+        closeWithWorker(room, stageFirst = false, failRefund = true, fresh = fresh, workerFirst = workerFirst)
 
     private fun closeWithWorker(
         room: Long,
         stageFirst: Boolean,
         failRefund: Boolean = false,
         fresh: Fresh? = null,
+        workerFirst: Boolean = false,
     ) {
         val budget = MemoryBudget(DeviceTier.Reference)
         val baseline = budget.hardBytes - room
@@ -183,40 +189,70 @@ class ReferenceCloseTest {
                 // The last owner of the replacement draw fails separately from the cancelled worker.
                 failedRelease(nextDraw, 32)
                 charged(47)
+                val first = if (workerFirst) worker else nextDraw
+                val last = if (workerFirst) nextDraw else worker
+                val owed = if (workerFirst) 32L else 7L
                 var latest = preload(fresh)
                 if (room == 82L) {
                     assertEquals(Route.STILLS, latest.request(1))
                     assertNull(hidden)
                     charged(47)
-                    nextDraw.release()
-                    charged(15)
+                    first.release()
+                    charged(8 + owed)
                     val refused = latest
                     latest = preload(fresh)
                     refused.close()
                     assertEquals(Route.STILLS, refused.request(1))
                 } else {
                     charged(79)
-                    nextDraw.release()
+                    first.release()
                 }
                 assertEquals(Route.STAGED, latest.request(1))
                 assertEquals(if (room == 82L) 3 else 2, attempts)
-                assertEquals(baseline + if (room == 82L) 51 else 83, budget.peakBytes)
-                charged(47)
+                val peak = if (room == 82L) 8 + owed + 36 else 83L
+                assertEquals(baseline + peak, budget.peakBytes)
+                charged(40 + owed)
                 val visible = checkNotNull(hidden?.share())
                 latest.close()
-                // Late releases cannot return the new draw's bytes or the old worker's charge.
-                nextDraw.release()
+                assertNull(hidden)
+                first.release()
                 session.close()
                 budget.onPressure(PressureLevel.CRITICAL)
                 assertEquals(32L, visible.bytes)
-                assertEquals(7L, worker.bytes)
+                assertEquals(0L, first.bytes)
+                assertEquals(owed, last.bytes)
+                assertEquals(8L, draw.bytes)
+                charged(40 + owed)
+                last.release()
+                assertEquals(0L, last.bytes)
+                charged(40)
+
+                // The next frame owns the draw and a new worker owns the returned scratch capacity.
+                val current = checkNotNull(visible.share())
+                visible.release()
+                val replacement = checkNotNull(budget.tryReserve(pool, 7))
+                charged(47)
+                readable = false
+                assertFalse(worker.retain(7))
+                assertFalse(worker.tryGrow(1))
+                assertNull(worker.share())
+                worker.release()
+                nextDraw.release()
+                visible.release()
+                latest.close()
+                readable = true
+                budget.onPressure(PressureLevel.CRITICAL)
+                assertEquals(7L, replacement.bytes)
+                assertEquals(32L, current.bytes)
                 assertEquals(8L, draw.bytes)
                 charged(47)
-                repeat(2) { worker.release() }
+                assertFalse(replacement.tryGrow(room - 47 + 1))
+                assertEquals(baseline + peak, budget.peakBytes)
+                replacement.release()
                 charged(40)
                 draw.release()
                 charged(32)
-                visible.release()
+                current.release()
                 charged(0)
                 return
             }

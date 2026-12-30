@@ -146,7 +146,7 @@ The last Reference frame holds two eight-byte slots. A real JVM worker borrows t
 seven bytes of viewer capacity. Closing twice empties the slots, blocks picks and rejects
 new work. Only the end of the worker block returns those seven bytes.
 
-The isolated K36 replay also charges the platform budget before each open. An upper draw
+The isolated platform replay also charges the budget before each open. An upper draw
 shares the retained slot's reservation. A separate P37.17 session requests a 36-byte upload
 peak and keeps 32 bytes. The draw and the preload own their handles independently of the pair.
 
@@ -166,23 +166,28 @@ seven bytes before the delayed duplicate arrives. Both draws and the new worker 
 The host, upload and counters are synthetic. Draws hold budget handles only, never borrowed
 pixel arrays. This makes no device or SHOT claim.
 
-Four more cases fail the last release of the replacement draw while the worker refund
-is also pending. The old draw, worker and replacement still hold 8 + 7 + 32 = 47 bytes.
-A fresh session tries a 36-byte upload, once at rest and once behind a wipe in each case.
+Eight cases fail the last release of the replacement draw while the worker refund is
+also pending. The original draw, worker and retiring draw still hold 8 + 7 + 32 = 47 bytes.
+A new session tries a 36-byte upload at rest or behind a wipe. At 83 bytes it fits exactly.
+At 82 the refused session stays on stills. A fresh session can upload after either refund.
 
-| Available platform bytes | Fresh session | Peak above baseline |
-| ---: | --- | ---: |
-| 83 | Upload fits exactly. Retention leaves 79 bytes. Retrying the final release returns 32. | 83 |
-| 82 | Stills remain. Retrying the final release leaves 15 bytes. Only a new session uploads. | 51 |
+| Available platform bytes | First refund | Bytes held after upload and first refund | Peak above baseline |
+| ---: | --- | ---: | ---: |
+| 83 | Retiring draw | 47 | 83 |
+| 83 | Worker | 72 | 83 |
+| 82 | Retiring draw | 47 | 51 |
+| 82 | Worker | 72 | 76 |
 
-Both paths leave 47 bytes charged. The newest draw keeps its 32 bytes across closure,
-a duplicate callback and critical pressure. Releasing the worker twice, the original draw
-and the newest draw leaves 40, 32 and zero bytes in turn.
+After both refunds, the original draw and the new visible draw hold 40 bytes. The next frame
+reacquires the visible draw before its previous handle closes. A new worker takes seven bytes.
+With the meter unreadable, the cancelled worker cannot deliver, grow or share. Duplicate
+releases of the old handles leave all 47 bytes charged through critical pressure. A request
+one byte above the remaining capacity fails. Releasing the new worker, original draw and
+current frame leaves 40, 32 and zero bytes in turn.
 
-For the 169-case joint replay, set LIB as above and run in Bash from the H checkout.
-K35 at `f993c88a4bd0f4c3cae863611e505f2c6f87f43e` runs 165 of these cases.
-K36 adds four tests in ClosingPreloadTest without changing the platform budget source.
-Set K_ROOT to a checkout of book2/work-k at `198305d1d2bda6a031d4c87c31345c767647ee94`
+For the 177-case joint replay, set LIB as above and run in Bash from the H checkout.
+K36 at `198305d1d2bda6a031d4c87c31345c767647ee94` omits four K37 ClosingPreloadTest cases.
+Set K_ROOT to a checkout of book2/work-k at `88c75a4bbf0c057eb5f2338b670e8df991227891`
 and BASE to the Book 1 checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`.
 Both are read-only inputs. Use the same tier fixture as K's visible.sh.
 
