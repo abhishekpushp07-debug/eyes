@@ -42,6 +42,24 @@ has walked with a phone in his hand.
 | 5 | A phone without any picture: A to D change nothing but the light behind a letter. Nothing says that this drawing stands for the picture. | 5 s, once | S13 | open; every question can be answered on it |
 | 6 | With a still the picture at question 3 is 210 pixels wide between two dark strips, and the crosses are small. | 2 s | S13 | open |
 
+## The walk of S07, 30 December 2026: ten hesitations, and who mends them
+
+`phase-68-walk-s07.md` is the page of two players who had built none of it. They called "I see it does not fit" the best moment of the title, by eye and by ear. "Now" says what is
+written and what has run.
+
+| | What stopped them | Whose | Now |
+|---|---|---|---|
+| 1 | The question covers Rae's words 0.3 to 0.75 seconds after they appear | S02 | asked again |
+| 2 | Each kept length makes the map smaller, with large letters until the crosses are 20 dp apart, and his next touch misses | S13 | next: the map keeps its size as long as the tape is out |
+| 3 | The end comes 0.3 seconds after his last line, and "Keep that number" names a number that stands nowhere | S13 the words of p68, S02 and S10 the end | open |
+| 4 | The same wrong crate twice: "Nothing stood there" | S13, two lines in `AnswerMiss.kt` of S02 | written with its test |
+| 5 | Question two is taken away one second after "Are you sure?" | nobody | the title shows a question that is asked once; stays |
+| 6 | No help after three wrong things | S13 | "Show options" stands in the room since 8219fea85; whether he sees it in the chat is still to be looked at |
+| 7 | The card "Nailed shut" lies on the crosses of the crate | S13 | written with its test |
+| 8 | By ear, "Loft" first reads eight lines of the ground floor | S13 | written with its test |
+| 9 | "Nothing stood there" is still read above his next choice | S02, `AnswerMiss.kt`: only a finger takes the line away, not a reader | asked |
+| 10 | After the end the phone's back does nothing | S02, S10 | asked |
+
 ## Buttons that are new or stand elsewhere
 
 - "Back" stands left of "Confirm" in the room of a question, and "Confirm" is narrower by that. The room behind the pin keeps its "Back" at the top.
