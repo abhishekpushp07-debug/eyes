@@ -204,21 +204,36 @@ internal class RoadsTest {
         vararg clock: Pair<String, Int>,
         scene: FieldScene? = null,
     ): Set<String> {
-        val direction = mapOf("choice.0" to JsonObject(clock.associate { (key, at) -> key to JsonPrimitive(at) }))
         val fields = FieldTable(listOfNotNull(scene).associateBy { NONE })
         val tables = mapOf(FieldTable.TABLE.name to FieldTable.TABLE.encode(fields)).filter { scene != null }
-        val evening = pack(FIRST, listOf(Op.Ask(NONE), end), listOf(asked), direction, tables)
-        return roads(listOf(evening), FLAGS.map(Fact::Flagged)).end.mapTo(mutableSetOf()) { road ->
+        return ends(pack(FIRST, listOf(Op.Ask(NONE), end), listOf(asked), clock(*clock), tables))
+    }
+
+    private fun ends(evening: EpisodePack): Set<String> =
+        roads(listOf(evening), FLAGS.map(Fact::Flagged)).end.mapTo(mutableSetOf()) { road ->
             road.facts.joinToString("") { (it as Fact.Flagged).flag.value }
         }
+
+    private fun clock(vararg fields: Pair<String, Int>) =
+        mapOf("choice.0" to JsonObject(fields.associate { (key, at) -> key to JsonPrimitive(at) }))
+
+    /** One option that is right and sets A, one that is wrong and sets B. */
+    private fun rightOrWrong(
+        present: Presentation,
+        resolve: Resolution,
+    ): InteractionDef {
+        val results = listOf(ChoiceResult.RIGHT, ChoiceResult.WRONG)
+        val options =
+            question("A", "B").options.zip(results) { option, result ->
+                OptionDef(option.label, result = result, flags = option.flags)
+            }
+        return InteractionDef(present, null, resolve, "Which?", null, options)
     }
 
     /** The engine takes the option that the clock names and closes the question, though a miss is asked again otherwise. */
     @Test
     fun aMissThatTheClockTakesIsTheLastWord() {
-        val (right, wrong) = question("A", "B").options
-        val miss = OptionDef(wrong.label, flags = wrong.flags, result = ChoiceResult.WRONG)
-        val asked = InteractionDef(Presentation.CARD, null, Resolution.RETRY, "Which?", null, listOf(right, miss))
+        val asked = rightOrWrong(Presentation.CARD, Resolution.RETRY)
         val clock = "deadline" to LIMIT
         assertEquals(setOf("A", "AB"), ends(asked))
         assertEquals(setOf("A", "AB"), ends(asked, clock, "onTimeout" to NONE))
@@ -226,6 +241,50 @@ internal class RoadsTest {
         assertEquals(setOf("A", "AB", "B", ""), ends(asked, clock))
         // An examined phone is taken away when its minutes are spent. No deadline stands at the question (P58.17).
         assertEquals(setOf("A", "AB", "B"), ends(asked, "onTimeout" to FIRST))
+    }
+
+    /** The engine starts no clock without a second on it, so nothing ends such a question but he himself. */
+    @Test
+    fun aClockWithoutASecondNeverRuns() {
+        val asked = rightOrWrong(Presentation.CARD, Resolution.RETRY)
+        for (seconds in listOf(NONE, -FIRST)) assertEquals(setOf("A", "AB"), ends(asked, "deadline" to seconds))
+    }
+
+    /** With a proof the wrong paper leaves no flag, but the clock takes the option itself, with all that it sets. */
+    @Test
+    fun theClockTakesTheWrongPaperToo() {
+        val asked = rightOrWrong(Presentation.PROOF, Resolution.RETRY)
+        assertEquals(setOf("A", ""), ends(asked))
+        assertEquals(setOf("A", ""), ends(asked, "deadline" to LIMIT))
+        assertEquals(setOf("A", "B", ""), ends(asked, "deadline" to LIMIT, "onTimeout" to FIRST))
+        assertEquals(setOf("A", "B", ""), ends(asked, "onTimeout" to FIRST))
+    }
+
+    /** The session lets time run out only for the question that the story waits for. */
+    @Test
+    fun aQuestionThatNobodyWaitsForHasNoClock() {
+        val asked = rightOrWrong(Presentation.PROOF, Resolution.OPTIONAL)
+        val evening = pack(FIRST, listOf(Op.Ask(NONE), Op.Say(player, Body.Text("His line")), end), listOf(asked))
+        assertEquals(setOf("A", ""), ends(evening))
+        val late = clock("deadline" to LIMIT, "onTimeout" to FIRST)
+        assertEquals(setOf("A", ""), ends(pack(FIRST, evening.ops, evening.interactions, late)))
+    }
+
+    /** He may set a proof aside and give it later. No clock runs there: what silence brings comes at once or never. */
+    @Test
+    fun aProofThatHeSetAsideHasNoClockAnyMore() {
+        val asked = rightOrWrong(Presentation.PROOF, Resolution.PATIENCE)
+        val silent = FlagExpr(listOf(FlagExpr.Term(FlagId("B"), negated = true)))
+        val ops =
+            listOf(
+                Op.Ask(NONE),
+                Op.JumpUnless(silent, PAIR.inc()),
+                Op.Ask(FIRST),
+                Op.Say(player, Body.Text("His line")),
+                end,
+            )
+        val late = clock("deadline" to LIMIT, "onTimeout" to FIRST)
+        assertEquals(setOf("AC", "B", "C"), ends(pack(FIRST, ops, listOf(asked, question("C")), late)))
     }
 
     /** Whoever sends nobody to the gate has decided too: the option of silence, and never a road without any flag. */
@@ -241,6 +300,15 @@ internal class RoadsTest {
         val asked = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Where?", null, options)
         assertEquals(setOf("A", "B"), ends(asked, "deadline" to LIMIT, scene = scene))
         assertEquals(setOf("A", "B", ""), ends(asked, "deadline" to LIMIT), "an ordinary question may pass")
+        // The option that the writer names goes before the order that nobody gave.
+        val again = InteractionDef(asked.present, null, Resolution.RETRY, "Where?", null, options.map(::wrongWithB))
+        assertEquals(setOf("A", "AB", "B"), ends(again, "deadline" to LIMIT, scene = scene))
+        assertEquals(setOf("A", "AB"), ends(again, "deadline" to LIMIT, "onTimeout" to NONE, scene = scene))
+    }
+
+    private fun wrongWithB(option: OptionDef): OptionDef {
+        val result = if (FlagId("B") in option.flags) ChoiceResult.WRONG else ChoiceResult.RIGHT
+        return OptionDef(option.label, targets = option.targets, result = result, flags = option.flags)
     }
 
     @Test
