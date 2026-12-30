@@ -294,6 +294,7 @@ private const val LISTED =
 private const val SILENT =
     "When the time is up he has gone no way at all, and no walk ends so. Write onTimeout = true at one option."
 private const val STOPPED =
-    "Only the first $MOST orders of this scene were tried, so an end may be without its option. With fewer places or orders all are."
+    "Only the first $MOST orders of this scene were tried, so an end may be without its option and a call without its step. " +
+        "With fewer places or orders all are tried."
 private const val UNIT_SAYS = "The unit that does it says this. Take the sign out."
 private const val NOBODY_SAYS = "No unit does this, so write a sign: who says it?"
