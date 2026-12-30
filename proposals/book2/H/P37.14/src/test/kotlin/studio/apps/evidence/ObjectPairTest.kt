@@ -722,6 +722,68 @@ internal class ObjectPairTest {
         assertTrue(pair.frames(400.0).isEmpty())
     }
 
+    @Test fun viewerClosingInsideFirstMeasurementStopsAllQuotes() = interruptViewer(Stop.Measure)
+
+    @Test fun viewerClosingInsidePostQuoteMeasurementStopsOpen() = interruptViewer(Stop.Recheck)
+
+    @Test fun viewerClosingInsideLayoutCannotPriceThePeerOrRetry() = interruptViewer(Stop.Layout)
+
+    @Test fun viewerClosingInsideLastLayoutCannotLeaveDeadUpperFrame() = interruptViewer(Stop.Peer)
+
+    private enum class Stop { Measure, Layout, Recheck, Peer }
+
+    private fun interruptViewer(stop: Stop) {
+        var interrupt = false
+        var closes = 0
+        val quotes = mutableListOf<Side>()
+        lateinit var slots: BufferViewer
+        slots = BufferViewer({
+            if (interrupt) {
+                interrupt = false
+                slots.close()
+            }
+            0L
+        }, { side, _ ->
+            if (stop == Stop.Layout || (stop == Stop.Peer && side == Side.Lower)) slots.close()
+            interrupt = stop == Stop.Recheck
+            Growth(8, 4)
+        }) { _, _, _, _ -> true }
+        val host = object : Viewer by slots {
+            override fun peakGrowth(side: Side, asset: String): Growth? {
+                quotes.add(side)
+                return slots.peakGrowth(side, asset)
+            }
+
+            override fun open(side: Side, asset: String, maxGrowthBytes: Long): Boolean {
+                assertTrue("opened after close", stop == Stop.Peer && side == Side.Upper)
+                return slots.open(side, asset, maxGrowthBytes)
+            }
+
+            override fun close() {
+                closes++
+                slots.close()
+            }
+        }
+        val pair = ObjectPair(upper, lower, Tier.Reference, host)
+        whileWorkerHolds(slots, 7) {
+            interrupt = stop == Stop.Measure
+            assertEquals(listOf(false, false), pair.live())
+            assertEquals(1, closes)
+            assertEquals(Usage(0, 0, 0, 7), slots.measure())
+        }
+        assertEquals(Usage(0, 0, 0), slots.measure())
+        pair.touch(Side.Lower)
+        pair.checkRetired(stills = true)
+        val expected = when (stop) {
+            Stop.Measure -> emptyList()
+            Stop.Peer -> listOf(Side.Upper, Side.Lower)
+            else -> listOf(Side.Upper)
+        }
+        assertEquals(expected, quotes)
+        assertEquals(1, closes)
+        assertEquals(listOf(true, true), pair().use { it.live() })
+    }
+
     @Test fun closeInsideSharedReadCannotStartScratchOrAnotherLoadStep() {
         for (stop in 0..3) {
             var reads = 0

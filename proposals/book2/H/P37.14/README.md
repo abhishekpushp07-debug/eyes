@@ -12,7 +12,7 @@ The strict decimal ceiling is **109,999,999 added bytes**. Before allocating, th
 
 `open` receives only the approved total. The host must enforce that limit before each allocation or reject the open. Staging must be gone when it returns. Reconcile the measured increases in each pool against the retained bound, without netting off refunds elsewhere. The next admission uses measured usage. An invalid post-release quote, failed or partial open, stale release, missing measurement or budget breach retires the entire rig. `useStills()` handles loss or trim and keeps poses and picks available. `close()` ends the session. Viewer close must release partial allocations without throwing. Host calls are synchronous. The host may reenter the session on its owning thread only to call `useStills()` or `close()`.
 
-Sixty-eight synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
+Seventy-two synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
 
 If the viewer reports `OutOfMemoryError` during live refresh or admission, the pair retires the rig and
 keeps the nearest stills for the rest of the session. Tests inject this error while reading usage with
@@ -259,6 +259,14 @@ meter reading or successful open must stop admission. The host receives one clos
 no further calls. The player still sees both stills and can pick the lower one. Closing
 the session afterward returns no more frames and leaves the release count unchanged.
 
+In `ObjectPairTest`, close the buffer viewer during the first shared-byte reading,
+either layout or the reading after a quote. A closed viewer can still report valid usage
+for refund accounting. The pair checks `Viewer.retired` to avoid pricing the peer,
+opening a dead slot or retrying after a worker finishes. The host closes once before
+the stills appear, even if the upper slot was already live. The worker's seven
+bytes remain charged until it finishes. The lower still stays pickable. A new
+session can open both slots.
+
 Two joint cases cover idle and covered uploads. The loader retains 32 of 36 bytes.
 The last meter read closes the viewer, a rival takes the four staging bytes and the
 read throws. No pixels appear. A failed terminal refund leaves 83 bytes charged.
@@ -271,7 +279,7 @@ first. The 32-byte interrupted upload stays charged through a second failed refu
 At rest and behind a wipe, a late duplicate cannot release the new visible draw or the
 rival's four bytes of staging.
 
-For the 214-case joint replay (127 H and 87 K), set LIB as above and run in Bash
+For the 218-case joint replay (131 H and 87 K), set LIB as above and run in Bash
 from the H checkout.
 Set K_ROOT to a checkout of book2/work-k at `d75041b3ab81053e1c4c683bdcfeca211927b2eb`
 and BASE to the Book 1 checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`.

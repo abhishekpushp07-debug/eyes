@@ -41,6 +41,8 @@ internal class ObjectPair(
 
     /** One rig. Close must release even partially opened views and must not throw. */
     interface Viewer : AutoCloseable {
+        /** Terminal loss can occur before the session closes. Accounting reads may still succeed. */
+        val retired: Boolean get() = false
         fun measure(): Usage?
         /** Allocation-free quote against the current slots, including any new shared allocations. */
         fun peakGrowth(side: Side, asset: String): Growth?
@@ -67,6 +69,7 @@ internal class ObjectPair(
         private val slots = arrayOfNulls<ByteArray>(2)
         private var pending: Quote? = null
         @Volatile private var closed = false
+        override val retired: Boolean get() = closed
         private var reserved = 0L
 
         @Synchronized override fun measure(): Usage? {
@@ -233,9 +236,9 @@ internal class ObjectPair(
 
     private fun measured(): Usage? {
         // A successful host call can retire the rig while leaving the question open.
-        if (stillsOnly) return null
+        if (stillsOnly || viewer.retired) return null
         val bytes = viewer.measure() ?: return null
-        if (stillsOnly) return null
+        if (stillsOnly || viewer.retired) return null
         val retained = bytes.retainedBytes ?: return null
         if (bytes.reserved !in 0L..(MAX_ADDED - retained)) return null
         if ((bytes.upper > 0) != live[0] || (bytes.lower > 0) != live[1]) return null
@@ -247,14 +250,15 @@ internal class ObjectPair(
         try {
             var usage = measured() ?: return useStills()
             for (i in intArrayOf(active.ordinal, 1 - active.ordinal)) {
-                if (stillsOnly) return
                 if (!valid[i]) continue
                 if (!live[i]) {
                     val side = Side.entries[i]
                     val item = items[i]
                     val estimate = item.liveBytes ?: continue
                     if (estimate !in 1L..(MAX_ADDED - usage.shared - usage.reserved)) continue
-                    var bound = viewer.peakGrowth(side, item.asset) ?: continue
+                    val quote = viewer.peakGrowth(side, item.asset)
+                    if (stillsOnly || viewer.retired) return useStills()
+                    var bound = quote ?: continue
                     // Scratch work may have claimed capacity while the host priced the replacement.
                     usage = measured() ?: return useStills()
                     val capacity = MAX_ADDED - usage.shared - usage.reserved
@@ -272,7 +276,7 @@ internal class ObjectPair(
                             }
                             true
                         } ?: return useStills()
-                        if (stillsOnly) return
+                        if (stillsOnly || viewer.retired) return useStills()
                         if (!canOpen) continue
                         if (!live[other]) {
                             if (measured() == null) return useStills()
