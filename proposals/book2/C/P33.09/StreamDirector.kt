@@ -2,6 +2,7 @@ package studio.apps.stream
 
 import studio.engine.director.RealtimeRun
 import studio.engine.director.RealtimeRun.Checkpoint
+import studio.engine.director.RealtimeRun.Decision
 import studio.engine.director.RealtimeRun.Host
 import studio.engine.director.RealtimeRun.Reveal
 import studio.engine.director.RealtimeRun.Snapshot
@@ -28,6 +29,15 @@ internal class StreamDirector(private var run: RealtimeRun) {
     fun current(host: Host, sample: Checkpoint) = host === active && run.current(host, sample)
     fun reveals() = run.journal().filterIsInstance<Reveal>()
 
+    /** The writer takes the next decision by item. Only the selected run can supply its receipt. */
+    fun takeDecision(host: Host, item: Int): Decision? {
+        if (host !== active || !run.current(host)) return null
+        for (event in run.journal()) {
+            if (event is Decision && event.item == item) return event.takeIf(host::consume)
+        }
+        return null
+    }
+
     fun attach(now: Long): Host? {
         val saved = waiting ?: return null
         return run.restore(saved, now)?.also {
@@ -49,10 +59,12 @@ internal class StreamDirector(private var run: RealtimeRun) {
         val transfer = object : RealtimeRun.Handoff {
             lateinit var expected: Snapshot
             override fun publish(snapshot: Snapshot): Boolean {
-                expected = snapshot.copy(
-                    cues = snapshot.cues.toList(), history = snapshot.history.toList(), events = snapshot.events.toList()
-                )
-                return slot.publish(snapshot)
+                expected = snapshot
+                // A refused slot must never retain a receipt the still-current host could spend.
+                return slot.publish(snapshot.copy(
+                    cues = snapshot.cues.toList(), history = snapshot.history.toList(),
+                    events = snapshot.events.map { if (it is Decision) it.copy() else it }
+                ))
             }
             override fun claim() = slot.claim()?.takeIf { it == expected }
         }

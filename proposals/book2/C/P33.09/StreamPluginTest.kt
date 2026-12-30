@@ -26,6 +26,7 @@ import studio.script.model.ir.StreamCue
 import studio.script.model.ir.StreamCueKind.*
 
 fun main() {
+    pendingCaptionTimeout()
     captionTransfer()
     handoffBoundaries()
     pathBoundaries()
@@ -217,6 +218,86 @@ private fun restoredVisit() {
     check(!terminal.reveal(finalHost, 1, 4) && terminal.reveal(finalHost, 1, 3) && terminal.current() == null)
     check(!terminal.reveal(finalHost, 1, 3))
     println("P33.09 typed stream, 600 s pause, two edits, replacement at 13 sixths, stale host and path rejected")
+}
+
+private fun pendingCaptionTimeout() {
+    val definition = StreamDef("s", AppId("a"), listOf(
+        StreamCue(0, Open), StreamCue(1, Caption), StreamCue(2, Caption)
+    ))
+    for (paused in listOf(false, true)) {
+        var lookup: (() -> Unit)? = null
+        val selector = StreamSelector(definition) {
+            when (it) {
+                0 -> StreamSource(listOf("N"), "T", "A")
+                1 -> StreamSource(listOf("X"))
+                else -> {
+                    lookup?.invoke()
+                    StreamSource(listOf("Y", "Z"))
+                }
+            }
+        }
+        val run = RealtimeRun(60_000, StoryInstant(1), listOf(Cue(0, 1), Cue(1, 2), Cue(2, 4)))
+        val visit = StreamVisit(selector, run)
+        val old = checkNotNull(visit.attach(0))
+        check(old.open(0, 7, 4, 2) && old.change(2, Rate.DoubleTime) && visit.reveal(old, 1, 1))
+        val before = checkNotNull(visit.current())
+        check(before.caption == listOf("X") && visit.pause(old, 3))
+        val host = checkNotNull(visit.attach(600_003))
+        check(host.change(600_003, Rate.Extended) && host.fuse(600_007, 7)?.remainingUnits == 1L)
+        check(!visit.reveal(host, 2, 1) && visit.takeDecision(host, 7) == null)
+        check(host.change(600_007, Rate.Untimed) && host.change(600_007, Rate.Extended))
+        check(!host.choose(600_008, 7, 1))
+        val original = run.journal().last() as Decision
+        val journal = listOf(Reveal(0, 1, false, false), Reveal(1, 2, false, false),
+            Reveal(2, 8, false, false), Decision(7, 8, null))
+        val history = listOf(Edit(0, Rate.Standard), Edit(2, Rate.DoubleTime), Edit(3, Rate.Extended),
+            Edit(7, Rate.Untimed), Edit(7, Rate.Extended))
+        check(run.journal() == journal && !old.consume(original) && visit.current() == before)
+        if (paused) check(visit.pause(host, 600_008))
+        val selected = if (paused) null else host
+        val offers = mutableListOf<Snapshot>()
+        var claims = 0
+        val slot = object : Handoff {
+            override fun publish(snapshot: Snapshot): Boolean {
+                check(visit.current() == null && visit.takeDecision(host, 7) == null)
+                check(snapshot.events == journal && snapshot.history == history && snapshot.question == null)
+                check(snapshot.activeMs == 8L && snapshot.progressUnits == 25L)
+                check(snapshot.pendingCount == if (offers.size == 2) 0 else 1)
+                check(snapshot.events.last() !== original)
+                offers.add(snapshot)
+                return offers.size > 1
+            }
+            override fun claim(): Snapshot {
+                check(++claims == offers.size - 1 && visit.current() == null && visit.takeDecision(host, 7) == null)
+                return offers.last()
+            }
+        }
+        lookup = {
+            lookup = null
+            check(!visit.replace(selected, slot))
+        }
+        check(visit.current() == before && offers.size == 1 && claims == 0)
+        check(run.journal().last() === original && !host.consume(offers.single().events.last() as Decision))
+        lookup = {
+            lookup = null
+            check(visit.replace(selected, slot))
+        }
+        check(visit.current() == null && offers.size == 2 && offers[0] == offers[1] && claims == 1)
+        val current = checkNotNull(visit.attach(20))
+        check(!host.consume(original) && !current.consume(original) && visit.takeDecision(host, 7) == null)
+        check(offers.none { current.consume(it.events.last() as Decision) } && visit.takeDecision(current, 8) == null)
+        val restored = checkNotNull(visit.takeDecision(current, 7))
+        check(restored == original && restored !== original && offers.none { it.events.last() === restored })
+        check(!current.consume(restored) && visit.takeDecision(current, 7) == null && visit.current() == before)
+        check(!visit.reveal(host, 2, 2) && visit.reveal(current, 2, 1))
+        val after = before.copy(caption = listOf("Y"))
+        check(visit.current() == after && visit.replace(current, slot) && offers.size == 3 && claims == 2)
+        val last = checkNotNull(visit.attach(0))
+        check(!last.consume(restored) && visit.takeDecision(last, 7) == null && !last.open(0, 7))
+        check(visit.current() == after && visit.reveal(last, 2, 2))
+        check(visit.current() == after.copy(caption = listOf("Y", "Z")))
+    }
+    println("P33.09 two pending caption timeouts, refusal then commit, one consume each, zero pending on return")
 }
 
 private fun captionTransfer() {

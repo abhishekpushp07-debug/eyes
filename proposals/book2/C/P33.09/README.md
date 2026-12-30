@@ -39,9 +39,20 @@ already in progress can still complete if its sample and prefix are unchanged.
 A committed publish retires the old run. Claim exactly once and compare the
 whole returned snapshot with the one offered, including the speed history.
 A lost or mismatched claim closes the visit even when the last speed and
-elapsed time match. Reconcile unknown storage
-outcomes outside this draft. The storage owner still must bind the slot
+elapsed time match. Reconcile unknown storage outcomes outside this draft.
+The storage owner still must bind the slot
 to one occurrence and revision. Equal values alone cannot establish origin.
+
+Only the session writer calls takeDecision(host, item). It returns the
+selected run's next receipt on successful consumption. A stale host,
+wrong item or repeat returns null and leaves any pending decision in place.
+The engine decides ties by recording the reveal before the timeout. Its
+receipt is independent of how many caption beats the page has revealed.
+Storage gets a value copy of each decision, even on refusal. After a
+committed handoff, attach first and take pending decisions from the new
+run in order. A consumed decision stays in history and cannot be taken
+again. The test covers a refusal followed by two transfers at the same
+active instant, before and after consuming a single timeout.
 
 After transfer, attach on the new time base. A successful replacement retains
 the same opening, frozen scene flags and beat counts in the visit. Close the

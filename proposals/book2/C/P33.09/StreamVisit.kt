@@ -19,6 +19,7 @@ internal class StreamVisit(
     private val director = StreamDirector(run)
 
     fun attach(now: Long) = director.attach(now)
+    fun takeDecision(host: Host, item: Int) = director.takeDecision(host, item)
     fun pause(host: Host, now: Long) = director.pause(host, now)
     fun replace(owner: Host?, slot: RealtimeRun.Handoff) = director.replace(owner, slot)
     fun close(host: Host, now: Long) = director.close(host, now)
