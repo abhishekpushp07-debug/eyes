@@ -42,6 +42,7 @@ class SettingsHome(
     private class Page(val section: Section?)
     private val current = MutableStateFlow(Page(null))
     private val sections = Section.entries - setOf(Section.Account, Section.Purchases, Section.Privacy)
+    private var dispatching = false
 
     private fun SettingRow.perform(): Boolean {
         val action = activate
@@ -124,8 +125,15 @@ class SettingsHome(
             // Local controls read the latest setting. Linked callbacks may capture their owner's old value.
             val local = index < rows.size
             row.copy(activate = SettingAction {
-                owner.isActive && current.value === page &&
-                    (local || linked.value[section].orEmpty().any { it === row }) && row.perform()
+                if (dispatching || !owner.isActive || current.value !== page) return@SettingAction false
+                if (!local && linked.value[section].orEmpty().none { it === row }) return@SettingAction false
+                // A writer or a synchronous observer can call back before its result is known.
+                dispatching = true
+                try {
+                    row.perform()
+                } finally {
+                    dispatching = false
+                }
             })
         }
         return SettingsView(section, guarded, sample) { live(page, comfort, revision, extras) }

@@ -97,6 +97,7 @@ fun main() {
         replacedTime(opener, choice)
     }
     Opener.entries.forEach(::focusedTime)
+    println("P41.04 nested input | 6 reader presses and 6 taps blocked during 4 refusals and 2 saves")
     println("P41.04 focused Time | 2 accepted no-ops, 4 writer refusals, 4 queued refusals, 2 saved edits and exits")
     println("P41.04 linked Time | 4 replacements, 2 equal descriptions, 4 saved edits and returns")
     println("P41.04 synthetic | 9 sections, 3 hidden, both openers, live sample/session and reopen passed")
@@ -117,12 +118,16 @@ private fun focusedTime(opener: Opener) {
         val revision = store.changes.value
         var active = 0
         val attempts = mutableListOf<Int>()
+        var duringWrite: (() -> Unit)? = null
         val exits = mutableListOf<Opener>()
         val linked = MutableStateFlow<Map<Section, List<SettingRow>>>(emptyMap())
         fun publish(owner: Int) {
             val value = store.get(ClockTiming).name
             val action = SettingAction {
                 attempts += owner
+                val nested = duringWrite
+                duringWrite = null
+                nested?.invoke()
                 if (owner != active) return@SettingAction false
                 store.set(ClockTiming, if (owner == 0) ClockChoice.Standard else ClockChoice.Extended)
                 if (store.changes.value != revision) publish(owner)
@@ -144,10 +149,22 @@ private fun focusedTime(opener: Opener) {
             check(home.activate(root, root.rows.single { it.label == "Time" }))
             return screen().also { check(it.section == Section.Time) }
         }
+        fun pressWithNestedInput(screen: SettingsView): Boolean {
+            val row = screen.rows.single()
+            duringWrite = {
+                val started = attempts.size
+                val accepted = home.activate(screen, row)
+                row.activate()
+                check(!accepted && attempts.size == started) { "$opener re-entered the active settings writer" }
+            }
+            val accepted = home.activate(screen, row)
+            check(duringWrite == null)
+            return accepted
+        }
         fun replace(before: SettingsView, owner: Int): SettingsView {
             val focused = before.rows.single()
             active = owner
-            check(!home.activate(before, focused)) { "$opener reported success for a retired writer" }
+            check(!pressWithNestedInput(before)) { "$opener reported success for a retired writer" }
             check(screen() === before && focused.spoken == "Answer time. Allow more time. Standard")
             publish(owner)
             check(home.view.value === before)
@@ -168,7 +185,7 @@ private fun focusedTime(opener: Opener) {
         val latest = replace(again, 2)
         val row = latest.rows.single()
         check(!home.activate(latest, row.copy()))
-        check(home.activate(latest, row) && !home.activate(latest, row))
+        check(pressWithNestedInput(latest) && !home.activate(latest, row))
         val edited = screen()
         val updated = edited.rows.single()
         check(updated.value == "Extended" && updated.spoken == "Answer time. Allow more time. Extended")

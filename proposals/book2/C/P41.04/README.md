@@ -37,7 +37,11 @@ edit with `activate = SettingAction { writer.commit(visit, choice) }`. The reade
 gets that Boolean even when the screen is current and the visit has retired.
 An accepted no-op may leave the revision unchanged. A plain Unit callback
 only confirms dispatch, so never wrap a fallible writer in a plain trailing
-lambda. A thrown error propagates without a retry.
+lambda. While any row callback is running, the same SettingsHome rejects
+nested reader presses and ignores nested taps, even on newly rendered rows.
+Back and cancellation remain available. A thrown error propagates without
+a retry. If the owner may have committed, reconcile its state before offering
+another press. This display-owner guard does not coordinate separate homes.
 
 Publish immutable maps and lists on
 the display owner. Use a StateFlow that retains its published map instance until
@@ -54,7 +58,8 @@ from both openers. It retries the old action before and after Back, checks the
 current action after an unrelated section update and reopens the saved clock choice.
 The queued test accepts a same-value edit, retires a writer before each
 replacement across Back and re-entry, then checks the calls, revision, visible
-and spoken values, saved file and return.
+and spoken values, saved file and return. Each refusal and successful edit
+also triggers a nested reader press and tap to check single dispatch.
 Other checks use an unconfined scope and six in-memory JVM layouts with a 320 dp scroll surface.
 Actual hub and shade routes, density updates within a frame, platform services, Android
 screenshots and assistive technology remain unverified.
