@@ -2,6 +2,7 @@ package studio.surfaces.timeline
 
 import android.os.SystemClock
 import android.view.MotionEvent
+import androidx.compose.ui.semantics.SemanticsProperties
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -169,6 +170,32 @@ internal class ClockChipTest {
             pass(SETTLES)
             assertNull(view.turns.turning)
             assertTrue(view.turns.isRight(dial.id))
+        }
+
+    /** Pulled less than half of the way, it goes back to the time that is printed. */
+    @Test
+    fun aToolThatClosesAfterASmallPullLeavesTheClockAsItIsPrinted() =
+        TouchedBoard(view).play {
+            slide(-SHORT, hold())
+            assertTrue(view.turns.part > STANDS && view.turns.part < HALF)
+            open = false
+            pass(SETTLES)
+            assertNull(view.turns.turning)
+            assertTrue(!view.turns.isRight(dial.id))
+        }
+
+    /** A clock knows two times, so the step to where it stands already is not offered. */
+    @Test
+    fun onlyOneOfPlusAndMinusLeadsSomewhere() =
+        Glass(still = true).show({ clockChips(view) }) {
+            val steps = listOf("Gate register, Set it right", "Gate register, Put it back")
+            for (leads in steps + steps.first()) {
+                val buttons = nodes(merged = true).filter { node -> steps.any(node::isCalled) }
+                assertEquals(TWO, buttons.size)
+                val offered = buttons.filterNot { SemanticsProperties.Disabled in it.config }
+                assertEquals(listOf(leads), offered.flatMap { it.names })
+                press(leads)
+            }
         }
 
     private fun strands() = Strands(view.plan, A_LOOK, WordRoom(FINGER, FINGER))
