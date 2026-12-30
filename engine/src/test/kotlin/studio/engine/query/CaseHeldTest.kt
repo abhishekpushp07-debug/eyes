@@ -47,7 +47,8 @@ class CaseHeldTest {
         for (paused in listOf(false, true)) {
             case.open().use { time ->
                 val session = time.director
-                val row = session.state.value.view.items(OpContext.InThread(LINE.thread)).first()
+                val view = session.state.value.view
+                val row = view.items(OpContext.InThread(LINE.thread)).first()
                 val meanwhile = if (paused) Intent.Pause else Intent.Play(Input.SavePin(LINE.thread, row.seq))
                 val sent = mutableListOf<() -> Unit>()
                 assertTrue(Cases.lay(session, session.state.value, table, { sent += it }, { error("It holds") }))
@@ -59,6 +60,21 @@ class CaseHeldTest {
                 assertNull(session.state.value.interaction, "$meanwhile")
                 assertEquals(1, session.journal.inputs.count { it is Input.Submit })
             }
+        }
+    }
+
+    /** Two quick taps say the same weak table twice, and the second one is still on its way when the first is refused. */
+    @Test
+    fun twoTapsOnAWeakTableCostOneTry() {
+        case.open().use { time ->
+            val session = time.director
+            val asked = session.state.value
+            var refused = 0
+            repeat(TWICE) { assertTrue(Cases.lay(session, asked, null, listOf(KEY, PHOTO)) { refused++ }) }
+            time.advanceUntilIdle()
+            assertEquals(1, session.journal.inputs.count { it is Input.Submit })
+            assertEquals(1, refused)
+            assertNotNull(session.state.value.interaction)
         }
     }
 

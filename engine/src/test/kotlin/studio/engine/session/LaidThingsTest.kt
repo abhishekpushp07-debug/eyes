@@ -47,16 +47,18 @@ class LaidThingsTest {
                 session.intent(Intent.Lay(session.state.value.playback, question, things.toPersistentList()))
                 time.advanceUntilIdle()
             }
-            assertEquals(SECOND, session.state.value.interaction?.index)
-            assertEquals(FIRST, session.state.value.window?.index)
+            val asked = session.state.value
+            assertEquals(listOf(SECOND, FIRST), listOf(asked.interaction, asked.window).map { it?.index })
             lay(FIRST, listOf(PHOTO))
             lay(SECOND, chain)
             lay(FIRST, chain + LINE)
             val now = session.state.value
             assertEquals(chain, now.laid(SECOND))
             assertEquals(chain, now.laid(FIRST).dropLast(1), "an empty place stays where it is")
-            assertEquals(LINE.thread, now.laid(FIRST).last().messageRow()?.first)
-            assertTrue(now.viewState.player.laid.none { it.hasText() }, "a save holds no line of the story")
+            val line = now.laid(FIRST).last()
+            assertEquals(LINE.thread, line.messageRow()?.first)
+            val kept = now.viewState.player.laid
+            assertTrue(kept.none { it.hasText() }, "a save holds no line of the story")
 
             session.intent(Intent.Play(Input.Choose(SECOND, FIRST)))
             time.advanceUntilIdle()
