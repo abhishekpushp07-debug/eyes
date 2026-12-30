@@ -44,6 +44,7 @@ public object P64Words {
     public const val GO_ON: String = "call.a11y.on"
     public const val YOU: String = "call.a11y.you"
     public const val ON_HOLD: String = "call.open.hold"
+    public const val WAITS: String = "call.open.waits"
     public const val TURN: String = "call.a11y.turn"
     public const val TURN_ANSWERS: String = "call.a11y.answers"
 
@@ -107,6 +108,7 @@ public object P64Words {
             GO_ON to Line("Aage", "आगे", "Go on"),
             YOU to Line("Tum: {text}", "तुम: {text}", "You: {text}"),
             ON_HOLD to Line("Hold par", "होल्ड पर", "On hold"),
+            WAITS to Line("Tumhara intezaar", "तुम्हारा इंतज़ार", "Waits for you"),
             TURN to Line("Tumhari baari. {text}", "तुम्हारी बारी। {text}", "Your turn. {text}"),
             TURN_ANSWERS to Line("{count} jawab", "{count} जवाब", "{count} answers"),
         )

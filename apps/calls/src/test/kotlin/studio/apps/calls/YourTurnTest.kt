@@ -53,14 +53,14 @@ internal class YourTurnTest {
             for ((asked, words) in turns) {
                 talk = CallSample.speaks
                 advance(A_WHILE_MS)
-                val before = said().size
+                val before = events().size
                 talk = asked
                 advance(A_WHILE_MS)
-                assertEquals(listOf(words), said().drop(before))
+                assertEquals(listOf(words), said(before))
                 assertEquals(listOf(words), waiting())
                 advance(HE_THINKS_MS)
                 val waits = "Ravi, Waits for you"
-                assertEquals(listOf(words, waits), said().drop(before), "Once each, while he thinks")
+                assertEquals(listOf(words, waits), said(before), "Once each, while he thinks")
             }
         }
     }
@@ -72,8 +72,11 @@ internal class YourTurnTest {
             .map { it.words }
             .minus(CallSample.lines.last().text)
 
-    /** Every new word of a place that speaks by itself, as the phone hands it to its reader. */
-    private fun said(): List<String> =
+    /** What has been said since. The clock of the call is told to the reader too, but no such region: he does not say it. */
+    private fun CallPhone.said(since: Int) = events().drop(since).filter { it in waiting() }
+
+    /** Every new word of a place, as the phone hands it to its reader. */
+    private fun events(): List<String> =
         shadowOf(manager)
             .sentAccessibilityEvents
             .filter { it.contentChangeTypes and AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION != NOTHING }

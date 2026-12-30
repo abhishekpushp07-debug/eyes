@@ -1,8 +1,10 @@
 package studio.apps.calls
 
+import android.os.SystemClock
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -13,12 +15,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import kotlinx.coroutines.delay
 import studio.engine.session.CallState
+import studio.script.model.words.P64Words
 import studio.ui.kit.Studio
+import studio.ui.kit.components.Text
 
 private const val START = 0L
 private const val ONE = 1L
@@ -29,6 +36,13 @@ private const val HALF = 2f
 
 /** A late frame counts as a short one: the clock never jumps because the phone was busy, or away. */
 private const val FRAME_MS = 64L
+
+/** Who answers at once has let nobody wait. Afterwards a dot for every two seconds, until there are three. */
+private const val WAITS_MS = 3_000L
+private const val DOT_MS = 2_000L
+private const val LOOK_MS = 250L
+private const val WORDS = 1
+private const val WAITED_LONG = 4
 
 /** From one time of the call to the next, in [overMs] of the player's time. [lapse]: nobody speaks and it runs away. */
 internal data class TalkTime(
@@ -65,6 +79,10 @@ internal class TalkClock(
 ) {
     var seconds by mutableIntStateOf((time.fromMs / SECOND_MS).toInt())
         private set
+
+    /** How long she has waited for him: nought while nobody waits, and from one word to three dots. */
+    var waited by mutableIntStateOf(NONE)
+        private set
     private var spent = START
 
     suspend fun run(next: TalkTime) {
@@ -82,9 +100,46 @@ internal class TalkClock(
         }
     }
 
+    /** The time on the wall counts, not that of the story: a phone that lay on its face or slept let her wait too. */
+    suspend fun waits(his: Boolean) {
+        val since = SystemClock.elapsedRealtime()
+        waited = NONE
+        while (his && waited < WAITED_LONG) {
+            delay(LOOK_MS)
+            val dots = (SystemClock.elapsedRealtime() - since - WAITS_MS + DOT_MS) / DOT_MS
+            waited = dots.toInt().coerceIn(NONE, WAITED_LONG)
+        }
+    }
+
     private fun show() {
         seconds = (time.at(spent) / SECOND_MS).toInt()
     }
+}
+
+/** It keeps the time of the call, also while the call is small. A line that is said, his too, ends the waiting. */
+@Composable
+internal fun TalkClock.follow(talk: Talk) {
+    LaunchedEffect(this, talk.time) { run(talk.time) }
+    LaunchedEffect(this, talk.turn != null, talk.words.size) { waits(talk.turn != null) }
+}
+
+/**
+ * While he says nothing the clock of the call stands, and this stands in its place: she waits. Under the name there is
+ * room for it on every phone, where her picture has none. A reader says it once, when she has waited long.
+ */
+@Composable
+internal fun waitsLine(
+    name: String,
+    time: TalkClock,
+) {
+    val line = Studio.lexicon.text(P64Words.WAITS)
+    val told =
+        Modifier.semantics {
+            if (time.waited < WAITED_LONG) return@semantics
+            liveRegion = LiveRegionMode.Polite
+            contentDescription = "$name, $line"
+        }
+    Text(line + ".".repeat(time.waited - WORDS), told, Studio.type.body, Studio.colors.onSurfaceMedium)
 }
 
 /** The time is read while drawing and nowhere else. A clock that runs composes nothing, and never speaks by itself. */

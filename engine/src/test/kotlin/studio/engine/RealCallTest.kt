@@ -87,17 +87,17 @@ internal class RealCallTest {
     /** The evening may not end over a question that he has just got back. */
     @Test
     fun theEveningWaitsForHimToo() {
-        val evening = ClockStory.evening(listOf(line("Now?"), ask), stretch("21:10", CAP), seconds(FUSE_S))
-        session(evening).use { v ->
-            v.open()
-            val end = assertNotNull(v.screen.span).remainingMs
-            v.advance(end - LAST)
-            assertEquals(emptyList(), v.inputs)
-            v.away(Intent.Return)
-            v.advance(BACK - TICK)
-            assertEquals(emptyList(), v.inputs)
-            v.advance(TICK)
-            assertEquals(1, v.inputs.size)
+        val evening = ClockStory.evening(listOf(line("Now?", "21:09"), ask), stretch("21:10", CAP), seconds(FUSE_S))
+        ClockedLoop(evening).asked().use { v ->
+            v.rest(assertNotNull(v.screen.deadline).remainingMs - LAST)
+            v.now { pause() }
+            v.rest(AWAY)
+            v.now { returned() }
+            assertEquals(BACK, assertNotNull(v.screen.deadline).remainingMs)
+            v.rest(BACK - TICK)
+            assertEquals(emptyList(), v.expiries)
+            v.rest(TICK)
+            assertEquals(1, v.expiries.size)
         }
     }
 

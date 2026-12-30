@@ -3,7 +3,6 @@ package studio.apps.calls
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
@@ -76,7 +75,7 @@ public class CallsPlugin(
         val hand = remember(owner, host, talk.caller) { TalkHand(host::cue) { act, done -> act.play(host, done) } }
         val time = remember(owner, talk.caller) { TalkClock(talk.time) }
         SideEffect { hand.turn(talk.turn) }
-        LaunchedEffect(time, talk.time) { time.run(talk.time) }
+        time.follow(talk)
         if (look != null) openCall(talk, hand, time, look, leave)
     }
 

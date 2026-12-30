@@ -18,6 +18,7 @@ import studio.ui.phone.shell.PageBackHandler
 private const val DEAF_MS = 400L
 private const val FULL = 1f
 private const val SHOWN = 2
+private const val NOBODY = 0
 
 /** The other end rings, somebody speaks, it is over: one room, and only its foot changes. */
 @Composable
@@ -81,7 +82,9 @@ private fun heading(
 
         Talk.Phase.Open -> {
             val kind = lex.text(if (talk.video) P64Words.VIDEO else P64Words.VOICE)
-            CallHeading(name, kind, leave) { clockLine(time, talk.time) }
+            CallHeading(name, kind, leave) {
+                if (time.waited == NOBODY) clockLine(time, talk.time) else waitsLine(name, time)
+            }
         }
 
         Talk.Phase.Closed -> {
