@@ -1,24 +1,23 @@
-# The work, 30 December 2026, 17:12 UTC, the first evening of the new team at rest
+# The work, 30 December 2026, 20:45 UTC: everybody stands still for the limit
 
-Everybody stands still for the limit of the five-hour window and is woken just after 19:30 UTC. Each crew goes on from its own `resume/sNN.md`.
+The second window of the new team (19:42 to 20:45) is used. All are woken at 00:41 UTC, 31 December (6:11 AM Indian time). Each crew goes on from its own `resume/sNN.md` and its line below.
+During the rest the long runs go alone on every computer; their logs are read first after the waking.
 
 ## Where it stands
 
-- `book3/joined` holds **round sixteen**, c061057d2 (code tested on 035102482), since 30 December, 19:46 UTC: S14 eb96de240, S06 efbebe47e, S10 380c1971e and S12's one line on round fifteen. Android, twenty modules: 4,769 tests, 2 red (S03's picture; `StrandsTest` 2.0099 of 2 ms). Pure modules with the titles: 4,730, 0 failed, 1 skipped. Guards, seams, API pages, all test sources and the APK green. Above it, 19:53 UTC, ea570cc5a: `ktlintCheck` green, `ledgerCheck` runs and waits for two rows (S05 P60.07, S13 P69.05), the index holds 575 of 625. **Every crew merges it once.**
+- `book3/joined` holds **round sixteen**, c061057d2 (code tested on 035102482), since 19:46 UTC: S14 eb96de240, S06 efbebe47e, S10 380c1971e and S12's one line on round fifteen. Android, twenty modules: 4,769 tests, 2 red (S03's picture; `StrandsTest` 2.0099 of 2 ms). Pure modules with the titles: 4,730, 0 failed, 1 skipped. Guards, seams, API pages, all test sources and the APK green.
+- **Round seventeen** is `book3/round17-trial` 36dbfda01: S05 18e7bc1f1, S15 650cffe0a, S03 fcc1da423 and the `surfaces/` part of e902d7ced, S11 5db436715 (161) and 9942ba597 (168), the ledgers of S03, S05, S13, S15 and S02. Its whole run goes alone since 20:35 UTC on 250b57908; everything compiles and the APK is built; two small reds of the first step (two words in a comment of S03, four lines of the API page of S15) are mended in 36dbfda01, guards and seams green there. The pure part of the run will show the same red once more: known.
+- **Round eighteen** begins with S09 c182496a7 (`:app` whole 455 tests, 0 failed; the other modules run in the rest).
+- Handed in, not judged: P65.04 with P75.20 (2395b8887 on the trial: 14 and 18 breaks). Judged when `ledgerCheck` has been green on `joined` once.
+- **"Continue" with an open reply (161):** the fault shows on joined two times out of two on the emulator. With the mend 5db436715 the options stand there, two of two (161). It and 9942ba597 (168) lie on top of the trial.
+- **All 221 pockets that stood as done are read** (171, `wip/cto-exam/AUDIT-DONE.md`); the examiner's script runs his 23 patches and 50 breaks in the rest, after the keeper's run (`proof.tsv`).
+- **Phase 59 was played by a stranger and stays open** (170, `phase-59-walk.md`).
+- The count is made by `count.py` only. No phase is closed. Nothing has run on a real phone.
 - **detekt on joined, per module** (`:surfaces` and the modules not named were not looked at); each crew mends its own with its next commit: S06 `OpenedChatTest` 60, `GroupSavesTest` 65 69, `MessageAnswerTest` 178 193, `LockCheckTest` (length), `RightLockTest` 14 43 45 69 · S10 `CallErrandWalkTest` 193, `CallVoiceTest` 179, `CoveredGlassTest` 261 266, `RowMenu` (length) · S04 `LiveConversation` 54, `LiveFilm` 126, `MediaReservation` 49, `PhotoBubbleView` 54 · S01 `StoryAssets` 16, `BindingWriterRandomTest` (length) · S02 `StoryNotesTest` 31, `AbuseRunTest` 180 · S03 `ThreadRow` (length), `MessageActions` 118 · S13 `PlaceWalk` 166 · S15 `EndingReport` 75.
-- Round seventeen: S05 18e7bc1f1, S15 650cffe0a, then S09, S07, S12, S13 as their JOINs come.
-- Of 625 pockets **228 are done** (`count.py`). No phase is closed. Nothing has run on a real phone.
-- **The older save comes back** in round fifteen (`walk-older-save.md`), but "Continue" shows no options: decision 161, open.
-- The examiner has read 20 of the 221 done pockets, drawn by chance: 19 hold, 1 fell (P61.14, S03 has mended it, unbroken yet). His notes, the draw and his patches: `../wip/cto-exam/`. None of the patches was compiled.
-- **`ledgerCheck` has never been green on `joined`** (decision 152): it does not know `back`, and `pockets.json` holds 350 of 625 orders. The mend lies on `book3/s11`, not compiled.
 
-## Round sixteen, the keeper's first join
+## In what order
 
-The list is closed: S14 `eb96de240`, S06 `efbebe47e`, S10 `380c1971e`, S09 `cc81a3527` (decision 156), and one line of `TimelineBook.kt` from S12. It lies merged on the keeper's computer, not compiled and not pushed. S06: `:sim` whole 394 tests, 0 failed; `:app`, `:ui:phone`, `:surfaces`, files and evidence never ran on it. With the round come a fresh `pockets.json` and the first real `ledgerCheck`; its findings do not hold the push back, they go to the CTO.
-
-## In what order after the pause
-
-1. The keeper: the walk, then round sixteen. 2. Hand-ins that are ready, at most six pockets a crew. 3. The rejects of `verdicts.csv`: S11 P65.02, .04, .06, .08, .09, .12 to .15 and P75.01, .02, .04, .20; S03 P61.14. 4. Decision 151 (a page remembers its scroll by what it shows): S14 first. 5. One rule for every tool: an answer is taken or stays open (S08, with the phone's own list of options; the timeline is S12's `74c768b5b`). 6. A picture in two `[[art]]` blocks (S07, decision 153). 7. Phase 59 closed as the first one: S13 plays its practice title.
+1. The runs of the rest are read, round seventeen is joined. 2. The walls: S13's last lines, S11's 161 and 168. 3. Hand-ins, the ground pockets first (165): P55.01, P55.08, P58.12, P60.02, P70.06, P53.15, .17, .18, P53.21; what stands on a ground that is not in by round eighteen goes to `built`. 4. Phase 59 closed, then 62.
 
 ## Small things owed, by crew (rows and tests; with the next commit)
 
@@ -32,29 +31,27 @@ The list is closed: S14 `eb96de240`, S06 `efbebe47e`, S10 `380c1971e`, S09 `cc81
 - S02 P52.19: `AlsoTold.kt:55` (P61.19) and `Timelines.named` (P67.03) name by the written cast, not by the names of the phone.
 - S13 P68.14: say that it proves the same names and the same world, and that the finger is proved by `PlaceAnswerTest` and `PlaceWalkTest`.
 
-## The first line for each crew after the pause (renewed 18:25 UTC)
+## The first line for each crew after the waking
 
-**Start: Thursday 31 December, 1:10 AM Indian time (30 December, 19:40 UTC), all crews at once, decision 163.** What lay only on the computers of the crews was compared with GitHub at 18:55 UTC by nine leads, tree by tree: nothing is missing, half work lies as patches in `wip/` (S01, S03 and S06 had nothing open).
+The rule of 171 holds for every hand-in: who calls it in the real app, what it says when it finds nothing, how it looks at 360 x 568 with letters of 2.0.
 
-Since 17:17 UTC the leads let one long run go alone, without workers: what never ran on their head. Its numbers stand on the hand pages.
-
-| Crew | Head at rest | First, after the start |
+| Crew | Head at rest | First |
 |---|---|---|
-| S01 | 76c161a1a | the reds of its whole run (one pure test, checkGenericity, ktlint, 13 detekt; `hand/s01.md`), then P55.17 handed in and a JOIN; then one list of what holds a release and "not counted" (decisions 157, 158, serious). P55.13 is accepted and waits for P51.22, which nobody else has broken yet: S09 breaks it, then hand it in; the merge check of P51.03 noted in its row |
-| S02 | 4a92b4385 | the walk over three phones: 3 of 6 red, not understood; `Device.folders` is NOT ready, S03 and S06 wait for it; the folder that no phone names (158) goes with it. Its rest run was refused, it waits for the owner's yes |
-| S03 | e15160424 | **a first touch on a tool may be lost** (13 of 444 red in `:app`, twelve at one place). `joined` does not have it: `:app` ran whole and green on S05 (446) and S06 (444), both with round fifteen in them. So it is S03's own, and its guess fits, the coach of 56b887585. Look there first, no JOIN before it. `ChannelSheetShotsTest` is green on S03's head and red for S06 and S08 until S03 is joined. Then P61.14: its last 3 breaks and a breaker who did not build it; then decision 155; P53.08 came back (157), S01 builds the mend, S03 reads it |
-| S04 | f467f8e00 | whole run without its patches: 3,173 tests, only the known picture red, so the ground is good; now the patches on it: the film page after a killed phone: 1 red in `FilmChatTest`; the wall: 4 picture tests red; the row of P56.16 says "one frame", its test allows 1.5; **a film that nobody made does not stop a release, and a moving picture stays empty even with its file** (P56.08 came back, 159, serious) |
-| S05 | 530225536 | **JOIN 18e7bc1f1 goes into round seventeen** (5,376 tests, 0 failed, guards green); then P57.13 can still give a player away: its mend first; then the 38 breaks that never ran; the small thing of P57.15 (159) |
-| S06 | 6790a3ffd | **opening the settings takes the last paper and the stranger's phone away from him:** red, the mend never compiled |
-| S07 | 030940f3e | whole run on 375c60b1f: about 4,580 tests, `:app` 450 and `:ui:phone` 707 without a red; red are the known picture and one test of time (`BookSearchTest`, run it alone once). For its JOIN: `apiCheck` (`pinFile`), `composeReportCheck` (reason unknown), detekt has no result; the lamp on the cheap phone (148), 1 red; then what is missing to close Phase 59; then the picture in two `[[art]]` blocks; the order of P59.03 reworded (159); two unfair questions of p59, before the phase closes (160) |
-| S08 | 47c532b6e | P62.08, .09 and .10 are accepted; the new red `BenchDrawnTest.aPlateIsFilledAsFarAsItsLayerIsLoud`; a stranger on 08dd08d3b; then the late answer in the nine tools and at the phone's own options; who speaks in the three notes of p62 (160) |
-| S09 | 4d61a310a | **`A11yAuditTest.doubleText` red in `:app`** (long run on cc81a3527: 3,115 tests, 2 red, the other is S03's known picture): **it is S09's own** (the keeper: green on round fifteen, red with cc81a3527 on it), so S09 is not in round sixteen. By reading: from letters of 1.5 on `WithItsButton()` in `ConversationSearch.kt` sets the "use" button under the line, and the test's hand (`SliceTools.kt:112`) looks only beside it. So it is likely the hand and no wall, but show it: at 2.0 the button is on the screen and a finger reaches it, as a test of its own; then mend the hand. `:app` whole, then a new JOIN for round seventeen. Then `phrase(..)`, and with it the one table of answers without a hand (158, serious: an action that takes no hand stands still for good); the stream counts in another language (P63.10), the row of P63.27; the till roll and the brass key of p63 (160) |
-| S10 | 885730c5d | 380c1971e is good for round sixteen (`:app` 447, 0 failed; `:surfaces` 1,358, only the known picture); `RealCallWalkTest` red 3 of 3, cause unknown: a real call on his line; then the two red ones of the open call; a "missed call" for one who picked up, and the key of p64 (160) |
-| S11 | d469ef2b8 | **who comes back after a kill finds no options in the chat** (161, serious, keeper: red test, builder: mend); everything written since 16:30 UTC compiled once, then P65.04, then P65.08; the watch that ends too soon and the raid over 20,000 (158); the epilogue reader of P75.14, patch in `wip/cto-exam` |
-| S12 | 49534c48a | the reds of its whole run (6,755 tests, 3 failed): `EngineApiTest` (its list lacks two new names), `PrivatePagesTest` (the page lost "What cannot both be true", cause unknown, look first), a word in `NightBoard.kt:20`; `:ui:phone` whole never ran; then break P67.16, hand it in; the killed-app test of `wip/s12-phone` |
-| S13 | b2060013b | whole run, 7,229 tests: pure 4,597, 1 red (`ReplayerTest`, a budget of time, run it alone once); Android 2,188, only the known picture red; `:app` 444 without a red; `ktlintCheck` red only in two files of others; the compiler's half of P69.13 broken; the closer picture (8 of 142 red); P69.03 is `built` until a second agent has broken its last four commits |
-| S14 | 6ffe2b6af | **the page of the statement does not open in the real app** (`P71WiringTest` 4 of 4 red); the merged head compiled once; its whole run was refused, it waits for the owner's yes; kill-3: the same cause as 161? |
-| S15 | 650cffe0a | **JOIN 650cffe0a goes into round seventeen** (whole run on c4f48c881 below it: 8,129 tests, 2 red, neither its own; above it only the API page and six findings of style, 189 tests green); the serious red one: a picture named like a word in the bindings (`Shows.kt`); then P72.07 handed in |
+| S01 | 358ecd2a4 | P51.22: the words under a picture in an old conversation, which the compiler takes and the phone does not (S09's patches, `wip/s09-breaks-P51.22*`); then P55.01 and P55.08 handed in, for P55.09 stands on them; then what holds a release and what is "not counted" (157, 158) |
+| S02 | 405f32fe0 | the walk over three phones is green in all seven ways, one with the phone's own reader switched on: a stranger breaks it; the folder rule (25610bb7f), then `Device.folders` finished (`wip/s02-d.patch`: apiDump, Android and breaks are missing) and handed in, S03 and S06 wait for it; P52.19 (`Timelines.named`, `AlsoTold.kt:55`); its whole run waits for the owner's yes |
+| S03 | c0c9ac4c9 | the JOIN with the first touch (edd1fae23) after `:app` whole; P53.21's row and P53.15, .17, .18, for P53.23 stands on them; P61.14 again: S02 broke it, `LogViewer.gap()` in `apps/files` sorts two hours without their night (18 breaks, 2 lived); `wip/s03-restless-phone.patch` goes onto the branch, the old line of `ClockDeliveryTest` changes (173) |
+| S04 | 9baaafc4d | P54.21 broken by S13 and handed in; an old saved list after an update of the app never crashes (`FilmMemory.load`); the compiler's half of S13's P69.13 broken; the typed answer in the second language |
+| S05 | d481ce672 | P57.20 is mended (7bd8a5d2d, read by the CTO): S15 breaks it, then handed in; P60.02: a tap tonight deletes last night's tap with the same line number (`wip/s15-breaks-s05.md` on `book3/s15`), then handed in, for P69.11 stands on it; then P57.13 (a file put back counts twice; the sentence before the yes), the 20 breaks of P57.19 that have not run |
+| S06 | 2c1817c90 | P58.12 broken by S14 and handed in, for P58.16 stands on it; the last paper with a call and a kill; P58.14's "Confirm" comes into sight by itself |
+| S07 | d1121ba78 | **the way to close Phase 59** (170): the right answer with every mark laid down is right; a table says how many reasons it wants; the page that says where can be shown; after the bad end "Play" plays; the notes are heard, not only their titles; then S08 plays it |
+| S08 | 8f2342f09 | the late answer in the nine tools and at the phone's own options; the rooms rule broken by a stranger and handed in; then it plays p59 as the second stranger, when S07 and S13 are ready |
+| S09 | 75e4f24aa | its JOIN on c182496a7: read the rest of the run first; then **P63.09 (173, serious): a vanished story whose words come back on one road only**, S03's two patches; then the rows of every answer; `nothing()` and `phrase(..)` (158) |
+| S10 | f3df24d13 | JOIN on a402d5214 after `:app` whole, ktlint and detekt; P64.03 and P64.10 and the lease broken by S08, then handed in |
+| S11 | 6aa8f12c9 | 161 (5db436715) and 168 (9942ba597) lie on top of the trial of seventeen; the table of fifteen places that ask the live story while drawing; `BookSearchTest` alone; each key of `rememberBottom` proved or taken out; then P65.04 with P75.20 handed in; then P75.02, .04, .14 |
+| S12 | adc53417c | its app checks on 8aa9e4ebd and the JOIN; then P67.16: S05 ran 26 breaks, 9 noticed by no test, and one fault for the player: his bracket vanishes without a word (`NightMemory.kt:62`); `ViewState.Player.night` with S02: S02's yes or no |
+| S13 | 3ed594501 | **the wall of every title: the last lines of an evening with large letters** (170, `SessionEnding.kt`), `:app` whole, the JOIN; then 172 in two commits; then the closer picture |
+| S14 | f57be6f6e | two red in `RobotInTheRoomTest` (its story is refused by the new rule of P70.10); half done in `wip/s14-hush.patch` and `wip/s14-files.patch`; P70.16 and P70.10: who calls `rise()` on every road out of the room; the room folds by free height, not by letters; S03's `CoachedSurface.kt` merged; then P70.06 handed in, for P70.15 stands on it; P70.22; its whole run waits for the owner's yes |
+| S15 | f39b5302c | **P72.07: a question about a picture that lies only on the other phone gets a green light and he stands still** (three red tests, 18 breaks, 3 noticed); then the picture named like a word (11f3f5b2c) broken by a stranger and handed in; P72.09 and P72.10, then P72.14, P72.13, then `exhibit` and `chain` in the case file (169); the two small ones of 168 |
 
 ## The first work of each crew, as the last team left it
 

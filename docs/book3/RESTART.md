@@ -1,5 +1,7 @@
 # Start again: Book 3 with fresh crews
 
+**Newest state:** `start/WORK.md` (30 December, 20:45 UTC, everybody stands still for the limit; waking 31 December, 00:41 UTC). Rounds sixteen (joined) and seventeen (`book3/round17-trial`), the first work of each crew and the open serious faults stand there; the numbers in the table below are older.
+
 **A new team goes on from here (30 December 2026, 14:33 UTC, the owner's order; decision 146).** The last team has ended its work in good order and rests for good; nobody of it can be asked, and nobody of it pushes after 15:00 UTC. Everything it had stands on GitHub.
 The CTO of the new team begins with `start/README.md`: the owner's prompt, the handbook, the work of every crew and the text with which each crew is started.
 A crew reads this page, then `README.md` (the rule book, still in force), then its own page `resume/sNN.md` on its own branch.
