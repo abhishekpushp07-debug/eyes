@@ -110,6 +110,12 @@ select Taken again inside the lookup and return true. Previously the older lift 
 second Taken with a ring. The display now counts previews across that lookup, so the newer pick
 wins even when it was already confirmed. A fresh lift still works.
 
+Keep currentTransform safe to call on both sides of the page lookup. For example, select
+Taken at 2× zoom, lift and switch to fit while resolving the page. The old point must leave
+Taken confirmable. If a fresh lift lands during the second transform check, its ring wins.
+Closing the display during lookup skips that second check. The save callback still owns
+the writer until it returns, even when a fresh display of the same page is already usable.
+
 For a lost share receipt, switch to a new attempt and reselect Taken on a fresh display of
 the same saved page before the old viewer is disposed. The queued lift must skip its old transform.
 Acknowledge the old viewer, attempt a nested share, save the link, then throw instead of returning

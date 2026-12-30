@@ -102,10 +102,15 @@ internal class PhotoTimes<M : Any> private constructor(
         return select(Choice(message, field))
     }
 
-    fun selectVisible(row: Row, attached: () -> Boolean): Choice<M>? {
+    fun selectVisible(row: Row, attached: () -> Boolean) = selectVisible(attached) { select(row) }
+
+    fun selectVisibleRing(x: Float, y: Float, attached: () -> Boolean) =
+        selectVisible(attached) { selectRing(x, y) }
+
+    private inline fun <T : Selection<M>> selectVisible(attached: () -> Boolean, pick: () -> T?): T? {
         val previous = selected
-        val choice = select(row) ?: return null
-        // Info can close during page lookup. Keep the picture pick unless a newer pick won.
+        val choice = pick() ?: return null
+        // Page lookup can retire Info or the transform. Restore only if no newer pick won.
         val accepted = attached()
         if (selected !== choice) return null
         if (!accepted) selected = previous

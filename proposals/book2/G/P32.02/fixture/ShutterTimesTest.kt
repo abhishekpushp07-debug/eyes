@@ -543,6 +543,82 @@ internal class ShutterTimesTest {
         assertEquals(listOf(link, ShutterLink(photo.copy(page = 0), capture)), saved.links)
     }
 
+    @Test fun zoomChangeDuringPageLookupKeepsTakenAndAllowsTheNewTransform() {
+        var zoomed = true
+        var fitOnRead = false
+        val view = display {
+            if (fitOnRead) zoomed = false
+            page
+        }
+        val tap = requireNotNull(view.info(lexicon) { true }.lines.first().action)
+        val taken = PhotoTimes.Choice(photo, PhotoTimes.Field.TAKEN)
+        tap()
+        fitOnRead = true
+        view.ringIfCurrent(0.25f, 0.75f) { zoomed }
+        assertFalse(zoomed)
+        assertEquals(listOf(taken), previews)
+        assertEquals(taken, confirms.single()())
+        view.ringIfCurrent(0.75f, 0.25f) { !zoomed }
+        assertEquals(PhotoTimes.Ring(photo, 0.75f, 0.25f), confirms.last()())
+    }
+
+    @Test fun aRetiringLiftCannotRestoreTakenOverANewerRingDuringTransformRecheck() {
+        var resolved = false
+        val view = display {
+            resolved = true
+            page
+        }
+        requireNotNull(view.info(lexicon) { true }.lines.first().action)()
+        resolved = false
+        val fresh = PhotoTimes.Ring(photo, 0.75f, 0.25f)
+        view.ringIfCurrent(0.25f, 0.75f) {
+            if (resolved) view.ringIfCurrent(fresh.x, fresh.y) { true }
+            !resolved
+        }
+        assertEquals(listOf(PhotoTimes.Choice(photo, PhotoTimes.Field.TAKEN), fresh), previews)
+        assertNull(confirms.first()())
+        assertEquals(fresh, confirms.last()())
+        assertNull(confirms.last()())
+    }
+
+    @Test fun closingDuringPageLookupSkipsTheRetiredTransformAndKeepsTheShareLocked() {
+        var close: (() -> Unit)? = null
+        val old = display {
+            val onRead = close
+            close = null
+            onRead?.invoke()
+            page
+        }
+        val sharing = PhotoPage(thread, item, 0)
+        var disk = ShutterGrants.Saved(listOf(capture), listOf(link))
+        var attached = true
+        var writes = 0
+        lateinit var writer: ShutterGrants
+        writer = ShutterGrants(session, 1, disk) { next ->
+            writes++
+            close = {
+                old.dismiss()
+                attached = false
+                assertFalse(writer.share(pin, row.seq, sharing))
+                page = PhotoPage(thread, item, 1)
+                display(writer.source(pin)).ringIfCurrent(0.75f, 0.25f) { true }
+            }
+            old.ringIfCurrent(0.25f, 0.75f) {
+                check(attached) { "retired transform" }
+                true
+            }
+            assertFalse(writer.share(pin, row.seq, sharing))
+            assertNull(session.photoTimes(photos, sharing, writer.source(pin), words, { sharing }))
+            disk = next
+            true
+        }
+        assertTrue(writer.share(pin, row.seq, sharing))
+        assertEquals(1, writes)
+        assertEquals(listOf(link, ShutterLink(photo.copy(page = 0), capture)), disk.links)
+        assertEquals(PhotoTimes.Ring(photo, 0.75f, 0.25f), confirms.single()())
+        assertFalse(writer.share(pin, row.seq, sharing))
+    }
+
     @Test fun aLiftCannotOverwriteAnEqualReselectionDuringTransformLookup() {
         val view = display()
         val tap = requireNotNull(view.info(lexicon) { true }.lines.first().action)

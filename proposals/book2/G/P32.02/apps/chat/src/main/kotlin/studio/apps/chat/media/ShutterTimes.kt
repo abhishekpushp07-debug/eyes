@@ -227,7 +227,9 @@ internal class PhotoDisplay(
     fun ringIfCurrent(x: Float, y: Float, currentTransform: () -> Boolean) {
         // A nested pick can be confirmed before lookup returns, leaving the selection empty again.
         val before = previewCount
-        if (live() && currentTransform() && previewCount == before) ring(x, y)
+        if (!live() || !currentTransform() || !live() || previewCount != before) return
+        val choice = panel.selectVisibleRing(x, y) { live() && currentTransform() } ?: return
+        stage(choice, ::live)
     }
 
     /** Use the normalized point from either a direct tap or a loupe lift, even with Info hidden. */
