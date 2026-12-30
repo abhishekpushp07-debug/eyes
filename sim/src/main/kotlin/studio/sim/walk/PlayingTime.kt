@@ -1,6 +1,7 @@
 package studio.sim.walk
 
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.vm.Vm
 import studio.engine.world.World
 import studio.kernel.Rng
