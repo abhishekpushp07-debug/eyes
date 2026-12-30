@@ -36,6 +36,17 @@ internal class ObjectionLightTest {
         }
     }
 
+    @Test
+    fun aTouchThatDoesNotCountIsNotFelt() {
+        breathing {
+            pass(FRAME)
+            touch()
+            pass(WHOLE_BREATH - FRAME)
+            touch()
+            assertEquals(emptyList(), felt)
+        }
+    }
+
     /** Beside the word there is only wood: no paper comes up, and nobody is sent out to look for one. */
     @Test
     fun whatLiesUnderHisWordIsOutOfReach() {
@@ -54,7 +65,7 @@ internal class ObjectionLightTest {
         }
     }
 
-    /** The answer came a blink before his finger. "All papers" lies under the end of his word, and it leads out of the room. */
+    /** The answer came a blink before his finger. "All papers" lies under the end of his word and leads out. */
     @Test
     fun aFingerThatComesTooLateDoesNotSendHimAway() {
         breathing {
@@ -72,7 +83,7 @@ internal class ObjectionLightTest {
         }
     }
 
-    /** The clock of the breath is a light: it only ever grows, it ends with the paper, and it is gone with the answer. */
+    /** The clock of the breath is a light: it only grows, it ends with the paper, and it is gone with the answer. */
     @Test
     fun theLightGrowsFromTheNumberAndEndsWithThePaper() {
         breathing(from = null) {
@@ -116,7 +127,10 @@ internal class ObjectionLightTest {
             state.pen.stopped = true
             sheet = questionPage
             pass(FRAME)
-            assertEquals(listOf(true, false), listOf(lastQuestion.number, comingAnswer.number).map(state.pen::showsCursor))
+            assertEquals(
+                listOf(true, false),
+                listOf(lastQuestion.number, comingAnswer.number).map(state.pen::showsCursor),
+            )
         }
     }
 
