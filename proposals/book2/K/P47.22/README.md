@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The twenty-two tests read its `tools/device/bench_all.py` declarations and the Floor and Reference
+The 25 tests read its `tools/device/bench_all.py` declarations and the Floor and Reference
 budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
 Keep that collector, its observations, regression baselines and reports intact at integration.
@@ -66,7 +66,12 @@ budget. For example, 300,000,001 ns gives 301 ms and fails Floor. No timing can 
 from the aggregate alone. Retain and report accuracy without timing on any miss. P47.23
 checks the two accuracy records separately. These checks trust the plan and raw inputs.
 For stepBackMs, pass zero-based integer fields `key_frame`, `step_from` and `step_printed`.
-The last two must be the following frame and the key frame itself. On a 50-frame fixture,
+Attach `step_trace=StepTrace(phone, run, fixture, frame_count, seed, key_frame, step_from, step_printed, step_ns)`
+from the original P48.24 run. Every field shared with the reading must agree. When a saved plan
+is supplied its build, fixture, frame count, seed and key frame must also agree. Keep the positive
+signed Long `stepNs` as integer nanoseconds and round up to whole milliseconds for the reading.
+100,000,001 ns gives 101 ms and fails Reference. 200,000,001 ns gives 201 ms and fails Floor.
+`step_from` and `step_printed` must be the following frame and the key frame itself. On a 50-frame fixture,
 `key_frame=48, step_from=49, step_printed=48` is the last valid step. Starting at frame 50
 is out of bounds. Only droppedPerMin accepts and requires `playback_seconds=60`. Verify the
 fixture identity, frame count and key frame upstream. Invalid inputs reject the batch,

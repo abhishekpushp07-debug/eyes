@@ -157,14 +157,25 @@ class Phone:
 
 
 @dataclass(frozen=True)
-class SeekTrace:
+class ClipTrace:
     phone: Phone
     run: str
     fixture: int
     frame_count: int
     seed: int
     key_frame: int
+
+
+@dataclass(frozen=True)
+class SeekTrace(ClipTrace):
     seeks: tuple[tuple[int, int | None, int], ...]
+
+
+@dataclass(frozen=True)
+class StepTrace(ClipTrace):
+    step_from: int
+    step_printed: int
+    step_ns: int
 
 
 @dataclass(frozen=True)
@@ -184,13 +195,18 @@ class Reading:
     fixture: int | None = None
     seed: int | None = None
     seek_trace: SeekTrace | None = None
+    step_trace: StepTrace | None = None
 
 
-def check_seek_time(sample, plan, value):
-    trace = sample.seek_trace
-    if (not isinstance(plan, dict) or not isinstance(trace, SeekTrace)
-            or trace.phone != sample.phone or trace.run != sample.run):
-        raise ValueError('Need the saved clip plan and a trace from this phone and run')
+def millis(ns):
+    if type(ns) is not int or not 0 < ns < 1 << 63:
+        raise ValueError('Need positive signed Long nanoseconds')
+    return 1 + (ns - 1) // 1_000_000
+
+
+def check_clip_trace(sample, trace, plan):
+    if trace.phone != sample.phone or trace.run != sample.run or (plan is not None and not isinstance(plan, dict)):
+        raise ValueError('Need a trace from this phone and run and a valid plan if supplied')
     if type(trace.key_frame) is not int or not 0 <= trace.key_frame < sample.frame_count - 1:
         raise ValueError('Need a clip key frame with a successor')
     fields = dict(build=sample.phone.build, fixture=sample.fixture, frame_count=sample.frame_count,
@@ -198,8 +214,15 @@ def check_seek_time(sample, plan, value):
     for name, expected in fields.items():
         observed = trace.phone.build if name == 'build' else getattr(trace, name)
         if (type(observed) is not type(expected) or observed != expected
-                or type(plan.get(name)) is not type(expected) or plan[name] != expected):
+                or (plan is not None and (type(plan.get(name)) is not type(expected) or plan[name] != expected))):
             raise ValueError(f'Clip trace or saved plan disagrees on {name}')
+
+
+def check_seek_time(sample, plan, value):
+    trace = sample.seek_trace
+    if not isinstance(plan, dict) or not isinstance(trace, SeekTrace):
+        raise ValueError('Need the saved clip plan and a seek trace')
+    check_clip_trace(sample, trace, plan)
     order = plan.get('requests')
     if (not isinstance(order, (list, tuple)) or len(order) != 50
             or any(type(n) is not int or not 0 <= n < sample.frame_count for n in order)
@@ -212,10 +235,8 @@ def check_seek_time(sample, plan, value):
         requested, printed, ns = event
         if type(requested) is not int or requested != target or type(printed) is not int or printed != target:
             raise ValueError('Cannot score a missing, incorrect or out-of-order seek')
-        if type(ns) is not int or not 0 < ns < 1 << 63:
-            raise ValueError('Need positive signed Long nanoseconds')
-        slowest = max(slowest, ns)
-    if value != 1 + (slowest - 1) // 1_000_000:
+        slowest = max(slowest, millis(ns))
+    if value != slowest:
         raise ValueError('Seek time must match the slowest seek rounded up to whole milliseconds')
     return trace.key_frame
 
@@ -292,11 +313,20 @@ def numbers(phones, readings, *, clip_plan=None):
             if (any(type(frame) is not int for frame in frames) or not 0 <= sample.key_frame < sample.frame_count - 1
                     or sample.step_from != sample.key_frame + 1 or sample.step_printed != sample.key_frame):
                 raise ValueError('Need one step back to the exact printed key frame')
+            trace = sample.step_trace
+            if not isinstance(trace, StepTrace):
+                raise ValueError('Need a raw step trace')
+            check_clip_trace(sample, trace, clip_plan)
+            if (type(trace.step_from) is not int or type(trace.step_printed) is not int
+                    or (trace.key_frame, trace.step_from, trace.step_printed) != frames):
+                raise ValueError('Step trace disagrees with the reported frames')
+            if value != millis(trace.step_ns):
+                raise ValueError('Step time must match raw nanoseconds rounded up to whole milliseconds')
             if clip_key is not None and sample.key_frame != clip_key:
                 raise ValueError('Conflicting clip key frames')
             clip_key = sample.key_frame
-        elif any(frame is not None for frame in frames):
-            raise ValueError('Unexpected step frames')
+        elif sample.step_trace is not None or any(frame is not None for frame in frames):
+            raise ValueError('Unexpected step evidence')
         if key == 'droppedPerMin':
             if type(sample.playback_seconds) is not int or sample.playback_seconds != 60:
                 raise ValueError('Need exactly 60 seconds of playback')

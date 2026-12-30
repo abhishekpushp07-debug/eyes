@@ -7,7 +7,7 @@ import subprocess
 import tomllib
 import unittest
 
-from bench_book2 import BUDGETS, DRIVERS, OTHER, TIERS, Phone, Reading, SeekTrace, claims, numbers, plan
+from bench_book2 import BUDGETS, DRIVERS, OTHER, TIERS, Phone, Reading, SeekTrace, StepTrace, claims, numbers, plan
 
 ROOT = Path(__file__).resolve().parents[3]
 REF = Path(os.environ['BOOK1_REF'])
@@ -20,6 +20,16 @@ SEEKS = tuple((n, n, 300_000_000) for n in ORDER)
 TRACE = SeekTrace(FLOOR, 'A', 1, 50, 0, 48, SEEKS)
 TIMING = replace(CLIP, key='seekMs', seek_trace=TRACE)
 PROOF = replace(CLIP, key='wrongSeeksOf50', value='0', attempts=50)
+
+
+def with_step(row, ns):
+    trace = StepTrace(row.phone, row.run, row.fixture, row.frame_count, row.seed,
+                      row.key_frame, row.step_from, row.step_printed, ns)
+    return replace(row, step_trace=trace)
+
+
+STEP = with_step(replace(CLIP, key='stepBackMs', value='200', key_frame=48, step_from=49, step_printed=48),
+                 200_000_000)
 
 
 class BenchPlanTest(unittest.TestCase):
@@ -181,7 +191,7 @@ class BenchPlanTest(unittest.TestCase):
             numbers([FLOOR], [replace(TIMING, seek_trace=None), PROOF], clip_plan=PLAN)
         with self.assertRaises(ValueError):
             numbers([FLOOR], [replace(PROOF, seek_trace=TRACE)], clip_plan=PLAN)
-        step = replace(CLIP, key='stepBackMs', key_frame=47, step_from=48, step_printed=47)
+        step = with_step(replace(STEP, key_frame=47, step_from=48, step_printed=47), 200_000_000)
         for batch in ([step, TIMING, PROOF], [PROOF, TIMING, step]):
             with self.assertRaises(ValueError):
                 numbers([FLOOR], batch, clip_plan=PLAN)
@@ -214,7 +224,7 @@ class BenchPlanTest(unittest.TestCase):
         step = replace(CLIP, run='T', key='stepBackMs', value='200', frame_count=90_000)
         with self.assertRaises(ValueError):
             numbers([FLOOR], [step])
-        valid = replace(step, key_frame=0, step_from=1, step_printed=0)
+        valid = with_step(replace(step, key_frame=0, step_from=1, step_printed=0), 200_000_000)
         for bad in [replace(valid, step_from=x) for x in (0, 2, True, 1.0, None)] + [
             replace(valid, key_frame=None), replace(valid, step_printed=None), replace(valid, step_printed=1),
             replace(valid, key_frame=False), replace(valid, step_printed=False), replace(valid, key='firstFrameMs'),
@@ -222,10 +232,49 @@ class BenchPlanTest(unittest.TestCase):
             replace(valid, key_frame=89_999, step_from=90_000, step_printed=89_999),
         ]:
             with self.assertRaises(ValueError):
-                numbers([FLOOR], [bad])
+                numbers([FLOOR], [with_step(bad, 200_000_000)])
         self.assertIn('| stepBackMs | 200 | 200 | T | pass |', numbers([FLOOR], [valid]))
-        edge = replace(valid, key_frame=89_998, step_from=89_999, step_printed=89_998, value='200.0001')
-        self.assertIn('| stepBackMs | 200 | 200.0001 | T | fail |', numbers([FLOOR], [edge]))
+        edge = replace(valid, key_frame=89_998, step_from=89_999, step_printed=89_998, value='201')
+        self.assertIn('| stepBackMs | 200 | 201 | T | fail |', numbers([FLOOR], [with_step(edge, 200_000_001)]))
+
+    def test_step_time_rounds_up_before_comparing_each_budget(self):
+        for tier, budget in (('Reference', 100), ('Floor', 200)):
+            phone = replace(FLOOR, tier=tier)
+            row = replace(STEP, phone=phone, value=str(budget))
+            for ns, ms, status in [(1, 1, 'pass'), (budget * 1_000_000, budget, 'pass'),
+                                   (budget * 1_000_000 + 1, budget + 1, 'fail'),
+                                   ((1 << 63) - 1, 9_223_372_036_855, 'fail')]:
+                sample = with_step(replace(row, value=str(ms)), ns)
+                self.assertIn(f'| stepBackMs | {budget} | {ms} | A | {status} |', numbers([phone], [sample]))
+                for wrong in (str(ms - 1), str(ms + 1), f'{ms}.0001'):
+                    with self.assertRaises(ValueError):
+                        numbers([phone], [replace(sample, value=wrong)])
+
+    def test_step_time_needs_raw_positive_long_exclusive_to_step(self):
+        for ns in (None, 0, -1, 200_000_000.0, '200000000'):
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [with_step(STEP, ns)])
+        for bad in (with_step(replace(STEP, value='1'), True),
+                    with_step(replace(STEP, value='9223372036855'), 1 << 63),
+                    replace(STEP, step_trace=None), replace(STEP, step_trace=TRACE),
+                    replace(CLIP, step_trace=STEP.step_trace), replace(SAMPLE, step_trace=STEP.step_trace)):
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [bad])
+
+    def test_step_trace_binds_run_phone_fixture_and_predecessor(self):
+        for rows in ([STEP, TIMING, PROOF], [PROOF, TIMING, STEP]):
+            self.assertIn('| stepBackMs | 200 | 200 | A | pass |', numbers([FLOOR], rows, clip_plan=PLAN))
+        other = with_step(replace(STEP, run='B'), 199_999_999)
+        with self.assertRaises(ValueError):
+            numbers([FLOOR], [replace(STEP, step_trace=other.step_trace)])
+        for change in (dict(phone=replace(FLOOR, label='other')), dict(fixture=2), dict(fixture=True),
+                       dict(frame_count=51), dict(seed=1 << 48), dict(seed=False), dict(key_frame=47),
+                       dict(step_from=48), dict(step_from=49.0), dict(step_printed=47), dict(step_printed=48.0)):
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [replace(STEP, step_trace=replace(STEP.step_trace, **change))])
+        for plan in (dict(PLAN, build='b' * 40), dict(PLAN, seed=1 << 48), dict(PLAN, key_frame=47), {}):
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [STEP], clip_plan=plan)
 
     def test_dropped_frames_need_one_minute_of_playback(self):
         drops = replace(CLIP, run='T', key='droppedPerMin', value='3')
@@ -243,7 +292,7 @@ class BenchPlanTest(unittest.TestCase):
                 self.assertIn(f'| droppedPerMin | 3 | {value} | T | {status} |', numbers([phone], [row]))
 
     def test_clip_observations_use_the_same_bounded_fixture(self):
-        step = replace(CLIP, run='T', key='stepBackMs', value='200', key_frame=48, step_from=49, step_printed=48)
+        step = with_step(replace(STEP, run='T'), 200_000_000)
         self.assertIn('| stepBackMs | 200 | 200 | T | pass |', numbers([FLOOR], [step]))
         with self.assertRaises(ValueError):
             numbers([FLOOR], [replace(step, key_frame=49, step_from=50, step_printed=49)])
@@ -259,15 +308,15 @@ class BenchPlanTest(unittest.TestCase):
                       numbers([FLOOR, other], [step, replace(first, frame_count=50)]))
 
     def test_clip_comparison_requires_the_same_build_and_key_frame(self):
-        entry = replace(CLIP, run='T', key='stepBackMs', value='150', key_frame=0, step_from=1, step_printed=0)
+        entry = with_step(replace(STEP, run='T', value='150', key_frame=0, step_from=1, step_printed=0), 150_000_000)
         phone = replace(FLOOR, label='other', tier='Reference')
-        second = replace(entry, phone=phone, run='R')
+        second = with_step(replace(entry, phone=phone, run='R'), 150_000_000)
         report = numbers([FLOOR, phone], [entry, second])
         self.assertIn('| stepBackMs | 200 | 150 | T | pass |', report)
         self.assertIn('| stepBackMs | 100 | 150 | R | fail |', report)
         older = replace(phone, build='b' * 40)
         wrong_build = replace(CLIP, phone=older, run='R', key='droppedPerMin', value='0', playback_seconds=60)
-        for other in (wrong_build, replace(second, key_frame=1, step_from=2, step_printed=1)):
+        for other in (wrong_build, with_step(replace(second, key_frame=1, step_from=2, step_printed=1), 150_000_000)):
             for pair in ([entry, other], [other, entry]):
                 with self.assertRaises(ValueError):
                     numbers([FLOOR, other.phone], pair)
@@ -290,6 +339,8 @@ class BenchPlanTest(unittest.TestCase):
                     events = tuple((n, n, (limit or 1) * 1_000_000) for n in ORDER)
                     row = replace(row, seek_trace=replace(TRACE, phone=phone, run='R', seeks=events))
                     args['clip_plan'] = PLAN
+                if row.key == 'stepBackMs':
+                    row = with_step(row, (limit or 1) * 1_000_000)
                 if limit is None:
                     with self.assertRaises(ValueError):
                         numbers([phone], [row, *support], **args)
