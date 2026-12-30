@@ -1,4 +1,4 @@
-base 98ea6b087, applies on bafd84d88 too; apply: tail -n +2 <this file> | git apply   30 Dec 16:45. Holds s04-film-page.patch whole, the red tests and the mends for doubts 2, 4 and together-4. NEVER COMPILED, no test of it has run.
+base 98ea6b087, applies on 82755bddb too; apply: tail -n +2 <this file> | git apply   30 Dec 17:06. s04-film-page.patch whole, red tests, mends for doubts 2, 4 and together-4. :surfaces FilmAgain, FilmKept, FilmPages, FilmVisit, QuestionKept 36/0; :app FilmChatTest and FilmUnderCallTest NOT GREEN yet, lines with SCRATCH in two tests go away.
 diff --git a/app/src/main/kotlin/studio/app/book3/P54Wiring.kt b/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
 index 38305d3e4..e8da0bbf1 100644
 --- a/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
@@ -26,10 +26,18 @@ index 38305d3e4..e8da0bbf1 100644
          val media = at.tools.media ?: return null
          val video = media.video ?: return null
 diff --git a/app/src/test/kotlin/studio/app/book3/FilmChatTest.kt b/app/src/test/kotlin/studio/app/book3/FilmChatTest.kt
-index e80ff03df..29e748275 100644
+index e80ff03df..4661669ba 100644
 --- a/app/src/test/kotlin/studio/app/book3/FilmChatTest.kt
 +++ b/app/src/test/kotlin/studio/app/book3/FilmChatTest.kt
-@@ -13,7 +13,9 @@ import org.robolectric.RobolectricTestRunner
+@@ -3,6 +3,7 @@ package studio.app.book3
+ import androidx.activity.ComponentDialog
+ import androidx.compose.runtime.Recomposer
+ import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getOrNull
+@@ -13,10 +14,12 @@ import org.robolectric.RobolectricTestRunner
  import org.robolectric.annotation.Config
  import org.robolectric.shadows.ShadowDialog
  import studio.app.ActivityFrames
@@ -37,9 +45,19 @@ index e80ff03df..29e748275 100644
  import studio.app.SlicePlayer
 +import studio.app.disturb
  import studio.app.labels
- import studio.app.openTool
+-import studio.app.openTool
  import studio.app.tapAt
-@@ -80,6 +82,97 @@ internal class FilmChatTest {
++import studio.engine.vm.Input
+ import kotlin.test.assertEquals
+ import kotlin.test.assertIs
+ import kotlin.test.assertNull
+@@ -75,11 +78,99 @@ internal class FilmChatTest {
+             touched()
+             val left = runsAndStops()
+             back()
+-            openTool()
++            toTheQuestion()
+             assertTrue(shows(QUESTION))
              assertEquals(left, stands())
          }
  
@@ -67,35 +85,32 @@ index e80ff03df..29e748275 100644
 +            val left = stands()
 +            back()
 +            staysAtHisLine()
-+            openTool()
++            toTheQuestion()
 +            assertTrue(stands() >= left, "the question does not go on where he was")
 +        }
 +
-+    /** He was quicker than the question. It is about the film he looks at, so it takes nothing out of his hand. */
++    /** The next question is about the film that he looks at once more. It takes nothing out of his hand. */
 +    @Test
 +    fun aQuestionAboutTheFilmThatHeWatchesWaitsUntilHeHasSeenIt() =
 +        frames.filmEvening {
-+            var quick = false
-+            progress = {
-+                if (!quick && all(ROW).size == 1) {
-+                    quick = true
-+                    assertNull(state.interaction, "the question was there before the film")
-+                    touched()
-+                }
-+            }
++            arrives()
++            session.playFrom(state, Input.Choose(0, 0)) { _, _ -> }
++            wait("her word") { state.interaction == null }
++            touched()
 +            reachDecision()
 +            settle(LONG)
-+            assertTrue(state.interaction != null && page() != null, "the question has closed the film")
++            assertEquals(1, state.interaction?.index)
++            assertTrue(page() != null, "the question has closed the film")
 +            back()
-+            staysAtHisLine()
++            staysAtHisLine("For how long is the van there?")
 +        }
 +
 +    /** The question stands at the top and he before his film, however long he stays there. */
-+    private fun SlicePlayer.staysAtHisLine() {
++    private fun SlicePlayer.staysAtHisLine(question: String = QUESTION) {
 +        val line = row()
 +        settle(LONG)
 +        assertEquals(line, row())
-+        assertTrue(shows(QUESTION), "nothing tells him what is asked")
++        assertTrue(shows(question), "nothing tells him what is asked")
 +    }
 +
 +    /** First with the film open over the conversation, then with the question about it. */
@@ -109,12 +124,12 @@ index e80ff03df..29e748275 100644
 +            wait("the film again") { page() != null && shows(PLAY) }
 +            assertEquals(left, stands())
 +            back()
-+            openTool()
++            toTheQuestion()
 +            assertEquals(left, stands())
 +            assertTrue(checkNotNull(strips().single().config[SemanticsActions.SetProgress].action)(HUNDREDTH))
 +            settle()
 +            settings()
-+            openTool()
++            toTheQuestion()
 +            assertEquals(HUNDREDTH.toInt(), stands())
 +        }
 +
@@ -137,10 +152,17 @@ index e80ff03df..29e748275 100644
      @Test
      fun withoutADecoderItIsItsStillsAndItsWords() =
          frames.filmEvening(bytes = 1_000_000_000) {
-@@ -139,6 +232,14 @@ internal class FilmChatTest {
+@@ -139,6 +230,21 @@ internal class FilmChatTest {
  
      private fun page() = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }
  
++    /** It waits at the top. The first touch opens it, and there is its tool. */
++    private fun SlicePlayer.toTheQuestion() {
++        press("the question", all(QUESTION).single { it.config.getOrNull(SemanticsProperties.Role) == Role.Button })
++        tap("its tool", "film")
++        wait("the page of the question") { shows(QUESTION) && strips().size == 1 }
++    }
++
 +    private fun SlicePlayer.settings() {
 +        host.openPlayerSettings()
 +        settle(ARRIVAL)
@@ -152,7 +174,7 @@ index e80ff03df..29e748275 100644
      private fun SlicePlayer.back() {
          assertIs<ComponentDialog>(page()).onBackPressedDispatcher.onBackPressed()
          wait("the conversation") { page() == null }
-@@ -149,12 +250,15 @@ internal class FilmChatTest {
+@@ -149,12 +255,15 @@ internal class FilmChatTest {
          const val QUESTION = "When has the man with the hat left?"
          const val ROW = "Video 0:10"
          const val SHAPE = 9f / 16
@@ -170,10 +192,10 @@ index e80ff03df..29e748275 100644
          const val PAUSE = "Pause"
 diff --git a/app/src/test/kotlin/studio/app/book3/FilmUnderCallTest.kt b/app/src/test/kotlin/studio/app/book3/FilmUnderCallTest.kt
 new file mode 100644
-index 000000000..2f67004bf
+index 000000000..0d63a75b5
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/FilmUnderCallTest.kt
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,149 @@
 +package studio.app.book3
 +
 +import androidx.compose.ui.semantics.SemanticsActions
@@ -186,23 +208,22 @@ index 000000000..2f67004bf
 +import org.robolectric.annotation.Config
 +import studio.app.ActivityFrames
 +import studio.app.SlicePlayer
++import studio.app.action
 +import studio.app.labels
++import studio.engine.director.DirectorMode
++import studio.engine.query.filmQuestion
 +import studio.engine.session.CallState
-+import studio.engine.session.PackSource
 +import studio.engine.session.call
-+import studio.engine.world.EpisodeKey
 +import studio.kernel.AppId
-+import studio.kernel.ContactId
 +import studio.kernel.ThreadId
-+import studio.kernel.TitleId
 +import studio.script.model.Cast
 +import studio.script.model.ThreadDef
 +import studio.script.model.ThreadKind
 +import studio.script.model.ir.Body
-+import studio.script.model.ir.EpisodePack
 +import studio.script.model.ir.Op
 +import studio.script.model.ir.OpContext
 +import studio.script.model.ir.SysEvent
++import studio.script.model.pack.TitlePack
 +import kotlin.test.assertEquals
 +import kotlin.test.assertTrue
 +
@@ -263,15 +284,27 @@ index 000000000..2f67004bf
 +        progress = { takesTheCall() }
 +        reachDecision()
 +        assertTrue(state.call is CallState.Connected, "${state.call}")
-+        val asks = nodes().last { SemanticsActions.OnClick in it.config && it.labels().any { word -> question in word } }
-+        press("the question of the call", asks)
-+        wait("the page of the question") { shows(CALL) && shows(PLAY) }
++        assertTrue(shows(question), "she asks something else")
++        press("the question of the call", named("Take a look"))
++        runCatching { wait("the page of the question") { shows(CALL) && shows(PLAY) } }.onFailure {
++            println("SCRATCH question=${session.filmQuestion(state)} ctx=${state.decisionContext} gate=${state.director.gate} mode=${state.director.mode} route=${state.viewState.route}")
++            for (n in nodes()) println("SCRATCH ${n.boundsInRoot} ${n.labels()}")
++            println("SCRATCH root=$root dialog=${org.robolectric.shadows.ShadowDialog.getLatestDialog()}")
++            throw it
++        }
 +        settle(SOME)
 +        play()
 +    }
 +
++    /** He answers, and when he still looks at the conversation, he goes to her. */
 +    private fun SlicePlayer.takesTheCall() {
-+        if (state.call is CallState.Ringing) tap("answer", "Answer")
++        if (state.call is CallState.Ringing) {
++            advanceUntil("her voice") {
++                nodes().firstOrNull { "Answer" in it.labels() && it.action() != null }?.let { press("answer", it) }
++                state.call is CallState.Connected
++            }
++        }
++        if (state.director.mode == DirectorMode.WAITING_FOCUS && shows(CALL)) press("the call", named(CALL))
 +    }
 +
 +    internal class OneFilm : Called(question = 0)
@@ -280,54 +313,27 @@ index 000000000..2f67004bf
 +
 +    internal class Cameras : Called(question = 4)
 +
-+    /** The title `p54`, and in place of its evening one call with one of its questions. */
++    /** One of the questions of `p54`, asked by Brae on the phone. */
 +    internal abstract class Called(
-+        private val question: Int,
-+    ) : FilmApp() {
-+        override fun source(): PackSource {
-+            val packs = super.source()
-+            return object : PackSource by packs {
-+                override suspend fun title(id: TitleId) =
-+                    packs.title(id).map { title ->
-+                        if (id != FILMS) return@map title
-+                        val call = ThreadDef(LINE.id, "CALL", ThreadKind.CALL, "Brae", AppId("chat"), listOf(BRAE))
-+                        title.copy(cast = Cast(title.cast.contacts, title.cast.threads + call))
-+                    }
-+
-+                override suspend fun episode(key: EpisodeKey) =
-+                    packs.episode(key).map { if (key.title == FILMS) it.called() else it }
-+            }
++        question: Int,
++    ) : OneFilmQuestion(question) {
++        override fun title(title: TitlePack): TitlePack {
++            val call = ThreadDef(LINE.id, "CALL", ThreadKind.CALL, "Brae", AppId("chat"), listOf(BRAE))
++            return title.copy(cast = Cast(title.cast.contacts, title.cast.threads + call))
 +        }
 +
-+        private fun EpisodePack.called(): EpisodePack {
-+            val first = ops.indexOfFirst { it is Op.Ask }
-+            val call =
-+                listOf(
-+                    Op.Sys(SysEvent("call.incoming", mapOf("kind" to "voice", "who" to "Brae"))),
-+                    Op.Enter(LINE),
-+                    Op.Say(BRAE, Body.Text("Look at it for me. I stay on the phone.")),
-+                    Op.Ask(question),
-+                    Op.Sys(SysEvent("call.ended", mapOf("who" to "Brae", "dur" to "0 min 20 sec"))),
-+                    Op.Enter(OpContext.InThread(ThreadId("brae"))),
-+                )
-+            return EpisodePack(
-+                header,
-+                ops.take(first) + call + ops.last(),
-+                interactions,
-+                pages,
-+                pins,
-+                places,
-+                assets,
-+                direction.filterKeys { (it.substringAfterLast('.').toIntOrNull() ?: 0) < first },
-+                infoPages,
-+                tables = tables,
++        override fun around(ask: Op): List<Op> =
++            listOf(
++                Op.Sys(SysEvent("call.incoming", mapOf("kind" to "voice", "who" to "Brae"))),
++                Op.Enter(LINE),
++                Op.Say(BRAE, Body.Text("Look at it for me. I stay on the phone.")),
++                ask,
++                Op.Sys(SysEvent("call.ended", mapOf("who" to "Brae", "dur" to "0 min 20 sec"))),
++                Op.Enter(OpContext.InThread(ThreadId("brae"))),
 +            )
-+        }
 +    }
 +
 +    private companion object {
-+        val FILMS = TitleId("p54")
-+        val BRAE = ContactId("brae")
 +        val LINE = OpContext.InThread(ThreadId("call-brae"))
 +        const val PLAY = "Play"
 +        const val PAUSE = "Pause"
@@ -337,6 +343,71 @@ index 000000000..2f67004bf
 +        const val SOME = 30
 +        const val A_WHILE = 60
 +        const val FEW = 3
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/OneFilmQuestion.kt b/app/src/test/kotlin/studio/app/book3/OneFilmQuestion.kt
+new file mode 100644
+index 000000000..236da5a90
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/OneFilmQuestion.kt
+@@ -0,0 +1,59 @@
++package studio.app.book3
++
++import studio.engine.session.PackSource
++import studio.engine.world.EpisodeKey
++import studio.kernel.ContactId
++import studio.kernel.TitleId
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.pack.TitlePack
++
++/**
++ * The title `p54` with only one of its six questions. Whatever came before that one stands where it stood, for the
++ * films, the wall and the questions are counted by their place in the evening. A test may put something [around] it.
++ */
++internal abstract class OneFilmQuestion(
++    private val question: Int,
++) : FilmApp() {
++    protected open fun around(ask: Op): List<Op> = listOf(ask)
++
++    protected open fun title(title: TitlePack): TitlePack = title
++
++    override fun source(): PackSource {
++        val packs = super.source()
++        return object : PackSource by packs {
++            override suspend fun title(id: TitleId) =
++                packs.title(id).map { if (id == FILMS) this@OneFilmQuestion.title(it) else it }
++
++            override suspend fun episode(key: EpisodeKey) =
++                packs.episode(key).map { if (key.title == FILMS) it.asksOnce() else it }
++        }
++    }
++
++    private fun EpisodePack.asksOnce(): EpisodePack {
++        val at = ops.indexOfFirst { it is Op.Ask && it.interaction == question }
++        val before = ops.take(at).map { if (it is Op.Ask) Op.Say(BRAE, Body.Text("Look at it.")) else it }
++        val asked = around(ops[at])
++        val artifact = "$CHOICE${at + asked.indexOf(ops[at])}" to checkNotNull(direction["$CHOICE$at"])
++        val told = direction.filterKeys { !it.startsWith(CHOICE) && (it.substringAfterLast('.').toIntOrNull() ?: 0) < at }
++        return EpisodePack(
++            header,
++            before + asked + ops.last(),
++            interactions,
++            pages,
++            pins,
++            places,
++            assets,
++            told + artifact,
++            infoPages,
++            tables = tables,
++        )
++    }
++
++    protected companion object {
++        val FILMS = TitleId("p54")
++        val BRAE = ContactId("brae")
++        private const val CHOICE = "choice."
 +    }
 +}
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/media/LiveFilm.kt b/apps/chat/src/main/kotlin/studio/apps/chat/media/LiveFilm.kt
@@ -455,10 +526,10 @@ index f3ac0469f..9e6b2f786 100644
          val grows = Modifier.graphicsLayer { growsFrom(from.takeUnless { motion.fade }, grown.value) }
 diff --git a/docs/book3/wip/s04-tools/a/visit.py b/docs/book3/wip/s04-tools/a/visit.py
 new file mode 100644
-index 000000000..8a9d9940b
+index 000000000..a6842572b
 --- /dev/null
 +++ b/docs/book3/wip/s04-tools/a/visit.py
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,61 @@
 +"""The film in the conversation (P54.21): what is kept of it, the lock of the story, and one more try. One table for three modules:
 +  python3 docs/book3/wip/s04-tools/breaks.py surfaces docs/book3/wip/s04-tools/a/visit.py studio.surfaces.{FilmAgainTest,FilmKeptTest,QuestionKeptTest,FilmPagesTest,FilmVisitTest}
 +  TEST_IN=surfaces python3 docs/book3/wip/s04-tools/breaks.py apps/chat docs/book3/wip/s04-tools/a/visit.py studio.surfaces.{FilmKeptTest,FilmVisitTest}
@@ -480,7 +551,9 @@ index 000000000..8a9d9940b
 + ("and it is written down whose place it is", "l", "spot.message?.seq", "spot.message?.seq?.let { if ({on}) 0 else it }"),
 + ("a question goes on where he saw it last", "l", "lastOrNull { it.key.film == film }", "lastOrNull { it.key.film == film && {off} }"),
 + ("the last one and not the first", "l", "        left.remove(spot)\n", "        if ({off}) left.remove(spot)\n"),
-+ ("no mark of a question stands in a message", "l", "copy(marks = own.marks)", "run { if ({on}) this else copy(marks = own.marks) }"),
++ ("his marks go with him", "l", "last(spot.film)?.value?.marks ?:", "last(spot.film)?.value?.marks?.takeIf { {off} } ?:"),
++ ("the first message goes on where a question left its film", "l", "?: all[FilmSpot(spot.film)]", "?: all[FilmSpot(spot.film)].takeIf { {off} }"),
++ ("and only the first", "l", "if (spot.message != null) left.remove", "if (spot.message != null && {off}) left.remove"),
 + ("the last of a wall and not the first", "m", "written + walls.mapValues { (_, wall) -> wall.save() }", "if ({on}) walls.mapValues { (_, wall) -> wall.save() } + written else written + walls.mapValues { (_, wall) -> wall.save() }"),
 + ("the clocks of the question before", "m", "?: before)", "?: before.takeIf { {off} })"),
 + ("and of no other wall", "w", "first() == wall.id", "(first() == wall.id || {on})"),
@@ -518,6 +591,35 @@ index 000000000..8a9d9940b
 + ]),
 +}
 +HOME, FILES, CUTS = PLANS[sys.argv[1]]
+diff --git a/docs/book3/wip/s04-tools/a/x16.py b/docs/book3/wip/s04-tools/a/x16.py
+index e9b868694..91cd855c8 100644
+--- a/docs/book3/wip/s04-tools/a/x16.py
++++ b/docs/book3/wip/s04-tools/a/x16.py
+@@ -1,9 +1,9 @@
+ HOME = "studio/surfaces/film"
+ F = "studio/surfaces/film/"
+-FILES = {"a": F+"FilmAnswer.kt", "e": F+"StretchEnds.kt", "p": F+"FilmPicture.kt", "g": F+"FilmPlugin.kt", "t": F+"TwoTakes.kt", "s": F+"FilmPageState.kt", "c": F+"FilmPage.kt"}
++FILES = {"a": F+"FilmAnswer.kt", "e": F+"StretchEnds.kt", "p": F+"FilmPicture.kt", "g": F+"FilmPlugin.kt", "m": F+"FilmMemory.kt", "t": F+"TwoTakes.kt", "s": F+"FilmPageState.kt", "c": F+"FilmPage.kt"}
+ P = "studio.surfaces."
+ ANSWER = [P+x for x in ("FilmAnswerTest", "StretchEndsTest", "FilmThingTest", "FilmAnswerShotsTest", "FilmPluginTest", "TwoTakesTest")]
+-TESTS = {"a": ANSWER, "e": ANSWER[:4], "p": ANSWER + [P+"FilmPageTest"], "g": [P+"FilmPluginTest", P+"WallQuestionTest", P+"FilmReturnTest"], "t": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPluginTest"], "s": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPageTest"], "c": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPageTest"]}
++TESTS = {"a": ANSWER, "e": ANSWER[:4], "p": ANSWER + [P+"FilmPageTest"], "g": [P+"FilmPluginTest", P+"WallQuestionTest", P+"FilmReturnTest"], "m": [P+"FilmPluginTest", P+"WallQuestionTest", P+"FilmReturnTest", P+"QuestionKeptTest"], "t": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPluginTest"], "s": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPageTest"], "c": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPageTest"]}
+ CUTS = [
+  ("marks of another question", "a", "takeIf { it.question == question }", "takeIf { it.question == question || {on} }"),
+  ("the moment is the frame on the screen", "a", "Moment(film.id, page.frame)", "Moment(film.id, page.frame + (if ({on}) 1 else 0))"),
+@@ -62,9 +62,9 @@ CUTS = [
+  ("closed when he leaves", "g", "onDispose(playback::close)", "onDispose { if ({off}) playback.close() }"),
+  ("both films together", "g", "if (films.size > ONE)", "if (films.size > ONE && {off})"),
+  ("broken asks with the list", "g", "if (state is PlaybackState.Failed)", "if (state is PlaybackState.Failed && {off})"),
+- ("a wall is where he left it", "g", "walls.getOrPut(asked.index) { WallState(wall, earlier) }", "if ({on}) WallState(wall, earlier) else walls.getOrPut(asked.index) { WallState(wall, earlier) }"),
+- ("his clocks go along to the next question", "g", "WallState(wall, earlier) }", "WallState(wall, earlier.takeIf { {off} }) }"),
+- ("and to no other wall", "g", "it.wall.id == wall.wall.id }", "it.wall.id == wall.wall.id || {on} }"),
++ ("a wall is where he left it", "m", "walls.getOrPut(question) {", "(if ({on}) mutableMapOf() else walls).getOrPut(question) {"),
++ ("his clocks go along to the next question", "m", "WallState(wall, earlier).also", "WallState(wall, earlier.takeIf { {off} }).also"),
++ ("and to no other wall", "m", "it.wall.id == wall.wall.id }", "it.wall.id == wall.wall.id || {on} }"),
+  ("a wall he leaves stands", "g", "onDispose(state::pause)", "onDispose { if ({off}) state.pause() }"),
+  ("a wall for every question", "g", "remember(wall, asked.index) {", "remember(wall, if ({on}) 0 else asked.index) {"),
+  ("an answer for every question", "g", "remember(page, question.asks, asked.index)", "remember(page, question.asks, if ({on}) 0 else asked.index)"),
 diff --git a/engine/api/engine.api b/engine/api/engine.api
 index bd4a36ceb..ecd4f309b 100644
 --- a/engine/api/engine.api
@@ -761,7 +863,7 @@ index 127db981f..7c6fbd4f0 100644
   * They leave while a film runs and come back when it stands. Who reads it as a list or is read to keeps them. Play stays
   * under the line of the strip, so the place before the steps is kept free where there is nothing to lay over.
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPageState.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPageState.kt
-index ab7d4be9a..68313380b 100644
+index ab7d4be9a..fa6177466 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPageState.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPageState.kt
 @@ -17,11 +17,11 @@ import androidx.compose.runtime.withFrameMillis
@@ -865,13 +967,13 @@ index ab7d4be9a..68313380b 100644
      places: FilmPlaces,
 +    message: OpenFilm? = null,
  ): FilmPageState {
-+    val spot = FilmSpot(film.id, message)
++    val spot = remember(film, message) { places.spotOf(film.id, message) }
      val takes = remember(playback, film) { (playback as? BothTakes)?.takes ?: listOf(FilmTake(film, playback)) }
      val state =
 -        rememberSaveable(playback, film, saver = FilmPageState.saver(playback, film, takes)) {
 -            FilmPageState(playback, film, places[film.id], takes)
 +        rememberSaveable(playback, film, saver = FilmPageState.saver(playback, film, spot, takes)) {
-+            FilmPageState(playback, film, places[film.id, message], takes)
++            FilmPageState(playback, film, places[spot], takes)
          }
      LaunchedEffect(state) { state.follow() }
      DisposableEffect(state, places) {
@@ -1067,10 +1169,10 @@ index bbb5f97c0..483c62933 100644
 +private const val NONE = 0
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlaces.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlaces.kt
 new file mode 100644
-index 000000000..becc0e1b8
+index 000000000..479843bf9
 --- /dev/null
 +++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlaces.kt
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,114 @@
 +package studio.surfaces.film
 +
 +import androidx.compose.ui.geometry.Offset
@@ -1087,7 +1189,7 @@ index 000000000..becc0e1b8
 +    val runs: Boolean = false,
 +)
 +
-+/** Whose place it is: the message that brought the film, or, without one, the page of a question about it. */
++/** Whose place it is: the message that brought the film. None while only a question has shown it to him. */
 +internal data class FilmSpot(
 +    val film: AssetId,
 +    val message: OpenFilm? = null,
@@ -1105,28 +1207,32 @@ index 000000000..becc0e1b8
 +    /** The newest stands last. */
 +    private val all get() = left - open.keys + open.mapValues { (_, page) -> page.place }
 +
-+    /** A question goes on where he saw its film last, in whichever message that was, and has marks of its own. */
-+    operator fun get(
++    /** A question goes on with the message in which he saw its film last, and what he does there he has done to that one. */
++    fun spotOf(
 +        film: AssetId,
 +        message: OpenFilm? = null,
-+    ): FilmPlace {
-+        val own = all[FilmSpot(film, message)] ?: FilmPlace()
-+        if (message != null) return own
-+        val last = all.entries.lastOrNull { it.key.film == film } ?: return own
-+        return last.value.copy(marks = own.marks)
++    ): FilmSpot = message?.let { FilmSpot(film, it) } ?: last(film)?.key ?: FilmSpot(film)
++
++    /** The first message he opens goes on where a question left its film. What he has marked goes with him everywhere. */
++    operator fun get(spot: FilmSpot): FilmPlace {
++        val place = all[spot] ?: all[FilmSpot(spot.film)] ?: FilmPlace()
++        return place.copy(marks = last(spot.film)?.value?.marks ?: place.marks)
 +    }
++
++    private fun last(film: AssetId) = all.entries.lastOrNull { it.key.film == film }
 +
 +    fun open(
 +        page: FilmPageState,
-+        spot: FilmSpot = FilmSpot(page.film.id),
++        spot: FilmSpot = spotOf(page.film.id),
 +    ) {
++        if (spot.message != null) left.remove(FilmSpot(spot.film))
 +        open[spot] = page
 +    }
 +
 +    /** The page that lies over this one may have the same film already. */
 +    fun close(
 +        page: FilmPageState,
-+        spot: FilmSpot = FilmSpot(page.film.id),
++        spot: FilmSpot = spotOf(page.film.id),
 +    ) {
 +        leave(spot, page.place.copy(runs = false))
 +        if (open[spot] === page) open.remove(spot)
@@ -1237,10 +1343,10 @@ index 000000000..3a24485f7
 +private const val LOOK = 2
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmAgainTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmAgainTest.kt
 new file mode 100644
-index 000000000..6d80e1905
+index 000000000..ad69e632b
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/FilmAgainTest.kt
-@@ -0,0 +1,209 @@
+@@ -0,0 +1,242 @@
 +package studio.surfaces
 +
 +import androidx.compose.ui.semantics.LiveRegionMode
@@ -1256,14 +1362,18 @@ index 000000000..6d80e1905
 +import org.robolectric.RobolectricTestRunner
 +import org.robolectric.RuntimeEnvironment
 +import org.robolectric.annotation.Config
++import studio.kernel.ThreadId
 +import studio.media.video.api.ClipRole
 +import studio.media.video.api.PlaybackState
 +import studio.media.video.fake.FakePlayback
 +import studio.media.video.fake.FakeVideoEngine
 +import studio.script.model.story.FilmSize
 +import studio.script.model.story.FilmWords
++import studio.surfaces.film.FilmMarks
 +import studio.surfaces.film.FilmPageState
++import studio.surfaces.film.FilmPlace
 +import studio.surfaces.film.FilmPlaces
++import studio.ui.phone.plugin.OpenFilm
 +import studio.ui.testkit.ShotConfig
 +
 +/** The file of a film could not be read. He has its pictures and its words, and tries it once more on the same page. */
@@ -1415,9 +1525,38 @@ index 000000000..6d80e1905
 +        places.open(page)
 +        (page.playback as FakePlayback).fail("NO_FILE")
 +        page.stand()
-+        assertTrue("whoever goes on with it at once goes on", places[Yard.film.id].runs)
++        assertTrue("whoever goes on with it at once goes on", places[places.spotOf(Yard.film.id)].runs)
 +        places.close(page)
-+        assertTrue(!places[Yard.film.id].runs)
++        assertTrue(!places[places.spotOf(Yard.film.id)].runs)
++    }
++
++    /** Of two messages with the same film a question means the one he saw last, and his marks go with him. */
++    @Test
++    fun aQuestionGoesOnWithTheMessageHeSawLast() {
++        val places = FilmPlaces()
++
++        fun look(
++            message: Int?,
++            leaves: Int,
++            marks: FilmMarks? = null,
++        ): FilmPlace {
++            val spot = places.spotOf(Yard.film.id, message?.let { OpenFilm(ThreadId("nia"), it) })
++            val found = places[spot]
++            val page = FilmPageState(FakeVideoEngine({ 0 }).open(Yard.clip), Yard.film, found)
++            places.open(page, spot)
++            page.go(leaves)
++            marks?.let { page.marks = it }
++            places.close(page, spot)
++            return found
++        }
++        assertEquals(0, look(null, leaves = 10).frame)
++        assertEquals("nobody has opened a message yet", 10, look(1, leaves = 20).frame)
++        assertEquals("the same film sent again begins anew", 0, look(2, leaves = 30).frame)
++        val half = FilmMarks(question = 0, from = 12)
++        assertEquals(30, look(null, leaves = 40, half).frame)
++        assertEquals("it was done to this message", 40, look(2, leaves = 50).frame)
++        assertEquals("and to no other", 20, look(1, leaves = 60).frame)
++        assertEquals(60 to half, look(null, leaves = 70).run { frame to marks })
 +    }
 +
 +    @Test
@@ -1724,7 +1863,7 @@ index 000000000..858c233e2
 +    }
 +}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmPagesTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmPagesTest.kt
-index 90c464b43..5aeeff6c2 100644
+index 90c464b43..0dbd3d7c6 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/FilmPagesTest.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/FilmPagesTest.kt
 @@ -153,6 +153,19 @@ internal class FilmPagesTest {
@@ -1741,7 +1880,7 @@ index 90c464b43..5aeeff6c2 100644
 +            turn(30)
 +            val frame = checkNotNull(main).frame()
 +            assertTrue("$frame", frame > 5)
-+            assertEquals(frame, memory.places[Yard.film.id].frame)
++            assertEquals(frame, memory.places[memory.places.spotOf(Yard.film.id)].frame)
 +        }
 +
      /** The settings bring a new phone. Whoever keeps the memory keeps his place. */
@@ -2076,7 +2215,7 @@ index 000000000..6acd098a8
 +    }
 +}
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt b/ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt
-index 9deab3fbb..dd47ce0ea 100644
+index 9deab3fbb..631f354af 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt
 @@ -45,19 +45,26 @@ public class Glass(
@@ -2128,6 +2267,20 @@ index 9deab3fbb..dd47ce0ea 100644
      Dialog(close, properties) {
          val window = (LocalView.current.parent as? DialogWindowProvider)?.window
          SideEffect { window?.decorView?.visibility = if (aside) View.GONE else View.VISIBLE }
+@@ -113,3 +121,13 @@ public fun GlassPage(
+     val life = rememberLifecycleOwner(if (aside) Lifecycle.State.CREATED else Lifecycle.State.RESUMED)
+     CompositionLocalProvider(LocalLifecycleOwner provides life, content = page)
+ }
++
++/**
++ * What lies in the phone itself, under a call that stands in front of it: an app, a tool. What runs there rests, whether it
++ * can be heard or not (decision 139). The lock is not in here, for it has to listen from its first moment.
++ */
++@Composable
++internal fun UnderCall(page: @Composable () -> Unit) {
++    val glass = LocalGlass.current ?: return page()
++    GlassPage(glass.called, page)
++}
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/FilmDoor.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/FilmDoor.kt
 index 9ec9625c2..e17c05b6d 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/FilmDoor.kt
@@ -2176,39 +2329,57 @@ index 2dd682c96..2d709a9a4 100644
      val fresh =
          prompt?.takeIf { !covered && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
      val intro = toIntroduce(fresh, state.current, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneOverlayHost.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneOverlayHost.kt
+index a1b639c2a..4f86487aa 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneOverlayHost.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneOverlayHost.kt
+@@ -25,10 +25,11 @@ import androidx.compose.ui.input.pointer.PointerEventPass
+ import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.semantics.clearAndSetSemantics
+ import studio.ui.kit.components.BottomSheet
++import studio.ui.kit.components.Overlay as KitOverlay
+ import studio.ui.kit.components.OverlayHost
+ import studio.ui.kit.components.PreparedSheetHost
+ import studio.ui.kit.components.SystemDialog
+-import studio.ui.kit.components.Overlay as KitOverlay
++import studio.ui.phone.glass.UnderCall
+ 
+ internal val LocalAlertAccess = compositionLocalOf<() -> Boolean> { { true } }
+ private val LocalPhoneOverlay = staticCompositionLocalOf<PhoneOverlaySlot?> { null }
+@@ -121,7 +122,7 @@ internal fun phoneOverlayLayer(
+             )
+         }
+         slot.render(occupied || state.locked)
+-        if (layer != null) surfaces.draw(layer)
++        if (layer != null) UnderCall { surfaces.draw(layer) }
+     }
+ }
+ 
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt
-index fe78694cf..839404e43 100644
+index fe78694cf..f829b7355 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt
-@@ -28,6 +28,8 @@ import studio.kernel.ThreadId
+@@ -28,6 +28,7 @@ import studio.kernel.ThreadId
  import studio.ui.kit.layout.PhoneFrame
  import studio.ui.kit.layout.safeBottom
  import studio.ui.kit.layout.safeTop
-+import studio.ui.phone.glass.GlassPage
-+import studio.ui.phone.glass.LocalGlass
++import studio.ui.phone.glass.UnderCall
  import studio.ui.phone.scene.withDirector
  
  @Composable
-@@ -125,10 +127,19 @@ private fun <R> shellPage(
+@@ -125,10 +126,12 @@ private fun <R> shellPage(
          slots.lock()
          return
      }
 -    if (state.modal?.coversContext != true) {
 -        if (state.scene != null) slots.scene(state.scene) else slots.desktop(state.current as? PhoneRoute.App)
-+    underCall {
++    UnderCall {
 +        if (state.modal?.coversContext != true) {
 +            if (state.scene != null) slots.scene(state.scene) else slots.desktop(state.current as? PhoneRoute.App)
 +        }
 +        state.overlay?.let { slots.overlay(it) }
      }
 -    state.overlay?.let { slots.overlay(it) }
-+}
-+
-+/** What runs on a page or in a tool rests while a call stands in front, whether it can be heard or not (decision 139). */
-+@Composable
-+private fun underCall(page: @Composable () -> Unit) {
-+    val glass = LocalGlass.current ?: return page()
-+    GlassPage(glass.called, page)
  }
  
  @Stable
@@ -2237,7 +2408,7 @@ index 0359081e4..4cda568c1 100644
      @Test
      fun whoeverPutsTheToolAwayIsStillOnHisErrand() =
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt b/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt
-index 41a5fec07..eeae380e5 100644
+index 41a5fec07..659978f20 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt
 @@ -7,10 +7,13 @@ import androidx.compose.runtime.Composable
@@ -2262,12 +2433,13 @@ index 41a5fec07..eeae380e5 100644
  private const val FIRST = 0
  private const val TURNS = 6
  private const val FRAMES = 4
-@@ -212,7 +216,10 @@ private object Tape : SurfacePlugin {
+@@ -212,7 +216,11 @@ private object Tape : SurfacePlugin {
          host: SurfaceHost<Target>,
      ) {
          var marks by remember { mutableIntStateOf(FIRST) }
 +        var runs by remember { mutableStateOf(true) }
-+        LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { runs = false }
++        androidx.compose.runtime.DisposableEffect(Unit) { println("SCRATCH tape comes"); onDispose { println("SCRATCH tape goes") } }
++        LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { println("SCRATCH pause"); runs = false }
          Column {
 +            if (runs) BasicText(TAPE_RUNS)
              Pressable({ host.choose(FIRST) }, description = TAPE_STOPS) { BasicText(TAPE_STOPS) }
