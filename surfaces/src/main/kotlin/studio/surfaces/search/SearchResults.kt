@@ -130,7 +130,8 @@ internal class SearchResults(
     ) {
         if (!visible(session.state.value)) return
         val timeOnly = scope.from != null || scope.to != null
-        response = null
+        // The same words in the next frame of the story are the same search. Its button does not go away under his finger.
+        response = response?.takeIf { it.filters == scope && it.text == text }
         queries.change(text, scope, nowMs, timeOnly)
         published = queries.results
         if (text.isBlank() && !timeOnly) emptyResponse = false

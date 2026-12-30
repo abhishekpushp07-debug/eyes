@@ -26,6 +26,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** A found line and the button that hands it in, on the smallest phone. */
+@Suppress("MagicNumber")
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h568dp-mdpi")
 internal class LineAndButtonTest {
@@ -67,7 +68,8 @@ internal class LineAndButtonTest {
         }
 
     @Test
-    fun aLineThatNobodyAsksForHasTheWholeRow() = row(letters = 1f, button = false) { line, _ -> assertEquals(WIDTH, line.width) }
+    fun aLineThatNobodyAsksForHasTheWholeRow() =
+        row(letters = 1f, button = false) { line, _ -> assertEquals(WIDTH, line.width) }
 
     private companion object {
         const val LINE = "The gate stands open. Who was here last?"
