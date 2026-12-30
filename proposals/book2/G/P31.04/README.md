@@ -28,3 +28,10 @@ for release differences and report the rows to the compiler only.
 The test uses the temporary P31.03 BindingFile patch and positioned table fixtures, plus the
 reference Fold. The caller must supply the complete episode vocabulary and trusted legacy
 bindings. Runtime Tomlj, title parsing, the mini pack and release gate are still open.
+
+For the typed checks without a serialization jar, run `bash binding.sh LIB - BASE`.
+This strips serialization annotations from a temporary model copy. It does not check the codec.
+For example, a decomposed accent immediately before a possessive apostrophe used to turn
+the missing quote in `cafe\u0301's 'blue gate'` into `s 'blue gate`. The report must retain
+`blue gate` when the document says only `blue`. A decoded line break in a second document's
+field must instead stop comparison at the offending source line in both build modes.

@@ -75,6 +75,23 @@ internal object Transcription {
 
     private val pairs = mapOf('"' to '"', '“' to '”', '«' to '»', '‘' to '’', '\'' to '\'')
 
+    // Inspect the base letter without normalizing the spelling used in diagnostics.
+    private fun String.afterWord(index: Int): Boolean {
+        var end = index
+        while (end > 0) {
+            val point = codePointBefore(end)
+            when (Character.getType(point)) {
+                Character.NON_SPACING_MARK.toInt(), Character.COMBINING_SPACING_MARK.toInt(),
+                Character.ENCLOSING_MARK.toInt() -> end -= Character.charCount(point)
+                else -> return Character.isLetterOrDigit(point)
+            }
+        }
+        return false
+    }
+
+    private fun String.beforeWord(index: Int) =
+        index + 1 < length && Character.isLetterOrDigit(codePointAt(index + 1))
+
     fun split(text: String): List<Part> = buildList {
         val sentences = BreakIterator.getSentenceInstance(Locale.ROOT)
         fun prose(value: String) {
@@ -92,14 +109,18 @@ internal object Transcription {
         var i = 0
         while (i < text.length) {
             val close = pairs[text[i]]
-            val afterWord = text.getOrNull(i - 1)?.isLetterOrDigit() == true
+            if (close == null && text[i] !in "”»’") {
+                i++
+                continue
+            }
+            val afterWord = text.afterWord(i)
             if (text[i] in "”»" || (text[i] == '’' && !afterWord)) {
                 prose(text.substring(start, i))
                 add(Part(text[i].toString(), true, false))
                 start = ++i
                 continue
             }
-            val insideWord = afterWord && text.getOrNull(i + 1)?.isLetterOrDigit() == true
+            val insideWord = afterWord && text.beforeWord(i)
             if (close == null || (text[i] == '\'' && afterWord) || (text[i] == '‘' && insideWord)) {
                 i++
                 continue
@@ -107,7 +128,7 @@ internal object Transcription {
             prose(text.substring(start, i))
             start = ++i
             while (i < text.length) {
-                if (text[i] == close && !(close in "'’" && text.getOrNull(i + 1)?.isLetterOrDigit() == true)) break
+                if (text[i] == close && !(close in "'’" && text.beforeWord(i))) break
                 i++
             }
             add(Part(text.substring(start, i), true, i < text.length))

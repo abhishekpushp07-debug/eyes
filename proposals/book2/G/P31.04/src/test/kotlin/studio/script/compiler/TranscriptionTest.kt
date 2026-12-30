@@ -93,4 +93,14 @@ class TranscriptionTest {
         val episode = Episode("e", listOf(Pin("p", "blue", "absent")), emptyList())
         assertTrue(Transcription.check(episode, emptyMap(), true).failed)
     }
+
+    @Test fun decomposedWordBeforeApostropheDoesNotSwallowTheNextQuotation() {
+        for (word in listOf("café", "cafe\u0301", "नीली", "𐐀")) {
+            val row = report("$word's 'blue gate'", "blue").rows.single()
+            assertEquals(listOf("blue gate"), row.missing)
+            assertEquals(listOf("blue"), row.actualLines)
+            assertNull(row.problem)
+            assertEquals(Level.NOTE, report("$word’s blue", "blue").rows.single().level)
+        }
+    }
 }

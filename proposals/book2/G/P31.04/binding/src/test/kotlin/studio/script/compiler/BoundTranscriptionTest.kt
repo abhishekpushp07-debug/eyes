@@ -81,4 +81,18 @@ class BoundTranscriptionTest {
         assertEquals(listOf("f", "old"), result.rows.map { it.file })
         assertFalse(result.failed)
     }
+
+    @Test fun invalidSecondDocumentStopsAtTheFieldBeforeComparingWords() {
+        val field = JsonObject(mapOf(
+            "kind" to text("field"), "label" to text("blue"), "value" to text("blue\nopen"),
+        ))
+        val bad = JsonObject(paper("g", "blue", "q") + ("block" to JsonArray(listOf(field))))
+        val file = read(paper("f", "North road"), bad)
+        val templates = mapOf("base" to DocBindingV2.Template(fields = true))
+        for (release in listOf(false, true)) {
+            val issue = file.transcription(episode, templates, emptyMap(), release).problemsOrEmpty().single()
+            assertEquals("BIND_DOC_FIELD", issue.message)
+            assertEquals(9, issue.ref?.line)
+        }
+    }
 }
