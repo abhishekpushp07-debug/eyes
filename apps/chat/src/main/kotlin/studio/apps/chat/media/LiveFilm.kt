@@ -39,6 +39,7 @@ import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.LexKeys
 import studio.script.model.ir.OpContext
+import studio.script.model.words.P54Words
 import studio.ui.kit.Studio
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
@@ -105,9 +106,11 @@ internal fun MediaOwner.liveFilm(
     val bubble = item as? Item.Bubble ?: return
     val byline = media.photos.cast.byline(visit.thread, bubble)
     val spoken = listOfNotNull(label, byline, bubble.spokenMark(LocalMediaWords.current)).joinToString("\n")
+    val play = Studio.lexicon.text(P54Words.PLAY)
     val actions =
-        remember(visit, bubble, spoken, select) {
-            PhotoActions({ visit.open(bubble, it) }, select, null, spoken) { visit.session.state.value.allowsMedia() }
+        remember(visit, bubble, spoken, select, play) {
+            val may = { visit.session.state.value.allowsMedia() }
+            PhotoActions({ visit.open(bubble, it) }, select, description = spoken, current = may, verb = play)
         }
     media.photos.framed(bubble, size, actions, receipts) {
         visit.door.Row(visit.thread, bubble.seq, Modifier.fillMaxSize())

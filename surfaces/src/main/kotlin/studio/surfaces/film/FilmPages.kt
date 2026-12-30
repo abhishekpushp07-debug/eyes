@@ -55,7 +55,7 @@ public class FilmPages(
         modifier: Modifier,
     ) {
         val film = remember(thread, seq) { film(thread, seq) } ?: return
-        Pictured(listOf(film.stills.poster)) { FilmRow(film, modifier) }
+        Pictured(listOfNotNull(film.still(START).sharp)) { FilmRow(film, modifier) }
     }
 
     @Composable
