@@ -17,6 +17,8 @@ internal object AssetsLedger {
         val depth: Boolean,
     )
 
+    data class DepthHeader(val width: Int, val height: Int, val sha256: String)
+
     // JsonObject and JsonArray expose Map and List. Walk the decoded tree without recursing on pack depth.
     private fun imageKeys(roots: Sequence<Map<String, *>>) = sequence {
         val stack = ArrayDeque<Iterator<*>>()
@@ -46,6 +48,7 @@ internal object AssetsLedger {
         assets: Map<String, String>,
         decodedImages: Sequence<Map<String, *>>,
         expectedLock: String? = null,
+        depthHeaders: Map<String, DepthHeader> = emptyMap(),
     ): Boolean {
         // Match intake and the preview column before accepting or reporting an impossible image.
         if (images.any { it.size !in 1L..450_000L || it.width !in 1..2048 || it.height !in 1..2048 }) return false
@@ -60,12 +63,16 @@ internal object AssetsLedger {
         if (findings.isNotEmpty()) return false
         // Classify by format before checking the canonical intake directory and episode.
         val indexed = manifest.filterKeys { it.endsWith(".webp", ignoreCase = true) }
-        val companions = images.filter { it.depth }.mapTo(mutableSetOf()) {
-            it.path.removeSuffix(".webp") + ".depth.webp"
+        if (indexed.size != images.size + depthHeaders.size) return false
+        if (images.count { it.depth } != depthHeaders.size) return false
+        for (image in images) {
+            if (indexed[image.path] != image.sha256) return false
+            if (!image.depth) continue
+            val path = image.path.removeSuffix(".webp") + ".depth.webp"
+            val header = depthHeaders[path] ?: return false
+            if (header.width * 2L != image.width.toLong() || header.height * 2L != image.height.toLong()) return false
+            if (header.sha256 != indexed[path] || !Provenance.depthMatches(stage, path, header.sha256)) return false
         }
-        if (indexed.size != images.size + companions.size || !indexed.keys.containsAll(companions)) return false
-        if (images.any { indexed[it.path] != it.sha256 }) return false
-        if (companions.any { !Provenance.depthMatches(stage, it, indexed.getValue(it)) }) return false
         return Provenance.matchesPack(manifest.asSequence().map { it.toPair() }, assets)
     }
 

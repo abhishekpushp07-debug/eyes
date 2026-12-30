@@ -125,3 +125,14 @@ Stage an empty depth companion alongside a credited image and set both
 indexes to the empty file's digest. Release must reject the missing data.
 This checks byte presence and identity only. The depth decoder must still
 verify format and half-resolution dimensions.
+
+For every depth file, key a DepthHeader by its full manifest path. Copy width
+and height from that AssetFile's facts and SHA-256 from the same record.
+Do not infer dimensions from the requested image. Omit the map only when
+there is no depth. Keep the parent compiler's own diagnostics fatal.
+
+Run depthCompanionBelongsToItsExactImageAndStillNeedsAPackedDigest above.
+With matching digests, change the 2 × 2 picture to 3 × 2 or 2 × 4 and retain
+the 1 × 1 depth header. Both fail. A 1 × 2 header fits the latter. Missing,
+misplaced and stale headers fail too. This tests the join with synthetic
+facts. Header parsing, decoded sample checks and pack integration are separate.

@@ -266,6 +266,7 @@ class ProvenanceTest {
         check(!AssetsLedger.verifyRelease(
             root.resolve("out"), root, listOf(image), mapOf(path to hash(1), depth to empty),
             mapOf("a-b_2" to hash(1), "a-b_2.depth" to empty), sequenceOf(mapOf("path" to path)),
+            depthHeaders = mapOf(depth to AssetsLedger.DepthHeader(1, 1, empty)),
         ))
     }
 
@@ -275,13 +276,18 @@ class ProvenanceTest {
         stage(intake)
         val image = AssetsLedger.Image(path, "fixture", 1, 2, 2, hash(1), true, false, true)
         val depth = path.removeSuffix(".webp") + ".depth.webp"
+        val header = AssetsLedger.DepthHeader(1, 1, hash(2))
         val files = mapOf(path to hash(1), depth to hash(2))
         val packed = mapOf("a-b_2" to hash(1), "a-b_2.depth" to hash(2))
         fun verify(
             fact: AssetsLedger.Image = image,
             manifest: Map<String, String> = files,
             decoded: Map<String, String> = packed,
-        ) = AssetsLedger.verifyRelease(root.resolve("out"), root, listOf(fact), manifest, decoded, sequenceOf(mapOf("path" to path)))
+            headers: Map<String, AssetsLedger.DepthHeader> = mapOf(depth to header),
+        ) = AssetsLedger.verifyRelease(
+            root.resolve("out"), root, listOf(fact), manifest, decoded, sequenceOf(mapOf("path" to path)),
+            depthHeaders = headers,
+        )
 
         val companion = root.resolve(depth)
         check(!verify())
@@ -292,6 +298,13 @@ class ProvenanceTest {
         Files.write(companion, byteArrayOf(2))
         check(verify())
         check(Files.readAllLines(root.resolve("out/assets-ledger.csv")).size == 2)
+        check(!verify(image.copy(width = 3)))
+        check(!verify(image.copy(height = 4)))
+        check(!verify(headers = emptyMap()))
+        check(!verify(headers = mapOf(depth.replace("/e2/", "/e3/") to header)))
+        check(!verify(headers = mapOf(depth to header.copy(sha256 = hash(3)))))
+        check(!verify(headers = mapOf(depth to header.copy(width = Int.MIN_VALUE + 1))))
+        check(verify(image.copy(height = 4), headers = mapOf(depth to header.copy(height = 2))))
         check(!verify(image.copy(depth = false)))
         check(!verify(manifest = files - depth, decoded = packed - "a-b_2.depth"))
         check(!verify(manifest = files - depth + (depth.replace("/e2/", "/e3/") to hash(2))))
