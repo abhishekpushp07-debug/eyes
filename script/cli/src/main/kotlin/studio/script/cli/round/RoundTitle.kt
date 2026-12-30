@@ -17,6 +17,7 @@ import studio.script.compiler.CompileOptions
 import studio.script.compiler.RoundRelease
 import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.emit.Emitter
+import studio.script.compiler.emit.Missing
 import studio.script.compiler.emit.Need
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TitleSource
@@ -119,7 +120,8 @@ internal class RoundTitle private constructor(
                 val look = Emitter.look(source, round = round)
                 val needs = look.getOrNull()?.needs ?: refuse(faults(look.problemsOrEmpty().size))
                 val files = AssetManifest.collect(source).files
-                RoundTitle(released, released.met(EpisodeFile.all(whole), needs, files), rules, source)
+                val met = released.met(EpisodeFile.all(whole), needs, files, Missing.records(folder))
+                RoundTitle(released, met, rules, source)
             }
         }
 

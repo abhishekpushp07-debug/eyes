@@ -28,25 +28,6 @@ import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.name
 import kotlin.io.path.nameWithoutExtension
 
-public data class AssetFile(
-    val path: String,
-    val kind: String,
-    val size: Long,
-    val sha256: String,
-    val facts: AssetFacts,
-) {
-    /** The large size of a film. It is never installed with the game. */
-    internal val large: Boolean get() = kind == "clip" && path.endsWith(".large.mp4")
-
-    public val id: String get() = path.substringAfterLast('/').substringBeforeLast('.')
-
-    public fun matches(name: String): Boolean = name == id || name == path || name == path.substringAfterLast('/')
-
-    /** Whoever names a clip or a place also uses the file for large screens and the views from it. */
-    internal fun serves(name: String): Boolean =
-        matches(name) || (kind == "clip" && id == name + LARGE) || (kind == "view" && id.startsWith("$name-"))
-}
-
 public data class AssetManifest(
     val files: List<AssetFile>,
     val missing: Set<String>,
@@ -111,8 +92,6 @@ private val homes =
         "glb" to "assets/model/<name>.glb or assets/place/<name>.glb",
         "toml" to "book/<name>.toml",
     )
-
-private const val LARGE = ".large"
 
 private fun AssetFile.isLarge() = kind == "clip" && id.endsWith(LARGE)
 
