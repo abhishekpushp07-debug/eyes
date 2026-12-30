@@ -168,7 +168,8 @@ internal class ShownOnceTest {
                 fingerScreen({
                     CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
                         benchWords(language) {
-                            Box(Modifier.width(328.dp).then(ink.taken)) { askedSide(desk, coach()) {} }
+                            // A window stretches its outermost box to its own size.
+                            Box { Box(Modifier.width(328.dp).then(ink.taken)) { askedSide(desk, coach()) {} } }
                         }
                     }
                 }) {
@@ -223,7 +224,9 @@ internal class ShownOnceTest {
         desk.open { _, _ -> audio }
         fingerScreen({
             StudioTheme(dark = true, reduceMotion = still) {
-                Box(Modifier.size(328.dp, 184.dp).then(ink.taken)) { if (open) benchFaders(desk, coach(), reader) }
+                Box {
+                    Box(Modifier.size(328.dp, 184.dp).then(ink.taken)) { if (open) benchFaders(desk, coach(), reader) }
+                }
             }
         }, play)
     }
