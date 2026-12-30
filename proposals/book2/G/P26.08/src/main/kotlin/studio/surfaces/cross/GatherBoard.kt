@@ -75,11 +75,9 @@ internal class GatherBoard<T : Any>(
     fun prepare(): Install? {
         if (closed) return null
         // Never fall back to the retired inventory while the replacement is in flight.
-        if (writer is StoredJournal) {
-            installed = null
-            provider = null
-            if (edit == null) changed()
-        }
+        installed = null
+        provider = null
+        if (edit == null) changed()
         return Install().also { expected = it }
     }
 
@@ -88,7 +86,6 @@ internal class GatherBoard<T : Any>(
         expected = null
         installed = ticket
         provider = read
-        if (edit == null && writer !is StoredJournal) changed()
         return true
     }
 
@@ -117,7 +114,17 @@ internal class GatherBoard<T : Any>(
         val source = installed
         busy = true
         val rows = try {
-            provider?.invoke()?.toList()
+            provider?.invoke()?.let { visible ->
+                // Preparing a replacement can dispose the list during any one of these calls.
+                if (before != revision) return null
+                val iterator = visible.iterator()
+                val copy = ArrayList<T>()
+                while (before == revision && iterator.hasNext()) {
+                    if (before != revision) return null
+                    copy.add(iterator.next())
+                }
+                copy
+            }
         } finally {
             busy = false
         }
@@ -266,7 +273,7 @@ internal class GatherBoard<T : Any>(
                     if (child is Removal) selected.remove(active.item) else selected.add(active.item)
                 }
                 active.applied = committed
-                changed(keepInstall = writer is StoredJournal)
+                changed(keepInstall = true)
             } else if (active.applied != committed) return false
             if (writer?.acknowledge(child) == false) return false
             edit = null

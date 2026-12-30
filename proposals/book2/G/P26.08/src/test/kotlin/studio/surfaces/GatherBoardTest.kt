@@ -429,6 +429,23 @@ internal class GatherBoardTest {
         assertEquals(before, reads)
     }
 
+    private fun prepareDuringFind(withdrawn: Boolean) {
+        lateinit var delayed: GatherBoard.Install
+        install {
+            delayed = board.prepare()!!
+            if (withdrawn) null else rows
+        }
+        assertNull(board.findIfCurrent { true })
+        assertNull(board.pending)
+        assertNull(read())
+        assertEquals(1, reads)
+        assertTrue(board.install(delayed) { rows })
+        assertSame(board.findIfCurrent { true }!!, board.pending)
+    }
+
+    @Test fun oldWithdrawalCannotCloseAScheduledReplacement() = prepareDuringFind(true)
+    @Test fun oldRowsCannotClaimFindAheadOfAScheduledReplacement() = prepareDuringFind(false)
+
     @Test fun replacementDuringCopyRejectsStaleUseEvenWhenRowsAreEqual() {
         var replace = false
         install {

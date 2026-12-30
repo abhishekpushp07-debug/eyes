@@ -8,7 +8,7 @@ The second argument locates P31.17 and P34.10. The runner verifies the four Kotl
 `host/sources.sha256` before compiling. It uses the existing synthetic paper fixture and runs
 four PickerReplacementTest cases alongside the standalone suite.
 
-Run `bash P26.08/check.sh LIB . BASE` to add both SessionPickerTest cases. BASE is the
+Run `bash P26.08/check.sh LIB . BASE` to add four SessionPickerTest cases. BASE is the
 technical checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`. The runner checks the
 additional draft and base hashes in host/session. It compiles SessionStack and StackSave
 with the pinned session decision gate, state getter, forwarding method and relevant
@@ -35,7 +35,9 @@ host's message, pin, row and file targets. The host maps the two answer variants
 
 - Reserve an installation with prepare before scheduling it. Use install with that same ticket and a
   synchronous provider of currently revealed eligible keys. Replace on every evidence change, including
-  an equal replacement. On a stored journal, prepare retires the previous provider immediately.
+  an equal replacement. On every board, prepare retires the previous provider immediately.
+  When a lookup prepares a successor, stop accessing the old list, including its iterator. Neither
+  a late null nor stale rows can revoke that successor or open Find on its behalf.
   A replacement scheduled while an edit is pending remains installable after settlement. Until then
   no reading or retained Find can use the previous inventory. A later prepare supersedes that ticket.
   A null result from the installed provider or depart permanently closes the board.

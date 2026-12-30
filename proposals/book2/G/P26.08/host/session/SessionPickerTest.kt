@@ -13,6 +13,7 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.session.View
 import studio.script.model.ir.Presentation
+import studio.surfaces.cross.GatherBoard.Install
 import studio.surfaces.cross.GatherBoard.Identity
 import studio.surfaces.cross.PickerJournal
 
@@ -131,6 +132,92 @@ internal class SessionPickerTest {
             assertTrue(actor.calls.isEmpty())
         }
     }
+
+    private fun retireProvider(insideCopy: Boolean, committed: Boolean) {
+        val initial = SessionState(View(InteractionView(4, Presentation.TOOL)), DirectorState(), SessionStatus.PLAYING)
+        val actor = Actor(initial)
+        val session = TitleSession(actor)
+        PickerJournal(folder.root.toPath().resolve("retired"), "visit", setOf(3)).use { journal ->
+            val host = StackBoard(journal)
+            val board = host.board
+            val stack = SessionStack(session, 4, { journal }) { error("unexpected Send") }
+            var view = host.View()
+            fun read() = stack.gather(view, session.state.value, { it }, Int::toString)
+            val keys = listOf("pin:a", "file:a")
+            var reads = 0
+            var retiring = false
+            var disposed = false
+            lateinit var scheduled: Install
+            lateinit var provider: () -> List<String>
+            fun replace() {
+                disposed = true
+                retiring = false
+                actor.state.value = initial.copy()
+                scheduled = board.prepare()!!
+                view.dispose()
+                view = host.View()
+                if (insideCopy) assertTrue(board.install(scheduled, provider))
+            }
+            provider = {
+                reads++
+                if (!retiring) keys else {
+                    if (!insideCopy) replace()
+                    object : AbstractList<String>() {
+                        override val size get() = keys.size.also { check(!disposed) { "read disposed size" } }
+                        override fun get(index: Int): String {
+                            check(!disposed) { "read disposed row" }
+                            replace()
+                            return keys[index]
+                        }
+                    }
+                }
+            }
+            assertTrue(board.install(board.prepare()!!, provider))
+            val stale = read()!!.find!!
+            retiring = true
+            assertNull(stale())
+            assertEquals(initial, session.state.value)
+            assertNotSame(initial, session.state.value)
+            assertNull(board.pending)
+            assertNull(stale())
+            if (!insideCopy) {
+                assertNull(read())
+                assertTrue(board.install(scheduled, provider))
+            }
+            assertEquals(2, reads)
+            val request = read()!!.find!!()!!
+            val picker = view.Picker(request, stackBoard(), "a", "X", true, true)
+            val child = picker.begin(picker.whole!!)!!
+            val id = board.checkpoint(child)!!.id
+            val next = board.prepare()!!
+            assertTrue(board.install(next, provider))
+            val blocked = board::find
+            assertFalse(journal.acknowledgeSubmission(id))
+            assertFalse(board.reconcile(child))
+            assertNull(blocked())
+            assertNull(read())
+            assertTrue(host.receipt(id, committed))
+            assertFalse(journal.acknowledgeSubmission(id))
+            assertNull(read())
+            assertNull(blocked())
+            assertSame(child, journal.outstanding)
+            assertEquals(5, reads)
+            assertTrue(board.reconcile(child))
+            assertNull(blocked())
+            val current = read()!!
+            assertEquals(if (committed) listOf("pin:a") else emptyList(), current.rows.map { it.label })
+            assertNull(stale())
+            assertNull(blocked())
+            assertNull(board.pending)
+            assertEquals(6, reads)
+            assertNotSame(request, current.find!!()!!)
+            assertEquals(7, reads)
+            assertTrue(actor.calls.isEmpty())
+        }
+    }
+
+    @Test fun delayedProviderDisposesBeforeCopy() = retireProvider(false, false)
+    @Test fun equalProviderReinstallsDuringCopy() = retireProvider(true, true)
 
     @Test fun acceptedChildAcrossEqualSessionFrames() = replaceDuringClaim(true)
     @Test fun refusedChildAcrossEqualSessionFrames() = replaceDuringClaim(false)
