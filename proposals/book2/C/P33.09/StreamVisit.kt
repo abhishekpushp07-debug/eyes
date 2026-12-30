@@ -30,7 +30,8 @@ internal class StreamVisit(
         val sample = director.sample(host) ?: return false
         val prefix = latest
         val old = shown[item]
-        if (old != null && (count < old.visibleBeats || inScene != old.inScene)) return false
+        // A repeated count has no new beat and must not invalidate an in-flight suffix.
+        if (old != null && (count <= old.visibleBeats || inScene != old.inScene)) return false
         val event = director.reveals().firstOrNull { it.item == item } ?: return false
         val update = StreamReveal(item, count, event.activeMs, inScene)
         if (project() !is StreamProjection.Live || project(update) == StreamProjection.None) return false

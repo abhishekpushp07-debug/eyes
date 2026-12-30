@@ -221,21 +221,27 @@ private fun restoredVisit() {
     println("P33.09 typed stream, 600 s pause, two edits, replacement at 13 sixths, stale host and path rejected")
 }
 
+private enum class Claim { Exact, Missing, LostEdit }
+
 private fun pendingAndOpen() {
     val app = AppId("a")
+    var onCaption: (() -> Unit)? = null
     val selector = StreamSelector(StreamDef("s", app, listOf(
         StreamCue(0, Open), StreamCue(1, Caption), StreamCue(2, Caption)
     ))) {
         when (it) {
             0 -> StreamSource(listOf("N"), "T", "A")
-            1 -> StreamSource(listOf("X"))
+            1 -> {
+                onCaption?.invoke()
+                StreamSource(listOf("X", "+"))
+            }
             else -> StreamSource(listOf("Y", "Z"))
         }
     }
     val plugin = StreamPlugin(app, "F", "i", "A", "*", "-", Stage.Still("img"))
     for (choice in listOf(null, 2)) {
         val duration = if (choice == null) 4L else 5L
-        fun play(transfer: Boolean, paused: Boolean = false): Snapshot {
+        fun play(reply: Claim? = null, paused: Boolean = false): Snapshot? {
             val run = RealtimeRun(60_000, StoryInstant(1), listOf(Cue(0, 1), Cue(1, 2), Cue(2, 6)))
             val visit = StreamVisit(selector, run)
             val notice = visit.opening
@@ -245,45 +251,77 @@ private fun pendingAndOpen() {
             check(first.open(2, 8, 3, 2) && first.choose(2, 8, 1))
             check(visit.takeDecision(first, 7) == Decision(7, 2, null))
             check(first.open(2, 9, duration, 3) && first.change(3, Rate.DoubleTime) && first.change(4, Rate.Extended))
-            val before = page()
-            check(before.narration == listOf("X") && first.tick(5))
+            val prefix = page()
+            check(prefix.narration == listOf("X") && first.change(5, Rate.DoubleTime))
             val slot = object : Handoff {
                 lateinit var last: Snapshot
                 var accept = false
+                var claims = 0
                 override fun publish(snapshot: Snapshot): Boolean {
                     last = snapshot
                     return accept
                 }
-                override fun claim(): Snapshot {
-                    check(accept)
+                override fun claim(): Snapshot? {
+                    check(accept && ++claims == 1)
                     accept = false
-                    return last.copy(question = last.question?.copy())
+                    return when (checkNotNull(reply)) {
+                        Claim.Exact -> last.copy(question = last.question?.copy())
+                        Claim.Missing -> null
+                        Claim.LostEdit -> last.copy(history = last.history.dropLast(2))
+                    }
                 }
             }
-            val now = if (transfer) 600_005L else 5L
-            val host = if (!transfer) first else {
+            val now = if (reply == null) 5L else 600_005L
+            val host = if (reply == null) {
+                check(first.change(5, Rate.Extended))
+                first
+            } else {
+                if (!paused) check(!visit.replace(first, slot) && page() == prefix)
                 check(visit.pause(first, 5) && !visit.replace(null, slot))
                 val saved = slot.last
                 check(saved.pendingCount == 1 && saved.progressUnits == 23L && saved.activeMs == 5L)
                 check(saved.question == Question(9, 2, 12, 12 + duration * 6, duration, 3))
-                check(page() == before && !first.choose(5, 9, 0))
-                val owner = if (paused) null else checkNotNull(visit.attach(0))
-                slot.accept = true
-                check(visit.replace(owner, slot) && slot.last == saved)
-                val resumed = checkNotNull(visit.attach(now))
-                for (stale in listOfNotNull(first, owner)) {
-                    check(!stale.choose(5, 9, 0) && visit.takeDecision(stale, 8) == null)
-                    check(!visit.reveal(stale, 2, 1))
+                check(saved.history == listOf(Edit(0, Rate.Standard), Edit(3, Rate.DoubleTime),
+                    Edit(4, Rate.Extended), Edit(5, Rate.DoubleTime)))
+                check(page() == prefix && !first.choose(5, 9, 0) && slot.claims == 0)
+                val owner = checkNotNull(visit.attach(0))
+                check(owner.change(0, Rate.Extended))
+                var reads = 0
+                onCaption = {
+                    // Interrupt validation of the proposed suffix, after validating the prior prefix.
+                    if (++reads == 2) {
+                        onCaption = null
+                        if (paused) check(visit.pause(owner, 0))
+                        slot.accept = true
+                        check(visit.replace(if (paused) null else owner, slot) == (reply == Claim.Exact))
+                    }
                 }
-                resumed
+                check(!visit.reveal(owner, 1, 2) && reads == 2 && slot.claims == 1)
+                check(slot.last == saved.copy(history = saved.history + Edit(5, Rate.Extended)))
+                for (stale in listOf(first, owner)) {
+                    check(!visit.pause(stale, 6) && !stale.choose(6, 9, 0) && visit.takeDecision(stale, 8) == null)
+                    check(!visit.reveal(stale, 1, 2) && !stale.tick(now))
+                }
+                if (reply != Claim.Exact) {
+                    check(visit.current() == null && visit.attach(now) == null && !visit.replace(null, slot))
+                    return null
+                }
+                checkNotNull(visit.attach(now))
             }
-            check(page() == before && visit.takeDecision(host, 7) == null && !host.open(now, 8))
+            check(page() == prefix && visit.takeDecision(host, 7) == null && !host.open(now, 8))
+            onCaption = {
+                onCaption = null
+                check(!visit.reveal(host, 1, 1)) { "Duplicate beat replaced the visible prefix" }
+            }
+            check(visit.reveal(host, 1, 2) && !visit.reveal(host, 1, 2))
+            val before = page()
+            check(before == prefix.copy(narration = listOf("X", "+")))
             check(host.fuse(now, 9)?.remainingUnits == duration * 6 - 11)
             check(host.change(now + 1, Rate.Standard) && host.change(now + 2, Rate.Extended))
             check(host.fuse(now + 4, 9)?.remainingUnits == duration * 6 - 23)
             check(!visit.reveal(host, 2, 1) && page() == before)
             check(host.choose(now + 5, 9, 2) == (choice != null))
-            if (transfer) check(!visit.reveal(first, 2, 2))
+            if (reply != null) check(!visit.reveal(first, 2, 2))
             check(page() == before && visit.reveal(host, 2, 1) && page().narration == listOf("Y"))
             check(!visit.replace(host, slot))
             val finished = slot.last
@@ -298,10 +336,13 @@ private fun pendingAndOpen() {
             check(visit.reveal(host, 2, 2) && page().narration == listOf("Y", "Z"))
             return finished
         }
-        val uninterrupted = play(false)
-        check(play(true) == uninterrupted && play(true, paused = true) == uninterrupted)
+        val uninterrupted = checkNotNull(play())
+        for (paused in listOf(false, true)) {
+            check(play(Claim.Exact, paused) == uninterrupted)
+            check(play(if (choice == null) Claim.Missing else Claim.LostEdit, paused) == null)
+        }
     }
-    println("P33.09 open question and pending choice, 4 paused refusals and returns match 2 uninterrupted controls")
+    println("P33.09 8 interrupted suffixes, 4 failed claims closed, 4 exact returns match 2 uninterrupted controls")
 }
 
 private fun pendingCaptionTimeout() {

@@ -33,7 +33,8 @@ visible prefix changed, even when another item supplied the final beat.
 
 Call replace(host, slot) on the selected host, or replace(null, slot) from
 the lifecycle writer while paused. This transfers the last sampled instant.
-While publish or claim runs, a nested lookup has no selected caption.
+During publish and claim, the director exposes neither a caption nor a
+stage journal. The storage callback receives only the offered value copy.
 A refused publish restores the same host or paused checkpoint. A read
 already in progress can still complete if its sample and prefix are unchanged.
 A committed publish retires the old run. Claim exactly once and compare the
@@ -44,7 +45,8 @@ could resume a different value if its backing buffer was reused. Give the
 slot and the resumed stage separate copies of every reveal. The stage
 matches event identity to reject stale effects, even at the same instant.
 A lost or mismatched claim closes the visit even when the last speed and
-elapsed time match. Reconcile unknown storage outcomes outside this draft.
+elapsed time match. An exception from either storage call propagates and
+leaves the director retired. Reconcile unknown outcomes outside this draft.
 The storage owner still must bind the slot
 to one occurrence and revision. Equal values alone cannot establish origin.
 
@@ -64,9 +66,13 @@ the option once and transfer with an empty queue.
 
 A live question is separate from the pending decisions. The writer can
 consume a timeout, leave a choice pending and open the next question.
-After two speed changes and a refused transfer while paused, either the
-paused or the reattached visit can transfer both values. Only the new host
-can answer. When the next caption arrives, a timeout wins a deadline tie.
+The test changes speed before pausing and reverses that edit on return at
+the same active instant. A refused publish leaves the active owner able to
+pause or the paused owner able to reattach. A replacement then interrupts
+validation of the next caption beat. A missing claim or lost pair of speed
+edits leaves no owner able to pause, answer or show that beat. An exact
+claim lets the new host reveal it once. When the next caption arrives,
+a timeout wins a deadline tie.
 With time left, the answer succeeds. Both paths keep the previous choice
 first in the queue. The test compares the full final snapshot with an
 uninterrupted run and shows only the committed caption beats on the page.
@@ -76,8 +82,10 @@ the same opening, frozen scene flags and beat counts in the visit. Close the
 old path and create a new visit on a path change.
 
 The opening notice reveals its single beat on the journal event. For other
-text anchors, call reveal with the positive cumulative visible count, including
-for Say and Scene. Only caption cues can replace the page narration. Each
+text anchors, call reveal with the strictly increasing visible beat count,
+including for Say and Scene. Repeating the last count returns false before
+any source lookup, preserving a new beat already in flight. Only caption
+cues can replace the page narration. Each
 textual effect starts on the first visible beat, evidence waits for its
 indexed beat, and an explicit end waits for the last. Beatless cues need
 only a journal event.

@@ -11,10 +11,9 @@ import studio.engine.director.RealtimeRun.Snapshot
 internal class StreamDirector(private var run: RealtimeRun) {
     private var active: Host? = null
     private var waiting: Checkpoint? = run.checkpoint()
-    var retired = false
-        private set
     var episodeEnd: Long? = null
         private set
+    val retired get() = active == null && waiting == null && episodeEnd == null
 
     fun sample(host: Host): Checkpoint? =
         if (host === active && run.current(host)) run.checkpoint() else null
@@ -27,7 +26,7 @@ internal class StreamDirector(private var run: RealtimeRun) {
     }
 
     fun current(host: Host, sample: Checkpoint) = host === active && run.current(host, sample)
-    fun reveals() = run.journal().filterIsInstance<Reveal>()
+    fun reveals() = if (projectionSample() == null) emptyList() else run.journal().filterIsInstance<Reveal>()
 
     /** The writer takes the next decision by item. Only the selected run can supply its receipt. */
     fun takeDecision(host: Host, item: Int): Decision? {
@@ -77,24 +76,22 @@ internal class StreamDirector(private var run: RealtimeRun) {
                 return expected.copy(events = expected.events.map { if (it is Reveal) it.copy() else it })
             }
         }
-        // The run suspends its active host during publish. Hide a paused projection there too.
+        // Close both read paths before storage can re-enter. Only a definite refusal restores the old owner.
+        active = null
         waiting = null
         if (!run.handoff(saved, transfer)) {
+            active = owner
             if (owner == null) waiting = saved
             return false
         }
-        active = null
-        retired = true
         run = RealtimeRun.resume(transfer) ?: return false
         waiting = run.checkpoint()
-        retired = false
         return true
     }
 
     fun close(host: Host, now: Long): Boolean {
         if (!pause(host, now)) return false
         waiting = null
-        retired = true
         return true
     }
 
