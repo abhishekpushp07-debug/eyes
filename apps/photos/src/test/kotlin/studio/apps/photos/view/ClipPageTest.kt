@@ -189,7 +189,8 @@ internal class ClipPageTest {
     private fun pack(
         header: PackHeader,
         films: JsonObject?,
-    ) = EpisodePack(header, emptyList()).withTables(listOfNotNull(films?.let { FilmTable.TABLE.name to it }).toMap())
+    ) = EpisodePack(header, emptyList())
+        .withTables(emptyMap(), listOfNotNull(films?.let { FilmTable.TABLE.name to it }).toMap())
 
     private fun opened(
         player: VideoSlot?,
