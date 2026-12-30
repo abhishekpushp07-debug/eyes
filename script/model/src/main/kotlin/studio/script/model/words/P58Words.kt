@@ -18,6 +18,7 @@ public object P58Words {
     public const val STRIP_OVER: String = "photos.strip.over"
     public const val STRIP_OPEN: String = "photos.strip.open"
     public const val STRIP_COST: String = "photos.strip.cost"
+    public const val STRIP_KEPT: String = "photos.strip.kept"
     public const val CUSTODY: String = "photos.custody"
     public const val CUSTODY_NONE: String = "photos.custody.none"
     public const val CUSTODY_TRY: String = "photos.custody.try"
@@ -97,6 +98,7 @@ public object P58Words {
                     "चैट {chat}, काग़ज़ {paper}, फ़ोटो {picture} मिनट",
                     "Chat {chat}, paper {paper}, photo {picture} min",
                 ),
+            STRIP_KEPT to Line("Zimma: {name}", "ज़िम्मा: {name}", "Kept by {name}"),
             STRIP_OPEN to Line("Kya khola, dekho", "क्या खोला, देखो", "See what was opened"),
             CUSTODY to Line("Is phone pe kya khola", "इस फ़ोन पर क्या खोला", "Opened on this phone"),
             CUSTODY_NONE to Line("Abhi kuch nahi khola", "अभी कुछ नहीं खोला", "Nothing yet"),

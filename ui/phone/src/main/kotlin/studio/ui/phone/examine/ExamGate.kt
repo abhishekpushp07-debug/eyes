@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import studio.engine.phone.Examination
 import studio.script.model.ir.Target
 
 /**
@@ -17,23 +18,24 @@ import studio.script.model.ir.Target
  */
 @Stable
 internal class ExamGate(
+    visit: Examination,
     private val look: (Target) -> Unit,
 ) {
     private var open by mutableStateOf<Target?>(null)
 
-    /** A phone that comes back with the app comes back with its open page, and that page was paid for. */
-    private var fresh = true
-    var over by mutableStateOf(false)
+    /** When the app comes back after the time is over, the page he was reading opens once more. It was paid for. */
+    private var back = if (visit.over) visit.looks.map { it.target } else emptyList()
+    var over by mutableStateOf(visit.over)
     var refused by mutableStateOf(false)
         private set
     val reading: Boolean get() = open != null
 
-    fun allows(thing: Target): Boolean = !over || thing == open || fresh
+    fun allows(thing: Target): Boolean = !over || thing == open || thing in back
 
     /** False: it stays shut. */
     fun show(thing: Target): Boolean {
         if (!allows(thing)) return false.also { refuse() }
-        fresh = false
+        back = emptyList()
         open = thing
         look(thing)
         return true

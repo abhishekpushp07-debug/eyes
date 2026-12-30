@@ -8,16 +8,20 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.phone.Phones
 import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
 import studio.script.model.PhoneProfile
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.PhonesTable
 import studio.ui.phone.shell.PhoneInstallation
 
+@Composable
+internal fun PhoneInstallation.profileInHand(): PhoneProfile = owner.profileInHand(title)
+
 /** How the phone in the player's hand is set up. One without a profile of its own is set up like the title says. */
 @Composable
-internal fun PhoneInstallation.profileInHand(): PhoneProfile {
-    val profiles = remember(owner, title) { owner.state.map { it.profile(title) }.distinctUntilChanged() }
-    val profile by profiles.collectAsState(owner.state.value.profile(title))
+public fun TitleSession.profileInHand(title: TitlePack): PhoneProfile {
+    val profiles = remember(this, title) { state.map { it.profile(title) }.distinctUntilChanged() }
+    val profile by profiles.collectAsState(state.value.profile(title))
     return profile
 }
 

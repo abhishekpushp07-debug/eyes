@@ -68,17 +68,18 @@ internal class Asked(
         question.options.singleOrNull { it.index == option }?.label ?: throw Lost("Option $option is not shown")
 
     /** The name of the way to answer: a tool by its kind, everything else by one of [Ways]. */
-    val way: String
-        get() =
-            when (input) {
-                Input.Send -> Ways.SEND
-                is Input.Fill -> Ways.PAGE
-                is Input.PinIt -> Ways.CLAIM
-                is Input.Dismiss -> Ways.DISMISS
-                is Input.Timeout -> Ways.WAIT
-                else -> question.way
-            }
+    val way: String get() = input.way(::question)
 }
+
+internal fun Input.way(question: () -> InteractionView): String =
+    when (this) {
+        Input.Send -> Ways.SEND
+        is Input.Fill -> Ways.PAGE
+        is Input.PinIt -> Ways.CLAIM
+        is Input.Dismiss -> Ways.DISMISS
+        is Input.Timeout -> Ways.WAIT
+        else -> question().way
+    }
 
 internal val InteractionView.way: String get() = tool.takeIf { present == Presentation.TOOL } ?: present.way
 

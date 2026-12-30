@@ -2,6 +2,7 @@ package studio.ui.phone.examine
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -68,6 +69,7 @@ internal class ExaminedHostTest {
     private val frames = ViewFrames()
     private var page by mutableStateOf<Target?>(null)
     private var drawn by mutableIntStateOf(0)
+    private var start by mutableIntStateOf(0)
 
     private val program =
         NoticeProgram(
@@ -96,6 +98,7 @@ internal class ExaminedHostTest {
                     listOf(Device(PhoneId("own"), player, listOf(group.id)), Device(spare, sender, listOf(chat.id))),
                 ).let { mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(it)) },
         )
+    private val exam = Exam(spare, 5, note = "Item 4", custodian = sender)
     private val episode =
         program.episode
             .run {
@@ -104,7 +107,7 @@ internal class ExaminedHostTest {
             }.withTables(
                 mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(PhoneId("own"), player))),
                 mapOf(
-                    ExamTable.TABLE.name to ExamTable.TABLE.encode(ExamTable(listOf(Exam(spare, 5, note = "Item 4")))),
+                    ExamTable.TABLE.name to ExamTable.TABLE.encode(ExamTable(listOf(exam))),
                 ),
             )
 
@@ -124,6 +127,7 @@ internal class ExaminedHostTest {
             }
             assertEquals(1, left())
             assertTrue(view.says("1 min bacha"))
+            assertTrue(view.says("Zimma: ${title.cast.contacts.single { it.id == sender }.name}"))
             page = pictures[1]
             step(100)
             assertEquals(0, left())
@@ -153,6 +157,36 @@ internal class ExaminedHostTest {
             assertFalse(view.says("Time khatam"))
         }
 
+    @Test
+    fun `an app that starts again after the time is over opens the page that was read and nothing new`() {
+        play { view, step ->
+            spend(step)
+            start++
+            step(60_000)
+            assertTrue(view.says("Page two"), "Nobody loses the line he reads")
+            assertNotNull(state.value.interaction, "The story has heard nothing")
+        }
+        // The new page is there in the first frame, or a finger is quicker than the strip.
+        listOf(0L, 500L).forEach { finger ->
+            play { view, step ->
+                spend(step)
+                page = pictures[2].takeIf { finger == 0L }
+                start++
+                step(finger)
+                page = pictures[2]
+                step(100)
+                assertFalse(view.says("Page three"), "Nothing new opens after $finger ms")
+                assertNull(state.value.interaction, "The story knows that the time is over")
+            }
+        }
+    }
+
+    private fun spend(step: (Long) -> Unit) =
+        pictures.take(2).forEach {
+            page = it
+            step(100)
+        }
+
     private fun ComposeView.says(words: String): Boolean =
         (getChildAt(0) as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).any { node ->
             node.config.getOrNull(SemanticsProperties.Text)?.any { words in it.text } == true
@@ -162,6 +196,7 @@ internal class ExaminedHostTest {
     private fun play(walk: TitleSession.(ComposeView, (Long) -> Unit) -> Unit) =
         program.session(episode, title).use { time ->
             val session = time.director
+            page = null
             // His own phone first, then the one that is handed to him.
             repeat(2) {
                 session.intent(Intent.Unlock())
@@ -174,10 +209,12 @@ internal class ExaminedHostTest {
                 view.setContent {
                     StudioTheme(reduceMotion = true) {
                         CompositionLocalProvider(LocalStudioLexicon provides Words.of("hi-Latn")) {
-                            examinedPhone(session, title) {
-                                val shown = page
-                                Text("$drawn")
-                                if (shown != null && mayShow(shown)) Text("Page ${(shown as Target.File).id.value}")
+                            key(start) {
+                                examinedPhone(session, title) {
+                                    val shown = page
+                                    Text("$drawn")
+                                    if (shown != null && mayShow(shown)) Text("Page ${(shown as Target.File).id.value}")
+                                }
                             }
                         }
                     }

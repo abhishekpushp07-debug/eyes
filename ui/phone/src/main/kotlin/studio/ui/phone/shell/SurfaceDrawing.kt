@@ -23,6 +23,7 @@ import studio.ui.kit.components.PreparedSheetHost
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.icons.Icons
 import studio.ui.kit.layout.toEdges
+import studio.ui.phone.examine.profileInHand
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
 @Composable
@@ -101,7 +102,7 @@ private fun InstalledSurfaces.dialog(
     val caller = permission?.fields?.get("app")
     val context = interaction.context as? OpContext.InApp
     val app = title.manifest.apps.firstOrNull { if (caller == null) it.id == context?.id else it.label == caller }
-    val phone = title.manifest.phone.owner
+    val phone = installation.profileInHand().owner
     val name = app?.label ?: caller ?: (if (phone.isBlank()) "Phone" else "$phone’s phone")
     val permissions = permission?.fields?.get("perms")
     val question = listOfNotNull(permissions, interaction.prompt).filter(String::isNotBlank).joinToString("\n\n")

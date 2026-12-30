@@ -112,7 +112,7 @@ internal object ShellGallery {
                         }
                     app.id to content
                 }.toMap()
-        return title.launcher(apps, icons)
+        return title.manifest.phone.launcher(apps, icons)
     }
 
     @Composable

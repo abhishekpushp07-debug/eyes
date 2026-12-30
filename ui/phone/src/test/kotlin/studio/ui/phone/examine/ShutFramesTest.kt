@@ -81,9 +81,29 @@ internal class ShutFramesTest {
             tell(Intent.Unlock())
             assertEquals(listOf("100%"), bar())
             play()
+            tell(Intent.Unlock()) // It was handed over with its glass dark.
+            play()
             back() // The card of the first question.
             play()
             assertEquals(listOf("North", "41%"), bar())
+        }
+
+    /** The same apps lie elsewhere, as they do on anybody's phone. */
+    @Test
+    fun `the home belongs to the phone in the hand`() =
+        frames(locked = false) {
+            tell(Intent.Unlock())
+            assertEquals("Messages" to "Chats", tiles().run { first() to last() })
+            play()
+            tell(Intent.Unlock()) // It was handed over with its glass dark.
+            play()
+            back() // The card of the first question.
+            play()
+            assertEquals(
+                listOf("Photos", "Files"),
+                tiles().run { listOf(firstOrNull(), lastOrNull()) },
+                "${view.shellText()}",
+            )
         }
 
     private class Frames(
@@ -98,6 +118,18 @@ internal class ShutFramesTest {
         private var last = Seen.NOTHING
 
         fun bar() = view.shellText().filter { it == "North" || it.endsWith("%") }
+
+        /** The apps on the home, as one reads them. */
+        fun tiles() =
+            view
+                .shellNodes()
+                .filter { SemanticsActions.OnClick in it.config }
+                .sortedWith(compareBy({ it.boundsInRoot.top }, { it.boundsInRoot.left }))
+                .flatMap { it.spoken() }
+                .filter { name ->
+                    sample.title.manifest.apps
+                        .any { it.label == name }
+                }
 
         fun play() = repeat(BEATS) { watch { time.advance(BEAT_MS) } }
 

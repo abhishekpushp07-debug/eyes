@@ -39,11 +39,13 @@ def report(title, roads, robot, folder, film):
         if stop is not None:
             open_points += 1
             lines.append(f"  {stop.split('Parting: ')[-1].strip()}")
-            lines.append("  the glass at that moment: app/build/walk/lost.png or parting.png")
+            lines.append("  the glass at that moment stands on the page")
     open_points += len(findings)
     lines += [f"found · {line}" for line in findings]
     lines.append("not run: a real phone, sound, real time" + ("" if film else ", pictures of every stop (--film)"))
     ended = sum(stop is None for _, _, stop in walks)
+    if walks:
+        lines.append("page: app/build/walk/page.html")
     lines.append(f"{title} · {roads} · {ended} of {len(walks)} walks ended · {len(findings)} findings · {open_points} open")
     return lines, open_points
 

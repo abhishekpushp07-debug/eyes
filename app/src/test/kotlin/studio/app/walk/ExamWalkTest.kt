@@ -1,5 +1,8 @@
 package studio.app.walk
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import kotlinx.collections.immutable.toPersistentList
 import org.robolectric.annotation.Config
 import studio.engine.phone.examination
@@ -32,7 +35,8 @@ internal class ExamWalkTest : WalkCase() {
             stage.first(road)
         }
 
-    private fun WalkStage.first(road: Road) = play(listOf(title.evening(FIRST, road)), atStop = listOf(Purse(this)))
+    private fun WalkStage.first(road: Road) =
+        play(listOf(title.evening(FIRST, road)), atStop = listOf(Purse(this), Face(this)))
 
     /** The story never spends a minute of his. Whatever was opened, he has opened himself. */
     private class Purse(
@@ -50,6 +54,27 @@ internal class ExamWalkTest : WalkCase() {
         }
     }
 
+    /** The other phone has light colours of its own, so nobody takes it for his. */
+    @Suppress("MagicNumber") // Dots down the middle of the glass.
+    private class Face(
+        private val stage: WalkStage,
+    ) : AtStop {
+        override fun stop(
+            plan: WalkPlan,
+            answer: Int,
+        ) {
+            if (answer == 0 || answer == UNTIL_OPEN) assertEquals(answer == UNTIL_OPEN, stage.light(), "Answer $answer")
+        }
+
+        private fun WalkStage.light(): Boolean {
+            val root = player.root
+            val glass = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+            root.draw(Canvas(glass))
+            val dots = IntArray(DOTS) { glass.getPixel(root.width / 2, root.height * (it + 1) / (DOTS + 1)) }
+            return dots.count { Color.luminance(it) > MIDDLE } > DOTS / 2
+        }
+    }
+
     internal class App : WalkApp(TitleId("p58"))
 
     private companion object {
@@ -57,5 +82,7 @@ internal class ExamWalkTest : WalkCase() {
 
         /** The answers before the phone lies open. */
         const val UNTIL_OPEN = 2
+        const val DOTS = 99
+        const val MIDDLE = 0.5f
     }
 }

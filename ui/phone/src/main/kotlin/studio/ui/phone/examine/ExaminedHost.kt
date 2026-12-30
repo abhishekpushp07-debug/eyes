@@ -32,6 +32,7 @@ import studio.engine.phone.endExamination
 import studio.engine.phone.examination
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
+import studio.kernel.ContactId
 import studio.kernel.Lexicon
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
@@ -59,7 +60,7 @@ public fun examinedPhone(
     val visit by visits.collectAsState(remember(visits) { session.examinationNow(title) })
     val gate =
         remember(session, visit?.exam, visit?.since) {
-            if (visit == null) null else ExamGate { session.intent(Intent.Look(session.state.value.playback, it)) }
+            visit?.let { shown -> ExamGate(shown) { session.intent(Intent.Look(session.state.value.playback, it)) } }
         }
     val shut =
         remember(
@@ -87,16 +88,15 @@ private fun tapedPhone(
     phone: @Composable () -> Unit,
 ) {
     var page by remember(visit?.exam) { mutableStateOf(false) }
+    val face = visit?.let { StripFace(it.note(title), it.left, it.exam.cost, title.nameOf(it.exam.custodian)) }
     Column(Modifier.fillMaxSize()) {
-        if (visit != null) {
-            examStrip(StripFace(visit.note(title), visit.left, visit.exam.cost), { page = !page }, Modifier.safeTop())
-        }
+        if (face != null) examStrip(face, { page = !page }, Modifier.safeTop())
         Box(if (visit == null) Modifier.weight(FILL) else Modifier.weight(FILL).consumeWindowInsets(top())) {
             phone()
-            if (visit != null && page) {
+            if (face != null && page) {
                 PageBackHandler { page = false }
                 val opened = remember(visit) { session.opened(title) }
-                custodyPage(visit.note(title), opened.map { it.row(Studio.lexicon) }, Modifier.fillMaxSize())
+                custodyPage(face, opened.map { it.row(Studio.lexicon) }, Modifier.fillMaxSize())
             }
         }
     }
@@ -162,11 +162,10 @@ private fun Examination.note(title: TitlePack): String {
             .of(title)
             ?.device(exam.phone)
             ?.owner
-    return exam.note ?: title.cast.contacts
-        .firstOrNull { it.id == owner }
-        ?.name
-        .orEmpty()
+    return exam.note ?: title.nameOf(owner).orEmpty()
 }
+
+private fun TitlePack.nameOf(contact: ContactId?): String? = cast.contacts.firstOrNull { it.id == contact }?.name
 
 /** The page belongs to the frame on the screen. One that was overtaken while it was read is read again. */
 private fun TitleSession.opened(title: TitlePack): List<Examination.Line> {

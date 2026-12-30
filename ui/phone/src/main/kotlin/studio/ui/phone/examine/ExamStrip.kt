@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import studio.kernel.Lexicon
@@ -30,13 +31,14 @@ import studio.ui.kit.a11y.liveRegion
 import studio.ui.kit.components.Text
 
 /**
- * What is written on the tape: whose phone lies here, how much time is left, and what the first look at a thing takes.
- * [left] null: nobody is waiting for the phone, so nothing has a price.
+ * What is written on the tape: whose phone lies here, how much time is left, what the first look at a thing takes, and
+ * who answers for the phone. [left] null: nobody is waiting for the phone, so nothing has a price.
  */
 internal data class StripFace(
     val note: String,
     val left: Int?,
     val cost: LookCost = LookCost(),
+    val custodian: String? = null,
 ) {
     val over: Boolean get() = left == NOTHING
 
@@ -82,7 +84,22 @@ internal fun examStrip(
                 Text(it, Modifier.alignByBaseline().liveRegion(polite = true), Studio.type.mono, ink)
             }
         }
-        face.terms(words)?.let { Text(it, Modifier.liveRegion(polite = true), Studio.type.meta, ink) }
+        // The name takes what the price leaves. The page behind the tape has the whole name too.
+        Row(horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12)) {
+            val terms = face.terms(words)
+            terms?.let { Text(it, Modifier.alignByBaseline().liveRegion(polite = true), Studio.type.meta, ink) }
+            face.keeper(words)?.let {
+                val end = Studio.type.meta.copy(textAlign = if (terms == null) TextAlign.Start else TextAlign.End)
+                Text(
+                    it,
+                    Modifier.weight(FILL).alignByBaseline(),
+                    end,
+                    ink,
+                    maxLines = ONE,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 
@@ -101,6 +118,8 @@ private fun StripFace.terms(words: Lexicon): String? =
         else -> cost.said(words)
     }
 
+private fun StripFace.keeper(words: Lexicon): String? = custodian?.let { words.text(P58Words.STRIP_KEPT, "name" to it) }
+
 private fun LookCost.said(words: Lexicon): String =
     words.text(
         P58Words.STRIP_COST,
@@ -112,7 +131,7 @@ private fun LookCost.said(words: Lexicon): String =
 /** The page that somebody will read to the player one day. It is in the order in which he looked. */
 @Composable
 internal fun custodyPage(
-    note: String,
+    face: StripFace,
     rows: List<CustodyRow>,
     modifier: Modifier = Modifier,
 ) {
@@ -121,7 +140,8 @@ internal fun custodyPage(
     LazyColumn(modifier.fillMaxWidth().background(Studio.colors.paper).padding(horizontal = inset)) {
         item(contentType = "title") {
             Column(Modifier.padding(vertical = inset)) {
-                Text(note, Modifier.heading(), Studio.type.header, Studio.colors.onPaper)
+                Text(face.note, Modifier.heading(), Studio.type.header, Studio.colors.onPaper)
+                face.keeper(words)?.let { Text(it, Modifier, Studio.type.label, Studio.colors.onPaper) }
                 Text(words.text(P58Words.CUSTODY), Modifier, Studio.type.label, Studio.colors.onPaper)
             }
         }

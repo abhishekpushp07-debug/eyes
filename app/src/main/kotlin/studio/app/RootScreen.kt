@@ -43,6 +43,7 @@ import studio.engine.session.SessionStatus
 import studio.kernel.WallClock
 import studio.platform.Settings
 import studio.render.fx.LocalFxAllowance
+import studio.script.model.PhoneProfile
 import studio.script.model.Words
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.LocalStudioLexicon
@@ -51,6 +52,7 @@ import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Toast
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
+import studio.ui.phone.examine.profileInHand
 
 @Composable
 internal fun RootScreen(
@@ -115,9 +117,10 @@ private fun TitleLayer(
     val pack by selection
     val settings = host.loadedSettings()
     val rendering = host.graph.recovery.rendering
-    val profile = pack?.manifest?.phone
+    val session = (route.value as? RootState.InTitle)?.session
+    val profile = pack?.let { session?.profileInHand(it) ?: it.manifest.phone }
     val lexicon = remember(pack) { titleLexicon(pack?.lexicon, Words.of(pack?.manifest?.locale)) }
-    val wallpaper = rememberWallpaper(host, selection, preferences.reduceMotion)
+    val wallpaper = rememberWallpaper(host, selection, profile, preferences.reduceMotion)
     StudioTheme(profile, profile?.dark ?: true, preferences.textScale, preferences.reduceMotion) {
         CompositionLocalProvider(
             LocalStudioLexicon provides lexicon,
@@ -137,17 +140,18 @@ private fun TitleLayer(
     }
 }
 
-/** Retain the current still on resize. A title switch clears both layers before decoding. */
+/** Retain the current still on resize. Another title or another phone clears both layers before decoding. */
 @Composable
 private fun rememberWallpaper(
     host: RootHost,
     selection: State<TitlePack?>,
+    phone: PhoneProfile?,
     reduceMotion: Boolean,
 ): State<LockWallpaper?> {
     val pack = selection.value
     val manifest = pack?.manifest
-    val home = manifest?.phone?.wallpaper
-    val locked = manifest?.phone?.lockWallpaper ?: home
+    val home = phone?.wallpaper
+    val locked = phone?.lockWallpaper ?: home
     val window = LocalWindowInfo.current.containerSize
     val graph = host.graph
     return key(host, manifest?.id, locked, home) {

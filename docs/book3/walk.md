@@ -12,6 +12,9 @@ tools/book3/walk.sh mini 2 --roads journal=/tmp/run.jsonl    the answers of a ru
 tools/book3/walk.sh mini 2 --film             with a picture of every stop, in app/build/walk
 ```
 
+Every walk leaves one page, `app/build/walk/page.html`: what was found, each road as a row of pictures (with `--film`), the minutes of three readers, and what nobody has made
+yet. It opens without a network. It holds pictures of the story, so it stays on your computer.
+
 What it does, in this order: it compiles the title, lets the robot play it 400 times in the engine, walks each road on the glass, and says what it saw. The last line counts what
 is open. Exit 0 means: every road ended where the engine ends, the disc held the same evening at every answer, and no stop had a fault.
 

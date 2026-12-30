@@ -22,6 +22,11 @@ internal abstract class WalkCase {
     /** Pictures of this test lie in a folder of its own. */
     protected fun stage(
         held: HeldPhone = HeldPhone("in the hand"),
+        camera: WalkCamera = WalkCamera(File("$PICTURES/${javaClass.simpleName}/${held.name}")),
         play: (WalkStage) -> Unit,
-    ) = WalkStage(frames, held, WalkCamera(File("build/walk/${javaClass.simpleName}/${held.name}"))).use(play)
+    ) = WalkStage(frames, held, camera).use(play)
+
+    protected companion object {
+        const val PICTURES = "build/walk"
+    }
 }

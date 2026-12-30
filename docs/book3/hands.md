@@ -7,7 +7,7 @@ brought a hand for it. You bring yours with the tool; without it the walk stops 
    - `answers`: the kinds of question it can answer, the names from `ToolKinds`.
    - `play(glass, asked)`: `glass.openTool(asked)` first, then what a finger does, then the button that hands it in.
 2. Add it to the list in `Hands.standard`, one word.
-3. Run `tools/book3/walk.sh <title> [episode] --film` (`docs/book3/walk.md`). Every stop leaves a picture in `app/build/walk/<test>/`; `lost.png` is the glass at which it stopped,
+3. Run `tools/book3/walk.sh <title> [episode] --film` (`docs/book3/walk.md`). Every stop leaves a picture in `app/build/walk/<walk>/`, and `app/build/walk/page.html` shows them in order; `lost.png` is the glass at which it stopped,
    and `lost.txt` lists what a finger could have touched there.
 
 A test of your own is a `WalkCase`:

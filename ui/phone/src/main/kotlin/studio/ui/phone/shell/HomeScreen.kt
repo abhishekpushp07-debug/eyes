@@ -31,6 +31,8 @@ internal class HomeLayout(
     private val installed = apps.mapNotNull { app -> plugins[app.id]?.let { app to it } }
     val grid = installed.filterNot { it.first.dock }.chunked(COLUMNS) { it.toPersistentList() }.toPersistentList()
     val dock = installed.filter { it.first.dock }.chunked(COLUMNS) { it.toPersistentList() }.toPersistentList()
+
+    fun icon(app: AppId): IconContent? = installed.firstOrNull { it.first.id == app }?.second
 }
 
 @Composable

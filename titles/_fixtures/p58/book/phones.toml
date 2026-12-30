@@ -9,3 +9,4 @@ guests = ["desk"]
 owner = "Kit"
 carrier = "Northline"
 battery = 41
+dark = false

@@ -21,7 +21,7 @@ custodian = "nell"
 | `exam.cost` | `paper` | Minutes for a document, a log or an old conversation. Left out: 2. |
 | `exam.cost` | `picture` | Minutes for a picture or a clip. Left out: 1. |
 | `exam` | `note` | One line, written on the bag. The player reads it. |
-| `exam` | `custodian` | Who answers for the phone. |
+| `exam` | `custodian` | Who answers for the phone. The player reads the name beside the minutes. |
 | `exam` | `previews` | `false`: the lock screen says who wrote and how often, not what. Left out: `true`. |
 
 While the phone is examined:

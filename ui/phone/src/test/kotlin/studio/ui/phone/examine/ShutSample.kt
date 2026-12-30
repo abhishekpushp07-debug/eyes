@@ -103,11 +103,13 @@ internal class ShutSample(
             ),
             follow,
         )
+    private val profile =
+        PhoneProfile(carrier = "North", battery = 41, grid = listOf(photos.id), dock = listOf(AppId("files")))
     private val phones =
         PhonesTable(
             listOf(
                 Device(PhoneId("own"), player, listOf(group.id)),
-                Device(spare, sender, listOf(chat.id, sms.id), profile = PhoneProfile(carrier = "North", battery = 41)),
+                Device(spare, sender, listOf(chat.id, sms.id), profile = profile),
             ),
         )
     val title =
