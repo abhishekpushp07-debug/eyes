@@ -3787,6 +3787,13 @@ public final class studio/engine/sitting/SittingReader$ChainVerdict$TooFew : stu
 public abstract interface class studio/engine/sitting/SittingReader$Tender {
 }
 
+public final class studio/engine/sitting/SittingReader$Tender$Gone : studio/engine/sitting/SittingReader$Tender {
+	public static final field INSTANCE Lstudio/engine/sitting/SittingReader$Tender$Gone;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class studio/engine/sitting/SittingReader$Tender$Late : studio/engine/sitting/SittingReader$Tender {
 	public static final field INSTANCE Lstudio/engine/sitting/SittingReader$Tender$Late;
 	public fun equals (Ljava/lang/Object;)Z
