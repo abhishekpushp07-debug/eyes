@@ -111,6 +111,16 @@ tasks.register<JavaExec>("engineTraceFixture") {
     args(title.absolutePath, dest.get().asFile.absolutePath)
 }
 
+tasks.register<JavaExec>("cartFixture") {
+    description = "Write the fixture of Phase 69 as two compiled titles, before and after its second look."
+    val dest = layout.buildDirectory.dir("fixtures/cart")
+    inputs.files(rootProject.fileTree("titles/_fixtures/p69"))
+    outputs.dir(dest)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("studio.script.compiler.CartTitleKt")
+    args(dest.get().asFile.absolutePath)
+}
+
 tasks.register<JavaExec>("inspectGlb") {
     description = "Report binary glTF mesh, surface, node and extension metadata."
     classpath = sourceSets.main.get().runtimeClasspath
@@ -121,6 +131,7 @@ tasks.register<JavaExec>("inspectGlb") {
 tasks.withType<Test>().configureEach {
     inputs.files(rootProject.fileTree("titles/_fixtures/mini/assets/models") { include("*.glb", "*.webp") })
     inputs.files(rootProject.fileTree("titles/_fixtures/p68"), rootProject.file("tools/place/budget.json"))
+    inputs.files(rootProject.fileTree("titles/_fixtures/p69"))
 }
 
 tasks.register<JavaExec>("sliceFacts") {

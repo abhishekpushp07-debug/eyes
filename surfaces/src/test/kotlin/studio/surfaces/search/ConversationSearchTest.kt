@@ -5,12 +5,20 @@ import studio.engine.query.ThreadRow
 import studio.engine.search.PhoneSearch
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
+import studio.engine.vm.Input
 import studio.kernel.Fold
+import studio.kernel.SeasonId
 import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.SysEvent
+import studio.script.model.story.Edit
 import studio.surfaces.anonymousThreads
 import studio.surfaces.clockLabel
 import studio.surfaces.forSearch
@@ -184,6 +192,31 @@ internal class ConversationSearchTest : ConversationFixture() {
                 focus(run)
                 check(index.query(TERM).isEmpty())
                 check(page.rows.isEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun aChangedMessageIsFoundByItsNewWordsAndStaysThatRowWhileTheStoryGoesOn() {
+        val title = title()
+        val change = SysEvent(Edit.EDITED, mapOf("who" to sender.name, Edit.WORDS to "One $TERM"))
+        val lines = listOf(Op.Say(sender.id, Body.Text("One key"), at), Op.Sys(change, at))
+        val rest =
+            listOf(Op.Say(player.id, Body.Text("Go on")), Op.Say(sender.id, Body.Text("More")), Op.Lock("", true))
+        val header = PackHeader(title.manifest.id, SeasonId("s"), ONE, "", date, "")
+        playing(title, EpisodePack(header, listOf(Op.Enter(context)) + lines + rest)).use { run ->
+            val session = run.director
+            PhoneSearch(session, title).use { index ->
+                val page = SearchResults(session, nav)
+                page.change(TERM, SearchScope(), START)
+                runBlocking { check(page.refresh(DUE) { index.lookup(it, session.state.value) }) }
+                val row = page.rows.single()
+                check(row.current(session.state.value)?.body?.displayText() == "One $TERM")
+                val before = session.state.value.view
+                session.intent(Intent.Play(Input.Send))
+                run.advanceUntilIdle()
+                check(session.state.value.view.revealed > before.revealed)
+                check(row.current(session.state.value)?.body?.displayText() == "One $TERM")
             }
         }
     }

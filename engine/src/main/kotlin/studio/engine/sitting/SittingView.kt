@@ -1,6 +1,7 @@
 package studio.engine.sitting
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
 import studio.engine.paper.WrittenPaper
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
@@ -25,6 +26,10 @@ public class SittingView internal constructor(
     public val custody: Custody?,
     /** The outcome in the writer's words, once the sitting is over. */
     public val outcome: String?,
+    /** What stands under a seat. Whoever is missing here is a figure without a name, until he speaks. */
+    public val called: PersistentMap<ContactId, String>,
+    /** The line of the record that a paper would answer now: the last thing the other side has said. */
+    public val asked: Int?,
 ) {
     /** A paper on the table. [mark] is its number in the record, for example `D-2`. */
     public class Exhibit internal constructor(

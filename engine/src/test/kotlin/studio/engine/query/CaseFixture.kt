@@ -22,6 +22,7 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.Grounds
 import studio.script.model.ir.InteractionDef
@@ -36,14 +37,16 @@ import studio.script.model.ir.Target
 import kotlin.test.assertNotNull
 
 /** One evening in one chat: some papers, one case, and a line behind it. */
+@Suppress("LongParameterList")
 internal class CaseFixture(
     private val options: List<OptionDef>,
     private val claims: Map<String, String> = emptyMap(),
     private val resolve: Resolution = Resolution.RETRY,
     private val thread: ThreadId = ThreadId("nell"),
     private val sold: String = SOLD,
+    files: FileDirectory? = null,
 ) {
-    val title = sample().first
+    val title = sample().first.let { if (files == null) it else it.copy(files = files) }
     private val header = sample().second.header
     private val chat = OpContext.InThread(thread)
     private val walk = listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(chat))
@@ -52,7 +55,7 @@ internal class CaseFixture(
         get() {
             val before =
                 listOf(Op.Enter(chat)) + listOf(sold, NOBODY).map { Op.Say(ContactId("nell"), Body.Text(it)) } +
-                    PAPERS.map { Op.Grant(it.id, GrantMode.AUTO) } + Op.Say(ContactId("nell"), Body.Text("Well?"))
+                    PAPERS.map { Op.Grant(it.id, GrantMode.AUTO) } + Op.Say(ContactId("nell"), Body.Text(WELL))
             val question = InteractionDef(Presentation.TOOL, Cases.KIND, resolve, "So he came back.", null, options)
             // An open question that does not hold the story back needs something else that does.
             val own =
@@ -107,7 +110,7 @@ internal class CaseFixture(
         const val LATER = "Then I know enough."
         private const val SOLD = "The kiosk sold it at nine"
         private const val NOBODY = "Nobody was at the counter"
-        private val NAMES = listOf("KEY", "SPARE", "RECEIPT", "BILL", "PHOTO")
+        private val NAMES = listOf("KEY", "SPARE", "RECEIPT", "BILL", "PHOTO", "TICKET")
         val PAPERS = NAMES.map { Target.Pin(PinId(it)) }
         val UNSEEN = Target.Pin(PinId("LETTER"))
         val KEY = PAPERS[NAMES.indexOf("KEY")]
@@ -116,6 +119,8 @@ internal class CaseFixture(
         val BILL = PAPERS[NAMES.indexOf("BILL")]
         val PHOTO = PAPERS[NAMES.indexOf("PHOTO")]
         val LINE = Target.Message(ThreadId("nell"), SOLD)
+        private const val WELL = "Well?"
+        val WELL_LINE = Target.Message(ThreadId("nell"), WELL)
         val OTHER_LINE = Target.Message(ThreadId("nell"), NOBODY)
 
         /** One of these papers holds the ground. */

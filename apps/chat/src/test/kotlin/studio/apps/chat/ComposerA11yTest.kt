@@ -68,12 +68,12 @@ class ComposerA11yTest {
         val output = mutableListOf<String>()
         val words = Lexicon(mapOf("chat.a11y.incoming" to "{sender}: {body}"))
         val speaker = IncomingAnnouncements(words, output::add)
-        for (time in listOf(1L, 300L, 999L)) speaker.add(time, true, "Guest", time.toString())
+        for (time in listOf(1L, 300L, 999L)) speaker.add(time, true, "Guest") { time.toString() }
         speaker.advance(1000, true)
         assertTrue(output.isEmpty())
         speaker.advance(1001, true)
         assertEquals(listOf("Guest: 1\nGuest: 300\nGuest: 999"), output)
-        speaker.add(1100, true, "Guest", "Queued")
+        speaker.add(1100, true, "Guest") { "Queued" }
         speaker.advance(1200, false)
         speaker.advance(2500, true)
         assertEquals(1, output.size)

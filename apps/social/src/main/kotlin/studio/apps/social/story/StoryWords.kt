@@ -5,7 +5,9 @@ import studio.script.model.words.P63Words
 
 private const val HOUR = 60
 
-internal fun SocialWords.until(time: String): String = this[P63Words.STORY_UNTIL, "time" to time]
+/** Why it is over. That somebody took it down is a trace too, and says more than that its time had run out. */
+internal fun SocialWords.ended(life: StoryLife): String =
+    this[if (life.gone) P63Words.A11Y_GONE else P63Words.STORY_UNTIL, "time" to life.until]
 
 /** Only whole hours are counted, so that nobody is promised more than there is. */
 internal fun SocialWords.left(minutes: Int): String =
@@ -28,6 +30,7 @@ internal fun SocialWords.spoken(card: StoryCard): String {
     val key =
         when {
             life.kept -> P63Words.A11Y_STORY_KEPT
+            life.gone -> P63Words.A11Y_STORY_GONE
             !life.up -> P63Words.A11Y_STORY_ENDED
             life.seen -> P63Words.A11Y_STORY_SEEN
             else -> P63Words.A11Y_STORY

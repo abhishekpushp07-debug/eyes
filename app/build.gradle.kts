@@ -97,7 +97,7 @@ dependencies {
     implementation(project(":apps:social"))
     implementation(project(":apps:casefile"))
     implementation(project(":surfaces"))
-    // The walk plays the roads of the robot on the real screens.
+    // A robot that knows the way walks through the real screens. It never enters the app.
     testImplementation(project(":sim"))
 }
 
@@ -116,6 +116,7 @@ tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
     inputs.file(layout.projectDirectory.file("src/test/fixtures/second-title.id"))
     inputs.file(rootProject.file("titles/_template/title.toml"))
+    inputs.file(rootProject.file("tools/device/season_run.py"))
     if (name == "testDebugUnitTest") {
         val head =
             providers.exec {

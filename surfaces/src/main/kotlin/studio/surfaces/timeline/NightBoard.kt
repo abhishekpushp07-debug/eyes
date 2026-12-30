@@ -53,6 +53,7 @@ internal fun nightPage(
         val desk = rememberDesk(view.night, maxWidth.value.toDouble(), nightStyle())
         SideEffect { onDesk(desk) }
         Column(Modifier.fillMaxSize()) {
+            clockChips(view)
             nightHeads(view, desk)
             nightCanvas(view, desk, Modifier.fillMaxWidth().weight(REST).then(hand(desk)))
         }

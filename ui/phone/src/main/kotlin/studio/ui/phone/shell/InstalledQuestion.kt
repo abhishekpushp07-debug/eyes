@@ -51,7 +51,7 @@ internal fun installedQuestion(
     content: @Composable () -> Unit,
 ) {
     val state = surfaces.mount.controller.state
-    val prompt = installation.currentTool()?.takeIf { state.showsPhoneStatus }
+    val prompt = installation.currentTool()?.takeIf { state.showsPhoneStatus && !installation.inComposer(it, state) }
     val kind = prompt?.tool.orEmpty()
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
     val shut = LocalShutPhone.current != null
@@ -67,8 +67,7 @@ internal fun installedQuestion(
         }
     }
     val intro =
-        prompt
-            ?.takeIf { !shut && it.index !in seen.value && state.modal == null }
+        toIntroduce(prompt?.takeIf { !shut && it.index !in seen.value && state.modal == null }, open)
             ?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
@@ -168,13 +167,14 @@ private fun PhoneInstallation.hasOptions(prompt: InteractionView?): Boolean {
     return prompt == frame.interaction && choices?.options(frame)?.isNotEmpty() == true
 }
 
+@Composable
 private fun PhoneInstallation.toolLabel(
     kind: String,
     fallback: String,
 ): String =
     title.manifest.vocab.tools.entries
         .firstOrNull { it.value == kind }
-        ?.key ?: kind.ifBlank { fallback }
+        ?.key ?: ownToolName(kind) ?: kind.ifBlank { fallback }
 
 private fun introSheet(
     question: String,

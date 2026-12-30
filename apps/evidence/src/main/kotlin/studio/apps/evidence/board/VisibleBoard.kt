@@ -2,18 +2,19 @@ package studio.apps.evidence.board
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import studio.apps.evidence.picker.EvidenceRecents
 import studio.apps.evidence.picker.handle
+import studio.apps.evidence.picker.place
 import studio.engine.query.Pins
 import studio.engine.query.Selectors
 import studio.engine.query.Selectors.PinOrigin
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
+import studio.kernel.Lexicon
 import studio.kernel.PinId
+import studio.script.model.LexKeys
 import studio.script.model.ir.Body
-import studio.script.model.ir.OpContext
 
 /**
  * Only a held ID may resolve its grant label. Offers never trigger a lookup.
@@ -21,7 +22,7 @@ import studio.script.model.ir.OpContext
  */
 internal fun Selectors.visibleBoards(
     episode: String,
-    mine: String,
+    words: Lexicon,
     grant: (PinId) -> HeldPin?,
     recent: EvidenceRecents? = null,
 ): Flow<BoardState> =
@@ -35,7 +36,7 @@ internal fun Selectors.visibleBoards(
             val bookmarks = visible.saved.associateBy { it.handle() }
             recent?.board(bookmarks, visible.held)
             for ((key, saved) in bookmarks) {
-                next[key] = rows[key] ?: saved.bookmark(key, episode, mine, pinOrigin(PinId(key)), excerpt(saved))
+                next[key] = rows[key] ?: bookmark(key, saved, episode, words)
             }
             rows.keys.retainAll(next.keys)
             rows.putAll(next)
@@ -67,21 +68,22 @@ private fun HeldPin.identifiedBy(origin: PinOrigin?): HeldPin {
     return copy(source = row)
 }
 
-private fun PlayerPin.bookmark(
+private fun Selectors.bookmark(
     key: String,
+    saved: PlayerPin,
     episode: String,
-    mine: String,
-    location: PinOrigin?,
-    excerpt: String,
+    words: Lexicon,
 ): HeldPin {
-    val label = location?.label?.takeIf { it.isNotBlank() } ?: mine
-    val origin = PinSource(seq.toString(), label, thread.value, episode, location?.image)
-    return HeldPin(key, "$mine $seq", excerpt, origin, true)
+    val mine = words.text(LexKeys.EVIDENCE_MINE)
+    val location = pinOrigin(PinId(key))
+    val label = location?.let { place(saved, it, words) }?.takeIf { it.isNotBlank() } ?: mine
+    val origin = PinSource(saved.seq.toString(), label, saved.thread.value, episode, location?.image)
+    return HeldPin(key, "$mine ${saved.seq}", excerpt(saved), origin, true)
 }
 
-private suspend fun Selectors.excerpt(saved: PlayerPin): String {
-    val rows = timeline(OpContext.InThread(saved.thread)).first().items
-    val message = rows.getOrNull(rows.binarySearchBy(saved.seq) { it.seq }) as? Item.Bubble ?: return ""
+/** What was kept, not what the message says now. */
+private fun Selectors.excerpt(saved: PlayerPin): String {
+    val message = kept(saved) as? Item.Bubble ?: return ""
     return when (val body = message.body) {
         is Body.Text -> body.text
         is Body.Media -> body.caption

@@ -2,6 +2,7 @@ package studio.engine.session
 
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
+import studio.engine.field.withOrder
 import studio.engine.files.SessionFileIndex
 import studio.engine.paper.withWriting
 import studio.engine.phone.Examination
@@ -24,13 +25,20 @@ internal fun SessionState.viewAfter(
 ): ViewState? =
     when (intent) {
         is Intent.View -> intent.state.copy(player = viewState.player)
-        is Intent.DismissNotice -> withDismissedNotice(intent)
         is Intent.EditPage -> withDraft(intent, manifest)
-        is Intent.CoachSeen -> withCoachSeen(intent)
-        is Intent.Watch -> withWatched(intent)
         is Intent.Read -> withReadMark(intent, screen).viewState
         is Intent.Route -> withRoute(intent)
         is Intent.Scroll -> withScroll(intent, screen)
+        else -> withPlayer(intent)
+    }
+
+/** What the save keeps about the player. */
+private fun SessionState.withPlayer(intent: Intent): ViewState? =
+    when (intent) {
+        is Intent.CoachSeen -> withCoachSeen(intent)
+        is Intent.DismissNotice -> withDismissedNotice(intent)
+        is Intent.KeepOrder -> withOrder(intent)
+        is Intent.Watch -> withWatched(intent)
         else -> withWriting(intent)
     }
 

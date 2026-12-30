@@ -15,6 +15,7 @@ import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.Contact
+import studio.script.model.ContactKind
 import studio.script.model.Words
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
@@ -73,6 +74,16 @@ internal class FacesTest {
         assertEquals(Person("ann", "Ann Verghese", AssetId("ann-face")), face.from)
         assertEquals(Said("Home all evening", Picture(AssetId("tea"), 16f / 9, "A cup of tea")), face.said)
         assertEquals(SmallPrint(likes = 12, comments = 1), face.print)
+    }
+
+    /** The chats show four dots for this contact, so the feed may not tell his number. */
+    @Test
+    fun aMaskedNumberStaysMaskedAndHasNoFace() {
+        val hidden = Contact(ann, "+91 90000 00000", avatar = AssetId("ann-face"), kind = ContactKind.UNKNOWN_NUMBER)
+        for (cast in listOf(Cast(listOf(hidden)), Cast(emptyList()))) {
+            val faces = Faces(cast, Words.of("en"), { art[it.value] }) { false }
+            assertEquals(Person("ann", "••••"), faces.post(post(line(2, Body.Text("Who am I"))), null).from)
+        }
     }
 
     @Test

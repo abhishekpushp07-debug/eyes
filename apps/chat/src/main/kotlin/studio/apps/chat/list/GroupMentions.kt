@@ -4,6 +4,7 @@ import studio.apps.chat.chatPlayback
 import studio.apps.chat.timeline.Spans
 import studio.apps.chat.timeline.mentionNames
 import studio.apps.chat.timeline.mentions
+import studio.engine.edit.worded
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
@@ -31,7 +32,7 @@ internal class GroupMentions(
         val frame = active.session.state.value
         if (!active.owns(frame)) return null
         val read = frame.readThrough[thread] ?: BEFORE_LIVE_MESSAGES
-        val rows = frame.view.items(OpContext.InThread(thread))
+        val rows = frame.view.worded(OpContext.InThread(thread))
         for (index in rows.indices.reversed()) {
             val item = rows[index]
             if (item.seq <= read) break

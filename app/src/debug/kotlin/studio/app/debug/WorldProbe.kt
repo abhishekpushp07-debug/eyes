@@ -10,6 +10,7 @@ import studio.engine.vm.Vm
 import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
 import studio.engine.world.EpisodeKey
+import studio.engine.world.SeasonState
 import studio.engine.world.World
 import studio.kernel.Rng
 import studio.script.model.ir.ChoiceResult
@@ -54,6 +55,7 @@ internal class WorldProbe(
     val pack: EpisodePack,
     var step: Step,
     val saveHash: String? = null,
+    val season: SeasonState = SeasonState(),
 ) {
     fun next(
         policy: RobotPolicy,

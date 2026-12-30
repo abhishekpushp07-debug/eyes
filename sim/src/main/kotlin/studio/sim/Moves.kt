@@ -46,13 +46,14 @@ internal class Moves<I : Any>(
         if (dismiss != null) add(Move(dismiss, MoveKind.DISMISS))
     }
 
+    /** No [miss] where the engine refuses every answer that is none. */
     fun targets(
         listed: List<Move<I>>,
-        miss: I,
+        miss: I?,
     ) {
         require(listed.none { it.input == miss })
         listed.forEach(::add)
-        add(Move(miss, MoveKind.TARGET, right = false))
+        if (miss != null) add(Move(miss, MoveKind.TARGET, right = false))
     }
 
     fun <T : Any> fill(

@@ -42,6 +42,18 @@ internal class Ledger(
             .toPersistentList()
     }
 
+    /** One message can carry two things. Each of the others stands there once. */
+    fun others(message: Int): PersistentList<Ledgers.Version> =
+        table.told
+            .distinctBy { it.fact }
+            .map { versions(it.fact) }
+            .filter { mine -> mine.any { it.seq == message } }
+            .flatten()
+            .distinctBy { it.seq }
+            .filter { it.seq != message }
+            .sortedBy { it.seq }
+            .toPersistentList()
+
     private fun version(
         row: Told,
         seq: Int,

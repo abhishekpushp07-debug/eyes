@@ -78,10 +78,12 @@ internal class TimelineBook(
     fun bind(pack: EpisodePack): EpisodePack {
         val table = table(FileOrigin(pack.header.season, pack.header.episode)) ?: return pack
         val named = places.filterKeys { place -> table.facts.any { it.place == place } }
-        val tables = pack.tables + (TimelineTable.TABLE.name to TimelineTable.TABLE.encode(table))
-        return with(pack) {
-            EpisodePack(header, ops, interactions, pages, pins, named + places, assets, direction, infoPages, tables)
-        }.withHashes()
+        val laid = mapOf(TimelineTable.TABLE.name to TimelineTable.TABLE.encode(table))
+        val told =
+            with(pack) {
+                EpisodePack(header, ops, interactions, pages, pins, named + places, assets, direction, infoPages)
+            }
+        return told.withTables(pack.tables, laid).withHashes()
     }
 
     /** The season with every call record laid beside the papers of the episode in which the player gets it. */
@@ -134,7 +136,8 @@ internal class TimelineBook(
             directory: FileDeclarations?,
         ): Outcome<TimelineBook> {
             val page = BookPage(toml, FILE, ProblemCode.BIND_TIMELINE_INVALID)
-            val book = TimelineReader(page, BookNames(page, source, trees), BookSources(trees, directory)).read()
+            val sources = BookSources(trees, directory, SameWords(source))
+            val book = TimelineReader(page, BookNames(page, source, trees), sources).read()
             return if (page.problems.isEmpty()) {
                 Outcome.Ok(
                     book,

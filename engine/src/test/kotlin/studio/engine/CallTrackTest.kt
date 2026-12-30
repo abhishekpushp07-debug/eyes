@@ -108,6 +108,14 @@ internal class CallTrackTest {
         assertEquals(listOf(CallState.Idle, ringing, CallState.Idle, ringing, CallState.Idle), states)
     }
 
+    /** Somewhere else a call is over. His phone rings on, and it is Ravi whom he can still take. */
+    @Test
+    fun somebodyElsesEndDoesNotCutOffARing() {
+        val lines = listOf(inChat, event("incoming"), ended(maa), ended(), maa.says("After"))
+        val calls = CallStory(lines).play().associate { it.revealed to it.call }
+        assertEquals(listOf(ringing, ringing, hungUp), listOf(ONE, TWO, THREE).map(calls::getValue))
+    }
+
     @Test
     fun aCallInAnOldChatDoesNotRing() {
         val old = listOf(inOldChat, event("incoming"), ended())
@@ -233,6 +241,7 @@ internal class CallTrackTest {
         const val NOTHING = 0
         const val NONE = 0L
         const val ONE = 1
+        const val TWO = 2
         const val THREE = 3
         const val LENGTH_SEC = 52
         const val LENGTH_MS = 52_000L

@@ -82,7 +82,8 @@ internal fun nightBook(
                 val press = Modifier.semantics { selected = index == marks.line }.clickable { marks.line = index }
                 bookLine(rows[index], index == marks.line, index == marks.found, press)
             } else {
-                bookLine(rows[index], marks.space.let { index == it || index == it?.inc() }, index == marks.found)
+                val held = marks.space.let { index == it || index == it?.inc() }
+                bookLine(rows[index], held, index == marks.found, Modifier.semantics(mergeDescendants = true) {})
             }
         }
         if (gaps == null) lineBar(file, marks, answers.row) else spaceBar(marks, answers.gap)

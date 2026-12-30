@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -126,9 +127,7 @@ internal fun HeaderActions.threadHeader(
                 .defaultMinSize(minHeight = TARGET.dp)
                 .headerControl(words.heading(data.label.title, under.spoken), info, title = true)
         Row(area, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(HEADER_AVATAR_DP.dp).clip(style.shape)) { style.avatar(data.label) }
-            Column(Modifier.weight(WEIGHT, fill = false).padding(horizontal = GAP.dp)) {
-                excerpt(data.label.title, style.palette.title)
+            headerFace(data.label, style) {
                 if (keepsPresenceLine || under.shown.isNotEmpty()) {
                     presenceText(under, style.palette.detail, rim = pips == null)
                 }
@@ -137,6 +136,20 @@ internal fun HeaderActions.threadHeader(
         }
         callControls(style)
         signSpoken(data.aloud(words), options)
+    }
+}
+
+@Composable
+internal fun RowScope.headerFace(
+    label: ThreadLabel,
+    style: RowStyle,
+    name: @Composable (String) -> Unit = { excerpt(it, style.palette.title) },
+    lines: @Composable () -> Unit,
+) {
+    Box(Modifier.size(HEADER_AVATAR_DP.dp).clip(style.shape)) { style.avatar(label) }
+    Column(Modifier.weight(WEIGHT, fill = false).padding(horizontal = GAP.dp)) {
+        name(label.title)
+        lines()
     }
 }
 

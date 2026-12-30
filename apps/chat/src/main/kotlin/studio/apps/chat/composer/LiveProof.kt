@@ -26,6 +26,7 @@ import studio.apps.chat.proof.ProofStrip
 import studio.apps.chat.proof.rememberConversationProof
 import studio.apps.chat.timeline.QuoteMode
 import studio.apps.chat.timeline.QuotedLine
+import studio.engine.edit.worded
 import studio.engine.query.Pins
 import studio.engine.query.mediaPreview
 import studio.engine.session.SessionState
@@ -57,7 +58,7 @@ internal fun quotedProof(
     seq: Int,
     accent: Color,
 ): QuotedLine? {
-    val rows = state.view.items(OpContext.InThread(thread))
+    val rows = state.view.worded(OpContext.InThread(thread))
     val item = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return null
     val label = (item.body as? Body.Text)?.text ?: state.view.mediaPreview(thread, item, host.lex)?.text
     return host.title.cast.proofQuote(thread, item, label.orEmpty(), accent)

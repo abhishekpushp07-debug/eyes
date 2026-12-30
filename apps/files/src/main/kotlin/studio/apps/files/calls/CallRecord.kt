@@ -9,6 +9,7 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.AssetId
+import studio.kernel.Graphemes
 import studio.kernel.Lexicon
 import studio.kernel.StoryClock
 import studio.kernel.ThreadId
@@ -57,7 +58,7 @@ internal sealed interface CallAct {
     ) : CallAct
 
     data class Keep(
-        val rows: ImmutableList<LogRowTarget>,
+        val rows: PersistentList<LogRowTarget>,
         val keep: Boolean = true,
     ) : CallAct
 
@@ -86,14 +87,12 @@ internal class CallRecord private constructor(
 ) {
     val headings: ImmutableList<String> = HEADINGS.map { words.text(it) }.toPersistentList()
 
-    /** The longest word of each column in letters, so that the columns share the width as they need it. */
-    val widths: ImmutableList<Int> =
-        headings
-            .mapIndexed { column, heading -> maxOf(heading.widest(), rows.maxOf { it.shown(column).widest() }) }
+    /** The words that say how wide each column is: number, time and all that is printed. */
+    val widest: ImmutableList<ImmutableList<String>> =
+        listOf(listOf("${rows.size}"), listOf(rows.first().time.format()))
+            .plus(headings.mapIndexed { column, heading -> rows.map { it.shown(column) } + heading })
+            .map { it.widest() }
             .toPersistentList()
-
-    /** The letters of the highest row number. */
-    val digits: Int = "${rows.size}".length
 
     /** The words of a touched cell, as they stand on the paper and above it. */
     fun value(cell: Cell): String = rows[cell.row.dec()].shown(cell.column)
@@ -231,7 +230,12 @@ internal class CallRecord private constructor(
     }
 }
 
-private fun String.widest() = split(' ').maxOf { it.length }.coerceAtMost(WRAP)
+/** Plain letters are all of one width, so the longest word stands for them. Any other script has to be measured. */
+private fun List<String>.widest(): ImmutableList<String> {
+    val words = flatMap { it.split(' ') }.mapTo(mutableSetOf()) { Graphemes.take(it, WRAP) }
+    val (plain, others) = words.partition { word -> word.all { it <= PLAIN } }
+    return (others + listOfNotNull(plain.maxByOrNull { it.length })).toPersistentList()
+}
 
 /** Everybody the player has a conversation of his own with, by contact id: the names that stand in his phone. */
 internal fun Cast.people(open: Collection<ThreadId>): Map<String, String> {
@@ -268,3 +272,4 @@ private const val ALONE = 1
 private const val PAIR = 2
 private const val HANDFUL = 12
 private const val WRAP = 12
+private const val PLAIN = '~'
