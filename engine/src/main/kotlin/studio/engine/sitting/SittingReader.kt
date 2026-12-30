@@ -67,8 +67,11 @@ public class SittingReader(
         /** It answers nothing, and the bench says "Go on". The screen counts these as on the cross board. */
         public data object Unmoved : Tender
 
-        /** The room had moved on, or he does not hold the thing. Nothing happened, nothing counts, he may press again. */
+        /** The room had moved on. Nothing happened, nothing counts, he may press again. */
         public data object Late : Tender
+
+        /** He does not hold the thing, or not any more: its message was changed or taken down meanwhile. Nothing counts. */
+        public data object Gone : Tender
     }
 
     /** Whether proofs can carry a claim, and if not, the reason the bench gives. */
