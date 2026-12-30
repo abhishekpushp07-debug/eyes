@@ -1,0 +1,50 @@
+base ec84a2afa94a1a02474f739f8e31d6b4790af1d9
+# LargeLettersTest.wordsTwiceAsLongAsOursPushNothingAway (decision 167) is red by its own fault: nodes().single { long in it.description } finds more than one. Take the words, not the picture.
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LargeLettersTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LargeLettersTest.kt
+index d0023441d..12f5d7944 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LargeLettersTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LargeLettersTest.kt
+@@ -157,6 +157,36 @@ internal class LargeLettersTest {
+         }
+     }
+ 
++    /** A writer may need twice our longest words (decision 167): they scroll, and what answers and what is played stay where they are. */
++    @Test
++    fun wordsTwiceAsLongAsOursPushNothingAway() {
++        val long = "One heavy stroke of metal that rings out slowly, and one more, further away and much later"
++        val marks = listOf(0, 2, 3).map { SoundMark("sound-$it", 0L, 8_000L, "$long, $it", it) }
++        val full = SoundBench(bench.note, bench.file, bench.lengthMs, bench.layers, marks)
++        val forms = mapOf(Bench.Form.MOMENT to P62Words.ANSWER, Bench.Form.SIDE to P62Words.FROM_RIGHT, Bench.Form.CLOCK to P62Words.ANSWER)
++        for ((form, key) in forms) {
++            for ((scale, language) in letters) {
++                loudPhone()
++                val desk = BenchDesk(full, 4_000L).apply { set(Hands(voice = 40f, turn = 100)) }
++                if (form == Bench.Form.CLOCK) desk.lay(knownHours.first())
++                if (form == Bench.Form.MOMENT) desk.pin()
++                small(scale, language, {
++                    questionFrame("$long?", "bench") {
++                        askedBench(desk, BenchFixture.phone(), form, SoundTable(emptyList(), hours(form))) {}
++                    }
++                }, SMALLEST) {
++                    val seen = "$form, $language at $scale"
++                    nodes()
++                    whole(key, language, seen)
++                    val said = nodes().single { long in it.description }
++                    assertTrue(marks.all { it.text in said.description }, "$seen: the reader hears all three")
++                    assertTrue(said.boundsInRoot.height >= LINE * scale, "$seen: a line can be read, ${said.boundsInRoot}")
++                    assertTrue(desk.said.maxValue in 1..<Int.MAX_VALUE, "$seen: the rest scrolls")
++                }
++            }
++        }
++    }
++
+     private fun BenchDesk.follow(ms: Long) = apply { reel.follow(ms) }
+ 
+     /** Every sound under the line, with the voice up, half down and gone: no line of its words is cut. */
+@@ -236,5 +266,6 @@ internal class LargeLettersTest {
+ 
+         /** The lowest phone there is, without the bars of the system. */
+         const val SMALLEST = 568
++        const val LINE = 20
+     }
+ }
