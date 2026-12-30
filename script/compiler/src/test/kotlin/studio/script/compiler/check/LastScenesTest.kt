@@ -96,10 +96,11 @@ internal class LastScenesTest {
         val pin = "+ P03 | The late ticket | Stop four, 23.40.\n"
         val paper = "@ Files\n* Brae sent a document · the timetable of the last night\n"
         return WrittenTitle("p73")
-            .change("seasons/s1/e3.story", "! 21:15" to "% IF BUS | He takes the bus\n$pin$paper% END\n! 21:15")
+            .change("seasons/s1/e3.story", PAPER to "% IF BUS | He takes the bus\n$pin$paper% END\n$PAPER")
     }
 
     private companion object {
+        const val PAPER = "% IF WROTE | The letter was printed"
         const val LAST_BINDING = "seasons/s1/e4.bind.toml"
         const val LAST_EVENING = "seasons/s1/e4.story"
         const val WAITS = "23:44 Fenn: You had it in your pocket all the time."

@@ -76,12 +76,21 @@ internal fun finishSeasons(
         val input = SeasonInput(source, season.tree, season.episodes, books, times)
         val made = rules.make(input, tables)
         val episodes = season.episodes.map { it.with(made.getOrNull()?.of(it.pack.header.episode) ?: it.tables) }
-        val problems = season.problems + made.problemsOrEmpty() + rules.check(input.with(episodes))
+        val named = made.problemsOrEmpty() + rules.check(input.with(episodes))
+        val problems = season.problems.besides(named) + named
         season.copy(episodes = episodes, problems = problems.distinct().withoutEchoes(), books = books)
     }
 }
 
 private fun CheckedSeason.with(more: List<Problem>) = copy(problems = (problems + more).distinct())
+
+/** A fault that only the finished pack shows has no line. It speaks when no rule could say where it comes from. */
+private fun List<Problem>.besides(named: List<Problem>): List<Problem> =
+    if (named.none { it.severity == Severity.ERROR }) {
+        this
+    } else {
+        filterNot { it.code == ProblemCode.PACK_INVARIANT && it.ref == null }
+    }
 
 /** Every evening but the last ends with the question of the night, if the title has one. The files are read again after it. */
 private fun askAtNight(
@@ -96,7 +105,7 @@ private fun askAtNight(
             seasons.map { season ->
                 val history = SeedBinding.compileTitle(source, listOf(season.tree)).getOrNull()
                 val lowering = SeasonLowering(source, season.tree, history)
-                Nights(source, season.episodes, book).ask(lowering::again).map { season.copy(episodes = it) }
+                Nights(source, season.episodes, book).ask { evening, nights -> lowering.again(evening, nights, season.problems) }.map { season.copy(episodes = it) }
             }
         val problems = asked.flatMap { it.problemsOrEmpty() }
         if (problems.isEmpty()) Outcome.Ok(asked.mapNotNull { it.getOrNull() }) else Outcome.Err(problems)
@@ -175,14 +184,15 @@ private class SeasonLowering(
         return lowered.bindCalls(source, Anchors(tree, episode), problems)
     }
 
-    /** Lowered anew with the questions of its night. What is only a warning was told the first time. */
+    /** Lowered anew with the questions of its night. What is only a warning, and all that is [known], was told before. */
     fun again(
         evening: LoweredEpisode,
         nights: List<NightAsk>,
+        known: List<Problem>,
     ): Outcome<LoweredEpisode> {
         val problems = mutableListOf<Problem>()
         val lowered = lower(tree.episodes.first { it.number == evening.pack.header.episode }, problems, nights)
-        val wrong = problems.filter { it.severity == Severity.ERROR }
+        val wrong = problems.filter { it.severity == Severity.ERROR && it !in known }
         return if (lowered == null || wrong.isNotEmpty()) Outcome.Err(wrong) else Outcome.Ok(lowered)
     }
 }
