@@ -26,6 +26,7 @@ import studio.script.model.ir.StreamCue
 import studio.script.model.ir.StreamCueKind.*
 
 fun main() {
+    lateNotice()
     selectedCheckpoint()
     pendingAndOpen()
     pendingCaptionTimeout()
@@ -758,4 +759,103 @@ private fun handoffBoundaries() {
         check(prior.attach(0) == null && !prior.replace(null, never) && !old.tick(3))
     }
     println("P33.09 active and paused refusals, 17 sixths, four nested lookups, two late owners, two failed claims")
+}
+
+private enum class Interrupt { End, PublishLost, ClaimLost }
+
+private fun lateNotice() {
+    val app = AppId("a")
+    val plugin = StreamPlugin(app, "F", "i", "A", "*", "-", Stage.Still("img"))
+    val idle = Idle("A", "-")
+    val definition = StreamDef("s", app, listOf(
+        StreamCue(0, Open), StreamCue(1, Caption), StreamCue(1, Reaction),
+        StreamCue(1, Effect, LightsDown), StreamCue(2, Effect, WhiteOut)
+    ))
+    val schedule = listOf(Cue(0, 1), Cue(1, 2), Cue(2, 4))
+    val history = listOf(Edit(0, Rate.Standard), Edit(2, Rate.DoubleTime), Edit(3, Rate.Extended),
+        Edit(3, Rate.DoubleTime))
+    val journal = listOf(Reveal(0, 1, false, false), Reveal(1, 2, false, false))
+    val leaks = mutableListOf<String>()
+    for (paused in listOf(false, true)) for (stop in Interrupt.entries) {
+        var onCaption: (() -> Unit)? = null
+        val selector = StreamSelector(definition) {
+            when (it) {
+                0 -> StreamSource(listOf("N"), "T", "A")
+                1 -> {
+                    onCaption?.invoke()
+                    StreamSource(listOf("X", "Y"), reaction = IndexedValue(1, "+"))
+                }
+                else -> error("Extra stage cue")
+            }
+        }
+        val run = RealtimeRun(60_000, StoryInstant(1), schedule)
+        val visit = StreamVisit(selector, run)
+        val notice = visit.opening
+        val first = checkNotNull(visit.attach(0))
+        check(first.change(2, Rate.DoubleTime) && first.open(2, 7, 20) && visit.reveal(first, 1, 1))
+        val now = if (paused) 600_003L else 3L
+        val owner = if (paused) {
+            check(visit.pause(first, 3) && !visit.finishEpisode(first, now))
+            checkNotNull(visit.attach(now))
+        } else first
+        check(owner.change(now, Rate.Extended) && owner.change(now, Rate.DoubleTime))
+        val cached = checkNotNull(visit.current())
+        val prefix = plugin.page(app, cached, notice) as Live
+        check(prefix.narration == listOf("X") && prefix.edgeReaction == null && prefix.effect == LightsDown)
+        val lost = IllegalStateException("No acknowledgement")
+        var claims = 0
+        val slot = object : Handoff {
+            override fun publish(snapshot: Snapshot): Boolean {
+                check(snapshot.question?.item == 7 && snapshot.history == history && snapshot.events == journal)
+                check(snapshot.activeMs == 3L && snapshot.progressUnits == 15L)
+                if (stop == Interrupt.PublishLost) throw lost
+                return true
+            }
+            override fun claim(): Snapshot? {
+                claims++
+                throw lost
+            }
+        }
+        var reads = 0
+        onCaption = {
+            if (++reads == 2) {
+                onCaption = null
+                // The page copy can outlive both the notice and the in-flight caption validation.
+                val delayed = object : AbstractList<String>() {
+                    override val size = 1
+                    override fun get(index: Int): String {
+                        if (stop == Interrupt.End) check(visit.finishEpisode(owner, now + 2))
+                        else check(runCatching { visit.replace(owner, slot) }.exceptionOrNull() === lost)
+                        return cached.caption[index]
+                    }
+                }
+                if (plugin.page(app, cached.copy(caption = delayed), notice) != idle) leaks.add("$stop copying")
+            }
+        }
+        check(!visit.reveal(owner, 1, 2) && reads == 2 && visit.current() == null)
+        check(run.history() == history && run.journal() == journal)
+        check(claims == if (stop == Interrupt.ClaimLost) 1 else 0)
+        val sealed = run.checkpoint()
+        if (stop == Interrupt.End) {
+            check(sealed.activeMs == 5L && visit.state() == StreamProjection.Ended("s", 5L))
+        } else {
+            check(sealed.activeMs == 3L && visit.state() == StreamProjection.None)
+        }
+        check(!visit.replace(null, slot) && visit.attach(0) == null && !visit.finishEpisode(owner, now + 3))
+
+        val next = StreamVisit(selector, RealtimeRun(60_000, StoryInstant(1), schedule))
+        val fresh = checkNotNull(next.attach(0))
+        check(fresh.tick(2) && fresh.open(2, 7, 20) && next.reveal(fresh, 1, 1))
+        check(!owner.choose(now + 3, 7, null) && visit.takeDecision(owner, 7) == null)
+        check(!visit.reveal(owner, 1, 2) && next.takeDecision(fresh, 7) == null)
+        check(run.checkpoint() === sealed && run.history() == history && run.journal() == journal)
+        if (plugin.page(app, cached, notice) != idle) leaks.add("$stop cached")
+        check(plugin.page(app, next.current(), notice) == idle)
+        check(plugin.page(app, next.current(), next.opening) == prefix)
+        check(fresh.choose(2, 7, 0) && next.takeDecision(fresh, 7) == Decision(7, 2, 0))
+        check(next.reveal(fresh, 1, 2) && plugin.page(app, next.current(), notice) == idle)
+        check(next.current()?.caption == listOf("X", "Y"))
+    }
+    check(leaks.isEmpty()) { "Retired notice delivered " + leaks.joinToString() }
+    println("P33.09 2 ends at 5 active ms, 4 lost replies, 6 stale dismissals, 0 extra cues or late pages")
 }

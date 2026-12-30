@@ -108,6 +108,18 @@ controller changes. Supply it for the matching notice, or omit it only for a dir
 launcher open. Reject an unresolved notice in the shell. A foreign route is declined,
 a stale same-app notice gets idle. Resolve the account and idle line independently of
 unrevealed items. Map each selected Live to OnAir with only committed caption beats.
+For a retained visit, issue an opaque position for each committed prefix
+and journal length. The same position survives a pause, rate edit or exact
+transfer. A newer beat, away cue, episode end or lost storage reply
+invalidates deferred delivery, even when the original notice and cached
+projection arrive together. Check the position before copying the caption
+and again before delivery, without calling the selector. Copies retain
+their original position. Equal displayed values convey no delivery rights.
+The default position is for static fixtures only. Read a fresh projection
+after advancing the journal. Publish the new position before any StateFlow
+or other equality-based conflation, even for identical words. The JVM
+fixture counts journal reveals to exercise this contract. The real
+writer needs a constant-time position read for rendering.
 Map None and Ended to null. The selector owns all count, reaction and effect gating.
 The synthetic combined test accesses P33.08 internals only in the test source set.
 

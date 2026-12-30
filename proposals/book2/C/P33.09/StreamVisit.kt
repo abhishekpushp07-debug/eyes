@@ -11,12 +11,18 @@ internal class StreamVisit(
     run: RealtimeRun,
     private val awayItem: Int? = null
 ) {
-    val opening = Opening(selector.stream.app, selector.stream.id)
+    private val director = StreamDirector(run)
     private val notice = selector.stream.cues.first().item
     private val anchors = selector.stream.cues.map { it.item }.toSet() - notice
     private val shown = mutableMapOf<Int, StreamReveal<Long>>()
     private var latest: StreamReveal<Long>? = null
-    private val director = StreamDirector(run)
+    private var issued: Pair<StreamReveal<Long>?, Int>? = null
+    val opening = Opening(selector.stream.app, selector.stream.id) {
+        issued?.takeIf {
+            it.first === latest && director.episodeEnd == null && !director.retired &&
+                it.second == director.reveals().size
+        }
+    }
 
     fun attach(now: Long) = director.attach(now)
     fun takeDecision(host: Host, item: Int) = director.takeDecision(host, item)
@@ -58,6 +64,9 @@ internal class StreamVisit(
 
     fun current(): OnAir<AppId>? {
         val live = state() as? StreamProjection.Live ?: return null
+        // Pause and transfer preserve both the committed beat and the append-only reveal count.
+        val count = director.reveals().size
+        if (issued?.first !== latest || issued?.second != count) issued = latest to count
         return OnAir(opening, live.app, live.id, live.title, live.account, live.viewers, live.caption,
             live.reactions, live.effect)
     }
