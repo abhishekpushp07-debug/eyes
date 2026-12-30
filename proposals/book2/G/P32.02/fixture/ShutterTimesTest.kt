@@ -655,6 +655,47 @@ internal class ShutterTimesTest {
         }
     }
 
+    @Test fun recoveryCannotForgetAConfirmedGrantOrSubstituteAnotherShare() {
+        val sharing = PhotoPage(thread, item, 0)
+        val second = link.copy(photo = photo.copy(page = 0))
+        for (replaced in listOf(false, true)) {
+            val empty = ShutterGrants.Saved()
+            var disk = empty
+            var saves = 0
+            lateinit var writer: ShutterGrants
+            writer = ShutterGrants(session, 1, disk) { next ->
+                saves++
+                if (saves == 3) {
+                    if (replaced) disk = next
+                    throw IOException("receipt lost")
+                }
+                disk = next
+                true
+            }
+            assertTrue(writer.accept(pin, capture.taken, row))
+            val beforeFirstShare = disk
+            assertTrue(writer.share(pin, row.seq, page, "A"))
+            assertThrows(IOException::class.java) { writer.share(pin, row.seq, sharing, "A") }
+            for (stale in listOf(
+                empty,
+                beforeFirstShare,
+                ShutterGrants.Saved(listOf(capture), listOf(link.copy(device = "B"))),
+                ShutterGrants.Saved(listOf(capture), listOf(link, second.copy(device = "B"))),
+            )) {
+                assertTrue(stale.valid)
+                assertNull(writer.reopen { stale })
+                assertFalse(writer.share(pin, row.seq, sharing))
+                assertEquals(listOf(link), writer.source(pin).saved.toList())
+            }
+            val recovered = requireNotNull(writer.reopen { ShutterGrants.Saved(disk.captures, disk.links) })
+            assertFalse(recovered.accept(pin, capture.taken, row))
+            assertFalse(recovered.share(pin, row.seq, page))
+            assertEquals(!replaced, recovered.share(pin, row.seq, sharing, "A"))
+            assertEquals(listOf(link, second), disk.links)
+            assertEquals(if (replaced) 3 else 4, saves)
+        }
+    }
+
     @Test fun earlyViewerAcknowledgementCannotReleaseTheWriterDuringAShare() {
         val view = display(PhotoSource.BoundArt)
         val oldTap = requireNotNull(view.info(lexicon) { true }.lines[0].action)

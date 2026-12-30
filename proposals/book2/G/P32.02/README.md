@@ -38,6 +38,20 @@ The save callback must remain valid for this playback. A failed read permits ano
 attempt. The old writer cannot save again. A read during grant lookup, persistence or another
 recovery cannot acquire this writer. A changed frame or invalid snapshot rejects restoration.
 
+After an unknown result, load the authoritative slot after all outstanding storage work settles.
+Only two outcomes can follow one atomic write. The slot contains every record of the last
+confirmed snapshot or every record of the attempted snapshot. Compare all fields, including
+device, without relying on record order. A mismatch keeps recovery available and writes blocked.
+The host must guarantee freshness. A stale copy identical to the last confirmed snapshot cannot
+be distinguished here from a write that failed before replacement.
+
+To reproduce recoveryCannotForgetAConfirmedGrantOrSubstituteAnotherShare, accept a grant and
+share one page. Throw on the second share, both before and after replacing the slot. During
+recovery supply an empty save, the grant alone and copies with changed device fields. The old
+writer handed out a replacement on the empty save. Each such read must now fail. Reload a
+fresh copy of the actual slot, reject replay of the grant and first share and retry the second
+share only if absent. The final slot has both links after three or four save calls.
+
 Reserve the writer before resolving the grant. A queued viewer dismissal can arrive during
 lookup, even before storage is called. It cannot start a second write. A failed lookup is safe
 to retry because storage has not started. Once persistence starts, an unknown outcome still

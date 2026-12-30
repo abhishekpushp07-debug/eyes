@@ -75,6 +75,11 @@ internal class ShutterGrants(
     private enum class State { READY, BUSY, UNKNOWN, RETIRED }
     private val state = AtomicReference(State.READY)
     @Volatile private var saved = restored
+    private var attempted: Saved? = null
+
+    // Valid snapshots have unique records. A codec may enumerate them in a different order.
+    private fun Saved.matches(other: Saved?) = other != null &&
+        captures.toSet() == other.captures.toSet() && links.toSet() == other.links.toSet()
 
     /** Recover this playback after an unknown receipt. Only one reader can inherit the writer. */
     fun reopen(load: () -> Saved): ShutterGrants? {
@@ -84,8 +89,10 @@ internal class ShutterGrants(
             val frame = session.state.value
             if (frame.playback != playback) return null
             val disk = load()
-            if (!disk.valid || session.state.value !== frame) return null
+            if (!disk.valid || (!disk.matches(saved) && !disk.matches(attempted))) return null
+            if (session.state.value !== frame) return null
             val replacement = ShutterGrants(session, playback, disk, persist)
+            attempted = null
             after = State.RETIRED
             return replacement
         } finally {
@@ -102,7 +109,9 @@ internal class ShutterGrants(
             if (!next.valid || session.state.value !== frame) return false
             // Only storage can leave an unknown outcome. Lookup failures remain retryable.
             after = State.UNKNOWN
+            attempted = next
             val committed = persist(next)
+            attempted = null
             if (committed) saved = next
             after = State.READY
             return committed
