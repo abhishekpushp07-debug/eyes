@@ -1,4 +1,4 @@
-# base 9850aca5e4055b2435adfa0f1b97a58f1d94aab0 · worker 2, the ear and the hand (S13's findings 5, 9, 10, 12), commit 03701f496 lifted onto the head by git, NOT COMPILED there. DONE: [papers.<id>] may carry the words of a picture (54 pure tests green, 27 of 27 of the paper tools). RED ON PURPOSE: HeardPageTest, HandWordTest, 'Use this mark', bar width; do not merge before the mends. The mends themselves were never applied: docs/book3/wip/s07-w2-mend.py in this patch, run it from the root. First step: resume/s07.md.
+# base 238fdf82b6daffa35e4e465da8d72b9fd8b93c17 · worker 2, the ear and the hand (S13's findings 5, 9, 10, 12), now with the mends IN IT (they were a script that nobody had applied) and in the style of the house: ktlint 0, detekt 0. Ran before the mends: 54 pure tests of [papers.<id>] words green. THE MENDS HAVE NEVER COMPILED. First see HeardPageTest, HandWordTest, InkFitTest red with only the tests of this patch, then green with all of it. The two limits in InkFitTest (0.8, 0.7) are guesses: measure. New pictures to look at: hand, machine and bar tables, reader pages with bars. P59Words stands at 290 lines with it and goes over 300 with s07-show-page: move the lines of the lift into a file of their own then.
 diff --git a/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
 index 0bebe7875..97bd53a87 100644
 --- a/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
@@ -18,6 +18,38 @@ index 0bebe7875..97bd53a87 100644
                  },
                  Triple("fit", "Loose piece") {
                      say("Loose piece")
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/paper/PaperInHand.kt b/apps/files/src/main/kotlin/studio/apps/files/paper/PaperInHand.kt
+index f06016268..29bb2ba0a 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/paper/PaperInHand.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/paper/PaperInHand.kt
+@@ -59,7 +59,7 @@ internal fun EpisodePack.LiftableImage(
+     images: ImageSlot,
+ ) = Liftable(file.id.value, { inHand(file, asset, images) }) { lift ->
+     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+-        images.Whole(asset, file.details.name, Modifier.weight(FILL).fillMaxWidth())
++        images.Whole(asset, told(file), Modifier.weight(FILL).fillMaxWidth())
+         LiftWord { lift(FIRST) }
+     }
+ }
+@@ -71,13 +71,17 @@ private fun EpisodePack.inHand(
+ ): PaperInHand {
+     val record = PAPERS.of(this)?.get(file.id)
+     return PaperInHand(
+-        file.details.name,
++        told(file),
+         asset.shape(),
+         record?.relief,
+         record?.layers,
+     ) { images.Whole(asset, null, it) }
+ }
+ 
++/** A picture for whoever hears it: its name, and what every eye reads on it. */
++private fun EpisodePack.told(file: FileDef): String =
++    listOfNotNull(file.details.name, PAPERS.of(this)?.get(file.id)?.words).joinToString(". ")
++
+ @Composable
+ private fun ImageSlot.Whole(
+     asset: AssetRef,
 diff --git a/apps/files/src/test/kotlin/studio/apps/files/paper/LiftRulesTest.kt b/apps/files/src/test/kotlin/studio/apps/files/paper/LiftRulesTest.kt
 index 62c6a8d0e..8003ad3b7 100644
 --- a/apps/files/src/test/kotlin/studio/apps/files/paper/LiftRulesTest.kt
@@ -120,452 +152,6 @@ index 9fbc035d7..dbc36d3d7 100644
  - A torn piece on which a stranger closes, or nearly (`STORY_PAPER_FALSE_FIT`).
  - A proof with fewer than two places or with fewer traits than it asks for, one that any machine would give, and a machine known by a letter that the
    other page does not have (`STORY_PAPER_NO_GROUND`).
-diff --git a/docs/book3/wip/s07-w2-mend.py b/docs/book3/wip/s07-w2-mend.py
-new file mode 100644
-index 000000000..784afd8b7
---- /dev/null
-+++ b/docs/book3/wip/s07-w2-mend.py
-@@ -0,0 +1,440 @@
-+# The mends of A to D that were written and never applied, never compiled. From the root of the repository: python3 docs/book3/wip/s07-w2-mend.py
-+def sub(p, a, b, n=1):
-+    s = open(p).read()
-+    assert a in s, (p, a)
-+    open(p, "w").write(s.replace(a, b, n))
-+
-+
-+S='surfaces/src/main/kotlin/studio/surfaces/paper/'
-+U='ui/phone/src/main/kotlin/studio/ui/phone/paper/'
-+# words
-+p='script/model/src/main/kotlin/studio/script/model/words/P59Words.kt'
-+sub(p,'''    public const val PIECE_APART: String = "paper.torn.apart"
-+''','''    public const val PIECE_APART: String = "paper.torn.apart"
-+    public const val PIECE_CROOKED: String = "paper.torn.crooked"
-+    public const val PIECE_ASIDE: String = "paper.torn.aside"
-+''')
-+s=open(p).read()
-+import re
-+m=re.search(r'    public const val LIFT_LETTER: String = "([^"]+)"\n',s); assert m
-+sub(p,m[0],m[0]+'''    public const val LIFT_NOTHING: String = "paper.lift.nothing"
-+    public const val LIFT_GONE: String = "paper.lift.gone"
-+    public const val LIFT_OTHER: String = "paper.lift.other"
-+''')
-+sub(p,'USE_PLACE to Line("Yeh jagah chuno", "यह जगह चुनो", "Use this place"),','USE_PLACE to Line("Yeh nishaan chuno", "यह निशान चुनो", "Use this mark"),')
-+sub(p,'''            LIFT_LETTER to Line("Nikalo: {name}, {look}", "निकालो: {name}, {look}", "Lift out: {name}, {look}"),
-+''','''            LIFT_LETTER to Line("Nikalo: {name}, {look}", "निकालो: {name}, {look}", "Lift out: {name}, {look}"),
-+            LIFT_NOTHING to
-+                Line("Yahan nikaalne ko kuch nahi", "यहाँ निकालने को कुछ नहीं", "Nothing to lift out here"),
-+            LIFT_GONE to Line("Yeh nikal chuka hai", "यह निकल चुका है", "This is lifted out already"),
-+            LIFT_OTHER to
-+                Line(
-+                    "Pehle is kaagaz se bhi wahi: {name}",
-+                    "पहले इस काग़ज़ से भी वही: {name}",
-+                    "First the same one from this paper: {name}",
-+                ),
-+''')
-+sub(p,'''            EDGES_MEET to Line(''','''            PIECE_CROOKED to
-+                Line("Phate kinare par tirchha pada hai", "फटे किनारे पर तिरछा पड़ा है", "It lies crooked at the tear"),
-+            PIECE_ASIDE to
-+                Line("Phate kinare se khiska hua hai", "फटे किनारे से खिसका हुआ है", "It lies moved along the tear"),
-+            EDGES_MEET to Line(''')
-+# A
-+d=S+'PaperDesk.kt'
-+sub(d,'''    val title: String = sheet.source.file.details.name
-+''','''    val title: String = sheet.source.file.details.name
-+
-+    /** The page for whoever hears it. A typed page has its lines, a picture only the words that its writer put down for it. */
-+    val says: String = listOfNotNull(title, sheet.words).joinToString(". ")
-+''')
-+for f,a in (('FoldStage.kt','contentDescription = paper.title'),('FoldSurface.kt','contentDescription = paper.title'),('HandSurface.kt','contentDescription = paper.title'),('LayerSurface.kt','contentDescription = held.title'),('LightSurface.kt','LampSheet(held.title,'),('TornSurface.kt','val name = title')):
-+    sub(S+f,a,a.replace('title','says'))
-+f='apps/files/src/main/kotlin/studio/apps/files/paper/PaperInHand.kt'
-+sub(f,'images.Whole(asset, file.details.name, Modifier','images.Whole(asset, told(file), Modifier')
-+sub(f,'''    return PaperInHand(
-+        file.details.name,
-+        asset.shape(),''','''    return PaperInHand(
-+        told(file),
-+        asset.shape(),''')
-+sub(f,'''@Composable
-+private fun ImageSlot.Whole(''','''/** A picture for whoever hears it: its name, and what every eye reads on it. */
-+private fun EpisodePack.told(file: FileDef): String =
-+    listOfNotNull(file.details.name, PAPERS.of(this)?.get(file.id)?.words).joinToString(". ")
-+
-+@Composable
-+private fun ImageSlot.Whole(''')
-+# B2
-+i=S+'InkFit.kt'
-+sub(i,'''        fun turned(
-+            cos: Float,
-+            sin: Float,
-+        ): Dot = Dot(x * cos - y * sin, x * sin + y * cos, dark)
-+''','''        /** Its upper part goes to the right and its lower part to the left. What is level stays level. */
-+        fun leaned(slope: Float): Dot = Dot(x - y * slope, y, dark)
-+''')
-+sub(i,'''Lays the second cut on the first as a hand does, pushing and turning it until the most ink falls on ink. It does so for any
-+ * two cuts and says nothing about them: strokes that another hand made stand out, however the cut is turned. It waits for its
-+ * [turn] before each try,''','''Lays the second cut on the first, pushing it and leaning its letter until the most ink falls on ink. A hand that disguises itself
-+ * leans its stems and leaves a cross-stroke level, so a turn would never bring both together. It does so for any two cuts and says
-+ * nothing about them: strokes that another hand made stand out, however the letter is leaned. It waits for its [turn] before each try,''')
-+sub(i,'''    val turned = dots.map { it.turned(cos(arc), sin(arc)) }
-+''','''    val leaned = dots.map { it.leaned(tan(arc)) }
-+''')
-+sub(i,'common(turned, right, down)','common(leaned, right, down)')
-+sub(i,'import kotlin.math.cos\nimport kotlin.math.roundToInt\nimport kotlin.math.sin\n','import kotlin.math.roundToInt\nimport kotlin.math.tan\n')
-+c=U+'CutPair.kt'
-+sub(c,'the second in the same measure, and how far it is turned, in degrees.','the second in the same measure, and how far its letter is leaned to the right, in degrees.')
-+sub(c,'public val turn: Float = NOWHERE','public val lean: Float = NOWHERE')
-+sub(c,'''                Modifier.graphicsLayer {
-+                    alpha = lerp(SOLID, HALF, way.value)
-+                    rotationZ = laid.turn * way.value
-+                    blendMode''','''                Modifier.drawWithContent { leaned(laid.lean * way.value) }.graphicsLayer {
-+                    alpha = lerp(SOLID, HALF, way.value)
-+                    blendMode''')
-+sub(c,'''private const val NOW = 0
-+''','''/** As a hand leans its letters: the stems go over and what is level stays level. */
-+private fun ContentDrawScope.leaned(degrees: Float) {
-+    val slope = tan(degrees / HALF_TURN * PI.toFloat())
-+    val lean = Matrix()
-+    lean.values[Matrix.SkewX] = -slope
-+    lean.values[Matrix.TranslateX] = slope * center.y
-+    withTransform({ transform(lean) }) { this@leaned.drawContent() }
-+}
-+
-+private const val NOW = 0
-+''')
-+
-+sub(c,'private const val HALF = 0.5f\n','private const val HALF = 0.5f\nprivate const val HALF_TURN = 180f\n')
-+sub(c,'import androidx.compose.ui.draw.drawBehind\nimport androidx.compose.ui.graphics.BlendMode\n','import androidx.compose.ui.draw.drawBehind\nimport androidx.compose.ui.draw.drawWithContent\nimport androidx.compose.ui.graphics.BlendMode\nimport androidx.compose.ui.graphics.Matrix\nimport androidx.compose.ui.graphics.drawscope.ContentDrawScope\nimport androidx.compose.ui.graphics.drawscope.withTransform\n')
-+sub(c,'import kotlin.math.roundToInt\n','import kotlin.math.PI\nimport kotlin.math.roundToInt\nimport kotlin.math.tan\n')
-+# the tests that name it
-+i='surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt'
-+s=open(i).read()
-+s=s.replace('/** The disguised note leans the other way. Turned, its letters lie on those of the first note; letters of the other hand do not. */','/** The disguised note leans the other way. Leaned back, its letters lie on those of the first note; letters of the other hand do not. */')
-+s=s.replace('fun theDisguiseComesOffWithOneTurn','fun theDisguiseComesOffWithOneLean').replace('val turns = PLACES.map { lay("note-c", it).turn }','val leans = PLACES.map { lay("note-c", it).lean }').replace('turns.count { abs(it - 30f) <= 5f } == turns.size','leans.count { abs(it - 30f) <= 5f } == leans.size').replace('"Every one asks for the same turn: $turns"','"Every one asks for the same lean: $leans"').replace('aCutLiesOnItselfWithoutATurn','aCutLiesOnItselfWithoutALean').replace('height, turn) }','height, lean) }').replace('before.turn','before.lean').replace('after.turn','after.lean')
-+open(i,'w').write(s)
-+sub('ui/phone/src/test/kotlin/studio/ui/phone/paper/PairStripTest.kt','Laid(turn = -8f)','Laid(lean = -8f)')
-+# C
-+t=S+'TornPose.kt'
-+sub(t,'''    fun light(pose: TornPose): TornLight {''','''    /** Turned farther than paper gives way. Between such a piece and any other there is light, and it tells of the turn alone. */
-+    fun crooked(pose: TornPose): Boolean = abs(pose.lean) > HALF_DEGREES / HALVES
-+
-+    fun light(pose: TornPose): TornLight {''')
-+b=S+'TornTable.kt'
-+sub(b,'''    val light by derivedStateOf { fit.light(pose) }
-+''','''    val light by derivedStateOf { fit.light(pose) }
-+    val crooked by derivedStateOf { fit.crooked(pose) }
-+''')
-+o=S+'TornSurface.kt'
-+sub(o,'''        val state = lex.text(table.word())
-+''','''        val told by remember(table, near / px) { derivedStateOf { table.word(near / px) } }
-+        val state = lex.text(told)
-+''')
-+sub(o,'''private fun TornTable.word(): String =
-+    when {
-+        !lies -> P59Words.PIECE_APART
-+        light == TornLight.NONE -> P59Words.EDGES_MEET
-+''','''/**
-+ * Where the light is says something of a piece that lies straight and in its place. A piece that lies otherwise lets light through
-+ * for that alone, the true half as well as a strange one, and then the words tell how it lies. [reach] is how far a hand may miss.
-+ */
-+private fun TornTable.word(reach: Float): String =
-+    when {
-+        !lies -> P59Words.PIECE_APART
-+        light == TornLight.NONE -> P59Words.EDGES_MEET
-+        crooked -> P59Words.PIECE_CROOKED
-+        abs(pose.slip) > reach -> P59Words.PIECE_ASIDE
-+''')
-+sub(o,'import androidx.compose.runtime.LaunchedEffect\n','import androidx.compose.runtime.LaunchedEffect\nimport androidx.compose.runtime.derivedStateOf\n')
-+sub(o,'import studio.ui.kit.components.LocalHapticPlayer\n','import studio.ui.kit.components.LocalHapticPlayer\nimport kotlin.math.abs\n')
-+# B1 and B3
-+h=S+'HandSurface.kt'
-+sub(h,'''    val lying = lying(papers, table)
-+    val words =
-+        remember(table, lex) {
-+            PairLooks(lex.text(P59Words.SAME_LETTER), table::name, { table.trait(it).look }, lying::of)
-+        }
-+    Box(Modifier.fillMaxSize().onGloballyPositioned { flights.table = it.positionInRoot() }) {
-+''','''    val lying = lying(papers, table)
-+    val sheets = papers.map { it.ratio(image) }
-+    val words =
-+        remember(table, lex, sheets) {
-+            PairLooks(lex.text(P59Words.SAME_LETTER), table::name, { table.trait(it).look }, { table.wide(it, sheets) }, lying::of)
-+        }
-+    var told by remember { mutableStateOf<String?>(null) }
-+    // A reader lifts a letter without a touch.
-+    LaunchedEffect(table.strip) { told = null }
-+    Box(
-+        Modifier
-+            .fillMaxSize()
-+            .onGloballyPositioned { flights.table = it.positionInRoot() }
-+            .everyTouch { told = null },
-+    ) {
-+''')
-+s=open(h).read()
-+s=s.replace('for (paper in papers) note(paper, table, flights, Modifier.weight(UNIT))','for (paper in papers) note(paper, table, flights, Modifier.weight(UNIT)) { told = it }')
-+open(h,'w').write(s)
-+sub(h,'''                        for (paper in papers) note(paper, table, flights, Modifier.weight(UNIT)) { told = it }
-+                    }
-+                }
-+            }
-+''','''                        for (paper in papers) note(paper, table, flights, Modifier.weight(UNIT)) { told = it }
-+                    }
-+                }
-+                answered(told)
-+            }
-+''')
-+sub(h,'''    flights: Flights,
-+    modifier: Modifier,
-+) {
-+    val lex''','''    flights: Flights,
-+    modifier: Modifier,
-+    tell: (String) -> Unit,
-+) {
-+    val lex''')
-+sub(h,'''        if (spot == null || spot.box in table.holes(second)) return@sheetView false
-+        val stays = table.lift(spot, second)
-+''','''        if (spot == null || spot.box in table.holes(second)) {
-+            tell(lex.text(if (spot == null) P59Words.LIFT_NOTHING else P59Words.LIFT_GONE))
-+            return@sheetView false
-+        }
-+        val stays = table.lift(spot, second)
-+        if (!stays) table.strip.open?.let { tell(lex.text(P59Words.LIFT_OTHER, "name" to table.name(it.id))) }
-+''')
-+sub(h,'''/** The same game by words:''','''/** Why a touch did nothing, over the foot of the papers, so that none of them moves for it. */
-+@Composable
-+private fun BoxScope.answered(told: String?) {
-+    val slip = Modifier.background(Studio.colors.surface3, Studio.shapes.card).padding(SLIP.dp)
-+    BasicText(
-+        told.orEmpty(),
-+        Modifier
-+            .align(Alignment.BottomCenter)
-+            .semantics { liveRegion = LiveRegionMode.Polite }
-+            .then(if (told == null) Modifier else slip),
-+        Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
-+    )
-+}
-+
-+/** [touched] is told of a finger as soon as it comes down, wherever it is and whoever takes it. */
-+private fun Modifier.everyTouch(touched: () -> Unit): Modifier =
-+    pointerInput(Unit) {
-+        awaitEachGesture {
-+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-+            touched()
-+        }
-+    }
-+
-+/** The same game by words:''')
-+sub(h,'private const val BETWEEN = 12\n','private const val BETWEEN = 12\nprivate const val SLIP = 8\n')
-+sub(h,'import androidx.compose.foundation.layout.Arrangement\n','import androidx.compose.foundation.background\nimport androidx.compose.foundation.gestures.awaitEachGesture\nimport androidx.compose.foundation.gestures.awaitFirstDown\nimport androidx.compose.foundation.layout.Arrangement\n')
-+sub(h,'import androidx.compose.foundation.layout.Box\n','import androidx.compose.foundation.layout.Box\nimport androidx.compose.foundation.layout.BoxScope\n')
-+sub(h,'''import androidx.compose.foundation.layout.fillMaxWidth
-+import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.remember
-+import androidx.compose.ui.Modifier
-+''','''import androidx.compose.foundation.layout.fillMaxWidth
-+import androidx.compose.foundation.layout.padding
-+import androidx.compose.foundation.text.BasicText
-+import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.LaunchedEffect
-+import androidx.compose.runtime.getValue
-+import androidx.compose.runtime.mutableStateOf
-+import androidx.compose.runtime.remember
-+import androidx.compose.runtime.setValue
-+import androidx.compose.ui.Alignment
-+import androidx.compose.ui.Modifier
-+import androidx.compose.ui.input.pointer.PointerEventPass
-+import androidx.compose.ui.input.pointer.pointerInput
-+''')
-+sub(h,'''import androidx.compose.ui.semantics.CustomAccessibilityAction
-+''','''import androidx.compose.ui.semantics.CustomAccessibilityAction
-+import androidx.compose.ui.semantics.LiveRegionMode
-+''')
-+sub(h,'''import androidx.compose.ui.semantics.customActions
-+''','''import androidx.compose.ui.semantics.customActions
-+import androidx.compose.ui.semantics.liveRegion
-+''')
-+ht=S+'HandTable.kt'
-+sub(ht,'''    fun spots(second: Boolean)''','''    /** The width of a cut in its own heights, on [sheets] that are so many times as wide as high. */
-+    fun wide(
-+        cut: Cut<String>,
-+        sheets: List<Float>,
-+    ): Float = box(cut).run { width / height }.toFloat() * if (cut.second) sheets.last() else sheets.first()
-+
-+    fun spots(second: Boolean)''')
-+v=U+'PairStripView.kt'
-+s=open(v).read()
-+a=s.index('/** The pair above the hand that holds it.'); b=s.index('/** A finger holds the pair as long as it stays;')
-+stage=s[a:b]
-+s=s[:a]+s[b:]
-+s=s.replace('''/** What the empty strip asks for, what a thing is called, and what one cut of it looks like. The words describe, no more. */''','''/**
-+ * What the empty strip asks for, what a thing is called, and what one cut of it looks like. The words describe, no more.
-+ * [wide] is the width of a cut in its own heights: a word takes more room than a letter.
-+ */''')
-+s=s.replace('''    internal val look: (Cut<T>) -> String,
-+    internal val lay''','''    internal val look: (Cut<T>) -> String,
-+    internal val wide: (Cut<T>) -> Float = { ALIKE },
-+    internal val lay''')
-+s=s.replace('''        return lex.text(P59Words.PAIR, "name" to name(id), "first" to first, "second" to second)
-+    }
-+''','''        return lex.text(P59Words.PAIR, "name" to name(id), "first" to first, "second" to second)
-+    }
-+
-+    /** How high the first cut is, so that neither is higher than [high] or wider than [broad]. The second is [tall] times as high. */
-+    internal fun height(
-+        id: T,
-+        tall: Float,
-+        high: Int,
-+        broad: Int,
-+    ): Float = minOf(height(Cut(id, false), high, broad), height(Cut(id, true), high, broad) / tall)
-+
-+    internal fun height(
-+        cut: Cut<T>,
-+        high: Int,
-+        broad: Int,
-+    ): Float = minOf(high.toFloat(), broad / wide(cut))
-+''')
-+s=s.replace('{ openCut(open, words.name(open.id), cut) }','{ openCut(open, words, cut) }')
-+s=s.replace('''    open: Cut<T>,
-+    name: String,
-+''','''    open: Cut<T>,
-+    words: PairLooks<T>,
-+''').replace('P59Words.WAITING, "name" to name)','P59Words.WAITING, "name" to words.name(open.id))').replace('cut(open, Modifier.height(LOW.dp))','cut(open, Modifier.height(words.height(open, LOW, BROAD).dp))')
-+s=s.replace('''        Arrangement.spacedBy(BETWEEN.dp),
-+    ) {
-+        if (open.second) slot()''','''        Arrangement.spacedBy(BETWEEN.dp),
-+        Alignment.CenterVertically,
-+    ) {
-+        if (open.second) slot()''')
-+s=s.replace('{ both(id, words.lay(id).height, cut) }','{ both(id, words, cut) }')
-+s=s.replace('''/** Both at one scale: the second is [tall] heights of the first. The taller one fills the strip, so its cards are all as high. */
-+@Composable
-+private fun <T : Any> both(
-+    id: T,
-+    tall: Float,
-+    cut: @Composable (Cut<T>, Modifier) -> Unit,
-+) {
-+    val first = LOW / tall.coerceAtLeast(ALIKE)
-+''','''/** Both at one scale. The taller one fills the strip, so its cards are all as high; only a word is lower, or it would push them away. */
-+@Composable
-+private fun <T : Any> both(
-+    id: T,
-+    words: PairLooks<T>,
-+    cut: @Composable (Cut<T>, Modifier) -> Unit,
-+) {
-+    val tall = words.lay(id).height
-+    val first = words.height(id, tall, LOW, BROAD)
-+''')
-+s=s.replace('''private const val LOW = 56
-+''','''private const val LOW = 56
-+private const val BROAD = 72
-+''')
-+s=s.replace('''private const val LARGE = 150
-+
-+/** Paper around the pair, so that a cut that is turned does not reach over the edge. */
-+private const val GROUND = 16
-+private const val STAGE = 12
-+''','')
-+# imports that only the stage used
-+open(v,'w').write(s)
-+stage=stage.replace('''        val lie = words.lay(id)
-+''','''        val lie = words.lay(id)
-+        val first = words.height(id, lie.height, LARGE, BROAD)
-+''').replace('Modifier.height(LARGE.dp)','Modifier.height(first.dp)').replace('Modifier.height((LARGE * lie.height).dp)','Modifier.height((first * lie.height).dp)')
-+g=U+'PairStage.kt'
-+open(g,'w').write('''package studio.ui.phone.paper
-+
-+import androidx.compose.foundation.background
-+import androidx.compose.foundation.layout.Arrangement
-+import androidx.compose.foundation.layout.BoxScope
-+import androidx.compose.foundation.layout.Column
-+import androidx.compose.foundation.layout.height
-+import androidx.compose.foundation.layout.padding
-+import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.LaunchedEffect
-+import androidx.compose.runtime.getValue
-+import androidx.compose.runtime.mutableStateOf
-+import androidx.compose.runtime.remember
-+import androidx.compose.runtime.setValue
-+import androidx.compose.ui.Alignment
-+import androidx.compose.ui.Modifier
-+import androidx.compose.ui.layout.layout
-+import androidx.compose.ui.unit.dp
-+import studio.ui.kit.Studio
-+import studio.ui.kit.components.LocalHapticPlayer
-+import studio.ui.kit.components.Text
-+
-+'''+stage.rstrip()+'''
-+
-+private const val NOTHING = 0
-+private const val PAD = 8
-+private const val LARGE = 150
-+
-+/** Two cuts of this width lie beside each other on a narrow phone, before the one slides over the other. */
-+private const val BROAD = 136
-+
-+/** Paper around the pair, so that a cut that is leaned does not reach over the edge. */
-+private const val GROUND = 16
-+private const val STAGE = 12
-+''')
-+# D the bar
-+mt=U+'MachineText.kt'
-+sub(mt,'''    /** A black bar is ink over letters nobody knows. Its cells are kept, but there is no letter in them to be read. */
-+''','''    /**
-+     * A black bar is ink over letters nobody knows. Its cells are kept, but there is no letter in them to be read. They are those of
-+     * a machine in every face, or the same bar would cover two letters on one page and four on another.
-+     */
-+''')
-+sub(mt,'''            for (place in places(TypeHabits.SINKS, text)) addStyle''','''            for (bar in PaperBar.of(listOf(text))) bar.range().let { addStyle(CELLS, it.min, it.max) }
-+            for (place in places(TypeHabits.SINKS, text)) addStyle''')
-+sub(mt,'''        private val SUNK =''','''        private val CELLS = SpanStyle(fontFamily = FontFamily.Monospace)
-+        private val SUNK =''')
-+sub(mt,'import androidx.compose.ui.text.buildAnnotatedString\n','import androidx.compose.ui.text.buildAnnotatedString\nimport androidx.compose.ui.text.font.FontFamily\n')
-+# D the machine table
-+ms=S+'MachineSurface.kt'
-+sub(ms,'''        Row(Modifier.weight(PAGES, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(GAP.dp)) {
-+''','''        Row(Modifier.weight(PAGES, fill = false), Arrangement.spacedBy(GAP.dp)) {
-+''')
-+sub(ms,'''                TypedSheet(page, Modifier.weight(FILL).clearAndSetSemantics { contentDescription = says }, shown)
-+''','''                val pose = remember(key, sheet) { SheetPose() }
-+                val window = Modifier.weight(FILL).clearAndSetSemantics { contentDescription = says }.clipToBounds()
-+                Box(window.sheetHands(pose)) { TypedSheet(page, Modifier.hangs(pose).brought(pose), shown) }
-+''')
-+sub(ms,'''private const val FILL = 1f
-+''','''/** The page is as wide as its window and hangs from the top. What is below is a finger away, and two fingers make it larger. */
-+private fun Modifier.hangs(pose: SheetPose): Modifier =
-+    layout { sheet, window ->
-+        val page = sheet.measure(window.copy(minHeight = NOTHING, maxHeight = Constraints.Infinity))
-+        val height = window.constrainHeight(page.height)
-+        pose.lie(Size(page.width.toFloat(), height.toFloat()), page.width.toFloat() / page.height)
-+        layout(page.width, height) { page.place(NOTHING, NOTHING) }
-+    }
-+
-+private const val NOTHING = 0
-+private const val FILL = 1f
-+''')
-+sub(ms,'import androidx.compose.foundation.layout.Column\n','import androidx.compose.foundation.layout.Box\nimport androidx.compose.foundation.layout.Column\n')
-+sub(ms,'import androidx.compose.ui.Modifier\n','import androidx.compose.ui.Modifier\nimport androidx.compose.ui.draw.clipToBounds\nimport androidx.compose.ui.geometry.Size\nimport androidx.compose.ui.layout.layout\n')
-+sub(ms,'import androidx.compose.ui.unit.dp\n','import androidx.compose.ui.unit.Constraints\nimport androidx.compose.ui.unit.dp\n')
-+# B3 the places
-+b='titles/_fixtures/p59/seasons/s1/e1.bind.toml'
-+s=open(b).read(); old='places = [{ x = 0.10, y = 0.13, width = 0.30, height = 0.12 }]\n'; assert s.count(old)==2
-+A='''places = [
-+  { x = 0.2850, y = 0.1400, width = 0.1267, height = 0.0978 },
-+  { x = 0.4467, y = 0.1411, width = 0.1200, height = 0.0611 },
-+  { x = 0.6433, y = 0.2444, width = 0.0850, height = 0.1267 },
-+  { x = 0.5900, y = 0.4178, width = 0.1183, height = 0.0644 },
-+  { x = 0.4400, y = 0.6922, width = 0.1183, height = 0.0656 },
-+  { x = 0.4067, y = 0.8289, width = 0.0967, height = 0.0644 },
-+]
-+'''
-+C='''places = [
-+  { x = 0.3433, y = 0.2733, width = 0.1333, height = 0.1067 },
-+  { x = 0.0767, y = 0.1044, width = 0.0867, height = 0.1044 },
-+  { x = 0.5650, y = 0.5222, width = 0.0900, height = 0.0956 },
-+  { x = 0.3800, y = 0.6922, width = 0.0833, height = 0.0656 },
-+  { x = 0.3767, y = 0.7956, width = 0.0917, height = 0.0933 },
-+  { x = 0.5033, y = 0.8267, width = 0.0700, height = 0.0667 },
-+]
-+'''
-+s=s.replace(old,A,1).replace(old,C,1); open(b,'w').write(s)
 diff --git a/engine/api/engine.api b/engine/api/engine.api
 index 05e8ea37d..1c7cfe0f3 100644
 --- a/engine/api/engine.api
@@ -611,7 +197,7 @@ index 6414a2c2c..0b7c90d7a 100644
      }
  
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/paper/PaperChecks.kt b/script/compiler/src/main/kotlin/studio/script/compiler/paper/PaperChecks.kt
-index 0a6bf67f8..cf82b1b9c 100644
+index 0a6bf67f8..e4b357d26 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/paper/PaperChecks.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/paper/PaperChecks.kt
 @@ -11,7 +11,7 @@ import studio.script.model.story.TornEdge
@@ -623,7 +209,7 @@ index 0a6bf67f8..cf82b1b9c 100644
  
      /** Whoever hears the page has only the words, so they must differ and agree exactly as the values do. */
      private fun looks(records: List<PaperRecord>): List<Problem> {
-@@ -92,6 +92,23 @@ internal object PaperChecks {
+@@ -92,6 +92,46 @@ internal object PaperChecks {
          }
      }
  
@@ -632,16 +218,39 @@ index 0a6bf67f8..cf82b1b9c 100644
 +        records.mapNotNull { record ->
 +            val sheet = record.sheet
 +            val written = sheet.words
-+            val found = sheet.relief?.dents.orEmpty().map { it.text } + sheet.layers?.layers.orEmpty().map { it.text }
++            val found =
++                sheet.relief
++                    ?.dents
++                    .orEmpty()
++                    .map { it.text } +
++                    sheet.layers
++                        ?.layers
++                        .orEmpty()
++                        .map { it.text }
 +            val early = found.firstOrNull { it saidIn written.orEmpty() }
 +            when {
-+                record.page.isNotEmpty() -> "its page has its words, no others beside them".takeIf { written != null }
-+                written == null -> UNWRITTEN.takeIf { sheet != PaperSheet(size = sheet.size, envelope = sheet.envelope) }
-+                else -> early?.let { "its words say \"$it\", which is for the light to find" }
++                record.page.isNotEmpty() -> {
++                    "its page has its words, no others beside them".takeIf { written != null }
++                }
++
++                written == null -> {
++                    UNWRITTEN.takeIf {
++                        sheet !=
++                            PaperSheet(
++                                size = sheet.size,
++                                envelope = sheet.envelope,
++                            )
++                    }
++                }
++
++                else -> {
++                    early?.let { "its words say \"$it\", which is for the light to find" }
++                }
 +            }?.let(record::wrong)
 +        }
 +
-+    private infix fun String.saidIn(words: String): Boolean = " ${Fold.normalize(this)} " in " ${Fold.normalize(words)} "
++    private infix fun String.saidIn(words: String): Boolean =
++        " ${Fold.normalize(this)} " in " ${Fold.normalize(words)} "
 +
 +    private const val UNWRITTEN = "it is a picture. Write down in `words` what stands on it, for whoever hears it"
      private const val ONE = 1
@@ -690,10 +299,10 @@ index f1e36952e..74507ea3f 100644
  @Suppress("MagicNumber") // Synthetic teeth.
  internal fun tear(seed: Double): List<Double> = List(33) { 0.03 * sin(it / (3 + seed)) + 0.02 * sin(it * (1.7 + seed)) }
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/paper/PaperChecksTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/paper/PaperChecksTest.kt
-index ef2e1f1eb..3f1c7c336 100644
+index ef2e1f1eb..08b3b63a2 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/paper/PaperChecksTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/paper/PaperChecksTest.kt
-@@ -91,6 +91,26 @@ internal class PaperChecksTest {
+@@ -91,6 +91,33 @@ internal class PaperChecksTest {
          bench.assertSound(letter + small + large)
      }
  
@@ -701,11 +310,14 @@ index ef2e1f1eb..3f1c7c336 100644
 +    @Test
 +    fun whatStandsOnAPictureIsWrittenDown() {
 +        val code = ProblemCode.BIND_PAPER_INVALID
-+        val hand = "[[papers.scan.features]]\nid = \"tail\"\nname = \"A\"\nlook = \"B\"\nvalue = \"C\"\nplaces = [$PLACE]\n"
++        val hand =
++            "[[papers.scan.features]]\nid = \"tail\"\nname = \"A\"\n" +
++                "look = \"B\"\nvalue = \"C\"\nplaces = [$PLACE]\n"
 +        val lamp = "[papers.scan.relief]\nmap = \"a\"\nleft = \"b\"\ntop = \"c\"\nright = \"d\"\n"
 +        val dents = "$lamp[[papers.scan.relief.dents]]\nid = \"sum\"\ntext = \"Forty two\"\nplace = $PLACE\n"
 +        val ink =
-+            "[[papers.scan.layers.layers]]\nid = \"ink\"\nkind = \"back\"\npicture = \"e\"\ntext = \"Paid\"\nplace = $PLACE\n"
++            "[[papers.scan.layers.layers]]\nid = \"ink\"\nkind = \"back\"\n" +
++                "picture = \"e\"\ntext = \"Paid\"\nplace = $PLACE\n"
 +        for (drawn in listOf(hand, dents, ink)) {
 +            bench.assertProblems("[papers.scan]\n$drawn", code, 1 to "Paper scan: it is a picture")
 +            bench.assertSound("[papers.scan]\nwords = \"Please ask at the counter.\"\n$drawn")
@@ -714,7 +326,11 @@ index ef2e1f1eb..3f1c7c336 100644
 +            bench.assertProblems("[papers.scan]\nwords = \"$words\"\n$dents$ink", code, 1 to "\"$told\"")
 +        }
 +        bench.assertProblems("[papers.scan]\nwords = \" \"\n$hand", code, 2 to "words")
-+        bench.assertProblems("[papers.first]\nwords = \"The first page\"", code, 1 to "Paper first: its page has its words")
++        bench.assertProblems(
++            "[papers.first]\nwords = \"The first page\"",
++            code,
++            1 to "Paper first: its page has its words",
++        )
 +    }
 +
      private fun torn(
@@ -800,6 +416,65 @@ index 565141da7..96616a477 100644
  }
  
  internal fun List<String>.distinctOnly(): Boolean = none(String::isBlank) && distinct().size == size
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt
+index 3ca2fbef2..3c1cd87dd 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt
+@@ -21,6 +21,9 @@ public object P59Words {
+     public const val TWO_MACHINES: String = "paper.machine.two"
+     public const val SAME_LETTER: String = "paper.strip.same"
+     public const val LIFT_LETTER: String = "paper.strip.lift"
++    public const val LIFT_NOTHING: String = "paper.lift.nothing"
++    public const val LIFT_GONE: String = "paper.lift.gone"
++    public const val LIFT_OTHER: String = "paper.lift.other"
+     public const val PAIR: String = "paper.strip.pair"
+     public const val WAITING: String = "paper.strip.waiting"
+     public const val TAKE_OFF: String = "paper.strip.takeOff"
+@@ -58,6 +61,8 @@ public object P59Words {
+     public const val LAY: String = "paper.torn.lay"
+     public const val THIS_PIECE: String = "paper.torn.use"
+     public const val PIECE_APART: String = "paper.torn.apart"
++    public const val PIECE_CROOKED: String = "paper.torn.crooked"
++    public const val PIECE_ASIDE: String = "paper.torn.aside"
+     public const val EDGES_MEET: String = "paper.torn.meet"
+     public const val LIGHT_LEFT: String = "paper.torn.left"
+     public const val LIGHT_MIDDLE: String = "paper.torn.middle"
+@@ -122,7 +127,7 @@ public object P59Words {
+                     "पन्ने के पीछे की रोशनी बढ़ाओ",
+                     "Turn up the light behind the page",
+                 ),
+-            USE_PLACE to Line("Yeh jagah chuno", "यह जगह चुनो", "Use this place"),
++            USE_PLACE to Line("Yeh nishaan chuno", "यह निशान चुनो", "Use this mark"),
+             ONE_HAND to Line("Ek hi likhawat", "एक ही लिखावट", "One hand"),
+             TWO_HANDS to Line("Do alag likhawat", "दो अलग लिखावट", "Two hands"),
+             ONE_MACHINE to Line("Ek hi machine", "एक ही मशीन", "One machine"),
+@@ -134,6 +139,15 @@ public object P59Words {
+                     "Touch the same letter on both papers",
+                 ),
+             LIFT_LETTER to Line("Nikalo: {name}, {look}", "निकालो: {name}, {look}", "Lift out: {name}, {look}"),
++            LIFT_NOTHING to
++                Line("Yahan nikaalne ko kuch nahi", "यहाँ निकालने को कुछ नहीं", "Nothing to lift out here"),
++            LIFT_GONE to Line("Yeh nikal chuka hai", "यह निकल चुका है", "This is lifted out already"),
++            LIFT_OTHER to
++                Line(
++                    "Pehle is kaagaz se bhi wahi: {name}",
++                    "पहले इस काग़ज़ से भी वही: {name}",
++                    "First the same one from this paper: {name}",
++                ),
+             PAIR to
+                 Line(
+                     "{name}. Pehle kaagaz par: {first}. Doosre par: {second}.",
+@@ -208,6 +222,10 @@ public object P59Words {
+             LAY to Line("Phate kinare se lagao", "फटे किनारे से लगाओ", "Lay it against the tear"),
+             THIS_PIECE to Line("Yeh tukda chuno", "यह टुकड़ा चुनो", "Use this piece"),
+             PIECE_APART to Line("Abhi door hai", "अभी दूर है", "Not touching yet"),
++            PIECE_CROOKED to
++                Line("Phate kinare par tirchha pada hai", "फटे किनारे पर तिरछा पड़ा है", "It lies crooked at the tear"),
++            PIECE_ASIDE to
++                Line("Phate kinare se khiska hua hai", "फटे किनारे से खिसका हुआ है", "It lies moved along the tear"),
+             EDGES_MEET to Line("Kinare poore mil gaye", "किनारे पूरे मिल गए", "The edges meet all along"),
+             LIGHT_LEFT to
+                 Line(
 diff --git a/script/model/src/test/kotlin/studio/script/model/story/PaperTableTest.kt b/script/model/src/test/kotlin/studio/script/model/story/PaperTableTest.kt
 index d94e6b7da..99ac1545c 100644
 --- a/script/model/src/test/kotlin/studio/script/model/story/PaperTableTest.kt
@@ -822,6 +497,514 @@ index d94e6b7da..99ac1545c 100644
      @Test
      fun aLetterThatOnlyOneMachineSpoilsTellsThemApart() {
          val sinks = PaperSheet(machine = TypeHabits(sinks = "e", numbers = "1."))
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/FoldStage.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/FoldStage.kt
+index 9744f4803..f9e45e7cc 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/FoldStage.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/FoldStage.kt
+@@ -3,7 +3,6 @@ package studio.surfaces.paper
+ import androidx.compose.animation.core.AnimationSpec
+ import androidx.compose.animation.core.animateDpAsState
+ import androidx.compose.animation.core.animateFloatAsState
+-import androidx.compose.animation.core.animateOffsetAsState
+ import androidx.compose.animation.core.snap
+ import androidx.compose.animation.core.tween
+ import androidx.compose.foundation.gestures.Orientation
+@@ -129,7 +128,7 @@ private fun letter(
+             .lies(table, mm, layFor(table, if (Studio.reduceMotion) snap() else tween(time)))
+             .size(mm * size.width, mm * size.height)
+             .semantics {
+-                contentDescription = paper.title
++                contentDescription = paper.says
+                 stateDescription = state
+                 customActions = folds
+             }.pointerInput(table) {
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/FoldSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/FoldSurface.kt
+index ef0469106..b3275100f 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/FoldSurface.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/FoldSurface.kt
+@@ -57,7 +57,7 @@ internal fun PaperDesk.foldSurface(
+         )
+         paperTray(envelopes, chosen, { chosen = it }) { paper, scale ->
+             val size = paper.sheet.size.run { DpSize(scale * width, scale * height) }
+-            paper.Face(image, Modifier.semantics { contentDescription = paper.title }.size(size))
++            paper.Face(image, Modifier.semantics { contentDescription = paper.says }.size(size))
+         }
+         answerPlace {
+             when {
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/HandSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/HandSurface.kt
+index 7c594d8c0..8148ff693 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/HandSurface.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/HandSurface.kt
+@@ -1,21 +1,36 @@
+ package studio.surfaces.paper
+ 
++import androidx.compose.foundation.background
++import androidx.compose.foundation.gestures.awaitEachGesture
++import androidx.compose.foundation.gestures.awaitFirstDown
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxScope
+ import androidx.compose.foundation.layout.BoxWithConstraints
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.text.BasicText
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.input.pointer.PointerEventPass
++import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.layout.onGloballyPositioned
+ import androidx.compose.ui.layout.positionInRoot
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.semantics.CustomAccessibilityAction
++import androidx.compose.ui.semantics.LiveRegionMode
+ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.customActions
++import androidx.compose.ui.semantics.liveRegion
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.dp
+ import kotlinx.collections.immutable.toImmutableList
+@@ -33,26 +48,30 @@ import studio.ui.phone.paper.PairStripView
+  */
+ @Composable
+ internal fun PaperDesk.handSurface(table: HandTable = handTable()) {
+-    val lex = Studio.lexicon
+     val papers = listOf(drawn(question.held), drawn(question.others.first()))
+     val flights = remember(table) { Flights() }
+-    val lying = lying(papers, table)
+-    val words =
+-        remember(table, lex) {
+-            PairLooks(lex.text(P59Words.SAME_LETTER), table::name, { table.trait(it).look }, lying::of)
+-        }
+-    Box(Modifier.fillMaxSize().onGloballyPositioned { flights.table = it.positionInRoot() }) {
++    val words = looks(papers, table)
++    var told by remember { mutableStateOf<String?>(null) }
++    // A reader lifts a letter without a touch.
++    LaunchedEffect(table.strip) { told = null }
++    Box(
++        Modifier
++            .fillMaxSize()
++            .onGloballyPositioned { flights.table = it.positionInRoot() }
++            .everyTouch { told = null },
++    ) {
+         paperTable {
+             BoxWithConstraints(Modifier.weight(UNIT).fillMaxWidth()) {
+                 if (maxWidth >= WIDE.dp) {
+                     Row(horizontalArrangement = Arrangement.spacedBy(BETWEEN.dp)) {
+-                        for (paper in papers) note(paper, table, flights, Modifier.weight(UNIT))
++                        for (paper in papers) note(paper, table, flights, Modifier.weight(UNIT)) { told = it }
+                     }
+                 } else {
+                     Column(verticalArrangement = Arrangement.spacedBy(BETWEEN.dp)) {
+-                        for (paper in papers) note(paper, table, flights, Modifier.weight(UNIT))
++                        for (paper in papers) note(paper, table, flights, Modifier.weight(UNIT)) { told = it }
+                     }
+                 }
++                answered(told)
+             }
+             PairStripView(table.strip, words, table::takeOff) { cut, size ->
+                 inkCut(papers[if (cut.second) LATER else EARLIER], table.box(cut), size.landing(flights, cut))
+@@ -63,6 +82,26 @@ internal fun PaperDesk.handSurface(table: HandTable = handTable()) {
+     }
+ }
+ 
++/** What the strip says of the letters on it, and how much room each of them takes. */
++@Composable
++private fun PaperDesk.looks(
++    papers: List<DrawnPaper>,
++    table: HandTable,
++): PairLooks<String> {
++    val lex = Studio.lexicon
++    val lying = lying(papers, table)
++    val sheets = papers.map { it.ratio(image) }
++    return remember(table, lex, sheets) {
++        PairLooks(
++            lex.text(P59Words.SAME_LETTER),
++            table::name,
++            { table.trait(it).look },
++            { table.wide(it, sheets) },
++            lying::of,
++        )
++    }
++}
++
+ /** One of the two pages in its window. */
+ @Composable
+ private fun PaperDesk.note(
+@@ -70,6 +109,7 @@ private fun PaperDesk.note(
+     table: HandTable,
+     flights: Flights,
+     modifier: Modifier,
++    tell: (String) -> Unit,
+ ) {
+     val lex = Studio.lexicon
+     val second = paper.sheet === question.others.first()
+@@ -90,7 +130,7 @@ private fun PaperDesk.note(
+             .fillMaxSize()
+             .onGloballyPositioned { pose.corner = it.positionInRoot() }
+             .semantics {
+-                contentDescription = paper.title
++                contentDescription = paper.says
+                 customActions = actions
+             },
+     ) { finger ->
+@@ -99,8 +139,8 @@ private fun PaperDesk.note(
+                 ?.takeIf { it.second != second }
+                 ?.id
+         val spot = pose.nearest(finger, spots, reach, awaited)
+-        if (spot == null || spot.box in table.holes(second)) return@sheetView false
+-        val stays = table.lift(spot, second)
++        val stays = table.touched(spot, second) { word, name -> tell(lex.text(word, "name" to name)) }
++        if (spot == null || stays == null) return@sheetView false
+         haptics?.invoke(if (stays) felt else back)
+         if (!still) {
+             flights.now =
+@@ -110,6 +150,44 @@ private fun PaperDesk.note(
+     }
+ }
+ 
++/** Whether the letter under the finger stays on the strip. Null when nothing is lifted out. [tell] says why it does not stay. */
++private fun HandTable.touched(
++    spot: Spot?,
++    second: Boolean,
++    tell: (word: String, name: String) -> Unit,
++): Boolean? {
++    if (spot == null || spot.box in holes(second)) {
++        tell(if (spot == null) P59Words.LIFT_NOTHING else P59Words.LIFT_GONE, "")
++        return null
++    }
++    val stays = lift(spot, second)
++    if (!stays) strip.open?.let { tell(P59Words.LIFT_OTHER, name(it.id)) }
++    return stays
++}
++
++/** Why a touch did nothing, over the foot of the papers, so that none of them moves for it. */
++@Composable
++private fun BoxScope.answered(told: String?) {
++    val slip = Modifier.background(Studio.colors.surface3, Studio.shapes.card).padding(SLIP.dp)
++    BasicText(
++        told.orEmpty(),
++        Modifier
++            .align(Alignment.BottomCenter)
++            .semantics { liveRegion = LiveRegionMode.Polite }
++            .then(if (told == null) Modifier else slip),
++        Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
++    )
++}
++
++/** [touched] is told of a finger as soon as it comes down, wherever it is and whoever takes it. */
++private fun Modifier.everyTouch(touched: () -> Unit): Modifier =
++    pointerInput(Unit) {
++        awaitEachGesture {
++            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
++            touched()
++        }
++    }
++
+ /** The same game by words: each says what a trait looks like, and only what holds on the strip is offered. */
+ private fun HandTable.actions(
+     second: Boolean,
+@@ -125,3 +203,4 @@ private const val LATER = 1
+ private const val UNIT = 1f
+ private const val WIDE = 480
+ private const val BETWEEN = 12
++private const val SLIP = 8
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/HandTable.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/HandTable.kt
+index 912eee9c9..cbf9aee3c 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/HandTable.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/HandTable.kt
+@@ -32,6 +32,12 @@ internal class HandTable(
+ 
+     fun box(cut: Cut<String>): PaperBox = trait(cut).places[places.getValue(cut)]
+ 
++    /** The width of a cut in its own heights, on [sheets] that are so many times as wide as high. */
++    fun wide(
++        cut: Cut<String>,
++        sheets: List<Float>,
++    ): Float = box(cut).run { width / height }.toFloat() * if (cut.second) sheets.last() else sheets.first()
++
+     fun spots(second: Boolean): List<Spot> =
+         traits(second).flatMap { trait -> trait.places.mapIndexed { index, box -> Spot(trait.id, index, box) } }
+ 
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/InkFit.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/InkFit.kt
+index 3bf0dab22..8547aa4f4 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/InkFit.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/InkFit.kt
+@@ -2,9 +2,8 @@ package studio.surfaces.paper
+ 
+ import studio.ui.phone.paper.Laid
+ import kotlin.math.PI
+-import kotlin.math.cos
+ import kotlin.math.roundToInt
+-import kotlin.math.sin
++import kotlin.math.tan
+ 
+ /** The ink of one cut in cells of one size: 0 is bare paper, 1 a full stroke. */
+ internal class Ink(
+@@ -19,10 +18,8 @@ internal class Ink(
+         val y: Float,
+         val dark: Float,
+     ) {
+-        fun turned(
+-            cos: Float,
+-            sin: Float,
+-        ): Dot = Dot(x * cos - y * sin, x * sin + y * cos, dark)
++        /** Its upper part goes to the right and its lower part to the left. What is level stays level. */
++        fun leaned(slope: Float): Dot = Dot(x - y * slope, y, dark)
+     }
+ 
+     val dots: List<Dot>
+@@ -73,9 +70,11 @@ internal class Ink(
+ }
+ 
+ /**
+- * Lays the second cut on the first as a hand does, pushing and turning it until the most ink falls on ink. It does so for any
+- * two cuts and says nothing about them: strokes that another hand made stand out, however the cut is turned. It waits for its
+- * [turn] before each try, so that no frame has to carry the whole search. [height] is that of the second in heights of the first.
++ * Lays the second cut on the first, pushing it and leaning its letter until the most ink falls on ink. A hand that
++ * disguises itself leans its stems and leaves a cross-stroke level, so a turn would never bring both together. It does
++ * so for any two cuts and says nothing about them: strokes that another hand made stand out, however the letter is
++ * leaned. It waits for its [turn] before each try, so that no frame has to carry the whole search. [height] is that of
++ * the second in heights of the first.
+  */
+ internal suspend fun lay(
+     first: Ink,
+@@ -107,11 +106,11 @@ private fun Ink.meet(
+     angle: Float,
+ ): Meeting {
+     val arc = angle / HALF_TURN * PI.toFloat()
+-    val turned = dots.map { it.turned(cos(arc), sin(arc)) }
++    val leaned = dots.map { it.leaned(tan(arc)) }
+     var best = Meeting(BARE, NONE, NONE, angle)
+     for (down in -SHIFT..SHIFT) {
+         for (right in -SHIFT..SHIFT) {
+-            val common = common(turned, right, down)
++            val common = common(leaned, right, down)
+             if (common > best.common) best = Meeting(common, right, down, angle)
+         }
+     }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt
+index 3aaa76cff..b4a33c5e9 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt
+@@ -61,7 +61,7 @@ internal fun PaperDesk.layerSurface(
+                     .aspectRatio(size.width.toFloat() / size.height)
+                     .onSizeChanged { pose.lie(it.toSize(), it.width.toFloat() / it.height.coerceAtLeast(ONE)) }
+                     .onPlaced { pose.corner = it.positionInParent() }
+-                    .semantics { contentDescription = held.title },
++                    .semantics { contentDescription = held.says },
+             ) {
+                 HeldSheet(lamp, image) { held.Face(image, Modifier.brought(pose).then(it)) }
+                 for (layer in lamp.shown) {
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/LightSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/LightSurface.kt
+index 88aafa279..8ca82002b 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/LightSurface.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/LightSurface.kt
+@@ -39,7 +39,7 @@ internal fun PaperDesk.lightSurface(
+     val light = lampLight(remember(lamp) { Lamp { lamp.at } }, relief.map.value, image)
+     val held = drawn(question.held)
+     val lex = Studio.lexicon
+-    val sheet = remember(held, relief, lex) { LampSheet(held.title, question.held.size) { relief.says(it, lex) } }
++    val sheet = remember(held, relief, lex) { LampSheet(held.says, question.held.size) { relief.says(it, lex) } }
+     paperTable {
+         LampView(lamp, sheet, Modifier.weight(FILL).fillMaxWidth(), free = reliefRuns()) {
+             Box(Modifier.fillMaxSize()) {
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/MachineSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/MachineSurface.kt
+index 93f34a115..95bcfc95d 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/MachineSurface.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/MachineSurface.kt
+@@ -1,6 +1,7 @@
+ package studio.surfaces.paper
+ 
+ import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.rememberScrollState
+@@ -12,8 +13,12 @@ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clipToBounds
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.layout.layout
+ import androidx.compose.ui.semantics.clearAndSetSemantics
+ import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.unit.Constraints
+ import androidx.compose.ui.unit.dp
+ import kotlinx.collections.immutable.toImmutableList
+ import studio.engine.paper.Papers
+@@ -43,11 +48,13 @@ internal fun PaperDesk.machineSurface(opened: List<String> = emptyList()) {
+     var shown by rememberSaveable(key) { mutableStateOf(opened.lastOrNull()) }
+     var kept by rememberSaveable(key) { mutableStateOf(opened) }
+     paperTable {
+-        Row(Modifier.weight(PAGES, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(GAP.dp)) {
++        Row(Modifier.weight(PAGES, fill = false), Arrangement.spacedBy(GAP.dp)) {
+             for ((page, sheet) in pages.zip(listOf(question.held, later))) {
+                 val says = remember(page, lex) { page.spoken(sheet.source.file.details.name, lex) }
+                 // One stop for each page. Line by line a reader would go from one page to the other and back.
+-                TypedSheet(page, Modifier.weight(FILL).clearAndSetSemantics { contentDescription = says }, shown)
++                val pose = remember(key, sheet) { SheetPose() }
++                val window = Modifier.weight(FILL).clearAndSetSemantics { contentDescription = says }.clipToBounds()
++                Box(window.sheetHands(pose)) { TypedSheet(page, Modifier.hangs(pose).brought(pose), shown) }
+             }
+         }
+         // Six rows at most. A reader goes on from the last one in sight, and the list moves with him.
+@@ -64,6 +71,16 @@ internal fun PaperDesk.machineSurface(opened: List<String> = emptyList()) {
+     }
+ }
+ 
++/** The page is as wide as its window and hangs from the top. What is below is a finger away, and two fingers make it larger. */
++private fun Modifier.hangs(pose: SheetPose): Modifier =
++    layout { sheet, window ->
++        val page = sheet.measure(window.copy(minHeight = NOTHING, maxHeight = Constraints.Infinity))
++        val height = window.constrainHeight(page.height)
++        pose.lie(Size(page.width.toFloat(), height.toFloat()), page.width.toFloat() / page.height)
++        layout(page.width, height) { page.place(NOTHING, NOTHING) }
++    }
++
++private const val NOTHING = 0
+ private const val FILL = 1f
+ private const val PAGES = 0.75f
+ private const val GAP = 8
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt
+index 909e40288..51675ac21 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt
+@@ -55,6 +55,9 @@ internal class DrawnPaper(
+     private val page: ComparisonPaper?,
+ ) {
+     val title: String = sheet.source.file.details.name
++
++    /** The page for whoever hears it. A typed page has its lines, a picture only the words that its writer put down for it. */
++    val says: String = listOfNotNull(title, sheet.words).joinToString(". ")
+     val scan: String? = (sheet.source.file.source as? FileContent.Image)?.id?.value
+ 
+     /** Width by height. A picture has its own, whatever its record says about the size of the sheet. */
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornPose.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornPose.kt
+index 6fc6e9761..93f9787a5 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/TornPose.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/TornPose.kt
+@@ -78,6 +78,9 @@ internal class TornFit(
+ 
+     fun closed(pose: TornPose): Boolean = halves && pose == TornPose.CLOSED
+ 
++    /** Turned farther than paper gives way. Between such a piece and any other there is light, and it tells of the turn alone. */
++    fun crooked(pose: TornPose): Boolean = abs(pose.lean) > HALF_DEGREES / HALVES
++
+     fun light(pose: TornPose): TornLight {
+         val touch = touch(pose)
+         if (touch == null || closed(pose) || touch.gap <= TornEdge.CLOSED) return TornLight.NONE
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt
+index c4b31cf27..c9cc4cb16 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt
+@@ -1,23 +1,17 @@
+ package studio.surfaces.paper
+ 
+-import androidx.compose.foundation.background
+-import androidx.compose.foundation.clickable
+-import androidx.compose.foundation.horizontalScroll
+-import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.BoxWithConstraints
+ import androidx.compose.foundation.layout.ColumnScope
+-import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.offset
+-import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+-import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.text.BasicText
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.Immutable
+ import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.derivedStateOf
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.key
+ import androidx.compose.runtime.mutableStateOf
+@@ -31,9 +25,7 @@ import androidx.compose.ui.graphics.ImageBitmap
+ import androidx.compose.ui.layout.onPlaced
+ import androidx.compose.ui.layout.positionInRoot
+ import androidx.compose.ui.platform.LocalDensity
+-import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.semantics.contentDescription
+-import androidx.compose.ui.semantics.selected
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.semantics.stateDescription
+ import androidx.compose.ui.unit.Dp
+@@ -52,6 +44,7 @@ import studio.ui.kit.Studio
+ import studio.ui.kit.a11y.liveRegion
+ import studio.ui.kit.a11y.say
+ import studio.ui.kit.components.LocalHapticPlayer
++import kotlin.math.abs
+ 
+ /** The piece on the table and where it lies when the page opens. */
+ @Immutable
+@@ -141,7 +134,7 @@ private fun ColumnScope.pair(
+         val start = if (table.held.level) START.dp else (maxWidth - length * table.whole) * MIDDLE
+         val side = Modifier.along(table.held, start + length * table.place(table.held)).then(hand.aside.beside())
+         held.cut(table.held, length, image, side)
+-        val state = lex.text(table.word())
++        val state = table.says(near / px)
+         loose.cut(
+             table.loose,
+             length,
+@@ -182,10 +175,23 @@ private fun TornPiece.length(
+     }
+ }
+ 
+-private fun TornTable.word(): String =
++/** Read at every step of the finger. Only another word is drawn and said anew. */
++@Composable
++private fun TornTable.says(reach: Float): String {
++    val now by remember(this, reach) { derivedStateOf { word(reach) } }
++    return Studio.lexicon.text(now)
++}
++
++/**
++ * Where the light is says something of a piece that lies straight and in its place. A piece that lies otherwise lets light through
++ * for that alone, the true half as well as a strange one, and then the words tell how it lies. [reach] is how far a hand may miss.
++ */
++private fun TornTable.word(reach: Float): String =
+     when {
+         !lies -> P59Words.PIECE_APART
+         light == TornLight.NONE -> P59Words.EDGES_MEET
++        crooked -> P59Words.PIECE_CROOKED
++        abs(pose.slip) > reach -> P59Words.PIECE_ASIDE
+         light == TornLight.MIDDLE -> P59Words.LIGHT_MIDDLE
+         light == TornLight.START -> if (loose.level) P59Words.LIGHT_LEFT else P59Words.LIGHT_TOP
+         else -> if (loose.level) P59Words.LIGHT_RIGHT else P59Words.LIGHT_BOTTOM
+@@ -200,7 +206,7 @@ private fun DrawnPaper.cut(
+ ) {
+     val across = length * piece.depth
+     val box = if (piece.level) DpSize(length, across) else DpSize(across, length)
+-    val name = title
++    val name = says
+     tornPiece(piece, modifier.semantics { contentDescription = name }.size(box)) { Face(image, Modifier.fillMaxSize()) }
+ }
+ 
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornTable.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornTable.kt
+index 1a3364b7b..35bf853b9 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/TornTable.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/TornTable.kt
+@@ -49,6 +49,7 @@ internal class TornTable(
+     val lies by derivedStateOf { fit.lies(pose) }
+     val closed by derivedStateOf { fit.closed(pose) }
+     val light by derivedStateOf { fit.light(pose) }
++    val crooked by derivedStateOf { fit.crooked(pose) }
+ 
+     fun place(piece: TornPiece): Float = if (piece.first) START else joint
+ 
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/FingerRoundTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/FingerRoundTest.kt
 index e90b44e93..087520d94 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/paper/FingerRoundTest.kt
@@ -890,10 +1073,10 @@ index a60cc498c..1f51fcd08 100644
  }
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/HandWordTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/HandWordTest.kt
 new file mode 100644
-index 000000000..19c9c6dae
+index 000000000..67e6699b4
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/HandWordTest.kt
-@@ -0,0 +1,103 @@
+@@ -0,0 +1,108 @@
 +package studio.surfaces.paper
 +
 +import androidx.compose.foundation.layout.Box
@@ -903,6 +1086,7 @@ index 000000000..19c9c6dae
 +import androidx.compose.ui.geometry.Rect
 +import androidx.compose.ui.geometry.Size
 +import androidx.compose.ui.unit.dp
++import kotlinx.collections.immutable.toPersistentList
 +import org.junit.Assert.assertEquals
 +import org.junit.Assert.assertTrue
 +import org.junit.Test
@@ -916,7 +1100,6 @@ index 000000000..19c9c6dae
 +import studio.surfaces.description
 +import studio.surfaces.spokenScreen
 +import studio.ui.kit.LocalStudioLexicon
-+import kotlinx.collections.immutable.toPersistentList
 +import java.io.File
 +
 +/** Whether the pen was lifted between two letters is seen on a word. The words are those that the title itself has marked. */
@@ -950,7 +1133,12 @@ index 000000000..19c9c6dae
 +    @Test
 +    fun aWordOnTheStripLeavesTheOthersAndEveryCrossInSight() {
 +        for (trait in listOf("tail", JOINS)) {
-+            for (second in listOf(false, true)) check(table.lift(table.spots(second).first { it.trait == trait }, second))
++            for (second in listOf(
++                false,
++                true,
++            )) {
++                check(table.lift(table.spots(second).first { it.trait == trait }, second))
++            }
 +        }
 +        on(336) {
 +            for (name in listOf("Joins between the letters", "Tail of the g and the y")) {
@@ -1070,7 +1258,7 @@ index 000000000..990aec18a
 +    }
 +}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt
-index 7458ef44e..fca926679 100644
+index 7458ef44e..49eb055c7 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt
 @@ -1,10 +1,16 @@
@@ -1100,7 +1288,36 @@ index 7458ef44e..fca926679 100644
  import studio.ui.phone.paper.Laid
  import studio.ui.phone.paper.PairLooks
  import studio.ui.phone.paper.PairStrip
-@@ -49,6 +57,49 @@ internal class InkFitTest {
+@@ -27,28 +35,84 @@ import kotlin.math.abs
+ import kotlin.test.assertEquals
+ import kotlin.test.assertTrue
+ 
+-/** The disguised note leans the other way. Turned, its letters lie on those of the first note; letters of the other hand do not. */
++/** The disguised note leans the other way. Leaned back, its letters lie on those of the first note; letters of the other hand do not. */
+ @Suppress("MagicNumber") // Degrees and shares of the ink.
+ @RunWith(RobolectricTestRunner::class)
+ @Config(sdk = [Config.NEWEST_SDK])
+ internal class InkFitTest {
+     @Test
+-    fun theDisguiseComesOffWithOneTurn() {
+-        val turns = PLACES.map { lay("note-c", it).turn }
++    fun theDisguiseComesOffWithOneLean() {
++        val leans = PLACES.map { lay("note-c", it).lean }
+         assertTrue(
+-            turns.count { abs(it - 30f) <= 5f } == turns.size,
+-            "Every one asks for the same turn: $turns",
++            leans.count { abs(it - 30f) <= 5f } == leans.size,
++            "Every one asks for the same lean: $leans",
+         )
+     }
+ 
+     @Test
+-    fun aCutLiesOnItselfWithoutATurn() {
++    fun aCutLiesOnItselfWithoutALean() {
+         for (index in PLACES) {
+             val laid = lay("note-a", index)
+-            assertEquals(listOf(0f, 0f, 1f, 0f), laid.run { listOf(right, down, height, turn) })
++            assertEquals(listOf(0f, 0f, 1f, 0f), laid.run { listOf(right, down, height, lean) })
          }
      }
  
@@ -1124,8 +1341,12 @@ index 7458ef44e..fca926679 100644
 +            val desk = notes.desk()
 +            val table = HandTable(desk.question)
 +            val sheets = desk.question.run { listOf(held, others.first()) }.map { DrawnPaper(it, null) }
-+            val boxes = listOf(false, true).map { second -> table.spots(second).filter { it.trait == "cross-stroke" }[index].box }
-+            val laid = runBlocking { lie(HandNotes.picture("note-a"), HandNotes.picture(other), boxes[0] to boxes[1]) {} }
++            val boxes =
++                listOf(false, true).map { second ->
++                    table.spots(second).filter { it.trait == "cross-stroke" }[index].box
++                }
++            val laid =
++                runBlocking { lie(HandNotes.picture("note-a"), HandNotes.picture(other), boxes[0] to boxes[1]) {} }
 +            val (first, second) =
 +                listOf(0, 1).map { shown ->
 +                    var ink = emptySet<Int>()
@@ -1141,7 +1362,16 @@ index 7458ef44e..fca926679 100644
 +                                CutPair(true, laid = laid, first = cut(0, 1f), second = cut(1, laid.height))
 +                            }
 +                        }
-+                    }) { ink = drawn().run { (0 until width * height).filter { Color.green(getPixel(it % width, it / width)) < 160 }.toSet() } }
++                    }) {
++                        ink =
++                            drawn().run {
++                                (0 until width * height)
++                                    .filter {
++                                        Color.green(getPixel(it % width, it / width)) <
++                                            160
++                                    }.toSet()
++                            }
++                    }
 +                    ink
 +                }
 +            (first intersect second).size.toFloat() / minOf(first.size, second.size)
@@ -1150,6 +1380,24 @@ index 7458ef44e..fca926679 100644
      /** Also when the second picture has another shape: both sheets are as wide as their window. */
      @Test
      fun twoCutsOfDifferentHeightLieAtTheTrueRatio() =
+@@ -96,7 +160,7 @@ internal class InkFitTest {
+             for (second in listOf(false, true)) table.lift(table.spots(second).first { it.trait == "lean" }, second)
+             val lying = Lying(table, 1f)
+             val before = lying.of("lean")
+-            assertEquals(0f, before.turn)
++            assertEquals(0f, before.lean)
+             runBlocking(BroadcastFrameClock()) {
+                 val clock = coroutineContext[MonotonicFrameClock] as BroadcastFrameClock
+                 val search = launch { lying.find(HandNotes.picture("note-a"), HandNotes.picture("note-c")) }
+@@ -106,7 +170,7 @@ internal class InkFitTest {
+                 }
+             }
+             val after = lying.of("lean")
+-            assertTrue(after.turn != 0f, "It was laid")
++            assertTrue(after.lean != 0f, "It was laid")
+             assertEquals(before.height, after.height)
+             assertTrue(abs(before.height - 1) > 0.01, "${before.height}")
+         }
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/LampHandsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/LampHandsTest.kt
 index ca09fb5f3..c15453785 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/paper/LampHandsTest.kt
@@ -1453,7 +1701,7 @@ index 223139caa..de4e64d53 100644
  [[papers.slip.layers.layers]]
  id = "wheel"
 diff --git a/titles/_fixtures/p59/seasons/s1/e1.bind.toml b/titles/_fixtures/p59/seasons/s1/e1.bind.toml
-index 57d206734..648b7383b 100644
+index 57d206734..83413d2fe 100644
 --- a/titles/_fixtures/p59/seasons/s1/e1.bind.toml
 +++ b/titles/_fixtures/p59/seasons/s1/e1.bind.toml
 @@ -149,6 +149,7 @@ template = "plain"
@@ -1464,15 +1712,26 @@ index 57d206734..648b7383b 100644
  
  [[papers.note-a.features]]
  id = "tail"
-@@ -253,6 +254,7 @@ value = "joined"
- places = [{ x = 0.10, y = 0.13, width = 0.30, height = 0.12 }]
+@@ -250,9 +251,17 @@ id = "joins"
+ name = "Joins between the letters"
+ look = "One line runs through the whole word."
+ value = "joined"
+-places = [{ x = 0.10, y = 0.13, width = 0.30, height = 0.12 }]
++places = [
++  { x = 0.2850, y = 0.1400, width = 0.1267, height = 0.0978 },
++  { x = 0.4467, y = 0.1411, width = 0.1200, height = 0.0611 },
++  { x = 0.6433, y = 0.2444, width = 0.0850, height = 0.1267 },
++  { x = 0.5900, y = 0.4178, width = 0.1183, height = 0.0644 },
++  { x = 0.4400, y = 0.6922, width = 0.1183, height = 0.0656 },
++  { x = 0.4067, y = 0.8289, width = 0.0967, height = 0.0644 },
++]
  
  [papers.note-b]
 +words = "Got your line about the parcel. It is not on my shelf today. The book says it left at night but the signature is missing. Try the big tray by the gate. I will tell the depot myself."
  
  [[papers.note-b.features]]
  id = "tail"
-@@ -354,6 +356,7 @@ places = [
+@@ -354,6 +363,7 @@ places = [
  ]
  
  [papers.note-c]
@@ -1480,8 +1739,19 @@ index 57d206734..648b7383b 100644
  
  [[papers.note-c.features]]
  id = "tail"
-@@ -449,6 +452,7 @@ value = "apart"
- places = [{ x = 0.10, y = 0.13, width = 0.30, height = 0.12 }]
+@@ -446,9 +456,17 @@ id = "joins"
+ name = "Joins between the letters"
+ look = "The pen is lifted after every letter."
+ value = "apart"
+-places = [{ x = 0.10, y = 0.13, width = 0.30, height = 0.12 }]
++places = [
++  { x = 0.3433, y = 0.2733, width = 0.1333, height = 0.1067 },
++  { x = 0.0767, y = 0.1044, width = 0.0867, height = 0.1044 },
++  { x = 0.5650, y = 0.5222, width = 0.0900, height = 0.0956 },
++  { x = 0.3800, y = 0.6922, width = 0.0833, height = 0.0656 },
++  { x = 0.3767, y = 0.7956, width = 0.0917, height = 0.0933 },
++  { x = 0.5033, y = 0.8267, width = 0.0700, height = 0.0667 },
++]
  
  [papers.pad]
 +words = "Please ask at the counter."
@@ -1544,30 +1814,422 @@ index b1c277aa6..2cedfbfa3 100644
      for dent in record["dent"]:
          x0, y0, x1, y1 = boxes[dent["id"]]
          place = (x0 / size[0], y0 / size[1], (x1 - x0) / size[0], (y1 - y0) / size[1])
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/CutPair.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/CutPair.kt
+index 8f635292a..6f4832fef 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/CutPair.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/CutPair.kt
+@@ -6,7 +6,11 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.Immutable
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.drawBehind
++import androidx.compose.ui.draw.drawWithContent
+ import androidx.compose.ui.graphics.BlendMode
++import androidx.compose.ui.graphics.Matrix
++import androidx.compose.ui.graphics.drawscope.ContentDrawScope
++import androidx.compose.ui.graphics.drawscope.withTransform
+ import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.ui.layout.Layout
+ import androidx.compose.ui.unit.Constraints
+@@ -14,18 +18,20 @@ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.util.lerp
+ import studio.ui.kit.Studio
+ import studio.ui.kit.tokens.MotionTokens
++import kotlin.math.PI
+ import kotlin.math.roundToInt
++import kotlin.math.tan
+ 
+ /**
+  * How the second cut lies on the first: the middle of the one from the middle of the other in heights of the first, the height of
+- * the second in the same measure, and how far it is turned, in degrees.
++ * the second in the same measure, and how far its letter is leaned to the right, in degrees.
+  */
+ @Immutable
+ public class Laid(
+     public val right: Float = NOWHERE,
+     public val down: Float = NOWHERE,
+     public val height: Float = SOLID,
+-    public val turn: Float = NOWHERE,
++    public val lean: Float = NOWHERE,
+ )
+ 
+ /**
+@@ -47,9 +53,8 @@ public fun CutPair(
+         {
+             Box { first() }
+             Box(
+-                Modifier.graphicsLayer {
++                Modifier.drawWithContent { leaned(laid.lean * way.value) }.graphicsLayer {
+                     alpha = lerp(SOLID, HALF, way.value)
+-                    rotationZ = laid.turn * way.value
+                     blendMode = if (way.value > BESIDE) BlendMode.Multiply else BlendMode.SrcOver
+                 },
+             ) { second() }
+@@ -74,6 +79,15 @@ public fun CutPair(
+     }
+ }
+ 
++/** As a hand leans its letters: the stems go over and what is level stays level. */
++private fun ContentDrawScope.leaned(degrees: Float) {
++    val slope = tan(degrees / HALF_TURN * PI.toFloat())
++    val lean = Matrix()
++    lean.values[Matrix.SkewX] = -slope
++    lean.values[Matrix.TranslateX] = slope * center.y
++    withTransform({ transform(lean) }) { this@leaned.drawContent() }
++}
++
+ private const val NOW = 0
+ private const val SIDES = 2
+ private const val SLIDE_MS = 320
+@@ -82,4 +96,5 @@ private const val BESIDE = 0f
+ private const val LAID = 1f
+ private const val SOLID = 1f
+ private const val HALF = 0.5f
++private const val HALF_TURN = 180f
+ private const val GAP = 4
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/MachineText.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/MachineText.kt
+index 06435735c..349f4dbd1 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/MachineText.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/MachineText.kt
+@@ -6,6 +6,7 @@ import androidx.compose.ui.text.AnnotatedString
+ import androidx.compose.ui.text.SpanStyle
+ import androidx.compose.ui.text.TextRange
+ import androidx.compose.ui.text.buildAnnotatedString
++import androidx.compose.ui.text.font.FontFamily
+ import androidx.compose.ui.text.style.BaselineShift
+ import androidx.compose.ui.unit.em
+ import studio.kernel.Graphemes
+@@ -36,13 +37,17 @@ public class MachineText(
+             else -> emptyList()
+         }
+ 
+-    /** A black bar is ink over letters nobody knows. Its cells are kept, but there is no letter in them to be read. */
++    /**
++     * A black bar is ink over letters nobody knows. Its cells are kept, but there is no letter in them to be read. They are those of
++     * a machine in every face, or the same bar would cover two letters on one page and four on another.
++     */
+     public fun print(
+         text: String,
+         ink: Color,
+     ): AnnotatedString =
+         buildAnnotatedString {
+             append(text.replace(PaperBar.BLOCK, CELL))
++            for (bar in PaperBar.of(listOf(text))) bar.range().let { addStyle(CELLS, it.min, it.max) }
+             for (place in places(TypeHabits.SINKS, text)) addStyle(SUNK, place.min, place.max)
+             for (place in places(
+                 TypeHabits.WORN,
+@@ -82,6 +87,7 @@ public class MachineText(
+         private const val WHOLE = 100f
+         private const val SINGLE = 1.15f
+ 
++        private val CELLS = SpanStyle(fontFamily = FontFamily.Monospace)
+         private val SUNK = SpanStyle(baselineShift = BaselineShift(-TWELFTH))
+ 
+         /** A full stop that ends a sentence. "3.45" has none, and neither has "12. " where a paragraph is counted. */
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStage.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStage.kt
+new file mode 100644
+index 000000000..3ed01ec41
+--- /dev/null
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStage.kt
+@@ -0,0 +1,71 @@
++package studio.ui.phone.paper
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.BoxScope
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.layout.layout
++import androidx.compose.ui.unit.dp
++import studio.ui.kit.Studio
++import studio.ui.kit.components.LocalHapticPlayer
++import studio.ui.kit.components.Text
++
++/** The pair above the hand that holds it. The two cuts slide together before the player's eyes; without motion they lie there at once. */
++@Composable
++internal fun <T : Any> BoxScope.pairStage(
++    id: T,
++    words: PairLooks<T>,
++    cut: @Composable (Cut<T>, Modifier) -> Unit,
++) {
++    val still = Studio.reduceMotion
++    var laid by remember(id) { mutableStateOf(still) }
++    val haptics = LocalHapticPlayer.current
++    val tick = Studio.haptics.tick
++    LaunchedEffect(id) {
++        laid = true
++        haptics?.invoke(tick)
++    }
++    Column(
++        Modifier
++            .align(Alignment.TopCenter)
++            .layout { stage, limits ->
++                val placed = stage.measure(limits.copy(minWidth = NOTHING, minHeight = NOTHING))
++                layout(placed.width, NOTHING) { placed.place(NOTHING, -placed.height - PAD.dp.roundToPx()) }
++            }.background(Studio.colors.surface3, Studio.shapes.card)
++            .padding(STAGE.dp),
++        Arrangement.spacedBy(PAD.dp),
++        Alignment.CenterHorizontally,
++    ) {
++        val lie = words.lay(id)
++        val first = words.height(id, lie.height, LARGE, BROAD)
++        CutPair(
++            laid,
++            Modifier.background(Studio.colors.paper).padding(GROUND.dp),
++            lie,
++            { cut(Cut(id, false), Modifier.height(first.dp)) },
++            { cut(Cut(id, true), Modifier.height((first * lie.height).dp)) },
++        )
++        Text(words.name(id), style = Studio.type.meta, color = Studio.colors.onSurfaceHigh)
++    }
++}
++
++private const val NOTHING = 0
++private const val PAD = 8
++private const val LARGE = 150
++
++/** Two cuts of this width lie beside each other on a narrow phone, before the one slides over the other. */
++private const val BROAD = 136
++
++/** Paper around the pair, so that a cut that is leaned does not reach over the edge. */
++private const val GROUND = 16
++private const val STAGE = 12
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStripView.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStripView.kt
+index 24278e0d0..e59632b2e 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStripView.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStripView.kt
+@@ -8,8 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
+ import androidx.compose.foundation.interaction.PressInteraction
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+-import androidx.compose.foundation.layout.BoxScope
+-import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
+@@ -35,7 +33,6 @@ import androidx.compose.ui.draw.drawBehind
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.graphics.PathEffect
+ import androidx.compose.ui.graphics.drawscope.Stroke
+-import androidx.compose.ui.layout.layout
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.semantics.LiveRegionMode
+ import androidx.compose.ui.semantics.Role
+@@ -51,16 +48,19 @@ import studio.kernel.Lexicon
+ import studio.script.model.words.P59Words
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Icon
+-import studio.ui.kit.components.LocalHapticPlayer
+ import studio.ui.kit.components.Text
+ import studio.ui.kit.icons.Icons
+ 
+-/** What the empty strip asks for, what a thing is called, and what one cut of it looks like. The words describe, no more. */
++/**
++ * What the empty strip asks for, what a thing is called, and what one cut of it looks like. The words describe, no more.
++ * [wide] is the width of a cut in its own heights: a word takes more room than a letter.
++ */
+ @Immutable
+ public class PairLooks<T : Any>(
+     internal val invite: String,
+     internal val name: (T) -> String,
+     internal val look: (Cut<T>) -> String,
++    internal val wide: (Cut<T>) -> Float = { ALIKE },
+     internal val lay: (T) -> Laid = { Laid() },
+ ) {
+     internal fun says(
+@@ -70,6 +70,20 @@ public class PairLooks<T : Any>(
+         val (first, second) = listOf(false, true).map { look(Cut(id, it)).trimEnd('.', '।') }
+         return lex.text(P59Words.PAIR, "name" to name(id), "first" to first, "second" to second)
+     }
++
++    /** How high the first cut is, so that neither is higher than [high] or wider than [broad]. The second is [tall] times as high. */
++    internal fun height(
++        id: T,
++        tall: Float,
++        high: Int,
++        broad: Int,
++    ): Float = minOf(height(Cut(id, false), high, broad), height(Cut(id, true), high, broad) / tall)
++
++    internal fun height(
++        cut: Cut<T>,
++        high: Int,
++        broad: Int,
++    ): Float = minOf(high.toFloat(), broad / wide(cut))
+ }
+ 
+ /**
+@@ -99,7 +113,7 @@ public fun <T : Any> PairStripView(
+             Arrangement.spacedBy(PAD.dp),
+             Alignment.CenterVertically,
+         ) {
+-            if (open != null) card(open.id, words, takeOff) { openCut(open, words.name(open.id), cut) }
++            if (open != null) card(open.id, words, takeOff) { openCut(open, words, cut) }
+             if (open == null && strip.pairs.isEmpty()) {
+                 slot()
+                 slot()
+@@ -111,7 +125,7 @@ public fun <T : Any> PairStripView(
+                         val says = words.says(id, Studio.lexicon)
+                         Box(
+                             Modifier.held(says) { held = if (it) id else null }.padding(BETWEEN.dp),
+-                        ) { both(id, words.lay(id).height, cut) }
++                        ) { both(id, words, cut) }
+                     }
+                 }
+             }
+@@ -145,10 +159,10 @@ private fun <T : Any> card(
+ @Composable
+ private fun <T : Any> openCut(
+     open: Cut<T>,
+-    name: String,
++    words: PairLooks<T>,
+     cut: @Composable (Cut<T>, Modifier) -> Unit,
+ ) {
+-    val waiting = Studio.lexicon.text(P59Words.WAITING, "name" to name)
++    val waiting = Studio.lexicon.text(P59Words.WAITING, "name" to words.name(open.id))
+     Row(
+         Modifier
+             .semantics(mergeDescendants = true) {
+@@ -156,9 +170,10 @@ private fun <T : Any> openCut(
+                 liveRegion = LiveRegionMode.Polite
+             }.padding(BETWEEN.dp),
+         Arrangement.spacedBy(BETWEEN.dp),
++        Alignment.CenterVertically,
+     ) {
+         if (open.second) slot()
+-        cut(open, Modifier.height(LOW.dp))
++        cut(open, Modifier.height(words.height(open, LOW, BROAD).dp))
+         if (!open.second) slot()
+     }
+ }
+@@ -178,14 +193,15 @@ private fun slot() {
+     Box(Modifier.size(SLOT.dp, LOW.dp).drawBehind { drawRect(pen, style = dashes) })
+ }
+ 
+-/** Both at one scale: the second is [tall] heights of the first. The taller one fills the strip, so its cards are all as high. */
++/** Both at one scale. The taller one fills the strip, so its cards are all as high; only a word is lower, or it would push them away. */
+ @Composable
+ private fun <T : Any> both(
+     id: T,
+-    tall: Float,
++    words: PairLooks<T>,
+     cut: @Composable (Cut<T>, Modifier) -> Unit,
+ ) {
+-    val first = LOW / tall.coerceAtLeast(ALIKE)
++    val tall = words.lay(id).height
++    val first = words.height(id, tall, LOW, BROAD)
+     CutPair(
+         false,
+         first = { cut(Cut(id, false), Modifier.height(first.dp)) },
+@@ -193,44 +209,6 @@ private fun <T : Any> both(
+     )
+ }
+ 
+-/** The pair above the hand that holds it. The two cuts slide together before the player's eyes; without motion they lie there at once. */
+-@Composable
+-internal fun <T : Any> BoxScope.pairStage(
+-    id: T,
+-    words: PairLooks<T>,
+-    cut: @Composable (Cut<T>, Modifier) -> Unit,
+-) {
+-    val still = Studio.reduceMotion
+-    var laid by remember(id) { mutableStateOf(still) }
+-    val haptics = LocalHapticPlayer.current
+-    val tick = Studio.haptics.tick
+-    LaunchedEffect(id) {
+-        laid = true
+-        haptics?.invoke(tick)
+-    }
+-    Column(
+-        Modifier
+-            .align(Alignment.TopCenter)
+-            .layout { stage, limits ->
+-                val placed = stage.measure(limits.copy(minWidth = NOTHING, minHeight = NOTHING))
+-                layout(placed.width, NOTHING) { placed.place(NOTHING, -placed.height - PAD.dp.roundToPx()) }
+-            }.background(Studio.colors.surface3, Studio.shapes.card)
+-            .padding(STAGE.dp),
+-        Arrangement.spacedBy(PAD.dp),
+-        Alignment.CenterHorizontally,
+-    ) {
+-        val lie = words.lay(id)
+-        CutPair(
+-            laid,
+-            Modifier.background(Studio.colors.paper).padding(GROUND.dp),
+-            lie,
+-            { cut(Cut(id, false), Modifier.height(LARGE.dp)) },
+-            { cut(Cut(id, true), Modifier.height((LARGE * lie.height).dp)) },
+-        )
+-        Text(words.name(id), style = Studio.type.meta, color = Studio.colors.onSurfaceHigh)
+-    }
+-}
+-
+ /** A finger holds the pair as long as it stays; a short tap, or a tap of the screen reader, holds it for a moment. */
+ @Composable
+ private fun Modifier.held(
+@@ -281,16 +259,12 @@ private const val NOTHING = 0
+ private const val PAD = 8
+ private const val BETWEEN = 4
+ private const val LOW = 56
++private const val BROAD = 72
+ private const val ALIKE = 1f
+ private const val CARD = 64
+ 
+ /** An empty strip is as high as a full one, so nothing around it moves. */
+ private const val STRIP = 72
+-private const val LARGE = 150
+-
+-/** Paper around the pair, so that a cut that is turned does not reach over the edge. */
+-private const val GROUND = 16
+-private const val STAGE = 12
+ private const val SLOT = 40
+ private const val INVITE = 200
+ private const val TOUCH = 48
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/paper/PairStripTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/paper/PairStripTest.kt
+index 0fc16127b..e31760452 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/paper/PairStripTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/paper/PairStripTest.kt
+@@ -46,7 +46,7 @@ internal class PairStripTest {
+             Words.of("hi-Latn").text(P59Words.SAME_LETTER),
+             { "Tail of the $it" },
+             { "It hooks." },
+-        ) { Laid(turn = -8f) }
++        ) { Laid(lean = -8f) }
+ 
+     @Test
+     fun eitherPageMayComeFirst() {
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/paper/TypedMarksTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/paper/TypedMarksTest.kt
-index ab83358be..4a91c5da7 100644
+index ab83358be..6329d1ea5 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/paper/TypedMarksTest.kt
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/paper/TypedMarksTest.kt
-@@ -19,12 +19,18 @@ import org.robolectric.RobolectricTestRunner
- import org.robolectric.Shadows.shadowOf
- import org.robolectric.annotation.Config
- import studio.script.model.Words
-+import studio.ui.testkit.ViewFrames
+@@ -11,7 +11,11 @@ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getOrNull
 +import androidx.compose.ui.text.TextRange
 +import androidx.compose.ui.text.TextStyle
 +import androidx.compose.ui.text.font.FontFamily
+ import androidx.compose.ui.unit.dp
 +import androidx.compose.ui.unit.sp
- import studio.script.model.story.PaperSize
- import studio.script.model.story.TypeHabits
+ import kotlinx.collections.immutable.persistentListOf
+ import org.junit.runner.RunWith
+ import org.robolectric.Robolectric
+@@ -24,6 +28,8 @@ import studio.script.model.story.TypeHabits
  import studio.ui.kit.LocalStudioLexicon
  import studio.ui.kit.StudioTheme
  import studio.ui.phone.shellNodes
- import kotlin.test.Test
++import studio.ui.testkit.ViewFrames
 +import kotlin.math.roundToInt
+ import kotlin.test.Test
  import kotlin.test.assertEquals
  import kotlin.test.assertTrue
- 
-@@ -62,6 +68,33 @@ internal class TypedMarksTest {
+@@ -62,6 +68,37 @@ internal class TypedMarksTest {
          }
      }
  
@@ -1582,7 +2244,11 @@ index ab83358be..4a91c5da7 100644
 +                    view.setContent {
 +                        CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
 +                            StudioTheme(dark = false, reduceMotion = true) {
-+                                TypedLine("Paid to ████ at ten.", MachineText(), TextStyle(fontSize = 20.sp, fontFamily = face)) {
++                                TypedLine(
++                                    "Paid to ████ at ten.",
++                                    MachineText(),
++                                    TextStyle(fontSize = 20.sp, fontFamily = face),
++                                ) {
 +                                    bar = it.inkBoxes(TextRange(8, 12)).single().width
 +                                }
 +                            }
