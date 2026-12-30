@@ -1898,4 +1898,39 @@ class DeliveryCoordinatorTest {
         check(fresh.reconcile(newPress) is Downloading)
         check(starts == listOf(replacement) && port.active?.client === newPress.client && port.active?.once == true)
     }
+
+    private fun delayedAdmission(cancel: Boolean, changeReceipt: Boolean) = runBlocking {
+        val id = file(1)
+        val app = open()
+        link.set(Link.Metered)
+        val press = select(id, Trigger.CurrentRequested, mobile = true)
+        lateinit var resume: kotlin.coroutines.Continuation<Unit>
+        beforeFetch = { kotlin.coroutines.suspendCoroutine { resume = it } }
+        val waiting = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { app.reconcile(press) }
+        check(!waiting.isCompleted && port.receipts.committed() == press.epoch && port.reserved == null)
+        val callback = checkNotNull(savedAdmission)
+        if (cancel) waiting.cancel()
+        if (changeReceipt) check(port.receipts.consume(++epoch))
+        resume.resumeWith(Result.success(Unit))
+        waiting.join()
+        check(waiting.isCancelled == cancel && (cancel || waiting.await() == null))
+        check(starts.isEmpty() && port.reserved == null && port.active == null && !callback())
+        check(port.receipts.committed() == epoch && stops == 0)
+        beforeFetch = {}
+        app.reconcile(press)
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        check(starts.isEmpty())
+        val fresh = select(id, Trigger.CurrentRequested, mobile = true)
+        check(app.reconcile(fresh) is Downloading)
+        check(!callback() && starts == listOf(id) && port.active?.once == true && port.transport.active?.number == 1)
+    }
+
+    @Test fun cancellationBeforeAdmissionSpendsThePressWithoutStarting() =
+        delayedAdmission(cancel = true, changeReceipt = false)
+
+    @Test fun newerReceiptRejectsDelayedAdmissionOnTheSameWriter() =
+        delayedAdmission(cancel = false, changeReceipt = true)
+
+    @Test fun cancelledAdmissionCannotConsumeTheNewerReceipt() =
+        delayedAdmission(cancel = true, changeReceipt = true)
 }

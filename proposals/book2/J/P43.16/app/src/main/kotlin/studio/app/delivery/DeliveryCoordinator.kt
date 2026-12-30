@@ -10,6 +10,8 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardOpenOption.WRITE
 import java.security.MessageDigest
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import studio.platform.net.Connectivity
 import studio.platform.net.Link
 import studio.platform.packs.DeliveredPacks
@@ -408,6 +410,7 @@ internal class DeliveryCoordinator(
                 if (state is DeliveryState.NotInstalled || state is DeliveryState.Failed) {
                     val metered = r.allowMetered || network == Network.Metered && decision.current && next.id == r.once
                     // The press is already spent. Never substitute a newer selection when this handoff resumes.
+                    val caller = currentCoroutineContext()
                     var pending = true
                     try {
                         val admitted = port.fetch(next.id, metered) {
@@ -416,9 +419,9 @@ internal class DeliveryCoordinator(
                             room.fits(next.bytes) && connectivity.link.value == link &&
                                 current(r) && receipts === port.receipts && receipts.committed() == r.epoch &&
                                 stillVerified() && states.all { (unit, prior) -> port.state(unit).value == prior } &&
-                                port.active == null && port.reserved == null && !port.stopping
+                                port.active == null && port.reserved == null && !port.stopping && caller.isActive
                         }
-                        if (!admitted || pending) return null
+                        if (!admitted || pending || !caller.isActive) return null
                     } finally {
                         pending = false
                     }
