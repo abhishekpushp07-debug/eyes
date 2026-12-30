@@ -128,14 +128,41 @@ internal class SettledGenerations(private val directory: Path) {
     }
 
     fun retire(id: UnitId, generation: Long) = current(id, generation) && access(id) { path, _ ->
-        Files.delete(physical.resolve(path.fileName))
+        // Leave the physical claim retryable if clearing the settlement record fails.
         Files.deleteIfExists(path)
+        Files.delete(physical.resolve(path.fileName))
         true
     }
 
     fun clear(id: UnitId) = access(id) { path, _ ->
         Files.deleteIfExists(path)
         true
+    }
+}
+
+/** Keep with the surviving transport. Only its exact positive response permits local retirement. */
+internal class DiscardRetirement {
+    var confirmed: Discard? = null
+        private set
+    val pending get() = confirmed != null
+
+    fun acknowledge(event: Discard, confirm: () -> Boolean): Boolean {
+        if (pending || !confirm()) return false
+        confirmed = event
+        return true
+    }
+
+    /** Run without interruption after acknowledgement or a complete rebind. Never retire a replacement. */
+    fun finish(owner: SettledGenerations, generation: (UnitId) -> Long?, retired: (Discard) -> Unit): Boolean {
+        val event = confirmed ?: return true
+        val id = event.attempt.id
+        val current = generation(id) ?: return false
+        if (current == event.generation) {
+            if (!owner.retire(id, current)) return false
+            retired(event)
+        } else if (current < event.generation || !owner.current(id, current)) return false
+        confirmed = null
+        return true
     }
 }
 
@@ -161,19 +188,21 @@ internal class InstallationReceipts<D : Any>(val owner: SettledGenerations) {
         }
     }
 
-    fun discard(event: Discard, current: Long?, now: Long, confirm: (D) -> Boolean): Boolean {
+    fun discard(
+        event: Discard, current: Long?, now: Long, retirement: DiscardRetirement, confirm: (D) -> Boolean,
+    ): Boolean {
         val id = event.attempt.id
         val prior = pending[id] ?: return false
         if (prior.discard !== event || generation(id, current) != prior.generation || now < event.at) return false
         try {
-            if (!confirm(prior.dispatch)) return false
+            if (retirement.pending || !confirm(prior.dispatch) || retirement.confirmed !== event) return false
         } catch (_: IOException) {
             return false
         } catch (_: SecurityException) {
             return false
         }
         pending.remove(id)
-        return owner.retire(id, prior.generation)
+        return true
     }
 
     fun verify(id: UnitId, expected: Long, current: Long?, valid: Boolean, confirm: (D) -> Boolean): Boolean {

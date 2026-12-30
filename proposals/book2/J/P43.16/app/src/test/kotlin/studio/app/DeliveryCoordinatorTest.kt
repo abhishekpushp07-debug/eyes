@@ -45,6 +45,8 @@ class DeliveryCoordinatorTest {
     private var beforeDiscard: () -> Unit = {}
     private var scanning: () -> Unit = {}
     private var interruptScan = false
+    private var loseDiscardReply = false
+    private val acknowledged = mutableListOf<ForegroundAttempts.Dispatch>()
     private val starts = mutableListOf<UnitId>()
     private var free = 51_000_000L
     private val verified = mutableListOf<ForegroundAttempts.Dispatch>()
@@ -65,8 +67,9 @@ class DeliveryCoordinatorTest {
         override var request: Request? = null
         override var active: Attempt? = null
         val transport = ForegroundAttempts { active == null }
+        private val retirement = DiscardRetirement()
         fun beginForeground(sequence: Long): Boolean {
-            if (!transport.beginForeground(sequence)) return false
+            if (retirement.pending || !transport.beginForeground(sequence)) return false
             request = null
             client = Any()
             return true
@@ -97,7 +100,7 @@ class DeliveryCoordinatorTest {
         }
         override lateinit var receipts: DispatchReceipts
         override var installationWriter = transport.authority
-        override val installationsCurrent get() = installationWriter === transport.authority &&
+        override val installationsCurrent get() = !retirement.pending && installationWriter === transport.authority &&
             installations.owner === owner && owner.available && transport.matchesPending(bound)
         override fun generation(id: UnitId) =
             if (installationsCurrent) installations.generation(id, generations[id]) else null
@@ -107,21 +110,30 @@ class DeliveryCoordinatorTest {
             beforeDiscard()
             if (!stillCurrent()) return false
             val id = event.attempt.id
-            val settled = installations.discard(event, generations[id], now) { issued ->
-                transport.discard(writer, issued, event.generation, event.at) { original, generation ->
-                    scanning()
-                    if (interruptScan) throw java.io.IOException("interrupted scan")
-                    val folder = temp.root.toPath().resolve(generation.toString())
-                    original === issued && generation == event.generation &&
-                        Files.notExists(folder, java.nio.file.LinkOption.NOFOLLOW_LINKS) &&
-                        stillCurrent()
+            val settled = installations.discard(event, generations[id], now, retirement) { issued ->
+                val confirmed = retirement.acknowledge(event) {
+                    transport.discard(writer, issued, event.generation, event.at) { original, generation ->
+                        scanning()
+                        if (interruptScan) throw java.io.IOException("interrupted scan")
+                        val folder = temp.root.toPath().resolve(generation.toString())
+                        original === issued && generation == event.generation &&
+                            Files.notExists(folder, java.nio.file.LinkOption.NOFOLLOW_LINKS) &&
+                            stillCurrent()
+                    }
                 }
+                if (confirmed) {
+                    acknowledged.add(issued)
+                    if (loseDiscardReply) throw java.io.IOException("lost discard reply")
+                }
+                confirmed
             }
-            if (!settled) return false
-            bound = bound.filterNot { it.attempt.id == id }
+            return settled && finishRetirement()
+        }
+        fun finishRetirement() = retirement.finish(owner, generations::get) { event ->
+            val id = event.attempt.id
+            bound = bound.filterNot { it.attempt.transfer === event.attempt && it.generation == event.generation }
             generations.remove(id)
             state(id).value = DeliveryState.Failed(DeliveryFailure.Integrity)
-            return true
         }
         override fun recordVerification(
             request: Request, writer: Any, id: UnitId, generation: Long, valid: Boolean, caller: CoroutineContext,
@@ -207,6 +219,7 @@ class DeliveryCoordinatorTest {
         port.installationWriter = port.transport.authority
         bound = entries
         installations = fresh
+        port.finishRetirement()
         return true
     }
 
@@ -901,11 +914,14 @@ class DeliveryCoordinatorTest {
         check(book.bind(id, client, transfer, dispatch, 2, 3))
         check(!book.bind(id, client, transfer, Any(), 2, 3))
         val event = book.discards.single()
-        check(!book.discard(event, 2, 1) { error("future") })
-        check(!book.discard(event, 3, 3) { error("wrong generation") })
-        check(!book.discard(Discard(transfer, 2, 3), 2, 3) { error("copy") })
-        check(book.discard(event, 2, 3) { it === dispatch })
-        check(!book.discard(event, 2, 3) { error("duplicate") })
+        val retirement = DiscardRetirement()
+        check(!book.discard(event, 2, 1, retirement) { error("future") })
+        check(!book.discard(event, 3, 3, retirement) { error("wrong generation") })
+        check(!book.discard(Discard(transfer, 2, 3), 2, 3, retirement) { error("copy") })
+        check(!book.discard(event, 2, 3, retirement) { true })
+        check(book.discard(event, 2, 3, retirement) { issued -> retirement.acknowledge(event) { issued === dispatch } })
+        check(retirement.finish(owner, { 2L }) { check(it === event) } && !owner.current(id, 2))
+        check(!book.discard(event, 2, 3, retirement) { error("duplicate") })
     }
 
     @Test fun incompleteOrStaleInventoryCannotPublishOrSettleACharge() = runBlocking {
@@ -2160,5 +2176,140 @@ class DeliveryCoordinatorTest {
         check(starts == listOf(id) && port.active == null)
         app.reconcile(select(id, Trigger.Retry, mobile = true))
         check(port.transport.active?.number == 2 && port.active?.once == true && starts == listOf(id, id))
+    }
+
+    private suspend fun lostReply(id: UnitId, app: DeliveryCoordinator): Discard {
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        val issued = checkNotNull(port.transport.active)
+        arrive(id)
+        now = 75L
+        val event = terminal(issued.transfer as Attempt, generations.getValue(id))
+        check(temp.root.toPath().resolve(event.generation.toString()).toFile().deleteRecursively())
+        loseDiscardReply = true
+        val press = select(id, Trigger.Retry)
+        check(app.reconcile(press) == null && port.receipts.committed() == press.epoch)
+        loseDiscardReply = false
+        check(acknowledged.single() === issued && port.transport.pending().isEmpty())
+        check(!port.installationsCurrent && owner.current(id, event.generation))
+        check(port.discards.single() === event && !discard(event))
+        return event
+    }
+
+    @Test fun lostDiscardReplyRetiresOnceOnColdOpenWithOriginalDelay() = runBlocking {
+        val id = file(1)
+        val caller = Shell("same")
+        val event = lostReply(id, open(caller))
+        val stale = checkNotNull(port.request)
+        val fresh = open(Shell("same"))
+        check(port.client == caller && port.client !== caller && event.attempt.client === caller)
+        check(fresh.reconcile(stale) == null && !discard(event))
+        check(!owner.current(id, event.generation) && id !in generations) { "confirmed removal stranded the claim" }
+        check(port.state(id).value == DeliveryState.Failed(DeliveryFailure.Integrity))
+        link.set(Link.Metered)
+        now = event.at + 999L
+        val early = select(id, Trigger.Retry, mobile = true)
+        fresh.reconcile(early)
+        now++
+        fresh.reconcile(early)
+        fresh.reconcile(select(id, Trigger.Retry))
+        check(starts == listOf(id) && port.active == null)
+        fresh.reconcile(select(id, Trigger.Retry, mobile = true))
+        val retry = checkNotNull(port.transport.active)
+        check(retry.number == 2 && retry.client === port.client && port.active?.once == true)
+        arrive(id)
+        check(open().reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        check(acknowledged.single().transfer === event.attempt && starts == listOf(id, id) && port.beginForeground(1))
+    }
+
+    @Test fun lostReplyWaitsForThePhysicalOwnerBeforeRetry() = runBlocking {
+        val id = file(1)
+        val event = lostReply(id, open())
+        generations[id] = event.generation + 1
+        now = event.at + 1_000L
+        val fresh = open()
+        val stale = select(id, Trigger.Retry)
+        check(fresh.reconcile(stale) == null && port.receipts.committed() == stale.epoch)
+        check(owner.current(id, event.generation) && !port.installationsCurrent && !port.beginForeground(1)) {
+            "unconfirmed inventory cleared retirement"
+        }
+        generations[id] = event.generation
+        restore()
+        repeat(2) { fresh.reconcile(stale) }
+        check(port.installationsCurrent && !owner.current(id, event.generation) && port.active == null)
+        fresh.reconcile(select(id, Trigger.Retry))
+        check(port.transport.active?.number == 2 && acknowledged.single().transfer === event.attempt)
+    }
+
+    @Test fun lostReplyCannotRetireAProvenNewerInstallation() = runBlocking {
+        val id = file(1)
+        val event = lostReply(id, open())
+        arrive(id)
+        val next = generations.getValue(id)
+        check(next > event.generation && owner.confirms(id, next))
+        repeat(2) {
+            check(open().reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+            check(!discard(event) && owner.confirms(id, next))
+        }
+        check(checked == 1 && acknowledged.single().transfer === event.attempt && port.beginForeground(1))
+    }
+
+    @Test fun failedSettlementDeletionLeavesConfirmedRemovalRetryable() = runBlocking {
+        val id = file(1)
+        val app = open()
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        val issued = checkNotNull(port.transport.active)
+        arrive(id)
+        val event = terminal(issued.transfer as Attempt, generations.getValue(id))
+        check(temp.root.toPath().resolve(event.generation.toString()).toFile().deleteRecursively())
+        val name = Files.list(physical).use { it.toList().single { path -> path != counter }.fileName }
+        val blocked = Files.createDirectory(settledDir.resolve(name))
+        val child = Files.createFile(blocked.resolve("busy"))
+        check(app.reconcile(select(id, Trigger.Retry)) == null)
+        check(acknowledged.single() === issued && port.transport.pending().isEmpty())
+        check(owner.current(id, event.generation)) { "failed local deletion lost the physical claim" }
+        open()
+        check(!port.installationsCurrent && !port.beginForeground(1) && owner.current(id, event.generation))
+        Files.delete(child)
+        Files.delete(blocked)
+        open()
+        check(port.installationsCurrent && !owner.current(id, event.generation))
+        check(acknowledged.single() === issued && port.beginForeground(1))
+    }
+
+    @Test fun cancellationOnSecondDiscardPreservesFirstSettlementAndLiveForeground() = runBlocking {
+        val first = file(1)
+        val second = file(1, 2)
+        val live = file(1, 3)
+        val app = open()
+        for (id in listOf(first, second)) {
+            app.reconcile(select(id, Trigger.CurrentRequested))
+            arrive(id)
+        }
+        app.reconcile(select(live, Trigger.CurrentRequested))
+        val issued = checkNotNull(port.transport.active)
+        val entries = port.transport.pending()
+        check(entries.map { it.attempt.id } == listOf(first, second))
+        for (entry in entries) {
+            check(port.transport.pinDiscard(entry.attempt, entry.generation, now))
+            check(temp.root.toPath().resolve(entry.generation.toString()).toFile().deleteRecursively())
+        }
+        restore()
+        var scans = 0
+        val child = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            scanning = { if (++scans == 2) coroutineContext[kotlinx.coroutines.Job]!!.cancel() }
+            check(app.reconcile(select(live, Trigger.CurrentRequested)) == null)
+        }
+        child.join()
+        scanning = {}
+        check(child.isCancelled && scans == 2 && acknowledged.single() === entries.first().attempt)
+        check(!owner.current(first, entries.first().generation) && owner.current(second, entries.last().generation))
+        check(port.transport.pending().single().attempt === entries.last().attempt)
+        check(port.transport.active === issued && !stopping && stops == 0)
+        app.reconcile(select(live, Trigger.CurrentRequested))
+        check(acknowledged == entries.map { it.attempt } && port.transport.pending().isEmpty())
+        check(!owner.current(second, entries.last().generation) && port.transport.active === issued && !stopping)
+        arrive(live)
+        check(app.reconcile(select(live, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        check(starts == listOf(first, second, live) && port.beginForeground(1))
     }
 }

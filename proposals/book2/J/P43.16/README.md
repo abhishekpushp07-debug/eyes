@@ -103,3 +103,11 @@ Cancellation observed during inspection leaves a journal. After marker publicati
 These are serialized JVM boundaries with a surviving synthetic transport. Concurrent cancellation after the last observation, actual process death, device recovery and Android integration remain open.
 
 When cancellation interrupts a discard scan or a multi-file recheck, the partial inventory cannot decide the fate of an existing transfer. Apply independent withdrawal of mobile permission, loss of connectivity, room or eligibility to the exact reservation. Preserve an otherwise eligible transfer and its original charge. A newer request keeps its own press.
+
+## Lost discard reply
+
+Keep one DiscardRetirement with the surviving serialized transport. In the guarded scan, wrap the exact synchronous transport discard in acknowledge. Record a positive answer there before returning it to InstallationReceipts.discard. A lost reply to the local writer can then leave the transport settled while local retirement remains pending. A failed or interrupted scan before confirmation leaves the original dispatch with the transport. Neither a missing directory nor an empty pending snapshot proves acknowledgement.
+
+Finish the retained retirement on that same writer after a successful reply or a complete fresh binding. Until then refuse foreground rotation and report installationsCurrent as false. Check the observed physical generation against the independent claim. On an exact match clear the settlement record first, retire the physical claim and update the inventory without a handoff. A failed deletion leaves the claim retryable. A positively registered higher generation supersedes the old receipt without removing anything. Missing, older or unconfirmed observations keep the receipt pending. Never resend a confirmed discard or move its retry time.
+
+The JVM adapter drops a reply after positive transport confirmation, forces a local deletion failure and rebuilds storage from temporary files. It retains the exact attempt, client and disposal time on a surviving transport. A new shell must request any retry using fresh facts and consent. Keep A1 and A3 on their own pins until their writers implement the same handoff. Transport loss before retaining the positive answer, concurrent writers, process death during local retirement and durable Android recovery remain open.
