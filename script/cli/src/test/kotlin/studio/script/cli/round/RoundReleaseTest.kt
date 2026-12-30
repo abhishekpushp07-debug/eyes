@@ -72,6 +72,7 @@ class RoundReleaseTest {
     /** He sees it before the first line. That somebody sends it to him days later changes nothing. */
     @Test
     fun theWallpaperIsNoPictureOfTheDayOnWhichItIsSent() {
+        practice.picture("box-front", "cellar", standIn = false)
         practice.picture("box-back", "wall")
         practice.change("title.toml", "[phone]", "[phone]\nwallpaper = \"wall\"")
         practice.photos("e2", "00:05 Nell", "wall")
@@ -82,6 +83,7 @@ class RoundReleaseTest {
 
     @Test
     fun aRealPictureThatWasExchangedSinceHisYesIsNotReleased() {
+        practice.picture("box-front", "cellar", standIn = false)
         val gate = yes("return-gate")
         val other = gate.copy(digest = gate.digest.reversed())
         val why = assertFailsWith<Refusal> { release(story(1).copy(accepted = listOf(other))) }.message.orEmpty()
@@ -113,9 +115,14 @@ class RoundReleaseTest {
         refused(story(1, season = 2))
         val yes = yes("attic").digest
         assertEquals(listOf("s1/e01", "s1/e02", "s2/e01"), release(story(1, yes, season = 2)).episodes)
+    }
+
+    @Test
+    fun theFirstEveningOfALaterSeasonStopsNobodyInTheFirst() {
+        practice.again()
         practice.season = "s2"
         practice.photos("e1", "23:50 Nell", "vault")
-        refused(story(1, yes, season = 2))
-        assertEquals(listOf("s1/e01"), release(story(1)).episodes, "the second season stops nobody in the first")
+        assertEquals(listOf("s1/e01"), release(story(1)).episodes)
+        refused(story(1, yes("attic").digest, season = 2))
     }
 }
