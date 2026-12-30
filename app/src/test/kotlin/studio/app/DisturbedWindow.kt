@@ -74,19 +74,28 @@ private fun SlicePlayer.resumed(event: Disturbance) {
     settle(CHANGE_FRAMES)
 }
 
-// Simulate losing the reader and application after the normal OS save barrier. Only storage and the test clock survive.
-private fun SlicePlayer.reopen() {
+/**
+ * Simulate losing the reader and application after the normal OS save barrier. Only storage and the test clock survive.
+ * [meanwhile] happens while no process lives. Without its [memory] the phone knows nothing of the last one, as after a swipe.
+ */
+internal fun SlicePlayer.reopen(
+    memory: Boolean = true,
+    meanwhile: () -> Unit = {},
+) {
     val initial = RuntimeEnvironment.getApplication() as InterruptionApp
     val graph = host.graph
     val previous = session
     val saved = Bundle()
     owner.pause().saveInstanceState(saved).stop()
-    advanceUntil("pause before recreation") { state.director.mode == DirectorMode.PAUSED }
+    advanceUntil("pause before recreation") {
+        state.director.mode == DirectorMode.PAUSED || state.status != SessionStatus.PLAYING
+    }
     settle()
     val restored = saved.parceled()
     host.scope.cancel()
     owner.destroy()
     advanceUntil("discard reader") { previous.state.value.status == SessionStatus.CLOSED }
+    meanwhile()
     val fresh =
         object : StudioApp() {
             override fun createGraph() = AppGraph(initial.ports)
@@ -95,8 +104,9 @@ private fun SlicePlayer.reopen() {
     fresh.onCreate()
     owner = Robolectric.buildActivity(StudioActivity::class.java)
     shadowOf(activity).setApplication(fresh)
-    owner.setup(restored)
+    if (memory) owner.setup(restored) else owner.setup()
     check(host.graph !== graph && activity.application === fresh)
+    if (!memory) return
     advanceUntil("new session") { host.state.value is RootState.InTitle }
     check(session !== previous)
 }

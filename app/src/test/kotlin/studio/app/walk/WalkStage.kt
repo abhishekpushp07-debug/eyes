@@ -1,5 +1,6 @@
 package studio.app.walk
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.serialization.json.Json
@@ -133,10 +134,11 @@ internal class WalkStage(
         write(SaveFile(app.title, installed.manifest.version, SeasonState()))
     }
 
-    private fun write(save: SaveFile) {
+    /** Also while no process of the app lives. */
+    fun write(save: SaveFile) {
         val host = player.host
         val written =
-            host.scope.async {
+            CoroutineScope(host.graph.dispatchers.main).async {
                 checkNotNull(
                     host.graph
                         .store(app.title)
@@ -148,7 +150,7 @@ internal class WalkStage(
     }
 
     /** The button at the end of an episode, and the moment until the save is closed. */
-    private fun leave() {
+    fun leave() {
         val button = word("episode.continue", "Continue")
         glass.press(
             glass.await("the way out of the ending") {
