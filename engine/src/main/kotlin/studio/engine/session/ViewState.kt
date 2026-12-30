@@ -163,6 +163,11 @@ public class ViewState(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = SavedList::class)
         val kept: PersistentList<Target> = persistentListOf(),
+        /** What he calls the lines he kept, by the id of the pin. A line he gives back takes its name with it. */
+        @IntroducedAt("1.4")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedMap::class)
+        val names: PersistentMap<String, String> = persistentMapOf(),
     ) {
         // The codec reads any exception here as a damaged file, so the backup can take over.
         init {
@@ -170,6 +175,7 @@ public class ViewState(
             require(maxOf(looks.size, laid.size, kept.size) <= MAX_ENTRIES && kept.none { it.hasText() })
             require(rowPins.all { it.number > START } && watched.all { it.isName() })
             require((reelAt ?: START) >= START && (callsThrough ?: START) >= START)
+            require(names.size <= MAX_ENTRIES && names.all { (pin, name) -> pin.isName() && pinName(name) == name })
         }
     }
 

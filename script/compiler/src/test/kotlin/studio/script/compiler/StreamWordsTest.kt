@@ -47,6 +47,8 @@ internal class StreamWordsTest {
     fun onlySymbolsAfterTheTitlesWordAreAReaction() {
         assertEquals("🎈🎈", words.symbolsIn("the chat: 🎈🎈"))
         assertEquals("❤️ 👍🏽", words.symbolsIn("The chat fills up · \"❤️ 👍🏽\" · nobody leaves"))
+        assertEquals("🎈", words.symbolsIn("Chat: 🎈"), "The word may begin the line")
+        assertEquals("🎈", StreamWords(chat = "Publikum").symbolsIn("das PUBLIKUM: 🎈"))
         assertNull(words.symbolsIn("🎈 before the chat"))
         assertNull(words.symbolsIn("they chatter 🎈"))
         assertNull(words.symbolsIn("the chat: \"open the gate\""))

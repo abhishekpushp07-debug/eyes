@@ -75,7 +75,9 @@ words = "A bus pulls in. The clock over the door says ten past eleven."
 A story ends, a post can be deleted, and a comment goes with what it stands under. So for every question about the feed the compiler tries every
 road that leads to it. On each one the player must be able to give one right answer, or `BIND_SOCIAL_GONE` stops the build.
 
-- A thing counts while it is up. In the minute in which a story ends it is gone. A question that may stay open must find it up until it closes.
+- A thing counts while it is up. In the minute in which a story ends it is gone.
+- An optional question does not wait for him: what answers it must be up until the question closes, or the story has pinned it for him before.
+  A proof waits, so there it is enough that he can give it when he is asked. What he puts aside then is his own risk.
 - A pin counts when the story gives it by itself, or while what it shows is still up, for then the player can keep it that very moment. A pin with
   `grant = "manual"` that he left lying is gone together with its story.
 - When a message gets other words, whoever keeps it from then on holds the new ones. A pin of the first words is his only if he kept it before,

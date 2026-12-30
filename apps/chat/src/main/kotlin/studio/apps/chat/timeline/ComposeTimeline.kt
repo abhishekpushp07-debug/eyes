@@ -2,6 +2,7 @@ package studio.apps.chat.timeline
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -159,7 +160,8 @@ internal fun wordedRows(
     content: @Composable (Int) -> Unit,
 ) {
     val now = rememberUpdatedState(rows)
-    val growth = remember(state) { RowGrowth(state, now::value) }
+    val held = state.interactionSource.collectIsDraggedAsState()
+    val growth = remember(state) { RowGrowth(state, now::value, held::value) }
     CompositionLocalProvider(LocalRowGrowth provides growth) { timelineRows(rows, state, modifier, alignment, content) }
 }
 

@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.PersistentList
@@ -108,6 +109,7 @@ private fun RowScope.Field(
 ) {
     val hint = words[P63Words.SEARCH_HINT]
     val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(focus) { if (input.text.isEmpty()) focus.requestFocus() }
     BasicTextField(
         input,
@@ -126,6 +128,8 @@ private fun RowScope.Field(
     val clear: () -> Unit = {
         input.clearText()
         focus.requestFocus()
+        // He may have put it away to read, and then the field has the focus already.
+        keyboard?.show()
     }
     Pressable(
         clear,

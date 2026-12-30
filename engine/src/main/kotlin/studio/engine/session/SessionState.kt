@@ -128,7 +128,7 @@ internal fun SessionState.advance(
     // An equal frame keeps the projections that readers have already made from it.
     val view = this.view.takeIf { it.raw === visible.raw && it.revealed == visible.revealed } ?: visible
     val status = view.raw.status(screen)
-    val activeView = viewState.after(view.raw, restart)
+    val activeView = viewState.after(view.raw, restart).naming(view.raw.inventory)
     return copy(
         view = view,
         director = screen,

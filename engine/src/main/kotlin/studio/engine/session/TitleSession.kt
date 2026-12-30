@@ -290,7 +290,7 @@ public class TitleSession(
     @JvmSynthetic
     internal fun known(frame: SessionState): PersistentSet<ContactId> = past.known(frame)
 
-    /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty when [frame] is no longer shown. */
+    /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty once [frame] belongs to a run that is over. */
     public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> =
         pastEpisodes(frame).flatMap { it.calls() }.toPersistentList()
 
