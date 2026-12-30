@@ -27,7 +27,9 @@ class AccountSectionTest {
     private val consent = CloudConsent()
     private val restore = RestoreOffer()
     private val choice = TwoSaves()
-    private val owner = AccountSection(consent, restore, choice)
+    private data class Mount(val client: FakeCloud)
+    private var mount: Mount? = Mount(cloud)
+    private val owner = AccountSection(consent, restore, choice) { mount }
     private val meta = CloudMeta(1, 1f, 10, 500L, "a", 1)
     private val local = byteArrayOf(3)
 
@@ -156,8 +158,82 @@ class AccountSectionTest {
         val next = checkNotNull(phone.restart())
         next.identity.publish(player)
         val client = next.connect(store)
+        mount = Mount(client)
         check(!old.answer(true) && client.peek(title) == Success(meta))
         check(checkNotNull(show(client).requestDelete()).answer(true))
+    }
+
+    @Test fun providerChangeBeforeRepaintCannotDeleteEitherCopy() = runBlocking {
+        val replacement = FakeCloud.Phone(player).connect(FakeCloud.Store(player.player))
+        put()
+        put(replacement)
+        val stale = show()
+        val question = checkNotNull(stale.requestDelete())
+        mount = Mount(replacement)
+        val accepted = question.answer(true)
+        check(cloud.peek(title) == Success(meta) && replacement.peek(title) == Success(meta))
+        check(!accepted && !question.answer(true))
+        val fresh = show(replacement)
+        check(fresh.displayName == stale.displayName && fresh.keepingProgress == stale.keepingProgress)
+        check(checkNotNull(fresh.requestDelete()).answer(true))
+        check(replacement.peek(title) == Success(null) && cloud.peek(title) == Success(meta))
+    }
+
+    @Test fun returningToTheSameClientCannotReviveOldControls() = runBlocking {
+        put()
+        val stale = show()
+        val original = checkNotNull(mount)
+        mount = Mount(second)
+        mount = original.copy()
+        check(mount == original && mount !== original)
+        check(!stale.setEnabled(false) && cloud.consent(title) == true)
+        val view = show()
+        mount = original.copy()
+        check(!owner.isCurrent(view) && !view.canDelete && view.requestDelete() == null)
+        check(show().setEnabled(false) && cloud.consent(title) == false)
+    }
+
+    @Test fun missingProviderCannotSignInOrAuthorizeAnOldVisit() = runBlocking {
+        val stale = owner.signedOut { error("stale press") }
+        mount = null
+        check(!stale.press())
+        val missing = owner.signedOut { error("missing provider") }
+        check(!owner.isCurrent(missing) && !missing.press())
+        check(owner.isCurrent(owner.unavailable()))
+        mount = Mount(cloud)
+        check(!missing.press() && owner.signedOut { true }.press())
+    }
+
+    @Test fun replacementDuringRestoreDisposalStopsDispatchAndPresentation() = runBlocking {
+        put()
+        val question = checkNotNull(show().requestDelete())
+        fun remountOnDisposal() {
+            checkNotNull(restore.present(1, .5f, 1, { true }, { mount = Mount(cloud) }) {
+                RestoreOffer.Review.Matched
+            })
+        }
+        remountOnDisposal()
+        check(!question.answer(true) && cloud.peek(title) == Success(meta))
+        remountOnDisposal()
+        val stale = show()
+        check(!owner.isCurrent(stale) && !stale.setEnabled(false))
+        check(show().canDelete)
+    }
+
+    @Test fun remountWithoutRepaintDiscardsALateReply() = runBlocking {
+        val ready = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        val view = owner.signedOut {
+            ready.complete(Unit)
+            resume.await()
+            true
+        }
+        val result = async { view.press() }
+        ready.await()
+        mount = Mount(cloud)
+        resume.complete(Unit)
+        check(!result.await() && !view.press())
+        check(owner.signedOut { true }.press())
     }
 
     @Test fun unavailableHasNoActionsAndSignInNeedsALivePress() = runBlocking {

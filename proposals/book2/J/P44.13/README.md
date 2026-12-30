@@ -5,6 +5,15 @@ one selected title and one active client. Present the unavailable state without
 actions, the signed-out state with a user-initiated sign-in button, or the current
 profile's display name and progress setting. Keep display names out of logs.
 
+Construct `AccountSection { currentBinding }` with a pure, synchronous read of
+the live provider binding on the UI writer. Return null when unavailable.
+Keep one stable reference per mount. Allocate a fresh reference on every
+replacement, including a return to the same client. Read it even from the old
+host. Bind actions to the same provider used to obtain the displayed state.
+Before repaint, a replaced provider can no longer authorize a press, edit or
+confirmation. A change during disposal prevents dispatch. A change after
+dispatch discards the reply but cannot undo an operation already in progress.
+
 Share the same CloudConsent, RestoreOffer and TwoSaves instances across the
 account section and its title page. Use the constructor or the three exposed
 owners. Every new presentation, departure, edit, sign-in or confirmed deletion
@@ -42,7 +51,9 @@ kernel sources at 5318a2bce38e7d2a08aaed51390d89613e977155.
 JARS=/absolute/path/to/jars KERNEL=/checkout/kernel/src/main/kotlin/studio/kernel bash check.sh
 ```
 
-Keep P44.10, P44.11 and P44.12 alongside this draft. Sixteen methods exercise P44.02 and P44.04 fakes, including a same-summary overwrite
+Keep P44.10, P44.11 and P44.12 alongside this draft. Twenty-one methods cover
+provider replacement before repaint, a return to the same client, unavailable
+service, disposal and a suspended reply. P44.02 and P44.04 fakes exercise a same-summary overwrite
 during confirmation, cold replacement, a suspended upload and sign-in retirement.
 The pending upload and confirmed deletion compete for the same revision.
 Whichever commits first retires the other. Switching off then on also retires

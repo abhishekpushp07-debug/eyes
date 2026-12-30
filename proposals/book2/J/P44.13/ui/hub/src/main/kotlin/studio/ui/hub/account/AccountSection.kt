@@ -1,17 +1,18 @@
 package studio.ui.hub.account
 
-/** One serialized settings host. Supply actions bound to the displayed profile, title and offer. */
+/** One serialized host. Read a fresh binding per client mount, or null when unavailable. */
 public class AccountSection(
     public val consent: CloudConsent = CloudConsent(),
     public val restore: RestoreOffer = RestoreOffer(),
     public val choice: TwoSaves = TwoSaves(),
+    private val client: () -> Any?,
 ) {
     public sealed interface View
     public data object Unavailable : View
 
     private var current: View? = null
     private var pending: Confirmation? = null
-
+    private var binding: Any? = null
     private var visit = Any()
 
     private fun retire(): Any {
@@ -19,6 +20,7 @@ public class AccountSection(
         visit = token
         current = null
         pending = null
+        binding = null
         consent.leave()
         choice.leave()
         // Dispose last. A restore callback can synchronously open a replacement visit.
@@ -30,17 +32,25 @@ public class AccountSection(
         retire()
     }
 
-    public fun isCurrent(view: View): Boolean = current === view
+    public fun isCurrent(view: View): Boolean = current === view && client() === binding
+
+    private fun live(token: Any, original: Any?): Boolean = visit === token && client() === original
 
     private fun <T : View> present(view: T): T {
+        val original = client()
         val token = retire()
-        if (visit === token) current = view
+        if (live(token, original) && (original != null || view === Unavailable)) {
+            current = view
+            binding = original
+        }
         return view
     }
 
-    private suspend fun perform(action: suspend () -> Boolean): Boolean {
+    private inline fun perform(action: () -> Boolean): Boolean {
+        val original = binding ?: return false
+        if (client() !== original) return false
         val waiting = retire()
-        return visit === waiting && action() && visit === waiting
+        return live(waiting, original) && action() && live(waiting, original)
     }
 
     public fun unavailable(): Unavailable = present(Unavailable)
@@ -57,7 +67,7 @@ public class AccountSection(
     public inner class SignedOut internal constructor(private val signIn: suspend () -> Boolean) : View {
         public suspend fun press(): Boolean {
             if (current !== this) return false
-            return perform(signIn)
+            return perform { signIn() }
         }
     }
 
@@ -67,16 +77,15 @@ public class AccountSection(
         private val edit: (Boolean) -> Boolean,
         private val delete: (suspend () -> Boolean)?,
     ) : View {
-        public val canDelete: Boolean get() = current === this && delete != null
+        public val canDelete: Boolean get() = isCurrent(this) && delete != null
 
         public fun setEnabled(enabled: Boolean): Boolean {
             if (current !== this) return false
-            val waiting = retire()
-            return visit === waiting && edit(enabled) && visit === waiting
+            return perform { edit(enabled) }
         }
 
         public fun requestDelete(): Confirmation? {
-            if (current !== this || delete == null) return null
+            if (!isCurrent(this) || delete == null) return null
             return pending ?: Confirmation(delete).also { pending = it }
         }
     }
@@ -86,7 +95,7 @@ public class AccountSection(
             if (pending !== this) return false
             pending = null
             if (!confirmed) return false
-            return perform(delete)
+            return perform { delete() }
         }
     }
 }
