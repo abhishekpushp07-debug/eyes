@@ -25,6 +25,8 @@ The 12 shell checks include an interrupted second rename, loss of a reused pack 
 retry and successful repair of just that pack. The comparison cannot prevent later changes. Keep the single writer.
 A later I/O failure during rename can still leave mixed files under an old marker. Retry from
 a complete snapshot. Only the guarded observer result may be consumed.
+If writing or replacing the generation fails, the helper removes the temporary marker on exit.
+Retry with the same complete inputs and generation. Already installed bytes need no further copy.
 
 Use one serialized, non-reentrant debug observer and Installation per title.
 Call evict on withdrawal, then install with a complete frozen inventory before

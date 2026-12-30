@@ -81,7 +81,9 @@ done
 if [[ $mode == --fake ]]; then
     verify_set "$@"
     tmp=$(mktemp "$marker.XXXXXXXX")
+    trap 'rm -f -- "$tmp"' EXIT
     printf '%s' "$generation" > "$tmp"
     mv -fT "$tmp" "$marker"
+    trap - EXIT
 fi
 printf 'mark %s %s\n' "$marker" "$generation"

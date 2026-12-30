@@ -95,4 +95,32 @@ mark $out/generation 5
 EXPECTED
 for file in title.pack s1/e01.pack index.json; do cmp "incoming/$file" "$out/$file"; done
 [[ $(<"$out/generation") == 5 ]]
-echo '12 push checks passed'
+# Fail after all data renames. Neither a partial marker nor a failed swap may survive.
+printf next-title > incoming/title.pack
+printf next-index > incoming/index.json
+for fault in write swap; do
+    status=0
+    (
+        printf() {
+            if [[ $fault == write && $1 == '%s' && $2 == 60 ]]; then
+                builtin printf 6
+                return 74
+            fi
+            builtin printf "$@"
+        }
+        mv() {
+            if [[ $fault == swap && ${!#} == "$out/generation" ]]; then return 75; fi
+            command mv "$@"
+        }
+        export -f printf mv
+        export fault out
+        bash "$push" --fake demo 60 title.pack s1/e01.pack
+    ) > log 2> err || status=$?
+    if [[ $fault == write ]]; then [[ $status == 74 ]]; else [[ $status == 75 ]]; fi
+    [[ $(<"$out/generation") == 5 ]]
+    if compgen -G "$out/generation.*" >/dev/null || grep -q '^mark ' log; then exit 1; fi
+    for file in title.pack s1/e01.pack index.json; do cmp "incoming/$file" "$out/$file"; done
+done
+bash "$push" --fake demo 60 title.pack s1/e01.pack > log
+[[ $(<log) == "mark $out/generation 60" && $(<"$out/generation") == 60 ]]
+echo '15 push checks passed'
