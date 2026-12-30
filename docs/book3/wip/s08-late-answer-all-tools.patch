@@ -1,94 +1,4 @@
-base be34ccab4 · NOT GREEN. An answer is taken or stays open, for all tools (order of the CTO, 30 December). Compiles in :ui:phone, :surfaces and :app; what is red and why stands in docs/book3/resume/s08.md. Holds the former s08-door-late-answer.patch and s08-lead-touch-and-late-answer.patch.
-diff --git a/app/src/test/kotlin/studio/app/walk/BusyStoryWalkTest.kt b/app/src/test/kotlin/studio/app/walk/BusyStoryWalkTest.kt
-new file mode 100644
-index 000000000..40046e31d
---- /dev/null
-+++ b/app/src/test/kotlin/studio/app/walk/BusyStoryWalkTest.kt
-@@ -0,0 +1,84 @@
-+package studio.app.walk
-+
-+import org.robolectric.annotation.Config
-+import studio.engine.session.Intent
-+import studio.kernel.TitleId
-+import studio.script.model.ir.Presentation
-+import studio.sim.walk.Road
-+import kotlin.test.Test
-+import kotlin.test.assertEquals
-+
-+/**
-+ * The story is in the middle of something each time he touches a tool: somebody writes, a line is told, he was called away.
-+ * What he gives is taken as soon as it listens again, and he never has to give it twice (decision 144).
-+ */
-+internal class BusyStoryWalkTest : WalkCase() {
-+    @Config(application = MiniApp::class)
-+    @Test
-+    fun `the clock, two pictures, the search and the board of claims`() =
-+        busy(Road.WrongFirst, "clock", "compare", "search", "cross")
-+
-+    @Config(application = SeizedPhoneWalkTest.App::class)
-+    @Test
-+    fun `the lock of a phone`() = busy(Road.Best, "search", "unlock")
-+
-+    @Config(application = PapersApp::class)
-+    @Test
-+    fun `two papers in their six forms`() = busy(Road.Best, "compare")
-+
-+    @Config(application = SoundWalkTest.App::class)
-+    @Test
-+    fun `the bench`() = busy(Road.WrongFirst, "bench")
-+
-+    @Config(application = RoomWalkTest.App::class)
-+    @Test
-+    fun `the room`() = busy(Road.WrongFirst, "place")
-+
-+    private fun busy(
-+        road: Road,
-+        vararg tools: String,
-+    ) = stage { stage ->
-+        val met = mutableSetOf<String>()
-+        val hands = Hands.standard.through { BusyGlass(it, stage) }
-+        val meets =
-+            AtStop { _, _ ->
-+                stage.player.state.interaction
-+                    ?.takeIf { it.present == Presentation.TOOL }
-+                    ?.let { met += it.way }
-+            }
-+        stage.play(stage.season(road), hands, listOf(meets))
-+        assertEquals(tools.toSet(), met, "Whatever is not here was not tried")
-+    }
-+
-+    internal class MiniApp : WalkApp(TitleId("mini"))
-+
-+    internal class PapersApp : WalkApp(TitleId("p59"))
-+}
-+
-+/** The story stands still in the middle of something while a finger is on the glass, and goes on when it is off again. */
-+private class BusyGlass(
-+    private val glass: Glass,
-+    private val stage: WalkStage,
-+) : Glass by glass {
-+    override fun press(it: Seen) = meanwhile { glass.press(it) }
-+
-+    override fun hold(it: Seen) = meanwhile { glass.hold(it) }
-+
-+    override fun act(
-+        it: Seen,
-+        name: String,
-+    ) = meanwhile { glass.act(it, name) }
-+
-+    override fun drag(
-+        from: Seen,
-+        to: Seen,
-+    ) = meanwhile { glass.drag(from, to) }
-+
-+    private fun meanwhile(touch: () -> Unit) {
-+        val session = stage.player.session
-+        session.intent(Intent.Pause)
-+        touch()
-+        session.intent(Intent.Resume)
-+        glass.pause(FRAME)
-+    }
-+}
+base 0c134a0927e9f0be0ccfa0dfcf5832a18f17e9ec
 diff --git a/app/src/test/kotlin/studio/app/walk/Glass.kt b/app/src/test/kotlin/studio/app/walk/Glass.kt
 index 364b1ca9f..b25d2b378 100644
 --- a/app/src/test/kotlin/studio/app/walk/Glass.kt
@@ -191,197 +101,78 @@ index dbefadfbc..f2965b0a9 100644
      override fun scroll(
          it: Seen,
          by: Float,
-diff --git a/app/src/test/kotlin/studio/app/walk/SoundWalkTest.kt b/app/src/test/kotlin/studio/app/walk/SoundWalkTest.kt
-new file mode 100644
-index 000000000..828914ae2
---- /dev/null
-+++ b/app/src/test/kotlin/studio/app/walk/SoundWalkTest.kt
-@@ -0,0 +1,19 @@
-+package studio.app.walk
-+
-+import org.junit.Test
-+import org.robolectric.annotation.Config
-+import studio.kernel.TitleId
-+import studio.sim.walk.Road
-+
-+/** Phase 62 on the real screens: a place, a side, an hour and a room, each after every wrong answer, by the words alone. */
-+@Config(application = SoundWalkTest.App::class)
-+internal class SoundWalkTest : WalkCase() {
-+    @Test fun `the bench is answered by its words as the engine says`() =
-+        stage { it.play(it.season(Road.WrongFirst), atStop = listOf(WalkSave(it.player))) }
-+
-+    /** Nobody touches the glass here: everything is done by its name, as a screen reader does it. */
-+    @Test fun `the same by names alone`() =
-+        stage(HeldPhone("by names", spoken = true)) { it.play(it.season(Road.WrongFirst)) }
-+
-+    internal class App : WalkApp(TitleId("p62"))
-+}
-diff --git a/app/src/test/kotlin/studio/app/walk/hands/BenchHand.kt b/app/src/test/kotlin/studio/app/walk/hands/BenchHand.kt
-new file mode 100644
-index 000000000..99ae911ed
---- /dev/null
-+++ b/app/src/test/kotlin/studio/app/walk/hands/BenchHand.kt
-@@ -0,0 +1,160 @@
-+package studio.app.walk.hands
-+
-+import studio.app.walk.Asked
-+import studio.app.walk.Can
-+import studio.app.walk.Glass
-+import studio.app.walk.Hand
-+import studio.app.walk.Lost
-+import studio.app.walk.Seen
-+import studio.app.walk.await
-+import studio.app.walk.button
-+import studio.app.walk.find
-+import studio.engine.bench.Bench
-+import studio.kernel.AssetId
-+import studio.script.model.ir.Moment
-+import studio.script.model.ir.Target
-+import studio.script.model.story.SoundBench
-+import studio.script.model.story.SoundTable
-+import studio.script.model.words.P62Words
-+import kotlin.math.abs
-+
-+/**
-+ * Takes a recording apart as somebody does who hears nothing: the voice down, and then from one sound to the next in words. Then
-+ * he marks the place, turns the head, lays an hour or picks the other room, and gives the answer that the key itself says.
-+ */
-+internal object BenchHand : Hand {
-+    override val answers = setOf("bench")
-+
-+    override fun play(
-+        glass: Glass,
-+        asked: Asked,
-+    ) {
-+        // After a wrong answer the page is still there.
-+        if (glass.fader(asked) == null &&
-+            glass.button(asked.words.text(P62Words.IN_TURN)) == null
-+        ) {
-+            glass.openTool(asked)
-+        }
-+        when (val target = asked.targets.first()) {
-+            is Moment -> glass.mark(asked, target)
-+            is Target.Hotspot -> glass.turn(asked, target)
-+            is Target.Time -> glass.lay(asked, target.from.format())
-+            is Target.File -> glass.pick(asked, target.id)
-+            else -> throw Lost("A recording is not answered with $target")
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/SessionCard.kt b/surfaces/src/main/kotlin/studio/surfaces/SessionCard.kt
+index e0c20fac1..58287a52a 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/SessionCard.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/SessionCard.kt
+@@ -3,18 +3,21 @@ package studio.surfaces
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.key
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.semantics.LiveRegionMode
+ import androidx.compose.ui.semantics.liveRegion
+ import androidx.compose.ui.semantics.semantics
+ import kotlinx.collections.immutable.PersistentList
++import studio.engine.query.InteractionView
+ import studio.engine.query.OptionView
+ import studio.engine.query.decisionInfo
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
+ import studio.script.model.LexKeys
++import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Target
+ import studio.surfaces.card.HintSheet
+ import studio.surfaces.card.outcomeOrigin
+@@ -24,6 +27,7 @@ import studio.ui.phone.plugin.SurfaceHost
+ import studio.ui.phone.plugin.SurfacePlugin
+ import studio.ui.phone.plugin.SurfaceRequest
+ import studio.ui.phone.shell.ToolChoices
++import studio.ui.phone.shell.rememberAsked
+ 
+ public fun sessionCard(
+     owner: TitleSession,
+@@ -51,8 +55,35 @@ private class SessionCard(
+     ) {
+         val frame = owner.state.collectAsState().value
+         val prompt = request.interaction
+-        val origin = frame.outcomeOrigin(prompt) ?: return
+-        val extra = if (prompt.options.isEmpty()) options?.invoke(frame) else null
++        key(prompt) {
++            // A question of its own steps aside while the story speaks. The list of a tool stays, as every tool does.
++            val holds = prompt.present == Presentation.TOOL
++            val heard = if (holds) owner.rememberAsked(frame) { it.hears(prompt) } else frame.hears(prompt)
++            if (heard != null) card(heard, request, host)
 +        }
 +    }
 +
-+    private fun Glass.mark(
-+        asked: Asked,
-+        place: Moment,
++    /** The question as the story stood when it listened, with the rows of last resort. */
++    private class Heard(
++        val frame: SessionState,
++        val extra: PersistentList<OptionView>?,
++    )
++
++    private fun SessionState.hears(prompt: InteractionView): Heard? {
++        if (outcomeOrigin(prompt) == null) return null
++        return Heard(this, if (prompt.options.isEmpty()) options?.invoke(this) else null)
++    }
++
++    @Composable
++    private fun card(
++        heard: Heard,
++        request: SurfaceRequest,
++        host: SurfaceHost<Target>,
 +    ) {
-+        voiceDown(asked)
-+        val aim = place.frame.toLong() * SoundBench.FRAME_MS
-+        repeat(SOUNDS) { if (abs(at(asked) - aim) > SECOND_MS) next(asked) }
-+        button(asked.words.text(P62Words.MARK))?.let(::press)
-+        repeat(NUDGES) {
-+            val off = aim - at(asked)
-+            // He stops well inside what still counts, as somebody does who reads the figures.
-+            if (abs(off) <= place.within * SoundBench.FRAME_MS / HALF) return answer(asked) { true }
-+            val key = asked.words.text(if (off > HERE) P62Words.LATER else P62Words.EARLIER)
-+            press(await("the key \"$key\"") { button(key) })
-+        }
-+        throw Lost("The pin never comes to ${place.frame}")
-+    }
-+
-+    private fun Glass.turn(
-+        asked: Asked,
-+        side: Target.Hotspot,
-+    ) {
-+        val left = side.region == "left"
-+        val key = asked.words.text(if (left) P62Words.FROM_LEFT else P62Words.FROM_RIGHT)
-+        repeat(TURNS) {
-+            if (button(key) == null) step(await("the head") { named(asked, P62Words.TURN) }, up = !left)
-+        }
-+        pause(OPENING)
-+        press(await("the key \"$key\"") { button(key) })
-+    }
-+
-+    /** Which hour belongs to which sound nobody tells him. He lays them until the key says the minute he means. */
-+    private fun Glass.lay(
-+        asked: Asked,
-+        begins: String,
-+    ) {
-+        voiceDown(asked)
-+        for (hour in SoundTable.of(asked.pack).hours) {
-+            repeat(SOUNDS) {
-+                val slip = find("the hour \"${hour.text}\"") { Can.PRESS in it.can && it.tells(hour.text) }
-+                press(slip)
-+                if (slip.selected == true) press(slip) // The first press took it back, the second one lays it here.
-+                if (key(asked) { it.tells(begins) } != null) return answer(asked) { it.tells(begins) }
-+                next(asked)
-+            }
-+        }
-+        throw Lost("No hour on any sound makes it begin at $begins")
-+    }
-+
-+    private fun Glass.pick(
-+        asked: Asked,
-+        note: AssetId,
-+    ) {
-+        val sent = Bench.sent(asked.frame, note) ?: throw Lost("No message has brought ${note.value}")
-+        val at = sent.at ?: throw Lost("${note.value} has no day")
-+        val day = at.date.format().substringBeforeLast(' ')
-+        val name = asked.words.text(P62Words.SENT, "name" to sent.name, "day" to day, "time" to at.clock.format())
-+        press(await("the recording \"$name\"") { shown.firstOrNull { it.says(name) && it.selected != null } })
-+        answer(asked) { it.tells(name) }
-+    }
-+
-+    /** The key takes no double tap for an answer, so he waits a moment. */
-+    private fun Glass.answer(
-+        asked: Asked,
-+        says: (Seen) -> Boolean,
-+    ) {
-+        pause(OPENING)
-+        press(await("the key that answers") { key(asked, says) })
-+    }
-+
-+    private fun Glass.key(
-+        asked: Asked,
-+        says: (Seen) -> Boolean,
-+    ): Seen? {
-+        val means = asked.words.text(P62Words.ANSWER).substringBefore('{')
-+        return shown.firstOrNull { Can.PRESS in it.can && it.words.any { word -> word.startsWith(means) } && says(it) }
-+    }
-+
-+    private fun Glass.voiceDown(asked: Asked) {
-+        val off = asked.words.text(P62Words.MUTE)
-+        await("the voice") { fader(asked) }.takeIf { off in it.actions }?.let { act(it, off) }
-+    }
-+
-+    private fun Glass.next(asked: Asked) {
-+        val name = asked.words.text(P62Words.NEXT_SOUND)
-+        act(await("the strip") { shown.firstOrNull { name in it.actions } }, name)
-+    }
-+
-+    /** What the strip says of its place, in the figures of every language. */
-+    private fun Glass.at(asked: Asked): Long {
-+        val figures = Regex("""\d+(\.\d+)?""")
-+        val told = await("the place") { named(asked, P62Words.PLACE) }.words.last()
-+        val (minutes, seconds) = (listOf("0") + figures.findAll(told).map { it.value }).takeLast(FIGURES)
-+        return (minutes.toLong() * MINUTE + seconds.toDouble()).times(SECOND_MS).toLong()
-+    }
-+
-+    private fun Glass.fader(asked: Asked) = named(asked, P62Words.VOICE)
-+
-+    private fun Glass.named(
-+        asked: Asked,
-+        key: String,
-+    ): Seen? = shown.firstOrNull { it.says(asked.words.text(key)) }
-+
-+    private const val SECOND_MS = 1_000L
-+    private const val MINUTE = 60
-+
-+    /** More than any practice recording has. */
-+    private const val HERE = 0L
-+    private const val HALF = 2
-+    private const val FIGURES = 2
-+    private const val SOUNDS = 12
-+    private const val NUDGES = 100
-+    private const val TURNS = 4
-+}
++        val frame = heard.frame
++        val extra = heard.extra
++        val prompt = request.interaction
++        val origin = frame.outcomeOrigin(prompt)
+         val visible = if (extra.isNullOrEmpty()) request else request.copy(interaction = prompt.copy(options = extra))
+         val info = remember(frame.view, prompt) { frame.decisionInfo(prompt) }
+         val sheet =
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt
 index 253ef21b0..33c91a64b 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt
@@ -506,15 +297,20 @@ index 78cca61a0..8ba50c641 100644
      }
  }
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/clock/ClockArtifact.kt b/surfaces/src/main/kotlin/studio/surfaces/clock/ClockArtifact.kt
-index 6a97d5eb5..fef668652 100644
+index 6a97d5eb5..5e992061c 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/clock/ClockArtifact.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/clock/ClockArtifact.kt
-@@ -76,7 +76,7 @@ internal sealed interface ClockSource {
+@@ -76,7 +76,12 @@ internal sealed interface ClockSource {
                      else -> null
                  }
              if (rows.isNullOrEmpty() || inventory !== directory()) return null
 -            return ClockArtifact(rows) { inventory === directory() }
-+            return ClockArtifact(rows) { directory().files.any { it == file } }
++            // More papers may come and it is the same one. What was taken from him once does not come back into this clock.
++            var held = true
++            return ClockArtifact(rows) {
++                held = held && directory().files.any { it == file }
++                held
++            }
          }
  
          private fun episode() = load()?.takeIf { it.header.title == title.manifest.id }
@@ -705,10 +501,29 @@ index 2cfb37fe3..977c0b22b 100644
      }
  }
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/cross/CrossPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/cross/CrossPlugin.kt
-index 72362c29c..900f80e31 100644
+index 72362c29c..f5da71003 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/cross/CrossPlugin.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/cross/CrossPlugin.kt
-@@ -41,6 +41,7 @@ import studio.ui.phone.plugin.SurfaceHost
+@@ -17,6 +17,7 @@ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+@@ -25,7 +26,10 @@ import androidx.compose.ui.unit.dp
+ import kotlinx.collections.immutable.PersistentList
+ import kotlinx.collections.immutable.PersistentMap
+ import kotlinx.collections.immutable.toPersistentList
++import kotlinx.coroutines.CoroutineStart
+ import kotlinx.coroutines.delay
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.launch
+ import studio.engine.query.recordedToolMisses
+ import studio.engine.query.routeAnswer
+ import studio.engine.session.SessionState
+@@ -41,6 +45,7 @@ import studio.ui.phone.plugin.SurfaceHost
  import studio.ui.phone.plugin.SurfacePlugin
  import studio.ui.phone.plugin.SurfaceRequest
  import studio.ui.phone.shell.LocalAnswerMiss
@@ -716,7 +531,7 @@ index 72362c29c..900f80e31 100644
  
  public class CrossPlugin(
      private val session: TitleSession,
-@@ -54,11 +55,7 @@ public class CrossPlugin(
+@@ -54,11 +59,7 @@ public class CrossPlugin(
          request: SurfaceRequest,
          host: SurfaceHost<Target>,
      ) {
@@ -729,7 +544,7 @@ index 72362c29c..900f80e31 100644
          val state = scene.frame
          val claims = scene.claims
          val evidence = scene.evidence
-@@ -72,6 +69,7 @@ public class CrossPlugin(
+@@ -72,37 +73,53 @@ public class CrossPlugin(
              }
          val current = remember(board) { BoardEditor(board, retry.restore(attempt, board, evidence, draft)) }
          val missed = LocalAnswerMiss.current
@@ -737,8 +552,10 @@ index 72362c29c..900f80e31 100644
          DisposableEffect(draft, board) {
              draft.rows = evidence
              draft.current = board
-@@ -80,15 +78,16 @@ public class CrossPlugin(
-         current.roam { state }
+             onDispose { if (draft.current === board) draft.current = null }
+         }
+-        current.roam { state }
++        current.roam(session)
          Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
              current.previousMiss(state.toolMissLine) { retry.reported(attempt) }
 -            argumentBoard(request.interaction.prompt, claims, current, evidence) {
@@ -758,6 +575,38 @@ index 72362c29c..900f80e31 100644
                  if (!sent) board.retry()
              }
          }
+     }
+ }
+ 
+-/** Attaching from another app only edits the waiting slot. The board still owns confirmation. */
++/**
++ * Attaching from another app only edits the waiting slot. The board still owns confirmation. In the middle of a line the phone
++ * lends nothing: the slot asks again when the story listens.
++ */
+ @Composable
+-private fun BoardEditor.roam(frame: () -> SessionState) {
++private fun BoardEditor.roam(session: TitleSession) {
+     val pending = request ?: return
+     val links = LocalArgumentLinks.current ?: return
++    val scope = rememberCoroutineScope()
+     DisposableEffect(this, pending, links) {
+-        val binding = links.find(frame()) { target -> attach(pending, target) }
+-        onDispose { binding?.close() }
++        var binding: AutoCloseable? = null
++        val asks =
++            scope.launch(start = CoroutineStart.UNDISPATCHED) {
++                session.state.first { now ->
++                    binding = links.find(now) { target -> attach(pending, target) }
++                    binding != null
++                }
++            }
++        onDispose {
++            asks.cancel()
++            binding?.close()
++        }
+     }
+ }
+ 
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
 index adf40a7e3..79fbe3c2f 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
@@ -1089,6 +938,19 @@ index 4e8b11f5a..fc79b8b9a 100644
      @Test
      fun whoeverGoesBackHasSaidNothing() {
          KeyEvening().use { evening ->
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/ClockSessionTest.kt b/surfaces/src/test/kotlin/studio/surfaces/ClockSessionTest.kt
+index 36904cd2e..afce89c9c 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/ClockSessionTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/ClockSessionTest.kt
+@@ -154,7 +154,7 @@ internal class ClockSessionTest {
+             run.session.intent(Intent.Pause)
+             check(clock.row(ONE))
+             run.drain()
+-            check(run.results == listOf(false) && !clock.row(ONE))
++            check(run.results == listOf(false) && clock.statements.isNotEmpty())
+             run.resume()
+             run.session.intent(Intent.StartEpisode(ONE))
+             run.resume()
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmPluginTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmPluginTest.kt
 index f3b07e877..061a3669c 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/FilmPluginTest.kt
@@ -1225,10 +1087,10 @@ index 979ace697..611ec3a20 100644
      @Test
      fun aNewQuestionBeginsWithTheWholeRecordingAndTheSameOneAsItWasLeft() =
 diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
-index 7f0f24634..f13f76175 100644
+index 0cab6e1c8..2bbf1e81b 100644
 --- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
 +++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
-@@ -29,6 +29,7 @@ import studio.surfaces.clickable
+@@ -30,6 +30,7 @@ import studio.surfaces.clickable
  import studio.surfaces.description
  import studio.surfaces.label
  import studio.surfaces.spokenScreen
@@ -1236,35 +1098,37 @@ index 7f0f24634..f13f76175 100644
  import kotlin.test.assertEquals
  import kotlin.test.assertNull
  import kotlin.test.assertTrue
-@@ -40,6 +41,7 @@ import kotlin.test.assertTrue
+@@ -41,6 +42,7 @@ import kotlin.test.assertTrue
  internal class BenchScreenTest {
      private val bench = BenchFixture.bench
      private val audio = QuietAudio(BenchFixture.TONE)
-+    private var ticks = 0
++    private val ticks = mutableListOf<Long>()
      private val desk = BenchDesk(bench, BenchFixture.TONE)
      private val said = mutableListOf<Target>()
      private val siren = knownHours.first()
-@@ -88,6 +90,28 @@ internal class BenchScreenTest {
+@@ -92,6 +94,30 @@ internal class BenchScreenTest {
          assertNull(desk.audio)
      }
  
 +    /** Without a sound the hand learns that there is something new to read. It learns nothing that the voice still covers. */
 +    @Test
 +    fun whoeverGoesByWordsFeelsNewOnesCome() {
-+        for ((voice, words) in listOf(100f to 1, 0f to 2)) {
++        // In the pause before the second voice the hum lies open to every ear. Then the voice covers it again.
++        val pause = listOf(5_500L, 6_100L)
++        for ((voice, words) in listOf(100f to pause, 0f to listOf(8_000L, 10_600L))) {
 +            for (reads in listOf(true, false)) {
 +                desk.set(Hands(voice = voice))
-+                ticks = 0
++                ticks.clear()
 +                screen(Bench.Form.MOMENT, silent = reads) {
 +                    press("Play")
 +                    for (at in 5_500L..12_000L step 100) {
 +                        audio.placeMs = at
 +                        nodes()
 +                    }
-+                    assertEquals(if (reads) words else 0, ticks, "voice $voice")
++                    assertEquals(if (reads) words else emptyList(), ticks, "voice $voice")
 +                    press("Pause")
 +                    nodes()
-+                    assertEquals(if (reads) words else 0, ticks, "it rests")
++                    assertEquals(if (reads) words else emptyList(), ticks, "it rests")
 +                }
 +            }
 +        }
@@ -1273,14 +1137,14 @@ index 7f0f24634..f13f76175 100644
      @Test
      fun theKeyAnswersWithTheHourOnceASlipIsLaidAndMovesNoFader() =
          screen(Bench.Form.CLOCK) {
-@@ -215,7 +239,10 @@ internal class BenchScreenTest {
+@@ -219,7 +245,10 @@ internal class BenchScreenTest {
          val phone = BenchPhone(quiet.sounds, quiet.rooms, quiet.pictures, { silent }, quiet.words)
          val (high, letters) = glass
          spokenScreen({
 -            CompositionLocalProvider(LocalDensity provides Density(1f, letters)) {
 +            CompositionLocalProvider(
 +                LocalDensity provides Density(1f, letters),
-+                LocalHapticPlayer provides { ticks++ },
++                LocalHapticPlayer provides { ticks += audio.placeMs },
 +            ) {
                  Box {
                      Box(Modifier.height(high)) {
@@ -1468,42 +1332,6 @@ index 70769ecd1..934e24c10 100644
          val overlay = active() ?: return
          if (finished || overlay.pinned || overlay.owner !== owner) return
          finished = true
-diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ToolAnswer.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ToolAnswer.kt
-new file mode 100644
-index 000000000..0732fdcf7
---- /dev/null
-+++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ToolAnswer.kt
-@@ -0,0 +1,30 @@
-+package studio.ui.phone.shell
-+
-+import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.remember
-+import studio.engine.query.routeAnswer
-+import studio.engine.session.SessionState
-+import studio.engine.session.TitleSession
-+import studio.engine.vm.Input
-+import studio.script.model.ir.Target
-+import studio.ui.phone.plugin.SurfaceHost
-+
-+/** Takes what he hands in from a tool. [miss] hears of it when no writer has named it, so that the tool can mark it. */
-+public typealias ToolAnswer = (answer: Input.Submit, miss: (SessionState) -> Unit) -> Unit
-+
-+/**
-+ * The way of an answer out of a tool to the phone that holds it. It goes to the story as it stands when it listens, so a line
-+ * that is told under his finger takes nothing from him. Until then the [question] is open, his work lies where he left it,
-+ * and what he hands in next takes the place of what still waits.
-+ */
-+@Composable
-+public fun TitleSession.rememberToolAnswer(
-+    question: Int,
-+    host: SurfaceHost<Target>,
-+): ToolAnswer {
-+    val playback = remember(this, question) { state.value.playback }
-+    val yes = rememberYes(playback, question)
-+    return remember(yes, host) {
-+        { answer, miss -> yes?.invoke { now -> routeAnswer(now, answer, miss) { host.submit(it.target) } } }
-+    }
-+}
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/OpenToolAnswerTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/OpenToolAnswerTest.kt
 index 15bccbec6..bf9f4cd81 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/OpenToolAnswerTest.kt
@@ -1610,3 +1438,486 @@ index 15bccbec6..bf9f4cd81 100644
      /** Another line is kept, so the world on the screen is a new one. The same happens when somebody goes offline. */
      private fun VirtualDirector<TitleSession, SessionState>.publish() {
          val before = director.state.value.view
+diff --git a/app/src/test/kotlin/studio/app/book3/LateAnswerListTest.kt b/app/src/test/kotlin/studio/app/book3/LateAnswerListTest.kt
+new file mode 100644
+index 000000000..0e0ed4adc
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/LateAnswerListTest.kt
+@@ -0,0 +1,94 @@
++package studio.app.book3
++
++import kotlinx.coroutines.CoroutineDispatcher
++import org.junit.Test
++import studio.app.PlaybackTools
++import studio.app.PluginWiring
++import studio.app.ProofLinks
++import studio.engine.session.TitleSession
++import studio.kernel.SeasonId
++import studio.kernel.TitleId
++import studio.script.model.pack.PackExpectation
++import studio.script.model.pack.PackReader
++import studio.surfaces.search.SearchFeedback
++import studio.testkit.Fixtures
++import studio.testkit.VirtualDirector
++import studio.ui.phone.shell.MessageLinks
++import java.io.File
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.assertEquals
++
++/**
++ * An answer is taken or stays open with his work in it, whatever the story tells meanwhile. Whoever brings a tool to the phone
++ * names here the test in which the story speaks while he answers with it, or the crew that still owes it (decision 144).
++ */
++internal class LateAnswerListTest {
++    private val shown =
++        mapOf(
++            "BusyStoryWalkTest" to listOf("clock", "compare", "search", "cross", "unlock", "bench", "place"),
++            "ChannelSheetTest" to listOf("channel"),
++            "LeakPluginTest" to listOf("leak"),
++            "FilmPluginTest" to listOf("film"),
++            "FieldPluginTest" to listOf("field"),
++            "CasePluginTest" to listOf("case"),
++            // Their rows are the phone's own options.
++            "OpenToolAnswerTest" to listOf("card", "dialog", "devices", "envelope", "night"),
++        )
++    private val owed = mapOf("S12" to listOf("timeline"), "S14" to listOf("exhibit", "chain", "objection", "plea"))
++
++    @Test
++    fun everyToolOfThePhoneHasATestInWhichTheStorySpeaksMeanwhile() {
++        val mounted = playable().flatMap(::kinds).toSortedSet()
++        assertEquals(mounted.toList(), (shown.values + owed.values).flatten().filter { it in mounted }.sorted())
++    }
++
++    @Test
++    fun theTestsThatAreNamedAreThere() {
++        val names =
++            Fixtures.repoRoot().toFile().let { root ->
++                listOf("app/src/test", "surfaces/src/test", "ui/phone/src/test")
++                    .flatMap { root.resolve(it).walk() }
++                    .map(File::nameWithoutExtension)
++                    .toSet()
++            }
++        assertEquals(emptySet(), shown.keys - names)
++    }
++
++    private fun playable() =
++        Fixtures
++            .repoRoot()
++            .resolve("build/titles")
++            .toFile()
++            .listFiles()
++            .orEmpty()
++            .filter { it.resolve(FIRST).isFile && it.resolve("title.pack").isFile }
++
++    /** The first evening of a compiled title, installed as the phone does it. */
++    private fun kinds(folder: File): Set<String> {
++        val id = checkNotNull(TitleId.of(folder.name).getOrNull())
++        val title = checkNotNull(PackReader.readTitle(folder.resolve("title.pack").readBytes(), id).getOrNull())
++        val expected = PackExpectation(id, SeasonId("s1"), EVENING, title.cast)
++        val episode = checkNotNull(PackReader.read(folder.resolve(FIRST).readBytes(), expected).getOrNull())
++        return VirtualDirector(
++            { scope, clock ->
++                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                TitleSession(scope, title, episode, clock, dispatcher = dispatcher)
++            },
++            { it.state },
++        ).use { time ->
++            val owner = time.director
++            val dispatcher = checkNotNull(time.scope.coroutineContext[ContinuationInterceptor])
++            val tools = PlaybackTools(MessageLinks(), dispatcher, SearchFeedback(owner))
++            val links = ProofLinks(owner, tools.links::openEvidence)
++            PluginWiring
++                .install(PlayingTitle(title, episode, owner, tools, links))
++                .surfaces.keys
++                .toSet()
++        }
++    }
++
++    private companion object {
++        const val EVENING = 1
++        const val FIRST = "s1/e01.pack"
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/walk/BusyStoryWalkTest.kt b/app/src/test/kotlin/studio/app/walk/BusyStoryWalkTest.kt
+new file mode 100644
+index 000000000..727af84b5
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/BusyStoryWalkTest.kt
+@@ -0,0 +1,84 @@
++package studio.app.walk
++
++import org.robolectric.annotation.Config
++import studio.engine.session.Intent
++import studio.kernel.TitleId
++import studio.script.model.ir.Presentation
++import studio.sim.walk.Road
++import java.io.File
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/**
++ * The story is in the middle of something each time he touches a tool: somebody writes, a line is told, he was called away.
++ * What he gives is taken as soon as it listens again, and he never has to give it twice (decision 144).
++ */
++internal class BusyStoryWalkTest : WalkCase() {
++    @Config(application = MiniApp::class)
++    @Test
++    fun `the clock, two pictures, the search and the board of claims`() =
++        busy(Road.WrongFirst, "clock", "compare", "search", "cross")
++
++    @Config(application = SeizedPhoneWalkTest.App::class)
++    @Test
++    fun `the lock of a phone`() = busy(Road.Best, "search", "unlock")
++
++    @Config(application = SoundWalkTest.App::class)
++    @Test
++    fun `the bench`() = busy(Road.WrongFirst, "bench")
++
++    @Config(application = RoomWalkTest.App::class)
++    @Test
++    fun `the room`() = busy(Road.WrongFirst, "place")
++
++    private fun busy(
++        road: Road,
++        vararg tools: String,
++    ) = stage(camera = WalkCamera(File("$PICTURES/busy/${tools.joinToString("-")}"))) { stage ->
++        val met = mutableSetOf<String>()
++        val hands = Hands.standard.through { BusyGlass(it, stage) }
++        val meets =
++            AtStop { _, _ ->
++                stage.player.state.interaction
++                    ?.takeIf { it.present == Presentation.TOOL }
++                    ?.let { met += it.way }
++            }
++        stage.play(stage.season(road), hands, listOf(meets))
++        assertEquals(tools.toSet(), met, "Whatever is not here was not tried")
++    }
++
++    internal class MiniApp : WalkApp(TitleId("mini"))
++}
++
++/**
++ * The story stands still in the middle of something while his finger is on the glass at a question of a tool, and goes on when
++ * it is off again. A card has no page that could keep an answer: it steps aside until the story listens.
++ */
++private class BusyGlass(
++    private val glass: Glass,
++    private val stage: WalkStage,
++) : Glass by glass {
++    override fun press(it: Seen) = meanwhile { glass.press(it) }
++
++    override fun hold(it: Seen) = meanwhile { glass.hold(it) }
++
++    override fun act(
++        it: Seen,
++        name: String,
++    ) = meanwhile { glass.act(it, name) }
++
++    override fun drag(
++        from: Seen,
++        to: Seen,
++    ) = meanwhile { glass.drag(from, to) }
++
++    private fun meanwhile(touch: () -> Unit) {
++        val session = stage.player.session
++        val question = session.state.value.interaction
++        if (question?.present != Presentation.TOOL) return touch()
++        session.intent(Intent.Pause)
++        touch()
++        session.intent(Intent.Resume)
++        glass.pause(FRAME)
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/walk/SoundWalkTest.kt b/app/src/test/kotlin/studio/app/walk/SoundWalkTest.kt
+new file mode 100644
+index 000000000..828914ae2
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/SoundWalkTest.kt
+@@ -0,0 +1,19 @@
++package studio.app.walk
++
++import org.junit.Test
++import org.robolectric.annotation.Config
++import studio.kernel.TitleId
++import studio.sim.walk.Road
++
++/** Phase 62 on the real screens: a place, a side, an hour and a room, each after every wrong answer, by the words alone. */
++@Config(application = SoundWalkTest.App::class)
++internal class SoundWalkTest : WalkCase() {
++    @Test fun `the bench is answered by its words as the engine says`() =
++        stage { it.play(it.season(Road.WrongFirst), atStop = listOf(WalkSave(it.player))) }
++
++    /** Nobody touches the glass here: everything is done by its name, as a screen reader does it. */
++    @Test fun `the same by names alone`() =
++        stage(HeldPhone("by names", spoken = true)) { it.play(it.season(Road.WrongFirst)) }
++
++    internal class App : WalkApp(TitleId("p62"))
++}
+diff --git a/app/src/test/kotlin/studio/app/walk/hands/BenchHand.kt b/app/src/test/kotlin/studio/app/walk/hands/BenchHand.kt
+new file mode 100644
+index 000000000..a14565409
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/hands/BenchHand.kt
+@@ -0,0 +1,165 @@
++package studio.app.walk.hands
++
++import studio.app.walk.Asked
++import studio.app.walk.Can
++import studio.app.walk.Glass
++import studio.app.walk.Hand
++import studio.app.walk.Lost
++import studio.app.walk.Seen
++import studio.app.walk.await
++import studio.app.walk.button
++import studio.app.walk.find
++import studio.engine.bench.Bench
++import studio.kernel.AssetId
++import studio.script.model.ir.Moment
++import studio.script.model.ir.Target
++import studio.script.model.story.SoundBench
++import studio.script.model.story.SoundTable
++import studio.script.model.words.P62Words
++import kotlin.math.abs
++
++/**
++ * Takes a recording apart as somebody does who hears nothing: the voice down, and then from one sound to the next in words. Then
++ * he marks the place, turns the head, lays an hour or picks the other room, and gives the answer that the key itself says.
++ */
++internal object BenchHand : Hand {
++    override val answers = setOf("bench")
++
++    override fun play(
++        glass: Glass,
++        asked: Asked,
++    ) {
++        // After a wrong answer the page is still there.
++        if (glass.fader(asked) == null &&
++            glass.button(asked.words.text(P62Words.IN_TURN)) == null
++        ) {
++            glass.openTool(asked)
++        }
++        when (val target = asked.targets.first()) {
++            is Moment -> glass.mark(asked, target)
++            is Target.Hotspot -> glass.turn(asked, target)
++            is Target.Time -> glass.lay(asked, target.from.format())
++            is Target.File -> glass.pick(asked, target.id)
++            else -> throw Lost("A recording is not answered with $target")
++        }
++    }
++
++    private fun Glass.mark(
++        asked: Asked,
++        place: Moment,
++    ) {
++        voiceDown(asked)
++        val aim = place.frame.toLong() * SoundBench.FRAME_MS
++        // Strokes of a reader go by the second and stop at every sound that begins.
++        repeat(STROKES) {
++            val off = aim - at(asked)
++            if (abs(off) > SECOND_MS) step(await("the strip") { named(asked, P62Words.PLACE) }, up = off > HERE)
++        }
++        button(asked.words.text(P62Words.MARK))?.let(::press)
++        repeat(NUDGES) {
++            val off = aim - at(asked)
++            // He stops well inside what still counts, as somebody does who reads the figures.
++            if (abs(off) <= place.within * SoundBench.FRAME_MS / HALF) return answer(asked) { true }
++            val key = asked.words.text(if (off > HERE) P62Words.LATER else P62Words.EARLIER)
++            press(await("the key \"$key\"") { button(key) })
++        }
++        throw Lost("The pin never comes to ${place.frame}")
++    }
++
++    private fun Glass.turn(
++        asked: Asked,
++        side: Target.Hotspot,
++    ) {
++        val left = side.region == "left"
++        val key = asked.words.text(if (left) P62Words.FROM_LEFT else P62Words.FROM_RIGHT)
++        repeat(TURNS) {
++            if (button(key) == null) step(await("the head") { named(asked, P62Words.TURN) }, up = !left)
++        }
++        pause(OPENING)
++        press(await("the key \"$key\"") { button(key) })
++    }
++
++    /** Which hour belongs to which sound nobody tells him. He lays them until the key says the minute he means. */
++    private fun Glass.lay(
++        asked: Asked,
++        begins: String,
++    ) {
++        voiceDown(asked)
++        for (hour in SoundTable.of(asked.pack).hours) {
++            repeat(SOUNDS) {
++                val slip = find("the hour \"${hour.text}\"") { Can.PRESS in it.can && it.tells(hour.text) }
++                press(slip)
++                if (slip.selected == true) press(slip) // The first press took it back, the second one lays it here.
++                if (key(asked) { it.tells(begins) } != null) return answer(asked) { it.tells(begins) }
++                next(asked)
++            }
++        }
++        throw Lost("No hour on any sound makes it begin at $begins")
++    }
++
++    private fun Glass.pick(
++        asked: Asked,
++        note: AssetId,
++    ) {
++        val sent = Bench.sent(asked.frame, note) ?: throw Lost("No message has brought ${note.value}")
++        val at = sent.at ?: throw Lost("${note.value} has no day")
++        val day = at.date.format().substringBeforeLast(' ')
++        val name = asked.words.text(P62Words.SENT, "name" to sent.name, "day" to day, "time" to at.clock.format())
++        press(await("the recording \"$name\"") { shown.firstOrNull { it.says(name) && it.selected != null } })
++        answer(asked) { it.tells(name) }
++    }
++
++    /** The key takes no double tap for an answer, so he waits a moment. */
++    private fun Glass.answer(
++        asked: Asked,
++        says: (Seen) -> Boolean,
++    ) {
++        pause(OPENING)
++        press(await("the key that answers") { key(asked, says) })
++    }
++
++    private fun Glass.key(
++        asked: Asked,
++        says: (Seen) -> Boolean,
++    ): Seen? {
++        val means = asked.words.text(P62Words.ANSWER).substringBefore('{')
++        return shown.firstOrNull { Can.PRESS in it.can && it.words.any { word -> word.startsWith(means) } && says(it) }
++    }
++
++    private fun Glass.voiceDown(asked: Asked) {
++        val off = asked.words.text(P62Words.MUTE)
++        await("the voice") { fader(asked) }.takeIf { off in it.actions }?.let { act(it, off) }
++    }
++
++    private fun Glass.next(asked: Asked) {
++        val name = asked.words.text(P62Words.NEXT_SOUND)
++        act(await("the strip") { shown.firstOrNull { name in it.actions } }, name)
++    }
++
++    /** What the strip says of its place, in the figures of every language. */
++    private fun Glass.at(asked: Asked): Long {
++        val figures = Regex("""\d+(\.\d+)?""")
++        val told = await("the place") { named(asked, P62Words.PLACE) }.words.last()
++        val (minutes, seconds) = (listOf("0") + figures.findAll(told).map { it.value }).takeLast(FIGURES)
++        return (minutes.toLong() * MINUTE + seconds.toDouble()).times(SECOND_MS).toLong()
++    }
++
++    private fun Glass.fader(asked: Asked) = named(asked, P62Words.VOICE)
++
++    private fun Glass.named(
++        asked: Asked,
++        key: String,
++    ): Seen? = shown.firstOrNull { it.says(asked.words.text(key)) }
++
++    private const val SECOND_MS = 1_000L
++    private const val MINUTE = 60
++
++    /** More than any practice recording has. */
++    private const val HERE = 0L
++    private const val STROKES = 40
++    private const val HALF = 2
++    private const val FIGURES = 2
++    private const val SOUNDS = 12
++    private const val NUDGES = 12
++    private const val TURNS = 4
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/HearingLateAnswerTest.kt b/surfaces/src/test/kotlin/studio/surfaces/HearingLateAnswerTest.kt
+new file mode 100644
+index 000000000..14e83127e
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/HearingLateAnswerTest.kt
+@@ -0,0 +1,55 @@
++package studio.surfaces
++
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.session.Intent
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.surfaces.hearing.HearingPlugin
++import kotlin.test.assertNotEquals
++
++/** He answers in the room while the story is in the middle of something: it is heard as soon as the story listens (decision 144). */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class HearingLateAnswerTest {
++    @Test
++    fun whatHeSaysWhileTheStorySpeaksIsHeardAfterIt() =
++        HearingSession(testimony, listOf(HearingQuestion(QUESTION), HearingQuestion(plainQuestion()))).use { hearing ->
++            val card = sessionCard(hearing.session, emptySet())
++            val plugin = HearingPlugin(hearing.session, hearing.cast, emptyList(), card)
++            spokenScreen({ hearingDesk { plugin.Scene(covered = false) {} } }) {
++                val asked = hearing.state.interaction?.index
++                advance(MOMENT)
++                hearing.session.intent(Intent.Pause)
++                hearing.advance(MOMENT)
++                pick(KEY)
++                advance(MOMENT)
++                hearing.session.intent(Intent.Resume)
++                hearing.settle()
++                advance(MOMENT)
++                assertNotEquals(asked, hearing.state.interaction?.index, "He said it, and nobody heard him")
++            }
++        }
++
++    private companion object {
++        const val MOMENT = 100L
++        const val KEY = "Who else has a key to the shutter?"
++        val QUESTION =
++            InteractionDef(
++                Presentation.CARD,
++                null,
++                Resolution.RETRY,
++                "What do you ask her?",
++                null,
++                listOf(
++                    OptionDef(KEY, result = ChoiceResult.RIGHT),
++                    OptionDef("Say nothing", result = ChoiceResult.WRONG),
++                ),
++            )
++    }
++}
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ToolAnswer.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ToolAnswer.kt
+new file mode 100644
+index 000000000..0732fdcf7
+--- /dev/null
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ToolAnswer.kt
+@@ -0,0 +1,30 @@
++package studio.ui.phone.shell
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.remember
++import studio.engine.query.routeAnswer
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.script.model.ir.Target
++import studio.ui.phone.plugin.SurfaceHost
++
++/** Takes what he hands in from a tool. [miss] hears of it when no writer has named it, so that the tool can mark it. */
++public typealias ToolAnswer = (answer: Input.Submit, miss: (SessionState) -> Unit) -> Unit
++
++/**
++ * The way of an answer out of a tool to the phone that holds it. It goes to the story as it stands when it listens, so a line
++ * that is told under his finger takes nothing from him. Until then the [question] is open, his work lies where he left it,
++ * and what he hands in next takes the place of what still waits.
++ */
++@Composable
++public fun TitleSession.rememberToolAnswer(
++    question: Int,
++    host: SurfaceHost<Target>,
++): ToolAnswer {
++    val playback = remember(this, question) { state.value.playback }
++    val yes = rememberYes(playback, question)
++    return remember(yes, host) {
++        { answer, miss -> yes?.invoke { now -> routeAnswer(now, answer, miss) { host.submit(it.target) } } }
++    }
++}
