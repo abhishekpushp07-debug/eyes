@@ -110,9 +110,9 @@ old completion even when the original asset appears again.
 ## Pair pressure during replacement
 
 With the same `h` and `texture`, point `pair` at H P37.14 from
-`a1e83568bbeabcede36bbaa262ff17191784987f` and run
+`415263760493ad7c741c89d264f562197a53b5d3` and run
 `bash K/P47.05/visible.sh lib build-pair-visible "$h" "$texture" "$pair"`.
-This also runs H's ObjectPair tests, the ten Mid allocation cases and 33
+This also runs H's ObjectPair tests, the ten Mid allocation cases and 35
 Reference cases. The first two leave 19 bytes under the pair ceiling
 and 27 under the platform ceiling. An eight-byte upper slot and a seven-byte
 worker force a swap to admit eight retained and four staging bytes. The worker
@@ -255,6 +255,14 @@ quote. Critical pressure keeps 83 bytes charged. A successful retry leaves
 51 and the rival can then grow by exactly 32. Repeated closure calls the
 host once. Both idle and covered paths preserve the eight-byte draw until
 its owner releases it.
+
+Two cases downgrade the question to matching stills during a successful
+upper open. The renderer closes once. Its 32-byte refund and a critical
+pressure read both fail. The four-byte rival cannot grow until the refund
+succeeds. A fresh pair uses those 36 bytes for two 16-byte slots and four
+bytes of scratch. The previous question still accepts the lower still
+answer and makes no new viewer calls. Closing it cannot release the new
+session. Both idle and covered paths preserve the eight-byte draw.
 
 The draws and teardown notifications are synthetic. No pixel reference escapes
 the viewer. Native resource disposal, production wiring and device pressure

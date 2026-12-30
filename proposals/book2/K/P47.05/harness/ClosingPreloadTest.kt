@@ -156,6 +156,87 @@ class ClosingPreloadTest {
         charged(0)
     }
 
+    @Test fun idleRigDowngradeKeepsTheQuestionThroughAnInterruptedRefund() = downgrade(false)
+    @Test fun coveredRigDowngradeKeepsTheQuestionThroughAnInterruptedRefund() = downgrade(true)
+
+    private fun downgrade(covered: Boolean) = with(ViewerClose(83, 7)) {
+        val (original, retired) = failDraw(covered, keepDraw = true)
+        val pose = ViewPose(0f, 0f, 1f, "s", 0f, 0f)
+        val upper = Item("a", 1.0, pose, listOf(Still("a0", pose)), 32)
+        val lower = upper.copy(asset = "b", stills = listOf(Still("b0", pose)))
+        val rig = checkNotNull(budget.tryReserve(pool, 36))
+        lateinit var rival: MemoryBudget.Reservation
+        lateinit var pair: ObjectPair
+        val slots = BufferViewer({ 0L }, { _, _ -> Growth(32, 4) }) { _, _, _, _ -> true }
+        var closes = 0
+        var quotes = 0
+        val host = object : Viewer by slots {
+            override fun measure(): Usage? {
+                assertEquals("read after downgrade", 0, closes)
+                return slots.measure()
+            }
+
+            override fun peakGrowth(side: Side, asset: String): Growth? {
+                assertEquals(1, ++quotes)
+                return slots.peakGrowth(side, asset)
+            }
+
+            override fun open(side: Side, asset: String, maxGrowthBytes: Long): Boolean {
+                assertTrue(slots.open(side, asset, maxGrowthBytes))
+                assertTrue(rig.retain(32))
+                rival = checkNotNull(budget.tryReserve(pool, 4))
+                pair.useStills()
+                return true
+            }
+
+            override fun close() {
+                assertEquals(1, ++closes)
+                slots.close()
+                readable = false
+                assertSame(offline, assertThrows(IllegalStateException::class.java) { rig.release() })
+                assertSame(offline, assertThrows(IllegalStateException::class.java) {
+                    budget.onPressure(PressureLevel.CRITICAL)
+                })
+                readable = true
+            }
+        }
+        pair = ObjectPair(upper, lower, Tier.Reference, host)
+        fun checkQuestion() {
+            assertEquals(listOf("a0", "b0"), pair.frames(1.0).map { it.still })
+            val answers = mutableListOf<String>()
+            pair.pick(Side.Lower, 1.0, { it.still }) { asset, id -> answers.add("$asset/$id") }
+            assertEquals(listOf("b/b0"), answers)
+        }
+        checkQuestion()
+        budget.onPressure(PressureLevel.MODERATE)
+        charged(83)
+        assertNull(rig.share())
+        assertFalse(rival.tryGrow(1))
+        rig.release()
+        charged(51)
+        assertTrue(rival.tryGrow(32))
+        assertTrue(rival.retain(36))
+        val fresh = BufferViewer({ 0L }, { _, _ -> Growth(16, 4) }) { _, _, _, _ -> true }
+        ObjectPair(upper, lower, Tier.Reference, fresh).use { next ->
+            assertEquals(listOf(true, true), next.frames(1.0).map { it.live })
+            checkQuestion()
+            pair.close()
+            rig.release()
+            assertEquals(1, quotes)
+            assertEquals(1, closes)
+            assertEquals(Usage(0, 16, 16), fresh.measure())
+            assertNull(budget.tryReserve(pool, 1))
+            charged(83)
+        }
+        rival.release()
+        worker.release()
+        retired.release()
+        original.close()
+        charged(8)
+        draw.release()
+        charged(0)
+    }
+
     @Test fun idleCloseInsideLastReadCannotSpendReusedStaging() = closeOnRead(false)
     @Test fun coveredCloseInsideLastReadCannotSpendReusedStaging() = closeOnRead(true)
 
