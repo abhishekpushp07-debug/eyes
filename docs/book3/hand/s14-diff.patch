@@ -1,17 +1,5 @@
-From 2f7965d6a81f69f48073b2f44b09850e55b14c08 Mon Sep 17 00:00:00 2001
-From: Claude <noreply@anthropic.com>
-Date: Tue, 29 Dec 2026 10:39:48 +0000
-Subject: [PATCH] P71.01: The comparison of two versions names a signed paper
- that would change
-
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_01FchHRnX4Pbikb1ynmgsoVv
-[skip ci]
----
- .../src/main/kotlin/studio/script/cli/Diff.kt | 16 ++++++++++--
- .../test/kotlin/studio/script/cli/DiffTest.kt | 26 +++++++++++++++++++
- 2 files changed, 40 insertions(+), 2 deletions(-)
-
+base f58f78baedc34fbdb5b03bf0da50bdb6eb715987
+S14 for S01: DiffTest 5 green on this base (30 December, 17:03). Apply with git apply.
 diff --git a/script/cli/src/main/kotlin/studio/script/cli/Diff.kt b/script/cli/src/main/kotlin/studio/script/cli/Diff.kt
 index b7be98cb0..38d3ec95e 100644
 --- a/script/cli/src/main/kotlin/studio/script/cli/Diff.kt
@@ -57,28 +45,31 @@ index b7be98cb0..38d3ec95e 100644
          val root = directory.toRealPath()
          if (isProtected(root)) return null
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/DiffTest.kt b/script/cli/src/test/kotlin/studio/script/cli/DiffTest.kt
-index 0f8630040..9b08ae65e 100644
+index 0f8630040..79c245f2c 100644
 --- a/script/cli/src/test/kotlin/studio/script/cli/DiffTest.kt
 +++ b/script/cli/src/test/kotlin/studio/script/cli/DiffTest.kt
-@@ -1,5 +1,7 @@
+@@ -1,6 +1,9 @@
  package studio.script.cli
  
 +import studio.kernel.AssetId
 +import studio.kernel.ContactId
  import studio.kernel.FlagId
++import studio.kernel.SeasonId
  import studio.script.compiler.checkSeason
  import studio.script.compiler.read.ManifestReader
-@@ -12,6 +14,9 @@ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Body
+@@ -12,6 +15,10 @@ import studio.script.model.ir.Presentation
  import studio.script.model.ir.Resolution
  import studio.script.model.ir.Target
  import studio.script.model.pack.StructureHash
 +import studio.script.model.story.Clause
 +import studio.script.model.story.Clauses
 +import studio.script.model.story.Statement
++import studio.script.model.story.StoryLine
  import studio.testkit.Fixtures
  import kotlin.test.Test
  import kotlin.test.assertEquals
-@@ -54,6 +59,27 @@ class DiffTest {
+@@ -54,6 +61,32 @@ class DiffTest {
          assertTrue("BREAKING" in line && "s1/e01.pack" in line && "question ${old.interactions.size}" in line)
      }
  
@@ -89,7 +80,12 @@ index 0f8630040..9b08ae65e 100644
 +        val late = Clause("late", "I came after closing.")
 +
 +        fun version(vararg clauses: Clause) =
-+            Statement(FIRST_EPISODE, Statement.Kind.STATEMENT, clauses.toList(), paper = paper).let { form ->
++            Statement(
++                StoryLine(SeasonId("s1"), FIRST_EPISODE, FIRST_EPISODE),
++                Statement.Kind.STATEMENT,
++                clauses.toList(),
++                paper = paper,
++            ).let { form ->
 +                episode.withTables(
 +                    episode.tables,
 +                    mapOf(Clauses.TABLE.name to Clauses.TABLE.encode(mapOf("first" to form))),
@@ -106,6 +102,3 @@ index 0f8630040..9b08ae65e 100644
      @Test
      fun insertingAnAnswerOrQuestionOnlyRestartsTheEpisodeWhenCarryKeepsItsMeaning() {
          val later = episodes.drop(FIRST_EPISODE)
--- 
-2.43.0
-

@@ -20,6 +20,18 @@ internal class Around(
     val still: Boolean,
 )
 
+/** What lies there for one question: the row on the bench, and what the engine knows the things in it by. */
+private class Laid(
+    voices: Int,
+    kept: List<Target> = emptyList(),
+) {
+    val chain = if (voices > ONE) Chain(voices) else null
+    val proofs = arrayOfNulls<Target>(voices)
+
+    /** What his table held when he left it, each thing at its place until it lies there again. */
+    val left = kept.toMutableList()
+}
+
 /** One sitting on this phone, as long as it lasts. */
 @Stable
 internal class HearingPlace(
@@ -30,12 +42,14 @@ internal class HearingPlace(
     private var fetched by mutableStateOf(emptyList<HisPaper>())
     val papers: List<HisPaper> get() = brought + fetched
 
-    /** Which question the places are for, and what the engine knows the things in them by. */
+    /** Which question the places are for. */
     private var asked: Pair<Int, Int>? = null
-    private var proofs = arrayOfNulls<Target>(NONE)
 
-    /** What his table held for this question when he left it, each thing at its place until it lies there again. */
-    private var left = mutableListOf<Target>()
+    /** A claim may stand open beside other questions. What he laid down for it lies there when it is its turn again. */
+    private val rows = mutableMapOf<Pair<Int, Int>, Laid>()
+    private var his = Laid(NONE)
+    private val proofs get() = his.proofs
+    private val left get() = his.left
 
     /** What stood on the page when he laid his paper down. */
     var before: SittingView? by mutableStateOf(null)
@@ -49,10 +63,8 @@ internal class HearingPlace(
         val question = move?.let { it.ask to it.voices }
         if (before != null || question == asked) return
         asked = question
-        val voices = move?.voices ?: NONE
-        proofs = arrayOfNulls(voices)
-        state.chain = if (voices > ONE) Chain(voices) else null
-        left = move?.let { kept(it.ask) }.orEmpty().toMutableList()
+        his = question?.let { rows.getOrPut(it) { Laid(it.second, kept(it.first)) } } ?: Laid(NONE)
+        state.chain = his.chain
     }
 
     /**
@@ -63,8 +75,8 @@ internal class HearingPlace(
         val question = asked?.first ?: return null
         val links = state.chain?.links.orEmpty()
         val row = links.mapIndexed { at, link -> (if (link == null) left.getOrNull(at) else proofs[at]) ?: Nothing }
-        val his = state.table.pile.mapNotNull { on -> papers.firstOrNull { it.paper.id == on.id }?.let(::touched) }
-        return question to row + (his + left.drop(row.size)).filter { it != Nothing }
+        val touched = state.table.pile.mapNotNull { on -> papers.firstOrNull { it.paper.id == on.id }?.let(::touched) }
+        return question to row + (touched + left.drop(row.size)).filter { it != Nothing }
     }
 
     /** The line he marked in it, or all of it if he fetched it himself. A paper that only lies there is nothing he did. */
@@ -183,12 +195,13 @@ internal class HearingPlace(
     suspend fun quiet(
         view: SittingView,
         around: Around,
+        back: suspend () -> Unit,
     ) {
         val paper = state.table.reading ?: return
         before = view
         state.table.give()
         try {
-            state.hush.fall(paper, around.still, around.senses)
+            state.hush.fall(paper, around.still, around.senses, back)
         } finally {
             before = null
             state.table.putBack()

@@ -1,7 +1,4 @@
-Base cb75e04d3. P70.12 the robot in the hearing, by hand B, 30 December. Replaces s14-b3-robot.
-Ran: 37 tests of :sim, all green but three of SittingMovesTest; after the mends SittingMovesTest alone, 3 of 4 green, and mountCheck without a fault. Red: everythingHeHoldsGoesOnTheTableAndNothingElse, SittingMovesTest.kt:77, at pc 39 expected 14 rows and got 15, the count of the test or the robot, not found yet. Not run: :sim whole, any break (27 of the robot in s14-b4-robot.py, 30 of the title in s14-b4-title.py and s14-b4-planp70.py; in s14-b4-mut.py `Array<Class<*>>::class.java` must be `emptyArray<Class<*>>().javaClass`).
-SittingMoves asks Vm.Hand. CaseMoves.kt (S15) shares World.papers(pack, named, hand) with it now, the same rule. p70/e1.story: "Say nothing" leaves {HUSH}, and only then she goes on by herself; three new messages of Tobin. No question or option changed; P70WiringTest and P70ErrandTest were read against it and not run.
-
+base f58f78baedc34fbdb5b03bf0da50bdb6eb715987
 diff --git a/config/unmounted-allow.txt b/config/unmounted-allow.txt
 index efeebcc50..4a8996829 100644
 --- a/config/unmounted-allow.txt
@@ -103,14 +100,228 @@ index e1d663df3..df68a630b 100644
              // 71
              // 72
              CaseMoves,
+diff --git a/sim/src/main/kotlin/studio/sim/RoadSearch.kt b/sim/src/main/kotlin/studio/sim/RoadSearch.kt
+index 3be2c31b0..9a6f2bc23 100644
+--- a/sim/src/main/kotlin/studio/sim/RoadSearch.kt
++++ b/sim/src/main/kotlin/studio/sim/RoadSearch.kt
+@@ -11,6 +11,7 @@ import studio.kernel.FlagId
+ import studio.kernel.PinId
+ import studio.kernel.Rng
+ import studio.script.model.Vocab
++import studio.script.model.ir.ClaimId
+ import studio.script.model.ir.EpisodePack
+ import java.util.PriorityQueue
+ 
+@@ -147,7 +148,11 @@ internal class RoadSearch(
+                     .still(ahead.pins) to
+                     world.pending.offers.keys
+                         .still(ahead.pins),
+-                Talk(node.heard.still(ahead.heard), if (pc <= ahead.tested) node.patience else emptyMap()),
++                Talk(
++                    node.heard.still(ahead.heard),
++                    if (pc <= ahead.tested) node.patience else emptyMap(),
++                    RoomTable.heard(pack, world),
++                ),
+                 questions.associateWith { world.pending.attempt(it).let { given -> given.tried to given.pins.size } },
+             )
+         }
+@@ -180,6 +185,8 @@ internal class RoadSearch(
+     private data class Talk(
+         val heard: Set<Int>,
+         val patience: Map<ContactId, Int>,
++        /** What stands on the record of a sitting, for the papers that can be laid against it. */
++        val record: Set<Pair<Int, ClaimId>>,
+     )
+ 
+     /** Everything the rest of the way can depend on. Only the first road to a place is followed. */
+diff --git a/sim/src/main/kotlin/studio/sim/RoomTable.kt b/sim/src/main/kotlin/studio/sim/RoomTable.kt
+new file mode 100644
+index 000000000..a679f463a
+--- /dev/null
++++ b/sim/src/main/kotlin/studio/sim/RoomTable.kt
+@@ -0,0 +1,171 @@
++package studio.sim
++
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonElement
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import kotlinx.serialization.json.contentOrNull
++import studio.engine.director.RevealedWorld
++import studio.engine.world.Item
++import studio.engine.world.World
++import studio.kernel.ContactId
++import studio.script.model.ir.Body
++import studio.script.model.ir.ClaimId
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Target
++import studio.script.model.ir.asItStands
++import studio.script.model.story.RoomSpeeches
++import studio.script.model.story.Sitting
++import studio.script.model.story.Sittings
++import studio.script.model.story.places
++import studio.script.model.story.question
++
++/**
++ * The one table of a sitting that takes his papers now, and the sentences on the record that they can be laid against. These are
++ * the rules of the room, `SittingReader.tender`: the machine alone would take a paper from him that he has no way to lay down.
++ */
++internal class RoomTable private constructor(
++    val ask: Int,
++    val voices: Int,
++    val claims: List<ClaimId>,
++) {
++    companion object {
++        /**
++         * The question that waits comes before a table that lies open beside it, and that one is his while he has the floor or
++         * is asked something. Null when he can lay nothing down.
++         */
++        fun open(
++            pack: EpisodePack,
++            world: World,
++        ): RoomTable? {
++            val sitting = pack.sitting(world) ?: return null
++            val waits = world.pending.interaction
++            val beside =
++                world.pending.optional
++                    .filter { waits == null || pack.isTool(it) }
++                    .take(ONE)
++            val moves = sitting.moves.associateBy(pack::question)
++            val ask = (listOfNotNull(waits) + beside).firstOrNull { pack.isTool(it) && it in moves } ?: return null
++            val move = moves.getValue(ask).takeIf { it.kind in PAPERS } ?: return null
++            val floor =
++                sitting.floors
++                    .filter { it.from.pc <= world.cursor.pc }
++                    .maxByOrNull { it.from.pc }
++                    ?.who
++            if (waits == null && floor != null && floor != world.player) return null
++            return RoomTable(ask, move.voices, pack.claims(ask, pack.said(sitting, world)))
++        }
++
++        /**
++         * What can be answered by touch to the question [ask]. Null is an answer in words: those stand under the question that he
++         * is asked, and a table that lies open beside it has none.
++         */
++        fun permits(
++            pack: EpisodePack,
++            world: World,
++            ask: Int,
++        ): (Target?) -> Boolean {
++            val sittings =
++                Sittings.TABLE
++                    .of(pack)
++                    ?.values
++                    .orEmpty()
++            if (sittings.flatMap { it.papers(pack) }.none { it == ask }) return { true }
++            val asked = ask == (world.pending.interaction ?: world.pending.optional.firstOrNull())
++            val claims = open(pack, world)?.takeIf { it.ask == ask }?.claims
++            return { answer ->
++                when (answer) {
++                    null, is Target.Pick -> asked
++                    is Target.Against -> claims != null && answer.claim in claims
++                    else -> claims != null
++                }
++            }
++        }
++
++        /** The sentences that can be laid against by now, at each table that is open or still to come: another road lacks them. */
++        fun heard(
++            pack: EpisodePack,
++            world: World,
++        ): Set<Pair<Int, ClaimId>> {
++            val sitting = pack.sitting(world) ?: return emptySet()
++            val open = with(world.pending) { optional + setOfNotNull(interaction) }
++            val left = sitting.papers(pack).filter { it in open || pack.asked(it) >= world.cursor.pc }
++            if (left.isEmpty()) return emptySet()
++            val said = pack.said(sitting, world)
++            return left.flatMapTo(mutableSetOf()) { ask -> pack.claims(ask, said).map { ask to it } }
++        }
++
++        private val PAPERS = setOf(Sitting.MoveKind.EXHIBIT, Sitting.MoveKind.CHAIN)
++        private const val ONE = 1
++
++        private fun Sitting.papers(pack: EpisodePack): List<Int> =
++            moves.filter { it.kind in PAPERS }.mapNotNull(pack::question)
++
++        private fun EpisodePack.asked(ask: Int) = ops.indexOfFirst { it is Op.Ask && it.interaction == ask }
++
++        private fun EpisodePack.isTool(ask: Int) = interactions[ask].present == Presentation.TOOL
++
++        private fun EpisodePack.sitting(world: World): Sitting? =
++            Sittings.TABLE
++                .of(this)
++                ?.values
++                ?.firstOrNull { world.cursor.pc in it.from.pc..it.until.pc }
++
++        private fun EpisodePack.claims(
++            ask: Int,
++            said: List<String>,
++        ): List<ClaimId> {
++            val written = direction["choice.${asked(ask)}"]
++            return (written?.get("claim") as? JsonArray).orEmpty().mapNotNull { row ->
++                val words =
++                    row
++                        .text("from")
++                        ?.substringAfter('"')
++                        ?.substringBeforeLast('"')
++                        ?.asItStands()
++                row.text("id")?.takeIf { words == null || said.any { line -> words in line } }?.let(::ClaimId)
++            }
++        }
++
++        private fun JsonElement.text(key: String): String? =
++            ((this as? JsonObject)?.get(key) as? JsonPrimitive)?.contentOrNull
++
++        /** What the clerk has taken down by now: the messages of the sitting, and whatever somebody with a seat has said. */
++        private fun EpisodePack.said(
++            sitting: Sitting,
++            world: World,
++        ): List<String> {
++            val view = RevealedWorld(world, world.seq, this)
++            val rows = places(sitting).flatMap { view.items(it) }.sortedBy { it.seq }
++            val seats = sitting.seats.map { it.who }
++            val speeches = RoomSpeeches(world.cast)
++            return rows
++                .dropWhile {
++                    !it.isOf(
++                        ops[sitting.from.pc],
++                    )
++                }.flatMap { it.words(speeches, seats) }
++                .map { it.asItStands() }
++        }
++
++        private fun Item.words(
++            speeches: RoomSpeeches,
++            seats: List<ContactId>,
++        ): List<String> =
++            when (this) {
++                is Item.Bubble -> listOfNotNull((body as? Body.Text)?.text ?: (body as? Body.Media)?.caption)
++                is Item.Narration -> beats.flatMap(speeches::hear).filter { it.who in seats }.map { it.words }
++                else -> emptyList()
++            }
++
++        private fun Item.isOf(line: Op): Boolean =
++            when (line) {
++                is Op.Say -> this is Item.Bubble && body == line.body
++                is Op.Narrate -> this is Item.Narration && beats == line.beats
++                is Op.Scene -> this is Item.Narration && beats == line.beats
++                else -> true
++            }
++    }
++}
 diff --git a/sim/src/main/kotlin/studio/sim/SittingMoves.kt b/sim/src/main/kotlin/studio/sim/SittingMoves.kt
-index d304f2b06..2feee829f 100644
+index d304f2b06..9cdf03c88 100644
 --- a/sim/src/main/kotlin/studio/sim/SittingMoves.kt
 +++ b/sim/src/main/kotlin/studio/sim/SittingMoves.kt
-@@ -4,15 +4,14 @@ import kotlinx.serialization.json.JsonArray
- import kotlinx.serialization.json.JsonObject
- import kotlinx.serialization.json.JsonPrimitive
- import kotlinx.serialization.json.contentOrNull
+@@ -1,14 +1,8 @@
+ package studio.sim
+ 
+-import kotlinx.serialization.json.JsonArray
+-import kotlinx.serialization.json.JsonObject
+-import kotlinx.serialization.json.JsonPrimitive
+-import kotlinx.serialization.json.contentOrNull
 -import kotlinx.serialization.json.intOrNull
 -import studio.engine.edit.standingSequence
  import studio.engine.vm.Input
@@ -120,12 +331,13 @@ index d304f2b06..2feee829f 100644
  import studio.engine.world.World
  import studio.script.model.ir.ChoiceResult
  import studio.script.model.ir.ClaimId
- import studio.script.model.ir.EpisodePack
-+import studio.script.model.ir.Op
+@@ -16,82 +10,53 @@ import studio.script.model.ir.EpisodePack
  import studio.script.model.ir.SetOf
  import studio.script.model.ir.Target
  import studio.script.model.ir.parts
-@@ -22,76 +21,70 @@ import studio.script.model.story.question
+-import studio.script.model.story.Sitting
+-import studio.script.model.story.Sittings
+-import studio.script.model.story.question
  
  /**
   * What a player does in a sitting that the list of answers cannot say: he lays down every paper he holds, the right one and
@@ -145,32 +357,25 @@ index d304f2b06..2feee829f 100644
 -
 -    fun moves(step: Step): List<Move<Input>> {
 -        if (step.world.status != Status.RUNNING) return emptyList()
+-        val open = with(step.world.pending) { optional + setOfNotNull(interaction) }
+-        return open.sorted().flatMap { ask ->
+-            moves[ask]?.let { tendered(step.world, ask, it) + listOfNotNull(silence(ask, it)) }.orEmpty()
+-        }
+-    }
+-
+-    private fun tendered(
 +internal object SittingMoves : MoveSource {
 +    override fun moves(
 +        pack: EpisodePack,
 +        step: Step,
 +        hand: Vm.Hand?,
-+    ): List<Move<Input>> {
-+        val sittings = Sittings.TABLE.of(pack) ?: return emptyList()
-+        val tables =
-+            sittings.values
-+                .flatMap { it.moves }
-+                .filter { it.kind in PAPERS }
-+                .associateBy(pack::question)
-         val open = with(step.world.pending) { optional + setOfNotNull(interaction) }
-         return open.sorted().flatMap { ask ->
--            moves[ask]?.let { tendered(step.world, ask, it) + listOfNotNull(silence(ask, it)) }.orEmpty()
-+            tables[ask]?.let { pack.laid(ask, it.voices, step.world, hand) }.orEmpty()
-         }
-     }
- 
--    private fun tendered(
--        world: World,
++    ): List<Move<Input>> = RoomTable.open(pack, step.world)?.let { pack.laid(it, step.world, hand) }.orEmpty()
++
 +    private fun EpisodePack.laid(
-         ask: Int,
++        table: RoomTable,
+         world: World,
+-        ask: Int,
 -        move: Sitting.Move,
-+        voices: Int,
-+        world: World,
 +        hand: Vm.Hand?,
      ): List<Move<Input>> {
 -        if (move.kind != Sitting.MoveKind.EXHIBIT && move.kind != Sitting.MoveKind.CHAIN) return emptyList()
@@ -186,35 +391,31 @@ index d304f2b06..2feee829f 100644
 -                key,
 -                option?.let { options[it].result } == ChoiceResult.RIGHT,
 -            )
-+        val options = interactions[ask].options
-+        val tried = world.pending.attempt(ask).tried
-+        val things = options.flatMap { it.targets }.flatMap { it.parts() }
-+        val named = things.flatMapTo(mutableSetOf()) { if (it is SetOf) it.items else setOf(it) }
-+        val rows = world.papers(this, named, hand).rows(voices, named)
-+        return claims(ask).flatMap { claim -> rows.map { claim.against(it) } }.mapNotNull { target ->
-+            val option = options.indices.firstOrNull { target in options[it].targets }
-+            // Whoever lays the same down once more hears it from the screen, and the story never gets it.
-+            if (option in tried) return@mapNotNull null
-+            val right = option?.let { options[it].result } == ChoiceResult.RIGHT
-+            Move(Input.Submit(ask, target), MoveKind.TARGET, option?.let { OptionKey(ask, it) }, right)
-         }
-     }
- 
+-        }
+-    }
+-
 -    /** Every pin, and what the question itself names outside the pins once he can have read it. */
 -    private fun World.papers(targets: List<Target>): List<Target> {
 -        val named = targets.flatMap { it.parts() }.flatMap { if (it is SetOf) it.items else setOf(it) }
 -        val read = named.filter { it !is Target.Pin && (it !is Target.Message || standingSequence(pack, it) != null) }
 -        return (inventory.pins.keys.map(Target::Pin) + read).distinct()
 -    }
-+    /** A single paper lies there by itself. */
-+    private fun ClaimId.against(row: Set<Target>) = Target.Against(this, row.singleOrNull() ?: SetOf(row))
- 
+-
 -    private fun claims(move: Sitting.Move): List<ClaimId> =
 -        (direction(move)["claim"] as? JsonArray).orEmpty().mapNotNull { row ->
-+    private fun EpisodePack.claims(ask: Int): List<ClaimId> {
-+        val written = direction["choice.${ops.indexOfFirst { it is Op.Ask && it.interaction == ask }}"]
-+        return (written?.get("claim") as? JsonArray).orEmpty().mapNotNull { row ->
-             ((row as? JsonObject)?.get("id") as? JsonPrimitive)?.contentOrNull?.let(::ClaimId)
+-            ((row as? JsonObject)?.get("id") as? JsonPrimitive)?.contentOrNull?.let(::ClaimId)
++        val ask = table.ask
++        val options = interactions[ask].options
++        val tried = world.pending.attempt(ask).tried
++        val things = options.flatMap { it.targets }.flatMap { it.parts() }
++        val named = things.flatMapTo(mutableSetOf()) { if (it is SetOf) it.items else setOf(it) }
++        val rows = world.papers(this, named, hand).rows(table.voices, named)
++        return table.claims.flatMap { claim -> rows.map { claim.against(it) } }.mapNotNull { target ->
++            val option = options.indices.firstOrNull { target in options[it].targets }
++            // Whoever lays the same down once more hears it from the screen, and the story never gets it.
++            if (option in tried) return@mapNotNull null
++            val right = option?.let { options[it].result } == ChoiceResult.RIGHT
++            Move(Input.Submit(ask, target), MoveKind.TARGET, option?.let { OptionKey(ask, it) }, right)
          }
 -
 -    private fun silence(
@@ -233,6 +434,9 @@ index d304f2b06..2feee829f 100644
 -    /** Every row of [size] different papers. A single one lies there by itself. */
 -    private fun List<Target>.rows(size: Int): List<Target> =
 -        fold(listOf(emptySet<Target>())) { rows, paper -> rows + rows.filter { it.size < size }.map { it + paper } }
++    /** A single paper lies there by itself. */
++    private fun ClaimId.against(row: Set<Target>) = Target.Against(this, row.singleOrNull() ?: SetOf(row))
++
 +    /** Every row of the [named] papers, and whatever else he holds once, beside the first of the others: a season brings many. */
 +    private fun List<Target>.rows(
 +        size: Int,
@@ -248,9 +452,71 @@ index d304f2b06..2feee829f 100644
 -            .map { it.singleOrNull() ?: SetOf(it) }
 +            .distinct()
 +    }
-+
-+    private val PAPERS = setOf(Sitting.MoveKind.EXHIBIT, Sitting.MoveKind.CHAIN)
  }
+diff --git a/sim/src/main/kotlin/studio/sim/VmMoves.kt b/sim/src/main/kotlin/studio/sim/VmMoves.kt
+index 829dba8d7..9945f2a45 100644
+--- a/sim/src/main/kotlin/studio/sim/VmMoves.kt
++++ b/sim/src/main/kotlin/studio/sim/VmMoves.kt
+@@ -80,6 +80,7 @@ internal object VmMoves {
+         val view = world.interactionView(pack, index) ?: return
+         val definition = pack.interactions[index]
+         if (definition.tool == Cases.KIND) return // A sentence without papers is no move. CaseMoves lays them.
++        val permits = RoomTable.permits(pack, world, index)
+         val attempt = world.pending.attempt(index)
+         val builder = InteractionMoves(index, definition, attempt.tried)
+         when (view.present) {
+@@ -101,9 +102,9 @@ internal object VmMoves {
+                 builder.targets(this, miss) { target ->
+                     // A comparison lays its own two pictures on the table.
+                     val own = definition.tool == COMPARE && target is Target.Hotspot
+-                    world.submit(pack, index, target, table, hand.takeUnless { own })
++                    if (permits(target)) world.submit(pack, index, target, table, hand.takeUnless { own }) else null
+                 }
+-                fallback(index, definition, builder) { world.hadOnce(pack, it) }
++                if (permits(null)) fallback(index, definition, builder) { world.hadOnce(pack, it) }
+             }
+ 
+             else -> {
+diff --git a/sim/src/test/kotlin/studio/sim/HearingEvening.kt b/sim/src/test/kotlin/studio/sim/HearingEvening.kt
+index c69b060d5..8436a7953 100644
+--- a/sim/src/test/kotlin/studio/sim/HearingEvening.kt
++++ b/sim/src/test/kotlin/studio/sim/HearingEvening.kt
+@@ -70,7 +70,7 @@ internal class HearingEvening(
+                     lay(session, reader, input)
+                     given++
+                 }
+-            val stop = live.run(hand(road), Rng(SEED), known = true).stop
++            val stop = live.run(road.policy(), Rng(SEED), known = true).stop
+             assertEquals(Stop.ENDED, stop)
+         }
+         val (view, bytes) = assertNotNull(frame, "Nobody saw row $closing of the sitting")
+@@ -134,17 +134,17 @@ internal class HearingEvening(
+             shown[moment]?.let { it to put.getValue(moment) }
+         }
+ 
+-    /** The road ends with the sitting. What is asked after that has no place in the record. */
+-    private fun hand(road: Road) =
+-        Policy<Input> { moves, done, _ ->
+-            val next = road.inputs.getOrNull(done.size)
+-            val waits = next is Input.Timeout
+-            val move = moves.first { (it.kind == MoveKind.WAIT) == waits }
+-            if (next == null) move else move.copy(input = next)
+-        }
+-
+     private companion object {
+         const val SEED = 0L
+         const val NONE = 0
+     }
+ }
++
++/** The road ends with the sitting. What is asked after that has no place in the record. */
++internal fun Road.policy() =
++    Policy<Input> { moves, done, _ ->
++        val next = inputs.getOrNull(done.size)
++        val waits = next is Input.Timeout
++        val move = moves.first { (it.kind == MoveKind.WAIT) == waits }
++        if (next == null) move else move.copy(input = next)
++    }
 diff --git a/sim/src/test/kotlin/studio/sim/HearingRoads.kt b/sim/src/test/kotlin/studio/sim/HearingRoads.kt
 index 345908656..b1bb2c973 100644
 --- a/sim/src/test/kotlin/studio/sim/HearingRoads.kt
@@ -352,6 +618,71 @@ index 345908656..b1bb2c973 100644
              if (given.isNotEmpty()) {
                  taken.putIfAbsent(input, it)
              } else if (input is Input.Submit) {
+diff --git a/sim/src/test/kotlin/studio/sim/PracticeHearingTest.kt b/sim/src/test/kotlin/studio/sim/PracticeHearingTest.kt
+index 2f290db06..508bfb6cc 100644
+--- a/sim/src/test/kotlin/studio/sim/PracticeHearingTest.kt
++++ b/sim/src/test/kotlin/studio/sim/PracticeHearingTest.kt
+@@ -20,15 +20,21 @@ internal class PracticeHearingTest {
+     @get:Rule
+     val temp = TemporaryFolder()
+ 
+-    private fun everyRoad(inputs: CompiledInputs) {
++    /** [unsaid] are the answers of each episode that nobody can give, and there must be no others. */
++    private fun everyRoad(
++        inputs: CompiledInputs,
++        unsaid: List<Set<String>> = inputs.episodes.map { emptySet() },
++    ) {
+         var starts = setOf(Carry())
+-        for (pack in inputs.episodes) {
++        for ((pack, silent) in inputs.episodes.zip(unsaid)) {
+             val routes = MiniRoutes(inputs.title, pack, World::standing)
+             starts.forEach(routes::explore)
+             assertEquals(setOf(Stop.ENDED), routes.stops)
+             val report = routes.report()
+-            assertEquals(emptySet(), report.options.filterValues { it == NEVER }.keys, pack.header.name)
+-            assertTrue(report.full, "${pack.header.name}: lines nobody reads ${report.unreachable}, ${report.branches}")
++            val never = report.options.filterValues { it == NEVER }.keys
++            assertEquals(silent, never.map { pack.interactions[it.interaction].options[it.option].label }.toSet())
++            val given = report.copy(options = report.options - never)
++            assertTrue(given.full, "${pack.header.name}: lines nobody reads ${report.unreachable}, ${report.branches}")
+             starts = routes.carries
+         }
+     }
+@@ -39,10 +45,33 @@ internal class PracticeHearingTest {
+             temp.compilePractice { it.name == "title.toml" || it.name == "cast.toml" || it.name.endsWith(".story") },
+         )
+ 
++    /**
++     * At a table that lies open beside a question he has his papers and no words, and a paper that is no answer there gets the
++     * word of the bench. So these answers are read in the script alone, and nothing may ever depend on one of them.
++     */
+     @Test
+-    fun theBoundEpisodesMeetEveryAnswerToo() = everyRoad(temp.compilePractice { true })
++    fun theBoundEpisodesMeetEveryAnswerThatAHandCanGive() {
++        val inputs = temp.compilePractice()
++        everyRoad(inputs, BESIDE)
++        for ((pack, silent) in inputs.episodes.zip(BESIDE)) {
++            val options = pack.interactions.filter { it.tool == "exhibit" }.flatMap { it.options }
++            assertEquals(emptySet(), options.filter { it.label in silent }.flatMap { it.flags }.toSet())
++        }
++    }
+ 
+     private companion object {
+         const val NEVER = 0
++        val BESIDE =
++            listOf(
++                setOf(
++                    "Nothing yet",
++                    "The night register, line 4",
++                    "The label, ninety",
++                    "The house rules, rule 4",
++                    "What Bea wrote",
++                    "Nothing more",
++                ),
++                setOf("The counter receipt", "Bea's message", "Nothing"),
++            )
+     }
+ }
 diff --git a/sim/src/test/kotlin/studio/sim/PracticeTitle.kt b/sim/src/test/kotlin/studio/sim/PracticeTitle.kt
 index 42be6c1f6..f8715191a 100644
 --- a/sim/src/test/kotlin/studio/sim/PracticeTitle.kt
@@ -385,6 +716,254 @@ index 42be6c1f6..f8715191a 100644
          }
      }
      val out = newFolder().toPath()
+diff --git a/sim/src/test/kotlin/studio/sim/RobotInTheRoomTest.kt b/sim/src/test/kotlin/studio/sim/RobotInTheRoomTest.kt
+new file mode 100644
+index 000000000..35121aa6d
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/RobotInTheRoomTest.kt
+@@ -0,0 +1,242 @@
++package studio.sim
++
++import kotlinx.coroutines.CoroutineDispatcher
++import org.junit.ClassRule
++import org.junit.rules.TemporaryFolder
++import studio.engine.director.Pace
++import studio.engine.query.argumentMessage
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.sitting.SittingReader
++import studio.engine.sitting.tender
++import studio.engine.vm.Input
++import studio.engine.vm.Vm
++import studio.engine.vm.declared
++import studio.engine.world.World
++import studio.kernel.Rng
++import studio.script.model.ir.ClaimId
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.SetOf
++import studio.script.model.ir.Target
++import studio.script.model.ir.parts
++import studio.script.model.pack.TitlePack
++import studio.script.model.story.Sitting
++import studio.script.model.story.Sittings
++import studio.script.model.story.question
++import studio.testkit.VirtualDirector
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/**
++ * At every place where the story waits the robot can lay down what a hand can lay down in the real room, no paper more and none
++ * less. A robot that can do more says yes to a story nobody can play, one that can do less hides a dead end.
++ */
++internal class RobotInTheRoomTest {
++    /** A paper against a sentence, as an answer to one question. */
++    private data class Laid(
++        val ask: Int,
++        val claim: ClaimId,
++        val things: Set<Target>,
++    )
++
++    /** What can be done at one moment: the papers that are an answer there, and the questions that can be answered in words. */
++    private data class Moment(
++        val papers: Set<Laid>,
++        val words: Set<Int>,
++    )
++
++    /** A small hearing with every way in which a table can lie open and take nothing. */
++    @Test
++    fun whatNobodyCanLayTheRobotDoesNotLay() {
++        val pack = tables.episodes.single()
++        val seen = buildList { roads(tables, pack).all(::add) }.flatMap { compare(tables.title, pack, it) }
++        val laid = seen.flatMap { it.papers }.map { it.ask }.toSet()
++        assertEquals(setOf(pack.exhibits().first()), laid, "Only the first table ever takes a paper")
++    }
++
++    /** The first sentence stands on one road only, and the search must not stop at the other. The other two tables have none. */
++    @Test
++    fun theDeskSaysNoWhereNobodyCanLayThePaper() {
++        val pack = tables.episodes.single()
++        val start = Vm.run(pack, World.start(tables.title, pack))
++        val roads =
++            pack.exhibits().map { ask ->
++                val place = setOf(pack.ops.indexOf(Op.Ask(ask)))
++                RoadSearch(pack, null, RoadGoal(place, OptionKey(ask, FIRST))).from(start).end
++            }
++        assertEquals(listOf(DeskRoad.THERE, DeskRoad.NONE, DeskRoad.NONE), roads)
++    }
++
++    @Test
++    fun thePracticeTitleIsPlayedByHand() {
++        for (pack in practice.episodes) {
++            val seen = roads(practice, pack).few().flatMap { compare(practice.title, pack, it) }
++            val tables =
++                pack
++                    .sitting()
++                    .moves
++                    .filter { it.kind in PAPERS }
++                    .map(pack::question)
++            assertEquals(tables.toSet(), seen.flatMap { it.papers }.map { it.ask }.toSet<Int?>(), pack.header.name)
++        }
++    }
++
++    private fun roads(
++        inputs: CompiledInputs,
++        pack: EpisodePack,
++    ) = HearingRoads(inputs.title, pack, pack.sitting())
++
++    private fun compare(
++        title: TitlePack,
++        pack: EpisodePack,
++        road: Road,
++    ): List<Moment> {
++        val robot = robot(title, pack, road)
++        val hand = hand(title, pack, road)
++        for ((index, moments) in robot.zip(hand).withIndex()) {
++            val (his, real) = moments
++            val before = road.inputs.take(index)
++            assertEquals(real.papers, his.papers, "${pack.header.name} after $before")
++            assertTrue(real.words.containsAll(his.words), "${pack.header.name}: words for ${his.words} after $before")
++        }
++        assertEquals(road.inputs.size, robot.zip(hand).size)
++        return hand
++    }
++
++    /** What the robot thinks he can do before each answer of the road. */
++    private fun robot(
++        title: TitlePack,
++        pack: EpisodePack,
++        road: Road,
++    ): List<Moment> {
++        val start = World.start(title, pack)
++        var step = Vm.run(pack, start)
++        var hand = Vm.hand(title, pack, start).after(step)
++        val asked = pack.sitting().moves.map(pack::question)
++        return road.inputs.map { input ->
++            val offers =
++                VmMoves
++                    .valid(
++                        pack,
++                        step,
++                        Rng(SEED),
++                        title.manifest.vocab,
++                        hand = hand,
++                    ).filter { it.key != null }
++            step = assertNotNull(Vm.apply(pack, step.world, input).getOrNull())
++            hand = hand.after(step)
++            val papers = offers.mapNotNull { pack.laid(it.input) }
++            val words = offers.filter { it.kind != MoveKind.DISMISS && pack.laid(it.input) == null }
++            Moment(papers.toSet(), words.mapNotNull { it.key?.interaction }.filter { it in asked }.toSet())
++        }
++    }
++
++    private fun EpisodePack.laid(input: Input): Laid? {
++        val submit = input as? Input.Submit ?: return null
++        val number = submit.target as? Target.Pick
++        val thing = if (number == null) submit.target else interactions[submit.interaction].declared(number)
++        val against = thing as? Target.Against ?: return null
++        val things = (against.target as? SetOf)?.items ?: setOf(against.target)
++        return Laid(submit.interaction, against.claim, things)
++    }
++
++    /** What the room takes from him before each answer of the road, on the real session. */
++    private fun hand(
++        title: TitlePack,
++        pack: EpisodePack,
++        road: Road,
++    ): List<Moment> {
++        val moments = mutableListOf<Moment>()
++        VirtualDirector<TitleSession, SessionState>(
++            { scope, clock ->
++                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
++            },
++            { it.state },
++        ).use { time ->
++            val session = time.director
++            val reader = SittingReader(session)
++            session.intent(Intent.SetPace(Pace.FAST))
++            LiveSession(session, title, pack, time::advance) { moments += session.takes(reader, pack) }
++                .run(road.policy(), Rng(SEED), known = true)
++        }
++        return moments.take(road.inputs.size)
++    }
++
++    private fun TitleSession.takes(
++        reader: SittingReader,
++        pack: EpisodePack,
++    ): Moment {
++        val frame = state.value
++        val words = setOfNotNull(frame.interaction?.index)
++        val view = reader.view(frame)
++        val move = view?.move ?: return Moment(emptySet(), words)
++        val papers = mutableSetOf<Laid>()
++        for (things in pack.rows(move.ask, move.voices)) {
++            val items = things.map { whole(frame, it) }
++            for (line in listOf(null) + view.record.lines.indices) {
++                reader.tender(frame, items, line) { sent ->
++                    papers += Laid(sent.interaction, (sent.target as Target.Against).claim, things)
++                }
++            }
++        }
++        return Moment(papers, words)
++    }
++
++    /** He fetches the whole message, and not the words the writer named. */
++    private fun TitleSession.whole(
++        frame: SessionState,
++        thing: Target,
++    ): Target {
++        val message = thing as? Target.Message ?: return thing
++        val rows = frame.view.items(OpContext.InThread(message.thread)).map { it.seq }
++        val lines = rows.mapNotNull { argumentMessage(frame, message.thread, it) }
++        return lines.firstOrNull { message.fragment in it.fragment } ?: thing
++    }
++
++    /** Every single paper or every pair, of all there is in the episode. */
++    private fun EpisodePack.rows(
++        ask: Int,
++        size: Int,
++    ): List<Set<Target>> {
++        val named =
++            interactions[ask].options.flatMap { it.targets }.filterIsInstance<Target.Against>().flatMap { against ->
++                against.target.parts().ifEmpty { listOf(against.target) }
++            }
++        val things = (pins.map { Target.Pin(it.id) } + named).distinct()
++        val rows = things.fold(listOf(emptySet<Target>())) { all, thing -> all + all.map { it + thing } }
++        return rows.filter { it.size == size }
++    }
++
++    private fun EpisodePack.exhibits(): List<Int> =
++        sitting().moves.filter { it.kind == Sitting.MoveKind.EXHIBIT }.mapNotNull(::question)
++
++    private fun EpisodePack.sitting(): Sitting =
++        Sittings.TABLE
++            .of(this)
++            .orEmpty()
++            .values
++            .single()
++
++    private companion object {
++        const val SEED = 0L
++        const val FIRST = 0
++        val PAPERS = setOf(Sitting.MoveKind.EXHIBIT, Sitting.MoveKind.CHAIN)
++
++        @ClassRule
++        @JvmField
++        val written = WrittenTitle()
++        val tables by lazy { written.compile(TABLES_STORY, TABLES_CAST, TABLES_BINDING, TABLES_ROOMS) }
++
++        @ClassRule
++        @JvmField
++        val temp = TemporaryFolder()
++        val practice by lazy { temp.compilePractice() }
++    }
++}
 diff --git a/sim/src/test/kotlin/studio/sim/RobotTargetsTest.kt b/sim/src/test/kotlin/studio/sim/RobotTargetsTest.kt
 index 6d57f7b6a..b7e94e6ad 100644
 --- a/sim/src/test/kotlin/studio/sim/RobotTargetsTest.kt
@@ -408,10 +987,10 @@ index 6d57f7b6a..b7e94e6ad 100644
          assertEquals(emptyList(), laid(listOf(lamp, door, says("the lamp was on")), listOf(edit(3, 1))))
 diff --git a/sim/src/test/kotlin/studio/sim/SittingMovesTest.kt b/sim/src/test/kotlin/studio/sim/SittingMovesTest.kt
 new file mode 100644
-index 000000000..86abdc13d
+index 000000000..174929f9b
 --- /dev/null
 +++ b/sim/src/test/kotlin/studio/sim/SittingMovesTest.kt
-@@ -0,0 +1,208 @@
+@@ -0,0 +1,210 @@
 +package studio.sim
 +
 +import org.junit.ClassRule
@@ -484,11 +1063,13 @@ index 000000000..86abdc13d
 +                assertEquals(setOf(move.voices), rows.map { it.second.size }.toSet(), "At ${move.at}")
 +                val ways = if (move.voices == 1) papers.size else papers.size * papers.size.dec() / 2
 +                val claims = rows.map { it.first }.toSet()
++                // Only a paper that has had its answer is laid no more. What he has said in words takes none away from him.
 +                val tried =
 +                    room.step.world
 +                        .taken(ask)
 +                        .flatMap { pack.interactions[ask].options[it].targets }
-+                assertEquals(claims.size * ways - tried.size, rows.toSet().size, "At ${move.at}")
++                        .filterIsInstance<Target.Against>()
++                assertEquals(claims.size * ways - tried.size, rows.toSet().size, "At ${move.at} after $tried: $rows")
 +                assertEquals(rows.toSet().size, rows.size, "The same twice at ${move.at}")
 +            }
 +            val had = evenings.map { with(it.step.world) { (TOLD in flags) to (OPENED in flags) } }
@@ -620,6 +1201,184 @@ index 000000000..86abdc13d
 +        }
 +    }
 +}
+diff --git a/sim/src/test/kotlin/studio/sim/SittingSimTest.kt b/sim/src/test/kotlin/studio/sim/SittingSimTest.kt
+index ff7e6da04..83d8021ac 100644
+--- a/sim/src/test/kotlin/studio/sim/SittingSimTest.kt
++++ b/sim/src/test/kotlin/studio/sim/SittingSimTest.kt
+@@ -166,7 +166,7 @@ internal class SittingSimTest {
+     fun theRecordOfAnEveningIsTheOneItsSaveGivesBack() {
+         val met = mutableSetOf<Any>()
+         val some = some(met)
+-        assertEquals(emptySet(), sitting.answers() - met, "Nobody gives this answer")
++        assertEquals(sitting.beside(), sitting.answers() - met, "Nobody gives this answer")
+         assertTrue(met.any { it is Input.Timeout }, "He never lets a clock run out")
+         for (road in some) {
+             val evening = HearingEvening(data.title, pack, road, closing(road))
+@@ -185,6 +185,16 @@ internal class SittingSimTest {
+     /** Of the many papers that lead to one answer the first will do. */
+     private fun plain(input: Input) = input !is Input.Submit
+ 
++    /** The words at a table that lies open while he is asked something else. They stand in the script and not in the room. */
++    private fun Sitting.beside(): Set<Pair<Int, Int>> =
++        moves
++            .filter { it.kind == Sitting.MoveKind.EXHIBIT }
++            .mapNotNull(pack::question)
++            .flatMap { ask ->
++                val options = pack.interactions[ask].options
++                options.indices.filter { options[it].targets.all { thing -> thing is Target.Pick } }.map { ask to it }
++            }.toSet()
++
+     /** Every option of every move. */
+     private fun Sitting.answers(): Set<Pair<Int, Int>> =
+         moves
+diff --git a/sim/src/test/kotlin/studio/sim/ThreeTables.kt b/sim/src/test/kotlin/studio/sim/ThreeTables.kt
+new file mode 100644
+index 000000000..f81a96fa1
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/ThreeTables.kt
+@@ -0,0 +1,123 @@
++package studio.sim
++
++internal const val TABLES_ROOMS = """
++    eventPatterns = [{ kind = 'scene.open', pattern = '^\d{2}:\d{2} · Room One · .+$' }]
++"""
++internal const val TABLES_CAST = """
++    contacts = [{ id = 'ash', name = 'Ash', aliases = ['ME'], kind = 'ME' }, { id = 'kit', name = 'Kit' },
++      { id = 'nell', name = 'Nell' }, { id = 'finn', name = 'Finn' }]
++    threads = [{ id = 'kit', written = 'Kit', title = 'Kit', kind = 'CHAT', host = 'chat', members = ['ash', 'kit'] }]
++"""
++
++/**
++ * At the first table the sentence is only said to whoever asked for it. While the second one lies open Finn has the
++ * floor, and the story waits for nothing but a message. Beside the third somebody draws breath, and then it is over.
++ */
++internal const val TABLES_STORY = """
++    = EP 1 | Three Tables | 2 Mar 2028 | A table that lies open takes nothing.
++    * 10:00 · Room One · a table and six chairs
++    + P01 | Receipt | Stamped at 21.12.
++    * All rise
++    * Kit: "Sit, please."
++    ? What do you ask her?
++    - [ok] Nothing at all => Nell looks out of the window.
++    - [ok] When did you shut? => Nell: "At nine sharp."
++    ? What do you show her?
++    - [ok] The receipt => Nell: "Then the stamp is wrong."
++    - [ok] Nothing yet => It stays in your bag.
++    ? Is that all?
++    - [ok] It is => Kit nods.
++    - [ok] For today => Kit nods twice.
++    * Kit: "Then it is noted."
++    * Finn: "My turn. Nobody came."
++    ? What do you show Finn?
++    - [ok] The receipt again => Finn sits down.
++    - [ok] Nothing for him => You wait.
++    @ Kit
++    10:10 ME: When is it my turn?
++    10:10 Kit: Now.
++    * 10:12 · Room One · the same table
++    * Finn: "And she saw him in the lane."
++    ? What do you show Nell now?
++    - [ok] The receipt once more => Nell: "Not that again."
++    - [ok] Not now => You wait.
++    ? She breathes in. Do you let her answer?
++    - [ok] Object => Kit: "Struck."
++    - [ok] Let her answer => Nell: "I did."
++    * Kit: "We are done here."
++    * The bench rises
++"""
++internal const val TABLES_BINDING = """
++    [[choice]]
++    at = "What do you show her?"
++    present = "tool"
++    tool = "exhibit"
++    resolve = "optional"
++    route = "scene"
++    until = 'event("Kit: "Then it is noted.")'
++    [[choice.claim]]
++    id = "nine"
++    from = 'text("At nine sharp.")'
++    [[choice.option]]
++    at = "The receipt"
++    targets = ["against(nine, pin(P01))"]
++    [[choice]]
++    at = "What do you show Finn?"
++    present = "tool"
++    tool = "exhibit"
++    resolve = "optional"
++    route = "scene"
++    until = 'event("10:12 · Room One")'
++    [[choice.claim]]
++    id = "came"
++    from = 'text("Nobody came.")'
++    [[choice.option]]
++    at = "The receipt again"
++    targets = ["against(came, pin(P01))"]
++    [[choice]]
++    at = "What do you show Nell now?"
++    present = "tool"
++    tool = "exhibit"
++    resolve = "optional"
++    route = "scene"
++    until = 'event("Kit: "We are done here.")'
++    [[choice.claim]]
++    id = "lane"
++    from = 'text("she saw him in the lane.")'
++    [[choice.option]]
++    at = "The receipt once more"
++    targets = ["against(lane, pin(P01))"]
++    [[choice]]
++    at = "She breathes in"
++    present = "tool"
++    tool = "objection"
++    route = "scene"
++    deadline = 8
++    [[choice.option]]
++    at = "Let her answer"
++    onTimeout = true
++    [sittings.one]
++    kind = "hearing"
++    name = "Three tables"
++    from = 'event("All rise")'
++    until = 'event("The bench rises")'
++    seats = [
++      { who = "kit", role = "Chair", side = "bench" },
++      { who = "ash", role = "For the tenant", side = "ours", mark = "R-" },
++      { who = "finn", role = "For the house", side = "theirs", mark = "D-" },
++      { who = "nell", role = "Witness", side = "witness" },
++    ]
++    floors = [
++      { from = 'event("All rise")', who = "ash" },
++      { from = 'event("Finn: "My turn.")', who = "finn" },
++      { from = 'event("10:12 · Room One")', who = "ash" },
++    ]
++    moves = [
++      { at = "What do you ask her?", kind = "question" },
++      { at = "What do you show her?", kind = "exhibit" },
++      { at = "What do you show Finn?", kind = "exhibit" },
++      { at = "What do you show Nell now?", kind = "exhibit" },
++      { at = "She breathes in", kind = "objection", strikes = ["Object"] },
++    ]
++    degrees = [{ id = "open", words = "Put off." }]
++"""
+diff --git a/sim/src/test/kotlin/studio/sim/WrittenTitle.kt b/sim/src/test/kotlin/studio/sim/WrittenTitle.kt
+index 7ce81757f..d91abcf6d 100644
+--- a/sim/src/test/kotlin/studio/sim/WrittenTitle.kt
++++ b/sim/src/test/kotlin/studio/sim/WrittenTitle.kt
+@@ -15,12 +15,13 @@ internal class WrittenTitle : TemporaryFolder() {
+         script: String,
+         cast: String,
+         binding: String = "",
++        manifest: String = "",
+     ): CompiledInputs {
+         val root = this.root.toPath().resolve(ID)
+         val out = newFolder().toPath()
+         val texts =
+             listOf(
+-                "title.toml" to MANIFEST,
++                "title.toml" to MANIFEST.trimIndent() + "\n" + manifest.trimIndent(),
+                 "cast.toml" to cast,
+                 "seasons/s1/e1.story" to script,
+                 "seasons/s1/e1.bind.toml" to binding,
 diff --git a/titles/_fixtures/p70/seasons/s1/e1.story b/titles/_fixtures/p70/seasons/s1/e1.story
 index 3cd6bd538..4f29dc536 100644
 --- a/titles/_fixtures/p70/seasons/s1/e1.story

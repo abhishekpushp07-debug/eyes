@@ -247,22 +247,19 @@ public class HearingPlugin(
         line: Int?,
         turn: HisTurn,
     ) {
-        if (state.hush.paper != null) return
+        // Two touches may arrive before the next picture. What has left his hand is not laid down again.
+        if (state.hush.paper != null || state.table.reading?.id != paper.paper.id) return
         // Weighed as the story stands when he lets go, and never put to a question he has not seen.
         val now = session.state.value
         val view = reader.view(now) ?: return
-        if (now.interaction == null) return state.tooSoon(turn.around.lexicon, view)
-        if (view.move?.ask != turn.view.move?.ask) {
-            state.table.putBack()
-            return state.passed(turn.around.lexicon, view.record.lines.size)
-        }
+        if (state.isPast(now, view, turn)) return
         val items = gather(paper, mark, turn.around) ?: return
         var answer: Target? = null
         val hurried = session.state.value.director.runsOut
         val tender = reader.tender(now, items, line) { answer = it.target }
         turn.scope.launch(start = CoroutineStart.UNDISPATCHED) {
             if (tender.weighed) {
-                if (hurried) turn.around.senses.land() else quiet(turn.view, turn.around)
+                if (hurried) turn.around.senses.land() else quiet(turn.view, turn.around, session::untilHeIsBack)
             }
             weighed(paper, mark, tender)
             if (tender == Tender.Gone) forget { !session.stillSays(it) }
@@ -286,13 +283,5 @@ public class HearingPlugin(
             ?: HearingPlace(key, HearingState(view.record.lines.size)).also { place = it }
     }
 }
-
-private class HisTurn(
-    val frame: SessionState,
-    val view: SittingView,
-    val host: SurfaceHost<Target>,
-    val around: Around,
-    val scope: CoroutineScope,
-)
 
 private const val NOTHING = -1

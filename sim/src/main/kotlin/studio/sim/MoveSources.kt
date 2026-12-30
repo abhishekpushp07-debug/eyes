@@ -25,6 +25,7 @@ internal object MoveSources {
             // 68
             // 69
             // 70
+            SittingMoves,
             // 71
             // 72
             CaseMoves,

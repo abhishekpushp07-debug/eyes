@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -16,11 +17,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -136,20 +140,29 @@ internal fun tableEdge(
     val look = recordLook()
     val height = with(LocalDensity.current) { look.sheet.lineHeight.toDp() } * TITLE_LINES + SHEET_ROOM.dp
     val width = with(LocalDensity.current) { look.sheet.fontSize.toDp() } * TITLE_WIDTH
+    val here = table.papers.filter { chain == null || chain.whole(it.id) < NONE }
+    val row = rememberLazyListState()
+    // The last used comes to lie on top. The row goes there too, and stays under his thumb.
+    LaunchedEffect(here.firstOrNull()?.id) { row.scrollToItem(NONE) }
     Row(modifier.fillMaxWidth().background(Studio.colors.onPaper).height(height + LIP.dp)) {
         LazyRow(
             Modifier.weight(END).clipToBounds(),
+            row,
             contentPadding = PaddingValues(start = EDGE_ROOM.dp, top = LIP.dp),
             horizontalArrangement = Arrangement.spacedBy(-UNDER.dp),
         ) {
-            val here = table.papers.filter { chain == null || chain.whole(it.id) < NONE }
             itemsIndexed(here, { _, paper -> paper.id }, { _, _ -> SHEET }) { at, paper ->
                 val place = SheetPlace(at, DpSize(width, height), torn = chain?.torn(paper.id) == true)
                 sheet(paper, place, look, table.markOn(paper.id) != null) { table.pull(paper.id) }
             }
         }
         Box(
-            Modifier.fillMaxHeight().width(FOLDER.dp).clickable(role = Role.Button, onClick = fetch),
+            // Never narrower than the longest word on it, however large the letters are.
+            Modifier
+                .fillMaxHeight()
+                .widthIn(min = FOLDER.dp)
+                .width(IntrinsicSize.Min)
+                .clickable(role = Role.Button, onClick = fetch),
             Alignment.Center,
         ) {
             Text(

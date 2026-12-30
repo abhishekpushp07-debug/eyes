@@ -75,6 +75,8 @@ internal class Hush(
         paper: TablePaper,
         still: Boolean,
         senses: HushSenses,
+        /** Waits while he is not there. */
+        back: suspend () -> Unit = {},
     ) {
         way = if (still) END else START
         this.paper = paper
@@ -84,6 +86,7 @@ internal class Hush(
             senses.land()
             senses.sound.sink(SINK_MS)
             delay(if (still) SHORT_MS else QUIET_MS)
+            back()
         } finally {
             pen.stopped = false
             this.paper = null

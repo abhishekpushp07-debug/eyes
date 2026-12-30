@@ -1,0 +1,15 @@
+package studio.sim
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import kotlin.test.Test
+internal class ScratchDumpTest {
+    @get:Rule val temp = TemporaryFolder()
+    @Test fun dump() {
+        val out = java.io.File("/tmp/claude-0/s/037798797309/scratchpad/r/dump.txt")
+        out.writeText("")
+        for (pack in temp.compilePractice().episodes) {
+            pack.ops.forEachIndexed { pc, op -> out.appendText("$pc ${op.toString().take(200)}\n") }
+            pack.interactions.forEachIndexed { n, d -> out.appendText("Q$n ${d.present} ${d.tool} ${d.resolve} closes=${d.closesAt} ${d.prompt}\n"); d.options.forEach { out.appendText("   ${it.result} ${it.label} ${it.flags} ${it.targets}\n") } }
+        }
+    }
+}

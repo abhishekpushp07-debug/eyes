@@ -15,9 +15,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -94,14 +101,29 @@ private fun slips(
             val meant = parted == null || at == parted.first || at == parted.last
             val place = Modifier.size(slip).parting(joins, at, aside = opened(!meant))
             val number = arrayOf("number" to "${at + ONE}", "count" to "${chain.links.size}")
-            if (link == null) {
-                emptyPlace(Studio.lexicon.text(EMPTY, *number), look, place)
-            } else {
-                val said = Studio.lexicon.text(PROOF, *number, "title" to link.title, "words" to link.words)
-                proof(link, look, place.takenOut(said, reason.takeIf { parted != null && meant }) { takeOut(at) })
+            // The place stays when a paper comes to lie in it, so that the page knows where to go.
+            Box(Modifier.seenWhenLaid(link)) {
+                if (link == null) {
+                    emptyPlace(Studio.lexicon.text(EMPTY, *number), look, place)
+                } else {
+                    val said = Studio.lexicon.text(PROOF, *number, "title" to link.title, "words" to link.words)
+                    proof(link, look, place.takenOut(said, reason.takeIf { parted != null && meant }) { takeOut(at) })
+                }
             }
         }
     }
+}
+
+/** The answers in words may stand over the row, and a wide row begins with its first place. What he lays down is seen to lie there. */
+@Composable
+private fun Modifier.seenWhenLaid(link: ChainLink?): Modifier {
+    val sight = remember { BringIntoViewRequester() }
+    var lay by remember { mutableStateOf(link) }
+    LaunchedEffect(link) {
+        if (link != null && link != lay) sight.bringIntoView()
+        lay = link
+    }
+    return bringIntoViewRequester(sight)
 }
 
 @Composable

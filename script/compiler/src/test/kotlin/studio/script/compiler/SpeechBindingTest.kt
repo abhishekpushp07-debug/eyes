@@ -103,6 +103,8 @@ internal class SpeechBindingTest {
             room(last to "$last\n$lamp").faults(),
             "the room can hand him a new one, up to the last breath",
         )
+        val rows = LIST to LIST.replace("[", "[\n  ").replace(", ", ",\n  ")
+        refused("\"The lamp\" is on his card", rows, nod to "$nod\n$lamp", at = "\"And then?\"")
         refused("\"The hatch was shot\" is on his card", nod to "- [ok] The hatch was shot => Kit nods.")
         refused("\"The hatch was shut\" is on his card", last to "- [ok] The hatch was shot => Kit: \"By whom?\"")
         refused("\"The hatch was shut\" stands twice", nod to "$nod\n$nod")

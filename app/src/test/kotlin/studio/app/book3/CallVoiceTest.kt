@@ -1,6 +1,7 @@
 package studio.app.book3
 
 import android.app.Application
+import android.media.AudioManager
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.engine.session.CallState
 import studio.engine.session.Intent
@@ -53,6 +55,7 @@ import java.util.concurrent.CountDownLatch
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** One phone has one voice, and from the ring to the end the call has it. */
@@ -130,6 +133,51 @@ internal class CallVoiceTest : LifecycleOwner {
             lifecycle.currentState = Lifecycle.State.RESUMED
             frames.advance(FRAME)
             sound.foreground(true)
+            frames.advance(SECOND)
+            assertFalse(free())
+        }
+
+    /** A real call that he declines, a plug, the switch in the settings. She is still on the line, and nobody speaks into it. */
+    @Test
+    fun whateverTakesTheSoundTheCallHasItAgainAfterwards() {
+        val manager = RuntimeEnvironment.getApplication().getSystemService(AudioManager::class.java)
+        val focus = { shadowOf(manager).lastAudioFocusRequest.listener }
+        val roads: Map<String, Pair<TitleSound.() -> Unit, TitleSound.() -> Unit>> =
+            mapOf(
+                "another app" to
+                    Pair(
+                        { focus().onAudioFocusChange(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) },
+                        { focus().onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN) },
+                    ),
+                "a plug" to Pair({ unplug() }, { headphones() }),
+                "the switch" to Pair({ update(Settings(soundEnabled = false)) }, { update(Settings()) }),
+            )
+        for ((name, road) in roads) {
+            phone {
+                ring()
+                choose(ANSWER)
+                assertFalse(free(), name)
+                val (gone, back) = road
+                sound.gone()
+                frames.advance(SECOND)
+                sound.back()
+                frames.advance(SECOND)
+                assertIs<CallState.Connected>(state.call)
+                assertFalse(free(), "$name: a note could speak into the call")
+                pass { state.call == CallState.Idle }
+                assertTrue(free(), name)
+            }
+        }
+    }
+
+    /** He switches the sound on in the middle of a call. */
+    @Test
+    fun aCallThatBeganWithoutSoundHasTheVoiceToo() =
+        phone {
+            sound.update(Settings(soundEnabled = false))
+            ring()
+            frames.advance(SECOND * 3)
+            sound.update(Settings())
             frames.advance(SECOND)
             assertFalse(free())
         }

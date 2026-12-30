@@ -4,6 +4,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
+import studio.script.model.AppDef
 import studio.testkit.Fixtures
 import java.nio.file.Path
 import kotlin.io.path.createTempDirectory
@@ -41,6 +42,39 @@ internal class AppKindsTest {
         assertEquals(listOf(true, false), found.map { it.message.startsWith(NO_PHONE) })
     }
 
+    /** Without a list the phone has its six apps. What the message prints is read back here, as a writer would paste it. */
+    @Test fun whoPastesTheListOfTheMessageKeepsHisPhone() {
+        val bare = told(release = true, ::withoutApps).single()
+        assertContains(bare.message, "takes the place of the six apps")
+        val line = bare.message.substringAfter("title.toml: ")
+        assertEquals(emptyList(), told(release = true) { "$line\n${withoutApps(it)}" }.map { it.message })
+        val kinds = AppDef.defaults.map { it.kind } + "photos"
+        assertEquals(kinds, Regex("kind = \"(\\w+)\"").findAll(line).map { it.groupValues[1] }.toList())
+    }
+
+    /** The one block that the message asked for until AUDIT-6: it took the chats and the files away, and nobody said a word. */
+    @Test fun aListWithoutTheAppsOfTheStoryIsAnErrorInADraftToo() {
+        for (release in listOf(false, true)) {
+            val found = told(release) { "${withoutApps(it)}\n$GALLERY" }
+            assertEquals(listOf(Severity.ERROR to TITLE), found.map { it.severity to it.ref?.file }.distinct())
+            assertEquals(
+                listOf("chat", "messages", "files"),
+                found.map {
+                    it.message.substringAfter("id = \"").substringBefore('"')
+                },
+            )
+        }
+    }
+
+    @Test fun aKeptPaperWantsItsApp() {
+        val kept = { story: String -> story.replace("10:04 Nell:", "+ P01 | The slip | A slip.\n10:04 Nell:") }
+        val lacks = told(release = false, story = kept) { it }.single()
+        assertEquals(Severity.ERROR, lacks.severity)
+        assertContains(lacks.message, "Add [[apps]] with id = \"evidence\", kind = \"evidence\", label = \"Evidence\"")
+        val board = "[[apps]]\nid = \"board\"\nkind = \"evidence\"\nlabel = \"Board\"\n[phone]\n"
+        assertEquals(emptyList(), told(release = false, story = kept) { it.replace("[phone]\n", board) })
+    }
+
     @Test fun everyKindThatIsBuiltPasses() {
         assertEquals(emptyList(), told(release = true) { it })
         val more = listOf("external", "casefile", "social", "stream", "recorder", "evidence", "ledger")
@@ -56,27 +90,42 @@ internal class AppKindsTest {
     private fun told(
         release: Boolean,
         change: (String) -> String,
+    ) = told(release, { it }, change)
+
+    private fun told(
+        release: Boolean,
+        story: (String) -> String,
+        change: (String) -> String,
     ) = Emitter
-        .prepare(assertNotNull(ManifestReader.read(copy(change)).getOrNull()), CompileOptions(release = release))
+        .prepare(assertNotNull(ManifestReader.read(copy(story, change)).getOrNull()), CompileOptions(release = release))
         .compilation.problems
-        .filter { it.message.startsWith(NO_PHONE) || "[[photo]]" in it.message }
+        .filter { it.ref?.file == TITLE && it.code in APPS }
+
+    private fun withoutApps(title: String) =
+        title.substringBefore("[[apps]]") + "[phone]" + title.substringAfter("[phone]")
 
     private fun line(
         change: (String) -> String,
         number: Int,
     ) = change(fixture.resolve(TITLE).readText()).lines()[number - 1]
 
-    private fun copy(change: (String) -> String): Path {
+    private fun copy(
+        story: (String) -> String,
+        change: (String) -> String,
+    ): Path {
         val folder = createTempDirectory("kinds")
         fixture.toFile().copyRecursively(folder.toFile(), overwrite = true)
         val title = folder.resolve(TITLE)
         title.writeText(change(title.readText()))
+        val script = folder.resolve("seasons/s1/e1.story")
+        script.writeText(story(script.readText()))
         return folder
     }
 
     private companion object {
         val fixture: Path = Fixtures.repoRoot().resolve("titles/_fixtures/p58")
         const val TITLE = "title.toml"
+        val APPS = setOf(ProblemCode.STORY_NEED_OPEN, ProblemCode.STORY_NEED_PLANNED)
         const val NO_PHONE = "No phone has"
         const val GALLERY = "[[apps]]\nid = \"photos\"\nkind = \"photos\"\nlabel = \"Photos\"\n"
     }

@@ -1,17 +1,24 @@
 package studio.surfaces.hearing
 
-import studio.engine.director.DirectorState
-import studio.engine.director.TimePolicy
+import kotlinx.coroutines.CoroutineScope
+import studio.engine.session.SessionState
 import studio.engine.sitting.SittingReader.ChainVerdict
 import studio.engine.sitting.SittingReader.Tender
 import studio.engine.sitting.SittingView
 import studio.kernel.ContactId
 import studio.kernel.Lexicon
+import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
+import studio.ui.phone.plugin.SurfaceHost
 
-/** Something ends without him: his question, a stretch of real time, or the wait before his own words are sent. */
-internal val DirectorState.runsOut: Boolean
-    get() = ready?.autoSendRemainingMs != null || (timePolicy != TimePolicy.Untimed && (deadline ?: span) != null)
+/** What he lays down, he lays into the page that he sees. */
+internal class HisTurn(
+    val frame: SessionState,
+    val view: SittingView,
+    val host: SurfaceHost<Target>,
+    val around: Around,
+    val scope: CoroutineScope,
+)
 
 /** Whether the bench has looked at it. Then the room falls quiet first, whatever the paper is worth. */
 internal val Tender.weighed: Boolean get() = this is Tender.Sent || this is Tender.Refused || this is Tender.Unmoved
@@ -63,6 +70,23 @@ internal fun HearingState.tooSoon(
     val name = other?.let { view.called[it.who] }
     word = if (name == null) lexicon.text(WAIT) else lexicon.text(TURN, "name" to name)
     table.putBack()
+}
+
+/** Whether the story has gone on under his hand. Nothing is put to a question he has not seen, and he hears why. */
+internal fun HearingState.isPast(
+    now: SessionState,
+    view: SittingView,
+    turn: HisTurn,
+): Boolean {
+    if (now.interaction == null) {
+        tooSoon(turn.around.lexicon, view)
+    } else if (view.move?.ask != turn.view.move?.ask) {
+        table.putBack()
+        passed(turn.around.lexicon, view.record.lines.size)
+    } else {
+        return false
+    }
+    return true
 }
 
 /** The reason by name, as far as he can know it. */

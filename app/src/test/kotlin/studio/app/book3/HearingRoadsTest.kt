@@ -33,7 +33,9 @@ internal class HearingRoadsTest {
             for ((road, go) in roads) {
                 go(this)
                 backInTheRoom()
-                assertEquals(row, row(), road)
+                // The papers lie there as soon as the story listens again.
+                advanceUntil("$road: ${row()} for $row") { row() == row }
+                assertNotNull(state.decisionContext, "$road: the story listens")
             }
             photo("chain-after-all-roads")
             val before = state.committedInputs

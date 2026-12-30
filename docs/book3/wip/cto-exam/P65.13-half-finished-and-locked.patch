@@ -1,0 +1,57 @@
+diff --git a/engine/src/test/kotlin/studio/engine/field/KeptOrderTest.kt b/engine/src/test/kotlin/studio/engine/field/KeptOrderTest.kt
+index f3f28ff21..1b5033e0d 100644
+--- a/engine/src/test/kotlin/studio/engine/field/KeptOrderTest.kt
++++ b/engine/src/test/kotlin/studio/engine/field/KeptOrderTest.kt
+@@ -13,6 +13,7 @@ import studio.engine.save.SaveFile
+ import studio.engine.session.Intent
+ import studio.engine.session.ReplayCodes
+ import studio.engine.session.SessionState
++import studio.engine.session.SessionStatus
+ import studio.engine.session.TitleSession
+ import studio.engine.session.ViewState
+ import studio.engine.vm.Input
+@@ -145,6 +146,44 @@ class KeptOrderTest {
+         }
+     }
+ 
++    /** He puts the phone away in the middle of it, and the phone ends the app without a word. */
++    @Test
++    fun `what is half finished waits for him as he left it and is not given by that`() {
++        for ((fixture, orders) in every) {
++            val whole = orders.first()
++            val half = if (fixture === walk) Order(whole.moves.take(ONE)) else orders.last()
++            val store = AtomicStore(MemoryFileSpace())
++            val packs = SamplePacks { _, _ -> fixture }
++            val left =
++                SaveRig(store, source = packs).use { rig ->
++                    val session = rig.playing(fixture)
++                    rig.keep(session, half)
++                    assertNotNull(Field.view(session.frame))
++                }
++            assertEquals(half, left.order)
++            SaveRig(store, source = packs).use { rig ->
++                val session = rig.playing(fixture)
++                assertEquals(left, Field.view(session.frame))
++                assertNull(Field.run(session.frame, half), "nobody has given it")
++                rig.keep(session, whole, given = true)
++                assertEquals(true, Field.run(session.frame, whole)?.over, "he can still finish it")
++            }
++        }
++    }
++
++    /** Behind the lock, in the library and after the last line nothing is played, so nothing can be given. */
++    @Test
++    fun `nobody gives an order on a phone that does not play`() {
++        raid.rig().use { rig ->
++            val frame = rig.playing(raid).frame
++            val order = FieldSamples.raidOrders.last()
++            for (status in SessionStatus.entries) {
++                val kept = frame.copy(status = status).giving(order).keptOrder()
++                assertEquals(order.takeIf { status == SessionStatus.PLAYING }, kept, "$status")
++            }
++        }
++    }
++
+     /** The words of a target are taken out of a journal before it is saved. An order has none that belong to the story. */
+     @Test
+     fun `an order that is given stands whole in the file of an open evening`() {

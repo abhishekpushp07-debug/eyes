@@ -18,5 +18,12 @@ public object P71Words {
             "statement.write" to Line("Likho", "लिखें", "Write this"),
             "statement.none" to Line("Yeh line chhod do", "यह पंक्ति छोड़ दें", "Leave this line out"),
             "statement.back" to Line("Yeh line waapas lo", "यह पंक्ति वापस लें", "Take this line back"),
+            "statement.empty" to
+                Line("Yahan abhi kuch nahi likha.", "यहाँ अभी कुछ नहीं लिखा है।", "Nothing is written here yet."),
+            "statement.sign" to Line("Sign karo", "हस्ताक्षर करें", "Sign"),
+            "statement.sign.hold" to Line("Sign ke liye dabaaye rakho", "हस्ताक्षर के लिए दबाए रखें", "Hold to sign"),
+            "statement.sign.sure" to Line("Haan, sign karo", "हाँ, हस्ताक्षर करें", "Yes, sign"),
+            "statement.signed" to
+                Line("Sign ho gaya: {name}, {time}", "हस्ताक्षर: {name}, {time}", "Signed: {name}, {time}"),
         )
 }

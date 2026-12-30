@@ -3,21 +3,10 @@
 Taken into our branch, thank you. S02: everything we asked for; `s14-writing.patch` is carried since 6e5ceb5b3, `LAID = -17` came with joined b248bd0a7.
 S01: the registry and the target heads. S10: `TitleSession.letPass` in P64.04 is what we need for "no objection". S11: wiring, words, the join.
 
-## S02 · A signed page is judged again on replay (belongs to your mend of S02/1 and S02/2, decision 52)
+## S02 · Settled, thank you
 
-The journal keeps a composed answer as the page alone, in memory and in the codes (`COMPOSED = -12`), without the option that took it. When an update asks more
-of the page, his statement is gone from the running evening. The test is ready: `docs/book3/hand/s14-signed.patch` (`git am`), one test in `ComposedJournalTest`,
-for a running and a finished evening, and for the case that another option would take the page now. It is red today with "running, stricter".
-Your `Submit.option` is probably the whole answer: option and page together, unchecked, and the codes with the option before the page. Please take the test along.
-The page itself must stay in the save, against the wording of 52: a later episode quotes it. `LAID` keeps its option already.
-
-## S02 · A laid paper is judged again too, and a refused one keeps its words
-
-`docs/book3/hand/s14-laid.patch` (`git am`): two tests with real saves and two starts, both red today. A single paper laid against a line, which is what a hearing
-always sends, is kept as it was laid (`Journal.asReference`, the early `return this`; `hasText` says no for `Against`). If an update corrects the proof or mends one
-word of the message he laid, the whole evening begins again (`EPISODE_RESTARTED_BY_UPDATE`). Your page says that the next hash mends this: then the two tests are
-the check for it. We tried `if (target !is Target.Against && ..)` there: both green, and `ArgumentViewTest.onlyConcreteClaimsWithSupportedLengthsCanCommit` wants the old form.
-Beside it, read and not run: a message he laid against a line and that was REFUSED keeps its words in the save file, though they are nobody's answer.
+- A signed page and a laid paper are not judged again after an update: `ComposedJournalTest` ("stricter") and our `LaidAfterUpdateTest` are green on joined 7581f4d97.
+- Read and not run: a message he laid against a line and that was REFUSED kept its words in the save file, though they are nobody's answer.
 
 ## S02 · Papers of finished episodes (P70.22)
 

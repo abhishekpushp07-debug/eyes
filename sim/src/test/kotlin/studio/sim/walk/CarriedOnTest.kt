@@ -10,6 +10,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.pack.TitlePack
 import studio.sim.OptionKey
+import studio.sim.wordsBeside
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
@@ -30,7 +31,8 @@ internal class CarriedOnTest {
                 val name = "${inputs.title.manifest.id.value} ${pack.header.episode}"
                 val missed = all.missed(inputs.title, pack)
                 System.out.appendLine("$name: ${all.size} beginnings, never entered $missed")
-                assertEquals(emptyList(), missed.filterNot { pack.isUnsolved(it) }, name)
+                // At a table that lies open beside a question he has papers and no words. These answers and no others.
+                assertEquals(pack.wordsBeside(), missed.filterNot { pack.isUnsolved(it) }.toSet(), name)
             }
         }
     }
