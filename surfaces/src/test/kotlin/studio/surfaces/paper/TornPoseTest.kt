@@ -107,6 +107,15 @@ internal class TornPoseTest {
         assertTrue(strangers.none { it.closed(it.laid()) } && strangers.all { it.lies(it.laid()) })
     }
 
+    /** In the hand it may be over the other one. There it is not against the tear, and nobody can hand it in. */
+    @Test
+    fun aPieceOverTheOtherDoesNotLieAgainstIt() {
+        for (fit in strangers + half) {
+            assertTrue(fit.lies(fit.laid()))
+            assertFalse(fit.lies(fit.laid().copy(away = -0.3f)))
+        }
+    }
+
     @Test
     fun theLightIsNamedWhereItIsWidest() {
         val wide = TornEdge(TornEdge.Side.TOP, List(33) { if (it > 22) 0.05 else 0.0 })

@@ -12,9 +12,9 @@ import studio.script.model.ThreadDef
 import studio.script.model.ir.OpContext
 
 /** The pages of [app] on the phone in hand. A title that is one phone has them all on it. */
-internal fun SessionState.pages(app: AppId): List<ThreadDef> {
-    val pages = view.raw.cast.pages(app)
-    val hand = Phones.inHand(this)?.phone ?: return pages
+internal fun RevealedWorld.pages(app: AppId): List<ThreadDef> {
+    val pages = raw.cast.pages(app)
+    val hand = Phones.handAt(this, revealed)?.phone ?: return pages
     // The id of a conversation begins with the phone it lies on, up to the first hyphen.
     return pages.filter { it.id.value.substringBefore('-') == hand.value }
 }

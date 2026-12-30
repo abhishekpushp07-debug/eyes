@@ -1,6 +1,7 @@
 package studio.script.compiler.bind.story
 
 import studio.kernel.AssetId
+import studio.kernel.PhoneId
 import studio.kernel.PinId
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
@@ -21,6 +22,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 import studio.script.model.story.LockDef.Door
+import studio.script.model.story.Photo
 import studio.script.model.story.StoryLine
 import studio.script.model.story.thing
 
@@ -59,6 +61,59 @@ internal class Showings(
             is InfoTarget -> messages(target.thread)
             is Target.Pin -> grants(target.id)
             else -> (target.thing() as? Target.File)?.let { gated(it.id) + sent(it.id) + shelved(it.id) }.orEmpty()
+        }
+
+    /** The lines that show it to him on [phone] though all these [doors] stay shut. */
+    fun past(
+        doors: Collection<Door>,
+        id: AssetId,
+        phone: PhoneId?,
+    ): List<StoryLine> {
+        val folders = doors.filterIsInstance<Door.Folder>().map { it.id }
+        val albums = doors.filterIsInstance<Door.Album>().map { it.id }
+        val folder =
+            files
+                ?.byId
+                ?.get(id)
+                ?.details
+                ?.folder
+        val paper = if (folder in folders) emptyList() else gated(id)
+        val picture = shelved(id) { (phone == null || it.phone == phone) && it.album !in albums }
+        return paper + picture + sent(id).filter { stories.getValue(it.episode).hand(it.pc)?.phone == phone }
+    }
+
+    /** What nobody reaches while [door] stays shut. An old conversation is a paper of its folder. */
+    fun behind(
+        door: Door,
+        story: PhoneStory,
+    ): Set<Target> =
+        when (door) {
+            // Its messages may shine as notices, and its pictures may have been sent to somebody.
+            is Door.Phone -> {
+                emptySet()
+            }
+
+            is Door.Folder -> {
+                val papers = files?.files.orEmpty().filter { it.details.folder == door.id }
+                val chats =
+                    papers.filter { it.link.key == OLD_CHAT }.mapNotNull {
+                        ThreadId
+                            .of(
+                                it.link.value,
+                            ).getOrNull()
+                    }
+                papers.mapTo(mutableSetOf<Target>()) { Target.File(it.id) } + chats.map { Target.Thread(it) }
+            }
+
+            is Door.Album -> {
+                val photos =
+                    story.episode.tables
+                        .of(photoRows)
+                        ?.value
+                        ?.photos
+                        .orEmpty()
+                photos.filter { it.album == door.id }.mapTo(mutableSetOf()) { Target.File(it.asset) }
+            }
         }
 
     fun place(line: StoryLine): String {
@@ -169,7 +224,10 @@ internal class Showings(
                 .mapNotNull { played(episode.number, it.item.ref) }
         }
 
-    private fun shelved(id: AssetId): List<StoryLine> =
+    private fun shelved(
+        id: AssetId,
+        shown: (Photo) -> Boolean = { true },
+    ): List<StoryLine> =
         input.episodes.flatMap { episode ->
             val rows =
                 episode.tables
@@ -177,7 +235,7 @@ internal class Showings(
                     ?.value
                     ?.photos
                     .orEmpty()
-                    .filter { it.asset == id }
+                    .filter { it.asset == id && shown(it) }
             rows.map { row ->
                 line(episode.pack.header.episode, row.after ?: PhoneStory.BEFORE)
                     .behind(Door.Phone(row.phone))
@@ -202,6 +260,7 @@ internal class Showings(
 
     private companion object {
         const val FIRST = 0
+        const val OLD_CHAT = "thread"
         val NOWHERE = SourceRef("files.toml", FIRST.inc())
     }
 }

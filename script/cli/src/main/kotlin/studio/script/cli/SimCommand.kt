@@ -1,46 +1,67 @@
 package studio.script.cli
 
+import studio.script.cli.round.RobotsCall
+import studio.script.cli.round.ThroughReport
 import studio.sim.SimRequest
 import studio.sim.SimSummary
 
 internal class SimCommand(
+    private val robots: (RobotsCall, (String) -> Unit) -> Int = { _, _ -> USAGE },
     private val simulate: (SimRequest) -> SimSummary,
 ) {
     fun run(
         arguments: List<String>,
         output: (String) -> Unit,
     ): Int {
-        val request = parse(arguments) ?: return USAGE
-        val result = simulate(request)
+        val title = arguments.firstOrNull()?.takeIf { it.isNotBlank() && !it.startsWith('-') } ?: return USAGE
+        val options = options(arguments) ?: return USAGE
+        if (THROUGH in options) return robots(seasons(title, options) ?: return USAGE, output)
+        if (options.keys.any(ofRobots::contains)) return USAGE
+        val result = simulate(request(title, options, EPISODE, RUNS) ?: return USAGE)
         result.lines().forEach(output)
-        return if (result.successful) ZERO else ONE
+        return if (result.successful) SUCCESS else CONTENT_ERROR
     }
 
-    private fun parse(args: List<String>): SimRequest? {
-        val title = args.firstOrNull()?.takeIf { it.isNotBlank() && !it.startsWith('-') } ?: return null
-        val options = options(args) ?: return null
-        val runs = (options["--runs"] ?: "400").toIntOrNull()?.takeIf { it > ZERO } ?: return null
+    /** Whole seasons up to one episode, or only one episode: together they would mean nothing. */
+    private fun seasons(
+        title: String,
+        options: Map<String, String>,
+    ): RobotsCall? {
+        if (EPISODE in options) return null
+        val request = request(title, options, THROUGH, ThroughReport.ENOUGH) ?: return null
+        val closed = options[CLOSED]?.split(',')?.toSet().orEmpty()
+        return RobotsCall(request, closed, options[OUT])
+    }
+
+    /** [last] names the option that says after which episode it stops. */
+    private fun request(
+        title: String,
+        options: Map<String, String>,
+        last: String,
+        usual: Int,
+    ): SimRequest? {
+        val runs = (options["--runs"] ?: "$usual").toIntOrNull()?.takeIf { it > NONE } ?: return null
         val seed = (options["--seed"] ?: "1").toLongOrNull() ?: return null
-        val episode = options["--episode"]?.let { it.toIntOrNull()?.takeIf { n -> n > ZERO } ?: return null }
+        val episode = options[last]?.let { it.toIntOrNull()?.takeIf { n -> n > NONE } ?: return null }
         return SimRequest(title, runs, seed, episode)
     }
 
     private fun options(args: List<String>): Map<String, String>? {
-        if (args.size % TWO == ZERO) return null
-        val options = mutableMapOf<String, String>()
-        for (i in ONE until args.size step TWO) {
-            val key = args[i]
-            if (key !in valid || options.put(key, args[i + ONE]) != null) return null
-        }
-        return options
+        val pairs = args.drop(ONE).chunked(PAIR)
+        val options = pairs.filter { it.size == PAIR }.associate { (key, value) -> key to value }
+        return options.takeIf { it.size == pairs.size && it.keys.all(valid::contains) }
     }
 
     private companion object {
-        const val USAGE = 2
-        val valid = setOf("--runs", "--seed", "--episode")
+        const val EPISODE = "--episode"
+        const val THROUGH = "--through"
+        const val CLOSED = "--closed"
+        const val OUT = "--out"
+        const val RUNS = 400
+        const val PAIR = 2
+        const val NONE = 0
+        const val ONE = 1
+        val ofRobots = setOf(CLOSED, OUT)
+        val valid = ofRobots + setOf("--runs", "--seed", EPISODE, THROUGH)
     }
 }
-
-private const val ONE = 1
-private const val TWO = 2
-private const val ZERO = 0

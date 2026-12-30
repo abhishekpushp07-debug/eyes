@@ -1,0 +1,224 @@
+{
+ "tasks": {
+  "android": [
+   ":platform:testDebugUnitTest",
+   "--tests",
+   "*DoorKeysTest*",
+   "--tests",
+   "*EarlierEditionSourceTest*",
+   ":app:testDebugUnitTest",
+   "--tests",
+   "*SaveBackupTest*",
+   "--tests",
+   "studio.app.book3.Panel*"
+  ],
+  "pure": [
+   ":panel:test",
+   "--tests",
+   "*ScreenMarkTest*",
+   ":engine:test",
+   "--tests",
+   "*EarlierEditionTest*"
+  ]
+ },
+ "android": [
+  [
+   [
+    "aKeyThatIsKeptAlreadyOutlivesAStoreThatFails",
+    "platform/src/main/kotlin/studio/platform/seal/DoorKeys.kt",
+    "if (closed == null && file.length() > NOTHING) return false",
+    "if (file.length() < NOTHING) return false"
+   ],
+   [
+    "aPhoneThatCouldNotKeepTheKeySaysSoTheNextTime",
+    "platform/src/main/kotlin/studio/platform/seal/DoorKeys.kt",
+    "half.writeBytes(closed ?: ByteArray(NOTHING))",
+    "half.writeBytes(closed ?: key)"
+   ],
+   [
+    "whatCannotBeReadIsAskedForAgain",
+    "platform/src/main/kotlin/studio/platform/seal/DoorKeys.kt",
+    "if (key == null) lost.add(title) else lost.remove(title)",
+    "if (key != null) lost.remove(title)"
+   ],
+   [
+    "aKeyIsKeptReadBackAndForgotten",
+    "platform/src/main/kotlin/studio/platform/seal/DoorKeys.kt",
+    "open.keys.removeAll { it.startsWith(\"$title/\") }",
+    "open.keys.removeAll { it == \"$title\" }"
+   ],
+   [
+    "theLastBuildIsAskedBeforeTheOneBeforeIt",
+    "platform/src/main/kotlin/studio/platform/PackIndex.kt",
+    "(ONE_BUILD..TWO_BUILDS).map",
+    "(ONE_BUILD..TWO_BUILDS).reversed().map"
+   ],
+   [
+    "theSaveOfASealedTitleNeverLeavesThePhone",
+    "app/src/main/kotlin/studio/app/SaveBackupAgent.kt",
+    "?.let { !doors.known(it) }",
+    "?.let { true }"
+   ],
+   [
+    "aBlackPageStaysBlackAndEveryOtherNamesHim",
+    "app/src/main/kotlin/studio/app/book3/MarkLayer.kt",
+    "listOf(BlendMode.ColorBurn, BlendMode.Modulate)",
+    "listOf(BlendMode.Modulate)"
+   ],
+   [
+    "whoeverIsOnHisWayBackReadsTheAnswerWhenHeLeavesTheStory",
+    "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
+    "takeIf { it.isNotEmpty() && opened.value == null }",
+    "takeIf { it.isNotEmpty() }"
+   ],
+   [
+    "noQuestionLiesOverHisPage",
+    "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
+    "if (opened.value != null) return null\n",
+    "if (id.value.isEmpty()) return null\n"
+   ],
+   [
+    "whoIsInsideWithoutAPromiseIsAskedForItAgain",
+    "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
+    "if (open && !unsaid(id)) return@take null",
+    "if (open) return@take null"
+   ],
+   [
+    "anAppForEverybodyKeepsNothingOfATester",
+    "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
+    "if (packs.dismissAll()) folder.deleteRecursively()",
+    "packs.dismissAll()"
+   ]
+  ],
+  [
+   [
+    "theyLieWhereNoBackupLooks",
+    "platform/src/main/kotlin/studio/platform/seal/DoorKeys.kt",
+    "context.noBackupFilesDir",
+    "context.filesDir"
+   ],
+   [
+    "anEpisodeIsFoundAsItWasOneAndTwoBuildsAgo",
+    "platform/src/main/kotlin/studio/platform/PackIndex.kt",
+    "const val TWO_BUILDS = 2",
+    "const val TWO_BUILDS = 1"
+   ],
+   [
+    "whatTheIndexDoesNotKnowOrWhatDoesNotFitIsNotThere",
+    "platform/src/main/kotlin/studio/platform/AssetPackSource.kt",
+    "key.earlierPaths(structure).firstOrNull(source.index::holds)",
+    "key.earlierPaths(structure).firstOrNull()"
+   ],
+   [
+    "androidNineIsSparedTheLayerItCannotDraw",
+    "app/src/main/kotlin/studio/app/book3/MarkLayer.kt",
+    ".filter { it.isSupported() }",
+    ""
+   ],
+   [
+    "whoeverIsOnHisWayBackReadsTheAnswerWhenHeLeavesTheStory",
+    "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
+    "if (!returning) talk(id)",
+    "talk(id)"
+   ],
+   [
+    "aStepThatIsDoneTwiceTakesNoOtherAway",
+    "app/src/main/kotlin/studio/app/book3/PanelStep.kt",
+    "shown.compareAndSet(step, null)",
+    "shown.value = null"
+   ],
+   [
+    "twoWhoAskAreAnsweredOneAfterTheOther",
+    "app/src/main/kotlin/studio/app/book3/PanelStep.kt",
+    "turn.withLock {",
+    "run {"
+   ],
+   [
+    "aBuildWithoutDoorsHasNoDeskAndNoFile",
+    "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
+    "BuildMark.of(it.mark) } ?: return null",
+    "BuildMark.of(it.mark) } ?: BuildMark.create(ByteArray(BuildMark.LENGTH))"
+   ]
+  ],
+  [
+   [
+    "whoeverIsOnHisWayBackReadsTheAnswerWhenHeLeavesTheStory",
+    "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
+    "if (invited) afterwards.launch { talk(id) } else null",
+    "if (invited) afterwards.launch { steps.take { questions(id) } } else null"
+   ],
+   [
+    "oneInvitationOpensTheStoryAndEveryStepOfItIsOnThePageUntilHeLeaves",
+    "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
+    "(gone && packs.dismiss(id))",
+    "gone"
+   ]
+  ]
+ ],
+ "pure": [
+  [
+   [
+    "theTileOfAMarkIsTheSameInEveryVersion",
+    "panel/src/main/kotlin/studio/panel/ScreenMark.kt",
+    "0xFFFFFFFF.toInt()",
+    "0xFFFFFFFE.toInt()"
+   ],
+   [
+    "twoHundredForeignPicturesNameNobody",
+    "panel/src/main/kotlin/studio/panel/ScreenMark.kt",
+    "const val SURE = 8.0",
+    "const val SURE = 6.0"
+   ],
+   [
+    "anEditionThatDoesNotFitIsAsGoodAsNone",
+    "engine/src/main/kotlin/studio/engine/session/Loader.kt",
+    "takeIf { it is Outcome.Ok && it.value.notice == null }",
+    "takeIf { it is Outcome.Ok }"
+   ],
+   [
+    "whileHePlaysEverybodySeesHisEditionAndTheNextDayIsTheNewOne",
+    "engine/src/main/kotlin/studio/engine/session/Loader.kt",
+    "(this as? CachedPacks)?.begun = pack\n",
+    "\n"
+   ],
+   [
+    "heFindsTheEndOfHisEveningAsHeLeftIt",
+    "engine/src/main/kotlin/studio/engine/session/Loader.kt",
+    "?.edition\n            ?.takeIf { it != installed.header.structureHash }",
+    "?.edition\n            ?.takeIf { it.isEmpty() }"
+   ],
+   [
+    "aBuildThatFitsIsNeverAskedForAnotherEdition",
+    "engine/src/main/kotlin/studio/engine/session/Loader.kt",
+    "now.structureHash.takeIf { now.update(installed) == Update.RESTART }",
+    "now.structureHash"
+   ],
+   [
+    "whatHeHasJustFinishedInHisEditionCanBeLookedAt",
+    "engine/src/main/kotlin/studio/engine/session/PackCache.kt",
+    "begun(key) ?: digests[key]?.let { cache.history(it) }",
+    "digests[key]?.let { cache.history(it) }"
+   ]
+  ],
+  [
+   [
+    "noValueMovesByMoreThanThreeSteps",
+    "panel/src/main/kotlin/studio/panel/ScreenMark.kt",
+    "0xFFFEFEFD.toInt()",
+    "0xFFFDFDFB.toInt()"
+   ],
+   [
+    "anEditionThatDoesNotFitIsAsGoodAsNone",
+    "engine/src/main/kotlin/studio/engine/session/Loader.kt",
+    "?.takeIf { it.isEpisode(key) } ?: return null",
+    "?: return null"
+   ],
+   [
+    "aBuildThatFitsIsNeverAskedForAnotherEdition",
+    "engine/src/main/kotlin/studio/engine/session/Loader.kt",
+    "?.takeIf { it.isNotEmpty() } ?: return null",
+    "?: return null"
+   ]
+  ]
+ ]
+}

@@ -10,10 +10,10 @@ import studio.app.select
 import studio.script.model.LexKeys
 
 /** From the library into "The Grey Parcel". A story he is in the middle of may open at once, without its title page. */
-internal fun SlicePlayer.openParcel() {
+internal fun SlicePlayer.openParcel(name: String = "The Grey Parcel") {
     advanceUntil("catalog") { host.startup.value != null }
     advanceUntil("library") { nodes().any { it.action() != null } }
-    select("library", "The Grey Parcel")
+    select("library", name)
     orSay("the story") {
         val inside = host.state.value is RootState.InTitle && host.title.value != null
         val button =

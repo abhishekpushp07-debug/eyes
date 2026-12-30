@@ -63,14 +63,18 @@ internal class WalkFacts(
             stop: Int,
         ) = File(folder, "${name(stop)}-${stops[stop]}.png")
 
-        fun time(): PlayingTime =
-            VirtualDirector<TitleSession, SessionState>(
-                { scope, clock ->
-                    val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                    TitleSession(scope, plan.title, plan.pack, clock, carry = plan.before, dispatcher = dispatcher)
-                },
-                { it.state },
-            ).use { PlayingTime.of(plan, it.director, it::advance) }
+        /** Played once more without a screen, and only once. Null: that did not come to its end either. */
+        val time: PlayingTime? by lazy {
+            runCatching {
+                VirtualDirector<TitleSession, SessionState>(
+                    { scope, clock ->
+                        val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                        TitleSession(scope, plan.title, plan.pack, clock, carry = plan.before, dispatcher = dispatcher)
+                    },
+                    { it.state },
+                ).use { PlayingTime.of(plan, it.director, it::advance) }
+            }.getOrNull()
+        }
     }
 
     companion object {

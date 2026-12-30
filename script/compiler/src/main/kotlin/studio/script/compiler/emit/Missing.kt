@@ -2,9 +2,11 @@ package studio.script.compiler.emit
 
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.SeasonId
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
+import studio.script.compiler.RoundRelease
 import studio.script.compiler.bind.NamedAsset
 import studio.script.compiler.bind.Overrides
 import studio.script.compiler.bind.assets
@@ -38,25 +40,42 @@ public enum class Lack(
     SPEAKER("does not say who speaks"),
     VOICE("is spoken by somebody else"),
     WORDS("has no words for somebody who cannot see or hear it"),
+    ;
+
+    internal companion object {
+        /** What the line lacks that shows the file, and not the file. */
+        val ofItsLine = setOf(VOICE, WORDS)
+    }
 }
 
 /** One thing the player meets and what it still lacks. Nothing lacking means it can ship. Episode 0 is the title itself. */
+@Suppress("LongParameterList") // One row of the list.
 public data class Need(
     val episode: Int,
     val kind: String,
     val id: String,
     val lacks: Set<Lack>,
     val place: SourceRef,
+    /** Every season counts its episodes from one. The title itself has none. */
+    val season: SeasonId? = null,
 ) {
     override fun toString(): String =
         "${place.file}:${place.line} · $kind $id " +
             if (lacks.isEmpty()) "is ready" else lacks.joinToString(", ") { it.says }
 }
 
-/** What keeps a release from being built, in the order of the story. A size is reported where it is measured. */
-internal fun List<Need>.stops(): List<Problem> =
+/**
+ * What keeps a release from being built, in the order of the story. A size is reported where it is measured. A yes of the
+ * owner lets one stand-in of the [files] pass, as long as the file is the one he looked at.
+ */
+internal fun List<Need>.stops(
+    round: RoundRelease = RoundRelease(),
+    files: List<AssetFile> = emptyList(),
+): List<Problem> =
     flatMap { need ->
-        (need.lacks - Lack.LIMIT).map { lack ->
+        val seen = files.any { it.kind == need.kind && it.matches(need.id) && it.id to it.sha256 in round.yes }
+        val passed = if (seen) setOf(Lack.LIMIT, Lack.STAND_IN) else setOf(Lack.LIMIT)
+        (need.lacks - passed).map { lack ->
             Problem(ProblemCode.ASSET_MISSING, Severity.ERROR, "${lack.says}: ${need.kind} ${need.id}", need.place)
         }
     }
@@ -72,6 +91,8 @@ public class Missing(
     public fun needs(
         seasons: List<CheckedSeason>,
         packs: List<EpisodePack>,
+        /** Whether the build has the episode of a need. One that is cut away asks for no words. */
+        holds: (Need) -> Boolean = { true },
     ): List<Need> {
         // Episode 1 of the second season is another one than episode 1 of the first.
         val finished = packs.associateBy { it.header.season to it.header.episode }
@@ -85,7 +106,10 @@ public class Missing(
                 }
             }
         // Shown twice, the file is the same: only the words can be missing in one place and not in the other.
-        val once = met.groupBy { it.kind to it.id }.values.map { all -> all.maxBy { it.lacks.size } }
+        val once =
+            met.groupBy { it.kind to it.id }.values.map { all ->
+                all.filter(holds).ifEmpty { all }.maxBy { it.lacks.size }
+            }
         return title(met) + once
     }
 
@@ -118,7 +142,14 @@ public class Missing(
         val parts = shelf.files.filter { it == file || (it.serves(id) && !it.matches(id)) }
         val silent = kind == "clip" && films.silent(id, sounds = file != null && file.facts.channels >= FIRST)
         val lacks = setOfNotNull(Lack.FILE.takeIf { file == null }, Lack.WORDS.takeIf { silent })
-        return Need(pack.header.episode, kind, id, lacks + parts.flatMap(::lacks), films.line(id) ?: ref)
+        return Need(
+            pack.header.episode,
+            kind,
+            id,
+            lacks + parts.flatMap(::lacks),
+            films.line(id) ?: ref,
+            pack.header.season,
+        )
     }
 
     /** Pictures on cards come from the binding alone; no message carries them. */
@@ -149,7 +180,7 @@ public class Missing(
                 ?.children("stills")
                 ?.firstOrNull { it["asset"] == asset.id }
         val silent = if (still?.get("alt").isNullOrBlank() && !tells(asset)) setOf(Lack.WORDS) else emptySet()
-        return Need(header.episode, asset.kind, asset.id, lacks + silent, place)
+        return Need(header.episode, asset.kind, asset.id, lacks + silent, place, header.season)
     }
 
     /** A voice note is spoken by whoever sends it. Whose a forwarded one is, the script does not say. */
