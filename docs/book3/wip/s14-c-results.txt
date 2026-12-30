@@ -45,3 +45,44 @@ Second run (rest.py), number in the plan, failures, tests, first failures:
 4 2 34 AssertionError:theGroundIsNotGivenAway|[Theo speaks., Line 1. Theo: So it was the driver you saw at the gate?, Record, The van in the yard, Line 1. Theo: So it was the driver you  ## NoSuchElementException:theLigh
 5 3 34 AssertionError:nothingMovesAndNothingIsComposedWhileHeDecides|expected:<[Rect.fromLTRB(0.0, 132.0, 1.0, 133.0), Rect.fromLTRB(8.0, 199.0, 404.0, 247.0), Rect.fromLTRB(8.0, 247.0, 404.0, 295.0), Rect.fro ## Asserti
 6 1 34 AssertionError:theQuestionStandsThereInFullAndTheCursorWaitsForTheAnswer|expected:<[false, true]> but was:<[true, false]>
+7 1 34 AssertionError:theQuestionStandsThereInFullAndTheCursorWaitsForTheAnswer|Expected value to be true.
+8 1 34 AssertionError:theCursorGoesBackWhenNobodyIsAboutToSpeak|expected:<[true, false]> but was:<[false, true]>
+9 1 27 AssertionError:thePaperHeReadsSinksForAsLongAsItLasts|actual value is null
+10 1 27 AssertionError:whatLiesUnderHisWordIsOutOfReach|A screen reader does not find it either expected null, but was:<androidx.compose.ui.semantics.SemanticsNode@78f55177>
+11 3 27 AssertionError:nothingMovesAndNothingIsComposedWhileHeDecides|Rect.fromLTRB(8.0, 145.0, 404.0, 915.0) is not over Rect.fromLTRB(328.0, 843.0, 412.0, 915.0) ## AssertionError:theLightGrowsFromTheNumberAndEndsWithT
+12 1 27 AssertionError:aFingerThatComesTooLateDoesNotSendHimAway|expected:<0> but was:<1>
+13 1 27 AssertionError:aFingerThatComesTooLateDoesNotSendHimAway|expected:<0> but was:<1>
+14 1 27 AssertionError:aFingerThatComesTooLateDoesNotSendHimAway|The next one is meant expected:<1> but was:<0>
+15 4 27 AssertionError:aTouchInTheLastFrameCountsAndOneAtTheVeryEndDoesNot|expected:<[]> but was:<[true]> ## AssertionError:whoeverHasAClockLetsItPassByWaiting|expected:<1.0> but was:<0.0> ## AssertionError:aTouchThatDoe
+16 2 27 AssertionError:aTouchInTheLastFrameCountsAndOneAtTheVeryEndDoesNot|expected:<[]> but was:<[true]> ## AssertionError:aTouchThatDoesNotCountIsNotFelt|expected:<[]> but was:<[HapticSpec(primitives=[Prim(primitive=Ti
+17 2 27 AssertionError:itEndsOnlyOnce|expected:<[true]> but was:<[true, true]> ## AssertionError:aWordThatWasNotTakenCanBeSaidAgain|Twice in one moment is once expected:<false> but was:<true>
+18 2 27 AssertionError:aTapInTheFirstMomentDoesNotCount|expected:<[]> but was:<[true]> ## AssertionError:aTouchThatDoesNotCountIsNotFelt|expected:<[]> but was:<[HapticSpec(primitives=[Prim(primitive=Tick, scale=0.55, del
+19 1 27 AssertionError:whoeverComesBackIsNotKeptWaitingAgain|expected:<[true]> but was:<[]>
+20 2 27 AssertionError:withoutAClockItWaitsAndMayBeLetPass|expected:<[false]> but was:<[true]> ## AssertionError:whoeverLetsItPassHearsTheAnswer|expected:<[1]> but was:<[0]>
+21 1 27 IllegalStateException:aWordThatWasNotTakenCanBeSaidAgain|Check failed.
+22 1 27 IllegalStateException:aWordThatWasNotTakenCanBeSaidAgain|Check failed.
+23 1 27 AssertionError:withoutAClockNothingMoves|Expected value to be false.
+24 6 27 AssertionError:whoeverHasAClockLetsItPassByWaiting|expected:<1.0> but was:<0.5> ## AssertionError:threeTimesAsLongIsAThirdOfTheWay|Expected <0.16662501> with absolute tolerance <0.001>, actual <-0.16670835>. ## A
+25 1 27 AssertionError:theLightGrowsFromTheNumberAndEndsWithThePaper|[110, 155, 224, 270]
+26 1 27 AssertionError:theLightGrowsFromTheNumberAndEndsWithThePaper|The light falls beside the paper
+27 1 27 AssertionError:theLightGrowsFromTheNumberAndEndsWithThePaper|[64, 64, 64, 64]
+28 1 27 AssertionError:whatLiesUnderHisWordIsOutOfReach|expected:<0> but was:<1>
+29 2 27 AssertionError:whoeverHasAClockLetsItPassByWaiting|actual value is not null expected null, but was:<androidx.compose.ui.semantics.SemanticsNode@7c1b0570> ## AssertionError:aWordInTheLastMomentCounts|expected:<[Ob
+30 9 27 AssertionError:whoeverHasAClockLetsItPassByWaiting|actual value is not null expected null, but was:<androidx.compose.ui.semantics.SemanticsNode@6c0b4edb> ## AssertionError:thePaperHeReadsSinksForAsLongAsItLasts|a
+31 1 27 AssertionError:aFingerThatCameDownInTimeCountsAndHeFeelsIt|expected:<[HapticSpec(primitives=[Prim(primitive=Tick, scale=0.55, delayMs=0)], timings=[12], amplitudes=[74])]> but was:<[]>
+32 2 27 AssertionError:aTapInTheFirstMomentDoesNotCount|expected:<[]> but was:<[true]> ## AssertionError:aFingerThatCameDownInTimeCountsAndHeFeelsIt|expected:<[true]> but was:<[]>
+33 5 27 IllegalStateException:withoutAClockItWaitsAndMayBeLetPass|Check failed. ## IllegalStateException:aWordInTheLastMomentCounts|Check failed. ## IllegalStateException:oneTouchStopsTheAnswer|Check failed. ## IllegalSt
+34 8 27 AssertionError:thePaperHeReadsSinksForAsLongAsItLasts|actual value is null ## AssertionError:withoutAClockItWaitsAndMayBeLetPass|actual value is null ## AssertionError:aWordInTheLastMomentCounts|expected:<[Object
+35 1 27 AssertionError:whatIsAskedWithAnotherToolIsNotStoppedWithAWord|expected:<[]> but was:<[Let it pass, Object]>
+36 1 27 AssertionError:whatIsNoSingleWordIsAskedInWords|expected:<[She breathes in. Do you let her answer?]> but was:<[Record, The van in the yard, 10:04, Theo, 1, So it was the driver you saw at 
+37 1 27 AssertionError:whatIsNoSingleWordIsAskedInWords|expected:<[She breathes in. Do you let her answer?]> but was:<[Record, The van in the yard, 10:04, Theo, 1, So it was the driver you saw at 
+38 4 27 AssertionError:aWordInTheLastMomentCounts|expected:<[0]> but was:<[1]> ## AssertionError:oneTouchStopsTheAnswer|expected:<[0]> but was:<[1]> ## AssertionError:aWordThatWasNotTakenCanBeSaidAgain|expected:<[0]> but
+39 1 27 AssertionError:hisTimeIsWhatTheDirectorSays|That is the time of another question expected:<true> but was:<false>
+40 4 27 AssertionError:theGroundIsNotGivenAway|expected:<[Let it pass, Object]> but was:<[Object]> ## AssertionError:aWordThatWasNotTakenCanBeSaidAgain|The question is still open expected:<[Let it pass, Object]> but was:
+41 1 27 AssertionError:hisTimeIsWhatTheDirectorSays|expected:<BreathTime(totalMs=8000, leftMs=3000, untilMs=90000, untimed=false)> but was:<BreathTime(totalMs=8000, leftMs=8000, untilMs=90000,
+42 1 27 AssertionError:hisTimeIsWhatTheDirectorSays|expected:<BreathTime(totalMs=8000, leftMs=3000, untilMs=90000, untimed=false)> but was:<BreathTime(totalMs=8000, leftMs=3000, untilMs=null, 
+43 5 27 AssertionError:aWordInTheLastMomentCounts|expected:<[Object]> but was:<[]> ## AssertionError:theGroundIsNotGivenAway|expected:<[Let it pass, Object]> but was:<[]> ## NoSuchElementException:oneTouchStopsTheAnswer|
+44 4 27 AssertionError:aWordInTheLastMomentCounts|Expected value to be true. ## AssertionError:atTheEndTheAnswerIsOnTheRecord|Expected value to be true. ## AssertionError:oneTouchStopsTheAnswer|Expected value to be true.
+45 2 27 AssertionError:theGroundIsNotGivenAway|[Theo speaks., Line 1. Theo: So it was the driver you saw at the gate?, Record, The van in the yard, Line 1. Theo: So it was the driver you  ## NoSuchElementException:theLig
+46 3 27 AssertionError:nothingMovesAndNothingIsComposedWhileHeDecides|expected:<[Rect.fromLTRB(0.0, 132.0, 1.0, 133.0), Rect.fromLTRB(8.0, 175.0, 404.0, 223.0), Rect.fromLTRB(8.0, 223.0, 404.0, 271.0), Rect.fro ## Assert
+47 1 10 AssertionError:onlyWhatEndsWithoutHimHurriesTheRoom|Expected value to be true.
