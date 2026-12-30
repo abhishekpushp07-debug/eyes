@@ -112,7 +112,7 @@ old completion even when the original asset appears again.
 With the same `h` and `texture`, point `pair` at H P37.14 from
 `49595e78f29715f0aaa008a9062c7b284ee178a1` and run
 `bash K/P47.05/visible.sh lib build-pair-visible "$h" "$texture" "$pair"`.
-This also runs H's ObjectPair tests, the ten Mid allocation cases and 24
+This also runs H's ObjectPair tests, the ten Mid allocation cases and 27
 Reference cases. The first two leave 19 bytes under the pair ceiling
 and 27 under the platform ceiling. An eight-byte upper slot and a seven-byte
 worker force a swap to admit eight retained and four staging bytes. The worker
@@ -212,6 +212,24 @@ the 36 bytes and give one to the competitor. The next upload cannot start
 with only 35 free. Return the byte and retry, publish the new draw, reserve
 the remaining four and replay the old callbacks. No extra byte fits until
 a live charge is actually released.
+
+Two cases move the outage to the last meter read before the first frame.
+Retaining 32 of 36 succeeds. A separate draw takes its own handle and a rival
+claims all four returned bytes. The failed check selects stills and releases
+only the hidden handle. Critical pressure leaves all 83 bytes charged. After
+repair the worker returns exactly seven bytes while the rival still owns four.
+Retry the delayed first frame before and after the same asset appears in a
+fresh viewer. Neither callback can take over the current draw. Fail the first
+reader's final refund, then recover precisely 32 bytes when the retry succeeds.
+
+The final case interrupts platform retention inside the pair loader and
+restores the meter before that callback returns. Return false on failure.
+A healthy reading after the callback cannot validate a refused transfer.
+The viewer exposes no new pixels and its quote is spent. The platform still
+charges the full 36 until teardown. Return them and publish a fresh upload.
+With staging reused by a rival the total is 83 again. Returning the worker,
+retired draw, rival, original draw and replacement leaves 76, 44, 40, 32
+and zero bytes above baseline. Repeat after both idle and covered loads.
 
 The draws and teardown notifications are synthetic. No pixel reference escapes
 the viewer. Native resource disposal, production wiring and device pressure

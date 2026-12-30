@@ -40,6 +40,65 @@ class ClosingPreloadTest {
     @Test fun idleRetentionFailureRejectsSmallerDeliveryAndCompetingLoad() = failRetention(false)
     @Test fun coveredRetentionFailureRejectsSmallerDeliveryAndCompetingLoad() = failRetention(true)
 
+    @Test fun idleMeterLossBeforeFirstFrameKeepsIndependentDraw() = loseBeforeFrame(false)
+    @Test fun coveredMeterLossBeforeFirstFrameKeepsIndependentDraw() = loseBeforeFrame(true)
+
+    @Test fun immediateMeterRecoveryCannotReviveARejectedTransfer() {
+        for (covered in listOf(false, true)) with(ViewerClose(83, 7)) {
+            val (original, retired) = failDraw(covered, keepDraw = true)
+            charged(47)
+            val pin = checkNotNull(budget.tryReserve(pool, 36))
+            val failures = failedReads
+            val viewer = BufferViewer({ if (readable) 0L else null }, { _, _ -> Growth(32, 4) }) { _, _, data, _ ->
+                charged(83)
+                readable = false
+                // The loader must return its actual retention result, even when reporting recovers immediately.
+                try {
+                    pin.retain(data.size.toLong())
+                } catch (error: IllegalStateException) {
+                    assertSame(offline, error)
+                    false
+                } finally {
+                    readable = true
+                }
+            }
+            assertEquals(Growth(32, 4), viewer.peakGrowth(Side.Lower, "s"))
+            assertFalse(viewer.open(Side.Lower, "s", pin.bytes))
+            assertEquals(failures + 1, failedReads)
+            assertEquals(Usage(0, 0, 0), viewer.measure())
+            assertNull(viewer.pixels(Side.Lower))
+            assertFalse(viewer.open(Side.Lower, "s", pin.bytes))
+            assertFalse(pin.retain(1))
+            assertNull(pin.share())
+            assertEquals(36L, pin.bytes)
+            budget.onPressure(PressureLevel.CRITICAL)
+            charged(83)
+            assertNull(budget.tryReserve(pool, 1))
+            viewer.close()
+            pin.release()
+            charged(47)
+            val fresh = publish(covered)
+            val current = checkNotNull(visible)
+            charged(79)
+            val rival = checkNotNull(budget.tryReserve(pool, 4))
+            pin.release()
+            assertFalse(rival.tryGrow(1))
+            charged(83)
+            worker.release()
+            charged(76)
+            retired.release()
+            charged(44)
+            rival.release()
+            charged(40)
+            original.close()
+            fresh.close()
+            draw.release()
+            charged(32)
+            current.release()
+            charged(0)
+        }
+    }
+
     private fun close(capacity: Long, covered: Boolean) = with(ViewerClose(capacity, 4)) {
         // Each attempt uses a fresh viewer. Pressure must leave a refused load on stills.
         fun preload(peak: Long, fits: Boolean) {
@@ -104,9 +163,14 @@ class ClosingPreloadTest {
         val baseline = budget.hardBytes - capacity
         val offline = IllegalStateException("Engine meter offline")
         var readable = true
+        var failedReads = 0
         val pool = object : Pool {
             override val name = "engine-resources"
-            override fun bytes() = if (readable) baseline else throw offline
+            override fun bytes(): Long {
+                if (readable) return baseline
+                failedReads++
+                throw offline
+            }
             override fun trim(toBytes: Long) = Unit
         }
         init { budget.register(pool) }
@@ -170,7 +234,11 @@ class ClosingPreloadTest {
             check(loading == null && staged == null && visible == null)
             val facade = StatePreload.PlannedFacade<String>(
                 TextureCaps(false, true, 4), true,
-                { TextureChoice.CAP_BYTES - 36 + (loading?.bytes ?: staged?.bytes ?: visible?.bytes ?: 0L) },
+                {
+                    // The final staged check needs a live renderer meter before publication.
+                    if (staged != null) pool.bytes()
+                    TextureChoice.CAP_BYTES - 36 + (loading?.bytes ?: staged?.bytes ?: visible?.bytes ?: 0L)
+                },
                 { StatePreload.Textures(listOf(TextureSpec(5, 3, 3, false)), 4) },
                 { id, batch, ceiling ->
                     assertEquals("s", id)
@@ -416,6 +484,101 @@ class ClosingPreloadTest {
         retired.release()
         worker.release()
         spare.release()
+        charged(40)
+        current.release()
+        charged(8)
+        draw.release()
+        charged(0)
+        assertEquals(budget.hardBytes, budget.peakBytes)
+    }
+
+    private fun loseBeforeFrame(covered: Boolean) = with(ViewerClose(83, 7)) {
+        val (original, retired) = failDraw(covered, keepDraw = true)
+        charged(47)
+        val session = preload(pause = true)
+        val states = ObjectStates(host, session, "base", emptySet())
+        val target = ObjectStates.Moment("s")
+        val request = if (covered) checkNotNull(states.select(target)) else null
+        if (request == null) assertTrue(session.frame(true)) else states.wipeFrame(request, true)
+        val hidden = checkNotNull(loading)
+        assertEquals(36L, hidden.bytes)
+        assertNull(budget.tryReserve(pool, 1))
+        charged(83)
+        if (request == null) assertFalse(session.frame(true)) else states.wipeFrame(request, true)
+        val ready = request ?: checkNotNull(states.select(target))
+        assertNull(loading)
+        assertSame(hidden, staged)
+        assertEquals(32L, hidden.bytes)
+        charged(79)
+        val reader = checkNotNull(hidden.share())
+        visible = reader // A different draw already owns this allocation.
+        val rival = checkNotNull(budget.tryReserve(pool, 4))
+        assertFalse(rival.tryGrow(1))
+        charged(83)
+
+        val failures = failedReads
+        readable = false
+        states.firstFrame(ready, true)
+        assertEquals(failures + 1, failedReads)
+        assertEquals(1, fallbacks)
+        assertEquals(1, frames)
+        assertNull(staged)
+        assertNull(hidden.share())
+        assertEquals(0L, hidden.bytes)
+        assertSame(reader, visible)
+        assertEquals(32L, reader.bytes)
+        assertSame(offline, assertThrows(IllegalStateException::class.java) { worker.release() })
+        assertSame(offline, assertThrows(IllegalStateException::class.java) {
+            budget.onPressure(PressureLevel.CRITICAL)
+        })
+        readable = true
+        budget.onPressure(PressureLevel.MODERATE)
+        charged(83)
+        repeat(2) { worker.release() }
+        assertEquals(4L, rival.bytes)
+        charged(76)
+        assertNull(budget.tryReserve(pool, 8))
+        val spare = checkNotNull(budget.tryReserve(pool, 7))
+        states.firstFrame(ready, true)
+        assertSame(reader, visible)
+        assertFalse(spare.tryGrow(1))
+        charged(83)
+
+        // Keep the reader through its last draw while a fresh viewer publishes the same asset.
+        visible = null
+        retired.release()
+        spare.release()
+        charged(44)
+        val fresh = publish(covered)
+        val current = checkNotNull(visible)
+        assertNotSame(reader, current)
+        charged(76)
+        val reused = checkNotNull(budget.tryReserve(pool, 7))
+        states.wipeFrame(ready, true)
+        states.firstFrame(ready, true)
+        assertNull(states.select(target))
+        states.close()
+        hidden.release()
+        worker.release()
+        assertSame(current, visible)
+        assertEquals(2, frames)
+        assertEquals(1, fallbacks)
+        assertEquals(3, uploads)
+        assertFalse(reused.tryGrow(1))
+        fresh.close()
+        original.close()
+        readable = false
+        assertSame(offline, assertThrows(IllegalStateException::class.java) { reader.release() })
+        assertNull(reader.share())
+        readable = true
+        budget.onPressure(PressureLevel.CRITICAL)
+        charged(83)
+        repeat(2) { reader.release() }
+        assertTrue(reused.tryGrow(32))
+        assertFalse(reused.tryGrow(1))
+        assertEquals(32L, current.bytes)
+        rival.release()
+        reused.release()
         charged(40)
         current.release()
         charged(8)
