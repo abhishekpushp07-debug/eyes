@@ -26,9 +26,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import studio.kernel.Lexicon
 import studio.render.scene3d.api.PicturePoint
 import studio.render.scene3d.api.PlaceSight
 import studio.render.scene3d.api.ScenePoint
+import studio.script.model.words.P54Words
 import studio.script.model.words.P68Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.liveRegion
@@ -106,7 +108,7 @@ private fun DrawScope.beam(
 
 /**
  * What the tape says, and what can be done with it. Every deed is a button, so nothing here needs a steady hand. A length
- * stands here once: while he holds one that he has kept, its row waits.
+ * stands here once: while he holds one that he has kept, its row waits. Without a place for one more he reads what to do.
  */
 @Composable
 internal fun TapeBar(
@@ -126,17 +128,15 @@ internal fun TapeBar(
         val name = (before ?: tape).evidence
         Row(inSight(tape.takeIf { it.ends.isNotEmpty() }), gap, Alignment.CenterVertically) {
             val lines = if (shelf.carried == null) READING_LINES else READING_LINES.inc()
-            Steady(
-                listOfNotNull(tape, before).joinToString("\n") { it.said(words, start) },
-                lines,
-                Modifier.weight(WHOLE),
-            )
-            when (name) {
-                null -> Unit
-                in shelf.names -> QuietButton(words.text(P68Words.DROP), { onShelf(shelf.drop(name)) })
+            val said = listOfNotNull(tape, before).joinToString("\n") { it.said(words, start) }
+            Steady(said, lines, Modifier.weight(WHOLE), heard = if (name in shelf.names) words.kept(said) else null)
+            when {
+                name == null || shelf.refuses(name) -> Unit
+                name in shelf.names -> QuietButton(words.text(P68Words.DROP), { onShelf(shelf.drop(name)) })
                 else -> QuietButton(words.text(P68Words.KEEP), { onShelf(shelf.keep(name)) })
             }
         }
+        NoPlace(shelf.refuses(name))
         // One of them stands there whole and the next one shows its head, whatever the size of the letters is.
         val line =
             with(LocalDensity.current) {
@@ -154,6 +154,14 @@ internal fun TapeBar(
             }
         }
     }
+}
+
+private fun Lexicon.kept(said: String) = "$said. ${text(P54Words.KEPT)}"
+
+@Composable
+private fun NoPlace(refuses: Boolean) {
+    if (!refuses) return
+    Text(Studio.lexicon.text(P68Words.FULL), Modifier.liveRegion(polite = true), Studio.type.label)
 }
 
 /**

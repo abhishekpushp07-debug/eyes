@@ -140,9 +140,7 @@ private fun Chosen(
         }
     } else {
         val kept = remember(open.shelf, words) { open.place.kept(open.shelf, words) }
-        TapeBar(open.tape, kept, open.shelf, {
-            open.shelf = it
-        }, start = if (listed) P68Words.LIST_ENDS else P68Words.TAPE_START)
+        TapeBar(open.tape, kept, open.shelf, open::put, start = if (listed) P68Words.LIST_ENDS else P68Words.TAPE_START)
         if (open.ask != Ask.TAPE) QuietButton(words.text(P68Words.PUT_AWAY), { open.measure(false) })
     }
 }

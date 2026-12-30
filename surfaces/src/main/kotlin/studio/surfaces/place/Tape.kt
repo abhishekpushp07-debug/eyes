@@ -115,10 +115,21 @@ internal fun PlaceRef.tape(
 internal data class TapeShelf(
     val names: List<PinId> = emptyList(),
     val carried: PinId? = null,
+    /** He has no place for one more thing of his own, whatever the others are. */
+    val full: Boolean = false,
 ) {
     fun keep(name: PinId): TapeShelf = if (name in names) this else copy(names = names + name)
 
     fun drop(name: PinId): TapeShelf = TapeShelf(names - name, carried.takeIf { it != name })
+
+    /** What lies in his save now. He goes on carrying what is still there. */
+    fun holding(
+        names: List<PinId>,
+        full: Boolean,
+    ): TapeShelf = TapeShelf(names, carried.takeIf { it in names }, full)
+
+    /** He would like to keep it, and there is no place for it. */
+    fun refuses(name: PinId?): Boolean = full && name != null && name !in names
 
     /** The same one again is put down. */
     fun carry(name: PinId): TapeShelf = copy(carried = name.takeIf { it in names && it != carried })

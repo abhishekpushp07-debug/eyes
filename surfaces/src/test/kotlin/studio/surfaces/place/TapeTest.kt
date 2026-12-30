@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.SemanticsProperties
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,6 +16,7 @@ import studio.engine.place.Places
 import studio.engine.place.Places.Ask
 import studio.engine.place.evidence
 import studio.kernel.AssetId
+import studio.kernel.Lexicon
 import studio.render.scene3d.api.PicturePoint
 import studio.render.scene3d.api.PlaceSight
 import studio.render.scene3d.api.PlaceView
@@ -22,6 +24,8 @@ import studio.render.scene3d.camera.PlacePictures
 import studio.render.scene3d.fake.FakeScene3d
 import studio.script.model.Words
 import studio.script.model.scene.PlaceRef
+import studio.script.model.words.P68Words
+import studio.surfaces.SpokenScreen
 import studio.surfaces.StoreRoomPlace
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
@@ -144,16 +148,25 @@ internal class TapeTest {
         }
     }
 
-    @Test
-    fun theBarKeepsLaysAndRemovesByButtonsAlone() {
-        var shelf by mutableStateOf(TapeShelf())
-        var touched by mutableStateOf(names)
+    private var shelf by mutableStateOf(TapeShelf())
+    private var touched by mutableStateOf(names)
+
+    private fun bar(
+        words: Lexicon = this.words,
+        play: SpokenScreen.() -> Unit,
+    ) {
+        shelf = TapeShelf()
+        touched = names
         spokenScreen({
             CompositionLocalProvider(LocalStudioLexicon provides words) {
-                val tape = place.tape(touched, shelf.carried)
-                TapeBar(tape, place.kept(shelf, words), shelf, { shelf = it })
+                TapeBar(place.tape(touched, shelf.carried), place.kept(shelf, words), shelf, { shelf = it })
             }
-        }) {
+        }, play)
+    }
+
+    @Test
+    fun theBarKeepsLaysAndRemovesByButtonsAlone() =
+        bar {
             pick("Keep")
             assertTrue(nodes().none { it.label == "Keep" }, "it is kept already")
             touched = listOf("hatch-a", "hatch-b")
@@ -163,6 +176,33 @@ internal class TapeTest {
             assertFalse(nodes().any { "too long" in it.label })
             pick("Remove")
             assertEquals(TapeShelf(), shelf)
+        }
+
+    /** The words on the glass stay as they are. Only his reader says more, in the line that it reads out by itself. */
+    @Test
+    fun aReaderHearsThatItIsKeptAndHearsItInTheListInThreeLanguages() {
+        val said =
+            listOf(
+                Triple("hi-Latn", "Rakh liya", "Jagah nahi bachi. Rakhi hui koi cheez hatao"),
+                Triple("hi", "रख लिया", "जगह नहीं बची। रखी हुई कोई चीज़ हटाओ"),
+                Triple("en", "Kept", "No place left. Remove something you kept"),
+            )
+        for ((tag, kept, full) in said) {
+            val words = Words.of(tag)
+            val crate = place.tape(names).said(words)
+            bar(words) {
+                fun line() = nodes().single { SemanticsProperties.LiveRegion in it.config }
+                val before = line().id
+                assertTrue(crate in readAloud())
+                pick(words.text(P68Words.KEEP))
+                assertTrue("$crate. $kept" in readAloud(), tag)
+                assertEquals(before to crate, line().run { id to label }, "the same line, or nothing is read out")
+                touched = listOf("hatch-a", "hatch-b")
+                assertTrue(crate in readAloud(), "$tag, in the list")
+                assertFalse(readAloud().any { kept in it }, "the hatch is not kept")
+                shelf = shelf.copy(full = true)
+                assertTrue(full in readAloud() && nodes().none { it.label == words.text(P68Words.KEEP) }, tag)
+            }
         }
     }
 

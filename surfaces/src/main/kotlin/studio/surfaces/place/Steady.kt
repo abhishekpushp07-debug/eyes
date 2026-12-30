@@ -18,22 +18,28 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.liveRegion
+import studio.ui.kit.a11y.say
 import studio.ui.kit.components.Text
 
 private const val CLEAR = 0f
 
-/** Room for so many [lines], whatever is said in it. Longer words scroll, so the picture above never changes its size. */
+/**
+ * Room for so many [lines], whatever is said in it. Longer words scroll, so the picture above never changes its size.
+ * [heard] is for a screen reader alone, when the eye sees by the button what became of it.
+ */
 @Composable
 internal fun Steady(
     text: String,
     lines: Int,
     modifier: Modifier = Modifier,
+    heard: String? = null,
 ) {
     val style = Studio.type.label
+    val said = Modifier.liveRegion(polite = true)
     Box(modifier) {
         BasicText("", Modifier.clearAndSetSemantics {}, style, minLines = lines)
         Box(Modifier.matchParentSize().then(scrolls()), Alignment.CenterStart) {
-            Text(text, Modifier.liveRegion(polite = true), style)
+            Text(text, if (heard == null) said else said.say(heard), style)
         }
     }
 }

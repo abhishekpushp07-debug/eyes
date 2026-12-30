@@ -55,6 +55,26 @@ internal class OpenPlace(
         ask?.takeUnless { it == Ask.STAND && state.at.showing != Showing.ROOM }?.let { session.answer(state, it) }
     }
 
+    private var save: ((name: PinId, on: Boolean) -> Unit)? = null
+
+    /** What lies in his save now, and the way into it. Without a save only this page knows what he keeps. */
+    fun keeps(
+        names: List<PinId>,
+        full: Boolean,
+        save: (name: PinId, on: Boolean) -> Unit,
+    ) {
+        this.save = save
+        shelf = shelf.holding(names, full)
+    }
+
+    /** The page follows his finger at once. What he keeps or lets go goes into his save, and that one is right in the end. */
+    fun put(next: TapeShelf) {
+        val before = shelf.names
+        shelf = next
+        (next.names - before).forEach { save?.invoke(it, true) }
+        (before - next.names).forEach { save?.invoke(it, false) }
+    }
+
     fun measure(on: Boolean) {
         state = session.measure(state, on)
     }

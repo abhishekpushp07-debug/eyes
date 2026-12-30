@@ -1,6 +1,7 @@
 package studio.surfaces.place
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,7 +10,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import studio.engine.place.Places
 import studio.engine.place.Places.Slip
+import studio.engine.place.lengths
 import studio.engine.place.slip
+import studio.engine.query.selectors
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.AssetId
@@ -80,6 +84,7 @@ public class PlacePlugin(
         val place = asked.place
         val shown = media(place)
         val open = rememberOpenPlace(place, asked.ask, shown.means(place), rememberMemory(session, frame))
+        session.Keeps(frame, open)
         val yes = session.rememberDelivery(frame, question, host)
         // Nobody confirms what is not asked any more, and he is told why.
         val over = Studio.lexicon.text(P68Words.ASK_OVER).takeIf { frame.interaction?.index != question }
@@ -140,8 +145,22 @@ public fun PlaceVisit(
 ) {
     val frame by session.state.collectAsState()
     val open = rememberOpenPlace(place, null, media.means(place), rememberMemory(session, frame))
+    session.Keeps(frame, open)
     val deeds = remember(frame, place, onFile) { PlaceDeeds(session.slips(frame, place), onFile = onFile) }
     PlaceSheet(open, media, deeds)
+}
+
+/** What he keeps lies in his save. From there it comes into the room, and every change goes there. */
+@Composable
+private fun TitleSession.Keeps(
+    frame: SessionState,
+    open: OpenPlace,
+) {
+    val names = remember(frame, open) { Places.lengths(frame, open.place) }
+    val full = remember(this, frame) { !selectors.canSavePin() }
+    LaunchedEffect(this, open, names, full) {
+        open.keeps(names, full) { name, on -> intent(Intent.KeepLength(name, on)) }
+    }
 }
 
 @Composable

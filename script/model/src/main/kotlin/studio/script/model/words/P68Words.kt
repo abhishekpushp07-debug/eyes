@@ -11,6 +11,7 @@ public object P68Words {
     public const val LAID_EVEN: String = "place.tape.even"
     public const val KEEP: String = "place.tape.keep"
     public const val DROP: String = "place.tape.drop"
+    public const val FULL: String = "place.tape.full"
     public const val CARRY: String = "place.tape.carry"
     public const val PUT_DOWN: String = "place.tape.put"
     public const val NOTHING: String = "place.touch.nothing"
@@ -69,6 +70,12 @@ public object P68Words {
             LAID_EVEN to Line("Purana bhi {old} cm hai", "पुराना भी {old} सेमी है", "The old one is {old} cm too"),
             KEEP to Line("Rakh lo", "रख लो", "Keep"),
             DROP to Line("Hatao", "हटाओ", "Remove"),
+            FULL to
+                Line(
+                    "Jagah nahi bachi. Rakhi hui koi cheez hatao",
+                    "जगह नहीं बची। रखी हुई कोई चीज़ हटाओ",
+                    "No place left. Remove something you kept",
+                ),
             CARRY to Line("Yahan rakho", "यहाँ रखो", "Lay it here"),
             PUT_DOWN to Line("Utha lo", "उठा लो", "Take it off"),
             NOTHING to Line("Khaali", "खाली", "Nothing"),
