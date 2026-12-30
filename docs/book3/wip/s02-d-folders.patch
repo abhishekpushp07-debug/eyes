@@ -33,6 +33,43 @@ index 9769e180..702e767d 100644
      val sound = SoundTable.of(frame.view.pack ?: return null)
      if (sound.benches.isEmpty() && sound.hours.isEmpty()) return sound
      val benches = sound.benches.associateBy { it.note }
+diff --git a/engine/src/main/kotlin/studio/engine/files/FilesAtEnd.kt b/engine/src/main/kotlin/studio/engine/files/FilesAtEnd.kt
+index 16a57992..21e9df89 100644
+--- a/engine/src/main/kotlin/studio/engine/files/FilesAtEnd.kt
++++ b/engine/src/main/kotlin/studio/engine/files/FilesAtEnd.kt
+@@ -1,13 +1,18 @@
+ package studio.engine.files
+ 
+ import studio.engine.director.RevealedWorld
++import studio.engine.phone.phonesHeld
+ import studio.engine.world.Item
+ import studio.script.model.ir.FileDirectory
+ import studio.script.model.ir.FileOrigin
+ import studio.script.model.ir.FileVisibility
+ import studio.script.model.pack.TitlePack
++import studio.script.model.story.PhonesTable
+ 
+-/** The files he has at this point of the story, for an episode that is not being played. They open by the same gates as in [RevealedFiles]. */
++/**
++ * The files he has at this point of the story, for an episode that is not being played. They open by the same gates as in
++ * [RevealedFiles], and those on a phone that he has not held are not his.
++ */
+ internal fun TitlePack.filesAt(view: RevealedWorld): FileDirectory? {
+     val here = FileOrigin(view.raw.episode.season, view.raw.episode.episode)
+     val rows =
+@@ -17,9 +22,12 @@ internal fun TitlePack.filesAt(view: RevealedWorld): FileDirectory? {
+             view.raw.timelines.values
+                 .flatten()
+     val dropped = rows.filter { it.seq <= view.revealed }.mapNotNull { (it as? Item.PinDrop)?.pin }.toSet()
++    val held = view.phonesHeld
++    val phones = PhonesTable.TABLE.of(this)?.takeIf { held.isNotEmpty() }
+     return files?.let { directory ->
+         val his =
+             directory.files.filter { file ->
++                if (phones != null && phones.deviceOfFolder(file.details.folder).id !in held) return@filter false
+                 when (val gate = file.visibleFrom) {
+                     FileVisibility.Always -> true
+                     is FileVisibility.AtAnchor -> gate.origin == here && view.playedAt(gate.pc) != null
 diff --git a/engine/src/main/kotlin/studio/engine/files/RevealedFiles.kt b/engine/src/main/kotlin/studio/engine/files/RevealedFiles.kt
 index 7847ad29..7ff085d6 100644
 --- a/engine/src/main/kotlin/studio/engine/files/RevealedFiles.kt
@@ -181,10 +218,10 @@ index 7c3e6f09..882dbe46 100644
      private fun holdsPicture(id: AssetId): Boolean =
          photos().any { it.photo.asset == id && it.photo.album?.let(::closed) != true } ||
 diff --git a/engine/src/main/kotlin/studio/engine/phone/PhoneCounts.kt b/engine/src/main/kotlin/studio/engine/phone/PhoneCounts.kt
-index 88736ac0..d4eefced 100644
+index 30fe9289..ebe37db6 100644
 --- a/engine/src/main/kotlin/studio/engine/phone/PhoneCounts.kt
 +++ b/engine/src/main/kotlin/studio/engine/phone/PhoneCounts.kt
-@@ -63,11 +63,15 @@ internal fun RevealedWorld.changeAt(seq: Int): Pair<PhoneId, PhoneId>? {
+@@ -67,11 +67,15 @@ internal fun RevealedWorld.changeAt(seq: Int): Pair<PhoneId, PhoneId>? {
      return (old to new).takeIf { old != new }
  }
  
@@ -204,8 +241,31 @@ index 88736ac0..d4eefced 100644
  
  internal val RevealedWorld.conversationsInHand: List<ThreadDef>
      get() {
+diff --git a/engine/src/main/kotlin/studio/engine/query/ArgumentFiles.kt b/engine/src/main/kotlin/studio/engine/query/ArgumentFiles.kt
+index ea17083e..ba079274 100644
+--- a/engine/src/main/kotlin/studio/engine/query/ArgumentFiles.kt
++++ b/engine/src/main/kotlin/studio/engine/query/ArgumentFiles.kt
+@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.persistentListOf
+ import kotlinx.collections.immutable.toPersistentList
+ import kotlinx.serialization.json.JsonArray
+ import kotlinx.serialization.json.JsonPrimitive
++import studio.engine.files.RevealedFiles
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.engine.world.Item
+@@ -69,8 +70,9 @@ internal fun TitleSession.archiveFragment(
+     frame: SessionState,
+     thread: ThreadId,
+     row: Item.Bubble,
++    files: RevealedFiles? = fileProjection(frame),
+ ): String? {
+-    val scope = fileProjection(frame) ?: return null
++    val scope = files ?: return null
+     val chat =
+         frame.view.raw.cast.threads
+             .singleOrNull { it.id == thread } ?: return null
 diff --git a/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt b/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt
-index d47eb87a..6fd8809a 100644
+index 2744fe5d..c30ed4f3 100644
 --- a/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt
 +++ b/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt
 @@ -41,7 +41,8 @@ internal class KeptThings(
@@ -213,7 +273,7 @@ index d47eb87a..6fd8809a 100644
  ) {
      private val pins = frame.visiblePins()
 -    private val directory: FileDirectory? = session.revealedFiles(frame)
-+    private val directory: FileDirectory? = session.knownFiles(frame)?.visible
++    private val known = session.knownFiles(frame)
 +    private val here: FileDirectory? = session.revealedFiles(frame)
      private val pages = mutableMapOf<AssetId, ArgumentFile?>()
  
@@ -232,13 +292,31 @@ index d47eb87a..6fd8809a 100644
 +    private fun inReach(file: AssetId): Boolean = all && here?.files.orEmpty().any { it.id == file }
 +
      /** A clock's error is known when the sentence that tells it can be read, whether it is kept or not. */
-     fun readable(source: Target): Boolean =
+     fun read(source: Target): Timelines.Told? =
          when (source) {
+@@ -116,7 +119,7 @@ internal class KeptThings(
+     }
+ 
+     private fun page(id: AssetId): ArgumentFile? =
+-        pages.getOrPut(id) { directory?.files?.singleOrNull { it.id == id }?.let(pack::filePage) }
++        pages.getOrPut(id) { known?.visible?.files?.singleOrNull { it.id == id }?.let(pack::filePage) }
+ 
+     private fun passage(
+         file: AssetId,
+@@ -138,7 +141,7 @@ internal class KeptThings(
+             .asSequence()
+             .filter { frame.view.hasHeld(thread) }
+             .filterIsInstance<Item.Bubble>()
+-            .filter { it.seq >= FIRST_ARGUMENT_ROW || session.archiveFragment(frame, thread, it) != null }
++            .filter { it.seq >= FIRST_ARGUMENT_ROW || session.archiveFragment(frame, thread, it, known) != null }
+ }
+ 
+ /** The book writes a message out in full. One that only repeats its words is another message. */
 diff --git a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
-index 8c433045..6ff822bc 100644
+index c46e172d..aa9f970e 100644
 --- a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
 +++ b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
-@@ -114,7 +114,15 @@ public class TitleSession(
+@@ -110,7 +110,15 @@ public class TitleSession(
      internal fun fileProjection(frame: SessionState): RevealedFiles? =
          actor.files.visible(frame)?.takeIf { state.value === frame }
  
@@ -255,7 +333,7 @@ index 8c433045..6ff822bc 100644
      public fun revealedFiles(frame: SessionState): FileDirectory? = fileProjection(frame)?.visible
  
      public class SavedLine internal constructor(
-@@ -125,7 +133,7 @@ public class TitleSession(
+@@ -121,7 +129,7 @@ public class TitleSession(
  
      /** Resolve saved addresses through the live directory. The save itself never contains document text. */
      public fun savedLines(frame: SessionState): PersistentList<SavedLine> {
@@ -264,7 +342,7 @@ index 8c433045..6ff822bc 100644
          val lines = frame.documentBookmarks(files)
          return if (state.value === frame) lines else persistentListOf()
      }
-@@ -150,7 +158,8 @@ public class TitleSession(
+@@ -146,7 +154,8 @@ public class TitleSession(
          actor.mailbox.barrier(actor.reader) {
              if (!canBookmark(frame)) return@barrier false
              if (saved && !actor.files.reading(frame)) return@barrier false
@@ -275,18 +353,18 @@ index 8c433045..6ff822bc 100644
              true
          }
 diff --git a/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt b/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt
-index 292ce3e8..d5d32575 100644
+index e848a13f..25898a1b 100644
 --- a/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt
 +++ b/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt
-@@ -19,7 +19,7 @@ public class SittingReader(
+@@ -27,7 +27,7 @@ public class SittingReader(
          val pack = frame.view.pack ?: return null
          val before = last?.takeIf { it.book.pack === pack }
          // A paused or locked screen has no directory. The names on the papers stay what they were.
 -        val files = session.revealedFiles(frame) ?: before?.files
 +        val files = session.knownFiles(frame)?.visible ?: before?.files
          val beats = frame.freshBeats()
-         if (before != null && before.world === frame.view && before.beats == beats &&
-             before.files == files
+         val same = before != null && before.frame.view === frame.view && before.beats == beats && before.files == files
+         return if (same) before else Shown(before?.book ?: SittingBook(pack), frame, beats, files).also { last = it }
 diff --git a/engine/src/test/kotlin/studio/engine/PhoneFoldersTest.kt b/engine/src/test/kotlin/studio/engine/PhoneFoldersTest.kt
 new file mode 100644
 index 00000000..9cf833ce
@@ -466,6 +544,67 @@ index 00000000..9cf833ce
 +        }
 +    }
 +}
+diff --git a/engine/src/test/kotlin/studio/engine/files/FilesAtEndTest.kt b/engine/src/test/kotlin/studio/engine/files/FilesAtEndTest.kt
+index 4407461e..594e660b 100644
+--- a/engine/src/test/kotlin/studio/engine/files/FilesAtEndTest.kt
++++ b/engine/src/test/kotlin/studio/engine/files/FilesAtEndTest.kt
+@@ -1,7 +1,10 @@
+ package studio.engine.files
+ 
++import studio.engine.HandOverStory.Companion.ASH
++import studio.engine.HandOverStory.Companion.KIT
+ import studio.engine.files.FileTimeline
+ import studio.engine.files.filesAt
++import studio.engine.onTwoPhones
+ import studio.engine.sitting.Room
+ import studio.engine.sitting.at
+ import studio.engine.sitting.desk
+@@ -12,8 +15,10 @@ import studio.engine.vm.Input
+ import studio.engine.vm.Vm
+ import studio.engine.world.World
+ import studio.kernel.AssetId
++import studio.kernel.ContactId
+ import studio.kernel.PinId
+ import studio.script.model.ir.FileDirectory
++import studio.script.model.ir.FileFolder
+ import studio.script.model.ir.FileOrigin
+ import studio.script.model.ir.FileVisibility
+ import studio.script.model.ir.InteractionDef
+@@ -21,6 +26,8 @@ import studio.script.model.ir.Op
+ import studio.script.model.ir.OptionDef
+ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
++import studio.script.model.story.Device
++import studio.script.model.story.PhonesTable
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
+@@ -93,6 +100,25 @@ internal class FilesAtEndTest {
+         assertEquals(listOf(listOf("always", "said"), listOf("always", "said", "later", "granted")), his)
+     }
+ 
++    /** A paper in a folder of a phone that he never had is not among those he had. */
++    @Test
++    fun aFolderOfAPhoneHeNeverHeldGivesNothing() {
++        val paper = assertNotNull(room.title.files).files.first().copy(visibleFrom = FileVisibility.Always)
++        val folder = paper.details.folder
++        val chats = room.title.cast.threads.map { it.id }
++        val devices =
++            listOf(Device(ASH, ContactId("ash"), chats), Device(KIT, ContactId("kit"), emptyList(), folders = listOf(folder)))
++        val title =
++            room.title.copy(
++                files = FileDirectory(listOf(FileFolder(folder, folder)), listOf(paper)),
++                tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),
++            )
++        for ((held, his) in listOf(false to emptyList(), true to listOf(paper))) {
++            assertEquals(his, title.filesAt(room.frame(0).onTwoPhones(emptyList(), held).view)?.files)
++        }
++        assertEquals(listOf(paper), title.filesAt(room.frame(0).view)?.files)
++    }
++
+     private companion object {
+         const val ASK = 0
+         const val ASK_AGAIN = 1
 diff --git a/script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt b/script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt
 index 94045495..77fbfa35 100644
 --- a/script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt
