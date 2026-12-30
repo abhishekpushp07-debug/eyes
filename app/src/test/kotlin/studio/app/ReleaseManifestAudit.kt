@@ -46,6 +46,8 @@ internal object ReleaseManifestAudit {
             if (root.children().any { it.requestsNetwork() }) add(ManifestIssue.NETWORK)
             if (application.android("debuggable") !in booleans) add(ManifestIssue.DEBUGGABLE)
             if (application.android("testOnly") !in booleans) add(ManifestIssue.TEST_ONLY)
+            // A save from a newer app, brought back onto an older one, would read there as damaged (ADR-3052).
+            if (application.android("restoreAnyVersion") !in booleans) add(ManifestIssue.BACKUP)
             if (application.android("allowBackup") != (backupAttributes["allowBackup"] ?: "false") ||
                 backupAttributes.any { (attr, expected) -> application.android(attr) != expected }
             ) {
