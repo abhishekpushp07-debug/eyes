@@ -1,4 +1,4 @@
-base 7a815f0e7, applies on joined 5a3d0f29a too; apply: tail -n +2 <this file> | git apply   Branch s04-film 92f73b216, 30 Dec 12:22. NEVER COMPILED, NEVER RUN: the lock, the button to try again, the killed phone and the settings, tests, a/visit.py. Ran before it: S13's 13 tests, 0 red.
+base 7a815f0e7, applies on joined 5a3d0f29a too; apply: tail -n +2 <this file> | git apply   Branch s04-film 92f73b216, 30 Dec 12:22. NEVER GREEN YET, see resume/s04.md point 1. In it: the lock, the button to try again, the killed phone and the settings, tests, a/visit.py. Ran before it: S13's 13 tests, 0 red. Seen red on the old code at 14:39: 3 of 7 in :app FilmChatTest, the killed phone twice and the settings.
 diff --git a/app/src/main/kotlin/studio/app/book3/P54Wiring.kt b/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
 index 38305d3e4..e8da0bbf1 100644
 --- a/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
@@ -1487,10 +1487,10 @@ index 000000000..bea73ab6b
 +    fun halfAStretchInAFilmWaitsForItsOtherEnd() {
 +        val ask = Asked("film(yard)", "How long?", right(Stretch(Yard.film.id, 70, 90)))
 +        asked(FilmTable(listOf(Yard.film)), listOf(ask)) { _, _ ->
-+            strip().config[SemanticsActions.SetProgress].action?.invoke(77f)
++            assertTrue(checkNotNull(strip().config[SemanticsActions.SetProgress].action)(77f))
 +            turn(2)
 +            press("From here")
-+            strip().config[SemanticsActions.SetProgress].action?.invoke(90f)
++            assertTrue(checkNotNull(strip().config[SemanticsActions.SetProgress].action)(90f))
 +            turn(2)
 +            val marked = state("From here")
 +            assertTrue(marked.isNotEmpty())
