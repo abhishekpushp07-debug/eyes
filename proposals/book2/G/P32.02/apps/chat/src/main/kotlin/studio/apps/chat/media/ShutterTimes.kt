@@ -74,14 +74,16 @@ internal class ShutterGrants private constructor(
         restored: Saved,
         settled: () -> Receipt? = { null },
         persist: (Saved) -> Boolean,
-    ) : this(session, playback, restored, settled, persist, restored.valid && claim(session, playback))
+    ) : this(session, playback, restored, settled, persist, claim(session, playback, restored))
 
     private companion object {
         // Keep no reference back to the weak key. Losing a writer cannot unlock a pending transaction.
         private val roots = WeakHashMap<TitleSession, Long>()
 
-        private fun claim(session: TitleSession, playback: Long): Boolean = synchronized(roots) {
-            if (session.state.value.playback != playback || roots[session] == playback) return false
+        private fun claim(session: TitleSession, playback: Long, restored: Saved): Boolean = synchronized(roots) {
+            val frame = session.state.value
+            if (frame.playback != playback || roots[session] == playback) return false
+            if (!restored.valid || restored.cursor.through < frame.restoredThrough) return false
             roots[session] = playback
             true
         }

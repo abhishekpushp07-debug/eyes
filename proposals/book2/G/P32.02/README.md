@@ -40,6 +40,14 @@ pages may share a sequence. Cursor.transaction is a fresh storage UUID for every
 including an equal retry. It stays outside the story, UI and world hash. An initial fixture
 may infer its cursor from the records. A storage adapter must preserve the actual cursor.
 
+On initial load the saved cursor must cover at least the session's restoredThrough sequence.
+A valid set of links through 7 can still be stale if the world restored through 8. Previously
+that image claimed playback and accepted grant 9. The JVM fixture now refuses the grant,
+feedback, storage and access to those links. A corrected image through 8 can still claim
+the same playback. Reopen the same page and invoke the retained Taken action before and
+after the new one. Only the new choice can confirm. This checks the row callback on the JVM.
+Android accessibility and validation of the boot transaction ID against storage remain open.
+
 Return true after commit or false after definite refusal. On failure with unknown outcome
 throw and let that call unwind. Only the storage actor may supply settled, returning the
 transaction ID and its final outcome, or null while uncertain. Store refusal against the

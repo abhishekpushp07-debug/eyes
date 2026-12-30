@@ -672,6 +672,45 @@ internal class ShutterTimesTest {
         }
     }
 
+    @Test fun staleBootCannotGrantOrClaimTheReopenedPageAndRetainedInfoCannotReplaceTheNewPick() {
+        val old = display()
+        val retained = requireNotNull(old.info(lexicon) { true }.lines[0].action)
+        retained()
+        old.dismiss()
+        page = PhotoPage(thread, item, page.page)
+        val next = Item.PinDrop(9, sent, PinId("BX"))
+        session.state.value = SessionState({ if (it == pin) row else next }, playback = 2, restoredThrough = 8)
+        var writes = 0
+        var feedback = 0
+        val stale = ShutterGrants.Saved(listOf(capture), listOf(link))
+        fun save(slot: ShutterGrants.Saved): Boolean {
+            writes++
+            return slot.valid
+        }
+        val rejected = ShutterGrants(session, 2, stale, persist = ::save)
+        assertFalse(rejected.accept(next.pin, sent, next) { feedback++ })
+        assertTrue(rejected.source(pin).saved.none())
+        assertEquals(0, writes)
+        assertEquals(0, feedback)
+
+        val slot = ShutterGrants.Saved(stale.captures, stale.links, ShutterGrants.Cursor(8))
+        val restored = ShutterGrants(session, 2, slot, persist = ::save)
+        val fresh = display(restored.source(pin))
+        val current = requireNotNull(fresh.info(lexicon) { true }.lines[0].action)
+        retained()
+        assertEquals(1, previews.size)
+        assertNull(confirms.single()())
+        current()
+        retained()
+        assertEquals(2, previews.size)
+        assertEquals(PhotoTimes.Choice(photo, PhotoTimes.Field.TAKEN), confirms.last()())
+        assertNull(confirms.last()())
+        assertTrue(restored.accept(next.pin, sent, next) { feedback++ })
+        assertFalse(rejected.accept(next.pin, sent, next) { feedback++ })
+        assertEquals(1, writes)
+        assertEquals(1, feedback)
+    }
+
     @Test fun secondRootCannotStealThePlaybackDuringAnUnknownWriteOrAfterHandoff() {
         var disk = ShutterGrants.Saved()
         var receipt: ShutterGrants.Receipt? = null
