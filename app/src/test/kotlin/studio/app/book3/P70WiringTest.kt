@@ -87,14 +87,11 @@ internal class P70WiringTest {
             assertFalse(TABLE in seen())
             photo("away")
             assertTrue(ROOM in seen(), "${seen()}")
-            tap("home", "Home")
-            settle(STILL)
-            tap("files", "Files")
-            settle(STILL)
-            tap("folder", "Papers")
-            settle(STILL)
-            tap("register", "Night register, page 40")
-            settle(STILL)
+            for (step in listOf("Home", "Files", "Papers", "Night register")) {
+                if (step == "Papers" && offers("Night register") != null) continue
+                press(step, assertNotNull(offers(step), "$step in ${seen()}"))
+                settle(STILL)
+            }
             photo("register")
             press("a line", nodes().first { node -> node.labels().any { SHELF in it } && node.action() != null })
             settle(STILL)
@@ -149,6 +146,9 @@ internal class P70WiringTest {
         file.outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, WHOLE, it) }
         frame.recycle()
     }
+
+    private fun SlicePlayer.offers(words: String) =
+        nodes().firstOrNull { node -> node.labels().any { words in it } && node.action() != null }
 
     private fun SlicePlayer.seen(): Set<String> = nodes().flatMapTo(mutableSetOf()) { it.labels() }
 

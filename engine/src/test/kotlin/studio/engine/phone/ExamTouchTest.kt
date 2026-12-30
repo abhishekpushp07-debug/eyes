@@ -11,11 +11,13 @@ import studio.engine.session.Intent
 import studio.engine.session.ViewState
 import studio.engine.vm.Input
 import studio.kernel.PinId
+import studio.kernel.SeasonId
 import studio.kernel.ThreadId
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.script.model.story.Order
 import studio.script.model.story.Statement
+import studio.script.model.story.StoryLine
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -46,7 +48,7 @@ class ExamTouchTest {
             Intent.Look(1, Target.Thread(chat)),
             Intent.KeepOrder(1, Order(emptyList())),
             Intent.EditPage(1, ViewState.Draft(1, persistentListOf(), null)),
-            Intent.Write(1, 1, Composition.of(Statement(1, Statement.Kind.REPLY, emptyList()))),
+            Intent.Write(1, 1, Composition.of(Statement(StoryLine(SeasonId("s1"), 1, 1), Statement.Kind.REPLY, emptyList()))),
             Intent.Unlock(),
             Intent.SetPace(Pace.NORMAL),
             Intent.StartEpisode(1),

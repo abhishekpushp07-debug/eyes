@@ -18,7 +18,7 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.delay
 import studio.engine.paper.Composition
 import studio.engine.paper.StatementReader
-import studio.engine.paper.Writing
+import studio.engine.paper.StatementReader.Writing
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
