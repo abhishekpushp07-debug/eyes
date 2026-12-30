@@ -93,6 +93,7 @@ internal class SyncCoordinator(
     class Welcome(
         val meta: CloudMeta,
         val current: () -> Boolean,
+        val retire: () -> Unit,
         val accept: suspend (selected: () -> Boolean) -> CloudVerify.Report?,
     )
 
@@ -231,7 +232,7 @@ internal class SyncCoordinator(
         fun valid(): Boolean = live() && offer.title == title && offer.isCurrent()
         if (!valid()) return null
         var spent = false
-        return Welcome(meta, ::valid) accept@{ selected ->
+        return Welcome(meta, ::valid, ::retire) accept@{ selected ->
             if (spent) return@accept null
             spent = true
             if (window.busy || tooSoon(window.failedAt)) {

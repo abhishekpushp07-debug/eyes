@@ -2030,6 +2030,26 @@ class SyncCoordinatorTest {
         assertEquals(2, newGate.count(CloudSave))
     }
 
+    @Test fun retiringADeliveredSummaryCannotRetireAnotherLookup() = runBlocking {
+        remote(1)
+        val host = firstInstall()
+        val grant = RestorePermission(active)
+        val old = checkNotNull(host.welcome { grant })
+        assertSame(Report.Matched, old.accept { true })
+        assertTrue(old.current())
+        old.retire()
+        assertTrue(!old.current())
+        val replacement = checkNotNull(host.welcome { grant })
+        assertEquals(old.meta, replacement.meta)
+        old.retire()
+        assertTrue(replacement.current())
+        replacement.retire()
+        assertNull(replacement.accept { true })
+        assertEquals(local(1).bytes().size.toLong(), fresh.downloadedBytes)
+        assertNull(fresh.consent(title))
+        assertEquals(0, fresh.uploadAttempts + newGate.count(CloudSave))
+    }
+
     @Test fun cancellingAWaitingRestoreDownloadRetiresItsPrompt() = interruptDownload(cancel = true)
 
     @Test fun withdrawingRestorePermissionStopsTheWaitingDownload() = interruptDownload(cancel = false)

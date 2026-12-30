@@ -75,7 +75,11 @@ If the choice lapses or the inspection is cancelled, retire the original
 prompt before releasing the window, even with an intact restore grant.
 Do not rebuild the sheet from that summary. A repeated press has no effect
 on an inspection already in progress. Keep a delivered report current for
-the sheet's final check. A pending result still observes the normal backoff.
+the sheet's final check. Bind the same Welcome.retire to the sheet's
+disposal. Call it after that check, on Start Again, Back, replacement
+or a discarded lookup. It retires only the original observation, even
+if a later visit has identical labels. Never reuse a spent summary.
+A pending result still observes the normal backoff.
 A later visit requires a fresh lookup and choice. No retry is scheduled.
 
 Use P44.04 guarded reads at both steps. The client must check the current
