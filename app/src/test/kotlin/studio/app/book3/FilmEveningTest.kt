@@ -3,7 +3,6 @@ package studio.app.book3
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Picture
 import android.graphics.SurfaceTexture
 import android.os.SystemClock
@@ -226,9 +225,8 @@ internal class FilmEveningTest {
     private fun Bitmap.awayFrom(other: Bitmap): Double =
         (0 until width * height)
             .map { getPixel(it % width, it / width) to other.getPixel(it % width, it / width) }
-            .flatMap { (here, there) ->
-                listOf<(Int) -> Int>(Color::red, Color::green, Color::blue).map { abs(it(here) - it(there)) }
-            }.average()
+            .flatMap { (here, there) -> listOf(RED, GREEN, BLUE).map { abs((here shr it and BYTE) - (there shr it and BYTE)) } }
+            .average()
 
     private companion object {
         const val ANSWER = "This is my answer"
@@ -236,6 +234,10 @@ internal class FilmEveningTest {
         const val NOBODY = "17:10 to 17:14"
         const val STAMP = 12
         const val NEAR = 8.0
+        const val RED = 16
+        const val GREEN = 8
+        const val BLUE = 0
+        const val BYTE = 255
         val RIGHT =
             listOf(
                 "Yes. Out on the right, and nobody looked at him.",
