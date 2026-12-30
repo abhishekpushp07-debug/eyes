@@ -46,11 +46,12 @@ internal class LargeLettersTest {
     private fun page(
         ask: Ask,
         touched: List<String>,
+        says: String = words,
         play: SpokenScreen.(OpenPlace) -> Unit,
     ) {
         val open = OpenPlace(place, ask, PlaceSession(place).open(PlaceMeans(model = false, rounds = false)))
         touched.forEach { open.touch(listOf(it)) }
-        val deeds = PlaceDeeds({ id -> Slip(null, words).takeIf { id == "crate" } }, asked, onBack = {}) {}
+        val deeds = PlaceDeeds({ id -> Slip(null, says).takeIf { id == "crate" } }, asked, onBack = {}) {}
         spokenScreen({
             val pixels = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(pixels, ShotConfig.ACCESSIBLE_FONT)) {
@@ -81,14 +82,32 @@ internal class LargeLettersTest {
             assertWhole(rows.single { it.label.endsWith("Crate") })
         }
 
-    /** The third corner of the crate is in no picture of A, so nothing there asks the list to move. */
+    /** Over the picture and under the list: what he reads about never goes, however much is written on the slip. */
+    @Test
+    fun aLongSlipLeavesHalfOfThePictureFree() =
+        page(Ask.TOUCH, listOf("c", "crate"), says = List(9) { words }.joinToString(" ")) {
+            fun assertLow() {
+                val slip = node("Nailed").boundsInRoot
+                val under = nodes().single { it.label == "A" }.boundsInRoot
+                assertTrue(slip.top >= under.top / 2 && slip.height > TARGET, "$slip, and the picture ends over $under")
+            }
+            assertLow()
+            pick("List")
+            assertWhole(nodes().single { it.label.endsWith("Crate") })
+            assertLow()
+        }
+
+    /**
+     * The third corner of the crate is the last row at C and in no picture of A, so nothing there asks the list to move.
+     * The list of A is long enough to stay where it was.
+     */
     @Test
     fun atAnotherStandTheListBeginsAtItsTopAgain() =
-        page(Ask.TAPE, listOf("b")) {
+        page(Ask.TAPE, listOf("c")) {
             pick("List")
             pick(nodes().single { it.label.endsWith("Crate, third corner") }.label)
-            val head = node("You are here: B").boundsInRoot
-            assertTrue(head.height < TARGET, "the list has not moved for the chosen row: $head")
+            val head = node("You are here: C")
+            assertTrue(head.boundsInRoot.height < head.size.height, "the list has not moved for the chosen row")
             pick("A")
             assertWhole(node("You are here: A"))
         }
