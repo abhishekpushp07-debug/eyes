@@ -21,6 +21,14 @@ internal class PersonPage private constructor(
     sealed interface Route {
         val app: AppId
 
+        /** The foreground guard must compare exactly the destination the navigator will receive. */
+        val destination: ChatRoute?
+            get() = when (this) {
+                is Conversation -> ChatRoute.Thread(thread)
+                is Media -> ChatRoute.Media(thread, seq.toLong())
+                is LogRow -> null // LOG_ROW is held.
+            }
+
         data class Conversation(override val app: AppId, val thread: ThreadId) : Route
         data class LogRow(override val app: AppId, val callId: String) : Route
         data class Media(override val app: AppId, val thread: ThreadId, val episode: Int, val seq: Int) : Route
@@ -59,11 +67,7 @@ internal class PersonPage private constructor(
             fun open(row: Row) {
                 if (current !== this || checking || row !in page.rows) return
                 val route = row.route
-                val destination = when (route) {
-                    is Route.Conversation -> ChatRoute.Thread(route.thread)
-                    is Route.Media -> ChatRoute.Media(route.thread, route.seq.toLong())
-                    is Route.LogRow -> return // LOG_ROW is held.
-                }
+                val destination = route.destination ?: return
                 // The foreground check can deliver another tap or replace this visit synchronously.
                 checking = true
                 try {

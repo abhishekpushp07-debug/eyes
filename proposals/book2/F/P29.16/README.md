@@ -18,6 +18,13 @@ looks like the old mask or the contact stays unsaved. A rewind gets fresh contro
 
 Bind each row to that visit's `open(row)` and call `visit.close()` when the screen loses ownership.
 The host must confirm foreground access and the currently revealed app and route in `accepts`.
+Capture the non-null shell page visit at bind time. At tap time require the same visit by identity
+and an attached, playing host. Reject a missing destination or a plugin that resolves
+`route.destination` to another screen. Reject an exact repeat of the two-entry stack
+`Home, App(route.app, route.destination)`. The shell issues no new visit for that transition,
+so retiring the page would disable the strip and the next tap. A longer stack can still change
+when opening the same app and route. After leaving and returning, even identical routes require
+a fresh binding. Keep these checks in the shell adapter, which owns the stack and playback state.
 For media it must verify the exact episode and sequence in the target thread. Reject ambiguous destinations
 because `ChatRoute.Media` carries only thread and sequence. Media with a nonpositive episode is omitted
 before the host check. A valid episode may have sequence zero or negative seed rows. When a new episode
@@ -43,3 +50,13 @@ open Block or Add, reveal a name and invoke the old confirmation, close or tap. 
 cross-messenger headings, rewind and navigation disposal. The pattern is synthetic. Production decoding, wire
 serialization, Mini data, live cast, log and navigator adapters, Compose rendering and Android SHOT remain open.
 PersonPageShotsTest checks only the two heading arguments.
+
+The same command runs PersonNavigationTest with the checkout's ShellNavigator, PhoneReducer,
+PhoneUiState, ShellRestore and the routing portions of AttachedNavigator, ShellController and
+ChatPlugin. It substitutes JVM collections, property delegates and a synthetic attachment flag,
+omits Android tracing and director synchronization, and exercises no Compose mount. The synthetic
+host authorizes just one media row, in episode one at sequence zero. Live resolution remains open.
+To reproduce the lost tap, omit the two-entry stack guard in that test. Open the current conversation again,
+then try the second messenger. The strip was detached before the shell could create a new visit.
+With the guard, the second messenger opens after unlock. A stale callback after an app round trip
+cannot open media, and the fresh callback commits the exact app, thread and sequence zero.
