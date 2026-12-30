@@ -1,0 +1,1175 @@
+# base 29e98604e (round twelve), P67.16, NOT PROVED: the timeline in the app. Main sources compile (:app debug), tests never compiled. Next steps: resume/s12.md. Apply: git apply --3way
+diff --git a/app/src/main/kotlin/studio/app/PluginWiring.kt b/app/src/main/kotlin/studio/app/PluginWiring.kt
+index c85ea58cc..de596f3da 100644
+--- a/app/src/main/kotlin/studio/app/PluginWiring.kt
++++ b/app/src/main/kotlin/studio/app/PluginWiring.kt
+@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.vector.ImageVector
++import studio.app.book3.P67Wiring
+ import studio.app.book3.PhaseWiring
+ import studio.app.book3.PlayingTitle
+ import studio.app.book3.phaseWirings
+@@ -23,6 +24,7 @@ import studio.apps.evidence.picker.EvidenceRecents
+ import studio.apps.files.doc.comparisonPages
+ import studio.apps.files.documentSource
+ import studio.apps.files.filesApp
++import studio.apps.files.log.rowSource
+ import studio.apps.ledger.LedgerPlugin
+ import studio.apps.ledger.page.signedPageSource
+ import studio.engine.query.selectors
+@@ -143,7 +145,12 @@ internal object PluginWiring {
+                         at.owner,
+                         title.manifest,
+                         title.cast::groupInfoExcerpt,
+-                        EvidenceReading(documentSource(at.owner, episode), signedPageSource()),
++                        EvidenceReading(
++                            documentSource(at.owner, episode),
++                            signedPageSource(),
++                            rowSource(at.owner, title.cast, episode),
++                            P67Wiring.board(at),
++                        ),
+                         groupInfoSource(title.cast),
+                     ),
+             )
+diff --git a/app/src/main/kotlin/studio/app/book3/P67Wiring.kt b/app/src/main/kotlin/studio/app/book3/P67Wiring.kt
+index 830da299b..aa3952817 100644
+--- a/app/src/main/kotlin/studio/app/book3/P67Wiring.kt
++++ b/app/src/main/kotlin/studio/app/book3/P67Wiring.kt
+@@ -1,4 +1,37 @@
+ package studio.app.book3
+ 
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.remember
++import studio.engine.query.Timelines
++import studio.script.model.ir.Target
++import studio.ui.phone.plugin.NightBoard
++import studio.ui.phone.plugin.SurfacePlugin
++
+ /** Phase 67: the time line. */
+-internal object P67Wiring : PhaseWiring
++internal object P67Wiring : PhaseWiring {
++    override fun tools(at: PlayingTitle): List<SurfacePlugin> = listOf(at.night)
++
++    /** The same line behind the board of his evidence. Null where the title says nothing about its times. */
++    fun board(at: PlayingTitle): NightBoard? {
++        val timelines = Timelines.of(at.pack) ?: return null
++        return NightBoard(
++            lies = {
++                val frame =
++                    at.owner.state
++                        .collectAsState()
++                        .value
++                // The newest frame, not the one that was drawn: a board of a frame that has passed is empty.
++                remember(frame) { timelines.board(at.owner, at.owner.state.value).entries.isNotEmpty() }
++            },
++            draw = { open ->
++                at.night.Night { source, line ->
++                    if (source is Target.Message) {
++                        line?.let { at.tools.links.openOver(source.thread, it) }
++                    } else {
++                        open(source)
++                    }
++                }
++            },
++        )
++    }
++}
+diff --git a/app/src/main/kotlin/studio/app/book3/PlayingTitle.kt b/app/src/main/kotlin/studio/app/book3/PlayingTitle.kt
+index 40bbe38d1..3e0995fc8 100644
+--- a/app/src/main/kotlin/studio/app/book3/PlayingTitle.kt
++++ b/app/src/main/kotlin/studio/app/book3/PlayingTitle.kt
+@@ -7,6 +7,8 @@ import studio.engine.session.TitleSession
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.pack.TitlePack
+ import studio.surfaces.sessionCard
++import studio.surfaces.timeline.TimelineSurface
++import studio.surfaces.timeline.timelineSurface
+ import studio.ui.phone.plugin.SurfacePlugin
+ 
+ /**
+@@ -27,4 +29,7 @@ internal class PlayingTitle(
+ 
+     /** The registered card. A tool that cannot be drawn hands its question to it. */
+     val card: SurfacePlugin = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback.choices)
++
++    /** The night he lays out. A question and the board of his evidence open the same one. */
++    val night: TimelineSurface by lazy { timelineSurface(owner, pack, title.manifest.phone.gestureCoach) }
+ }
+diff --git a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
+index dea3e3b56..74b198291 100644
+--- a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
++++ b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
+@@ -39,6 +39,7 @@ import studio.ui.phone.plugin.PhotoSlot
+ import studio.ui.phone.plugin.Plugins
+ import studio.ui.phone.shell.MessageLinks
+ import studio.ui.phone.shell.PhoneInstallation
++import studio.ui.phone.shell.PhoneTools
+ import studio.ui.phone.shell.ShellCueOverrides
+ import java.io.File
+ import java.lang.reflect.Proxy
+@@ -211,7 +212,7 @@ internal class EveningPhone(
+         val tools = PlaybackTools(MessageLinks(), dispatcher, SearchFeedback(owner))
+         val at = PlayingTitle(title, pack, owner, tools, ProofLinks(owner, tools.links::openEvidence))
+         val phone =
+-            PhoneInstallation(owner, title, plugins(at), time.clock) {
++            PhoneInstallation(owner, title, plugins(at), PhoneTools(time.clock, tools.links)) {
+                 ChatServices(owner, pack, Silent, Silent)
+             }
+         window.show {
+diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt
+index eea552faa..ee57dcc53 100644
+--- a/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt
++++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt
+@@ -36,6 +36,8 @@ import studio.apps.evidence.board.HeldPin
+ import studio.apps.evidence.board.LocalBoardClue
+ import studio.apps.evidence.board.PinFilter
+ import studio.apps.evidence.board.PinSource
++import studio.apps.evidence.board.boardPage
++import studio.apps.evidence.board.boardTitle
+ import studio.apps.evidence.board.isReadOnlyBookmark
+ import studio.apps.evidence.board.pinGrid
+ import studio.apps.evidence.board.rememberBoardClue
+@@ -63,6 +65,7 @@ import studio.ui.kit.tokens.minimumTouchTarget
+ import studio.ui.phone.plugin.AppPlugin
+ import studio.ui.phone.plugin.AppPluginHost
+ import studio.ui.phone.plugin.AppRoute
++import studio.ui.phone.plugin.NightBoard
+ import studio.ui.phone.plugin.PhotoServices
+ import studio.ui.phone.plugin.PhotoSlot
+ 
+@@ -147,7 +150,8 @@ private fun EvidenceScreen(
+                     BoardTile({ selected === owner }, open) { tile(saved.display(pin)) }
+                 }
+             }
+-        return BoardContent(board, tile = render)
++        val card: (HeldPin) -> Unit = { selected = BoardClue(it, host.session::clueScope) }
++        return boardPage(board, links?.bookmarks?.papers, card) { BoardContent(board, night = it, tile = render) }
+     }
+     val scope = rememberCoroutineScope()
+     val active = { scope.isActive && selected === owner }
+@@ -205,11 +209,12 @@ private const val BOOKMARK_LIMIT = 60
+ internal fun BoardContent(
+     board: BoardState,
+     initial: PinFilter = PinFilter.All,
++    night: NightBoard? = null,
+     tile: @Composable (HeldPin) -> Unit = { EvidenceTile(it) },
+ ) {
+     val words = Studio.lexicon
+     Column(Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space16)) {
+-        Text(words.text(LexKeys.EVIDENCE_TITLE), style = Studio.type.title)
++        boardTitle(night)
+         Inventory(board, words, tile, initial)
+     }
+ }
+diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardLine.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardLine.kt
+new file mode 100644
+index 000000000..eefadd4b4
+--- /dev/null
++++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardLine.kt
+@@ -0,0 +1,73 @@
++package studio.apps.evidence.board
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.FlowRow
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import studio.kernel.PinId
++import studio.script.model.LexKeys
++import studio.script.model.ir.Target
++import studio.script.model.words.P67Words
++import studio.ui.kit.Studio
++import studio.ui.kit.components.QuietButton
++import studio.ui.kit.components.Text
++import studio.ui.phone.plugin.NightBoard
++import studio.ui.phone.shell.PageBackHandler
++
++/** The name of the board. Beside it stands the way to the line and back, as soon as something he has kept has a time. */
++@Composable
++internal fun boardTitle(night: NightBoard?) {
++    val words = Studio.lexicon
++    val name: @Composable () -> Unit = { Text(words.text(LexKeys.EVIDENCE_TITLE), style = Studio.type.title) }
++    if (night == null || !night.lies()) return name()
++    // Large letters put the way under the name.
++    FlowRow(
++        Modifier.fillMaxWidth(),
++        horizontalArrangement = Arrangement.SpaceBetween,
++        itemVerticalAlignment = Alignment.CenterVertically,
++    ) {
++        name()
++        QuietButton(words.text(if (night.open) P67Words.AS_KEPT else P67Words.LAY_OUT), { night.open = !night.open })
++    }
++}
++
++/** The board as [tiles], or as the line of the night when he has turned to it. A clue he touches there has its [card]. */
++@Composable
++internal fun boardPage(
++    board: BoardState,
++    papers: ReadingSources?,
++    card: (HeldPin) -> Unit,
++    tiles: @Composable (NightBoard?) -> Unit,
++) {
++    val night = papers?.night
++    if (night?.open != true || !night.lies()) return tiles(night)
++    boardLine(night, papers::at) { id -> board[id.value]?.let(card) }
++}
++
++/** What he touches on the line opens over it. */
++@Composable
++internal fun boardLine(
++    night: NightBoard,
++    paperOf: (Target) -> (@Composable () -> Unit)?,
++    clue: (PinId) -> Unit,
++) {
++    var paper by remember(night) { mutableStateOf<(@Composable () -> Unit)?>(null) }
++    paper?.let { page -> return readingPage({ paper = null }, page) }
++    PageBackHandler { night.open = false }
++    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
++        val beside = Studio.dimens.space16
++        Box(Modifier.padding(start = beside, top = beside, end = beside)) { boardTitle(night) }
++        night.draw { source -> if (source is Target.Pin) clue(source.id) else paper = paperOf(source) }
++    }
++}
+diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/board/ReadingSources.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/board/ReadingSources.kt
+index 51eb326b6..09b3fb36d 100644
+--- a/apps/evidence/src/main/kotlin/studio/apps/evidence/board/ReadingSources.kt
++++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/board/ReadingSources.kt
+@@ -18,8 +18,11 @@ import studio.engine.session.SessionStatus
+ import studio.engine.session.TitleSession
+ import studio.engine.session.TitleSession.SavedLine
+ import studio.script.model.LexKeys
++import studio.script.model.ir.LogRowTarget
++import studio.script.model.ir.Target
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.QuietButton
++import studio.ui.phone.plugin.NightBoard
+ import studio.ui.phone.plugin.evidenceViewer
+ import studio.ui.phone.shell.PageBackHandler
+ 
+@@ -27,6 +30,9 @@ import studio.ui.phone.shell.PageBackHandler
+ public class EvidenceReading(
+     internal val document: @Composable (SavedLine) -> Unit,
+     internal val notebook: @Composable (NotebookPage) -> Unit,
++    internal val row: @Composable (LogRowTarget) -> Unit = {},
++    /** The same things by their time. Null where the title keeps no timeline. */
++    internal val night: NightBoard? = null,
+ )
+ 
+ @Stable
+@@ -36,6 +42,7 @@ internal class ReadingSources(
+     private val render: EvidenceReading,
+ ) {
+     private val playback = owner.state.value.playback
++    val night: NightBoard? get() = render.night
+ 
+     private suspend fun resolve(
+         frame: SessionState,
+@@ -76,12 +83,31 @@ internal class ReadingSources(
+             content(open) { !opened }
+             return
+         }
+-        val close = { opened = false }
+-        evidenceViewer()
+-        PageBackHandler(close)
+-        Column(Modifier.fillMaxSize()) {
+-            QuietButton(Studio.lexicon.text(LexKeys.CHAT_BACK), close)
+-            if (owner.state.value === frame) page()
++        readingPage({ opened = false }) { if (owner.state.value === frame) page() }
++    }
++
++    /** The paper of a thing on his line, open at its line. Null when it is not a page of a paper. */
++    fun at(source: Target): (@Composable () -> Unit)? =
++        when (source) {
++            is LogRowTarget -> ({ render.row(source) })
++            is Target.Line -> line(source)?.let { { render.document(it) } }
++            else -> null
+         }
++
++    private fun line(source: Target.Line): SavedLine? =
++        owner.savedLines(owner.state.value).singleOrNull { it.line == source }
++}
++
++/** A paper over the page from which he opened it. */
++@Composable
++internal fun readingPage(
++    close: () -> Unit,
++    page: @Composable () -> Unit,
++) {
++    evidenceViewer()
++    PageBackHandler(close)
++    Column(Modifier.fillMaxSize()) {
++        QuietButton(Studio.lexicon.text(LexKeys.CHAT_BACK), close)
++        page()
+     }
+ }
+diff --git a/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardLineTest.kt b/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardLineTest.kt
+new file mode 100644
+index 000000000..8d29ba1a1
+--- /dev/null
++++ b/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardLineTest.kt
+@@ -0,0 +1,84 @@
++package studio.apps.evidence
++
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.apps.evidence.board.BoardState
++import studio.apps.evidence.board.boardLine
++import studio.kernel.PinId
++import studio.script.model.ir.Target
++import studio.ui.kit.StudioTheme
++import studio.ui.kit.components.QuietButton
++import studio.ui.phone.plugin.NightBoard
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** The way from the board to the line of the night. What the line looks like is not known here. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class BoardLineTest {
++    private var lies by mutableStateOf(false)
++    private val clue = PinId("P01")
++    private val night =
++        NightBoard({ lies }) { open -> QuietButton(THREAD, { open(Target.Pin(clue)) }) }
++
++    @Test
++    fun theWayStandsBesideTheNameOnlyWhenSomethingHasATime() {
++        val board = BoardState(sampleInventory(TWO))
++        var plain = emptyList<String>()
++        withShell({ StudioTheme { BoardContent(board) } }) { view -> plain = view.says() }
++        withShell({ StudioTheme { BoardContent(board, night = night) } }) { view ->
++            assertEquals(plain, view.says())
++            lies = true
++            view.settleShell()
++            assertEquals(listOf(LAY_OUT), view.says() - plain.toSet())
++            val way = view.shellNodes().single { LAY_OUT in it.words() && SemanticsActions.OnClick in it.config }
++            assertTrue(way.size.height >= FINGER && way.size.width >= FINGER)
++            view.press(LAY_OUT)
++            assertTrue(night.open)
++        }
++    }
++
++    @Test
++    fun aClueGoesToItsCardAndTheSameButtonLeadsBack() {
++        lies = true
++        night.open = true
++        val asked = mutableListOf<PinId>()
++        withShell({ StudioTheme { boardLine(night, { null }) { asked += it } } }) { view ->
++            view.press(THREAD)
++            assertEquals(listOf(clue), asked)
++            assertTrue(night.open)
++            view.press(AS_KEPT)
++            assertTrue(!night.open)
++        }
++    }
++
++    private fun ComposeView.press(label: String) {
++        val button = shellNodes().single { label in it.words() && SemanticsActions.OnClick in it.config }
++        assertEquals(true, button.config[SemanticsActions.OnClick].action?.invoke())
++        settleShell()
++    }
++
++    private fun ComposeView.says() = shellNodes().flatMap { it.words() }
++
++    private fun SemanticsNode.words() =
++        config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
++            config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
++
++    private companion object {
++        const val TWO = 2
++        const val FINGER = 48
++        const val THREAD = "The thread"
++        const val LAY_OUT = "Lay out by time"
++        const val AS_KEPT = "As I had it"
++    }
++}
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt b/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt
+index f5e30a0c9..79e8c2cc6 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt
+@@ -42,7 +42,7 @@ public fun documentSource(
+     }
+ }
+ 
+-private fun EpisodePack.matches(frame: SessionState): Boolean {
++internal fun EpisodePack.matches(frame: SessionState): Boolean {
+     val active = frame.episode
+     return active.title == header.title && active.season == header.season && active.episode == header.episode
+ }
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/calls/CallLine.kt b/apps/files/src/main/kotlin/studio/apps/files/calls/CallLine.kt
+index 58d5de85e..03c130a31 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/calls/CallLine.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/calls/CallLine.kt
+@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
+ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.customActions
+ import androidx.compose.ui.semantics.onClick
++import androidx.compose.ui.semantics.selected
+ import androidx.compose.ui.semantics.stateDescription
+ import androidx.compose.ui.text.TextStyle
+ import androidx.compose.ui.text.rememberTextMeasurer
+@@ -114,6 +115,7 @@ internal fun LazyItemScope.callRow(
+                     },
+                 ).clearAndSetSemantics {
+                     contentDescription = record.heard(row)
++                    if (row.number == paper.found) selected = true
+                     if (kept == true) stateDescription = words.text(P67Words.KEPT)
+                     keep?.let { (name, wanted) -> onClick(name) { act(wanted) } }
+                     customActions = acts.map { (name, wanted) -> CustomAccessibilityAction(name) { act(wanted) } }
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/calls/CallPage.kt b/apps/files/src/main/kotlin/studio/apps/files/calls/CallPage.kt
+index 06ee96cfc..7c41f4e70 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/calls/CallPage.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/calls/CallPage.kt
+@@ -1,6 +1,7 @@
+ package studio.apps.files.calls
+ 
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.key
+@@ -9,6 +10,8 @@ import androidx.compose.runtime.rememberCoroutineScope
+ import kotlinx.collections.immutable.persistentListOf
+ import kotlinx.coroutines.launch
+ import kotlinx.serialization.json.JsonObject
++import studio.apps.files.log.LocalRowKeep
++import studio.apps.files.log.RowKeep
+ import studio.engine.files.canKeepRows
+ import studio.engine.query.selectors
+ import studio.engine.session.TitleSession
+@@ -18,11 +21,15 @@ import studio.script.model.ir.Target
+ import studio.ui.kit.Studio
+ import java.util.WeakHashMap
+ 
+-/** A log as its file shows it: its record, and the row a search has [found]. */
++/**
++ * A log as its file shows it: its record, and the row a search has [found]. As the [isSource] of a thing it is only read,
++ * always at that row, and what he had folded in the file itself stays there.
++ */
+ internal class CallSource(
+     val file: AssetId,
+     val log: JsonObject?,
+     val found: Int?,
++    val isSource: Boolean = false,
+ )
+ 
+ /** A call record, and for any other log the page it had before. With [answer] a row of it can be handed in. */
+@@ -42,11 +49,22 @@ internal fun callPage(
+     val people = remember(cast, threads) { cast.people(threads.map { it.id }) }
+     val record =
+         remember(source.file, source.log, words, people) { CallRecord.read(source.file, source.log, words, people) }
+-    if (record == null) return otherwise()
++    val keep: ((CallAct.Keep) -> Unit)? =
++        if (source.isSource) null else ({ act -> scope.launch { session.keep(act) } })
++    if (record == null) {
++        val kept = frame.viewState.player.rowPins
++        val row =
++            keep?.let { act ->
++                RowKeep(kept::contains, { session.canKeepRows(frame, persistentListOf(it)) }) { row, held ->
++                    act(CallAct.Keep(persistentListOf(row), held))
++                }
++            }
++        return CompositionLocalProvider(LocalRowKeep provides row, otherwise)
++    }
+     val marks = remember(session) { visits.getOrPut(session, ::mutableMapOf) }
+     key(source.file) {
+-        val paper = laid(record, source.found, marks[source.file]) { marks[source.file] = it }
+-        val keep: (CallAct.Keep) -> Unit = { act -> scope.launch { session.keep(act) } }
++        val mark = marks[source.file].takeUnless { source.isSource }
++        val paper = laid(record, source.found, mark) { if (!source.isSource) marks[source.file] = it }
+         val actions = CallActions(keep, answer, selectors.canSavePin()) { session.canKeepRows(frame, it) }
+         callRows(paper, record.kept(frame.viewState.player.rowPins), actions)
+     }
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/log/LogScreen.kt b/apps/files/src/main/kotlin/studio/apps/files/log/LogScreen.kt
+index e3805dad8..4fde6f7ff 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/log/LogScreen.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/log/LogScreen.kt
+@@ -200,7 +200,7 @@ private fun registerRow(
+             marker
+                 .background(if (chosen) Studio.colors.surface3 else Studio.colors.surface0)
+                 .semantics {
+-                    selected = chosen
++                    selected = chosen || matched
+                     onClick(action = press)
+                     if (gapLabel != null) {
+                         customActions =
+@@ -238,6 +238,7 @@ private fun selectionBar(
+         } ?: entry.time.format()
+     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
+         Text(value, Modifier.weight(FILL), Studio.type.mono)
++        keepButton(target)
+         val attach = if (gap == null) LocalArgumentLinks.current?.offer(target) else null
+         evidenceButton(attach, rememberAnswer(target, submit), if (gap == null) entry.text else value, current)
+     }
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt b/apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt
+index b62c54662..ab7fc28bb 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt
+@@ -186,6 +186,7 @@ private fun answerBar(
+ ) {
+     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
+         Text(shown, Modifier.weight(WHOLE), Studio.type.mono)
++        keepButton(target)
+         val attach = if (target is LogRowTarget) LocalArgumentLinks.current?.offer(target) else null
+         evidenceButton(attach, rememberAnswer(target, submit), preview, current)
+     }
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/log/Register.kt b/apps/files/src/main/kotlin/studio/apps/files/log/Register.kt
+index 8fbb71cec..f2f7fa2cd 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/log/Register.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/log/Register.kt
+@@ -22,9 +22,11 @@ internal fun register(
+     val words = Studio.lexicon
+     val headers =
+         persistentListOf(words.text(LexKeys.SEARCH_TIME), words.text(LexKeys.FILES_ENTRY)).addingAll(table.columns)
+-    if (pack.isBook(content)) {
+-        nightBook(hit.file.id, rows, headers, answers)
+-    } else {
+-        logScreen(hit.file.id, rows, LogFace(headers, table.kind), answers)
++    keepsRows(pack) {
++        if (pack.isBook(content)) {
++            nightBook(hit.file.id, rows, headers, answers)
++        } else {
++            logScreen(hit.file.id, rows, LogFace(headers, table.kind), answers)
++        }
+     }
+ }
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/log/RowKeep.kt b/apps/files/src/main/kotlin/studio/apps/files/log/RowKeep.kt
+new file mode 100644
+index 000000000..1029d4fc8
+--- /dev/null
++++ b/apps/files/src/main/kotlin/studio/apps/files/log/RowKeep.kt
+@@ -0,0 +1,42 @@
++package studio.apps.files.log
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.Immutable
++import androidx.compose.runtime.compositionLocalOf
++import studio.engine.query.Timelines
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.LogRowTarget
++import studio.script.model.ir.Target
++import studio.script.model.words.P67Words
++import studio.ui.kit.Studio
++import studio.ui.kit.components.QuietButton
++
++/** What he can do with a row he has touched, besides handing it in: keep it for his line, or let it go again. */
++@Immutable
++internal class RowKeep(
++    val holds: (LogRowTarget) -> Boolean,
++    val fits: (LogRowTarget) -> Boolean,
++    val set: (LogRowTarget, Boolean) -> Unit,
++)
++
++internal val LocalRowKeep = compositionLocalOf<RowKeep?> { null }
++
++/** A row has no other use than the line, so where the title keeps no timeline there is nothing to keep it for. */
++@Composable
++internal fun keepsRows(
++    pack: EpisodePack,
++    register: @Composable () -> Unit,
++) {
++    if (Timelines.of(pack) != null) return register()
++    CompositionLocalProvider(LocalRowKeep provides null, register)
++}
++
++@Composable
++internal fun keepButton(row: Target) {
++    val keep = LocalRowKeep.current ?: return
++    if (row !is LogRowTarget) return
++    val held = keep.holds(row)
++    if (!held && !keep.fits(row)) return
++    QuietButton(Studio.lexicon.text(if (held) P67Words.LET_GO else P67Words.KEEP), { keep.set(row, !held) })
++}
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/log/RowSource.kt b/apps/files/src/main/kotlin/studio/apps/files/log/RowSource.kt
+new file mode 100644
+index 000000000..2261d1afd
+--- /dev/null
++++ b/apps/files/src/main/kotlin/studio/apps/files/log/RowSource.kt
+@@ -0,0 +1,36 @@
++package studio.apps.files.log
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.remember
++import studio.apps.files.calls.CallSource
++import studio.apps.files.calls.callPage
++import studio.apps.files.list.FileHit
++import studio.apps.files.matches
++import studio.engine.session.TitleSession
++import studio.script.model.Cast
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.FileContent
++import studio.script.model.ir.LogRowTarget
++import studio.ui.phone.plugin.LocalArgumentLinks
++
++/** A register or a call record, open at one row, and the row is marked. It is only read here. */
++public fun rowSource(
++    owner: TitleSession,
++    cast: Cast,
++    pack: EpisodePack,
++): @Composable (LogRowTarget) -> Unit {
++    val playback = owner.state.value.playback
++    return read@{ row ->
++        val frame = owner.state.collectAsState().value
++        if (frame.playback != playback || !pack.matches(frame)) return@read
++        val file = remember(frame, row) { owner.revealedFiles(frame)?.files?.singleOrNull { it.id == row.file } }
++        val log = file?.source as? FileContent.Log ?: return@read
++        CompositionLocalProvider(LocalArgumentLinks provides null) {
++            callPage(owner, cast, CallSource(file.id, LogTable.record(pack, log), row.number, isSource = true), null) {
++                register(FileHit(file, row.number), pack, log, LogAnswers())
++            }
++        }
++    }
++}
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/calls/RowSourceTest.kt b/apps/files/src/test/kotlin/studio/apps/files/calls/RowSourceTest.kt
+new file mode 100644
+index 000000000..4e032ff25
+--- /dev/null
++++ b/apps/files/src/test/kotlin/studio/apps/files/calls/RowSourceTest.kt
+@@ -0,0 +1,61 @@
++package studio.apps.files.calls
++
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.apps.files.log.rowSource
++import studio.apps.files.playing
++import studio.kernel.Lexicon
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.Studio
++import studio.ui.kit.StudioTheme
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++
++/** A row that he touched on his line, opened in its paper from outside the app of files. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class RowSourceTest {
++    @Test
++    fun thePaperLiesOpenAtTheRowAndTheRowIsMarked() =
++        callTitle.playing(callPack).use { run ->
++            val row = rowSource(run.director, callTitle.cast, callPack)
++            callScreen({
++                StudioTheme(dark = true) {
++                    val lexicon = Lexicon.layered(Studio.lexicon, words)
++                    CompositionLocalProvider(LocalStudioLexicon provides lexicon) { row(sixtyCalls.target(DEEP)) }
++                }
++            }) {
++                repeat(ROUNDS) {
++                    pass(ROUND)
++                    run.advanceUntilIdle()
++                }
++                val rows =
++                    nodes().mapNotNull { node ->
++                        val heard = node.config.getOrNull(SemanticsProperties.ContentDescription)?.first()
++                        heard?.let(ROW::find)?.let { it.groupValues.last().toInt() to node }
++                    }
++                assertEquals(DEEP, rows.first().first)
++                val marked = rows.filter { it.second.config.getOrNull(SemanticsProperties.Selected) == true }
++                assertEquals(listOf(DEEP), marked.map { it.first })
++                // Outside the app of files nothing can be kept, so nothing offers it.
++                assertNull(
++                    rows
++                        .first()
++                        .second.config
++                        .getOrNull(SemanticsProperties.StateDescription),
++                )
++            }
++        }
++
++    private companion object {
++        const val DEEP = 41
++        const val ROUNDS = 4
++        const val ROUND = 200L
++        val ROW = Regex("^Row (\\d+), ")
++    }
++}
+diff --git a/config/unmounted-allow.txt b/config/unmounted-allow.txt
+index 0324c17da..44cd84cd5 100644
+--- a/config/unmounted-allow.txt
++++ b/config/unmounted-allow.txt
+@@ -16,9 +16,6 @@ surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt P65.23 puts the fi
+ panel/src/main/kotlin/studio/panel/round/Remark.kt S05's remark of a panel round, read by the desk of Phase 60.
+ surfaces/src/main/kotlin/studio/surfaces/place/PlaceDelivery.kt S13's place, mounted with P68.23.
+ surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt S13's place, mounted with P68.23.
+-surfaces/src/main/kotlin/studio/surfaces/timeline/NightBoard.kt S12's board of a night, mounted with the tool screen of Phase 67.
+-surfaces/src/main/kotlin/studio/surfaces/timeline/NightCoach.kt S12's board of a night, mounted with the tool screen of Phase 67.
+-surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt S12's board of a night, mounted with the tool screen of Phase 67.
+ engine/src/main/kotlin/studio/engine/paper/WrittenPapers.kt S14's papers, read from P71.20 and by the files app of S06.
+ script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt S05's letters of a round, written by the build of P60.12; S05 takes the line out with that use.
+ sim/src/main/kotlin/studio/sim/SittingMoves.kt S14's moves of a sitting for the robot, used with the gate of Phase 70.
+diff --git a/engine/api/engine.api b/engine/api/engine.api
+index c4187b939..389282635 100644
+--- a/engine/api/engine.api
++++ b/engine/api/engine.api
+@@ -2453,6 +2453,7 @@ public final class studio/engine/query/Timelines$Companion {
+ public final class studio/engine/query/Timelines$Entry {
+ 	public final fun getClock ()Ljava/lang/String;
+ 	public final fun getFrom ()Ljava/lang/String;
++	public final fun getLine ()Ljava/lang/Integer;
+ 	public final fun getPlace ()Ljava/lang/String;
+ 	public final fun getSource ()Lstudio/script/model/ir/Target;
+ 	public final fun getText ()Ljava/lang/String;
+diff --git a/engine/src/main/kotlin/studio/engine/query/Timelines.kt b/engine/src/main/kotlin/studio/engine/query/Timelines.kt
+index 0815cc76d..2437b7eb3 100644
+--- a/engine/src/main/kotlin/studio/engine/query/Timelines.kt
++++ b/engine/src/main/kotlin/studio/engine/query/Timelines.kt
+@@ -28,17 +28,20 @@ public class Timelines private constructor(
+     /** One thing on a thread: its words, where it came from, and the clock that printed its time. */
+     public class Entry internal constructor(
+         internal val fact: TimelineTable.Fact,
+-        public val text: String,
+-        public val from: String,
++        private val kept: Kept,
+         /** As the writer wrote it. */
+         public val place: String? = null,
+-        private val call: List<String>? = null,
+     ) {
++        public val text: String get() = kept.text
++        public val from: String get() = kept.from
+         public val source: Target get() = fact.source
+         public val clock: String? get() = fact.clock
+ 
++        /** The line of its chat, when it is a message: two of them may say the same. */
++        public val line: Int? get() = kept.sent?.seq
++
+         /** The same in the words of his phone: a row of an operator's list says in a word of the file how the call went. */
+-        public fun text(words: Lexicon): String = call?.let { CallWords.line(it, words) } ?: text
++        public fun text(words: Lexicon): String = kept.call?.let { CallWords.line(it, words) } ?: text
+     }
+ 
+     /** A sentence he has read, and where. */
+@@ -162,7 +165,7 @@ public class Timelines private constructor(
+     private fun entry(
+         fact: TimelineTable.Fact,
+         kept: Kept,
+-    ) = Entry(fact, kept.text, kept.from, fact.place?.let(pack.places::get), kept.call)
++    ) = Entry(fact, kept, fact.place?.let(pack.places::get))
+ 
+     private fun SessionState.named(lane: Lane): Lane =
+         lane.copy(name = lane.name ?: lane.contact?.let(view.raw.cast::shownName))
+diff --git a/script/compiler/src/main/resources/abilities.tsv b/script/compiler/src/main/resources/abilities.tsv
+index a3f3d323c..da3b48f84 100644
+--- a/script/compiler/src/main/resources/abilities.tsv
++++ b/script/compiler/src/main/resources/abilities.tsv
+@@ -13,6 +13,7 @@ PROMPT	leak	61	who passed it on
+ PROMPT	proof	ready	show a paper
+ PROMPT	reply	ready	an answer in a chat
+ PROMPT	search	ready	search the phone
++PROMPT	timeline	ready	the night on a line
+ SCREEN	calls	64	the call app
+ SCREEN	casefile	72	the case file
+ SCREEN	chat	ready	a chat
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/book/PracticeNightAnswerTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/book/PracticeNightAnswerTest.kt
+index 2d552cb8d..d00f6b0ba 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/book/PracticeNightAnswerTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/book/PracticeNightAnswerTest.kt
+@@ -25,7 +25,7 @@ import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
+ 
+-/** The practice night asks its two questions in a chat. Here the same two are asked on the line. */
++/** The practice night asks its two questions on the line. Here they are asked with the answers in another order too. */
+ internal class PracticeNightAnswerTest {
+     private val source =
+         assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/_fixtures/p67")).getOrNull())
+diff --git a/sim/src/test/kotlin/studio/sim/P67LineTest.kt b/sim/src/test/kotlin/studio/sim/P67LineTest.kt
+index 2bfa119b3..0a2b954df 100644
+--- a/sim/src/test/kotlin/studio/sim/P67LineTest.kt
++++ b/sim/src/test/kotlin/studio/sim/P67LineTest.kt
+@@ -96,7 +96,7 @@ internal class P67LineTest {
+             time.director.intent(Intent.SetPace(Pace.INSTANT))
+             val robot =
+                 LiveSession(time.director, night.title, pack, time::advance) { input ->
+-                    if ((input as? Input.Choose)?.interaction == index) {
++                    if ((input as? Input.Submit)?.interaction == index) {
+                         asked = true
+                         val here = checkNotNull(time.director.state.value.director.focus)
+                         Player(time).apply { test() }.focus(here)
+diff --git a/sim/src/test/kotlin/studio/sim/P67NightTest.kt b/sim/src/test/kotlin/studio/sim/P67NightTest.kt
+index 2804e40c4..6887fc1eb 100644
+--- a/sim/src/test/kotlin/studio/sim/P67NightTest.kt
++++ b/sim/src/test/kotlin/studio/sim/P67NightTest.kt
+@@ -131,7 +131,7 @@ private const val SPAN = "For how long"
+ private const val PAIR = "Which two papers"
+ private const val RIGHT = 0
+ private const val SILENCE = 19
+-private const val WORTH_KEEPING = 7
++private const val WORTH_KEEPING = 8
+ private const val ROADS = 12
+ private const val SLIP_ROW = 4
+ private const val GATE_ROW = 4
+@@ -181,6 +181,12 @@ private fun World.holds(
+             (paper.visibleFrom as FileVisibility.AtAnchor).pc in played
+         }
+ 
++        // It can be read as soon as the slip is his.
++        is Target.Line -> {
++            val slip = checkNotNull(night.title.files).files.single { it.id == source.file }
++            (slip.visibleFrom as FileVisibility.Granted).pin in inventory
++        }
++
+         else -> {
+             (source as Target.Pin).id in inventory
+         }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/Handed.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/Handed.kt
+index 7955ab8a3..bc4b2471d 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/Handed.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/Handed.kt
+@@ -25,7 +25,7 @@ internal fun List<Thing>.handed(): Handed? {
+ /** What the tool does with what he holds. With a question he hands it in, without one a paper opens. */
+ internal class NightDeeds(
+     private val give: ((Handed) -> Unit)? = null,
+-    private val open: ((Target) -> Unit)? = null,
++    private val open: ((Target, Int?) -> Unit)? = null,
+ ) {
+     fun of(
+         handed: Handed?,
+@@ -34,7 +34,7 @@ internal class NightDeeds(
+         val one = things.singleOrNull()
+         return when {
+             give != null && handed != null -> NightDeed(P67Words.SHOW_THIS) { give(handed) }
+-            open != null && one != null -> NightDeed(P67Words.OPEN) { open(one.fact.source) }
++            open != null && one != null -> NightDeed(P67Words.OPEN) { open(one.fact.source, one.note.line) }
+             else -> null
+         }
+     }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/Night.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/Night.kt
+index fcea7e743..47bc76bfb 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/Night.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/Night.kt
+@@ -62,12 +62,13 @@ internal data class NightLane(
+     val name: String,
+ )
+ 
+-/** One kept thing in the [words] of its paper. [dial] names the clock that printed its time. */
++/** One kept thing in the [words] of its paper. [dial] names the clock that printed its time, [line] is that of a chat. */
+ internal data class NightNote(
+     val words: String,
+     val paper: String,
+     val place: String? = null,
+     val dial: String? = null,
++    val line: Int? = null,
+ )
+ 
+ /**
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt
+index 561b5f534..26f421dc4 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt
+@@ -77,7 +77,7 @@ internal class NightBook(
+ private fun Timelines.Board.face(): List<Any?> =
+     listOf(
+         lanes,
+-        entries.map { listOf(it.source, it.text, it.from, it.place, it.clock) },
++        entries.map { listOf(it.source, it.text, it.from, it.place, it.clock, it.line) },
+         facts(),
+         clocks.map { clock -> clock to told(clock)?.let { it.text to it.from } },
+     )
+@@ -98,7 +98,7 @@ private fun Timelines.Board.night(
+     val taken = facts.mapTo(mutableSetOf(), LaneFact::lane)
+     return Night(
+         lanes.filter { it.id in taken }.map { NightLane(it.id, it.name.orEmpty()) }.toImmutableList(),
+-        own.map { NightNote(it.text(words), it.from, it.place, it.clock) }.toImmutableList(),
++        own.map { NightNote(it.text(words), it.from, it.place, it.clock, it.line) }.toImmutableList(),
+         clocks
+             .filter { clock -> own.any { it.clock == clock.id } }
+             .map { clock ->
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightList.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightList.kt
+index f90934f87..272dbb06f 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightList.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightList.kt
+@@ -52,7 +52,7 @@ internal fun nightList(
+         val tallest = maxHeight * LOW
+         Column(Modifier.fillMaxWidth()) {
+             clockChips(view)
+-            LazyColumn(Modifier.fillMaxWidth()) {
++            LazyColumn(Modifier.fillMaxWidth(), view.rows) {
+                 items(rows) { row ->
+                     if (row is NightRow.Name) name(row) else entry(view, row, deeds)
+                 }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightView.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightView.kt
+index 76e3758e2..0f0e1e1f7 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightView.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightView.kt
+@@ -1,5 +1,6 @@
+ package studio.surfaces.timeline
+ 
++import androidx.compose.foundation.lazy.LazyListState
+ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableDoubleStateOf
+@@ -22,6 +23,9 @@ internal class NightView(
+     private val memory = StrandMemory()
+     val marks = NightMarks()
+     val peek = FactPeek()
++
++    /** Where he reads in the list. He comes back to it from a paper that he opened there. */
++    val rows: LazyListState = before?.rows ?: LazyListState()
+     var axis: LaneAxis? by mutableStateOf(before?.axis)
+         private set
+     var chosen: List<LaneId> by mutableStateOf(before?.chosen.orEmpty().withAll(night.lanes.map(NightLane::id)))
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt
+index bb13da026..42cf39d74 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt
+@@ -42,7 +42,7 @@ internal class TimelinePlugin(
+     }
+ 
+     @Composable
+-    override fun Night(open: (Target) -> Unit) =
++    override fun Night(open: (Target, Int?) -> Unit) =
+         laid(frame(), question = null, remember(open) { NightDeeds(open = open) })
+ 
+     /** Taken by its value: his answer belongs to the frame he saw, not to the one that is there when he lets go. */
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelineSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelineSurface.kt
+index 174d47a87..d39b1c6f6 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelineSurface.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelineSurface.kt
+@@ -9,9 +9,12 @@ import studio.ui.phone.plugin.SurfacePlugin
+ 
+ /** The night he lays himself. It is the same one with a question and without, as he left it. */
+ public interface TimelineSurface : SurfacePlugin {
+-    /** Without a question it can be looked at and answers nothing. [open] gets the source of a thing he wants to read. */
++    /**
++     * Without a question it can be looked at and answers nothing. [open] gets the source of a thing he wants to read, and
++     * for a message its line in the chat.
++     */
+     @Composable
+-    public fun Night(open: (Target) -> Unit)
++    public fun Night(open: (Target, Int?) -> Unit)
+ }
+ 
+ /** [coached] says whether the title shows a gesture once. Install one for each playback. */
+diff --git a/titles/_fixtures/p67/book/timeline.toml b/titles/_fixtures/p67/book/timeline.toml
+index 7452873be..c6ed6dbe5 100644
+--- a/titles/_fixtures/p67/book/timeline.toml
++++ b/titles/_fixtures/p67/book/timeline.toml
+@@ -50,6 +50,12 @@ who = "sheet-14"
+ at = "14 Mar 2028 · 20:34"
+ place = "Mill Road"
+ 
++[[fact]]                        # the same minute in the receipt itself, for whoever keeps the line
++source = "line(receipt, 3)"
++who = "sheet-14"
++at = "14 Mar 2028 · 20:34"
++place = "Mill Road"
++
+ [[fact]]
+ source = "pin(P02)"
+ who = "tarun"
+diff --git a/titles/_fixtures/p67/seasons/s1/e1.bind.toml b/titles/_fixtures/p67/seasons/s1/e1.bind.toml
+index 3d1411cb0..78c988bbd 100644
+--- a/titles/_fixtures/p67/seasons/s1/e1.bind.toml
++++ b/titles/_fixtures/p67/seasons/s1/e1.bind.toml
+@@ -1,31 +1,33 @@
+-# What is chosen in a chat is sent as it stands: he has to put his own name under it.
++# These two are answered on his own line, with what he has kept. "No time at all" stands only in the list of last resort.
+ [[choice]]
+ at = "For how long can nobody speak"
++present = "tool"
++tool = "timeline"
+ [[choice.option]]
+ at = "Twelve minutes"
+-say = true
++targets = ['span("14 Mar 2028, 20:31", "14 Mar 2028, 20:43", tarun)']
+ [[choice.option]]
+ at = "Seven minutes"
+-say = true
+-[[choice.option]]
+-at = "No time"
+-say = true
++targets = ['span("14 Mar 2028, 20:24", "14 Mar 2028, 20:31", tarun)']
+ [[choice.option]]
+ at = "Nineteen minutes"
+-say = true
++targets = ['span("14 Mar 2028, 20:24", "14 Mar 2028, 20:43", tarun)']
+ 
+ [[choice]]
+ at = "Which two papers"
++present = "tool"
++tool = "timeline"
+ [[choice.option]]
+ at = "The receipt"
+-say = true
++targets = ["set(pin(P01), row(desk-phone, 10))"]
+ [[choice.option]]
+ at = "What Nafisa saw"
+-say = true
++targets = ['set(pin(P02), message(evening, 20:47, "Reading room lamps are off"))']
+ [[choice.option]]
+ at = "The loan ledger"
+-say = true
++targets = ["set(row(loans, 4), row(gate, 4))"]
+ 
++# What is chosen in a chat is sent as it stands: he has to put his own name under it.
+ [[choice]]
+ at = "What goes on the page?"
+ [[choice.option]]
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/NightBoard.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/NightBoard.kt
+new file mode 100644
+index 000000000..fe82732e5
+--- /dev/null
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/NightBoard.kt
+@@ -0,0 +1,23 @@
++package studio.ui.phone.plugin
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.Stable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import studio.script.model.ir.Target
++
++/**
++ * The night that the player lays out himself, for an app that does not see the tool that draws it. One for each playback:
++ * he finds it as he left it, whether a question or his own hand opens it.
++ */
++@Stable
++public class NightBoard(
++    /** Whether anything that he has kept has a time. */
++    public val lies: @Composable () -> Boolean,
++    /** The line, with nothing to answer. A message opens in its own chat; [NightBoard] hands over every other source. */
++    public val draw: @Composable (open: (Target) -> Unit) -> Unit,
++) {
++    /** He has turned his board into the line. It stays so while he reads what he touched there. */
++    public var open: Boolean by mutableStateOf(false)
++}
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ChannelQuestion.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ChannelQuestion.kt
+index e4b3a0d72..7e0f8a51c 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ChannelQuestion.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ChannelQuestion.kt
+@@ -8,12 +8,14 @@ import studio.script.model.ir.OpContext
+ import studio.script.model.ir.Target
+ import studio.script.model.words.P53Words
+ import studio.script.model.words.P61Words
++import studio.script.model.words.P67Words
+ import studio.ui.kit.Studio
+ import studio.ui.phone.plugin.AppRoute
+ 
+ private const val CHANNEL = "channel"
+ private const val DEVICES = "devices"
+ private const val LEAK = "leak"
++private const val TIMELINE = "timeline"
+ 
+ /**
+  * Words that can go more than one way stand in the composer of the conversation they were asked in, like every other reply.
+@@ -54,5 +56,6 @@ internal fun ownToolName(kind: String): String? =
+         CHANNEL -> Studio.lexicon.text(P53Words.WAYS)
+         DEVICES -> Studio.lexicon.text(P53Words.DEVICES)
+         LEAK -> Studio.lexicon.text(P61Words.LEAK_OPEN)
++        TIMELINE -> Studio.lexicon.text(P67Words.LAY_OUT)
+         else -> null
+     }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/MessageLinks.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/MessageLinks.kt
+index d741b495f..8719ce2e3 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/MessageLinks.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/MessageLinks.kt
+@@ -15,7 +15,7 @@ import studio.ui.phone.plugin.AppRoute
+ 
+ /** A result can navigate only while its playback and the exact revealed row are still on this phone. */
+ public class MessageLinks {
+-    private enum class Origin { TOOL, CHAT, EVIDENCE }
++    private enum class Origin { TOOL, CHAT, EVIDENCE, PAGE }
+ 
+     private var active: InstalledMount? = null
+     private var navigate: ((ThreadId, Int, Origin) -> Unit)? = null
+@@ -34,7 +34,11 @@ public class MessageLinks {
+             if (origin == Origin.EVIDENCE && route.thread != thread) return@follow
+             val parent = installation.routes.destination(OpContext.InApp(route.app)) ?: return@follow
+             if (owner.state.value !== state || !mount.leaveSearch(origin != Origin.TOOL, state)) return@follow
+-            mount.controller.openChild(parent, route)
++            if (origin == Origin.PAGE) {
++                mount.controller.openOver(parent.copy(route = route))
++            } else {
++                mount.controller.openChild(parent, route)
++            }
+         }
+     }
+ 
+@@ -70,6 +74,14 @@ public class MessageLinks {
+     ) {
+         navigate?.invoke(thread, seq, Origin.CHAT)
+     }
++
++    /** Back brings him to the page on which he touched it, not to the list of his chats. */
++    public fun openOver(
++        thread: ThreadId,
++        seq: Int,
++    ) {
++        navigate?.invoke(thread, seq, Origin.PAGE)
++    }
+ }
+ 
+ /** A saved chat belongs to its revealed document. It must never open as a live conversation. */
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneReducer.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneReducer.kt
+index 5dc24bf23..e2234b2ae 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneReducer.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneReducer.kt
+@@ -69,7 +69,7 @@ internal object PhoneReducer {
+                 is Push -> {
+                     val top = state.current as? PhoneRoute.App ?: return state
+                     if (top.route == action.route) return state
+-                    state.stack.adding(PhoneRoute.App(top.app, action.route))
++                    state.stack.adding(action.over(top))
+                 }
+ 
+                 else -> {
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneUiState.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneUiState.kt
+index 9673fa4dd..8fc09063e 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneUiState.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneUiState.kt
+@@ -56,7 +56,11 @@ internal sealed interface PhoneAction<out R> {
+ 
+     data class Push<R>(
+         val route: R,
+-    ) : PhoneAction<R>
++        /** Another app that opens over this one. Null: a page of the same app. */
++        val app: AppId? = null,
++    ) : PhoneAction<R> {
++        fun over(top: PhoneRoute.App<R>) = PhoneRoute.App(app ?: top.app, route)
++    }
+ 
+     data class ShowOverlay(
+         val overlay: Overlay,
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt
+index fe78694cf..1d3aff0e2 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt
+@@ -186,6 +186,9 @@ internal class ShellController<R>(
+         if (base !== state) commit(PhoneReducer.reduce(base, PhoneAction.Push(child)))
+     }
+ 
++    /** The page he comes from stays under it, so that Back brings him there. */
++    fun openOver(child: PhoneRoute.App<R>) = applyAction(PhoneAction.Push(child.route, child.app))
++
+     fun synchronize(frame: SessionState) = commit(state.withDirector(frame))
+ 
+     private fun PhoneUiState<R>.visibleThread(): ThreadId? {

@@ -226,7 +226,7 @@ internal class SessionSurfaceTest {
         val answer = OptionDef("Show", outcome = listOf(consequence))
         val card = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Where?", null, listOf(answer))
         val ops = incoming + Op.Ask(FIRST) + Op.Ask(FIRST.inc()) + Op.Lock("Final", true)
-        val episode = EpisodePack(fixture.episode.header, ops, listOf(card, fixture.episode.interactions.single()))
+        val episode = EpisodePack(fixture.episode.header, ops, listOf(card, fixture.episode.interactions.first()))
         val expected = PhoneRoute.App(app, "direct")
         val mounted =
             PluginRoutes<String, Unit>({ context -> expected.takeIf { context == chat } }, { _, _ -> chat.id }, {})

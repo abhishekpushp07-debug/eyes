@@ -8,6 +8,7 @@ import studio.engine.paper.Composition
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
 import studio.kernel.Outcome
+import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.Target
 import studio.script.model.story.Order
@@ -63,6 +64,12 @@ public sealed interface Intent {
         val given: Boolean = false,
     ) : Intent
 
+    /** What he calls a line he kept. His own word for it, never a story action. */
+    public data class NamePin(
+        val pin: PinId,
+        val name: String,
+    ) : Intent
+
     /**
      * All that lies on the table of an open [question] now, in its order, after every touch. The story does not hear
      * it. [Nothing][studio.script.model.ir.Nothing] keeps a place empty.
@@ -103,6 +110,11 @@ public sealed interface Intent {
 
     public data class Unlock(
         val notice: Notice? = null,
+    ) : Intent
+
+    /** A page of the player lies over the whole phone, or no longer. The story goes on, but no question runs out unseen. */
+    public data class Covered(
+        val on: Boolean,
     ) : Intent
 
     public data object Hurry : Intent

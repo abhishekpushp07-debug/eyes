@@ -1,0 +1,27 @@
+Every title compiled with the compiler of 5b2bc07f9 (kernel, model and compiler of that commit) and with the one of this head: s09-b-packs.sh.
+demo-two draft files so far same · words same · release words same · exit 0 exit 0
+tareekh draft files so far same · words same · release words same · exit 0 exit 1
+big draft files so far same · words same · release words same · exit 0 exit 1
+heads draft files so far same · words same · release words same · exit 0 exit 1
+mini draft files so far same · words same · release words same · exit 0 exit 1
+p53 draft files so far same · words same · release words same · exit 0 exit 0
+p54 draft files so far same · words same · release words same · exit 0 exit 1
+p58 draft files so far same · words same · release words same · exit 0 exit 1
+p59 draft files so far same · words same · release words same · exit 0 exit 1
+p61 draft files so far same · words same · release words same · exit 0 exit 0
+p62 draft files so far same · words same · release words same · exit 0 exit 1
+p63 draft files so far same · words same · release words same · exit 0 exit 1
+p64 draft files so far same · words same · release words same · exit 0 exit 0
+p65 draft files so far same · words same · release words same · exit 0 exit 1
+p67 draft files so far same · words same · release words same · exit 0 exit 0
+p68 draft files so far same · words same · release words same · exit 0 exit 0
+p69 draft files so far same · words same · release words same · exit 0 exit 1
+p70 draft files so far same · words same · release words same · exit 0 exit 0
+p72 draft files so far same · words same · release words same · exit 0 exit 0
+p73 draft files so far same · words same · release words same · exit 0 exit 0
+p75 draft files so far same · words same · release words same · exit 0 exit 1
+three draft files so far same · words same · release words same · exit 0 exit 0
+draft: 165 files before, 165 after
+draft packs: no file differs
+release: 62 files before, 62 after
+release packs: no file differs

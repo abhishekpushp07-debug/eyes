@@ -1,0 +1,348 @@
+NOT RUN GREEN. Tests of breaker B3 (S08) as they stood at the pause of 30 December 2026, 06:06 UTC. On top of ab71b35ec, with `git apply`.
+BenchLeaveTest (P62.21): red, 3 of 4, because the page never opened in DoorStory(night = true). Whether the fixture or the door is at
+  fault was not found out. aPlaceThatIsGoneForAMoment... was green.
+BenchWalkTest.byTheHandleInTheChatBeforeAnybodyAsks (P62.24): red, because the second pull on the handle timed out. The scroll before
+  the pull was written after that run and has not run.
+ProbeLostTest: a probe, not for the tree. placeAfterTheStoryClosedThePage red for the reason of BenchLeaveTest, so it proves nothing.
+  coachWhenTheFirstNoteHasGone red, on purpose: see the report. state() has not run.
+diff --git a/app/src/test/kotlin/studio/app/book3/BenchWalkTest.kt b/app/src/test/kotlin/studio/app/book3/BenchWalkTest.kt
+index 4ee2a831d..8b8b436af 100644
+--- a/app/src/test/kotlin/studio/app/book3/BenchWalkTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/BenchWalkTest.kt
+@@ -2,6 +2,7 @@ package studio.app.book3
+ 
+ import android.media.AudioManager
+ import android.view.accessibility.AccessibilityManager
++import androidx.compose.ui.semantics.SemanticsProperties.StateDescription
+ import org.junit.Rule
+ import org.junit.Test
+ import org.junit.runner.RunWith
+@@ -13,6 +14,7 @@ import org.robolectric.annotation.GraphicsMode
+ import studio.app.ActivityFrames
+ import studio.app.SlicePlayer
+ import studio.app.StudioApp
++import studio.app.labels
+ import kotlin.test.assertEquals
+ import kotlin.test.assertTrue
+ 
+@@ -101,9 +103,57 @@ internal class BenchWalkTest {
+             last()
+         }
+ 
+-    private fun kept() =
+-        (RuntimeEnvironment.getApplication() as StudioApp)
+-            .graph.settings.state.value
++    /** Nobody has asked yet. What he does then is there when somebody does, and what he has done once is not taught again. */
++    @Test
++    fun byTheHandleInTheChatBeforeAnybodyAsks() =
++        walk("handle") {
++            var came = false
++            player.progress = {
++                if (!came && shows(HANDLE)) {
++                    came = true
++                    pullTheHandle()
++                    assertTrue(kept().knowsPull)
++                    assertEquals(listOf(false, false), listOf(kept().knowsFaders, kept().knowsHead))
++                    touch("Show sounds in words")
++                    wait(0.3)
++                    assertEquals(true, kept().soundWords)
++                    pull("Voice", 1f, 0f)
++                    assertEquals(listOf(true, false), listOf(kept().knowsFaders, kept().knowsHead))
++                    under(3.0)
++                    back()
++                    assertTrue(!shows(PLACE), "back in the chat")
++                    pullTheHandle()
++                    assertEquals(3.0, place, 0.2, "as it was left")
++                    val voice = player.nodes().first { "Voice" in it.labels() && StateDescription in it.config }
++                    assertEquals("0 percent", voice.config[StateDescription], "and the voice is still down")
++                    touch("Play")
++                    wait(0.5)
++                    assertTrue(shows("Pause"))
++                    player.owner.pause().stop()
++                    wait(0.3)
++                    player.owner.start().resume()
++                    wait(0.3)
++                    assertTrue(!shows("Pause"), "nothing sounds behind another app")
++                    under(3.0)
++                    back()
++                }
++            }
++            ask("rumble")
++            assertTrue(came, "the first note has a handle")
++            assertEquals(3.0, place, 0.2, "the question finds the recording where he left it")
++        }
++
++    /** More notes have come meanwhile. The first one lies at the beginning of the chat. */
++    private fun BenchWalk.pullTheHandle() {
++        repeat(3) { player.scroll(-1_000f) }
++        val handle = player.nodes().first { node -> node.labels().any { HANDLE in it } }.boundsInWindow.center
++        drag(handle.x, handle.y, handle.x, handle.y + 80)
++        player.advanceUntil("the bench over the chat") { shows(PLACE) }
++        wait(0.4)
++        see("pulled down in the chat")
++    }
++
++    private fun kept() = (RuntimeEnvironment.getApplication() as StudioApp).graph.settings.state.value
+ 
+     /** Only what a reader says, and only its two gestures. */
+     @Test
+@@ -261,5 +311,7 @@ internal class BenchWalkTest {
+ 
+     private companion object {
+         const val RUMBLE = "TAPE · A long rumble"
++        const val HANDLE = "Hear its sounds apart"
++        const val PLACE = "Place in the recording"
+     }
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/bench/DoorStory.kt b/surfaces/src/test/kotlin/studio/surfaces/bench/DoorStory.kt
+index 3a789962f..7b98c8444 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/bench/DoorStory.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/bench/DoorStory.kt
+@@ -44,11 +44,12 @@ import kotlin.coroutines.ContinuationInterceptor
+ 
+ /**
+  * A chat with two voice notes: "note" has a bench, "plain" has none. Then a choice in the chat, a question
+- * for another tool and one for the bench.
++ * for another tool and one for the bench. With [night] the phone is locked after the choice.
+  */
+ @Suppress("MagicNumber")
+ internal class DoorStory(
+     bench: SoundBench,
++    night: Boolean = false,
+ ) : AutoCloseable {
+     private val me = Contact(ContactId("me"), "B", kind = ContactKind.ME)
+     private val sender = Contact(ContactId("sender"), "Kit")
+@@ -71,11 +72,12 @@ internal class DoorStory(
+     val pack =
+         EpisodePack(
+             PackHeader(manifest.id, SeasonId("s"), 1, "", StoryDate(2024, 1, 1), ""),
+-            listOf(
++            listOfNotNull(
+                 Op.Enter(chat),
+                 voice("note"),
+                 voice("plain"),
+                 Op.Ask(0),
++                Op.Lock("Later", false).takeIf { night },
+                 Op.Ask(1),
+                 Op.Ask(2),
+                 Op.Lock("End", true),
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchLeaveTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchLeaveTest.kt
+new file mode 100644
+index 000000000..6a9827938
+--- /dev/null
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchLeaveTest.kt
+@@ -0,0 +1,109 @@
++package studio.surfaces.bench
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.unit.dp
++import org.junit.After
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.session.Intent
++import studio.engine.session.SessionStatus
++import studio.engine.vm.Input
++import studio.surfaces.bench.PullCoach.Companion.Over
++import studio.ui.phone.plugin.VoicePlayback
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** What goes back into the chat when the page over it ends, by the player's own key or because the phone is locked. */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class BenchLeaveTest {
++    private val story = DoorStory(BenchFixture.bench, night = true)
++    private val voice = ChatVoice()
++    private val opened = mutableListOf<QuietAudio>()
++    private var voicesOff by mutableStateOf(false)
++    private val phone =
++        with(BenchFixture.phone({ _, at -> QuietAudio(at).also { opened += it } })) {
++            BenchPhone(sounds, rooms, pictures, { voicesOff }, words)
++        }
++    private val door = BenchDoor(story.session, story.pack, phone, BenchMemory()) { Over }
++
++    @After
++    fun over() = story.close()
++
++    private fun chat(play: FingerScreen.() -> Unit) =
++        fingerScreen({
++            door.Around { door.Handle(story.target("note"), voice) { Box(Modifier.fillMaxWidth().height(48.dp)) } }
++        }) {
++            down(180f, 24f)
++            for (y in 40..104 step 8) to(180f, y.toFloat())
++            up(180f, 104f)
++            pause(700)
++            assertEquals(1, opened.size)
++            play()
++        }
++
++    private fun FingerScreen.back() {
++        down(24f, 24f)
++        up(24f, 24f)
++        pause(100)
++        assertEquals("closed", opened.single().told.last())
++    }
++
++    @Test
++    fun aNoteThatWasNeverPlayedGoesOnInTheChatWhereTheBenchWas() =
++        chat {
++            opened.single().play()
++            opened.single().placeMs = 5_000
++            pause(50)
++            back()
++            assertEquals(listOf("play", "seek 5000"), voice.told, "a place can only be given to a note that is there")
++        }
++
++    @Test
++    fun whoTurnedTheVoicesOffOnTheWayHearsNoneInTheChat() {
++        voice.status.value = VoicePlayback(selected = true)
++        chat {
++            opened.single().play()
++            opened.single().placeMs = 5_000
++            pause(50)
++            voicesOff = true
++            pause(50)
++            back()
++            assertEquals(listOf("seek 5000"), voice.told, "the place goes back, the voice stays off")
++        }
++    }
++
++    /** The page lies over the whole phone. It would hide the lock, and go on telling what a locked phone keeps to itself. */
++    @Test
++    fun aPhoneThatIsLockedByTheStoryTakesThePageAway() =
++        chat {
++            story.session.intent(Intent.Play(Input.Choose(0, 0)))
++            story.time.advanceUntilIdle()
++            val now = story.session.state.value
++            assertEquals(SessionStatus.PLAYING to true, now.status to now.director.locked)
++            pause(100)
++            assertEquals("closed", opened.single().told.last())
++            assertEquals(emptyList(), voice.told, "and nothing begins to play behind the lock")
++        }
++
++    /** The player of the chat has no place any more while its phone is being locked. */
++    @Test
++    fun aPlaceThatIsGoneForAMomentDoesNotSendTheStripToTheBeginning() {
++        val slot = ChatVoice().apply { status.value = VoicePlayback(selected = true, playing = true) }
++        val note = PlayingNote(story.target("note"), slot, slot.status.value)
++        slot.placeMs = 9_000
++        assertEquals(9_000, note.placeMs)
++        slot.placeMs = 0
++        assertEquals(9_000, note.placeMs)
++        slot.placeMs = 9_040
++        assertEquals(9_040, note.placeMs)
++    }
++}
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/ProbeLostTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/ProbeLostTest.kt
+new file mode 100644
+index 000000000..4ceff50a9
+--- /dev/null
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/ProbeLostTest.kt
+@@ -0,0 +1,99 @@
++package studio.surfaces.bench
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.unit.dp
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.session.Intent
++import studio.engine.vm.Input
++import studio.ui.phone.plugin.VoicePlayback
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** Temporary, never committed: two suspicions about the door. */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class ProbeLostTest {
++    private fun FingerScreen.pull() {
++        down(180f, 24f)
++        for (y in 40..104 step 8) to(180f, y.toFloat())
++        up(180f, 104f)
++        pause(700)
++    }
++
++    @Test
++    fun placeAfterTheStoryClosedThePage() {
++        val story = DoorStory(BenchFixture.bench, night = true)
++        val voice = ChatVoice().apply { status.value = VoicePlayback(selected = true) }
++        voice.placeMs = 9_000
++        val memory = BenchMemory()
++        val door = BenchDoor(story.session, story.pack, BenchFixture.phone(), memory) { PullCoach.Over }
++        fingerScreen({
++            door.Around { door.Handle(story.target("note"), voice) { Box(Modifier.fillMaxWidth().height(48.dp)) } }
++        }) {
++            pull()
++            val desk = checkNotNull(memory.desk(BenchFixture.bench.note))
++            desk.reel.move(20_000)
++            story.session.intent(Intent.Play(Input.Choose(0, 0)))
++            story.time.advanceUntilIdle()
++            pause(100)
++            story.session.intent(Intent.Unlock(story.session.state.value.director.notices.lastOrNull()))
++            story.time.advanceUntilIdle()
++            pause(100)
++            println("PROBE locked ${story.session.state.value.director.locked} asked ${story.session.state.value.interaction?.index}")
++            pull()
++            assertEquals(20_000L, desk.reel.placeMs, "as it was left")
++        }
++        story.close()
++    }
++
++    @Test
++    fun state() {
++        for (night in listOf(false, true)) {
++            val story = DoorStory(BenchFixture.bench, night)
++            val now = story.session.state.value
++            println("PROBE $night ${now.status} locked ${now.director.locked} mode ${now.director.mode} asked ${now.interaction?.index} ${now.lastRejection}")
++            println("PROBE $night revealed ${studio.engine.bench.Bench.revealed(story.session, now)?.benches?.size} notices ${now.director.notices.size}")
++            story.close()
++        }
++    }
++
++    @Test
++    fun coachWhenTheFirstNoteHasGone() {
++        val story = DoorStory(BenchFixture.bench)
++        val targets = List(2) { story.target("note") }
++        var first by mutableStateOf(true)
++        var due by mutableStateOf(true)
++        var coached = 0
++        val door =
++            BenchDoor(story.session, story.pack, BenchFixture.phone(), BenchMemory()) {
++                PullCoach(due) {
++                    due = false
++                    coached++
++                }
++            }
++        fingerScreen({
++            door.Around {
++                Column {
++                    if (first) door.Handle(targets[0], ChatVoice()) { Box(Modifier.fillMaxWidth().height(48.dp)) }
++                    door.Handle(targets[1], ChatVoice()) { Box(Modifier.fillMaxWidth().height(48.dp)) }
++                }
++            }
++        }) {
++            pause(300)
++            first = false
++            pause(4_000)
++            assertEquals(1, coached, "the one that is still there shows it")
++        }
++        story.close()
++    }
++}

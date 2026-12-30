@@ -22,7 +22,9 @@ import studio.engine.files.editRow
 import studio.engine.files.editRows
 import studio.engine.files.filesAt
 import studio.engine.paper.WrittenPaper
+import studio.engine.phone.PhoneContents
 import studio.engine.phone.Phones
+import studio.engine.phone.phone
 import studio.engine.query.CallLog
 import studio.engine.query.NotebookPage
 import studio.engine.query.calls
@@ -111,8 +113,9 @@ public class TitleSession(
     /** The language tag in which this title is read. */
     @get:JvmSynthetic internal val language: String get() = title.manifest.locale
 
+    /** What lies on the phone in his hand. */
     @JvmSynthetic
-    internal fun hasApp(target: Target.App): Boolean = title.manifest.apps.any { it.id == target.id }
+    internal fun contents(frame: SessionState) = PhoneContents(title, frame, frame.phone, revealedFiles(frame))
 
     @JvmSynthetic
     internal fun fileProjection(frame: SessionState): RevealedFiles? =
@@ -300,7 +303,7 @@ public class TitleSession(
     @JvmSynthetic
     internal fun known(frame: SessionState): PersistentSet<ContactId> = past.known(frame)
 
-    /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty when [frame] is no longer shown. */
+    /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty once [frame] belongs to a run that is over. */
     public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> =
         pastEpisodes(frame).flatMap { it.calls() }.toPersistentList()
 

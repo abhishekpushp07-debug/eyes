@@ -16,12 +16,14 @@ import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.isRegularFile
+import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.readBytes
 import kotlin.io.path.readText
 import kotlin.io.path.relativeTo
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -82,7 +84,13 @@ class MoveInTest {
         toolsOf(wholeTitle)
         val moved = move()
         assertEquals(emptyList(), moved.shown())
-        assertEquals(6, moved.intake?.chapters?.size)
+        assertEquals(
+            6,
+            moved.fits
+                ?.intake
+                ?.chapters
+                ?.size,
+        )
         for (number in 1..6) {
             assertTrue(
                 from
@@ -117,6 +125,15 @@ class MoveInTest {
         assertEquals(emptyList(), move().shown())
         assertTrue(place.resolve("seasons/s1/e2.txt").exists())
         assertEquals(before.getValue("lamp/seasons/s1/e1.bind.toml"), tree()["lamp/seasons/s1/e1.bind.toml"])
+    }
+
+    /** It takes long, so she types it again in another window. The second one says no, and the first one loses nothing. */
+    @Test
+    fun aSecondOneAtTheSameTimeIsTurnedAway() {
+        chapter(1, "@ Rue\n\n10:00 Rue: Hello.\n10:01 ME: Hi.")
+        MoveIn(Move(drafts, place)) { if (it == MoveIn.Step.TAKE) assertFails { move() } }.run()
+        assertTrue(place.resolve("seasons/s1/e1.txt").exists())
+        assertEquals(listOf("lamp"), titles.listDirectoryEntries().map { it.name })
     }
 
     @Test
@@ -209,6 +226,6 @@ class MoveInTest {
         assertEquals(emptyList(), moved.shown())
         System.out.println("big moved in within $time")
         assertTrue(time < 60.seconds, "$time")
-        assertNotNull(moved.intake)
+        assertNotNull(moved.fits)
     }
 }

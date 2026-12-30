@@ -1,0 +1,29 @@
+{
+"where": {
+"SocialFairPlayTest": ":script:compiler:test",
+"StreamWordsTest": ":script:compiler:test"
+},
+"breaks": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"open.mapNotNull { pack.ops[it].clock }.maxOrNull()",
+"open.mapNotNull { pack.ops[it].clock }.minOrNull()",
+"09 the first clock, not the last",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"\\p{Sk}\\p{Mn}\\p{Cf}\\s]*",
+"\\p{Mn}\\p{Cf}\\s]*",
+"10 a skin tone alone is lost",
+"StreamWordsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"\\p{Sk}\\p{Mn}\\p{Cf}\\s]*",
+"\\p{Sk}\\p{Mn}\\s]*",
+"10 a picture of two signs is cut",
+"StreamWordsTest"
+]
+]
+}

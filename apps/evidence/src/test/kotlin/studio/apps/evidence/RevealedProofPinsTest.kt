@@ -1,5 +1,6 @@
 package studio.apps.evidence
 
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import studio.apps.evidence.board.HeldPin
 import studio.apps.evidence.board.PinSource
@@ -74,23 +75,21 @@ internal class RevealedProofPinsTest {
         val mine = saved.handle()
         val beginning = Pins(persistentSetOf(old), persistentSetOf(), persistentSetOf())
         val marked = beginning.copy(saved = persistentSetOf(saved))
-        val current = marked.copy(held = persistentSetOf(old, latest))
+        val current = marked.copy(held = persistentSetOf(old, latest), names = persistentMapOf(mine to "Map"))
         val recent = EvidenceRecents()
         recent.observe(beginning)
         recent.observe(marked)
-        recent.names.value = mapOf(mine to "Map")
         recent.observe(current)
         recent.board(emptyMap(), beginning.held)
-        assertEquals("Map", recent.namesFor(current)[mine])
+        assertEquals("Map", revealedProofPins(current, "One", "Mine") { null }.first().title)
         val visible = listOf(mine, latest.value, old.value)
         assertEquals(listOf(latest.value, mine, old.value), recent.newest(visible) { it })
         recent.observe(current.copy(saved = persistentSetOf()))
         recent.board(mapOf(mine to saved), current.held)
-        assertTrue(recent.namesFor(current).isEmpty())
         val fresh = current.copy(saved = persistentSetOf(saved.copy()))
         recent.observe(fresh)
         assertEquals(visible, recent.newest(visible) { it })
-        assertTrue(recent.namesFor(fresh).isEmpty())
+        assertEquals("Mine $SEQUENCE", revealedProofPins(marked, "One", "Mine") { null }.first().title)
     }
 
     @Test

@@ -57,6 +57,8 @@ internal data class PhotoActions(
     val ticks: TickLayer? = null,
     val description: String? = null,
     val current: () -> Boolean = { true },
+    /** What a touch does, for whoever has the screen read to them. */
+    val verb: String? = null,
 )
 
 @Stable
@@ -131,13 +133,14 @@ private fun photoGestures(
                 actions.description?.let { contentDescription = it }
                 if (direct != null) {
                     val issued = press.token
-                    onClick { press.active(issued) && direct() && open() }
+                    onClick(actions.verb) { press.active(issued) && direct() && open() }
                     onLongClick { press.active(issued) && direct() && select() }
                 }
             }.then(bounds)
     // A disabled combinedClickable still exports actions to accessibility.
     if (direct == null) return photo
     return photo.combinedClickable(
+        onClickLabel = actions.verb,
         hapticFeedbackEnabled = false, // Selection owns the tick, including for accessibility.
         onClick = { press.perform(direct, open) },
         onLongClick = { press.perform(direct, select) },

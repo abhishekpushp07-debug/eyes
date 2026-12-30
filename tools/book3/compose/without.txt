@@ -5,6 +5,8 @@
 :ui:testkit studio/ui/testkit/ViewHand.kt Android views
 :ui:testkit studio/ui/testkit/audit/A11yAudit.kt reads Android views
 :ui:testkit studio/ui/testkit/audit/JourneyAudit.kt reads Android views
+:ui:testkit studio/ui/testkit/audit/ReadAloud.kt asks the reader of a phone
+:ui:testkit studio/ui/testkit/audit/CutRow.kt reads Android views
 :ui:testkit studio/ui/testkit/audit/MeasuredLine.kt reads Android views
 :ui:testkit studio/ui/testkit/audit/OverlapFrame.kt reads Android views
 :ui:testkit studio/ui/testkit/audit/TargetFrame.kt reads Android views
@@ -15,3 +17,4 @@
 :media:video studio/media/video/exo/ExoDecks.kt a decoder
 :media:video studio/media/video/exo/FilmSource.kt a decoder
 :media:video studio/media/video/exo/StudioVideoFactory.kt a decoder
+:surfaces studio/surfaces/place/ drawn by :render, which has no desktop

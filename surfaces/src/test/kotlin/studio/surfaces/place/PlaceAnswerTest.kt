@@ -12,7 +12,9 @@ import studio.script.model.ir.Target
 import studio.surfaces.StoreRoomPlace
 import studio.surfaces.ToolSession
 import studio.ui.phone.plugin.SurfaceHost
+import studio.ui.phone.shell.Submission
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 @RunWith(RobolectricTestRunner::class)
@@ -52,7 +54,7 @@ internal class PlaceAnswerTest {
                 first: String,
                 second: String,
             ): Pair<Int, Int> {
-                PlaceDelivery(phone.session, phone.state, host, said::add).submit(length(first, second))
+                PlaceDelivery(phone.session, now, host, said::add).submit(length(first, second))
                 phone.time.advanceUntilIdle()
                 return host.taken to said.size
             }
@@ -65,16 +67,30 @@ internal class PlaceAnswerTest {
         }
     }
 
+    /** Decision 124: before, a new picture of the story made the yes in his hand worth nothing, and nobody told him. */
     @Test
-    fun anOldFrameDeliversNothing() {
+    fun whatWasMadeForTheQuestionDeliversAsLongAsItIsAsked() {
         ToolSession({ measured(it, place) }).use { phone ->
             val host = Taker(phone)
-            val old = phone.state
-            PlaceDelivery(phone.session, old, host) {}.submit(length("crate-a", "crate-b"))
+            val made = PlaceDelivery(phone.session, now, host) { error("Both are answers of the story") }
+            made.submit(length("crate-a", "crate-b"))
             phone.time.advanceUntilIdle()
-            PlaceDelivery(phone.session, old, host) { error("It is not on the screen any more") }
-                .submit(length("hatch-a", "hatch-b"))
-            assertEquals(1, host.taken)
+            made.submit(length("hatch-a", "hatch-b"))
+            assertEquals(2, host.taken)
         }
+    }
+
+    @Test
+    fun withoutAQuestionNothingIsDelivered() {
+        ToolSession({ measured(it, place) }).use { phone ->
+            val host = Taker(phone)
+            PlaceDelivery(phone.session, null, host) { error("Nothing was asked") }.submit(length("hatch-a", "hatch-b"))
+            assertEquals(0, host.taken)
+        }
+    }
+
+    private companion object {
+        /** The story waits, and the only question is asked. */
+        val now: Submission = { answer -> assertNull(answer(0), "the host has it already") }
     }
 }

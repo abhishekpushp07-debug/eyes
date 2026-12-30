@@ -194,7 +194,7 @@ internal class NoAnswer(
                 ?.firstOrNull()
                 ?.let { " (${words.place(it.place)})" }
                 .orEmpty()
-        return "a message of $time$line"
+        return (if (source.fragment == REFUSAL) "an answer to a wrong proof" else "a message") + " of $time$line"
     }
 
     private fun Target.called(): String =

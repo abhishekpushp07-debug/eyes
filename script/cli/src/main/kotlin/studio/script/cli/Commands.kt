@@ -73,6 +73,7 @@ internal class Commands(
         }
         if (args.command == "media") return media(source, "--ask" in args.flags)
         if (args.command == MISSING_REPORT) return SeasonReports(root, output, ::diagnostics).missing(source)
+        if (args.command == MEDIA_REPORT) return SeasonReports(root, output, ::diagnostics).media(source)
         return diagnostics((loaded.problemsOrEmpty() + execute(source, args)).distinct())
     }
 
@@ -132,8 +133,8 @@ internal class Commands(
                 missing(source)
             }
 
-            "ledger" -> {
-                PrivatePages(source, reports(source), output).ledger()
+            "ledger", "days" -> {
+                PrivatePages(source, reports(source), output).run { if (args.command == "days") days() else ledger() }
             }
 
             "threads" -> {

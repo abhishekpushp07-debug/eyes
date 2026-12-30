@@ -96,6 +96,32 @@ internal class ClockDeliveryTest {
         }
     }
 
+    /** Somebody asks about last evening's register. He has it still, so the clock has its rows. */
+    @Test
+    fun aRegisterOfAnEarlierEveningIsReadByTheClock() {
+        val answer = Target.Time(FROM, TO)
+        val register =
+            buildJsonObject {
+                put("artifact", "log(${LOG.value})")
+                put("clockIntervals", true)
+            }
+        for (evening in listOf(ONE, TWO)) {
+            val policy = ClockPolicy(binding = register, visibleLog = true, evening = evening)
+            ClockFixture(answer, policy = policy).use { run ->
+                val plugin = run.plugin()
+                val mounted = run.mount()
+                mounted.start()
+                val receiver = checkNotNull(mounted.present { it is Target.Time })
+                val request = SurfaceRequest(plugin.kind, checkNotNull(run.session.state.value.interaction))
+                spokenScreen({ plugin.Surface(request, receiver) }) {
+                    assertTrue(action(FROM.format(), "Select as start")(), "Evening $evening")
+                    assertTrue(action(TO.format(), "Select as end")())
+                    run.assertOnly(Input.Submit(ZERO, answer))
+                }
+            }
+        }
+    }
+
     private fun SpokenScreen.action(
         time: String,
         label: String,

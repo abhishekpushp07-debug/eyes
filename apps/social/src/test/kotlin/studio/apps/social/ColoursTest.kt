@@ -2,8 +2,12 @@ package studio.apps.social
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.core.view.drawToBitmap
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.runner.RunWith
@@ -37,6 +41,7 @@ import studio.apps.social.story.StorySamples
 import studio.apps.social.story.StoryScreen
 import studio.script.model.PhoneProfile
 import studio.script.model.phoneColorRoles
+import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import kotlin.math.abs
 import kotlin.test.Test
@@ -65,6 +70,20 @@ internal class ColoursTest {
             "reel" to {
                 val reels = persistentListOf(ReelSamples.reel("one"))
                 ReelScreen(reels, ReelPlace("one"), ReelActs({ _, _ -> }, { _, _ -> }, {}), Show(none))
+            },
+            "poster" to
+                {
+                    val reels = persistentListOf(ReelSamples.reel("one", film = null))
+                    ReelScreen(reels, ReelPlace("one"), ReelActs({ _, _ -> }, { _, _ -> }, {}), Show(none))
+                },
+            "words" to {
+                val said = StorySamples.mira.copy(comments = persistentListOf(StorySamples.note))
+                StoryScreen(persistentListOf(said), said.id, StoryActs({}, {}, {}), none)
+            },
+            "waiting" to {
+                Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+                    DraftLine(Draft("Sleep well", open = true), "New post", rememberWords()) {}
+                }
             },
             "search" to { FindScreen(TextFieldState("gate"), FindFace("gate", persistentListOf(found)), {}, {}) },
             // Signs that people throw in are little pictures and have colours of their own.

@@ -30,7 +30,7 @@ internal class CaseMovesTest {
     @Test
     fun fromOneBoardHeLaysOneOfEachKind() {
         val board = board(THIRD_DAY)
-        val moves = CaseMoves.moves(packs[THIRD_DAY], board)
+        val moves = CaseMoves.moves(packs[THIRD_DAY], board, null)
         assertJudgedLikeTheEngine(packs[THIRD_DAY], board)
         assertEquals(setOf(null, HOLDS, NO_KEY, NO_HOUR, NO_ONE), moves.map { it.key?.option }.toSet())
         assertEquals(listOf(HOLDS), moves.filter { it.right == true }.mapNotNull { it.key?.option }.distinct())
@@ -54,10 +54,10 @@ internal class CaseMovesTest {
         val case = pack.interactions.indexOfFirst { it.tool == Cases.KIND }
         val again = pack.asking(case, Resolution.RETRY)
         val board = board(THIRD_DAY)
-        val short = CaseMoves.moves(again, board).first { it.key?.option == NO_HOUR }
+        val short = CaseMoves.moves(again, board, null).first { it.key?.option == NO_HOUR }
         val next = assertNotNull(Vm.apply(again, board.world, short.input).getOrNull())
         assertEquals(Block.NeedsChoice(case), next.block)
-        val left = CaseMoves.moves(again, next).mapNotNull { it.key?.option }
+        val left = CaseMoves.moves(again, next, null).mapNotNull { it.key?.option }
         assertEquals(setOf(HOLDS, NO_KEY, NO_ONE), left.toSet())
         assertJudgedLikeTheEngine(again, next)
     }
@@ -69,7 +69,7 @@ internal class CaseMovesTest {
         val case = pack.interactions.indexOfFirst { it.tool == Cases.KIND }
         val aside = pack.asking(case, Resolution.OPTIONAL)
         val board = board(THIRD_DAY, aside) { case in it.world.pending.optional }
-        val moves = CaseMoves.moves(aside, board).filter { (it.input as Input.Submit).interaction == case }
+        val moves = CaseMoves.moves(aside, board, null).filter { (it.input as Input.Submit).interaction == case }
         assertEquals(setOf(null, HOLDS, NO_KEY, NO_HOUR, NO_ONE), moves.map { it.key?.option }.toSet())
         assertJudgedLikeTheEngine(aside, board)
     }
@@ -147,7 +147,7 @@ internal class CaseMovesTest {
         pack: EpisodePack,
         board: Step,
     ) {
-        for (move in CaseMoves.moves(pack, board)) {
+        for (move in CaseMoves.moves(pack, board, null)) {
             val case = (move.input as Input.Submit).interaction
             val after = assertNotNull(Vm.apply(pack, board.world, move.input).getOrNull(), "${move.input}")
             val before = board.world.pending.attempt(case)

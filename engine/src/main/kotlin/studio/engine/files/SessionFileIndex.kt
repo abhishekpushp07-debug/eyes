@@ -27,6 +27,12 @@ internal class FileTimeline private constructor(
 
     fun at(revealed: Int): RevealedFiles = changes.lastOrNull { it.first <= revealed }?.second ?: initial
 
+    /** What a phone shows of them: nothing that lies in a folder behind one of the [shut] doors. */
+    fun at(
+        revealed: Int,
+        shut: List<LockDef.Door>,
+    ): RevealedFiles = at(revealed).behind(shut.filterIsInstance<LockDef.Door.Folder>().mapTo(mutableSetOf()) { it.id })
+
     /** The same with everything from the start that earlier evenings [opened]. */
     fun keeping(opened: Set<FileVisibility>): FileTimeline =
         FileTimeline(initial.keeping(opened), changes.map { (seq, files) -> seq to files.keeping(opened) })
@@ -118,8 +124,7 @@ internal class SessionFileIndex(
         if (state.playback != frame.playback || state.status != SessionStatus.PLAYING) return null
         if (director.locked || director.gate != null || director.mode == DirectorMode.PAUSED) return null
         if (director.revealed != state.view.revealed) return null
-        val folders = state.shutDoors().filterIsInstance<LockDef.Door.Folder>().mapTo(mutableSetOf()) { it.id }
-        return frame.files.at(state.view.revealed).behind(folders)
+        return frame.files.at(state.view.revealed, state.shutDoors())
     }
 
     override fun clear() {

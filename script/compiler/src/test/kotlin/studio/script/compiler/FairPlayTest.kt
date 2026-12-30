@@ -6,6 +6,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.compiler.check.FairPlay
 import studio.script.compiler.check.SeasonInput
+import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
 import studio.script.model.story.FilmDef
 import studio.script.model.story.FilmSize
@@ -88,6 +89,49 @@ internal class FairPlayTest {
         assertTrue("pin P01 comes only with the right answer to line 10." in skipped.message, skipped.message)
     }
 
+    /** Tonight it is a warning, and a release waits for it, for a message and for a paper. The writer's word ends it. */
+    @Test
+    fun aRoadWithoutTheAnswerStopsAReleaseUnlessItIsMeant() {
+        val paper = "% IF A | a paper\n+ P01 | Slip | A slip.\n% END".lines() + FIND
+        for ((lines, bind) in listOf(van(0, "A") + FIND to BIND, paper to BIND.replace(MESSAGE, "pin(P01)"))) {
+            assertEquals(Severity.WARNING, find(lines, bind).single().severity)
+            val stop = find(lines, bind, release = true).single()
+            assertEquals(Severity.ERROR to asked(lines), stop.severity to stop.ref?.line)
+            assertTrue(stop.message.endsWith("If it is meant, write '# MEANT: why' above it."), stop.message)
+            val meant = lines.take(lines.indexOf(FIND.first())) + "# MEANT: he finds out later" + FIND
+            assertEquals(emptyList(), find(meant, bind, release = true))
+            // Above another question it says nothing about this one.
+            assertEquals(1, find(listOf("# MEANT: he lies") + lines, bind, release = true).size)
+        }
+    }
+
+    /** Fifteen flags decide whether the van came. Nobody follows so many, and nobody is told that all is well. */
+    @Test
+    fun aQuestionOnTooManyFlagsIsNeverPassedOverInSilence() {
+        val flags = ('C'..'Q').toList()
+        val questions =
+            flags.flatMap { listOf("? Is $it true?", "- [ok] Yes => It is. {$it}", "- [ok] No => It is not.") }
+        val again = VAN.replace("05", "09")
+        val late = questions + van(0, flags.joinToString("+")) + FIND + again
+        val found = find(late, code = UNCHECKED).single()
+        assertEquals(Severity.WARNING to asked(late), found.severity to found.ref?.line)
+        val many = "Not checked: this question hangs on 15 flags, more than the studio can follow."
+        assertTrue(many in found.message, found.message)
+        assertTrue("the message of line" in found.message, found.message)
+        assertEquals(emptyList(), find(late))
+        assertEquals(Severity.WARNING, find(late, release = true, code = UNCHECKED).single().severity)
+        val meant = questions + van(0, flags.joinToString("+")) + "# MEANT: I walked them all" + FIND + again
+        assertEquals(emptyList(), find(meant, code = UNCHECKED))
+        // With one flag less than the limit it is told exactly.
+        val few = questions + van(0, flags.take(12).joinToString("+")) + FIND + again
+        assertEquals(1 to 0, find(few).size to find(few, code = UNCHECKED).size)
+        // The first two flags alone prove this one fair, whatever the others do.
+        val fair = questions + van(0, "C") + van(1, "-C") + van(2, flags.joinToString("+")) + FIND
+        assertEquals(0 to 0, find(fair).size to find(fair, code = UNCHECKED).size)
+    }
+
+    private fun asked(lines: List<String>) = START.lines().size + lines.indexOf(FIND.first()).inc()
+
     /** The first film may be skipped. So it is as if nobody had said it, until the story says it too. */
     @Test
     fun whatOnlyTheOpeningFilmSaysIsNotKnown() {
@@ -139,6 +183,8 @@ internal class FairPlayTest {
         lines: List<String>,
         bind: String = BIND,
         films: FilmTable? = null,
+        release: Boolean = false,
+        code: ProblemCode = CODE,
     ): List<Problem> {
         val folder = Files.createTempDirectory("fair")
         try {
@@ -151,7 +197,8 @@ internal class FairPlayTest {
             val season = source.manifest.seasons.single()
             val checked = checkSeason(source, season)
             assertEquals(emptyList(), checked.problems.filter { it.severity == Severity.ERROR })
-            if (films == null) return checked.problems.filter { it.code == CODE }
+            val shipped = if (release) Emitter.prepare(source, CompileOptions(release = true)).compilation else null
+            if (films == null) return (shipped?.problems ?: checked.problems).filter { it.code == code }
             // No file holds films yet, so the table is put beside the script here.
             val table = mapOf(FilmTable.TABLE.name to FilmTable.TABLE.encode(films))
             val episodes = checked.episodes.map { it.copy(pack = it.pack.withTables(emptyMap(), table)) }
@@ -163,6 +210,7 @@ internal class FairPlayTest {
 
     private companion object {
         val CODE = ProblemCode.STORY_ANSWER_ABSENT
+        val UNCHECKED = ProblemCode.STORY_ANSWER_UNCHECKED
         val TITLES = listOf("tareekh", "_fixtures/mini", "demo-two", "_fixtures/big")
         const val MESSAGE = """message(guest,10:05,"The van is grey.")"""
         const val ASKED = 16

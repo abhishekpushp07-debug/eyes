@@ -52,18 +52,16 @@ internal class TwoPlacesCheck(
             .flatMap(::ofOne)
 
     fun check(): List<Problem> =
+        both().map { (found, words) ->
+            Problem(ProblemCode.STORY_TWO_PLACES, Severity.WARNING, "$words\n${advice(found)}", found.second.ref)
+        }
+
+    /** The same two scenes once, however many people they tear apart, and the words for it. */
+    fun both(): List<Pair<Finding, String>> =
         findings()
             .groupBy { setOf(it.first.stand, it.second.stand) }
             .values
-            .map { same ->
-                val who = same.map { lines.name(it.clash.lane) }.distinct()
-                Problem(
-                    ProblemCode.STORY_TWO_PLACES,
-                    Severity.WARNING,
-                    words(who, same.first()),
-                    same.first().second.ref,
-                )
-            }
+            .map { same -> same.first() to words(same.map { lines.name(it.clash.lane) }.distinct(), same.first()) }
 
     private fun ofOne(line: List<Presence>): List<Finding> {
         val here = line.distinctBy { listOf(it.fact.at, it.fact.until, it.fact.place, it.spot, it.stated) }
@@ -129,13 +127,18 @@ internal class TwoPlacesCheck(
         val people = who.joinToString(" and ")
         val needs = finding.clash.needs
         return if (needs == NONE) {
-            "$people cannot be at $from and at $to at ${finding.clash.at.clock}.\n$here\n$there\n" +
-                "Change a time or a place. If the two are one spot, add a [[road]] of 0 minutes to the timeline book."
+            "$people cannot be at $from and at $to at ${finding.clash.at.clock}.\n$here\n$there"
         } else {
-            "$people cannot come from $from to $to in time: the way takes $needs minutes.\n$here\n$there\n" +
-                "Change a time, a place or the [[road]] between them."
+            "$people cannot come from $from to $to in time: the way takes $needs minutes.\n$here\n$there"
         }
     }
+
+    private fun advice(finding: Finding): String =
+        if (finding.clash.needs == NONE) {
+            "Change a time or a place. If the two are one spot, add a [[road]] of 0 minutes to the timeline book."
+        } else {
+            "Change a time, a place or the [[road]] between them."
+        }
 
     private fun line(one: Presence): String {
         val short = Graphemes.take(one.words, QUOTE)

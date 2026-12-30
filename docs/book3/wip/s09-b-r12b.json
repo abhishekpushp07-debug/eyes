@@ -1,0 +1,70 @@
+{
+"where": {
+"SocialFairPlayTest": ":script:compiler:test"
+},
+"breaks": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"&& it.op in open }",
+"&& false }",
+"09 only the moment of the question counts",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"it.op in open }",
+"it.op >= pc }",
+"09 a change after it closed counts",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+".map { passed(it.op.inc()) }",
+".map { it }",
+"09 looked at before the line has come",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"place in road.facts && settled",
+"settled",
+"09 who was never asked counts too",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"place in road.facts && settled.none(road.facts::contains)",
+"place in road.facts",
+"09 who has answered counts too",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+" || pack.guard(moment.op) !in listOf(null, pack.guard(pc))",
+"",
+"09 a branch says any more",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"pack.openUntil(pc)?.takeIf { def.resolve == Resolution.OPTIONAL }",
+"pack.openUntil(pc)",
+"09 a proof does not wait",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"\"until it closes\".takeIf { moment != place }",
+"null",
+"09 the writer does not read that it stays open",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"open.mapNotNull { pack.ops[it].clock }.maxOrNull()",
+"open.mapNotNull { pack.ops[it].clock }.minOrNull()",
+"09 the first clock, not the last",
+"SocialFairPlayTest"
+]
+]
+}

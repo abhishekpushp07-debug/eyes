@@ -10,11 +10,11 @@ import studio.script.model.Lexicons
 import studio.script.model.Words
 import studio.script.model.ir.SysEvent
 import studio.script.model.membershipText
+import studio.script.model.words.P53Words
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
-import studio.script.model.words.P53Words
 
 // Numeric literals are scenario inputs and independently specified expected results.
 @Suppress("MagicNumber")
@@ -68,10 +68,11 @@ class ChatStringsTest {
     @Test
     fun aRowThatWaitsForHimSaysSoInEachLanguage() {
         val waits = sampleRow(1).copy(unread = 0, waits = true)
+        val chosen = Words.of("hi-Latn").text(P53Words.ROW_WAITS).substringAfterLast("}, ")
         val said =
             mapOf(
                 "en" to "Contact 1, Hi, waiting for you",
-                "hi-Latn" to "Contact 1, Hi, ${Words.of("hi-Latn").text(P53Words.ROW_WAITS)}",
+                "hi-Latn" to "Contact 1, Hi, $chosen",
                 "hi" to "Contact 1, Hi, आपका इंतज़ार है",
             )
         for ((language, line) in said) assertEquals(line, ChatStrings(Words.of(language)).row(waits, "Hi"))

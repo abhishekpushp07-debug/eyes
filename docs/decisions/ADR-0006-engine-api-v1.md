@@ -6,7 +6,7 @@ Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already cove
 
 Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
 
-The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 120. `EngineApiTest` excludes nested and generated classes and Kotlin file facades, which it knows by their metadata, from the ceiling. It compares all 477 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
+The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 119. `EngineApiTest` excludes nested and generated classes and Kotlin file facades, which it knows by their metadata, from the ceiling. It compares all 477 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
 
 The app and platform use only `studio.engine.world.EpisodeKey` in shipping Android sources. Chat and phone keep their existing named inputs, visible row and media types. Replay is restricted to tests in both modules. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
 
@@ -153,7 +153,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.place.Places$Ask`
 - `studio.engine.place.Places$Question`
 - `studio.engine.place.Places$Reading`
-- `studio.engine.place.Slip`
+- `studio.engine.place.Places$Slip`
 - `studio.engine.place.SlipKt`
 - `studio.engine.place.TapePinsKt`
 
@@ -292,6 +292,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$ClearGate`
 - `studio.engine.session.Intent$Close`
 - `studio.engine.session.Intent$CoachSeen`
+- `studio.engine.session.Intent$Covered`
 - `studio.engine.session.Intent$DismissNotice`
 - `studio.engine.session.Intent$DismissRecap`
 - `studio.engine.session.Intent$EditPage`
@@ -302,6 +303,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$KeepOrder`
 - `studio.engine.session.Intent$Lay`
 - `studio.engine.session.Intent$Look`
+- `studio.engine.session.Intent$NamePin`
 - `studio.engine.session.Intent$Pause`
 - `studio.engine.session.Intent$Play`
 - `studio.engine.session.Intent$Read`
@@ -324,6 +326,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.PackSource`
 - `studio.engine.session.PackSource$DefaultImpls`
 - `studio.engine.session.PackSourceKt`
+- `studio.engine.session.PinNamesKt`
 - `studio.engine.session.Progress`
 - `studio.engine.session.SaveHealth`
 - `studio.engine.session.SaveHealth$DefaultImpls`
@@ -377,6 +380,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.sitting.SittingReader$ChainVerdict$Stands`
 - `studio.engine.sitting.SittingReader$ChainVerdict$TooFew`
 - `studio.engine.sitting.SittingReader$Tender`
+- `studio.engine.sitting.SittingReader$Tender$Gone`
 - `studio.engine.sitting.SittingReader$Tender$Late`
 - `studio.engine.sitting.SittingReader$Tender$OutOfTurn`
 - `studio.engine.sitting.SittingReader$Tender$Refused`
@@ -484,6 +488,8 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.vm.Step`
 - `studio.engine.vm.TargetsKt`
 - `studio.engine.vm.Vm`
+- `studio.engine.vm.Vm$Hand`
+- `studio.engine.vm.Vm$Hand$DefaultImpls`
 - `studio.engine.vm.WorldHash`
 
 ### world (56)

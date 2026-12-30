@@ -11,9 +11,6 @@ private val folders = listOf("/place/", "/clip/", "/model/")
 internal class MediaWeights(
     private val files: List<AssetFile>,
 ) {
-    /** Whether the file with these contents was among those that were weighed. */
-    fun holds(sha256: String): Boolean = files.any { it.sha256 == sha256 }
-
     fun small(id: String): Long = sum(id)
 
     fun large(id: String): Long = files.find { it.id == id + LARGE }?.size ?: small(id)

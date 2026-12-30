@@ -73,6 +73,20 @@ internal class CallEndsTest {
         assertEquals(emptyList(), patient.errors)
     }
 
+    /** Out of patience he lets the question go. Nobody has hung up then, and the player would stay on a dead line. */
+    @Test
+    fun aProofThatHeCanLoseHasNotHungUpForHim() {
+        val pins = listOf("+ P01 | The note | It says nine.", "+ P02 | A ticket | It says ten.")
+        val asked =
+            listOf("? Show Ravi the note.", "- [pin P01] The note => $ENDED", "- [pin P02 x] A ticket => Ravi: \"No.\"")
+        val proof = OPENING.dropLast(ONE) + pins + asked
+        val rest = listOf("@ Ravi", "15:30 Ravi: Good night.", "! Later.")
+        val lost = fixture.compile((proof + rest).joinToString("\n")).errors.single()
+        assertEquals(CALL_LINE, lost.ref?.line)
+        assertContains(lost.message, "never ends")
+        assertEquals(emptyList(), fixture.compile((proof + ENDED + rest).joinToString("\n")).errors)
+    }
+
     @Test
     fun anAnswerCannotHangUpOnSomebodyElse() {
         val maa = "- [ok] Bye => * Voice call ended · Maa · 0 min 05 sec"
