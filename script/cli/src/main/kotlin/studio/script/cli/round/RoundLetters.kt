@@ -4,8 +4,6 @@ import studio.panel.PanelBook
 import studio.panel.PanelGuest
 import studio.panel.PanelLanguage
 import studio.panel.round.Round
-import studio.script.model.Words
-import studio.script.model.words.P57PageWords
 import studio.script.model.words.P60LetterWords
 import java.nio.file.Files
 import java.nio.file.Path
@@ -21,6 +19,10 @@ internal data class LastRound(
     val doors: Set<Int> = emptySet(),
     val changed: Int = 0,
 )
+
+/** Puts what belongs there into the `{places}` of a letter. */
+internal fun String.filled(values: Map<String, String>): String =
+    values.entries.fold(this) { text, (name, value) -> text.replace("{$name}", value) }
 
 /** One letter for each door of the book, in the language of that person. No letter names anybody. */
 internal class RoundLetters(
@@ -45,9 +47,10 @@ internal class RoundLetters(
             } else {
                 listOf(P60LetterWords.INVITATION)
             }
-        val end = listOfNotNull(P60LetterWords.LINK.takeIf { link != null }, P60LetterWords.UNTIL, P60LetterWords.LEAVE)
+        val here = P60LetterWords.LINK.takeIf { link != null }
+        val end = listOfNotNull(here, P60LetterWords.LOST, P60LetterWords.SEND, P60LetterWords.UNTIL, P60LetterWords.LEAVE)
         val text = (parts + end).joinToString("\n\n", postfix = "\n") { it.text(guest.language.tag) }
-        return values(guest).entries.fold(text) { all, (name, value) -> all.replace("{$name}", value) }
+        return text.filled(values(guest))
     }
 
     private fun values(guest: PanelGuest): Map<String, String> {
@@ -63,10 +66,7 @@ internal class RoundLetters(
             "count" to "${last.changed}",
             "link" to link.orEmpty(),
             "day" to day.format(DateTimeFormatter.ofPattern("d MMMM uuuu", locale)),
-            // The settings belong to no title, and what belongs to none is English.
-            "page" to Words.of(null).text(P57PageWords.PAGE_HEAD),
-            "leave" to Words.of(spoken).text(P57PageWords.LEAVE_NAME),
-        )
+        ) + P60LetterWords.inApp(spoken)
     }
 
     /**
