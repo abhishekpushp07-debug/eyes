@@ -7,7 +7,12 @@ when removing a middle card. Case slots are dense, in display order. Other forms
 their existing treatment of empty positions. Gathered ids are
 the separately confirmed selection, in its original order. Never renumber from a new tray.
 
-Use CaseReturn.capture for a nonempty untimed case. The passive selected callback must return
+Use CaseReturn.capture for an untimed case. A player may open a tray card before placing it.
+Preserve a present question with two confirmed empty lists. Its tray remains usable and
+the answer stays disabled. A missing question, an unknown reading or a saved empty row
+with gathered ids cannot establish that state. Never substitute empty lists for missing data.
+
+The passive selected callback must return
 the current board.revision only for the exact selected player, episode and attempt, with
 board.editable true and no pending external child or submission. Return null otherwise.
 Retire before replacing the owner, leaving the foreground or dismissing the view. Cancel
@@ -23,7 +28,7 @@ revision and host again on every new action and keep the usual final-answer hold
 ## Reproduce
 
 Use Bash, JDK 21 and existing Kotlin 2.5.0 compiler and runtime jars, JUnit 4.13.2 and
-Hamcrest Core 1.3 in LIB. Set BASE to a scratch tree with A dd1869b9a968d574756bc76b0d084b150cb5fc9e
+Hamcrest Core 1.3 in LIB. Set BASE to a scratch tree with A 81267d1da708b9aa440c80760fdf2b15dbc2f0d6
 plus this draft and G 311a478b368d5eb5e4b1fdcf03f326f88e3f6855. Set RUN to a writable
 scratch directory. Use absolute paths.
 
@@ -48,9 +53,14 @@ find "${board[@]}" "${phone[@]}" "${tests[@]}" -name '*.kt' -print0 | sort -z | 
 cp="$o/board.jar:$o/phone.jar:$cp"
 "${kc[@]}" -classpath "$cp" -Xfriend-paths="$o/board.jar,$o/phone.jar" -d "$o/tests.jar" "${tests[@]}"
 run=("${jvm[@]}" -cp "$o/tests.jar:$cp" org.junit.runner.JUnitCore)
-"${run[@]}" studio.ui.phone.CaseReturnTest
+"${run[@]}" studio.ui.phone.{EmptyCaseReturnTest,CaseReturnTest}
 "${run[@]}" studio.ui.phone.MidEpisodeReturnTest studio.surfaces.{CaseBoardTest,FinalAnswerTest}
 ```
+
+For the prior control, keep the new tests and use only the original CaseReturn.kt from the
+pinned A revision. Run EmptyCaseReturnTest alone. Capture refuses the opened, editable board
+before any card is placed. With the change, six case tests and 26 neighbors should pass.
+The original recap still expires when the last card returns and the empty row looks identical.
 
 Only the synthetic JVM tests are friends of both modules. Production modules compile separately.
 The host still owns trusted identity, confirmed receipts, actual selection and storage. No cold

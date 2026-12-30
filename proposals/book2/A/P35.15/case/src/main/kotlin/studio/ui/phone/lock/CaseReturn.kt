@@ -43,9 +43,8 @@ internal class CaseReturn private constructor(
             val presenter = MidEpisodeReturn(saved.copy(question = question), "") { error("Unexpected case clock") }
             val gathered = question.gathered.map { keys[it] ?: return null }
             val slots = question.placed.map { keys[it ?: return null] ?: return null }
-            if (slots.isEmpty() || slots.distinct().size != slots.size || gathered.distinct().size != gathered.size) {
-                return null
-            }
+            if (slots.isEmpty() && gathered.isNotEmpty()) return null
+            if (slots.distinct().size != slots.size || gathered.distinct().size != gathered.size) return null
             if (selected() !== revision) return null
             return CaseReturn(presenter, revision, Exhibits(gathered, slots), selected)
         }

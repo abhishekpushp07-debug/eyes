@@ -9,7 +9,9 @@ import studio.ui.phone.shell.CallLayer
 /** One paused visit. The host supplies the same director's focus callbacks and committed active time. */
 internal class RingReturn(
     notices: List<Notice>,
-    ring: Ring,
+    ringId: Int,
+    cycleMs: Long,
+    durationMs: Long,
     private val prefixMs: Long,
     private val selector: CallSelector,
     private val open: Open,
@@ -21,6 +23,10 @@ internal class RingReturn(
 
     private var reading = false
     private var position = prefixMs
+    // The selected offer supplies the full budget. Only the tone restarts at zero.
+    private val ring = if (cycleMs > 0 && prefixMs in 0L until durationMs) {
+        Ring(ringId, cycleMs, durationMs - prefixMs)
+    } else null
     private val view = MidEpisodeReturn(Saved(notices, windows = Windows(ring = ring)), "") { position }
     private val layer = CallLayer()
     private val lock = CallLayer.Underlay(CallLayer.Base.LOCK, open.id)
@@ -30,7 +36,7 @@ internal class RingReturn(
     fun dismiss(shown: Recap): Frame? {
         if (reading || recap !== shown) return null
         val row = selector.callLog().entries.singleOrNull { it.id == open.id }
-        if (prefixMs < 0 || selector.ringingId != open.id || open.kind != Kind.Incoming ||
+        if (ring == null || selector.ringingId != open.id || open.kind != Kind.Incoming ||
             row == null || row.contact != open.contact || row.storyMs != open.time || row.staged != open.staged
         ) {
             stop()

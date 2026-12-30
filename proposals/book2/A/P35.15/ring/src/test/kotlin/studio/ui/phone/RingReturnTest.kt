@@ -56,13 +56,14 @@ internal class RingReturnTest : RealInterruptions.Journal {
     private var onRead = {}
     private var skew = 0L
 
-    private fun restore(opening: Open = open): Pair<RingReturn, RealInterruptions.Visit> {
+    private fun restore(
+        opening: Open = open,
+        prefix: Long = record.frame.activeMs,
+    ): Pair<RingReturn, RealInterruptions.Visit> {
         val host = writer()
         val visit = assertNotNull(host.recover(key, record.frame, this) { now })
-        val prefix = record.frame.activeMs
-        val ring = Ring(80, Offer.CYCLE_MS, offer.durationMs - prefix)
         val notices = (1..5).map { Notice(it, it != 4) }
-        return RingReturn(notices, ring, prefix, selector, opening, {
+        return RingReturn(notices, 80, Offer.CYCLE_MS, offer.durationMs, prefix, selector, opening, {
             onGain()
             visit.gain()
         }, {
@@ -128,6 +129,47 @@ internal class RingReturnTest : RealInterruptions.Journal {
         old.stop()
         assertNotNull(next.frame())
         assertEquals(listOf(tone, CallMix(), tone), mixes)
+    }
+
+    @Test fun exhaustedAndInvalidPrefixesCannotAskForFocus() {
+        val paused = record
+        onGain = { fail("Invalid prefix requested focus") }
+        for (prefix in listOf(Long.MIN_VALUE, -1L, offer.durationMs, offer.durationMs + 1, Long.MAX_VALUE)) {
+            val (view, _) = restore(prefix = prefix)
+            assertNull(view.dismiss(view.recap!!))
+            assertNull(view.recap)
+            assertSame(paused, record)
+        }
+        assertTrue(mixes.isEmpty())
+        onGain = {}
+        val (fresh, _) = restore()
+        val start = assertNotNull(fresh.dismiss(fresh.recap!!))
+        assertEquals(offer.durationMs, start.live.remaining.ring?.answerMs)
+        fresh.stop()
+    }
+
+    @Test fun lateReadingCannotRefillTheLastMillisecondAcrossAnotherPause() {
+        pause()
+        val (first, old) = restore()
+        assertNotNull(first.dismiss(first.recap!!))
+        now += 4698
+        old.sample()
+        assertEquals(1L, first.frame()?.live?.remaining?.ring?.answerMs)
+        skew = -4698
+        assertNull(first.frame())
+        assertEquals(Status.Paused, record.status)
+        assertEquals(8999L, record.frame.activeMs)
+        skew = 0
+        now += 259_200_000
+        val (last, current) = restore()
+        val live = assertNotNull(last.dismiss(last.recap!!)).live
+        assertEquals(0L, live.toneOffsetMs)
+        assertEquals(1L, live.remaining.ring?.answerMs)
+        now++
+        current.sample(Control.Answer)
+        assertEquals(Status.Spent, record.status)
+        assertEquals(9000L, record.frame.activeMs)
+        assertEquals(listOf<Input>(Input.Timeout), inputs)
     }
 
     @Test fun sameContactAndIdAtAnotherStoryTimeCannotRestartAudio() {

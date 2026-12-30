@@ -10,6 +10,46 @@ import studio.ui.phone.lock.CaseReturn
 import studio.ui.phone.lock.CaseReturn.Exhibits
 import studio.ui.phone.lock.MidEpisodeReturn.*
 
+internal class EmptyCaseReturnTest {
+    @Test fun openingACardDoesNotRequirePlacingItBeforeRecap() {
+        val key = "file:a"
+        val board = CaseBoard("Q", "D", ExhibitTray(listOf(key)))
+        val keys = mapOf(1 to key)
+        val question = Question(emptyList(), emptyList())
+        val saved = Saved(question = question)
+        fun selected() = board.revision.takeIf { board.editable }
+        fun capture() = CaseReturn.capture(saved, keys, board.revision, ::selected)
+        fun read() = Exhibits(emptyList(), board.slots)
+
+        assertTrue(board.open(key) { assertEquals(key, it) })
+        assertTrue(board.editable)
+        assertTrue(board.slots.isEmpty())
+        assertNull(board.answer)
+        assertNull(CaseReturn.capture(Saved(), keys, board.revision, ::selected))
+        val back = checkNotNull(capture()) { "An open, empty case lost its recap" }
+        assertEquals(question, back.resume(back.recap, ::read)?.question)
+        assertEquals(listOf(key), board.tray)
+        assertNull(board.answer)
+
+        val unknown = checkNotNull(capture())
+        assertNull(unknown.resume(unknown.recap) { null })
+        val stale = checkNotNull(capture())
+        assertTrue(board.place(key))
+        val edit = checkNotNull(board.beginReturn(key))
+        assertNull(capture())
+        assertTrue(board.settle(edit, true))
+        assertNull(stale.resume(stale.recap) { error("Read a replacement revision") })
+        val fresh = checkNotNull(capture())
+        assertEquals(question, fresh.resume(fresh.recap, ::read)?.question)
+        assertNull(board.answer)
+
+        val departing = checkNotNull(capture())
+        assertTrue(board.depart())
+        assertNull(capture())
+        assertNull(departing.resume(departing.recap) { error("Read a closed board") })
+    }
+}
+
 internal class CaseReturnTest {
     private val tray = ExhibitTray(listOf("pin:a", "file:b", "pin:c"), listOf("file:a"))
     private val board = CaseBoard("Q", "D", tray)
