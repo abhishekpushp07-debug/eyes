@@ -1,0 +1,109 @@
+package studio.script.compiler
+
+import org.junit.Rule
+import org.junit.Test
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.script.compiler.PhoneRig.Companion.MORNING
+import studio.script.compiler.PhoneRig.Companion.REPLY
+import studio.script.compiler.emit.Emitter
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** P52.12: messages that cannot be one and pass, and blocks that nobody reads. Red until the pocket is mended. */
+@Suppress("MagicNumber")
+internal class SameAttackTest {
+    @get:Rule
+    val rig = PhoneRig()
+
+    private val mark = "# SAME: M0101\n"
+    private val away = "# PHONE: Kit, from 09:10\n# AWAY: 09:00 to 09:09\n@ Ash\n"
+    private val end = "# AWAY END\n@ Ash\n09:11 Ash: Now.\n! Later"
+
+    private fun differs(script: String) =
+        assertEquals(listOf(ProblemCode.STORY_SAME_MESSAGE_DIFFERS), rig.errors(script).map { it.code }, script)
+
+    @Test
+    fun aTextMessageIsNotAMessageOfTheChat() {
+        differs("# PHONE: Ash, from 09:00\n@ SMS · Kit\n${mark}09:06 Kit: Coming.\n$away${mark}09:06 ME: Coming.\n$end")
+    }
+
+    @Test
+    fun twoPhotosAreNotOne() {
+        differs("$MORNING${mark}09:06 Kit: [2 photos] Look.\n$away${mark}09:06 ME: [photo] Look.\n$end")
+    }
+
+    /** On the other road he has sent what never came, or it came and nobody sent it. */
+    @Test
+    fun aMessageStandsOnBothPhonesOnEveryRoad() {
+        val coming = "% IF SEEN | yes\n${mark}09:06 Kit: Coming.\n% END\n"
+        differs("$MORNING$REPLY$coming$away${mark}09:06 ME: Coming.\n$end")
+        differs("$MORNING$REPLY$coming$away% IF -SEEN | no\n${mark}09:06 ME: Coming.\n% END\n$end")
+    }
+
+    /** The answer lies on the phone in the hand since the chapter before, and it is marked as the fault asks for. */
+    @Test
+    fun aCopyOfTheChapterBeforeCountsToo() {
+        val second =
+            "= EP 2 | Two | 1 Jan 2030 | Again.\n$away${mark}09:06 ME: Coming.\n# AWAY END\n@ Ash\n09:11 Ash: Now.\n" +
+                "# PHONE: Ash, from 09:20\n@ Kit\n09:21 Kit: Which?\n" +
+                "? Which one?\n- [ok] He comes => Kit: \"Yes.\"\n- [x] He waits => Kit: \"No.\"\n! Later"
+        val bind = answer("message(kit-ash, 09:06, \"Coming\")", "message(ash-kit, 09:21, \"Which?\")")
+        val title = rig.chapters("$MORNING${mark}09:06 Kit: Coming.\n! Later", second, bind)
+        val problems = Emitter.prepare(title, CompileOptions()).compilation.problems
+        assertEquals(emptyList(), problems.filter { it.severity == Severity.ERROR })
+    }
+
+    /** Without a phone nothing lies away, and the player lives through what the writer meant as past. */
+    @Test
+    fun aBlockInATitleOnOnePhoneIsRefused() {
+        val script = "@ Kit\n09:01 Kit: Look.\n# AWAY: 09:00 to 09:09\n09:02 Kit: Look.\n# AWAY END\n! Later"
+        assertContains(rig.problems(script).map { it.ref?.line }, 4)
+    }
+
+    /** Each copied part doubles the answer: twelve make 4,096 targets, and with eighteen the compiler runs out of memory. */
+    @Test
+    fun anAnswerOfManyCopiesStaysSmall() {
+        fun words(who: String) = (1..12).joinToString("") { "# SAME: M%04d\n09:%02d $who: Word $it.\n".format(it, it) }
+        val parts = (1..12).joinToString { "message(kit-ash, 09:%02d, \"Word $it.\")".format(it) }
+        val script =
+            "# PHONE: Ash, from 09:00\n@ Kit\n${words(
+                "Kit",
+            )}# PHONE: Kit, from 09:20\n# AWAY: 09:00 to 09:19\n@ Ash\n" +
+                "${words("ME")}# AWAY END\n@ Ash\n09:21 Ash: Now.\n" +
+                "? Which one?\n- [ok] He comes => Ash: \"Yes.\"\n- [x] He waits => Ash: \"No.\"\n! Later"
+        val (_, pack) =
+            rig.played(script, bind = answer("sequence($parts)", "message(kit-ash, 09:21, \"Now\")"))
+        val targets =
+            pack.interactions
+                .single()
+                .options
+                .first()
+                .targets
+        assertTrue(targets.size <= 100, "${targets.size} targets for one answer")
+    }
+
+    /** Both texts look alike on the screen, so the fault has to say what the letter is. */
+    @Test
+    fun aSpaceThatLooksLikeASpaceIsNamed() {
+        val script = "$MORNING${mark}09:06 Kit: Coming\u00a0now.\n$away${mark}09:06 ME: Coming now.\n$end"
+        assertContains(rig.errors(script).single().message, "space")
+    }
+
+    private fun answer(
+        right: String,
+        wrong: String,
+    ) = """
+        [[choice]]
+        at = "Which one?"
+        present = "tool"
+        tool = "search"
+        [[choice.option]]
+        at = "He comes"
+        targets = ['$right']
+        [[choice.option]]
+        at = "He waits"
+        targets = ['$wrong']
+        """
+}
