@@ -1,0 +1,63 @@
+The film in the conversation on a phone that was ended (P54.21). Run on s04-d, 30 December 06:11 UTC: both red, "the film again never came".
+In a new process a plain rememberSaveable is lost: its key lies under key(owner, playback, title), and the session is a new object. Both wait for the ToolMemory
+of decision 133: the open message in rememberFilmVisit (LiveFilm.kt), FilmMemory's places in P54Wiring.films. Apply with git apply; the lines above the first diff do not disturb it.
+
+diff --git a/app/src/test/kotlin/studio/app/book3/FilmChatTest.kt b/app/src/test/kotlin/studio/app/book3/FilmChatTest.kt
+index fe6f2ed71..e10e1de34 100644
+--- a/app/src/test/kotlin/studio/app/book3/FilmChatTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/FilmChatTest.kt
+@@ -12,7 +12,9 @@ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+ import org.robolectric.shadows.ShadowDialog
+ import studio.app.ActivityFrames
++import studio.app.Disturbance
+ import studio.app.SlicePlayer
++import studio.app.disturb
+ import studio.app.labels
+ import studio.app.openTool
+ import studio.app.tapAt
+@@ -60,6 +62,36 @@ internal class FilmChatTest {
+             assertEquals(left, stands())
+         }
+ 
++    @Test
++    fun aPhoneThatWasEndedComesBackToTheFilmAtItsPlace() =
++        frames.filmEvening {
++            arrives()
++            touched()
++            val left = runsAndStops()
++            disturb(Disturbance.RECREATE) {
++                wait("the film again") { page() != null && shows(PLAY) }
++                assertEquals(left, stands())
++            }
++            back()
++            row()
++        }
++
++    /** Nothing runs by itself, and with one that ran when the phone was ended neither. */
++    @Test
++    fun aFilmThatRanWhenThePhoneWasEndedStands() =
++        frames.filmEvening {
++            arrives()
++            touched()
++            settle(SOME)
++            disturb(Disturbance.RECREATE) {
++                wait("the film again") { page() != null && shows(PLAY) }
++                val left = stands()
++                assertTrue(left > MOVED, "$left")
++                settle(30)
++                assertEquals(left, stands())
++            }
++        }
++
+     @Test
+     fun withoutADecoderItIsItsStillsAndItsWords() =
+         frames.filmEvening(bytes = 1_000_000_000) {
+@@ -128,6 +160,7 @@ internal class FilmChatTest {
+         const val QUESTION = "When has the man with the hat left?"
+         const val ROW = "Video 0:10"
+         const val SHAPE = 9f / 16
++        const val PLAY = "Play"
+ 
+         /** Turns of the screen until everything has come to rest. */
+         const val ARRIVAL = 30

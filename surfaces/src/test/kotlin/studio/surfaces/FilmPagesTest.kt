@@ -159,6 +159,7 @@ internal class FilmPagesTest {
         visit { _, _ ->
             open = true
             turn(5)
+            checkNotNull(main).pause()
             checkNotNull(main).seekTo(120)
             turn(2)
             open = false
