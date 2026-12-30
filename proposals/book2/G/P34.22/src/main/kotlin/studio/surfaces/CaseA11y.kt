@@ -16,7 +16,7 @@ import studio.surfaces.search.DaySearch
 /** Bind the same question and answer controls used by the visible instrument. */
 internal class CaseA11y(
     private val reader: ForensicsA11y,
-    private val lineNumber: (Int) -> String = Int::toString,
+    private val lineNumber: (Int) -> String = reader.words.lineNumber,
 ) {
     inner class Lanes<T : Any>(
         private val question: LaneAnswer<T>,

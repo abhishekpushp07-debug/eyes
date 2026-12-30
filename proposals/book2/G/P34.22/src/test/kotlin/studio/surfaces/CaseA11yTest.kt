@@ -672,6 +672,73 @@ class CaseA11yTest {
         assertEquals(listOf("Final"), speech)
     }
 
+    @Test fun replacingTheViewDuringConfirmKeepsTheTargetButRetiresTheOldRoute() {
+        val clock = ClockModel(listOf(
+            Lane("Record", listOf(Mark("Same", Span(5), "hidden-target"))),
+            Lane("Record", listOf(Mark("Same", Span(5), "a"), Mark("Same", Span(5), "b"))),
+        ))
+        val question = LaneAnswer(clock, answerOn = 1)
+        var remaining = 0
+        lateinit var replace: () -> Unit
+        val reader = ForensicsA11y(words, true, speech::add) {
+            if (remaining > 0 && --remaining == 0) replace()
+            Unit
+        }
+        val before = CaseA11y(reader) { "Line $it" }.Lanes(question) { error("retired route") }
+        val after = CaseA11y(reader) { "Ligne $it" }.Lanes(question, sent::add)
+        var page: ForensicsA11y.Timeline? = null
+        val old = reader.Mount(before::read) { page = it }
+        replace = { reader.Mount(after::read) { page = it } }
+        val rows = requireNotNull(page).statements
+        assertTrue(rows.last().actions.single().perform())
+        assertTrue(requireNotNull(page?.answer).perform())
+        val confirm = requireNotNull(page?.answer)
+        assertEquals("Confirm Line 3", confirm.label)
+        val arrival = reader.stagedArrival()
+        remaining = 2
+        assertFalse(confirm.perform())
+        assertEquals(0, remaining)
+        old.dismiss()
+        assertFalse(arrival("stale"))
+        assertFalse(rows[1].actions.single().perform())
+        val resumed = requireNotNull(page)
+        assertTrue(resumed.statements.first().actions.isEmpty())
+        assertEquals("Ligne 3. Same", resumed.statements.single { it.selected }.text)
+        assertEquals("Send Ligne 3", resumed.answer?.label)
+        assertTrue(requireNotNull(resumed.answer).perform())
+        assertFalse(confirm.perform())
+        assertTrue(sent.isEmpty())
+        assertEquals("Confirm Ligne 3", page?.answer?.label)
+        assertTrue(requireNotNull(page?.answer).perform())
+        assertEquals(listOf(ClockLanes.Row("b")), sent)
+        assertEquals(listOf("Final"), speech)
+    }
+
+    @Test fun duplicateReadingsUseTheReadersLocalizedPositionsUnlessOverridden() {
+        val localized = ForensicsA11y.Lexicon(
+            "From", "To", "Select", "Tie", "Untie", "Send", "Confirm", "Final",
+            words.time, words.summary, lineNumber = { "Ligne $it" },
+        )
+        val reader = ForensicsA11y(localized, true, speech::add)
+        val host = CaseA11y(reader)
+        val clock = ClockModel(listOf(Lane("Record", listOf(
+            Mark("Same", Span(5), "a"), Mark("Same", Span(5), "b"),
+        ))))
+        val lanes = host.Lanes(LaneAnswer(clock), sent::add)
+        val rows = lanes.read().statements
+        assertEquals(listOf("Ligne 1. Same", "Ligne 2. Same"), rows.map { it.text })
+        assertTrue(rows.last().actions.single().perform())
+        assertEquals("Send Ligne 2", lanes.read().answer?.label)
+        val question = HeardAgainstRead(lines, notes)
+        val radios = requireNotNull(host.read(question).document).radios
+        assertEquals("Ligne 3. Same", radios.last().text)
+        assertTrue(requireNotNull(radios.last().choose).perform())
+        assertEquals("Send Ligne 3", host.read(question).answer?.label)
+        reader.cancel()
+        val override = CaseA11y(reader) { "Line $it" }
+        assertEquals("Send Line 3", override.read(question).answer?.label)
+    }
+
     @Test fun repeatedLocalizedNumbersCannotMakeDifferentLaneAnswersSoundIdentical() {
         val clock = ClockModel(listOf(Lane("Record", listOf(
             Mark("Same", Span(7), "a"), Mark("Same", Span(7), "b"),

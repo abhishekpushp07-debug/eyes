@@ -50,13 +50,17 @@ leaves the current selection and any confirmation in place.
   If a localized position is blank or repeats, the merged list and confirmation use decimal
   positions throughout. Document lines use the same fallback. Cancelling during Confirm
   keeps the selected row, retires the press and requires a fresh Send and Confirm on return.
+  When replacing the view, mount the new route on the same reader and question with a fresh
+  generation. If Confirm is still checking its preview, the replacement retires that press.
+  The new route displays the same selection and takes both presses again.
   The host still needs to merge untimed list-only rows using their original positions.
 - Use the visible HeardAgainstRead. Give the note and document their own region labels. Only the
   document lines are radio choices. If any two lines have identical words, each radio starts
   with its one-based document position. Send and Confirm name the same position. Numbering the
-  entire document keeps a literal numbered line distinct. Pass a localized lineNumber formatter
-  to CaseA11y for these positions, for example a localized equivalent of “Line 3”. The default
-  uses decimal digits. Neither the target identifiers nor transcript positions supply these labels.
+  entire document keeps a literal numbered line distinct. Both the document and the merged lanes
+  inherit the reader's lineNumber formatter, which defaults to decimal digits. Pass an explicit
+  formatter to CaseA11y to override it for both regions. Neither the target identifiers nor
+  transcript positions supply these labels.
   Unique lines keep their original wording in a document without repeats.
   Expose the switch on narrow layouts. Bind playback requests
   to the player. Capture Note.sample from the displayed page for its callbacks on the UI thread.
