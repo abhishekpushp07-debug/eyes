@@ -17,6 +17,7 @@ import kotlin.math.ceil
 import kotlin.math.roundToLong
 
 private const val SECOND = 1_000
+private const val MILLIS = 1_000.0
 private const val NOW = 0.0
 private const val AFTER_ID = 1
 private const val AFTER_NAME = 2
@@ -84,19 +85,14 @@ private fun BindingBlock.clock(): FrameClock? {
     return FrameClock.of(all, fps)
 }
 
-/**
- * The numbers of an answer that somebody has pointed at: [frames], and [near] of them around each. With a row of its film
- * in the file they are seconds and always say how near is near enough, for a missing number means [EASY].
- */
-internal fun BindingFile.numbers(
+/** [frames] as an answer writes them once the film [clip] has its row here: in seconds. Null without a row. */
+internal fun BindingFile.seconds(
     clip: AssetId,
     frames: List<Int>,
-    near: Int,
-): List<String> {
-    val clock = film(clip.value)?.clock() ?: return (frames + listOf(near).filter { it > START }).map(Int::toString)
-    val times = frames.map(clock::millisAt) + (near * SECOND / clock.fps).toLong()
-    return times.map { (it / SECOND.toDouble()).toString() }
-}
+): List<String>? = film(clip.value)?.clock()?.let { clock -> frames.map { (clock.millisAt(it) / MILLIS).toString() } }
+
+/** How many frames beside it count for an answer in the film [clip] that says nothing of it. Null without a row. */
+internal fun BindingFile.easy(clip: AssetId): Int? = film(clip.value)?.clock()?.let { ceil(EASY * it.fps).toInt() }
 
 /** An answer in a film of this file, with the row of that film. */
 private class FilmCall(
