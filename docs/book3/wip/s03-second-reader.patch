@@ -1,0 +1,490 @@
+base 4092d04bedc2a7df574574bf536390857f3f6270
+The second agent on yesterday's work, stopped in the middle. apps/chat: the arrow counts down while he reads (countDown, unseen), never run. Binder.kt: every paper, not only registers, of earlier evenings can be asked about on the clock, never run whole. Three of his tests were red in the last run (HeldPagesTest, TimelineWordsTest in :engine, ReadableTest in :script:compiler): findings or unfinished tests, NOT decided; a deliberate break may be in it, read before you apply.
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AutoScroll.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AutoScroll.kt
+index 3c5d949b4..1cfea7fea 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AutoScroll.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AutoScroll.kt
+@@ -28,7 +28,6 @@ internal class AutoScroll(
+     initial: NewRows? = null,
+ ) {
+     var chip: NewRows? = initial
+-        private set
+     private var touching = false
+     private var sentDuringTouch = false
+     private var arrivedDuringTouch = false
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt
+index aca48586e..8d8d2ad94 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt
+@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.Constraints
+ import androidx.compose.ui.unit.constrainHeight
+ import androidx.compose.ui.util.lerp
+ import kotlinx.coroutines.flow.drop
++import kotlinx.coroutines.launch
+ import studio.apps.chat.ChatStrings
+ import studio.apps.chat.gesture.LocalSwipeRows
+ import studio.apps.chat.gesture.SwipeRows
+@@ -142,6 +143,7 @@ internal fun rememberFollowLatest(
+     SideEffect { follow.published(rows, player, covered) }
+     LaunchedEffect(follow) {
+         if (unread != null) state.placedLayout()
++        launch { follow.countDown() }
+         snapshotFlow { follow.end }.collect { layout -> if (layout != null) follow.reachedEnd(layout) }
+     }
+     return follow
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/FollowLatest.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/FollowLatest.kt
+index d5bcbec5d..97d37cad4 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/FollowLatest.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/FollowLatest.kt
+@@ -51,6 +51,7 @@ internal class FollowLatest(
+     val edges = EdgeViewport()
+     private val motion = AutoScroll(initial.unread)
+     private var rows = initial.rows
++    private var player: ContactId? = null
+     private var pending by mutableStateOf(initial.unread)
+     private var holding by mutableStateOf(false)
+     private val noticeInset = initial.noticeInset
+@@ -79,6 +80,17 @@ internal class FollowLatest(
+         pending?.let { list.layoutInfo.showsAll(rows, it.first, clipped) } == true
+     }
+ 
++    /** The number goes down while he reads, and the arrow leads to the next one that he has not seen. */
++    suspend fun countDown() = snapshotFlow(::unseen).collect(::left)
++
++    private fun unseen(): NewRows? = pending?.let { list.layoutInfo.unseen(rows, it, clipped, player) }
++
++    private fun left(unseen: NewRows?) {
++        if (obscured) return
++        motion.chip = unseen
++        pending = unseen
++    }
++
+     // With motion, retain the existing key until the appended rows have their first layout.
+     val followBottom get() = reduced && !holding && pending == null
+ 
+@@ -110,6 +122,7 @@ internal class FollowLatest(
+         player: ContactId,
+         covered: Boolean,
+     ) {
++        this.player = player
+         reveal.cancelIf(covered || rows !== next)
+         updateCoverage(covered)
+         if (rows === next) return
+@@ -138,6 +151,8 @@ internal class FollowLatest(
+             // Every message fits on the screen. A button to the new ones would only lie over the last.
+             awaitingReturn = false
+             reachedEnd(shown)
++        } else if (returned) {
++            left(unseen())
+         }
+     }
+ 
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/InSight.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/InSight.kt
+index e02632902..01346a026 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/InSight.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/InSight.kt
+@@ -2,6 +2,7 @@ package studio.apps.chat.timeline
+ 
+ import androidx.compose.foundation.lazy.LazyListLayoutInfo
+ import studio.engine.world.Item
++import studio.kernel.ContactId
+ 
+ private const val NEWEST = 0
+ 
+@@ -23,4 +24,18 @@ internal fun LazyListLayoutInfo.showsAll(
+     showsNewest(rows, cut) &&
+         visibleItemsInfo.any { it.key == first && it.offset + it.size <= viewportEndOffset }
+ 
++/** What of the new ones he has not seen yet: those that end below the last row whose end he sees. None is null. */
++internal fun LazyListLayoutInfo.unseen(
++    rows: Timeline<Item?>,
++    unread: NewRows,
++    cut: Int,
++    player: ContactId?,
++): NewRows? {
++    val ended = visibleItemsInfo.filter { it.offset >= viewportStartOffset + cut }
++    val seen = ended.mapNotNull { it.key as? Long }.maxOrNull()?.takeIf { it >= unread.first } ?: return unread
++    val below = (NEWEST until rows.size).takeWhile { rows[it] == null || rows.key(it) > seen }
++    val new = below.filter { index -> (rows[index] as? Item.Bubble)?.let { it.from != player } == true }
++    return new.lastOrNull()?.let { NewRows(rows.key(it), new.size) }
++}
++
+ private fun Item?.isMessage() = this is Item.Bubble || this is Item.Deleted
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/ArrowInSightTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/ArrowInSightTest.kt
+index 40f3bb348..cd026c172 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/ArrowInSightTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/ArrowInSightTest.kt
+@@ -55,10 +55,60 @@ internal class ArrowInSightTest {
+ 
+     @Test
+     fun whatDoesNotFitHasItsArrowFromTheFirstFrame() =
+-        opened(messages(MANY), MORE) { frames, _ ->
+-            assertEquals(setOf(listOf(ARROW + words.divider(MORE))), frames.toSet())
++        opened(messages(MANY), MORE) { frames, view ->
++            assertEquals(listOf(ARROW + words.divider(MORE)), frames.first(), "Before he has looked all are new")
++            assertEquals(setOf(view.arrowForTheRest()), frames.drop(ONE).toSet())
+         }
+ 
++    /** He reads down by hand, back up a little, and on. The number is always what he has not seen, and never grows again. */
++    @Test
++    fun theNumberGoesDownWhileHeReads() =
++        opened(messages(MANY), MORE) { _, view ->
++            val first = view.arrowForTheRest()
++            view.drag(-PAGE)
++            val lower = view.arrowForTheRest()
++            assertTrue(view.unseen() in ONE until MORE - FEW && lower != first, "$first, $lower")
++            view.drag(PAGE)
++            assertEquals(lower, view.arrow(), "What he has seen is not new again")
++            repeat(FRAMES) { view.drag(-PAGE) }
++            assertEquals(emptyList(), view.arrow())
++        }
++
++    /** A press shows the next ones he has not seen, and at last the end. It never leads back up. */
++    @Test
++    fun everyPressLeadsFurtherDown() =
++        opened(messages(MANY), MORE) { _, view ->
++            var rest = view.unseen()
++            while (view.arrow().isNotEmpty()) {
++                assertEquals(view.arrowForTheRest(), view.arrow())
++                TimelineFinger(view, view.timelineText(view.arrow().single()).boundsInRoot.center).lift()
++                view.settleChat(FRAMES)
++                assertTrue(view.unseen() < rest, "still $rest")
++                rest = view.unseen()
++            }
++            assertEquals(NONE, rest)
++        }
++
++    private fun ComposeView.drag(by: Float) {
++        val finger = TimelineFinger(this, timelineNode().boundsInRoot.center)
++        repeat(STEPS) { finger.moveBy(by / STEPS) }
++        finger.moveBy(REST)
++        finger.lift()
++        settleChat(FRAMES)
++    }
++
++    private fun ComposeView.arrowForTheRest() = listOf(ARROW + words.divider(unseen()))
++
++    /** The messages under the last one whose end stands above the edge of the list. */
++    private fun ComposeView.unseen(): Int {
++        val edge = timelineNode().boundsInRoot.bottom
++        val seen =
++            chatNodes().filter { it.layoutInfo.isPlaced && it.positionInRoot.y + it.size.height <= edge }.mapNotNull {
++                it.chatLabel()?.let(NUMBER::find)?.groupValues?.last()?.toInt()
++            }
++        return MANY - seen.max() - ONE
++    }
++
+     @Test
+     fun aCallThatHasEndedIsNoRowOutOfSight() =
+         opened(messages(MANY) + call(), NONE) { frames, view ->
+@@ -177,5 +227,8 @@ internal class ArrowInSightTest {
+         const val NINE = 541
+         const val REST = 0f
+         const val NO_TIME = 0L
++        const val PAGE = 150f
++        const val STEPS = 5
++        val NUMBER = Regex("Received (\\d+)")
+     }
+ }
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/HeldPaperTest.kt b/apps/files/src/test/kotlin/studio/apps/files/HeldPaperTest.kt
+index dc4f449fd..c253c8c2a 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/HeldPaperTest.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/HeldPaperTest.kt
+@@ -7,10 +7,12 @@ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+ import studio.apps.files.doc.DocumentLineText
++import studio.apps.files.doc.comparisonPages
+ import studio.apps.files.paper.ReaderPlay
+ import studio.apps.files.paper.read
+ import studio.engine.director.DirectorMode
+ import studio.engine.director.Pace
++import studio.engine.query.argumentFiles
+ import studio.engine.save.AtomicStore
+ import studio.engine.session.FileSpace
+ import studio.engine.session.Intent
+@@ -18,6 +20,7 @@ import studio.engine.session.SessionStatus
+ import studio.engine.session.SessionStorage
+ import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
++import studio.script.model.Lexicons
+ import studio.script.model.ir.ChoiceResult
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.OpContext
+@@ -31,6 +34,7 @@ import kotlin.coroutines.ContinuationInterceptor
+ import kotlin.coroutines.EmptyCoroutineContext
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
+ import kotlin.test.assertTrue
+ 
+ /** What he read on one evening he opens on the next, on the screen itself: the same name in the list, the same words behind it. */
+@@ -72,6 +76,10 @@ internal class HeldPaperTest {
+             assertEquals(first, session.reads(REGISTER))
+             val repair = session.reads("Repair note")
+             assertTrue("Runs fast, eight to twelve minutes" in repair, "Fenn slid it over the table: $repair")
++            val frame = session.state.value
++            val note = session.argumentFiles(frame).single { it.file.details.name == "Repair note" }
++            val beside = comparisonPages(session, Packs.read(SECOND))(note, Lexicons.defaults)
++            assertNotNull(beside, "It can lie beside another sheet as well")
+             session.intent(Intent.Close)
+             time.advanceUntilIdle()
+         }
+diff --git a/engine/src/test/kotlin/studio/engine/files/KeptFilesTest.kt b/engine/src/test/kotlin/studio/engine/files/KeptFilesTest.kt
+index 8a8be0b15..cea8aad0d 100644
+--- a/engine/src/test/kotlin/studio/engine/files/KeptFilesTest.kt
++++ b/engine/src/test/kotlin/studio/engine/files/KeptFilesTest.kt
+@@ -10,6 +10,7 @@ import studio.engine.forTitle
+ import studio.engine.sample
+ import studio.engine.save.AtomicStore
+ import studio.engine.save.CurrentEpisode
++import studio.engine.save.SaveCodec
+ import studio.engine.save.SaveFile
+ import studio.engine.session.Intent
+ import studio.engine.session.PackSource
+@@ -169,14 +170,7 @@ internal class KeptFilesTest {
+             rig.read(session)
+             rig.close(session)
+         }
+-        val slow =
+-            object : PackSource by packs() {
+-                override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
+-                    if (key.episode == 1) delay(DISK_MS)
+-                    return Outcome.Ok(evening(key.episode))
+-                }
+-            }
+-        SaveRig(store, source = slow).use { rig ->
++        SaveRig(store, source = slowly()).use { rig ->
+             val session = rig.open()
+             rig.look(session)
+             val lists = mutableListOf<List<String>>()
+@@ -187,6 +181,41 @@ internal class KeptFilesTest {
+         }
+     }
+ 
++    /** He brings another save while the disk still looks into this one. The answer is for nobody any more. */
++    @Test
++    fun aLateAnswerIsNotForTheSaveThatCameMeanwhile() {
++        val store = AtomicStore(MemoryFileSpace())
++        lateinit var other: ByteArray
++        SaveRig(store, source = packs()).use { rig ->
++            var session = rig.open()
++            rig.look(session)
++            rig.close(session)
++            other = SaveCodec.encode(assertNotNull(store.load().getOrNull()))
++            session = rig.open()
++            rig.finish(session)
++            rig.begin(session, 2)
++            rig.close(session)
++        }
++        SaveRig(store, source = slowly(), debug = true).use { rig ->
++            val session = rig.open()
++            rig.time.advance(DISK_MS / 2)
++            session.intent(Intent.ImportSave(other))
++            rig.time.advance(DISK_MS)
++            rig.look(session)
++            assertEquals(1, session.state.value.episode.episode)
++            assertEquals(listOf("open"), session.held(), "the first evening shows nothing before its time")
++        }
++    }
++
++    /** The disk needs a second for the pack of the first evening. */
++    private fun slowly(): PackSource =
++        object : PackSource by packs() {
++            override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
++                if (key.episode == 1) delay(DISK_MS)
++                return Outcome.Ok(evening(key.episode))
++            }
++        }
++
+     @Test
+     fun anEveningBegunAgainKnowsOnlyWhatCameBeforeIt() {
+         SaveRig(AtomicStore(MemoryFileSpace()), source = packs()).use { rig ->
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/Binder.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/Binder.kt
+index 81233c6f3..ec805149f 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/Binder.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/Binder.kt
+@@ -126,7 +126,7 @@ public object Binder {
+     ): SeasonTree {
+         if (bindings.isEmpty()) return tree
+         val errors = tree.problems.toMutableList()
+-        val registers = mutableListOf<DocBinding>()
++        val papers = mutableListOf<DocBinding>()
+         val episodes =
+             tree.episodes.map { episode ->
+                 val file = bindings[episode.number]
+@@ -134,8 +134,8 @@ public object Binder {
+                     episode
+                 } else {
+                     val anchors = Anchors(tree, episode, directory)
+-                    val data = EpisodeBinder(anchors, file, errors, registers.toList()).resolve(assets)
+-                    registers += data.documents.filter { it.kind == "log" }
++                    val data = EpisodeBinder(anchors, file, errors, papers.toList()).resolve(assets)
++                    papers += data.documents.filter { it.kind != "info" }
+                     episode.copy(bindings = episode.bindings.copy(overrides = data))
+                 }
+             }
+@@ -152,8 +152,8 @@ private class EpisodeBinder(
+     val anchors: Anchors,
+     val file: BindingFile,
+     val problems: MutableList<Problem>,
+-    /** Of the episodes before this one. */
+-    val registers: List<DocBinding> = emptyList(),
++    /** What he read in the episodes before this one. */
++    val earlier: List<DocBinding> = emptyList(),
+ ) {
+     private fun <T> Outcome<T>.checked(): T? {
+         problems.addAll(problemsOrEmpty())
+@@ -268,7 +268,7 @@ private class EpisodeBinder(
+         documents: List<DocBinding>,
+     ): BoundTargets {
+         val parser = TargetBinding(anchors, file, anchors.tree.apps)
+-        val clocks = ClockBinding(anchors, documents + registers)
++        val clocks = ClockBinding(anchors, documents + earlier)
+         val films = FilmChoices(file)
+         val byChoice = mutableMapOf<SourceRef, InteractionBinding>()
+         val byOption = mutableMapOf<SourceRef, List<Target>>()
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/ReadableTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/ReadableTest.kt
+index 6b22a7caf..6623cc423 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/check/ReadableTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/ReadableTest.kt
+@@ -19,14 +19,16 @@ internal class ReadableTest {
+         vararg episodes: String,
+         watch: String = "",
+         bind: String = "",
++        phones: String? = null,
+     ) {
+         private val title = SmallTitle(*episodes).also { if (bind.isNotEmpty()) it.bind(1, bind) }
+-        private val checked = title.with("watch" to watch).also { assertEquals(emptyList(), it.bookFaults()) }
++        private val books = listOfNotNull("watch" to watch, phones?.let { "phones" to it })
++        private val checked = title.with(*books.toTypedArray()).also { assertEquals(emptyList(), it.bookFaults()) }
+         private val tables =
+             checked.episodes
+                 .mapNotNull { one -> WatchTable.TABLE.of(one.pack)?.let { one.pack.header.episode to it } }
+                 .toMap()
+-        val readable = Readable(title.source.cast, title.season, title.episodes, tables)
++        val readable = Readable(title.source.cast, title.season, title.episodes, tables, title.source.phones)
+ 
+         fun line(words: String): SourceRef {
+             val all = readable.talk.speeches
+@@ -144,6 +146,27 @@ internal class ReadableTest {
+         )
+     }
+ 
++    @Test
++    fun whoeverHoldsAPhoneReadsWhatComesOnIt() {
++        val season =
++            Season(
++                """
++                # PHONE: Rask, from 09:00
++                @ Tove
++                09:01 Tove: The key is with me.
++                # PHONE: Runa, from 09:05
++                @ Tove
++                09:06 Tove: Who had your phone?
++                @ Rask
++                09:10 Rask: What did she say?
++                """,
++                phones = "[[phone]]\nid = 'runa'\nowner = 'runa'\nguests = ['rask']",
++            )
++        assertEquals(Reach.Yes, season.ask("The key", "rask", "What did"), "it was in his hand")
++        assertEquals(Reach.No, season.ask("Who had", "rask", "What did"), "he has given it back")
++        assertEquals(Reach.Yes, season.ask("Who had", "runa", "What did"))
++    }
++
+     @Test
+     fun aWindowCountsOnlyWhileItIsOpen() {
+         val script =
+diff --git a/sim/src/test/kotlin/studio/sim/LastWeeksPaperTest.kt b/sim/src/test/kotlin/studio/sim/LastWeeksPaperTest.kt
+index 776aa2f4e..82ba73583 100644
+--- a/sim/src/test/kotlin/studio/sim/LastWeeksPaperTest.kt
++++ b/sim/src/test/kotlin/studio/sim/LastWeeksPaperTest.kt
+@@ -8,6 +8,7 @@ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
+ import studio.engine.session.TitleSession
++import studio.engine.vm.Input
+ import studio.engine.world.Carry
+ import studio.kernel.AssetId
+ import studio.kernel.Severity
+@@ -82,6 +83,20 @@ internal class LastWeeksPaperTest {
+         assertEquals(rows.first(), rows.last())
+     }
+ 
++    /** A letter is asked about like a register. Every line that he may point at is taken. */
++    @Test
++    fun aLetterOfTheEveningBeforeCanBeAskedAboutToo() {
++        val (title, faults) = compile(LETTER)
++        val paper = assertNotNull(title, "$faults")
++        val letter = AssetId("letter")
++        play(paper.episodes[1], Carry(), paper) {
++            val frame = state.value
++            assertNotNull(revealedFiles(frame)?.files?.single { it.id == letter }, "he has it still")
++            val asked = assertNotNull(frame.interaction).index
++            intent(Intent.Play(Input.Submit(asked, Target.Line(letter, 2))))
++        }
++    }
++
+     @Test
+     fun aQuestionAboutAPaperOfALaterEveningIsRefused() {
+         fun evening(
+@@ -116,6 +131,7 @@ internal class LastWeeksPaperTest {
+     private fun play(
+         pack: EpisodePack,
+         carry: Carry,
++        title: CompiledInputs = this.title,
+         look: TitleSession.() -> Unit,
+     ) = VirtualDirector<TitleSession, SessionState>(
+         { scope, clock ->
+@@ -167,6 +183,22 @@ internal class LastWeeksPaperTest {
+             Files.writeString(file, text.trimIndent() + "\n")
+         }
+ 
++        /** The same evenings with a letter, and the question of the second is about one of its lines. */
++        val LETTER: Map<String, String>
++            get() {
++                val label = FILES.getValue("files.toml").trimIndent()
++                val file = label.replace("label", "letter").replace("log = ", "doc = ").replace("\"log\"", "\"document\"")
++                val pages = "[[doc]]\nid = \"letter\"\ntemplate = \"typewritten\"\npages = [\"Dear Ona\\nRask has it\"]"
++                val asks =
++                    FILES
++                        .getValue("seasons/s1/e2.bind.toml")
++                        .replace("log(label)", "doc(letter)")
++                        .replace("time(07:00,08:00)", "line(letter, 1)")
++                        .replace("time(08:00,11:00)", "line(letter, 2)")
++                return FILES - "book/ledger.toml" +
++                    mapOf("files.toml" to file, "seasons/s1/e1.bind.toml" to pages, "seasons/s1/e2.bind.toml" to asks)
++            }
++
+         val FILES =
+             mapOf(
+                 "title.toml" to
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/ClockSessionTest.kt b/surfaces/src/test/kotlin/studio/surfaces/ClockSessionTest.kt
+index 36904cd2e..13ac9f7da 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/ClockSessionTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/ClockSessionTest.kt
+@@ -135,15 +135,18 @@ internal class ClockSessionTest {
+         }
+     }
+ 
++    /** Also on the evening after the one on which he read it. */
+     @Test
+     fun documentTargetsRetainOriginalFileIdAndLineAcrossPageBreaks() {
+         val line = Target.Line(DOCUMENT, THREE)
+-        ClockFixture(line).use { run ->
+-            run.uncover()
+-            val clock = checkNotNull(run.open(run.file(DOCUMENT), rows))
+-            check(clock.statements.last().text == "C" && clock.dots.isEmpty())
+-            check(clock.row(TWO))
+-            run.assertOnly(Input.Submit(ZERO, line))
++        for (evening in listOf(ONE, TWO)) {
++            ClockFixture(line, policy = ClockPolicy(evening = evening)).use { run ->
++                run.uncover()
++                val clock = checkNotNull(run.open(run.file(DOCUMENT), rows)) { "Evening $evening" }
++                check(clock.statements.last().text == "C" && clock.dots.isEmpty())
++                check(clock.row(TWO))
++                run.assertOnly(Input.Submit(ZERO, line))
++            }
+         }
+     }
+ 
