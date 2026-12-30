@@ -423,9 +423,16 @@ internal class SpokenOutput(
                 pending = false
                 if (cancelled) Signal.NOT_STARTED else play()
             }
-            begin.startCoroutine(Continuation(ui) { result ->
-                report(result.getOrElse { if (it is Exception) Signal.FAILED else throw it })
-            })
+            val dispatched = speechReply {
+                begin.startCoroutine(Continuation(ui) { result ->
+                    report(result.getOrElse { if (it is Exception) Signal.FAILED else throw it })
+                })
+            }
+            if (dispatched == null) {
+                // Disarm a queued start. If the dispatcher ran it inline, the host still needs the player's cut.
+                cancelled = true
+                report(Signal.FAILED)
+            }
             return Request(status = { if (pending) null else status() }, queued = { pending }) { fade, silent ->
                 if (pending) {
                     cancelled = true

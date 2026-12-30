@@ -270,6 +270,14 @@ For a callback player use `SpokenVoice(play, cut, probe)::speak`. Keep the liste
 
 If `play` or `post` throws, the host requests one cut because speech may already be queued. Keep the listener or a working probe available for that request. A failed cut or probe leaves the last confirmed events intact. Without both an outcome and a drain signal, later speech waits. To reproduce, run `SpokenVoiceTest.playThrowsAfterQueueingAndTheCaptionWaitsForTheActualOutcomeAndDrain` and its reader counterpart `readerPostThrowsAfterQueueingAndTheDescriptionStillOwnsThePath`.
 
+Run `SpokenSurfaceTest.lostDispatchReplyDisarmsAQueuedVoiceButAnOpenedCallStillNeedsItsOwnDrain`.
+Have the UI dispatcher throw after queueing a recording, then after opening a call inline.
+Previously the exception escaped before the host received its cancellation handle.
+The queued recording now cannot open, even if its task runs while the reader speaks.
+The opened call gets one cut. Its caption waits for the original player's confirmation
+of silent cancellation. The test simulates that confirmation at 30 ms. Elapsed time alone
+never authorizes the reader.
+
 The first terminal result observed through a callback or a probe decides whether the line was heard. A mute cut after `FINISHED` may itself report cancellation or failure. That cleanup cannot trigger a second reading of a completed line. Conversely, a late finish cannot erase an interruption. If the first probe reports conflicting results together, treat playback as interrupted because the probe supplies no event order. In every case wait for `DRAINED` before allowing the next output.
 
 Bind each accepted start to its own `SpokenOutput.Request`. For a suspending player, call `request.start(ui, report) { ... }` with a UI coroutine context and the exact marks, index and owner captured by that line. Map a definite rejection such as `SpokenResult.Shown` to `NOT_STARTED`, completed and drained speech to `FINISHED` and confirmed silent cancellation to `CANCELLED`. A skipped queued start cannot open the player. Once playback starts, failures and audio focus loss require a cut and confirmed silence. A rejected reader request leaves the visual text available.

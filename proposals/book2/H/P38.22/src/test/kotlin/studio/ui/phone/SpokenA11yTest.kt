@@ -782,10 +782,12 @@ class SpokenOutputTest {
 class SpokenSurfaceTest {
     internal class Ui : AbstractCoroutineContextElement(ContinuationInterceptor), ContinuationInterceptor {
         private val tasks = ArrayDeque<() -> Unit>()
+        var afterDispatch: () -> Unit = {}
         override fun <T> interceptContinuation(continuation: Continuation<T>) = object : Continuation<T> {
             override val context = continuation.context
             override fun resumeWith(result: Result<T>) {
                 tasks.addLast { continuation.resumeWith(result) }
+                afterDispatch()
             }
         }
 
@@ -846,6 +848,32 @@ class SpokenSurfaceTest {
     private val host = SpokenA11yHost(true, true, recorder)
     private val first = Line(1, "Speaker A • One two", true)
     private val second = Line(2, "Speaker B • Three", true, listOf("[tone]"))
+
+    @Test fun lostDispatchReplyDisarmsAQueuedVoiceButAnOpenedCallStillNeedsItsOwnDrain() {
+        ui.afterDispatch = { error("lost reply after enqueue") }
+        host.present(first)
+        assertEquals(1, ui.pending)
+        ui.drain()
+        assertEquals(listOf("rec show Speaker A • One two", "rec polite Speaker A • One two"), events)
+        held = null
+        reader(Signal.FINISHED)
+
+        ui.afterDispatch = {
+            ui.runNext()
+            error("lost reply after open")
+        }
+        host.present(second.copy(sounds = emptyList()), call)
+        ui.afterDispatch = {}
+        now = 29
+        host.reconcile()
+        assertEquals(listOf("call show Speaker B • Three", "call play 10..1290", "call fade 30"), events.drop(2))
+        now = 30
+        host.reconcile()
+        returned.resume(Signal.CANCELLED)
+        ui.drain()
+        host.skip(2)
+        assertEquals(listOf("call polite Speaker B • Three", "call cancel"), events.drop(5))
+    }
 
     @Test fun switchingDuringFadeProbesTheOldPlayerAndAnnouncesOnlyOnTheNewSurface() {
         host.present(first)
