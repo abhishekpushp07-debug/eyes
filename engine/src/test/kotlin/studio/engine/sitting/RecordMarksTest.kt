@@ -84,6 +84,15 @@ internal class RecordMarksTest {
         assertEquals("Not that page.", heard[heard.lastIndex.dec()].text)
     }
 
+    /** The bench speaks last, before the ruling and after it. What is struck is what the other side has said. */
+    @Test
+    fun noWordOfTheBenchIsStruck() {
+        val room = hearing(exhibit, before = listOf(says(chair, "Let us see.", "10:03")))
+        room.play(Input.Choose(FIRST, FIRST))
+        val struck = assertNotNull(room.view()).record.lines.filter { it.struck }
+        assertEquals(listOf("Nobody came."), struck.map { it.text })
+    }
+
     @Test
     fun aClaimStandsInTheVeryWordsAndNotInWordsLikeThem() {
         val line = WrittenPaper.Line("उसके पिता ने ₹500  दिए")
