@@ -95,6 +95,17 @@ def reached(claim, found):
     return Claim(WAITING if hope >= wanted else FAILED, (text,), claim.report)
 
 
+def released(compiled):
+    """All that is proved here is proved of the packs in build/titles. The players get others, out of build/releaseTitles, and those have to tell the same."""
+    place = Path(compiled).resolve()
+    try:
+        played, shipped = (reports.story_of(folder) for folder in (place, place.parent.parent / "releaseTitles" / place.name))
+    except SystemExit as lack:
+        return Claim(WAITING, (f"release: {lack}",))
+    other = sorted(path for path in played.keys() | shipped.keys() if played.get(path) != shipped.get(path))
+    return Claim(WAITING, tuple(f"release: {path} does not tell what was played here" for path in other)) if other else Claim(PASSED)
+
+
 def results(files, sheet, build, found):
     """Every claim of the gate. [files] is what the reports hold, by name, and None where there is none."""
     read = {name: reports.judge(name, files.get(name), *build[:3]) for name in NAMES}
@@ -125,7 +136,10 @@ def load(compiled):
     if faults:
         return [], faults
     files = {name: reports.text_of(name) for name in NAMES}
-    return results(files, endings.sheet_text(), reports.build_of(compiled), found), []
+    build = reports.build_of(compiled)
+    who = f"this computer: ./gradlew compileReleaseTitles -Pstudio.titles={build.title}"
+    shipped = Result("release", "the packs for the players tell the same story", who, released(compiled))
+    return [*results(files, endings.sheet_text(), build, found), shipped], []
 
 
 def code(found):
