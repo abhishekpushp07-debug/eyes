@@ -110,10 +110,11 @@ public class SpokenLinePlayer internal constructor(
                     return SpokenResult.Shown
                 }
                 opened = marks.asset
-                if (!current()) return SpokenResult.Shown
             }
             line.until = next ?: duration
             if (line.until <= from || line.until > duration) return SpokenResult.Shown
+            // Even a cache hit can outlive the director snapshot read during admission.
+            if (!current()) return SpokenResult.Shown
             last = 0f
             line.started = true
             return suspendCoroutine { continuation ->

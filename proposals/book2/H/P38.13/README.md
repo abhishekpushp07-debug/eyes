@@ -61,16 +61,31 @@ player.speakCall(marks, index, grant) {
 }
 ```
 
-`speakCall` only borrows a held call grant. It checks focus before opening and again
-after a silent open. A missing or failed check returns Shown. A replacement listener
+`speakCall` only borrows a held call grant. It checks focus on admission and again
+before playback, including when the file is already open. A missing or failed check returns Shown. A replacement listener
 may keep the exact same grant, so comparing grants alone would queue the stale line.
 Replay the replacement during open. The first request and its retry show only, then
 the fresh listener plays 200–300 ms with one open and a 30 ms fade. The generic
 `speak` entry point has no listener information. Use it for unscoped playback only.
 
+## A second line on the same call
+
+Capture the exact writer, visit and Active receipt for each request. Keep the final
+focus read synchronous and free of side effects. For D48, check the captured writer's
+`screen(visit)` and `audio.holdsVoice(call, grant)` against the selected receipt.
+Never resolve a delayed request through the latest visit just because its call ID matches.
+
+Two tests drain line 3, then invalidate the first authorization read for line 4
+before it returns. One changes only the director receipt. The other pauses the
+listener and replaces it on the same call and grant. The stale start and retry
+both return Shown. Only the fresh request queues 300–400 ms with a 30 ms fade.
+The two lines share one open. A stale drain cannot interrupt line 4, and a late
+start after call end leaves the path empty. The tests use synthetic receipt identities
+and the D48 call audio implementation. The actual director binding remains open.
+
 ## Reproduce
 
-Set D to the D47 checkout (`a87311c9ef0dab0df08d1f7e934dbd40b3b19101`), LIB to the
+Set D to the D48 checkout (`f79a7111c2c8cd9eef36a4e346089a6eebf992c9`), LIB to the
 existing Kotlin 2.5.0 jars with coroutines 1.11.0, JUnit 4.13.2 and Hamcrest 1.3,
 and use JDK 21. Run at the H checkout root. This isolated check uses the P37.02
 asset ID fixture and the P38.06 data class without serialization annotations.
@@ -78,7 +93,7 @@ asset ID fixture and the P38.06 data class without serialization annotations.
 ```bash
 set -eu
 CALL_AUDIO="$D/proposals/book2/D/P28.12/media/src/main/kotlin/studio/media/call/CallAudio.kt"
-echo "6bd5128fedc241e208e90ffb5ce48e230af0ff99d62f17d708a0fd79952d3b33  $CALL_AUDIO" | sha256sum -c
+echo "68e05cca48ce9a70546672f7d48056f1a1a0bb56d72aaec1fb306cd34116aa9e  $CALL_AUDIO" | sha256sum -c
 p=proposals/book2/H
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT

@@ -586,6 +586,70 @@ class SpokenLinePlayerTest {
         assertNull(path.current.value)
     }
 
+    @Test fun aNewDirectorReceiptCanWithdrawTheSecondLineWithoutChangingTheListener() {
+        replaceDuringCachedStart(replaceListener = false)
+    }
+
+    @Test fun aNewListenerCanWithdrawTheSecondLineWithoutChangingTheReceipt() {
+        replaceDuringCachedStart(replaceListener = true)
+    }
+
+    private fun replaceDuringCachedStart(replaceListener: Boolean) {
+        val audio = CallAudio(path) {}
+        val call = CallOccurrence(true)
+        assertTrue(audio.select(call))
+        fun focus() = checkNotNull(audio.listenSelected(call, null, "line") { true })
+        val first = focus()
+        val grant = checkNotNull(path.current.value)
+        launch { player.speakCall(take, 2, grant) { audio.listening(call, first) } }
+        val oldDrain = checkNotNull(clips.listener)
+        clips.drain(true)
+
+        val receipt = Any()
+        var selected = receipt
+        var listener = first
+        fun second(expected: Any, focus: CallAudio.Listener, afterRead: () -> Unit = {}) = launch {
+            player.speakCall(take, 3, grant) {
+                val live = selected === expected && audio.holdsVoice(call, grant) && audio.listening(call, focus)
+                afterRead()
+                live
+            }
+        }
+        // A synchronous director callback can invalidate a snapshot before the read returns.
+        second(receipt, first) {
+            if (replaceListener) {
+                if (listener === first) {
+                    assertTrue(audio.pause(call, first))
+                    listener = focus()
+                }
+            } else selected = Any()
+        }
+        assertEquals(listOf(SpokenResult.Played, SpokenResult.Shown), results)
+        second(receipt, first)
+        assertEquals(1, clips.plays)
+        assertNull(clips.listener)
+        assertTrue(audio.listening(call, listener))
+        assertSame(grant, path.current.value)
+        second(selected, listener)
+        oldDrain(false)
+        assertEquals(1, clips.opens)
+        assertEquals(2, clips.plays)
+        assertEquals(300L, clips.positionMs)
+        assertEquals(400, clips.endMs)
+        assertEquals(30, clips.endFadeMs)
+        assertEquals(0, clips.cuts)
+        clips.drain(true)
+        assertTrue(audio.holdsVoice(call, grant))
+        assertTrue(audio.end(call))
+        second(selected, listener)
+        assertNull(path.current.value)
+        assertEquals(2, clips.plays)
+        assertEquals(
+            listOf(SpokenResult.Played, SpokenResult.Shown, SpokenResult.Shown, SpokenResult.Played, SpokenResult.Shown),
+            results,
+        )
+    }
+
     @Test fun aMissingOrFailedFocusReadNeverAcquiresOrReleasesTheVoice() {
         val grant = VoiceOwner(VoiceOwner.Kind.CALL)
         launch { player.speakCall(take, 2, grant) { true } }
