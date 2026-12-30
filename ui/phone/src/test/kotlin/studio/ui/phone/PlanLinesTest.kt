@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
@@ -99,7 +100,8 @@ internal class PlanLinesTest {
             val density = Density(1f)
             val names = TextStyle(fontSize = 12.sp)
             val fonts = createFontFamilyResolver(RuntimeEnvironment.getApplication())
-            val pen = PlanPen(density, TextMeasurer(fonts, density, LayoutDirection.Ltr), ColorTokens.Dark, names)
+            val measure = TextMeasurer(fonts, density, LayoutDirection.Ltr, LocaleList.current)
+            val pen = PlanPen(density, measure, ColorTokens.Dark, names)
             val size = Size(600f, 600f)
             val signs = PlanSigns(plan, emptyList(), pen.sizes, size)
             val picture = ImageBitmap(600, 600)
