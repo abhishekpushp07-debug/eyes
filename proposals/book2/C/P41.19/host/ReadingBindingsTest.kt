@@ -12,6 +12,7 @@ import studio.ui.hub.settings.Opener
 import studio.ui.hub.settings.readingComfort
 import studio.ui.hub.settings.readingControls
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import studio.ui.kit.jvmType
@@ -68,6 +69,8 @@ fun main() {
         Files.delete(file)
         replacedControls(file)
         Files.delete(file)
+        queuedDisplay(file)
+        Files.delete(file)
         liveControls(SettingsV2(file), type)
         pairedViews(SettingsV2(file), type)
         restoredReading(file)
@@ -76,6 +79,110 @@ fun main() {
         Files.delete(folder)
     }
     println("ReadingBindingsTest OK • 7 saved edits, 5 live frames, 6 home controls, page rollback and restart")
+}
+
+private fun queuedDisplay(file: java.nio.file.Path) = runBlocking {
+    var beforeWrite: (() -> Unit)? = null
+    val store = SettingsV2(file) { index -> if (index == 0) beforeWrite?.invoke() }
+    store.set(LineSpacing, SpacingChoice.Widest)
+    store.set(PlainBubbles, true)
+    store.set(ReadingPace, PaceChoice.Slow)
+    val reports = MutableStateFlow(ComfortSnapshot(fontScale = 1f))
+    val sensor = CoroutineScope(Dispatchers.Unconfined)
+    val phone = ComfortPort(sensor, reports)
+    val frames = Channel<List<Control<Any>>>(Channel.UNLIMITED)
+    val entry = Entry(Any(), "Sample text", 21, 7, "12:00")
+    fun display(density: Int, title: TitleId? = null) = launch {
+        val type = ScaledType { text, width, scale, bold ->
+            val size = (density * scale * if (bold) 9 else 8).toInt()
+            text.chunked(width / size).map { Line(it, it.length * size, size, density) }
+        }
+        store.observeReadingControls(entry, type, 120, phone, title).collect { frames.send(it) }
+    }
+    suspend fun frame() = withTimeout(5_000) { frames.receive() }
+    try {
+        val first = display(1)
+        val small = frame()
+        check(small.first().preview.block.lines.size == 1)
+        val before = Files.readAllBytes(file)
+        reports.value = ComfortSnapshot(fontScale = 2f, boldText = true, screenReader = true)
+        check(phone.reported.value == reports.value)
+        small.forEach { it.row.activate() }
+        check(store.changes.value == 3L && Files.readAllBytes(file).contentEquals(before))
+        val large = frame()
+        check(large.first().preview.block.lines.size == 2)
+        large[2].row.activate()
+        large.forEach { it.row.activate() }
+        check(store.changes.value == 4L)
+        val timed = frame()
+        first.cancelAndJoin()
+        val saved = Files.readAllBytes(file)
+        val second = display(2)
+        val dense = frame()
+        timed.forEach { it.row.activate() }
+        check(store.changes.value == 4L && Files.readAllBytes(file).contentEquals(saved))
+        val preview = dense.first().preview
+        val sample = SettingsSample(2f, true, false, false, false, true)
+        check(dense.all { it.preview === preview && it.row.sample == sample })
+        check(preview.block.lines.size == 6 && preview.block.lines.all { it.width <= 120 })
+        check(preview.entry === entry && preview.solid && preview.gapMs == 32L)
+        check(preview.spoken == "Sample text\n12:00" && preview.spoken == timed.first().preview.spoken)
+        val offsets = mutableListOf<Int>()
+        preview.forEachLine { _, offset -> offsets += offset }
+        check(offsets == listOf(0, 3, 6, 9, -1, -1))
+        check(SettingsV2(file).readingComfort() == ReadingComfort(Spacing.Widest, true, true, Pace.Slow))
+        second.cancelAndJoin()
+        println("Queued display OK • 2 densities, 12 stale actions rejected, 1 edit saved")
+
+        val a = TitleId("first")
+        val b = TitleId("second")
+        store.set(Captions, Follow.On, a)
+        val firstTitle = display(1, a)
+        val old = frame()
+        check(old.all { it.row.sample == sample.copy(captions = true) })
+        store.set(Captions, Follow.Off, b)
+        val checkpoint = Files.readAllBytes(file)
+        val revision = store.changes.value
+        val failure = java.io.IOException("Interrupted save")
+        beforeWrite = {
+            beforeWrite = null
+            old[1].row.activate()
+            throw failure
+        }
+        check(runCatching { old[2].row.activate() }.exceptionOrNull() === failure)
+        check(store.changes.value == revision && Files.readAllBytes(file).contentEquals(checkpoint))
+        old[2].row.activate()
+        check(!store.get(AlwaysShowTime))
+        store.set(AlwaysShowTime, true)
+        old.forEach { it.row.activate() }
+        check(store.changes.value == revision + 2 && Files.readAllBytes(file).contentEquals(checkpoint))
+        val restored = frame()
+        check(restored !== old && restored.first().preview == old.first().preview)
+        firstTitle.cancelAndJoin()
+
+        val secondTitle = display(2, b)
+        val away = frame()
+        check(away.all { it.row.sample == sample && it.preview == preview })
+        away[0].row.activate()
+        secondTitle.cancelAndJoin()
+        val returned = display(1, a)
+        val current = frame()
+        for (retired in listOf(old, restored, away)) retired.forEach { it.row.activate() }
+        check(store.changes.value == revision + 3)
+        check(current.all { it.row.sample == sample.copy(captions = true) && it.row.preview === it.preview })
+        check(current.first().preview.block.lines.size == 3 && current.first().preview.spoken == preview.spoken)
+        check(current[0].row.value == "Standard" && current[0].row.value in current[0].row.spoken)
+        current[1].row.activate()
+        check(frame().none { it.preview.solid })
+        check(store.changes.value == revision + 4)
+        val reopened = SettingsV2(file)
+        check(reopened.get(Captions, a) == Follow.On && reopened.get(Captions, b) == Follow.Off)
+        check(reopened.readingComfort() == ReadingComfort(alwaysTime = true, pace = Pace.Slow))
+        returned.cancelAndJoin()
+        println("Title return OK • failed save retried, undo before redraw, 2 overrides, 2 densities")
+    } finally {
+        sensor.cancel()
+    }
 }
 
 private fun replacedControls(file: java.nio.file.Path) {

@@ -34,9 +34,16 @@ readingRows = { sample -> readingControls(entry, type, width, sample).map { it.r
 ```
 
 For the active page, collect `store.observeReadingControls(entry, type, width, phone, title)`
-on the display owner. Cancel before switching width, title or committed entry,
-including rollback and reader restart. A cancelled observer cannot save edits.
-Use the guarded rows from home or the observer for actions. The synchronous
+on the display owner. Cancel before switching display, width, title or committed
+entry, including rollback and reader restart. Use a new ScaledType for a new
+density even at equal width because its measurements belong to the old display.
+A cancelled observer cannot save edits. Before the next frame arrives, a row
+also rejects edits if the effective phone sample or reading preferences changed.
+Activating a row retires that frame immediately, even if another edit undoes
+the change before redraw. A failed write with no saved revision allows retry.
+An unrelated title edit leaves the displayed reading controls usable.
+For home actions, pass the exact screen and row to `home.activate(screen, row)`.
+For an observed page, use the controls from the current frame. The synchronous
 readingControls helper alone does not track the lifetime of a screen.
 One writer saves only the edited key.
 The host test uses the kit JVM font fixture and the existing coroutines jar.
@@ -52,6 +59,13 @@ java -cp "/tmp/read-host.jar:$COROUTINES" studio.ui.hub.ReadingBindingsTestKt
 The test reopens four settings, changes phone scale, bold and contrast,
 then restores caption inheritance. Synthetic page replacements check source
 identity, visible and spoken text, and stale actions after cancellation.
+A queued display test changes phone settings before redraw, saves one edit
+and replaces the display at equal width and twice the density. It checks
+the rewrapped text and time offsets, saved file and twelve stale actions.
+It then interrupts a save, retries it and undoes it before the next frame.
+The test switches between two titles with opposite caption settings, changes
+density at the same width and returns with a fresh reading sample. It checks
+that a new edit persists alongside both overrides.
 Twelve restored previews span four surfaces at three widths, including a
 fitted cluster, blank lines and a wrapped time at 2×. The six in-memory
 conversation renders use synthetic messages. Actual notebook selection,

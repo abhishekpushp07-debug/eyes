@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.combineTransform
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.job
+import studio.platform.a11y.ComfortSnapshot
 import studio.platform.a11y.SystemComfort
 import studio.platform.settings.*
 import studio.ui.kit.type.ScaledType
@@ -23,14 +24,24 @@ fun <T> SettingsStore.readingControls(
 fun <T> SettingsStore.observeReadingControls(
     entry: ReadingComfort.Entry<T>, type: ScaledType, width: Int, phone: SystemComfort, title: TitleId? = null,
 ) = flow<List<ReadingComfort.Control<T>>> {
+    fun snapshot(system: ComfortSnapshot) = readingComfort() to settingsSample(system, title)
     var visible: Pair<ReadingComfort, SettingsSample>? = null
     emitAll(combineTransform(phone.reported, changes) { system, revision ->
-        val next = readingComfort() to settingsSample(system, title)
+        val next = snapshot(system)
         if (next == visible) return@combineTransform
         val owner = currentCoroutineContext().job
         val controls = next.first.controls(entry, type, width, next.second) { edit ->
-            // Returning to equal settings does not restore an old control's identity.
-            if (owner.isActive && visible === next) applyReadingEdit(edit)
+            // The phone or saved values can change before the display collector runs.
+            if (owner.isActive && visible === next && snapshot(phone.reported.value) == next) {
+                // A save and its undo can reach the collector as a single, equal snapshot.
+                val before = changes.value
+                visible = null
+                try {
+                    applyReadingEdit(edit)
+                } finally {
+                    if (changes.value == before && visible == null) visible = next
+                }
+            }
         }
         if (revision != changes.value || system != phone.reported.value) return@combineTransform
         visible = next
