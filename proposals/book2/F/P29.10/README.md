@@ -43,3 +43,9 @@ with an empty page table. The optional question does not block execution. Expect
 BIND_TIMEOUT_NO_PATH. Replace the page with an ending lock for the passing control.
 A repeated Ask(0) or a non-ending lock at the end of the program is also insufficient.
 See docs/bindings.md for the required state and scope of this structural check.
+
+To reproduce a stale binding, keep the Ask and its source position fixed. Mark the third
+option wrong in the parsed choice but leave the old successful result in the lowered table.
+The resolved binder rejects the mismatch with BIND_DEADLINE_INVALID before selecting a timeout.
+The unchanged choice still selects index 2. Supply the same compilation snapshot throughout.
+Matching prompts, ordered labels and results alone cannot prove snapshot identity.

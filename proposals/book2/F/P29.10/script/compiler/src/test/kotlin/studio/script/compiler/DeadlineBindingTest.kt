@@ -13,6 +13,9 @@ import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
+import studio.script.compiler.ast.Option
+import studio.script.compiler.parse.OptionKind
+import studio.script.compiler.parse.OptionResult
 import studio.script.compiler.resolve.TimeResolver
 import studio.script.compiler.sem.EventDef
 import studio.script.compiler.sem.EventKinds
@@ -132,7 +135,11 @@ internal class DeadlineBindingTest {
         reject(bind(fields.copy(seconds = 0)))
     }
 
-    private val prompt = Item.Choice("Pick", emptyList(), ref)
+    private val prompt = Item.Choice("Pick", options.mapIndexed { index, option ->
+        val result = OptionResult.valueOf(option.result.name)
+        val kind = if (result == OptionResult.WRONG) OptionKind.X else OptionKind.OK
+        Option(kind, emptyList(), result, option.label, "", emptyList(), ref.copy(line = index + 51))
+    }, ref)
     private val intro = Item.Message("05:40", "A", "Start", false, ref.copy(line = 44))
     private val close = Item.Notif("06:00 · End", ref.copy(line = 50))
     private val ops = listOf(Op.Enter(OpContext.InScene), Op.Ask(0), end)
@@ -167,6 +174,23 @@ internal class DeadlineBindingTest {
         val items = listOf(intro, prompt, intro.copy(time = "1 Jan 1970", ref = ref.copy(line = 46)))
         assertNotNull(resolved(items).getOrNull())
         reject(resolved(items + Item.Event("call", ref.copy(line = 47))), "BIND_DEADLINE_LATE")
+    }
+
+    @Test fun staleLoweringCannotSelectAnOptionNowMarkedWrong() {
+        val last = prompt.options.last().copy(kind = OptionKind.X, result = OptionResult.WRONG)
+        val changed = prompt.copy(options = prompt.options.dropLast(1) + last)
+        reject(resolved(listOf(intro, changed, close)))
+        assertEquals(2, resolved(listOf(intro, prompt, close)).getOrNull()?.optionIndex)
+    }
+
+    @Test fun staleQuestionOrReorderedLabelsCannotReuseAnAsk() {
+        for (changed in listOf(
+            prompt.copy(prompt = "Other"),
+            prompt.copy(options = prompt.options.reversed()),
+            prompt.copy(options = prompt.options.dropLast(1)),
+        )) {
+            reject(resolved(listOf(intro, changed, close)))
+        }
     }
 
     @Test fun missingTimesOrAmbiguousAskCannotDisableValidation() {

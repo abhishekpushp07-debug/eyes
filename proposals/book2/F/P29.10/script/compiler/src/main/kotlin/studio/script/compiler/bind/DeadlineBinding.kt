@@ -57,6 +57,8 @@ internal data class DeadlineBinding(
             ))
             if (refs.size != program.size) return invalid()
             val pc = refs.indices.singleOrNull { refs[it] == ref && program[it] is Op.Ask } ?: return invalid()
+            val ask = program[pc] as Op.Ask
+            val choice = interactions.getOrNull(ask.interaction) ?: return invalid()
             val now = times[ref] ?: return invalid()
             var depth = 0
             var found = false
@@ -65,6 +67,13 @@ internal data class DeadlineBinding(
                 when {
                     item.ref == ref -> {
                         if (found || item !is Item.Choice) return invalid()
+                        if (item.prompt != choice.prompt || item.options.size != choice.options.size) return invalid()
+                        for ((index, option) in item.options.withIndex()) {
+                            val lowered = choice.options[index]
+                            if (option.label != lowered.label || option.result.name != lowered.result.name) {
+                                return invalid()
+                            }
+                        }
                         found = true
                     }
                     item is Item.BranchOpen -> depth++
