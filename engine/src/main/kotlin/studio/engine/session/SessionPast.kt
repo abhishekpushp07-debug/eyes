@@ -22,30 +22,24 @@ internal class SessionPast(
         return withContext(io) { archive.thread(id, season, now.view) }
     }
 
-    suspend fun pages(frame: SessionState): PersistentList<NotebookPage> =
-        if (frame.status == SessionStatus.PLAYING) {
-            list(frame) { archive.pages(frame.episode, it) }
-        } else {
-            persistentListOf()
-        }
+    /** Empty when [frame] is no longer shown, also when it went while the pages were being read. */
+    suspend fun pages(frame: SessionState): PersistentList<NotebookPage> {
+        if (frame.status != SessionStatus.PLAYING) return persistentListOf()
+        val (season) = boundary { it === frame } ?: return persistentListOf()
+        val found = withContext(io) { archive.pages(frame.episode, season) }
+        return if (actor.state.value === frame) found else persistentListOf()
+    }
 
-    suspend fun episodes(frame: SessionState): PersistentList<RevealedWorld> =
-        list(frame) { archive.episodes(frame.episode, it) }
+    /** Empty once [frame] belongs to a run that is over. What is past stays as it is while the story goes on. */
+    suspend fun episodes(frame: SessionState): PersistentList<RevealedWorld> {
+        val (season) = boundary { it.playback == frame.playback } ?: return persistentListOf()
+        return withContext(io) { archive.episodes(frame.episode, season) }
+    }
 
     /** Null once [frame] belongs to a run that is over. */
     suspend fun book(frame: SessionState): Book? {
         val (season) = boundary { it.playback == frame.playback } ?: return null
         return withContext(io) { archive.book(frame, season) }
-    }
-
-    /** Empty when [frame] is no longer shown, also when it went while the list was being read. */
-    private suspend fun <T> list(
-        frame: SessionState,
-        read: suspend (SeasonState) -> PersistentList<T>,
-    ): PersistentList<T> {
-        val (season) = boundary { it === frame } ?: return persistentListOf()
-        val found = withContext(io) { read(season) }
-        return if (actor.state.value === frame) found else persistentListOf()
     }
 
     private suspend fun boundary(wanted: (SessionState) -> Boolean): Pair<SeasonState, SessionState>? {

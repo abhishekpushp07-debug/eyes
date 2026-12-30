@@ -251,7 +251,7 @@ public class TitleSession(
     @JvmSynthetic
     internal suspend fun pastEpisodes(frame: SessionState): PersistentList<RevealedWorld> = past.episodes(frame)
 
-    /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty when [frame] is no longer shown. */
+    /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty once [frame] belongs to a run that is over. */
     public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> =
         pastEpisodes(frame).flatMap { it.calls() }.toPersistentList()
 
