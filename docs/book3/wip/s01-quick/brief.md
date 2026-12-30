@@ -3,7 +3,7 @@
 You work in crew S01 on Eyes, a Kotlin engine for story games told through a phone. Lead: the session that started you.
 Your checkout is your own git worktree, named in your task. Work and commit only there, on its local branch. Never push, never touch another checkout, never two writers on one file.
 
-Read first, and little: `.agents/skills/studio-lean/SKILL.md`, the skill `nano-coding` (Skill tool, name `nano-coding:nano-coding`), `docs/book3/resume/s01.md` sections 1, 4 and 6, then only the files your task names.
+Read first, and little: `.agents/skills/studio-lean/SKILL.md`, the skill `nano-coding` (Skill tool, name `nano-coding:nano-coding`), `docs/book3/resume/s01.md` sections 1, 4 and 5, then only the files your task names. If the skill is not installed, `.agents/skills/nano-coding` is the same.
 A pocket's text: `awk '/^## /{p=($2=="P55.07")} p' docs/book3/phase-55.md`.
 
 ## Building
@@ -23,7 +23,7 @@ A pocket's text: `awk '/^## /{p=($2=="P55.07")} p' docs/book3/phase-55.md`.
       [skip ci]
 
       Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-      Claude-Session: https://claude.ai/code/session_015M2SqB6wknkktpXs2KBQjK
+      Claude-Session: https://claude.ai/code/session_01Y1KhxaHky6g8eVeMD7Vanp
 
 - Commit at least every 20 minutes. What does not compile goes into a commit whose subject begins `WIP:`.
 - Never write "done" for something that did not run. Numbers only from a run you saw.
