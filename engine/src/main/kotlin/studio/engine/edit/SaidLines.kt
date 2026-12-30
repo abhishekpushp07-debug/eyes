@@ -2,6 +2,7 @@ package studio.engine.edit
 
 import studio.engine.director.RevealedWorld
 import studio.engine.query.lasting
+import studio.engine.query.visiblePins
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.engine.vm.searchableText
@@ -54,6 +55,15 @@ internal fun SessionState.held(
     thread: ThreadId,
     seq: Int,
 ): Item.Bubble? = kept(PlayerPin(thread, seq, episode.episode)) as? Item.Bubble
+
+/** What he kept in other words than those that stand there now, by conversation: from before a change, or before it came down. */
+internal fun SessionState.heldBefore(): Map<ThreadId, List<Item.Bubble>> =
+    visiblePins()
+        .saved
+        .filterNot { view.reads(OpContext.InThread(it.thread), it.seq) }
+        .mapNotNull { pin -> held(pin.thread, pin.seq)?.let { pin.thread to it } }
+        .distinct()
+        .groupBy({ it.first }, { it.second })
 
 /** Who touches a message means what it says now, so his answer names the line that gave it these words. A kept line names itself. */
 internal fun RevealedWorld.asRead(input: Input.Submit): Input.Submit {

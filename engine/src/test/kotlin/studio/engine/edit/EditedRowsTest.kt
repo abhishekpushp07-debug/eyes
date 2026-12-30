@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import studio.engine.query.Selectors
+import studio.engine.query.heldThings
 import studio.engine.query.mediaPreview
 import studio.engine.query.sameTimeline
 import studio.engine.query.timeline
@@ -108,6 +109,15 @@ internal class EditedRowsTest {
         assertEquals("Bring the lamp", listOfNotNull(state.kept(2)).words().single())
         assertNull(state.kept(PlayerPin(well, 2, 2)))
         assertNull(Night(evening).at(2).kept(3))
+    }
+
+    /** On a call he holds up what he kept, also when he kept a message that was changed before. */
+    @Test
+    fun whatHeCanHoldUpHasTheWordsHeTook() {
+        val pins = listOf(2, 3, 5).map { PlayerPin(well, it, 1) }
+        val held = Night(evening).run { at(world.seq, *pins.toTypedArray()) }.heldThings()
+        val words = listOf("Bring the lamp", "Bring the rope", "Bring nobody")
+        assertEquals(pins.map { it.evidenceId }.zip(words).toMap(), held.toMap())
     }
 
     /** Where the board and the picker go from a pin on line [seq], and the picture they show with it. */

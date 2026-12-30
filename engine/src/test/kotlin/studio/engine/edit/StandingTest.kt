@@ -146,4 +146,22 @@ internal class StandingTest {
         val answer = (taken.single() as Input.Submit).target as SetOf
         assertEquals(listOf<Target>(Target.Pin(note)), answer.items.filterIsInstance<Target.Pin>())
     }
+
+    /** The exhibit is the message as it was. He laid it in the words he kept, so the listener does not ask what it is for. */
+    @Test
+    fun aCaseKnowsTheExhibitBehindTheWordsHeKept() {
+        val source = """message($well, ${(dusk + 0).clock}, "Bring the lamp")"""
+        val taken =
+            played(
+                Grounds(listOf(SetOf(setOf(Target.Pin(note))))),
+                "case",
+                listOf(Op.Grant(note)),
+                mapOf("pin.3" to JsonObject(mapOf("source" to JsonPrimitive(source)))),
+            ) { time ->
+                time.perform(Intent.Play(Input.SavePin(well, 1)))
+                val laid = listOf(Target.Message(well, "Bring the lamp"))
+                assertTrue(Cases.lay(this, state.value, null, laid) { error("the exhibit was not known: $it") })
+            }
+        assertTrue(Target.Pin(note) in ((taken.last() as Input.Submit).target as SetOf).items)
+    }
 }

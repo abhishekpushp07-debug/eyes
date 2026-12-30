@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.DirectorMode
-import studio.engine.director.RevealedWorld
+import studio.engine.edit.heldBefore
 import studio.engine.edit.readable
 import studio.engine.edit.standing
 import studio.engine.files.RevealedFiles
@@ -108,7 +108,7 @@ private fun SessionState.evidence(
 ): List<Pair<Target, String>> =
     buildList {
         addAll(pinSources(pack))
-        for ((thread, rows) in view.sources()) {
+        for ((thread, rows) in sources()) {
             val ordinary = files?.ordinarySeed(thread) == true
             if (rows.none { ordinary || it.seq >= FIRST_ARGUMENT_ROW }) continue
             val name = sourceLabel(thread.id) ?: continue
@@ -117,12 +117,14 @@ private fun SessionState.evidence(
         }
     }
 
-/** A call is a source only by the words that somebody kept. */
-private fun RevealedWorld.sources(): List<Pair<ThreadDef, List<Item>>> =
-    raw.cast.threads
+/** What a chat says now, and what the player kept of it in other words. A call is a source only by words that somebody kept. */
+private fun SessionState.sources(): List<Pair<ThreadDef, List<Item>>> {
+    val before = heldBefore()
+    return view.raw.cast.threads
         .filter { it.kind != ThreadKind.ARCHIVE }
-        .map { it to standing(it.id) }
+        .map { it to view.standing(it.id) + before[it.id].orEmpty() }
         .filter { (thread, rows) -> thread.kind != ThreadKind.CALL || rows.any { it is Item.Bubble } }
+}
 
 private fun MutableList<Pair<Target, String>>.addMessages(
     id: ThreadId,

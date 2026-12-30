@@ -1,6 +1,7 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.edit.heldBefore
 import studio.engine.edit.worded
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -41,6 +42,7 @@ internal class OpenCase private constructor(
     private val world = frame.view.raw
     private val attempt = world.pending.attempt(index)
     private val files by lazy { owner.argumentFiles(frame) }
+    private val before by lazy { frame.heldBefore() }
 
     /** How often the listener was not satisfied, with a brush-off or with an answer of the writer's. */
     val refusals: Int get() = attempt.misses + attempt.tried.size
@@ -74,12 +76,12 @@ internal class OpenCase private constructor(
         return submissions().any { it.target == kept }
     }
 
-    /** The last table as he left it, with the words that its messages have on the screen now. */
+    /** The last table as he left it. A message has the words that he kept, or else those it has on the screen now. */
     fun refused(): Cases.Table? {
         val last = submissions().lastOrNull()?.target ?: return null
         val said = last as? Target.Against ?: question.settledBy(last)?.let(question::declared) as? Target.Against
         val papers = last.table()?.items.orEmpty()
-        return Cases.Table(said?.claim, papers.mapNotNull(::onTable).toPersistentList())
+        return Cases.Table(said?.claim, papers.mapNotNull(::onTable).distinct().toPersistentList())
     }
 
     private fun submissions(): List<Input.Submit> =
@@ -89,7 +91,8 @@ internal class OpenCase private constructor(
 
     private fun onTable(paper: Target): Target? {
         val (thread, seq) = paper.messageRow() ?: return paper.takeIf(::shows)
-        return owner.visibleArgumentMessage(frame, thread, seq)
+        val kept = before[thread]?.find { it.seq == seq } ?: return owner.visibleArgumentMessage(frame, thread, seq)
+        return Target.Message(thread, kept.visibleFragment())
     }
 
     private fun option(answer: Target): Int? = question.matchingOption(heard(answer))
@@ -135,13 +138,14 @@ internal class OpenCase private constructor(
         passage: Target,
     ): Boolean = files.any { page -> page.file.id == file && page.passages.any { it.first == passage } }
 
-    /** The rows of a conversation in the words that stand on the screen. */
+    /** The rows of a conversation in the words that stand on the screen, and what he kept of it in other words. */
     private fun readable(thread: ThreadId): Sequence<Pair<Item.Bubble, String>> =
         frame.view
             .worded(OpContext.InThread(thread))
             .asSequence()
             .filterIsInstance<Item.Bubble>()
             .mapNotNull { row -> owner.visibleArgumentMessage(frame, thread, row.seq)?.let { row to it.fragment } }
+            .plus(before[thread].orEmpty().map { it to it.visibleFragment() })
             .filter { it.second.isNotBlank() }
 
     /**
