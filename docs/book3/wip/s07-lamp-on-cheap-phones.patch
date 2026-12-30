@@ -1,4 +1,4 @@
-# base 826cc7d81519ddb7393fef00f403b44edbc3225a (book3/s07 of 30 December, 16:50 UTC) · decision 148: tilt without the shader and without a gyroscope, the lamp by ear, all paper tables at 360 x 568 and letters 2.0. FIRST the tests, then the mend in s07-lamp-mend.patch. NEVER COMPILED, NEVER RUN.
+# base 826cc7d81519ddb7393fef00f403b44edbc3225a (book3/s07 of 30 December, 16:50 UTC) · decision 148: tilt without the shader and without a gyroscope, the lamp by ear, all paper tables at 360 x 568 and letters 2.0. FIRST the tests, then the mend in s07-lamp-mend.patch. RAN before the mend at 17:03: 7 red for the right reason, PapersInReachTest 8 green (sharpened since).
 diff --git a/platform/src/test/kotlin/studio/platform/device/HeldTiltListenerTest.kt b/platform/src/test/kotlin/studio/platform/device/HeldTiltListenerTest.kt
 index 0abacd5ec..09396803b 100644
 --- a/platform/src/test/kotlin/studio/platform/device/HeldTiltListenerTest.kt
