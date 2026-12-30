@@ -15,6 +15,7 @@ import org.robolectric.annotation.Config
 import studio.engine.session.CallState
 import studio.engine.session.call
 import studio.script.model.Cast
+import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
@@ -75,7 +76,7 @@ internal class CallWhileBusyTest {
     @Test
     fun aStrangerStaysAStrangerWhenTheCallIsSmall() {
         withCall(story(NUMBER), known = { title ->
-            val people = title.cast.contacts.map { if (it.id == jo) it.copy(name = NUMBER, kind = STRANGER) else it }
+            val people = title.cast.contacts.map { if (it.id == jo) Contact(jo, NUMBER, kind = STRANGER) else it }
             title.copy(cast = Cast(people, title.cast.threads))
         }) {
             untilCall()

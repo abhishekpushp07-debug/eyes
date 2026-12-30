@@ -23,10 +23,10 @@ import studio.engine.session.call
 import studio.kernel.ThreadId
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
-import studio.script.model.TitlePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Pressable
