@@ -7,6 +7,7 @@ import studio.script.compiler.checkSeason
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.LedgerReport
 import studio.script.compiler.report.MediaReport
+import studio.script.compiler.report.OpenThreads
 import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -44,6 +45,18 @@ internal class PrivatePages(
             }
             Outcome.Ok(report.faults.isEmpty())
         }
+
+    /** What the story owes the player, thread by thread. */
+    fun threads(): List<Problem> {
+        val seasons = source.manifest.seasons.map { checkSeason(source, it) }
+        val page = OpenThreads.page(source, seasons)
+        if (page == null) {
+            output.appendLine("This title has no book/threads.toml")
+        } else {
+            write("${source.manifest.id}.md", page)
+        }
+        return seasons.flatMap { it.problems }.distinct()
+    }
 
     private fun write(
         name: String,

@@ -23,6 +23,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 private const val MOST = 3_000_000L
+private const val NONE = 0
+private const val TWO = 2
 
 /** What the writer's tools say about the fixture before and after its second look. */
 internal class CartTitleTest {
@@ -82,8 +84,9 @@ internal class CartTitleTest {
             val moment = assertIs<Moment>(option.targets.first())
             val time = assertIs<Target.Message>(option.targets.last()).fragment.substringBefore(' ').replace('.', ':')
             val told = film.words.seen.single { it.text.startsWith(time) }
-            assertTrue(moment.frame - moment.within in told.from.dec()..told.from.inc(), time)
-            assertTrue(moment.frame + moment.within in told.to.dec()..told.to.inc(), time)
+            // No answer may touch the next one or the last frame, so each may be a little shorter than what is told.
+            assertTrue(moment.frame - moment.within - told.from in NONE..TWO, time)
+            assertTrue(told.to - moment.frame - moment.within in NONE..TWO, time)
         }
         val touched =
             packs

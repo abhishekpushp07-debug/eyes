@@ -131,13 +131,13 @@ tool = "film"
 missLimit = 3
 [[choice.option]]
 at = "With the cart at 21.32"
-targets = ["moment(gate, 9.24, 2.6)"]
+targets = ["moment(gate, 9.2, 2.7)"]
 [[choice.option]]
 at = "With the cart at 21.04"
-targets = ["moment(gate, 2.24, 2.16)"]
+targets = ["moment(gate, 2.24, 2.18)"]
 [[choice.option]]
 at = "At 21.19"
-targets = ["moment(gate, 5.48, 0.96)"]
+targets = ["moment(gate, 5.48, 0.9)"]
 
 [[choice]]
 at = "LOOK · Where did"
