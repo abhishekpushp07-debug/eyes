@@ -26,6 +26,7 @@ import studio.sim.PaperTitle.LETTER
 import studio.sim.PaperTitle.RECEIPT
 import studio.sim.PaperTitle.compile
 import studio.sim.PaperTitle.threeEvenings
+import studio.sim.PaperTitle.withANote
 import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
@@ -112,7 +113,7 @@ internal class LastWeeksPaperTest {
     @Test
     fun aPaperIsAskedAboutOneAndTwoEveningsLater() {
         for (first in listOf(FILES, LETTER)) {
-            for (files in listOf(first, first.threeEvenings())) {
+            for (files in listOf(first, first.threeEvenings(), first.threeEvenings().withANote())) {
                 val (title, faults) = compile(files)
                 val paper = assertNotNull(title, "$faults")
                 play(paper.episodes.last(), Carry(), paper) { answersFromTheList() }

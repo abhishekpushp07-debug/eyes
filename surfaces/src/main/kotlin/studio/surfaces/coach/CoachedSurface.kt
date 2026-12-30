@@ -85,35 +85,70 @@ private class CoachedSurface(
         val stays = if (still) LocalAccessibilityManager.current.reading() else MOVE_MS
         val shown =
             remember(question, still) { ShownHint { owner.intent(Intent.CoachSeen(playback, question, kind)) } }
-        DisposableEffect(shown) { onDispose { if (shown.hint != null) coach.takeBack(kind) } }
+        DisposableEffect(shown) { onDispose { if (shown.hint != null) coach.takeBack(kind) else shown.tell() } }
         LaunchedEffect(shown) {
-            shown.hint = coach.open(kind, gesture, enabled = true, reduceMotion = still, caption = words)
+            shown.come(coach.open(kind, gesture, enabled = true, reduceMotion = still, caption = words))
             delay(stays)
-            shown.end()
+            shown.goes()
         }
         return shown
     }
 }
 
-/** It has been seen when his finger has come or when it has stood its time, but not when the tool closes before. */
+/**
+ * It has been seen when his finger has come or when it has stood its time, but not when the tool closes before. A tool
+ * hands in what he saw, and an answer to an older phone is refused. So the phone is told only when his finger has gone
+ * and the tool has had its turn, or his very first touch would be lost.
+ */
 @Stable
 private class ShownHint(
     private val seen: () -> Unit,
 ) {
     var hint: CoachHint? by mutableStateOf(null)
+        private set
+    private var untold = false
+    private var touched = false
+    private var down = false
 
-    fun end() {
-        if (hint == null) return
+    /** A finger can be faster than the words. They do not come after it. */
+    fun come(next: CoachHint?) {
+        untold = next != null
+        if (touched) goes() else hint = next
+    }
+
+    fun goes() {
         hint = null
-        seen()
+        if (!down) tell()
+    }
+
+    fun press() {
+        touched = true
+        down = true
+        goes()
+    }
+
+    fun lift() {
+        down = false
+        tell()
+    }
+
+    fun tell() {
+        if (untold) seen()
+        untold = false
     }
 }
 
 /** Whoever touches the tool needs no hint any more. The finger is only watched: it reaches the tool as ever. */
 private fun Modifier.firstTouch(shown: ShownHint): Modifier =
     pointerInput(shown) {
-        awaitPointerEventScope { awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial) }
-        shown.end()
+        awaitPointerEventScope {
+            awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)
+            shown.press()
+            do {
+                val fingers = awaitPointerEvent(PointerEventPass.Final).changes
+            } while (fingers.any { it.pressed })
+            shown.lift()
+        }
     }
 
 /**

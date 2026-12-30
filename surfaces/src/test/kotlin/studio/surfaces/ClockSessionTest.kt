@@ -135,6 +135,18 @@ internal class ClockSessionTest {
         }
     }
 
+    /** The register of last evening still has its rows on the clock. */
+    @Test
+    fun aRegisterOfTheEveningBeforeIsAnsweredOnTheClock() {
+        ClockFixture(interval, policy = ClockPolicy(evening = TWO)).use { run ->
+            run.uncover()
+            val clock = checkNotNull(run.open(run.file(LOG), intervals))
+            check(clock.statements.map { it.text } == listOf("Entry · West", "Entry · East"))
+            check(clock.tap(clock.dots.first()) && clock.tap(clock.dots.last()))
+            run.assertOnly(Input.Submit(ZERO, interval))
+        }
+    }
+
     /** Also on the evening after the one on which he read it. */
     @Test
     fun documentTargetsRetainOriginalFileIdAndLineAcrossPageBreaks() {

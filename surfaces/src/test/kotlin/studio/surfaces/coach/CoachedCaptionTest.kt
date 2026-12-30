@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.AccessibilityManager
@@ -23,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.query.routeAnswer
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.kernel.Lexicon
@@ -47,6 +49,7 @@ import kotlin.test.assertTrue
 private const val READ_MS = 3_000L
 private const val REST_MS = 2_500L
 private const val MOVE_MS = 1_300L
+private const val TAP_MS = 16L
 private const val LONG = 40
 private const val SLOWER = 3
 private const val NONE = 0
@@ -64,6 +67,7 @@ private val INSIDE = Offset(IN_BUTTON, IN_BUTTON)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class CoachedCaptionTest {
     private var touched = NONE
+    private var heard: (() -> Boolean)? = null
     private var words = english
     private var patience: AccessibilityManager? = null
     private val open = mutableStateOf(true)
@@ -78,7 +82,9 @@ internal class CoachedCaptionTest {
                 request: SurfaceRequest,
                 host: SurfaceHost<Target>,
             ) {
-                Box(Modifier.fillMaxSize()) { Box(Modifier.size(BUTTON_DP.dp).clickable { touched++ }) }
+                val hears = remember(request) { heard }
+                val press = { if (hears == null || hears()) touched++ }
+                Box(Modifier.fillMaxSize()) { Box(Modifier.size(BUTTON_DP.dp).clickable(onClick = press)) }
             }
         }
     private val nobody =
@@ -182,6 +188,40 @@ internal class CoachedCaptionTest {
             assertEquals(ONE, touched)
             assertTrue(seen())
         }
+
+    /**
+     * May a hint ever take a touch that was meant for the thing under it? No. A tool hands in what he saw, and an answer to
+     * an older phone is refused. So nothing may change on the phone between his finger's coming and its going.
+     */
+    @Test
+    fun theVeryFirstTouchIsAnAnswer() {
+        val rests = listOf(TAP_MS, READ_MS + REST_MS)
+        for ((still, rest) in listOf(true, false).flatMap { still -> rests.map { still to it } }) {
+            touched = NONE
+            asked(still) { screen ->
+                val saw = state
+                val answer =
+                    Input.Submit(
+                        index,
+                        choice.options
+                            .first()
+                            .targets
+                            .first(),
+                    )
+                // While his finger is down the phone goes on, and what the coach has told it has happened.
+                heard = {
+                    settle()
+                    session.routeAnswer(saw, answer, { error("the answer is right") }) {}
+                }
+                screen.again()
+                assertTrue(screen.sentence() != null || screen.region().description == hint, "the coach stands")
+                screen.touch(listOf(INSIDE), rest)
+                assertEquals(ONE, touched, "the tool hears it, less motion: $still, a finger that rests: $rest")
+                assertTrue(screen.sentence() == null && screen.region().description != hint, "the hint goes")
+                assertTrue(seen())
+            }
+        }
+    }
 
     /** On the phone an effect waits its turn, so a finger can be faster than the words. They do not come after it. */
     @Test

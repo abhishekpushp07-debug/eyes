@@ -72,6 +72,23 @@ internal class WatchSessionTest {
         )
     }
 
+    /** From 18:24 to nine her phone lies in the locker. All that time her account is online, and she is not. */
+    @Test
+    fun whileHerPhoneIsLockedAwayOnlyHerAccountIsOnline() {
+        val evening = frames(mapOf(asked to YES, cut to NO)).filter { it.live() }
+        val away = evening.filter { it.minute() in LEFT..<BACK }
+        assertEquals(setOf(Watch.Sign.ALONE), away.mapNotNull { Watch.sign(it, chat.id) }.toSet())
+        assertEquals(Watch.Sign.ALONE, Watch.sign(away.last(), chat.id), "it stands until she has her phone back")
+        assertTrue(evening.any { it.minute() >= BACK && Watch.sign(it, chat.id) == Watch.Sign.AGAIN })
+    }
+
+    /** Minutes compare as they are written. */
+    private fun SessionState.minute(): String =
+        view.storyClock
+            ?.clock
+            ?.format()
+            .orEmpty()
+
     @Test
     fun withoutTheTableTheSameEveningHasNoWatcher() {
         val nobody = mapOf(WatchTable.NAME to JsonObject(emptyMap()))
@@ -95,5 +112,7 @@ internal class WatchSessionTest {
         const val YES = 1
         const val OUT = 0
         const val NO = 1
+        const val LEFT = "18:24"
+        const val BACK = "21:02"
     }
 }

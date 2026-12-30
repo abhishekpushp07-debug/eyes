@@ -42,7 +42,8 @@
 - [ok] Allow => The ticket moves to the top of the screen, large and calm. {GRANTED}
 - [ok] Not now => The ticket stays where it was, four taps deep. {REFUSED}
 @ Tove
-* Tove · online
+# Until now only her account was online, on the laptop: her phone lay in the locker since 18:24. The minute keeps it so.
+* 21:02 · Tove · online
 21:02 Tove: Break. Eleven minutes. First time I've had this phone in my hand since the locker.
 ? Reply
 - [ok] Have you eaten? => Tove: "Toast. Standing up."
