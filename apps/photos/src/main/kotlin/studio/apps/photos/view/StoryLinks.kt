@@ -3,16 +3,13 @@ package studio.apps.photos.view
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import studio.engine.query.GalleryView
-import studio.engine.session.Intent
 import studio.engine.session.TitleSession
-import studio.engine.vm.Input
 import studio.kernel.AssetId
-import studio.script.model.ir.Details
-import studio.script.model.ir.Target
 import studio.script.model.words.P58Words
 import studio.ui.phone.media.SheetAnswers
 import studio.ui.phone.media.SheetOrigin
 import studio.ui.phone.media.mediaSender
+import studio.ui.phone.media.readDetails
 import studio.ui.phone.media.rememberPictureAnswers
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
@@ -33,20 +30,8 @@ internal fun rememberStoryLinks(
 ): StoryLinks {
     val answers = rememberPictureAnswers(session)
     return remember(session, host, answers) {
-        StoryLinks(answers.spot, answers.sheet, { asset -> host.read(session, asset) }, host::origins)
+        StoryLinks(answers.spot, answers.sheet, { asset -> host.readDetails(session, asset) }, host::origins)
     }
-}
-
-/** Some stories go on as soon as the player has read what a picture says about itself. */
-private fun AppPluginHost.read(
-    session: TitleSession,
-    asset: AssetId,
-) {
-    val offered =
-        session.state.value.interaction
-            ?.actTargets ?: return
-    val file = Target.File(asset)
-    listOf(Details(file), file).firstOrNull { it in offered }?.let { intent(Intent.Play(Input.Act(it))) }
 }
 
 /** The messages that brought it, by the name their conversation shows. */

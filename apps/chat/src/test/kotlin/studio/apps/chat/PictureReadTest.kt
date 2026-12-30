@@ -9,13 +9,18 @@ import studio.apps.chat.media.ViewerDetails
 import studio.apps.chat.media.ZoomState
 import studio.apps.chat.media.photoViewer
 import studio.apps.chat.media.readPicture
+import studio.engine.session.Intent
 import studio.engine.world.Item
+import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.script.model.ir.Details
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PictureDetails
 import studio.script.model.ir.Presentation
@@ -67,6 +72,53 @@ class PictureReadTest {
         }
     }
 
+    /** Nobody refuses it aloud either: he has only read a page. */
+    @Test
+    fun aStoryThatStandsStillHearsNothing() =
+        reads { read, time ->
+            time.director.intent(Intent.Pause)
+            time.advance(0L)
+            read()
+            time.advance(0L)
+            assertNotNull(time.director.state.value.interaction)
+            assertNull(time.director.state.value.lastRejection)
+            time.director.intent(Intent.Resume)
+            time.advanceUntilIdle()
+            read()
+            time.advanceUntilIdle()
+            assertNull(time.director.state.value.interaction, "control")
+        }
+
+    /** A page may live on behind the one he looks at. */
+    @Test
+    fun aPageHeHasLeftIsSilent() {
+        val elsewhere =
+            listOf(OpContext.InThread(ThreadId("other")), OpContext.InApp(AppId("photos")), OpContext.InScene, null)
+        for (place in elsewhere) {
+            reads { read, time ->
+                time.director.intent(Intent.Focus(place))
+                time.advanceUntilIdle()
+                read()
+                time.advanceUntilIdle()
+                assertNotNull(time.director.state.value.interaction, "He looks at $place")
+            }
+        }
+    }
+
+    private fun reads(check: (() -> Unit, MediaSession) -> Unit) {
+        val pack = episode.pictureAction("wide", wants = Details(Target.File(AssetId("wide"))))
+        episode.playing(pack).use { time ->
+            episode.unlock(time)
+            val graph = InstalledChat(time.director, episode.title, pack)
+            val row =
+                time.director.state.value.view
+                    .items(episode.context)
+                    .single() as Item.Bubble
+            check({ graph.host.readPicture(episode.thread, row) }, time)
+            graph.host.close()
+        }
+    }
+
     @Test
     fun aDifferentFileTargetCannotBeConsumedByThisPhoto() {
         val pack = episode.pictureAction("other")
@@ -88,8 +140,9 @@ internal fun MediaSessionFixture.pictureAction(
     asset: String,
     clock: StoryClock? = null,
     details: PictureDetails? = null,
+    wants: Target = Target.File(AssetId(asset)),
 ): EpisodePack {
-    val option = OptionDef("Read", targets = listOf(Target.File(AssetId(asset))))
+    val option = OptionDef("Read", targets = listOf(wants))
     val prompt = InteractionDef(Presentation.ACTION, null, Resolution.COMMIT, "Inspect", null, listOf(option))
     val photo = pack.ops[3] as Op.Say
     val timed = photo.copy(at = clock?.let { StoryInstant(pack.header.date, it) })
