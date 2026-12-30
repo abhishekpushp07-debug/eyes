@@ -1,0 +1,60 @@
+base 9aaf15278d72f5d08c9e61bd01a3540df62fbf96 (in book3/s13). b at work, commits and open files together, taken from outside at 01:38. Not proved.
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/ZzProbeTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/ZzProbeTest.kt
+new file mode 100644
+index 000000000..11df2b79a
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/ZzProbeTest.kt
+@@ -0,0 +1,53 @@
++package studio.surfaces.place
++
++import android.view.View
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.BoxScope
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalView
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.surfaces.spokenScreen
++import studio.ui.kit.components.Pressable
++import studio.ui.kit.components.Text
++import studio.ui.testkit.audit.readAloud
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class ZzProbeTest {
++    private fun probe(name: String, over: @Composable BoxScope.() -> Unit) {
++        var seen: View? = null
++        spokenScreen({
++            seen = LocalView.current
++            Box(Modifier.fillMaxSize()) {
++                Column(Modifier.matchParentSize()) {
++                    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
++                        Text("head")
++                        for (i in 1..3) Pressable({}) { Text("row $i", Modifier.fillMaxWidth()) }
++                    }
++                }
++                over()
++            }
++        }) {
++            nodes().forEach { println("PROBE $name ${it.id} ${it.boundsInRoot} ${it.config.map { (k, _) -> k.name }}") }
++            println("PROBE $name heard ${checkNotNull(seen).readAloud()}")
++        }
++    }
++
++    @Test
++    fun a() {
++        probe("none") {}
++        probe("pressable") { Pressable({}, Modifier.matchParentSize()) {} }
++        probe("named") { Pressable({}, Modifier.matchParentSize(), description = "over") {} }
++        probe("clickable") { Box(Modifier.matchParentSize().clickable {}) }
++    }
++}

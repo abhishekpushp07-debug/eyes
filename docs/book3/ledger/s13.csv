@@ -27,7 +27,7 @@ P69.04,done,5ddfbd325,2026-12-29,SIM PlainestFormTest 2,"one rule broken by a se
 P69.06,done,d57bfbac2,2026-12-29,JVM SecondLookTest 7,"rules broken by a second agent, all red, then green; the question on a typed log was never found, mended with the second title and broken again by the lead: four tests red"
 P69.07,done,1d481c3c8,2026-12-29,JVM SecondYesTest 8,"two rules broken by a second agent, both red, then green"
 P69.08,done,a9263026b,2026-12-29,JVM SameStoryTest 4 (200 walks and 200 saves),"two rules broken by a second agent, both red, then green; one needed a line more"
-P69.11,built,dc7fab822,2026-12-29,SIM ThroughEpisodeTest 3 CartStoryTest (10000 seasons before and after),"nothing unfinished in either; nobody else has broken it"
+P69.11,done,dc7fab822,2026-12-29,SIM ThroughEpisodeTest 3 CartStoryTest (10000 seasons before and after),"nothing unfinished in either; 30 December: a second agent broke seven rules, three stayed green (a season that faults, options behind a passage nobody enters, the number of an option): tests written, all red, then green"
 P69.13,built,5961272af,2026-12-29,SIM FairMediaTest 9 JVM MediaGateTest 12,"six rules broken by second agents, two stayed green: two tests written (0cc36d2e3); built because P69.11 is"
 P69.16,done,4f55a5f10,2026-12-29,JVM MediaReportTest 5 EmitterTest,"two rules broken by a second agent, both red, then green; its command comes from S01"
 P52.19,done,f1c44f15b,2026-12-29,JVM PhoneNamesTest 7 PhonesTest 4,"two rules broken by a second agent, one stayed green: test written; the app shows it after one line of S02 in PlayPhone.kt; 30 December: a second agent broke nine rules, three stayed green: two tests written, all red, then green"
