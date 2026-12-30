@@ -103,8 +103,22 @@ internal class RoundCheck(
     private fun standIn(row: StandInRow): RoundFinding {
         val what = row.standIn.run { "${place(episode)}: $kind $asset" }
         val digest = row.standIn.digest ?: return RoundFinding(Clears.US, "$what has no file, so nobody can look at it")
-        val why = if (row.word == OwnersWord.NOTHING) "is a stand-in" else "was changed since the yes to it"
-        return RoundFinding(Clears.OWNER, "$what $why. A yes to it in ${Round.FILE} names the digest $digest")
+        val why = if (row.word == OwnersWord.NOTHING) "is a stand-in" else "was exchanged since the yes to it"
+        val where = if (row.standIn.real) ACCEPTED else Round.FILE
+        return RoundFinding(Clears.OWNER, "$what $why. A yes to it in $where names the digest $digest")
+    }
+
+    /**
+     * What the owner should know and what stands in nobody's way: which real ones he never said yes to. Nobody has to say
+     * it to each of a hundred pictures, so they are named only for whoever has begun such a list.
+     */
+    fun told(title: RoundTitle): List<String> {
+        val unseen = StandIns(story, title.met.standIns()).unseen
+        return when {
+            unseen.isEmpty() -> emptyList()
+            story.accepted == null -> listOf("${unseen.size} real files have no yes in $ACCEPTED. $UNNOTICED")
+            else -> unseen.map { "${place(it.episode)}: ${it.kind} ${it.asset} has no yes. Its digest is ${it.digest}" }
+        }
     }
 
     private fun place(episode: Int) = if (episode == TITLE) "The title itself" else "Episode $episode"
@@ -165,6 +179,8 @@ internal class RoundCheck(
     private companion object {
         const val TITLE = 0
         const val NOBODY = 0
+        const val ACCEPTED = "${Round.FILE} under \"accepted\""
+        const val UNNOTICED = "If one was exchanged, nobody would be asked. An empty list there has them all named"
     }
 }
 
@@ -196,6 +212,9 @@ internal fun roundCommand(call: PanelCall): Int {
     // What the cut could not decide. It blocks nothing, because nobody could ever clear it.
     for (note in title?.released?.notes.orEmpty()) {
         call.output.appendLine("${RoundPart.LATER.says} · ${Clears.WRITER.says} · only told: $note")
+    }
+    for (note in title?.let(check::told).orEmpty()) {
+        call.output.appendLine("${RoundPart.PLACEHOLDERS.says} · ${Clears.OWNER.says} · only told: $note")
     }
     val looked = RoundPart.entries.joinToString { it.says }
     val end = if (lines.isEmpty()) "Nothing stands in the way. Looked at: $looked" else "In the way: ${lines.size}"

@@ -51,6 +51,31 @@ class StandInsTest {
     }
 
     @Test
+    fun aRealOneIsAskedAboutOnlyWhenItIsNoLongerTheFileHeAccepted() {
+        val face = clip.copy(asset = "face", real = true)
+        val story = RoundStory("mini", 1, THROUGH, listOf(PlaceholderYes(map.asset, SEEN)))
+
+        fun rows(
+            thing: StandIn,
+            vararg accepted: PlaceholderYes,
+        ) = StandIns(story.copy(accepted = accepted.toList()), listOf(thing)).open
+
+        fun yes(digest: String) = PlaceholderYes("face", digest)
+        val yes = yes(SEEN)
+        assertEquals(emptyList(), rows(face), "nobody has to say yes to every real one")
+        assertEquals(listOf(face), StandIns(story, listOf(face, map)).unseen, "but he can ask which have none")
+        assertEquals(emptyList(), StandIns(story.copy(accepted = listOf(yes(CHANGED))), listOf(face)).unseen)
+        assertEquals(emptyList(), rows(face, yes))
+        val exchanged = face.copy(digest = CHANGED)
+        assertEquals(listOf(StandInRow(exchanged, OwnersWord.YES_TO_ANOTHER_FILE)), rows(exchanged, yes))
+        assertEquals(emptyList(), rows(exchanged, yes, yes(CHANGED)))
+        assertEquals(emptyList(), rows(exchanged.copy(episode = THROUGH.inc()), yes), "it comes after the round")
+        val stands = exchanged.copy(real = false)
+        assertEquals(OwnersWord.NOTHING, rows(stands, yes).single().word, "a yes to the real one is none to a stand-in")
+        assertEquals(story.placeholders, StandIns(story, listOf(map.copy(real = true, digest = CHANGED))).doneWith)
+    }
+
+    @Test
     fun theyStandInTheOrderInWhichAPlayerMeetsThem() {
         val list = list(listOf(later, voice, map, clip, wallpaper, voice.copy(episode = 2)))
         assertEquals(listOf("wall", "first-call", "lobby-map", "yard"), list.rows.map { it.standIn.asset })
