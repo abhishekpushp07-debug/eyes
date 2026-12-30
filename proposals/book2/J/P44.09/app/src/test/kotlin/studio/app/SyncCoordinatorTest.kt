@@ -2050,6 +2050,36 @@ class SyncCoordinatorTest {
         assertEquals(0, fresh.uploadAttempts + newGate.count(CloudSave))
     }
 
+    @Test fun onlyOneRendererMayClaimASummaryEvenWhileReplayIsSuspended() = runBlocking {
+        kotlinx.coroutines.withTimeout(30_000) {
+            remote(1)
+            val host = firstInstall()
+            val grant = RestorePermission(active)
+            val prompt = checkNotNull(host.welcome { grant })
+            assertTrue(prompt.claim() && !prompt.claim())
+            val entered = CompletableDeferred<Unit>()
+            val resume = CompletableDeferred<Unit>()
+            inspect = {
+                entered.complete(Unit)
+                resume.await()
+            }
+            val review = async { prompt.accept { true } }
+            entered.await()
+            assertTrue(!prompt.claim() && prompt.current())
+            resume.complete(Unit)
+            assertSame(Report.Matched, review.await())
+            assertTrue(!prompt.claim() && prompt.current())
+            prompt.retire()
+            val replacement = checkNotNull(host.welcome { grant })
+            assertTrue(replacement.claim() && !prompt.claim())
+            prompt.retire()
+            assertTrue(replacement.current())
+            assertNull(fresh.consent(title))
+            assertNull(active.local)
+            assertEquals(0, fresh.uploadAttempts + newGate.count(CloudSave))
+        }
+    }
+
     @Test fun cancellingAWaitingRestoreDownloadRetiresItsPrompt() = interruptDownload(cancel = true)
 
     @Test fun withdrawingRestorePermissionStopsTheWaitingDownload() = interruptDownload(cancel = false)
@@ -2209,6 +2239,40 @@ class SyncCoordinatorTest {
         assertSame(Report.Pending, retry.accept { true })
         assertEquals(0, fresh.uploadAttempts)
         assertNull(fresh.consent(title))
+    }
+
+    @Test fun leavingDuringReplayCannotEvenStageARejectedCopy() = runBlocking {
+        kotlinx.coroutines.withTimeout(30_000) {
+            remote(1)
+            val host = firstInstall()
+            val grant = RestorePermission(active)
+            val page = checkNotNull(host.welcome { grant })
+            val before = file.readBytes()
+            val entered = CompletableDeferred<Unit>()
+            val resume = CompletableDeferred<Unit>()
+            var staged = 0
+            beforeQuarantine = { staged++ }
+            replay = Replay.Mismatch
+            inspect = {
+                entered.complete(Unit)
+                resume.await()
+            }
+            val pending = async { page.accept { true } }
+            entered.await()
+            page.retire()
+            resume.complete(Unit)
+            assertNull(pending.await())
+            assertEquals(0, staged)
+            assertNull(refused)
+            assertNull(active.local)
+            assertNull(fresh.consent(title))
+            assertEquals(0, fresh.uploadAttempts + newGate.count(CloudSave))
+            assertArrayEquals(before, file.readBytes())
+            val next = checkNotNull(host.welcome { grant })
+            assertTrue((next.accept { true } as Report.Refused).quarantined)
+            assertEquals(1, staged)
+            assertArrayEquals(local(1).bytes(), refused)
+        }
     }
 
     @Test fun switchingPlayersDuringQuarantineRetiresTheWriteAndTheResult() = runBlocking {

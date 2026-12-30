@@ -62,7 +62,11 @@ EmptySlot and allocation history for the authenticated aliases. A new
 visit supersedes the previous page. Never carry a choice between visits.
 
 A Welcome exposes the summary, a current check and one accepted inspection.
-On the title page bind P44.11 to the original summary and current check.
+On the title page bind P44.11 to the original summary, current check
+and `claim`. The first presentation claims the observation before validation.
+A second presentation, including one in another host during replay, fails
+without disposing the first. A direct inspection also closes presentation.
+Keep the winning sheet for redraws. Only a fresh lookup can be shown again.
 Only the explicit Continue action invokes `accept` with the live selection
 check from the same sheet. Starting again or leaving consumes the UI
 choice without calling accept. Invalidate the permission on departure.
@@ -91,7 +95,10 @@ inspection. Keep the window busy through replay and quarantine.
 After a player switch, even a return to the same account requires a
 new lookup and explicit acceptance. Never use a previous match to install.
 
-For both established sync and welcome, `stageQuarantine` prepares a private
+For both established sync and welcome, check cancellation, selection and
+receipts on the original writer before staging as well as before publication.
+A visit lost during replay must not start a private write.
+`stageQuarantine` prepares a private
 copy off the writer. It returns a non-suspending publish action bound to
 that exact profile and title. Never resolve a path from the active player.
 Keep staging invisible and discardable if publication never runs. Publish

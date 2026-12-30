@@ -94,6 +94,7 @@ internal class SyncCoordinator(
         val meta: CloudMeta,
         val current: () -> Boolean,
         val retire: () -> Unit,
+        val claim: () -> Boolean,
         val accept: suspend (selected: () -> Boolean) -> CloudVerify.Report?,
     )
 
@@ -123,13 +124,15 @@ internal class SyncCoordinator(
     /** Stage privately off-thread. Only the original serialized writer may publish the staged rejection. */
     private suspend fun quarantine(original: Selection, live: () -> Boolean): suspend (ByteArray) -> Unit {
         val writer = currentCoroutineContext().minusKey(Job)
+        suspend fun guarded(action: () -> Unit) = withContext(writer) {
+            ensureActive()
+            check(live() && window.journal?.intact() != false)
+            action()
+        }
         return { bytes ->
+            guarded {}
             val publish = stageQuarantine(original, bytes)
-            withContext(writer) {
-                ensureActive()
-                check(live() && window.journal?.intact() != false)
-                publish()
-            }
+            guarded(publish)
         }
     }
 
@@ -231,8 +234,15 @@ internal class SyncCoordinator(
         val meta = offer.meta ?: return null
         fun valid(): Boolean = live() && offer.title == title && offer.isCurrent()
         if (!valid()) return null
+        var claimed = false
         var spent = false
-        return Welcome(meta, ::valid, ::retire) accept@{ selected ->
+        // A second renderer must neither start a new lineage nor retire the sheet already inspecting.
+        fun claim(): Boolean {
+            if (claimed || spent) return false
+            claimed = true
+            return valid()
+        }
+        return Welcome(meta, ::valid, ::retire, ::claim) accept@{ selected ->
             if (spent) return@accept null
             spent = true
             if (window.busy || tooSoon(window.failedAt)) {
