@@ -71,6 +71,10 @@ inputs with each raw trace, even when a timing has no target. Use distinct phone
 | `key_frame` | The same verified zero-based key frame with a following frame. Step back once from that next frame and record the printed result. |
 | `requests` | All 50 distinct zero-based frame numbers from P48.24 in order. Compare each request by position with the saved list before comparing the phones. |
 
+Before scoring, use P48.24 to regenerate the 50 requests from the saved frame count and seed.
+Reject any change in order even when both traces agree with the changed list. Compare the
+full seed on each phone separately because different seeds can produce identical requests.
+
 Keep the requested number, printed number or unreadable result, and elapsed time together for
 each seek. Never sort the trace or rebuild the plan from a phone's results. If an input differs,
 keep the raw run separate and leave the comparison open. A wrong or unreadable print counts as

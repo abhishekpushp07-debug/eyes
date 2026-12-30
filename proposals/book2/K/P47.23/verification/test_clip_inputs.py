@@ -1,12 +1,14 @@
-"""Synthetic step 26 inputs only. The order stands in for a saved P48.24 list."""
+"""Synthetic step 26 inputs only. Known order from the P48.24 JDK Random fixture."""
 from dataclasses import replace
 from pathlib import Path
 import re
 import unittest
+from unittest.mock import Mock, patch
 
-from clip_inputs import bench, check_clip_inputs
+from clip_inputs import bench, check_clip_inputs, requests
 
-ORDER = tuple((7 + 9 * i) % 50 for i in range(50))
+ORDER = (13, 7, 29, 26, 44, 23, 27, 34, 39, 14, 18, 19, 17, 6, 36, 25, 35, 22, 16, 20, 37, 30, 41,
+         43, 38, 15, 10, 1, 21, 8, 0, 9, 48, 4, 3, 24, 49, 28, 31, 47, 2, 5, 42, 11, 33, 12, 40, 45, 32, 46)
 PLAN = dict(build='a' * 40, fixture=1, frame_count=50, seed=-1, key_frame=48, requests=ORDER)
 SEEKS = tuple(zip(ORDER, ORDER))
 
@@ -38,6 +40,22 @@ class ClipInputsTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_clip_inputs({k: v for k, v in PLAN.items() if k != field}, ENTRY, EVERYDAY)
 
+    def test_verify_order_and_all_seed_bits_before_scoring(self):
+        alias = (1 << 48) - 1
+        self.assertEqual(list(ORDER), requests(50, alias))
+        numbers = Mock(wraps=bench['numbers'])
+        with patch.dict(bench, numbers=numbers):
+            with self.assertRaisesRegex(ValueError, 'seeded requests'):
+                check_clip_inputs(dict(PLAN, requests=ORDER[::-1]), (*ENTRY[:2], SEEKS[::-1]),
+                                  (*EVERYDAY[:2], SEEKS[::-1]))
+            with self.assertRaisesRegex(ValueError, 'seed does not match'):
+                check_clip_inputs(PLAN, ENTRY, (replace(EVERYDAY[0], seed=alias), 48, SEEKS))
+            with self.assertRaisesRegex(ValueError, 'out of order'):
+                check_clip_inputs(PLAN, ENTRY, (*EVERYDAY[:2], SEEKS[::-1]))
+            numbers.assert_not_called()
+            check_clip_inputs(PLAN, ENTRY, EVERYDAY)
+            numbers.assert_called_once()
+
     def test_compare_raw_order_on_each_phone_without_sorting(self):
         for bad in (SEEKS[::-1], SEEKS[:-1], SEEKS + SEEKS[:1], SEEKS[:1] * 50, ((7.0, 7),) + SEEKS[1:]):
             for a, b in ((bad, SEEKS), (SEEKS, bad), (bad, bad)):
@@ -58,10 +76,23 @@ class ClipInputsTest(unittest.TestCase):
                 invalid = ((ORDER[0], bad),) + SEEKS[1:]
                 check_clip_inputs(PLAN, (replace(ENTRY[0], value='1'), 48, invalid), EVERYDAY)
 
+    def test_hidden_or_malformed_miss_count_never_reaches_scoring(self):
+        unreadable = ((ORDER[0], None),) + SEEKS[1:]
+        numbers = Mock(wraps=bench['numbers'])
+        with patch.dict(bench, numbers=numbers):
+            for count in ('0', '1e0', '01', '1.5', '1.' + '0' * 19, 'NaN', 'sNaN', 'inf', '51', '', None, 1):
+                with self.subTest(count=count), self.assertRaises(ValueError):
+                    check_clip_inputs(PLAN, ENTRY, (replace(EVERYDAY[0], value=count), 48, unreadable))
+            numbers.assert_not_called()
+            check_clip_inputs(PLAN, ENTRY, (replace(EVERYDAY[0], value='1.0'), 48, unreadable))
+            numbers.assert_called_once()
+
     def test_reuse_phone_run_and_numeric_checks_even_without_timing_targets(self):
         for seed in (-(1 << 63), 0, (1 << 63) - 1):
-            a, b = [(replace(row, seed=seed), key, seeks) for row, key, seeks in (ENTRY, EVERYDAY)]
-            check_clip_inputs(dict(PLAN, seed=seed), a, b)
+            order = requests(50, seed)
+            seeks = tuple(zip(order, order))
+            a, b = [(replace(row, seed=seed), key, seeks) for row, key, _ in (ENTRY, EVERYDAY)]
+            check_clip_inputs(dict(PLAN, seed=seed, requests=order), a, b)
         for bad in (dict(phone=ENTRY[0].phone), dict(run=ENTRY[0].run), dict(seed=True),
                     dict(frame_count=49), dict(attempts=49), dict(fixture=0)):
             with self.assertRaises(ValueError):
