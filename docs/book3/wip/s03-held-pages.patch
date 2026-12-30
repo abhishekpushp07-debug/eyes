@@ -1,7 +1,7 @@
-Base: d0bbc218f (book3/s03). git apply docs/book3/wip/s03-held-pages.patch
-Not run: :apps:files (never compiled), lint of HeldPagesTest and KeptPages after the last change, HeldPagesTest in this form. Ran with it: 1711 pure tests, 1 red, OldPacksTest, because the packs e02 to e06 of title one change; the new hashes are in the patch.
-Why: decision 100 keeps a paper in the list, but a document lay in the pack of its own evening alone, so it opens as 'Empty' on the next (p70, and the three papers of title one). The label of p61 has its rows, and Files does not read them.
-To decide: packs of title one get new bytes (contentHash; the structure stays, a saved game goes on). S10 owns old-packs.sha256, S02 and S04 the readers. New public: FileContent.Document.recordIn in :script:model.
+Base: 46a3e0b9f (book3/s03). git apply docs/book3/wip/s03-held-pages.patch
+Not run: :apps:files, neither compiled nor tested (E1ToolsBindingTest has a new test, run it with FileRouteTest and FileArgumentUiTest). The pure part ran in this form: 231 tests, 0 failed, purity and genericity pass (01:23 UTC); :script:compiler whole ran before it, 924 tests, only OldPacksTest red, whose new hashes are in the patch.
+Why: decision 100 keeps a paper in the list, but a document lies in the pack of its own evening alone, so on the next one it opens as 'Empty' (p70, and the three papers of title one). The label of p61 has its rows there, and Files does not read them.
+To decide: packs e02 to e06 of title one get new bytes (contentHash; the pages are 'picture', so the structure stays). S10 owns old-packs.sha256, S02 and S04 the readers. New public: FileContent.Document.recordIn in :script:model. Logs that are no [[paper]] of the ledger still open empty.
 diff --git a/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt b/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt
 index bad3c1619..afad54ad5 100644
 --- a/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt
@@ -170,10 +170,10 @@ index ec79067fe..bd1e6217a 100644
                  LogRowTarget(file.id, i.inc()) to "${row.time.format()} · ${row.label}"
 diff --git a/engine/src/test/kotlin/studio/engine/files/HeldPagesTest.kt b/engine/src/test/kotlin/studio/engine/files/HeldPagesTest.kt
 new file mode 100644
-index 000000000..9b050bd4e
+index 000000000..32f3b2e27
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/files/HeldPagesTest.kt
-@@ -0,0 +1,30 @@
+@@ -0,0 +1,36 @@
 +package studio.engine.files
 +
 +import studio.engine.query.filePage
@@ -183,6 +183,7 @@ index 000000000..9b050bd4e
 +import kotlin.test.assertEquals
 +
 +/** Whoever opens a paper of an earlier evening finds its lines there. A name in the list with nothing behind it would be a lie. */
++@Suppress("MagicNumber") // Evenings of the two fixtures.
 +internal class HeldPagesTest {
 +    @Test
 +    fun aPaperOfAnEarlierEveningStillHasItsLines() {
@@ -191,7 +192,12 @@ index 000000000..9b050bd4e
 +            Triple("p61", 3, listOf("bag-31")),
 +        )) {
 +            val (title, pack) = sample(id, evening)
-+            val earlier = checkNotNull(title.files).files.filter { it.source.from()?.let { of -> of < evening } == true }
++            val earlier =
++                checkNotNull(title.files).files.filter {
++                    it.source.from()?.let { of ->
++                        of < evening
++                    } == true
++                }
 +            assertEquals(papers, earlier.map { it.id.value })
 +            assertEquals(emptyList(), earlier.filter { pack.filePage(it).passages.isEmpty() }.map { it.id.value })
 +        }
