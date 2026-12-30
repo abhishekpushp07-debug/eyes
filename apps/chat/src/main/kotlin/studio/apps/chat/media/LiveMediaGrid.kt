@@ -72,7 +72,7 @@ private fun galleryContents(
     pages: GridPages,
     jump: (Long) -> Unit,
 ) {
-    var selected by remember(grid) { mutableStateOf<GridItem?>(null) }
+    var selected by remember(media) { mutableStateOf<GridItem?>(null) }
     BoxWithConstraints {
         val side = (constraints.maxWidth / MEDIA_COLUMNS).coerceAtLeast(MIN_SIDE)
         val bounds = IntSize(side, side)
@@ -81,11 +81,12 @@ private fun galleryContents(
             media.photos.thumbnail(target, bounds)
         }
     }
-    val item = selected ?: return
+    // Each message makes a new grid. In it he goes on looking at the same picture.
+    val item = selected?.let { seen -> pages.keys.firstOrNull { it == seen } } ?: return
     val target = pages[item] ?: return
     val close = { selected = null }
     val show = {
-        if (selected === item) {
+        if (selected == item) {
             grid.showInChat(item) { sequence ->
                 close()
                 jump(sequence)

@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.AccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
@@ -11,8 +12,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.session.Intent
+import studio.engine.vm.Input
+import studio.engine.world.Ctx
 import studio.kernel.AssetId
+import studio.script.model.ir.Body
 import studio.script.model.ir.Details
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PictureDetails
 import studio.script.model.ir.Target
@@ -64,15 +70,47 @@ class DetailsRoadsTest {
             }
         }
 
+    /** His line does not stand ready over the list. It does as soon as he is in the conversation, also by way of the home screen. */
+    @Test
+    fun theStoryGoesOnWhenHeHasPutThePagesAway() =
+        both {
+            for (way in listOf(emptyList(), listOf(null))) {
+                Walk(it, list = true, then = "Seen it?").answers {
+                    holds(HEADER)
+                        .opens(CONTACT)
+                        .opens(SHARED)
+                        .opens(BUBBLE)
+                        .opens(INFO)
+                        .leaves(way)
+                }
+            }
+        }
+
+    /** What he read was the answer, and somebody writes at once. The picture stays before his eyes until he puts it away. */
+    @Test
+    fun thePictureStaysOpenWhenTheStoryGoesOnBehindIt() =
+        both {
+            Walk(it, then = "Seen it?").answers {
+                opens(HEADER)
+                    .opens(SHARED)
+                    .opens(BUBBLE)
+                    .opens(INFO)
+                    .stays(INFO)
+            }
+        }
+
     private fun both(road: (Target) -> Unit) = listOf(panel, wide).forEach(road)
 
     private class Walk(
         private val wants: Target,
         private val set: Boolean = false,
         private val list: Boolean = false,
+        private val then: String? = null,
     ) {
         private val episode = MediaSessionFixture(mixedAlbum = set)
         private lateinit var view: ComposeView
+        private var stands: String? = null
+        private var left: List<Ctx?>? = null
 
         fun answers(road: Walk.() -> Unit) =
             take(road) { time ->
@@ -80,6 +118,12 @@ class DetailsRoadsTest {
                 // Over the list no conversation stands ready to go on.
                 val ready = time.director.state.value.director.ready
                 if (!list) assertEquals("Continue", ready?.text)
+                left?.let { time.goesOn(it) }
+                val rows =
+                    time.director.state.value.view
+                        .items(episode.context)
+                then?.let { assertTrue(it in rows.toString(), "control: nobody wrote") }
+                stands?.let { assertTrue(sees(it), "It closed under his eyes") }
             }
 
         fun staysAsked(road: Walk.() -> Unit) =
@@ -89,6 +133,48 @@ class DetailsRoadsTest {
             }
 
         fun opens(label: String) = press(label, SemanticsActions.OnClick)
+
+        /** It is still there when the story has gone on. */
+        fun stays(label: String) = apply { stands = label }
+
+        /** He puts every page away and goes [way] into the conversation. */
+        fun leaves(way: List<Ctx?>) = apply { left = way }
+
+        private fun atTheList() =
+            popupNodes(view).none { SemanticsActions.OnClick in it.config } &&
+                view.mediaNodes(merged = true).any { node ->
+                    SemanticsActions.OnLongClick in node.config && node.said().any { HEADER in it }
+                }
+
+        private fun MediaSession.goesOn(way: List<Ctx?>) {
+            repeat(PAGES) {
+                if (atTheList()) return@repeat
+                (view.context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
+                settle()
+            }
+            assertTrue(atTheList(), "He is not at the list, but at ${view.mediaLabels(merged = true)}")
+            for (place in way + episode.context) {
+                val waits = director.state.value.director
+                assertNull(waits.ready)
+                assertTrue(
+                    waits.notices.any { it.context == episode.context },
+                    "Nothing calls him into the conversation",
+                )
+                director.intent(Intent.Focus(place))
+                advanceUntilIdle()
+            }
+            for (line in listOf("Continue", "Next")) {
+                assertEquals(
+                    line,
+                    director.state.value.director.ready
+                        ?.text,
+                    "He stands still for good",
+                )
+                director.intent(Intent.Play(Input.Send))
+                advanceUntilIdle()
+            }
+            assertNull(director.state.value.lastRejection)
+        }
 
         fun holds(label: String) = press(label, SemanticsActions.OnLongClick)
 
@@ -123,7 +209,23 @@ class DetailsRoadsTest {
             }
         }
 
-        private fun pack() = episode.pictureAction("wide", details = PictureDetails(device = "Camera B"), wants = wants)
+        private fun pack(): EpisodePack {
+            val pack = episode.pictureAction("wide", details = PictureDetails(device = "Camera B"), wants = wants)
+            val line =
+                pack.ops
+                    .filterIsInstance<Op.Say>()
+                    .first()
+                    .copy(body = Body.Text(then ?: return pack))
+            val at = pack.ops.indexOfFirst { it is Op.Ask }.inc()
+            val ops = pack.ops.take(at) + line + pack.ops.drop(at)
+            return EpisodePack(
+                pack.header,
+                ops,
+                pack.interactions,
+            ).withAssets(false, pack.header.assetRefs).withHashes()
+        }
+
+        private fun sees(label: String) = popupNodes(view).any { node -> node.said().any { label in it } }
 
         private fun press(
             label: String,
@@ -150,6 +252,8 @@ class DetailsRoadsTest {
     }
 
     private companion object {
+        /** The panel, the picture, the pictures of the chat and the page about it. */
+        const val PAGES = 4
         const val BUBBLE = "Blue sky"
         const val FIRST = "real"
         const val SECOND = "PLACEHOLDER"

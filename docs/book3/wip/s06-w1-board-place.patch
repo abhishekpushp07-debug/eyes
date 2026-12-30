@@ -1,0 +1,140 @@
+Base d2f556e39. RED, no mend yet. Finding 14: he reads a clue far down on the board, goes back, and the board is at its top on 'All'. BoardPlaceTest shows it: 'P1 is gone, he sees P40, P39 ...'. The mend touches a line that S12 changes, see s06-w1-remembered.md.
+
+diff --git a/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardPlaceTest.kt b/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardPlaceTest.kt
+new file mode 100644
+index 000000000..9b9834cec
+--- /dev/null
++++ b/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardPlaceTest.kt
+@@ -0,0 +1,132 @@
++package studio.apps.evidence
++
++import androidx.compose.foundation.layout.height
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.unit.dp
++import kotlinx.coroutines.CoroutineDispatcher
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.apps.evidence.board.HeldPin
++import studio.apps.evidence.board.PinSource
++import studio.engine.director.Pace
++import studio.engine.session.Intent
++import studio.engine.session.TitleSession
++import studio.kernel.AppId
++import studio.kernel.ContactId
++import studio.kernel.EngineApi
++import studio.kernel.PinId
++import studio.kernel.SeasonId
++import studio.kernel.StoryDate
++import studio.kernel.TitleId
++import studio.script.model.AttentionMode
++import studio.script.model.Cast
++import studio.script.model.CatalogEntry
++import studio.script.model.Contact
++import studio.script.model.ContactKind
++import studio.script.model.LexKeys
++import studio.script.model.TitleManifest
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.GrantMode
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.PackHeader
++import studio.script.model.ir.PinDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.pack.TitlePack
++import studio.testkit.VirtualDirector
++import studio.ui.kit.StudioTheme
++import studio.ui.kit.components.Text
++import studio.ui.phone.plugin.AppRoute
++import studio.ui.phone.plugin.SessionPhoneHost
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.Test
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** He looks through a long board, reads one clue of it and comes back to the place where he was. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class BoardPlaceTest {
++    private val pins = (FIRST..MANY).map { PinDef(PinId("P$it"), "Pin $it", "") }
++
++    @Test
++    fun theBoardIsWhereHeLeftItWhenHeHasReadAClue() {
++        VirtualDirector(
++            { scope, clock ->
++                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                TitleSession(scope, title(), episode(), clock, dispatcher = dispatcher)
++            },
++            { it.state },
++        ).use { time ->
++            time.director.intent(Intent.SetPace(Pace.INSTANT))
++            time.director.intent(Intent.Unlock())
++            time.advanceUntilIdle()
++            val grant = { id: PinId ->
++                HeldPin(id.value, id.value, "", PinSource(id.value, EPISODE, null, EPISODE), false)
++            }
++            val plugin = EvidencePlugin(EPISODE, grant) { Text(it.key, Modifier.height(TILE.dp)) }
++            SessionPhoneHost(time.director, title(), EvidenceNavigation, Unit) {}.use { host ->
++                withShell({ StudioTheme { plugin.Screen(AppRoute(AppId("evidence")), host) } }) { view ->
++                    view.press(EPISODE)
++                    val list = view.shellNodes().single { SemanticsActions.ScrollToIndex in it.config }
++                    assertTrue(assertNotNull(list.config[SemanticsActions.ScrollToIndex].action)(MANY - FIRST))
++                    view.settleShell()
++                    val far = view.words().last { it.startsWith("P") }
++                    view.press(far)
++                    view.press(host.lex.text(LexKeys.CHAT_BACK))
++                    assertTrue(far in view.words(), "$far is gone, he sees ${view.words()}")
++                    assertTrue(view.isChosen(EPISODE), "He is on another tab")
++                }
++            }
++        }
++    }
++
++    private fun ComposeView.press(label: String) {
++        assertTrue(boardAction(label)())
++        settleShell()
++    }
++
++    private fun ComposeView.words() =
++        shellNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
++
++    private fun ComposeView.isChosen(tab: String) =
++        shellNodes().any { node ->
++            node.config.getOrNull(SemanticsProperties.Selected) == true &&
++                node.config
++                    .getOrNull(SemanticsProperties.Text)
++                    .orEmpty()
++                    .any { it.text == tab }
++        }
++
++    private fun title(): TitlePack {
++        val api = EngineApi.CURRENT
++        val manifest = TitleManifest(id, "Board", FIRST, api, seasons = emptyList(), attention = AttentionMode.FREE)
++        val cast = Cast(listOf(Contact(ContactId("me"), "Me", kind = ContactKind.ME)))
++        val catalog = CatalogEntry(id, "Board", FIRST, "", null, emptyList(), api)
++        return TitlePack(manifest, cast, emptyMap(), catalog, emptyMap(), emptyMap(), false)
++    }
++
++    private fun episode(): EpisodePack {
++        val header = PackHeader(id, SeasonId("s1"), FIRST, "Board", StoryDate(YEAR, FIRST, FIRST), "")
++        val ask = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Wait", null, listOf(OptionDef("OK")))
++        val ops = pins.map { Op.Grant(it.id, GrantMode.AUTO) } + Op.Ask(ASKED) + Op.Lock("End", true)
++        return EpisodePack(header, ops, listOf(ask), pins = pins)
++    }
++
++    private companion object {
++        val id = TitleId("board")
++        const val EPISODE = "Station"
++        const val ASKED = 0
++        const val FIRST = 1
++        const val MANY = 40
++        const val TILE = 80
++        const val YEAR = 2028
++    }
++}

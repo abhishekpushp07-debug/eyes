@@ -1,0 +1,336 @@
+Base 0a0b93bb6. Never to be merged: deliberate breaks for P58.08, each behind -Dbrk=<name>. Compiled; the script that runs them is at the end of s06-w1-p58.08.md.
+
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Brk.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Brk.kt
+new file mode 100644
+index 000000000..7ef20d3d3
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Brk.kt
+@@ -0,0 +1,3 @@
++package studio.script.compiler.check
++
++internal fun brk(name: String): Boolean = System.getProperty("brk") == name
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/ExamCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/ExamCheck.kt
+index 35e5231f7..718dc884b 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/ExamCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/ExamCheck.kt
+@@ -39,7 +39,7 @@ internal object ExamCheck : SeasonCheck {
+         return locks.mapIndexedNotNull { row, lock ->
+             val phone = (lock.before as? Door.Phone)?.id?.takeIf { it == hand(lock.ask)?.phone }
+             val text = "phone $phone stands open for want of an [[exam]], add one with phone = \"$phone\""
+-            if (phone == null || exam(lock.ask) != null) {
++            if (phone == null || exam(lock.ask) != null || brk("e1")) {
+                 null
+             } else {
+                 written.problem(lockRows.name, row, text, BIND_TABLE_INVALID)
+@@ -58,14 +58,14 @@ internal object ExamCheck : SeasonCheck {
+         tree.episodes
+             .filter { it.number == episode }
+             .flatMap { it.bindings.overrides.choices.values }
+-            .filter { it.onTimeout != null && it.block["deadline"] == null }
++            .filter { it.onTimeout != null && it.block["deadline"] == null && !brk("e2") }
+             .filterNot { choice -> story.pc(choice.item.ref)?.let(story::asked)?.let(story::ends) == true }
+             .map { invalid(it.block.ref, "onTimeout needs one option and a deadline") }
+ }
+ 
+ /** Whether the time of an examination can run out while the story waits here. */
+ private fun PhoneStory.ends(question: PhoneStory.Question): Boolean =
+-    exam(question.pc)?.minutes != null && question.def.resolve != Resolution.OPTIONAL
++    exam(question.pc)?.minutes != null && (question.def.resolve != Resolution.OPTIONAL || brk("e3"))
+ 
+ private class ExamRows(
+     private val input: SeasonInput,
+@@ -87,8 +87,8 @@ private class ExamRows(
+         return when {
+             input.phones == null -> "phone = \"${exam.phone}\" needs book/phones.toml, this title is one phone"
+             owner == null -> input.phones.fault(exam.phone)
+-            held.isEmpty() -> "phone = \"${exam.phone}\" never lies in the player's hand in this episode"
+-            held.any { it.holder == owner } -> "phone = \"${exam.phone}\" is in the hand of its own owner, $owner"
++            held.isEmpty() && !brk("e4") -> "phone = \"${exam.phone}\" never lies in the player's hand in this episode"
++            held.any { it.holder == owner } && !brk("e5") -> "phone = \"${exam.phone}\" is in the hand of its own owner, $owner"
+             else -> exam.minutes?.let { purse(exam, it) }
+         }
+     }
+@@ -98,8 +98,8 @@ private class ExamRows(
+         exam: Exam,
+         minutes: Int,
+     ): String? {
+-        val needed = story.held(exam.phone).maxOf { hand -> needs(hand).sumOf { exam.price(it) } }
+-        if (needed * ROOM <= minutes) return null
++        val needed = story.held(exam.phone).map { hand -> needs(hand).sumOf { exam.price(it) } }.let { if (brk("e6")) it.first() else it.max() }
++        if ((if (brk("e7")) needed else needed * ROOM) <= minutes && !(brk("e8") && needed * ROOM == minutes)) return null
+         return "minutes = $minutes, but the right answers alone need $needed, give ${needed * ROOM} or more"
+     }
+ 
+@@ -108,17 +108,17 @@ private class ExamRows(
+         val exam = story.exams.first { it.phone == hand.phone }
+         val answers =
+             story.questions.filter { here(it.pc) }.flatMap { asked ->
+-                asked.needs.maxByOrNull { way -> way.sumOf { exam.price(it) } }.orEmpty()
++                asked.needs.let { all -> if (brk("e9")) all.minByOrNull { way -> way.sumOf { exam.price(it) } } else all.maxByOrNull { way -> way.sumOf { exam.price(it) } } }.orEmpty()
+             }
+         val clues = story.locks.filter { here(it.ask) }.flatMap { it.clues }
+         val start = showings.line(story, hand.since)
+-        return (answers + clues.filterNot { showings.surely(it, start) }.flatMap { it.things() }).toSet()
++        return (answers + clues.filterNot { showings.surely(it, start) && !brk("e10") || brk("e11") }.flatMap { it.things() }).toSet()
+     }
+ 
+     private fun Exam.price(thing: Target): Int =
+         when (thing) {
+             is Target.Thread -> cost.chat
+-            is Target.File -> if (showings.isPaper(thing.id)) cost.paper else cost.picture
++            is Target.File -> if (showings.isPaper(thing.id) != brk("e12")) cost.paper else cost.picture
+             else -> FREE
+         }
+ 
+@@ -142,12 +142,12 @@ private class VisitedLines(
+                 ?.let { ON_TIMEOUT !in it } ?: true
+         val text =
+             when {
+-                asked.def.present in TOUCHING -> {
++                asked.def.present in TOUCHING && !brk("e13-${asked.def.present}") -> {
+                     "nobody can answer or act on phone ${exam.phone} while it is examined, " +
+                         "ask with present = \"card\" or hand it back first"
+                 }
+ 
+-                story.ends(asked) && open -> {
++                story.ends(asked) && open && !brk("e14") -> {
+                     "after ${exam.minutes} minutes phone ${exam.phone} is taken away and nobody can answer this, " +
+                         "give one option onTimeout = true"
+                 }
+@@ -162,7 +162,7 @@ private class VisitedLines(
+     private fun sent(pc: Int): Problem? {
+         val line = story.ops[pc] as? Op.Say ?: return null
+         val exam = story.exam(pc)
+-        if (exam == null || line.from != player || line.meta.dated || line.meta.sendsItself) return null
++        if (exam == null || (line.from != player && !brk("e17")) || (line.meta.dated && !brk("e15")) || (line.meta.sendsItself && !brk("e16"))) return null
+         val text = "nobody can write on phone ${exam.phone} while it is examined, hand it back before this message"
+         return invalid(story.ref(pc), "[[exam]] $text", BIND_TABLE_INVALID)
+     }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/LockCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/LockCheck.kt
+index ac8c15c8b..dcac522e9 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/LockCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/LockCheck.kt
+@@ -40,7 +40,7 @@ internal object LockCheck : SeasonCheck {
+                     story.locks.mapIndexedNotNull { row, it ->
+                         lock.fault(it)?.let { text -> written?.problem(lockRows.name, row, text, BIND_TABLE_INVALID) }
+                     }
+-                rows.ifEmpty { story.unlocked() + ShutLocks(input, showings, story).problems() }
++                rows.ifEmpty { (if (brk("l18")) emptyList() else story.unlocked()) + ShutLocks(input, showings, story).problems() }
+             }
+         }
+     }
+@@ -70,7 +70,7 @@ private class LockRow(
+         val hand = story.hand(lock.ask)?.phone
+         return when (val door = lock.before) {
+             is Door.Phone -> {
+-                input.phones.fault(door.id) ?: elsewhere(door.id.takeIf { it != hand }?.value, lock)
++                input.phones.fault(door.id) ?: elsewhere(door.id.takeIf { it != hand && !brk("l2") }?.value, lock)
+             }
+ 
+             is Door.Folder -> {
+@@ -97,7 +97,7 @@ private class LockRow(
+         val albums = story.episode.albums()
+         val phone = albums.firstOrNull { it.id == door.id }?.phone?.value
+         return door.id.unknown("album", albums.map { it.id })
+-            ?: elsewhere(phone.takeIf { hand != null && it != hand }, lock)
++            ?: elsewhere(phone.takeIf { (hand != null || brk("l1")) && it != hand }, lock)
+     }
+ 
+     private fun elsewhere(
+@@ -121,10 +121,10 @@ private class LockRow(
+         val size = right.map { it.length }.firstOrNull { it != pad.length }
+         return when {
+             right.isEmpty() -> "no right answer is a code, write targets = ['text(\"...\")'] on that option"
+-            right.distinct() != right.take(ONE) -> "the right answers name ${right.size} codes, one opens a lock"
+-            size != null -> "the right answer has $size keys, pad.length says ${pad.length}"
+-            !right.all(pad::takes) -> "no finger can enter the right answer on this ${pad.kind.name.lowercase()} lock"
+-            !wrong.all(pad::takes) -> "no finger can enter the code of a wrong answer, so nobody will ever give it"
++            right.distinct() != right.take(ONE) && !brk("l3") -> "the right answers name ${right.size} codes, one opens a lock"
++            size != null && !brk("l4") -> "the right answer has $size keys, pad.length says ${pad.length}"
++            !right.all(pad::takes) && !brk("l5") -> "no finger can enter the right answer on this ${pad.kind.name.lowercase()} lock"
++            !wrong.all(pad::takes) && !brk("l6") -> "no finger can enter the code of a wrong answer, so nobody will ever give it"
+             else -> right.firstNotNullOfOrNull { pad.marked(it) }
+         }
+     }
+@@ -132,7 +132,7 @@ private class LockRow(
+     /** With a flag on its right option a question is over after one answer, unless the writer says otherwise. */
+     private fun ends(question: InteractionDef): String? {
+         val wrong = question.options.any { it.result != ChoiceResult.RIGHT && it.codes().isNotEmpty() }
+-        if (!wrong || question.resolve == Resolution.RETRY) return null
++        if (!wrong || question.resolve == Resolution.RETRY || brk("l7")) return null
+         return "the first wrong code would end the question for good, write resolve = \"retry\" in its [[choice]]"
+     }
+ 
+@@ -144,20 +144,20 @@ private class LockRow(
+         val used = marks.distinct().sumOf { key -> minOf(marks.count { it == key }, keys.count { it == key }) }
+         val clean = keys.distinct().count { it !in marks }
+         return when {
+-            used < marks.size -> "the glass shows ${marks.size} marks, the right answer makes only $used of them"
+-            clean > NONE -> "the right answer uses $clean keys that marks does not name, name every key or none"
++            used < marks.size && !brk("l8") -> "the glass shows ${marks.size} marks, the right answer makes only $used of them"
++            clean > NONE && !brk("l9") -> "the right answer uses $clean keys that marks does not name, name every key or none"
+             else -> null
+         }
+     }
+ 
+     private fun clues(lock: LockDef): String? {
+         val clues = lock.clues.distinct()
+-        val count = clues.size + if (lock.pad.marks.isEmpty()) NONE else ONE
++        val count = (if (brk("l11")) lock.clues.size else clues.size) + if (lock.pad.marks.isEmpty()) NONE else ONE
+         val line = showings.line(story, lock.ask)
+         val late = clues.indexOfFirst { !showings.surely(it, line) }
+         return when {
+-            count < CLUES -> "has $count of $CLUES clues, name what tells the player the code, marks count as one"
+-            late < NONE -> null
++            count < CLUES - (if (brk("l10")) ONE else NONE) -> "has $count of $CLUES clues, name what tells the player the code, marks count as one"
++            late < NONE || brk("l12") -> null
+             else -> "clue ${late.inc()} is not read on every road before the question ${showings.place(line)}"
+         }
+     }
+@@ -168,7 +168,7 @@ private class LockRow(
+         // The last try counts, even when it costs more than is left.
+         val tries = purse.over(lock.minutes)
+         return when {
+-            tries <= allowed -> {
++            tries <= allowed + (if (brk("l13")) ONE else NONE) && !brk("l14") || tries < allowed -> {
+                 null
+             }
+ 
+@@ -183,14 +183,14 @@ private class LockRow(
+         }
+     }
+ 
+-    private fun Int.over(parts: Int): Int = (this + parts - ONE) / parts
++    private fun Int.over(parts: Int): Int = if (brk("l15")) this / parts else (this + parts - ONE) / parts
+ 
+     private fun seen(lock: LockDef): String? {
+         val question = showings.line(story, lock.ask)
+         val things = showings.behind(lock.before, story).filterIsInstance<Target.File>().map { it.id }
+         return things.firstNotNullOfOrNull { id ->
+             val before = showings.of(Target.File(id)).firstOrNull { it.isBefore(question) }
+-            before?.let { "$id lies behind this lock, but the player sees it ${showings.place(it)}" }
++            before?.takeUnless { brk("l16") }?.let { "$id lies behind this lock, but the player sees it ${showings.place(it)}" }
+         }
+     }
+ 
+@@ -198,7 +198,7 @@ private class LockRow(
+     private fun nameless(lock: LockDef): String? {
+         val question = showings.line(story, lock.ask)
+         val named = lock.before is Door.Phone || showings.names(story, lock.before).any { it.isBefore(question) }
+-        return if (named) {
++        return if (named || brk("l17")) {
+             null
+         } else {
+             "before is in no list yet when the question comes, so nobody looks for its code: " +
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/ShutLocks.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/ShutLocks.kt
+index 64dae7563..b29e19335 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/ShutLocks.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/ShutLocks.kt
+@@ -42,42 +42,42 @@ internal class ShutLocks(
+     /** Whatever he does, no right answer can be in his hand yet. Whoever only presses one gets on, so that is a warning. */
+     private fun late(asked: Question): Problem? {
+         val ways = asked.ways { it.result == ChoiceResult.RIGHT }
+-        val late = ways.mapNotNull { way -> way.firstOrNull { it.comesAfter(asked) }?.locks?.minBy { it.ask } }
+-        if (late.isEmpty() || late.size < ways.size) return null
++        val late = ways.mapNotNull { way -> way.firstOrNull { it.comesAfter(asked) }?.locks?.let { all -> if (brk("s19")) all.maxBy { it.ask } else all.minBy { it.ask } } }
++        if (late.isEmpty() || (late.size < ways.size && !brk("s1"))) return null
+         val lock = late.first()
+         val opens = showings.place(showings.line(story, lock.ask))
+         val text = "[[lock]] ${lock.id} hides the answer and opens only $opens, ask this after it"
+         return Problem(
+             BIND_TABLE_INVALID,
+-            if (asked.isFound()) Severity.ERROR else Severity.WARNING,
++            if (asked.isFound() || brk("s2")) Severity.ERROR else Severity.WARNING,
+             text,
+             story.ref(asked.pc),
+         )
+     }
+ 
+-    private fun Kept.comesAfter(asked: Question) = elsewhere.isEmpty() && locks.all { it.ask > asked.pc }
++    private fun Kept.comesAfter(asked: Question) = (elsewhere.isEmpty() || brk("s4")) && (if (brk("s3")) locks.any { it.ask > asked.pc } else locks.all { it.ask > asked.pc })
+ 
+     /**
+      * On some road every way to an answer is shut. All ways are asked about at once: each may be open while only the lock of
+      * another one is shut.
+      */
+     private fun shut(asked: Question): Problem? {
+-        if (!asked.isFound() || asked.endsItself()) return null
+-        val ways = asked.ways { it.result == ChoiceResult.RIGHT || asked.def.resolve != Resolution.RETRY }
+-        if (ways.isEmpty() || ways.any { it.isEmpty() }) return null
++        if (!asked.isFound() || (asked.endsItself() && !brk("s5"))) return null
++        val ways = asked.ways { it.result == ChoiceResult.RIGHT || (asked.def.resolve != Resolution.RETRY && !brk("s6")) }
++        if (ways.isEmpty() || (ways.any { it.isEmpty() } && !brk("s7"))) return null
+         val kept = ways.flatten().distinct()
+         val things = kept.associateWith { Thing("", it.locks.flatMap(::opened).toSet() + it.elsewhere) }
+         val here = Spot(episode, asked.pc)
+         val found = roads.find(here, ways.map { way -> way.map(things::getValue) })
+         // With too many flags the road may not be there at all, and this rule refuses the chapter.
+-        val open = found?.takeIf { it.tooMany == null } ?: return null
++        val open = found?.takeIf { it.tooMany == null || brk("s8") } ?: return null
+         val on =
+             open.roads
+                 .filter(String::isNotEmpty)
+                 .joinToString(" or ")
+                 .let { if (it.isEmpty()) "" else " ($it)" }
+         // A lock that he had to open to come here is none that he could have left shut.
+-        val left = things.filterValues { roads.find(here, listOf(listOf(it))) != null }.keys
++        val left = things.filterValues { brk("s9") || roads.find(here, listOf(listOf(it))) != null }.keys
+         val locks = left.flatMap { it.locks }.distinct().sortedBy { it.ask }
+         val names = locks.joinToString { it.id }
+         val them = if (locks.size == ONE) "it" else "them"
+@@ -86,14 +86,15 @@ internal class ShutLocks(
+     }
+ 
+     /** Only a tool hides its answers. On a card and in a conversation they stand there and are pressed. */
+-    private fun Question.isFound() = def.present == Presentation.TOOL || def.present == Presentation.ACTION
++    private fun Question.isFound() = def.present == Presentation.TOOL || (def.present == Presentation.ACTION && !brk("s10"))
+ 
+     /** He may leave it, or a time runs out. So does a purse, and [ExamCheck] asks for the answer it takes then. */
+     private fun Question.endsItself(): Boolean {
+         val fields =
+             story.episode.pack.direction["choice.$pc"]
+                 .orEmpty()
+-        return def.resolve == Resolution.OPTIONAL || story.exam(pc)?.minutes != null || CLOCKS.any(fields::containsKey)
++        return (def.resolve == Resolution.OPTIONAL && !brk("s11")) || (story.exam(pc)?.minutes != null && !brk("s12")) ||
++            CLOCKS.filterNot { brk("s13-$it") }.any(fields::containsKey)
+     }
+ 
+     /** What each way to one of these answers still needs. Nothing, when he has it all, and for an answer without a place. */
+@@ -102,7 +103,7 @@ internal class ShutLocks(
+             .filter(answers)
+             .flatMap { option ->
+                 option.targets
+-                    .filterNot { it is Target.Pick }
++                    .filterNot { it is Target.Pick && !brk("s14") }
+                     .flatMap { it.ways() }
+                     .ifEmpty { listOf(emptyList()) }
+             }.map { way -> way.flatMap { it.things() }.flatMap { kept(it) }.distinct() }
+@@ -113,8 +114,8 @@ internal class ShutLocks(
+         val glass = story.locks.filter { (it.before as? Door.Phone)?.id?.let { id -> id == phone } == true }
+         val places = story.locks.filter { thing in showings.behind(it.before, story) }
+         val lines = if (places.isEmpty()) emptyList() else elsewhere(thing, this)
+-        val open = places.isEmpty() || lines.any { it.pc < FIRST }
+-        return glass.map { Kept(listOf(it)) } +
++        val open = places.isEmpty() || (lines.any { it.pc < FIRST } && !brk("s16"))
++        return glass.filterNot { brk("s15") }.map { Kept(listOf(it)) } +
+             if (open) emptyList() else listOf(Kept(places, lines.map(::spot).toSet()))
+     }
+ 
+@@ -124,7 +125,7 @@ internal class ShutLocks(
+     ): List<StoryLine> {
+         val id = (thing as? Target.File)?.id ?: return emptyList()
+         val question = showings.line(story, asked.pc)
+-        return showings.past(doors, id, story.hand(asked.pc)?.phone).filter { it.isBefore(question) }
++        return showings.past(if (brk("s20")) emptyList() else doors, id, story.hand(asked.pc)?.phone).filter { it.isBefore(question) || brk("s17") }
+     }
+ 
+     private fun spot(line: StoryLine) =
+@@ -138,7 +139,7 @@ internal class ShutLocks(
+                 ?.options
+                 .orEmpty()
+         return options.indices
+-            .filter { options[it].result == ChoiceResult.RIGHT }
++            .filter { options[it].result == ChoiceResult.RIGHT || brk("s18") }
+             .mapTo(mutableSetOf()) { Spot(episode, lock.ask, it) }
+     }
+ 

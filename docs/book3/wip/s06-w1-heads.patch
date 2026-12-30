@@ -1,0 +1,130 @@
+Base d68631069. Never compiled. The heads of the targets name a photo and not a paper for details(); without NoHand. The two rows 'heads' in script/compiler/src/test/fixtures/pack-hashes.txt still have to be renewed. S09's s09-b-rows.patch changes the same row of docs/bindings/targets.md. Replaces that part of s06-w1-compiler.patch.
+
+diff --git a/docs/bindings/targets.md b/docs/bindings/targets.md
+index 995cd30cd..04bd94fb0 100644
+--- a/docs/bindings/targets.md
++++ b/docs/bindings/targets.md
+@@ -15,8 +15,8 @@ compiler shows the right one. Things go in without quotes, spoken words and date
+ | a place in a picture | `hotspot(note-photo, folder)` | |
+ | a thing in a room, or where one stands | `spot(storeroom, crate)` | The names of its `[[place]]` in the same file. |
+ | a length in a room | `length(storeroom, hatch-a, hatch-b)` | Two points of the tape, whichever he takes first. |
+-| the panel about a thing | `details(file(receipt))` | The panel and not the thing. |
+-| one line of that panel | `detail(receipt, made)` | |
++| the details of a photo | `details(file(note-photo))` | For `present = "action"`: he opens them in a chat or in the gallery. `file(note-photo)` is heard there too. The file must have the name of its picture. |
++| one line of these details | `detail(note-photo, made)` | |
+ | several things, any order | `set(pin(P01), pin(P02))` | All of them and nothing else. |
+ | enough of several | `set(2 of pin(P01), pin(P02), file(receipt))` | Any two of the three. A thing that is not named spoils it. |
+ | things in order | `sequence(pin(P01), file(receipt), *)` | `*` lets him go on after these. |
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt
+index 5967c524f..8238329ed 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt
+@@ -46,8 +46,8 @@ internal object TargetHeads {
+             TargetHead("""phrase(message(contact, "I found"), "found it")""", ReadingHeads::phrase),
+             TargetHead("set(2 of pin(P01), pin(P02), file(receipt))", ReadingHeads::set),
+             TargetHead("nothing()", ReadingHeads::nothing),
+-            TargetHead("details(file(receipt))", ReadingHeads::details),
+-            TargetHead("detail(receipt, made)", ReadingHeads::detail),
++            TargetHead("details(file(note-photo))", ReadingHeads::details),
++            TargetHead("detail(note-photo, made)", ReadingHeads::detail),
+             TargetHead("control(recorder-stop)", ReadingHeads::control),
+             TargetHead("clauses(came, ~alone, left)", ReadingHeads::clauses),
+             TargetHead("contact(anna)", ReadingHeads::contact),
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/TargetHeadsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/TargetHeadsTest.kt
+index f24ea8df2..4e10bf2d1 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/TargetHeadsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/TargetHeadsTest.kt
+@@ -121,8 +121,8 @@ class TargetHeadsTest {
+             "phrase" to Phrase(said, "found it"),
+             "set" to both,
+             "nothing" to Nothing,
+-            "details" to Details(Target.File(receipt)),
+-            "detail" to DetailTarget(receipt, "made"),
++            "details" to Details(Target.File(AssetId("note-photo"))),
++            "detail" to DetailTarget(AssetId("note-photo"), "made"),
+             "control" to ControlTarget(Control.RecorderStop),
+             "clauses" to ClauseTarget(listOf("came", "~alone", "left")),
+             "contact" to ContactTarget(ContactId("anna")),
+diff --git a/titles/_fixtures/heads/assets/img/e1/note-photo.asset.toml b/titles/_fixtures/heads/assets/img/e1/note-photo.asset.toml
+new file mode 100644
+index 000000000..62bd0493f
+--- /dev/null
++++ b/titles/_fixtures/heads/assets/img/e1/note-photo.asset.toml
+@@ -0,0 +1,8 @@
++source = "composed"
++maker = "the tests of this engine"
++licence = "own work"
++date = "2026-12-30"
++tool = "Pillow"
++
++[sha256]
++"note-photo.webp" = "4b46011d599d815532568e5ed158f93e794a4e9b9dc7ea682389dae1700841ae"
+diff --git a/titles/_fixtures/heads/assets/img/e1/note-photo.webp b/titles/_fixtures/heads/assets/img/e1/note-photo.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..2db7080706db8fd484308735d332e3e78cb82419
+GIT binary patch
+literal 1720
+zcmWIYbaUIl#=sEn>J$(bV4<)C$Tpb7FqctFfjNT7Zfn#Me|6QxO3IgS7(5W`%*^`{
+zfBS!go<RM-`WydyH^{zx`zL8Vql^Pz;XBRNkl4)%UmH_fm{#fCoKSUO(;>z%6CPiw
+zZ7FgabT%}Ey52V8j}VJ+&|36%Ci@z09R<<AvNO%sSf>eat=OIB_?qc72P>u#q2f6w
+zY!f0A8CG>uWDrAR?Sj)s`+`&Yr%ir+{_f%)3}^5thaH>B`MBH8L2K>OOD-3fX20fF
+z4lAy6Kz8|zpAB1#71j4K-FNZ~x{Tu8gDts>t^nQY@Zd`$YFK0}m>!cDDxMiv;}nbH
+z^~uxf<}Bim5WQobR(0~4xn8>Pw>i5W&bv3o`cix0#q@V?!QoYzcVr$gyd>Oi-v0QJ
+zA@=J!$>%(?9oit_=gP9{F);kRK0gwA(^WM;`ryCPw`upnE;cyUa&RtR`~(=JODjK4
+zx%i1``Ls9sCs-Nhe>fNUQq!1;H5wAKmgz4~0sRqsxGa6meC{V}ZlAhkP(QaiQgTOg
+z4ck(1L>8UDJOvm(yW8HJkF?X={{C%*z?ao}ptzfQ_uy-h!WTcjNB-jB5&m_^GUM2m
+zg#T9GHs^89b$oLfXzMDyOM8Bt%J|6`e7a2h2~&N*JpRw?v&}wj>;AoJ!ne#9KN*1m
+z<0#zJaWZ!vo5w7M;M&A@$2B*(pU&z}70sHSCbjKm>{N)ExgWCltRc}MRQ*6tg6Tvm
+zhtT#3A{nk6uWy~*vvx82&okvu{8Zf7P*RrNnN68d%iBZUmg<-!yfa8OscAq?O9ofB
+z9RUSdIG<=>cQ>1%+SF8N>V+n~gp-F|#g{9pF7CTO0mWd)RZqGkHfb%Ey4d{Z_2qWW
+zs?h0aj<4nm8Mx}$^B?~32PeVl7!>CqdS7IABfm>?`I>5<@Zz4w7UzsXg!yV7#uTIG
+zH#~<<D^8J5ND~X$zb{w9{@h+*#N6EfXLE<ojH}a}HSBg*0s{`3H3B3OfXT~k{%L>r
+z6UcdK>2bz0|7JFZ9Q-$LOGRzAxP`|)R<um0%@y(a<e4W0Jg7dSab`p~9XTcl6%W9o
+z>EC~U^S|uJ!fW1CzqMI?I_rr(OUAVVu^9qo<*W<{FyV3L>w6_f|DV>MZG7#E|CtL9
+zTVr~rygs7rz_Ww><L-6wyek^C%dUP1zLgwwQ7rN5oedkj6<S<A<b64DM_){;XnLaZ
+zpOYM?z9qyZFA!KDtu!IUUf}yn9|PG#4VtVBt3=O!n_9ko>6WL<+$Y>Ho&rXbu5ay{
+zyM9&uDGMF*_nQAi7&Q9#-s@z3peg;}%nTWGDUQUGHzFo2lGt)2BE%pnAx!Du{`y^)
+zWNjk11uc5{@h{6i-ktCK*6+}0npG_j5yEmUb;pJ}msh-BuPyYFd%pi~dr_&Vz~6tb
+zJxU#}ccu6F6?cZL3R%Wdx@PZWK_f@yzlW;C+Hda`m?o)Xl>Pm6?P=A&r&XH%Jq`G6
+z;*lijRy_CoDRqM&na=Y6`%at_(0gU3Dd@ZG!uxp)3|x74&R9ere)WAiM`=1EL#%}W
+zv&>adZ(*yqYvx`%_x$Ha)Auv3uT%ABtNX{`=fG5caHfGpo{6}jeqtT>p-__#k?wp(
+z@`|5OkXV#|jbQJ}r~YsCAQJC3FtA(;&spnqe;(@x0pF-k*)zE8PSh6a$BKMN{iqwd
+sfQj?y5fOIN*jkfUn|c@BmfM_F@AY;M@A;H<i~C;2e)zEf5w{Q)01W38{{R30
+
+literal 0
+HcmV?d00001
+
+diff --git a/titles/_fixtures/heads/files.toml b/titles/_fixtures/heads/files.toml
+index 75020cbc2..78c027619 100644
+--- a/titles/_fixtures/heads/files.toml
++++ b/titles/_fixtures/heads/files.toml
+@@ -19,3 +19,12 @@ kind = "log"
+ date = "28 Feb 2028"
+ log = "calls"
+ visibleFrom = "always"
++
++[[file]]
++id = "note-photo"
++folder = "papers"
++name = "Note photo"
++kind = "image"
++date = "28 Feb 2028"
++image = "note-photo"
++visibleFrom = "always"
+diff --git a/titles/_fixtures/heads/seasons/s1/e1.bind.toml b/titles/_fixtures/heads/seasons/s1/e1.bind.toml
+index c52972a83..1c7b6577d 100644
+--- a/titles/_fixtures/heads/seasons/s1/e1.bind.toml
++++ b/titles/_fixtures/heads/seasons/s1/e1.bind.toml
+@@ -88,10 +88,10 @@ at = "Nothing"
+ targets = ['nothing()']
+ [[choice.option]]
+ at = "Details"
+-targets = ['details(file(receipt))']
++targets = ['details(file(note-photo))']
+ [[choice.option]]
+ at = "One detail"
+-targets = ['detail(receipt, made)']
++targets = ['detail(note-photo, made)']
+ [[choice.option]]
+ at = "Control"
+ targets = ['control(recorder-stop)']

@@ -1,0 +1,163 @@
+Base 75e4f24aa (origin/book3/s09); applies there and on d68631069. Fault 8 of the list (151): the next word of the search shows its best hits. In our tree red before (SearchScrollTest, 'The first hit of key is not there') and green after (SearchScroll and ConversationSearch, 10 tests, 0 failed). Never compiled on S09's tree.
+
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt b/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
+index bd207a51e..1b3761346 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
+@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.lazy.rememberLazyListState
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.text.BasicText
+ import androidx.compose.foundation.text.input.TextFieldState
+@@ -214,7 +215,9 @@ private fun ResultRows(
+     select: (FoundRow) -> Unit,
+ ) {
+     val rows = page.lying
+-    StudioLazyColumn(
++    // Decision 151: what another word has found is read from its top.
++    val list = key(page.found) { rememberLazyListState() }
++    list.StudioLazyColumn(
+         rows.size,
+         key = { rows[it].address.key },
+         contentType = { MATCH },
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt b/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
+index 82b7efc9e..9d6268f0d 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
+@@ -102,6 +102,10 @@ internal class SearchResults(
+     /** What lies on the page, also while he is away for a moment. Only [rows] answer to him. */
+     val lying: List<FoundRow> get() = if (lies(session.state.value)) published else emptyList()
+     val recent: List<String> get() = if (visible(session.state.value)) searches else emptyList()
++
++    /** What the rows that lie there were found for. While the next word is looked up it is still the last one. */
++    var found by mutableStateOf<Pair<String, SearchScope>?>(null)
++        private set
+     var reading by mutableStateOf<FoundRow?>(null)
+         private set
+     var minimized by mutableStateOf(false)
+@@ -152,6 +156,7 @@ internal class SearchResults(
+         if (!visible(frame) || session.state.value !== frame || !queries.complete(request, projected)) return false
+         published = queries.results
+         response = request
++        found = request.text to request.filters
+         searches = queries.recent
+         emptyResponse = rows.isEmpty()
+         return true
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/search/SearchScrollTest.kt b/surfaces/src/test/kotlin/studio/surfaces/search/SearchScrollTest.kt
+new file mode 100644
+index 000000000..b4ea96b00
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/search/SearchScrollTest.kt
+@@ -0,0 +1,109 @@
++package studio.surfaces.search
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.AnnotatedString
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.director.Pace
++import studio.engine.session.Intent
++import studio.kernel.SeasonId
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.PackHeader
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.Target
++import studio.surfaces.SpokenScreen
++import studio.surfaces.spokenScreen
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfaceRequest
++import kotlin.coroutines.EmptyCoroutineContext
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** Decision 151: he has looked far down in what one word found, and types another. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
++@Suppress("MagicNumber") // Places in the short story below.
++internal class SearchScrollTest : ConversationFixture() {
++    @Test
++    fun theNextWordShowsItsBestHitsAndNotTheMiddle() =
++        searching {
++            for (word in listOf("gate", "key", "gate key")) {
++                type(word)
++                assertTrue(shows(FIRST_HIT), "The first hit of '$word' is not there")
++                goesDown()
++                assertFalse(shows(FIRST_HIT), "control: he is far down")
++            }
++        }
++
++    /** The rows are looked up again for each moment of the story. That is no other search. */
++    @Test
++    fun aStoryThatGoesOnLeavesHimWhereHeReads() =
++        searching { story ->
++            type("gate")
++            goesDown()
++            story(Intent.SetPace(Pace.NORMAL))
++            advance(SETTLED)
++            assertFalse(shows(FIRST_HIT))
++        }
++
++    private fun searching(play: SpokenScreen.((Intent) -> Unit) -> Unit) {
++        val title = title()
++        val header = PackHeader(title.manifest.id, SeasonId("s"), 1, "", date, "")
++        val lines = List(MANY) { Op.Say(sender.id, Body.Text("The gate and its key, $it"), at) }
++        val option = OptionDef("B", targets = listOf(Target.Message(chat.id, "gate")))
++        val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "A", null, listOf(option))
++        val ops = listOf(Op.Enter(context)) + lines + Op.Ask(0) + Op.Lock("", true)
++        playing(title, EpisodePack(header, ops, listOf(ask))).use { run ->
++            val session = run.director
++            val feedback = SearchFeedback(session)
++            val plugin = searchSurface(session, title, EmptyCoroutineContext, { _, _ -> error("No jump") }, feedback)
++            val request = SurfaceRequest(plugin.kind, assertNotNull(session.state.value.interaction))
++            spokenScreen({ plugin.Surface(request, NoAnswer) }) {
++                play { intent ->
++                    session.intent(intent)
++                    run.advanceUntilIdle()
++                }
++            }
++        }
++    }
++
++    private fun SpokenScreen.type(text: String) {
++        val edit = nodes().mapNotNull { it.config.getOrNull(SemanticsActions.SetText)?.action }.single()
++        assertTrue(edit(AnnotatedString(text)))
++        advance(SETTLED)
++    }
++
++    private fun SpokenScreen.goesDown() {
++        val list = nodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == "search.results" }
++        assertEquals(true, list.config[SemanticsActions.ScrollToIndex].action?.invoke(MANY - 1))
++        advance(SETTLED)
++    }
++
++    private fun SpokenScreen.shows(tag: String) =
++        nodes().any { it.config.getOrNull(SemanticsProperties.TestTag) == tag && !it.boundsInRoot.isEmpty }
++
++    private object NoAnswer : SurfaceHost<Target> {
++        override fun submit(target: Target) = error("No answer")
++
++        override fun choose(optionIndex: Int) = error("No list")
++
++        override fun dismiss() = Unit
++    }
++
++    private companion object {
++        const val MANY = 40
++        const val SETTLED = 500L
++        const val FIRST_HIT = "search.result.1"
++    }
++}

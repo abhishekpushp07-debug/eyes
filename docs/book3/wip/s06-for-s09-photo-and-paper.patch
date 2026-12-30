@@ -1,0 +1,137 @@
+Base d2d4c2924 plus S09's s09-b-rows.patch. Tests only. Never compiled, never run. An action takes a photo and its details and nothing of a paper.
+
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/AnswerPhotoTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/AnswerPhotoTest.kt
+new file mode 100644
+index 0000000..397fa6f
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/AnswerPhotoTest.kt
+@@ -0,0 +1,129 @@
++package studio.script.compiler
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.script.compiler.emit.Emitter
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++import studio.script.compiler.book.SmallTitle as Season
++
++/**
++ * Decision 158: a photo and a paper are both `file(..)`, and only the photo is heard in an action. He opens it in a chat or in
++ * the gallery, or he opens what it says about itself. The word before the bracket does not tell them apart.
++ */
++internal class AnswerPhotoTest {
++    @get:Rule
++    val temp = TemporaryFolder()
++
++    @Test
++    fun anActionTakesAPhotoAndItsDetails() {
++        for (photo in listOf("file(gate)", "details(file(gate))")) {
++            assertEquals(emptyList(), told(ACTION, photo).map { it.message }, photo)
++        }
++    }
++
++    @Test
++    fun anActionTakesNothingOfAPaperAndNoDetailsOfAMessage() {
++        for (paper in listOf("file(keys)", "details(file(keys))", "details(message(nell, \"Look at\"))")) {
++            assertEquals(1, told(ACTION, paper).size, paper)
++        }
++    }
++
++    /** The phone knows a photo by its picture. A row of `files.toml` that is called otherwise is never heard. */
++    @Test
++    fun aPhotoUnderAnotherNameThanItsPictureIsAPaperForTheHand() {
++        for (door in listOf("file(door)", "details(file(door))")) assertEquals(1, told(ACTION, door).size, door)
++    }
++
++    @Test
++    fun aSetNeedsAHandForEachOfItsParts() {
++        assertEquals(emptyList(), told(TOOL, "set(pin(P01), pin(P02))").map { it.message })
++        assertEquals(1, told(TOOL, "set(pin(P01), control(recorder-stop))").size)
++        for (ask in listOf(ACTION, SEARCH)) assertTrue(told(ask, "set(file(gate), file(keys))").isNotEmpty(), ask)
++    }
++
++    /** One of them is a photo and the other a paper. The word before the bracket is the same. */
++    @Test
++    fun ofTwoWaysOneIsEnough() {
++        assertEquals(emptyList(), told(ACTION, "file(keys)', 'file(gate)").map { it.message })
++        assertEquals(emptyList(), told(SEARCH, "file(keys)', 'line(keys, 1)").map { it.message })
++        assertTrue(told(ACTION, "file(keys)', 'file(door)").isNotEmpty())
++    }
++
++    @Test
++    fun aDraftWarnsAndAReleaseStopsAtTheLineOfTheOption() {
++        for ((release, severity) in listOf(false to Severity.WARNING, true to Severity.ERROR)) {
++            val problem = told(ACTION, "file(keys)", release).single()
++            assertEquals(severity, problem.severity)
++            val lines = bound(ACTION, "file(keys)").lines()
++            assertEquals("at = \"At eight\"", lines[assertNotNull(problem.ref).line])
++        }
++    }
++
++    /** He is asked until he gives the right one, and the wrong one can always be given. */
++    private fun bound(
++        ask: String,
++        right: String,
++    ): String {
++        val wrong = if (ask == SEARCH) "line(keys, 2)" else "thread(nell)"
++        return "$THINGS\n$ask\nresolve = \"retry\"\n${option("At eight", right)}${option("At nine", wrong)}"
++    }
++
++    private fun told(
++        ask: String,
++        right: String,
++        release: Boolean = true,
++    ): List<Problem> {
++        val title = Season(temp.newFolder().toPath(), listOf(STORY), listOf(bound(ask, right)), files = FILES)
++        val problems = Emitter.prepare(title.source, CompileOptions(release = release)).compilation.problems
++        val here = problems.filter { it.ref?.file.orEmpty().endsWith("bind.toml") }
++        val (hands, others) = here.partition { it.code == ProblemCode.STORY_ANSWER_WAITS }
++        assertEquals(emptyList(), others.filter { it.severity == Severity.ERROR }, "It does not bind")
++        return hands
++    }
++
++    private fun option(
++        label: String,
++        targets: String,
++    ) = "[[choice.option]]\nat = \"$label\"\ntargets = ['$targets']\n"
++
++    private companion object {
++        const val AT = "[[choice]]\nat = \"FIND · When\""
++        const val ACTION = "$AT\npresent = \"action\""
++        const val SEARCH = "$AT\npresent = \"tool\"\ntool = \"search\""
++        const val TOOL = "$AT\npresent = \"tool\"\ntool = \"cross\""
++        val STORY =
++            """
++            = EP 1 | Night | 3 Mar 2031 | The desk is closed and the lamp is on.
++            @ Nell
++            10:00 Nell: Look at my gate. [photo]
++            + P01 | The slip | A slip.
++            + P02 | The label | A label.
++            ? FIND · When was it made?
++            - [ok] At eight => Right.
++            - [x] At nine => No.
++            ! Done
++            """
++        const val THINGS =
++            "[[doc]]\nid = \"keys\"\ntemplate = \"typed\"\npages = [\"One key: Kit.\\nTwo keys: Nell.\"]\n" +
++                "[[art]]\nat = 'message(nell, \"Look at\")'\nassets = [\"gate\"]\naspect = \"4:3\"\nalt = \"A gate.\""
++
++        /** A paper, a photo by the name of its picture, and the same photo under another name. */
++        val FILES =
++            "[[folder]]\nid = \"shed\"\nname = \"Shed\"\n" + file("keys", "document", "doc", "keys") +
++                file("gate", "image", "image", "gate") + file("door", "image", "image", "gate")
++
++        fun file(
++            id: String,
++            kind: String,
++            key: String,
++            value: String,
++        ) = "[[file]]\nid = \"$id\"\nfolder = \"shed\"\nname = \"$id\"\nkind = \"$kind\"\ndate = \"3 Mar 2031\"\n" +
++            "$key = \"$value\"\nvisibleFrom = \"always\"\n"
++    }
++}
