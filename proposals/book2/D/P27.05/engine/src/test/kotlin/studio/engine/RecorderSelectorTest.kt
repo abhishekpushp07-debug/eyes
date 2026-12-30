@@ -185,6 +185,41 @@ class RecorderSelectorTest {
         assertEquals(listOf(listOf(marker), listOf(marker, marker), listOf(marker, marker, line)), rows)
     }
 
+    @Test fun aTiedNoticeWithALostReplyCommitsItsSequenceAndOnlyTheNewReveal() {
+        val updates = mutableListOf<List<RecordingRow>>()
+        val loss = IllegalStateException("notice reply lost")
+        lateinit var owner: RecorderSelector
+        lateinit var take: RecorderSelector.Take
+        owner = RecorderSelector { state, changed ->
+            if (changed != null) {
+                updates.add(owner.recordingRows(changed))
+                if (updates.size == 2) {
+                    assertSame(state, owner.recorder)
+                    assertFalse(owner.reveal(take, 2, line, state))
+                    assertFalse(owner.speaking(take, null, state))
+                    throw loss
+                }
+            }
+        }
+        take = checkNotNull(owner.start(thread, "Room"))
+        assertTrue(owner.notice(take, 0, other, 5))
+        assertTrue(owner.speaking(take, speaker))
+        val queued = owner.recorder
+        assertSame(loss, assertFailsWith<IllegalStateException> { owner.notice(take, 1, other, 5) })
+        val committed = owner.recorder
+        assertEquals(queued, committed)
+        assertTrue(queued !== committed)
+        assertSame(updates.last(), owner.recordingRows(thread))
+        assertFalse(owner.notice(take, 1, other, 5))
+        assertFalse(owner.reveal(take, 1, line, committed))
+        assertFalse(owner.reveal(take, 2, line, queued))
+        assertFalse(owner.speaking(take, null, queued))
+        assertTrue(owner.reveal(take, 2, line, committed))
+        assertFalse(owner.reveal(take, 3, line, committed))
+        val marker = RecordingRow(5, null, "", false)
+        assertEquals(listOf(listOf(marker), listOf(marker, marker), listOf(marker, marker, line)), updates)
+    }
+
     @Test fun historyIsDetachedAndRestoringRejectsOldHandles() {
         val old = checkNotNull(RecorderSelector().start(thread, "Room"))
         val history = mutableListOf(line)
