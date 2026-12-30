@@ -29,9 +29,28 @@ private fun render(palette: Palette, raised: Boolean) {
 }
 
 fun main() {
+    val defaults = TitlePalettes()
+    val title = defaults.copy(
+        light = defaults.light.copy(accent = 0x002255),
+        dark = defaults.dark.copy(accent = 0xffddaa),
+        highLight = defaults.highLight.copy(accent = 0x223300),
+        highDark = defaults.highDark.copy(accent = 0xccff88)
+    )
+    check(tokenContrast(title) == null)
+    val rejected = listOf(
+        title.copy(light = title.light.copy(accent = title.light.surface)),
+        title.copy(dark = title.dark.copy(surface = title.dark.text)),
+        title.copy(highLight = title.highLight.copy(outline = 0x767676)),
+        title.copy(highDark = title.highDark.copy(glass = true))
+    )
+    for (invalid in rejected) check(tokenContrast(invalid) == "TITLE_TOKEN_CONTRAST")
     for (dark in listOf(false, true)) {
         for (raised in listOf(false, true)) {
             val palette = readingPalette(dark, raised)
+            for (invalid in rejected) check(invalid.resolve(dark, raised) == palette)
+            val selected = title.resolve(dark, raised)
+            check(selected != palette)
+            render(selected, raised)
             check(tokenContrast(palette, raised) == null)
             check(raised != palette.glass)
             render(palette, raised)
@@ -59,4 +78,5 @@ fun main() {
         check(!ContrastCheck.passes(0x5a5a5a, white, use, true))
     }
     println("4 palettes, 16 rendered pairs, 8 selections, 14 rejections, 12 threshold checks passed")
+    println("Title colours OK | 16 more rendered pairs, 4 rejected sets, 16 safe fallbacks")
 }

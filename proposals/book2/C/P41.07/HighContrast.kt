@@ -21,6 +21,11 @@ data class Palette(
         Ink.Heading -> heading
         Ink.Outline -> outline
     }
+
+    fun passes(raised: Boolean) = surface in 0..0xffffff && !(raised && glass) &&
+        Ink.entries.all { ink ->
+            this[ink] in 0..0xffffff && ContrastCheck.passes(this[ink], surface, ink.use, raised)
+        }
 }
 
 fun readingPalette(dark: Boolean, raised: Boolean): Palette = when {
@@ -32,3 +37,19 @@ fun readingPalette(dark: Boolean, raised: Boolean): Palette = when {
 
 fun selectPalette(dark: Boolean, userRaised: Boolean, systemRaised: Boolean) =
     readingPalette(dark, userRaised || systemRaised)
+
+/** Resolve token edits against each default first. Reject the whole set if any variant fails. */
+data class TitlePalettes(
+    val light: Palette = readingPalette(false, false),
+    val dark: Palette = readingPalette(true, false),
+    val highLight: Palette = readingPalette(false, true),
+    val highDark: Palette = readingPalette(true, true)
+) {
+    val valid = light.passes(false) && dark.passes(false) && highLight.passes(true) && highDark.passes(true)
+
+    fun resolve(night: Boolean, raised: Boolean) = when {
+        !valid -> readingPalette(night, raised)
+        raised -> if (night) highDark else highLight
+        else -> if (night) dark else light
+    }
+}

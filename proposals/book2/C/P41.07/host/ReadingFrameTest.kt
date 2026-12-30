@@ -9,7 +9,9 @@ import studio.platform.settings.*
 import studio.script.compiler.check.tokenContrast
 import studio.ui.hub.settings.ReadingComfort.Entry
 import studio.ui.hub.settings.ReadingFrame
+import studio.ui.hub.settings.TitleColors
 import studio.ui.hub.settings.observeReadingFrame
+import studio.ui.kit.color.TitlePalettes
 import studio.ui.kit.color.readingPalette
 import studio.ui.kit.jvmType
 import studio.ui.kit.type.Line
@@ -33,6 +35,75 @@ private fun CoroutineScope.contrastDuringLayout(store: SettingsV2, phone: Comfor
         check(frame.palette == readingPalette(night, true) && tokenContrast(frame.palette, true) == null)
     }
     println("Contrast during layout OK | both themes, only the committed high-contrast frame")
+}
+
+private fun CoroutineScope.titleDuringLayout(file: java.nio.file.Path, phone: ComfortPort) {
+    val first = TitleId("first")
+    val other = TitleId("other")
+    val base = TitlePalettes()
+    val brand = base.copy(
+        light = base.light.copy(accent = 0x002255, glass = false),
+        dark = base.dark.copy(accent = 0xffddaa),
+        highLight = base.highLight.copy(accent = 0x223300),
+        highDark = base.highDark.copy(accent = 0xccff88)
+    )
+    val invalid = brand.copy(highDark = brand.highDark.copy(text = brand.highDark.surface))
+    for (night in listOf(false, true)) for (raised in listOf(false, true)) {
+        val dark = MutableStateFlow(night)
+        val colors = MutableStateFlow<TitleColors?>(null)
+        val store = SettingsV2(file)
+        store.set(Captions, Follow.On, first)
+        store.set(Captions, Follow.Off, other)
+        store.set(AlwaysShowTime, true)
+        store.set(TextScale, 2f)
+        store.set(HighContrast, if (raised) Follow.Off else Follow.On)
+        val page = Entry(Any(), "Sample", 20, 10, timestamp = "09:10")
+        val frames = mutableListOf<ReadingFrame<Any>>()
+        val width = if (night) 128 else 184
+        val metrics = jvmType()
+        fun watch(source: SettingsV2, entry: Entry<Any>, title: TitleId, type: ScaledType) = launch {
+            source.observeReadingFrame(entry, type, width, dark, phone, title, colors).collect { frames += it }
+        }
+        fun verify(entry: Entry<Any>, captions: Boolean, palette: studio.ui.kit.color.Palette) {
+            val (sample, surface, content) = frames.last()
+            check(sample.captions == captions && sample.contrast == raised && sample.fontScale == 2f)
+            check(surface == palette && content.solid == !palette.glass && tokenContrast(surface, raised) == null)
+            check(content.entry === entry && content.spoken == "Sample\n09:10")
+            check(content.block == metrics.text(content.spoken, width, 2f))
+            var decorated = false
+            content.background({}, { decorated = true })
+            check(decorated == surface.glass)
+        }
+        val initial = watch(store, page, first, ScaledType { text, w, scale, bold ->
+            colors.value = TitleColors(first, brand)
+            store.set(HighContrast, if (raised) Follow.On else Follow.Off)
+            metrics.text(text, w, scale, bold).lines
+        })
+        check(frames.size == 1)
+        verify(page, true, brand.resolve(night, raised))
+        colors.value = TitleColors(first, invalid)
+        verify(page, true, readingPalette(night, raised))
+        colors.value = TitleColors(other, brand)
+        check(frames.size == 2)
+        initial.cancel()
+
+        // Reopen on an equal-looking case. A title-only update can also land during measurement.
+        val reopened = SettingsV2(file)
+        val next = page.copy(source = Any())
+        val replacement = watch(reopened, next, other, ScaledType { text, w, scale, bold ->
+            colors.value = TitleColors(first, brand)
+            metrics.text(text, w, scale, bold).lines
+        })
+        check(frames.size == 3)
+        verify(next, false, readingPalette(night, raised))
+        colors.value = TitleColors(other, brand)
+        verify(next, false, brand.resolve(night, raised))
+        colors.value = null
+        verify(next, false, readingPalette(night, raised))
+        check(frames.size == 5)
+        replacement.cancel()
+    }
+    println("Title frames OK | 4 variants, 8 layout changes, 4 reopened cases, 20 frames")
 }
 
 fun main() {
@@ -104,6 +175,7 @@ fun main() {
         check(frames.size == 12)
         restored.cancel()
         scope.contrastDuringLayout(reopened, phone)
+        scope.titleDuringLayout(file, phone)
         println("ReadingFrameTest OK | 12 frames, 4 palettes, live bold and 2x, reopen, replacement and rollback")
     } finally {
         scope.cancel()
