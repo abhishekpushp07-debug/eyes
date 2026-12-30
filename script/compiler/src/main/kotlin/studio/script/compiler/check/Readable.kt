@@ -20,6 +20,9 @@ internal sealed interface Reach {
     ) : Reach
 
     data object No : Reach
+
+    /** Too many worlds to tell them apart. Whoever asks says so, for silence would read as a yes. */
+    data object Unknown : Reach
 }
 
 /** The answer of [Worlds]. [met] says that the two lines stand together in one world at all. */

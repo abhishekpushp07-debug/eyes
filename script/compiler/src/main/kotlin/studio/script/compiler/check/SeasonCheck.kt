@@ -76,7 +76,10 @@ internal class SeasonRules(
     private val checks: List<SeasonCheck>,
     private val makers: List<TableMaker>,
 ) {
-    fun check(input: SeasonInput): List<Problem> = checks.flatMap { rule -> guarded { rule.check(input) }.reported() }
+    fun check(input: SeasonInput): List<Problem> {
+        val answered = Answered(input)
+        return checks.flatMap { rule -> guarded { rule.check(input) }.reported() }.filterNot(answered::has)
+    }
 
     /** The parts of the [shared] files stand in the packs before a maker adds its own. */
     fun make(

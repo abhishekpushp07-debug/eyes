@@ -119,9 +119,9 @@ internal class FairPlayTest {
         assertTrue(many in found.message, found.message)
         assertTrue("the message of line" in found.message, found.message)
         assertEquals(emptyList(), find(late))
-        assertEquals(Severity.WARNING, find(late, release = true, code = UNCHECKED).single().severity)
+        assertEquals(Severity.ERROR, find(late, release = true, code = UNCHECKED).single().severity)
         val meant = questions + van(0, flags.joinToString("+")) + "# MEANT: I walked them all" + FIND + again
-        assertEquals(emptyList(), find(meant, code = UNCHECKED))
+        assertEquals(emptyList(), find(meant, release = true, code = UNCHECKED))
         // With one flag less than the limit it is told exactly.
         val few = questions + van(0, flags.take(12).joinToString("+")) + FIND + again
         assertEquals(1 to 0, find(few).size to find(few, code = UNCHECKED).size)

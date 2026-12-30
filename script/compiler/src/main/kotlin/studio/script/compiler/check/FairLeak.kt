@@ -42,11 +42,13 @@ internal class FairLeak(
             return listOf(fault(ref, "The words have to come back in the episode of the question"))
         }
         val came = leak.came.flatMap { lines.words(Moment(lines.op(it))) }.filter { it.from != null }
-        val silent = came.seen(at).lack()
+        val said = came.seen(at)
+        if (said == Reach.Unknown) return listOf(notChecked(ref, READ))
+        val silent = said.lack()
         if (silent != null) return listOf(fault(ref, "Nobody has said a line of 'came' when this is asked$silent"))
         val told = lines.told.filter { it.fact == leak.fact }.map { it.speech }
         return came.filter { listOf(it).seen(at) != Reach.No }.mapNotNull { line ->
-            unfair(line, told, at)?.let { fault(line.ref, it) }
+            unfair(line, told, at)
         }
     }
 
@@ -60,22 +62,27 @@ internal class FairLeak(
         came: Speech,
         told: List<Speech>,
         asked: Moment,
-    ): String? {
+    ): Problem? {
         val back = came.at ?: return null
         val mine = told.filter { it.isSentBy(back, asked) }
         val (fits, others) = mine.partition { it.givesAway(came, mine) }
         val versions = fits.distinctBy { it.keys }.size
-        val alone = others.seen(back, asked).lack()
+        val aside = others.seen(back, asked)
+        val alone = aside.lack()
         val got = fits.map(::readers).distinct()
-        val lack = came.from?.let { lines.readable.reaches(fits + told.passedOn(came), it, back, asked).lack() }
-        return when {
-            versions > ONE -> "What comes back here holds words of $versions versions"
-            alone != null -> "The player has written it in one way only$alone, so there is nothing to compare"
-            versions < ONE -> "What comes back here holds no words that only one message has"
-            got.size > ONE -> "The same words went to ${got.joinToString(" and to ") { it.joinToString() }}"
-            lack != null -> "${came.from} has no way to have read these words$lack"
-            else -> answers(fits.first(), talk.step(asked.op).question)
-        }
+        val his = came.from?.let { lines.readable.reaches(fits + told.passedOn(came), it, back, asked) }
+        val lack = his?.lack()
+        val why =
+            when {
+                versions > ONE -> "What comes back here holds words of $versions versions"
+                alone != null -> "The player has written it in one way only$alone, so there is nothing to compare"
+                versions < ONE -> "What comes back here holds no words that only one message has"
+                got.size > ONE -> "The same words went to ${got.joinToString(" and to ") { it.joinToString() }}"
+                lack != null -> "${came.from} has no way to have read these words$lack"
+                else -> answers(fits.first(), talk.step(asked.op).question)
+            }
+        if (why != null) return fault(came.ref, why)
+        return notChecked(came.ref, TWO_WAYS).takeIf { Reach.Unknown in setOf(aside, his) }
     }
 
     private fun Speech.isSentBy(
@@ -153,6 +160,9 @@ internal class FairLeak(
 
     private companion object {
         const val ONE = 1
+        const val READ = "Has the player always read the lines of 'came' by then?"
+        const val TWO_WAYS =
+            "Has he always written it in two ways by then, and can whoever says this always know one of them?"
         const val MIXED = "Every option has to name a person, or every option one of his messages"
     }
 }

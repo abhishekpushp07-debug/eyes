@@ -78,7 +78,7 @@ internal class LastScenes private constructor(
     val bare: Map<Ending, Road>,
 ) {
     companion object {
-        /** Null when there are too many roads: the proof of the endings has said so already. */
+        /** Null when there are too many roads. It watches every scene of the evening, so the proof of the endings may still stand. */
         fun of(
             input: SeasonInput,
             table: EndingTable,
@@ -107,6 +107,8 @@ internal class LastScenes private constructor(
 
 private fun LoweredEpisode.enters(block: IntRange) = Fact.Passed(pack.header.episode, block.first)
 
+private const val OWN_SCENE = "Does each ending show a scene of its own, which he cannot fail?"
+
 /** The branches of an evening. They never stand inside each other. */
 private fun LoweredEpisode.blocks(): List<IntRange> =
     pack.ops.withIndex().mapNotNull { (index, op) -> (op as? Op.JumpUnless)?.let { index.inc() until it.to } }
@@ -116,8 +118,8 @@ internal fun lastSceneProblems(
     input: SeasonInput,
     table: EndingTable,
 ): List<Problem> {
-    val found = LastScenes.of(input, table) ?: return emptyList()
     val book = checkNotNull(input.books.of(EndingBook.TABLE))
+    val found = LastScenes.of(input, table) ?: return listOf(notChecked(book.at("ending[0].when"), OWN_SCENE))
     val words = RoadWords(input.episodes)
     val bare =
         found.bare.map { (ending, road) ->

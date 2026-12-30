@@ -37,24 +37,33 @@ internal fun smallTitle(
 ): CheckedSeason {
     val folder = Files.createTempDirectory("small-title")
     try {
-        val episodes =
-            scripts.indices.joinToString {
-                """{id="e${it + 1}", number=${it + 1}, file="e${it + 1}.story"}"""
-            }
-        folder.file("title.toml", "$TITLE[[seasons]]\nid = \"s1\"\nname = \"One\"\nepisodes = [$episodes]\n")
-        folder.file("cast.toml", CAST)
-        scripts.forEachIndexed {
-            index,
-            text,
-            ->
-            folder.file("seasons/s1/e${index + 1}.story", text.told("book/phones.toml" in files) + "\n")
-        }
-        files.forEach { (path, text) -> folder.file(path, text.trimIndent() + "\n") }
-        return checkedTitle(folder)
+        return checkedTitle(folder.also { it.write(scripts, files) })
     } finally {
         @OptIn(ExperimentalPathApi::class)
         folder.deleteRecursively()
     }
+}
+
+/** The same title as its writer would have it in a folder. */
+@Suppress("MagicNumber")
+internal fun Path.write(
+    scripts: List<String>,
+    files: Map<String, String>,
+) {
+    val folder = this
+    val episodes =
+        scripts.indices.joinToString {
+            """{id="e${it + 1}", number=${it + 1}, file="e${it + 1}.story"}"""
+        }
+    folder.file("title.toml", "$TITLE[[seasons]]\nid = \"s1\"\nname = \"One\"\nepisodes = [$episodes]\n")
+    folder.file("cast.toml", CAST)
+    scripts.forEachIndexed {
+        index,
+        text,
+        ->
+        folder.file("seasons/s1/e${index + 1}.story", text.told("book/phones.toml" in files) + "\n")
+    }
+    files.forEach { (path, text) -> folder.file(path, text.trimIndent() + "\n") }
 }
 
 /** The first season of the title in [folder], with every check of the gate. */

@@ -212,6 +212,9 @@ private fun stolen(
     chat: String?,
     reach: Reach,
 ): Problem {
+    if (reach == Reach.Unknown) {
+        return notChecked(at, "Have the words of ${line.file}:${line.line} always reached '$person' by then?")
+    }
     val how =
         when (reach) {
             is Reach.Unless -> reach.flags?.let { "not if $it" } ?: "not in every game"

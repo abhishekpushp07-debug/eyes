@@ -2,6 +2,7 @@ package studio.script.compiler.check
 
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
+import studio.kernel.Outcome
 import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.script.compiler.bind.SealPills
@@ -143,7 +144,11 @@ internal class SealLeaks(
         place: Fact.Passed,
         flag: FlagId,
     ): Problem? {
-        val roads = seal.roads(listOf(place, Fact.Flagged(flag))).getOrNull() ?: return null
+        val roads =
+            when (val all = seal.roads(listOf(place, Fact.Flagged(flag)))) {
+                is Outcome.Ok -> all.value
+                is Outcome.Err -> return all.unproven(seal.at, "Does nothing speak of $flag before it opens?").first()
+            }
         val before = roads.at(place).filter(seal::isClosed)
         val road =
             before.minWithOrNull(compareBy({ Fact.Flagged(flag) !in it.facts }, { it.turns.size })) ?: return null

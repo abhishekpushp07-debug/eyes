@@ -5,6 +5,7 @@ import studio.kernel.SourceRef
 import studio.script.compiler.ast.Item
 import studio.script.compiler.check.privateRows
 import studio.script.compiler.check.privateString
+import studio.script.compiler.emit.SpoilerScan
 import studio.script.compiler.parse.OptionResult
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonTree
@@ -29,6 +30,9 @@ public class Clue internal constructor(
 ) {
     /** Something only the writer can say. */
     public val open: Boolean get() = found == null || early.isNotEmpty()
+
+    /** Its truth is so short that nobody would notice it in a pack. */
+    public val unwatched: Boolean get() = truth.isNotBlank() && !SpoilerScan.watches(truth)
 }
 
 /**
@@ -78,6 +82,12 @@ public object Clues {
             appendLine("Pins: ${clues.size}. Questions for the writer: ${open.size}.").appendLine()
             open.forEach { appendLine("- ${it.asks()}") }
             if (open.isNotEmpty()) appendLine()
+            val short = clues.filter { it.unwatched }.joinToString { it.pin.value }
+            if (short.isNotEmpty()) {
+                appendLine(
+                    "Too short to be watched, so keep it out of the chapters yourself: the truth about $short.",
+                ).appendLine()
+            }
             val more = if (words) listOf("What it claims", "What is true") else emptyList()
             row(listOf("Pin", "Found", "Needed for") + more)
             row(List(HEADS + more.size) { "---" })
@@ -111,7 +121,7 @@ public object Clues {
     private fun List<SourceRef>.places() = joinToString("; ") { "${it.file.substringAfterLast('/')}, line ${it.line}" }
 
     private fun StringBuilder.row(cells: List<String>) {
-        appendLine(cells.joinToString(" | ", "| ", " |") { it.replace("|", "\\|") })
+        appendLine(cells.joinToString(" | ", "| ", " |") { it.trim().replace(BREAK, " ").replace("|", "\\|") })
     }
 
     private fun truths(file: Path): Map<PinId, String> {
@@ -123,6 +133,7 @@ public object Clues {
     }
 
     private const val HEADS = 3
+    private val BREAK = Regex("""\s*\R\s*""")
 }
 
 private class Place(

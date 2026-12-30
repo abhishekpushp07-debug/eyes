@@ -5,7 +5,6 @@ import studio.kernel.FlagExpr
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
-import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.FileDeclarations
 import studio.script.compiler.bind.fileDeclarations
@@ -155,7 +154,7 @@ internal class CaseRules(
             }
 
             is Outcome.Err -> {
-                roads.problems.map { it.copy(severity = Severity.WARNING, ref = ref) }
+                roads.unproven(ref, "Does he always have the papers for each right answer by then?")
             }
         }
     }
