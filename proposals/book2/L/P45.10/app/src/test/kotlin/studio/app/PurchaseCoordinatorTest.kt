@@ -240,6 +240,45 @@ class PurchaseCoordinatorTest {
         }
     }
 
+    @Test fun verifiedOwnershipRetiresThePressEvenWhenSettlementNeedsRetry() = runBlocking {
+        for (callback in listOf(false, true)) for (unsupported in listOf(false, true)) with(Fixture()) {
+            var offline = !unsupported
+            val source = object : Store by observed {
+                override suspend fun acknowledge(token: String): StoreResult<Unit> =
+                    if (offline) Failure(StoreFailure.Unavailable) else observed.acknowledge(token)
+            }
+            val coordinator = host(source)
+            val press = checkNotNull(coordinator.begin(id))
+            buy(BuyState.Pending)
+            check(coordinator.update(press, BuyState.Pending) is Value)
+            val prior = checkNotNull(published)
+            check(store.settle(checkNotNull(store.pendingAttempt(id)), paid))
+            val newer = byteArrayOf(0, 0, 0, 2, 0, 0, 0, 0)
+            if (unsupported) Files.write(held, newer)
+            val result = if (callback) coordinator.update(press, paid) else coordinator.refresh()
+            check(result == Failure(if (unsupported) StoreFailure.Rejected else StoreFailure.Unavailable))
+            check(verified == 1 && calls == 0 && store.acknowledgements.isEmpty())
+            check(disk().read().purchased().isEmpty() == unsupported)
+            val original = Files.readAllBytes(held)
+            if (unsupported) check(original.contentEquals(newer))
+
+            for (late in listOf(BuyState.Cancelled, BuyState.Pending, paid)) {
+                val reply = coordinator.update(press, late)
+                check(Files.exists(waiting) && queries == 2) { "Late event consumed a waiting payment" }
+                check(reply == Failure(StoreFailure.Rejected))
+                check(Files.readString(waiting) == id.value)
+            }
+            check(Files.readAllBytes(held).contentEquals(original) && calls == 0 && verified == 1)
+            check(publications == 1 && published === prior)
+            offline = false
+            if (unsupported) Files.write(held, newer.clone().apply { this[3] = 1 })
+            repeat(2) { check(coordinator.refresh() is Value) }
+            check(!Files.exists(waiting) && disk().read().purchased() == setOf(id))
+            check(queries == 4 && verified == 3 && calls == 1 && store.acknowledgements == setOf(paid.token))
+            check(publications == 3 && published?.purchased() == setOf(id))
+        }
+    }
+
     @Test fun cancelledCallerCannotChangePendingOrQueryTheStore() = runBlocking {
         with(Fixture()) {
             val coordinator = host()

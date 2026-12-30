@@ -100,6 +100,8 @@ class PurchaseCoordinator(
                 val valid = verify(row)
                 if (!isCurrent() || !valid) return Failure(StoreFailure.Rejected)
             }
+            // A verified purchase ends its press. Only settlement may clear the marker from here.
+            for (product in ids) attempts.remove(product)
             val proofs = rows.associate { it.product to Purchase(it.receipt, it.signature) }
             val decision = plan?.let {
                 val before = disk.read()
@@ -134,7 +136,6 @@ class PurchaseCoordinator(
                     is Value -> Unit
                 }
             }
-            attempts.remove(row.product)
             pending(row.product, false)
         }
         if (!isCurrent()) return Failure(StoreFailure.Rejected)

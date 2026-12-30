@@ -32,7 +32,7 @@ The fake uses its persistent set across host restarts. P45.04 lacks this field a
 pending history. Do not infer acknowledgement from the grant on disk. A real adapter
 needs authoritative status and idempotent calls to handle interrupted responses.
 
-Twenty-one tests use synthetic data, isolated fake accounts and five injected stops. An already
+Twenty-two tests use synthetic data, isolated fake accounts and five injected stops. An already
 cancelled caller cannot add or clear pending state or start a store query. A failed
 acknowledgement leaves a verified grant on disk for retry and publishes nothing.
 The late-reply test suspends ownership and acknowledgement, then cancels the caller
@@ -49,6 +49,15 @@ same empty account in a compatible format. The next two refreshes produce one du
 grant and one acknowledgement, then clear the marker. This exercises the P45.03 guard.
 The coordinator does not convert or replace an unsupported file. Migration remains open.
 
+Once every row in an ownership response verifies, the original press can no
+longer cancel a payment that the store reports as paid. This holds even when
+the account format blocks the write or acknowledgement is unavailable. The
+marker stays until settlement succeeds. The test exercises both failures
+after a purchase callback and after a foreground refresh. Late events for the
+same press cannot delete the marker or start another query. Two refreshes
+after recovery produce one acknowledgement. A callback alone cannot retire
+a pending press as paid, and a refused query cannot grant access.
+
 The two-row settlement test retires the session during the first or last receipt check,
 planning, commit, the first acknowledgement lookup, the first marker clear or publication.
 Retirement during verification must stop the next verifier and the removal plan before
@@ -63,7 +72,7 @@ the old Pending to the new coordinator. Then mark a new press pending and delive
 the old Cancelled. Routing by product alone used to set and then erase the marker.
 Both captured events now return Rejected without a query or publication. A newer
 press for the same product, explicit cancellation, a terminal Failed event or
-verified settlement retires the prior handle. A failed ownership query preserves
+verified purchase in a complete query retires the prior handle. A failed ownership query preserves
 the pending marker and its handle. Retirement inside the marker callback also
 stops the next query.
 
@@ -78,8 +87,8 @@ Closing a sheet does not cancel a pending payment.
 A failed Pending write does not claim an older marker. Replay Pending on the
 same live handle to retry. If a Cancelled clear throws before or after deletion,
 only Cancelled may retry on that handle. A new press supersedes the retry.
-The host must make both marker writes idempotent. Verified acknowledgement
-retires the handle even if marker cleanup then fails. Refresh retries cleanup
+The host must make both marker writes idempotent. A verified purchase retires the press
+even if marker cleanup then fails. Refresh retries cleanup
 before publication without repeating a confirmed acknowledgement.
 A thrown write may already be on disk. Test with and without a pre-existing marker,
 first on the same host and then across replacement. An unconfirmed Pending write
@@ -113,7 +122,7 @@ adapter can now return null when its reasons fail to explain the exact missing s
 For the joint check set D and J as in P45.11. From the L pockets directory run
 `bash P45.11/check.sh` with script SHA-256
 `4a524798afbb133d447139e5eae40f1d190c04587e495d347ca8bfbe688c7bf6`.
-This runs the 21 coordinator tests, six reconciliation tests and two standalone suites.
+This runs the 22 coordinator tests, six reconciliation tests and two standalone suites.
 
 Keep real account switching and concurrent host callbacks, pending expiry, three-day retry scheduling,
 real lifecycle, billing, P45.05–07, production P45.11–12 wiring and all holds open.
