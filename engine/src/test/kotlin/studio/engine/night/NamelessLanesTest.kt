@@ -61,26 +61,52 @@ internal class NamelessLanesTest {
             assertEquals("desk 20:50 Stop", night.lines())
         }
 
-    /** Two numbers in one group are two people. */
+    /** Two numbers are two people, in one group and in two chats. */
     @Test
-    fun twoNumbersInOneGroupHaveALaneEach() {
+    fun twoNumbersHaveALaneEach() {
         val numbers = listOf("one", "two").map { Contact(ContactId(it), "+44 $it", kind = ContactKind.UNKNOWN_NUMBER) }
-        val room = ThreadId("room")
-        val members = nightCast.contacts.take(ONE).map { it.id } + numbers.map { it.id }
-        val group = ThreadDef(room, "Room", ThreadKind.GROUP, "GROUP · Room", AppId("chat"), members)
+        val room = chat("room", ThreadKind.GROUP, numbers)
+        val alone = numbers.map { chat(it.id.value, ThreadKind.UNKNOWN_NUMBER, listOf(it)) }
         val pack = nightPack()
         val at = checkNotNull(pack.ops.firstNotNullOf { (it as? Op.Say)?.at })
-        val said = numbers.map { Op.Say(it.id, Body.Text(it.name), at) }
-        val ops = listOf(Op.Enter(OpContext.InThread(room))) + said + pack.ops
-        val grown = with(pack) { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction) }
-        Night(grown, Cast(nightCast.contacts + numbers, nightCast.threads + group)).use { night ->
-            night.focus(OpContext.InThread(room))
-            numbers.forEach { night.play(Input.SavePin(room, night.seq(it.name, room))) }
-            val board = night.board()
-            assertEquals(listOf("••••", "••••"), board.lanes.map { it.name })
-            assertEquals(board.lanes.map { it.id }, board.facts().map { it.lane })
-            assertEquals(emptyList(), board.gaps())
+        for (chats in listOf(listOf(room, room), alone)) {
+            val rooms = chats.map { OpContext.InThread(it.id) }
+            val said = numbers.map { Op.Say(it.id, Body.Text(it.name), at) }
+            val ops = rooms.zip(said) { chat, words -> listOf(Op.Enter(chat), words) }.flatten() + pack.ops
+            val grown = with(pack) { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction) }
+            Night(grown, Cast(nightCast.contacts + numbers, nightCast.threads + chats.distinct())).use { night ->
+                for ((who, chat) in numbers.zip(rooms)) {
+                    night.focus(chat)
+                    night.play(Input.SavePin(chat.id, night.seq(who.name, chat.id)))
+                }
+                val board = night.board()
+                assertEquals(listOf("••••", "••••"), board.lanes.map { it.name })
+                assertEquals(board.lanes.map { it.id }, board.facts().map { it.lane })
+                assertEquals(emptyList(), board.gaps())
+            }
         }
+    }
+
+    /** The cast has a name for a number too. A paper on that person's line does not say it. */
+    @Test
+    fun whoIsANumberInThisPhoneIsOneOnTheLineToo() {
+        val people =
+            nightCast.contacts.map {
+                if (it.name == "Guard") Contact(it.id, it.name, kind = ContactKind.UNKNOWN_NUMBER) else it
+            }
+        Night(cast = Cast(people, nightCast.threads)).use { night ->
+            night.keepLine()
+            assertEquals(listOf("••••"), night.board().lanes.map { it.name })
+        }
+    }
+
+    private fun chat(
+        name: String,
+        kind: ThreadKind,
+        others: List<Contact>,
+    ): ThreadDef {
+        val members = nightCast.contacts.take(ONE) + others
+        return ThreadDef(ThreadId(name), name, kind, name, AppId("chat"), members.map { it.id })
     }
 
     private fun stated(

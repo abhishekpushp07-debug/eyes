@@ -31,6 +31,14 @@ internal class TimelineWordsTest {
     }
 
     @Test
+    fun allThatOnePersonSaysHangsOnOneThread() =
+        evening(nightTable) { night ->
+            night.goOn()
+            for (words in listOf(HOME, "runs fast")) night.keep(words)
+            assertEquals(listOf("Guard", "Neighbour"), night.board().lanes.map { it.name })
+        }
+
+    @Test
     fun aClockIsNotToldByAPartOfTheSentence() {
         val clocks = nightTable.clocks.map { it.copy(told = Target.Message(NEIGHBOUR, "clock runs fast")) }
         evening(nightTable.copy(clocks = clocks)) { night ->
