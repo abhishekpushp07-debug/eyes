@@ -26,3 +26,12 @@ title = "Rask"
 kind = "CHAT"
 host = "chat"
 members = ["ona", "rask"]
+
+[[threads]]
+id = "rask-old"
+written = "ARCHIVE · Rask, last year"
+title = "Rask, last year"
+kind = "ARCHIVE"
+host = "chat"
+members = ["ona", "rask"]
+preexisting = true

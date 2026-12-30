@@ -14,7 +14,7 @@ from itertools import combinations
 from pathlib import Path
 
 BASE = "ebf49261a"  # Book 3 opened here. A path that this commit does not hold is a new file.
-WHOLE, MOST_FILES = 25, 4
+WHOLE, MOST_FILES = 25, 6
 CLOSING = (24, 25)  # the player's walk and the gate
 KOTLIN, PYTHON = ("a `Test.kt`", r".+/.*Test\.kt"), ("a `test_*.py`", r".+/test_\w+\.py")
 TESTED = {"JVM": KOTLIN, "SIM": KOTLIN, "TOOL": PYTHON}  # tools/book3/tooltests.sh runs the last kind
