@@ -132,8 +132,8 @@ internal class Commands(
                 missing(source)
             }
 
-            "ledger" -> {
-                PrivatePages(source, reports(source), output).ledger()
+            "ledger", "days" -> {
+                PrivatePages(source, reports(source), output).run { if (args.command == "days") days() else ledger() }
             }
 
             "threads" -> {

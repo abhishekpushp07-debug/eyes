@@ -269,7 +269,8 @@ internal class TimelineBookTest {
                 "minutes = 12" to "minutes = 12\nmiles = 3" to "\"miles\" means nothing here",
                 "name = \"The book cart\"" to
                     "name = \"The book cart\"\n[[lane]]\nname = \"Kit\"\nid = \"kit\"" to "taken already",
-                "fast = 7" to "fast = 7\nslow = 7" to "fast = 7 or slow = 7",
+                "fast = 7" to "fast = 7\nslow = 7" to "Write one: fast = 7, slow = 7",
+                "fast = 7" to "camera = \"depot/store\"" to "No wall has a camera \"depot/store\"",
                 "fast = 7" to "fast = 0" to "1 to 2880",
                 "log = \"register\"" to "log = \"note\"" to "It has register",
                 "learned = 'message(nell, 21:20, \"The gate clock\")'" to

@@ -526,6 +526,7 @@ name = "The red phone"
 id = "gate"
 name = "Gate register"
 fast = 7                        # or slow = 7, in minutes
+                                # or camera = "wall/camera": the clock of a wall camera is as wrong as its binding says
 log = "register"                # or doc = "...": it printed every time of that file
 learned = 'message(contact, 21:20, "The gate clock")'
 
