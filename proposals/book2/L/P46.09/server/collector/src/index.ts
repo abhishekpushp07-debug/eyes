@@ -141,7 +141,7 @@ export function usage(v: unknown): v is Fields & { titleVersion: number, events:
 function crash(v: unknown): v is Fields {
   return fields(v, ["id", "day", "appVersion", "buildId", "model", "systemVersion", "tier", "safeMode",
     "kind", "exception", "frames", "otherFrames", "title", "episode"]) &&
-    int(v.buildId) && v.model === "SampleModel" && int(v.systemVersion) && v.tier === "Low" &&
+    int(v.buildId) && v.model === "SampleModel" && int(v.systemVersion) && v.systemVersion > 0 && v.tier === "Low" &&
     typeof v.safeMode === "boolean" && v.kind === "Crash" && v.exception === "SampleException" &&
     Array.isArray(v.frames) && v.frames.length <= 32 && v.frames.every(f => f === "studio.sample.Main.run") &&
     int(v.otherFrames) && event({ title: v.title, episode: v.episode, kind: "began" })

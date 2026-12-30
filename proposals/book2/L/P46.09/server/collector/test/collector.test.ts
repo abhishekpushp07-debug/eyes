@@ -347,3 +347,16 @@ test("raw expiry uses first receipt, never the report day or retry day", async (
   assert.equal(store.advanceTo(158), 0)
   assert.equal(store.advanceTo(159), 1)
 })
+
+test("crash system version matches the scrubber and reader before storage", async () => {
+  const memory = new Memory()
+  for (const systemVersion of [0, -1, 1.5, 2147483648, true, "1"]) {
+    await send(memory, "crash", { ...crash, systemVersion }, 400)
+  }
+  assert.equal(memory.rows.size, 0)
+  for (const systemVersion of [1, 2147483647]) {
+    const report = { ...crash, systemVersion, id: systemVersion.toString(16).padStart(32, "0") }
+    await send(memory, "crash", report, 204)
+    assert.equal(memory.rows.get("13/" + report.id), JSON.stringify(report))
+  }
+})

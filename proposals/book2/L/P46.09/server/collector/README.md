@@ -124,3 +124,8 @@ older publishers like explicit deletion. Discard detached rows after use.
 This is a proposed first-receipt boundary for the in-memory simulation.
 No scheduler, durable lifecycle, protection against first arrival after
 expiry, or policy approval is implied.
+
+The crash system version must be a positive signed 32-bit integer. Replay the collector
+test with zero to see rejection before storage, then one for an accepted report.
+A scrubbed stack may contain no app frames. Keep that report for the reader to mark
+unreadable, without guessing a frame.
