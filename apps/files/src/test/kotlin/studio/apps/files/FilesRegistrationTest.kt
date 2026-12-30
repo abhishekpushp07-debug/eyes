@@ -7,8 +7,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import studio.apps.files.list.FileQueries
 import studio.engine.query.fileAnswers
+import studio.engine.query.routeAnswer
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -108,7 +110,9 @@ internal class FilesRegistrationTest {
             run.advanceUntilIdle()
             val paused = session.state.value
             check(paused !== active && paused.decisionContext == null)
-            check(session.fileAnswers(active) == null)
+            check(session.fileAnswers(active)?.text == true)
+            val late = Input.Submit(ZERO, Target.Text("b"))
+            check(!session.routeAnswer(active, late, { error("a miss") }) { error("sent") })
             check(session.fileAnswers(paused) == null)
         }
     }
