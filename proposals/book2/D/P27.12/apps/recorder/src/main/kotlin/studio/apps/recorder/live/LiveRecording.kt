@@ -61,12 +61,14 @@ internal class LiveRecording(
 
     /** Use the selector's immutable committed rows. Only the separate speaking signal can add a live line. */
     fun frame(): Frame? {
+        // The writer may be binding a new frame. A reentrant read must not retire it mid-publication.
+        if (publishing) return null
         val f = current()
         if (f == null || f.take !== this) {
             latest = null
             return null
         }
-        if (publishing || f !== latest || f.state.thread != thread || f.state.place.isBlank()) return null
+        if (f !== latest || f.state.thread != thread || f.state.place.isBlank()) return null
         if (f.caption != null && (!f.caption.matches(f.state.speaking) || f.caption.offsetMs != f.targetMs)) return null
         if (f.startedMs < 0 || f.durationMs < 0 || f.state.elapsedMs !in 0..f.targetMs) return null
         if ((f.rows.lastOrNull()?.offsetMs ?: 0L) != f.state.elapsedMs || displayedMs > f.targetMs) return null

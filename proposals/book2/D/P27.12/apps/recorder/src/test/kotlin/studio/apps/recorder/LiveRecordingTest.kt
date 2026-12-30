@@ -113,6 +113,45 @@ class LiveRecordingTest {
         assertEquals(0, acts)
     }
 
+    @Test fun anUnboundReadInsidePublicationCannotDiscardTheNewFrame() = handoff(null)
+
+    @Test fun aForeignReadInsidePublicationCannotDiscardTheNewFrame() {
+        val other = LiveRecording(thread, { selected }) { fail("foreign stop") }
+        handoff(other.Frame(state.copy(), emptyList(), Hand.NUDGED_RECORDER_STOP, 0))
+    }
+
+    private fun handoff(transient: LiveRecording.Frame?) {
+        val guest = ContactId("guest")
+        val line = RecordingRow(2_000, guest, "Green", false)
+        val old = take.Frame(state, emptyList(), Hand.NUDGED_RECORDER_STOP, 0, line.offsetMs, 800)
+        selected = old
+        assertEquals(1_000L, take.timeMs(old, 400))
+        lateinit var fresh: LiveRecording.Frame
+        assertNull(take.speaking(old, guest, line, 0, 800) {
+            fresh = take.Frame(it.copy(speaking = guest), old.rows, old.hand, 0, line.offsetMs, 800, line)
+            selected = transient
+            assertEquals(IGNORED, stop.press(old))
+            assertNull(take.timeMs(old, 800))
+            selected = fresh
+            assertFalse(stop.takePulse(fresh))
+            assertNull(take.timeMs(fresh, 800))
+            null
+        })
+        selected = old
+        assertNull(take.timeMs(old, 800))
+        assertFalse(stop.takePulse(old))
+        assertEquals(IGNORED, stop.press(old))
+        selected = fresh
+        assertSame(fresh, take.frame())
+        assertEquals(1_000L, take.timeMs(fresh, 200))
+        assertEquals(1_500L, take.timeMs(fresh, 600))
+        assertTrue(stop.takePulse(fresh))
+        assertFalse(stop.takePulse(fresh))
+        assertEquals(ACT, stop.press(fresh))
+        assertEquals(IGNORED, stop.press(fresh))
+        assertEquals(1, acts)
+    }
+
     @Test fun ambiguousDeliveryAndRecursivePressCannotReleaseTwice() {
         val live = LiveRecording(thread, { selected }) { frame ->
             acts++

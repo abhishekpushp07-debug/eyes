@@ -210,6 +210,64 @@ class LiveRouteTest {
         assertEquals(Feedback.IGNORED, queued())
     }
 
+    @Test fun lostReplyDuringSameTakeSelectionKeepsOnlyThePublishedLineAndClock() {
+        val thread = ThreadId("take")
+        val guest = ContactId("guest")
+        val line = RecordingRow(1_761, guest, "Blue", false)
+        var selected: LiveRecording.Frame? = null
+        val acts = mutableListOf<LiveRecording.Frame>()
+        val live = LiveRecording(thread, { selected }, acts::add)
+        lateinit var before: LiveRecording.Frame
+        lateinit var issued: LiveRecording.Frame
+        lateinit var owner: RecorderSelector
+        owner = RecorderSelector { state, _ ->
+            if (state is RecorderState.Live && state.speaking == guest) {
+                issued = live.Frame(state, owner.recordingRows(thread), before.hand, 0, line.offsetMs, 800, line)
+                selected = null
+                assertNull(live.frame())
+                selected = issued
+                assertEquals(Feedback.IGNORED, live.stop.press(issued))
+                assertNull(live.timeMs(before, 800))
+                error("speaker reply lost")
+            }
+        }
+        val take = assertNotNull(owner.start(thread, "Room"))
+        assertTrue(owner.notice(take, 0, ThreadId("hall"), 119))
+        before = live.Frame(owner.recorder as RecorderState.Live, owner.recordingRows(thread),
+            Hand.AWAITING_RECORDER_STOP, 0, line.offsetMs, 800)
+        selected = before
+        assertEquals(940L, live.timeMs(before, 400))
+        val queued = { live.stop.press(before) }
+        val failure = assertFailsWith<IllegalStateException> {
+            live.speaking(before, guest, line, 0, 800) {
+                owner.speaking(take, guest, it)
+                fail("expected loss")
+            }
+        }
+        assertEquals("speaker reply lost", failure.message)
+        assertSame(issued.state, owner.recorder)
+        selected = before
+        assertNull(live.timeMs(before, 800))
+        assertEquals(Feedback.IGNORED, queued())
+        assertNull(live.speaking(before, guest, line, 0, 800) { fail("retired speech") })
+        assertFalse(owner.reveal(take, 1, line, before.state))
+        selected = issued
+        assertSame(line, live.frame()?.caption)
+        assertEquals(940L, live.timeMs(issued, 200))
+        assertEquals(1_350L, live.timeMs(issued, 600))
+        assertEquals(listOf(RecordingRow.notification(119)), issued.rows)
+        assertTrue(owner.reveal(take, 1, line, issued.state))
+        assertFalse(owner.reveal(take, 2, line, issued.state))
+        val last = live.Frame(owner.recorder as RecorderState.Live, owner.recordingRows(thread), issued.hand, 800)
+        selected = last
+        assertEquals(1_761L, live.timeMs(last, 800))
+        assertEquals(issued.rows + line, last.rows)
+        assertEquals(Feedback.IGNORED, live.stop.press(issued))
+        assertEquals(Feedback.ACT, live.stop.press(last))
+        assertEquals(Feedback.IGNORED, queued())
+        assertEquals(listOf(last), acts)
+    }
+
     @Test fun anEqualGapCannotReopenSpeechOrClearANewPlayerLine() {
         val thread = ThreadId("take")
         val owner = RecorderSelector()

@@ -18,9 +18,12 @@ After a null or foreign selection, publish a fresh frame before returning. Bind 
 director take and resolved row when scheduling each speech callback. LiveRecording.speaking checks
 that frame and the callback contact before asking the selector to publish against the captured
 state. Supply the authorized local contact for player lines. Starting publication suspends the
-old frame and consumes it even if the publisher throws or returns no state. A selection change
-keeps its own frame. On failure reconcile the selector before publishing a fresh frame. On success
-publish the returned frame as a unit. Read its caption and timing together. On reveal, verify the
+old frame and consumes it even if the publisher throws or returns no state. While the writer binds
+a new frame, a synchronous draw or gesture cannot sample a partial selection or discard that frame.
+After delivery, reconcile the selected frame with the committed selector state and active line.
+Keep a matching frame issued inside the callback, including its original start and active duration.
+If the selection is still absent or foreign, issue a fresh frame before returning. Publish any
+returned preview as a unit. Read its caption and timing together. On reveal, verify the
 row and replace the preview with the committed snapshot. For delayed delivery pass the frame's
 exact state to the selector. A marker may change that state at the same offset during speech.
 Reconfirm the active line before rescheduling its delivery and carry forward its original interval.
@@ -38,7 +41,7 @@ Run with existing pinned jars, Bash and JDK 21.
 LIB=/absolute/path/to/lib bash proposals/book2/D/P27.12/verify.sh
 ```
 
-Ten synthetic unit cases and four cross-module routes. The routes alone use internal
+Twelve synthetic unit cases and five cross-module routes. The routes alone use internal
 selector, director and caption APIs. Kernel IDs and pacing are doubles. P27.10, P27.11 and
 P27.09 remain prerequisites. Real performed binding, Android rendering and SHOT early,
 mid-line and waiting remain open. No formal JVM or SHOT pass. Preserve P25.25, Book 1 owner
