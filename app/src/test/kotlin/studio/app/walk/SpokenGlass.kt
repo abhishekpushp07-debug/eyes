@@ -23,8 +23,9 @@ internal class SpokenGlass(
         to: Seen,
     ) = throw Lost("Only a finger can drag ${from.words.firstOrNull()}")
 
+    /** While a phone is laid down and another one taken up there is only one line to hear. Then its lock says the way in. */
     override fun swipeUp() {
-        val way = shown.lastOrNull { unlock in it.actions } ?: throw Lost("Nobody says how this phone is unlocked")
+        val way = await("a word on how this phone is unlocked") { shown.lastOrNull { unlock in it.actions } }
         glass.act(way, unlock)
     }
 }
