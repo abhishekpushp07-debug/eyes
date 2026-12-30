@@ -266,7 +266,7 @@ internal fun Restored.recap(
                     (it.kind == NoticeKind.BURST && it.seq in save.view.player.dismissedNotices)
             }.take(RECAP_CANDIDATES)
             .toList()
-    return Recap(earlier.toPersistentList())
+    return Recap(earlier.toPersistentList(), now - save.updatedMs)
 }
 
 private fun SaveFile.returningAfterBreak(now: Long): Boolean =

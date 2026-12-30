@@ -33,6 +33,18 @@ internal class NightMarks {
         holding = holding.take(thing)
     }
 
+    /** Shows where it says that this clock is wrong, or puts that away. A bracket may stay: it is what he turns it for. */
+    fun tell(dial: NightDial) {
+        if (dial.told.isEmpty()) return
+        holding = if (holding.dial == dial) Holding() else Holding(dial = dial)
+    }
+
+    /** A clock has moved what he holds. A bracket goes when its two things are no neighbours any more. */
+    fun again(plan: NightPlan) {
+        silence = silence?.let { mark -> plan.again(mark.quiet)?.let(mark::now) }
+        holding = holding.again(plan)
+    }
+
     fun open(mark: SilenceMark) {
         if (mark.sameAs(silence)) return
         holding = Holding()

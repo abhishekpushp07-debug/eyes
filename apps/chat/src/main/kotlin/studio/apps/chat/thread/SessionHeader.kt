@@ -67,6 +67,26 @@ internal fun ChatPlugin.sessionHeader(
             host.title.cast.threads
                 .firstOrNull { it.id == thread && it.host == appId }
         } ?: return
+    liveHeader(host, definition, style, shared) { value, look, words ->
+        val actions = remember(host, thread) { host.headerActions(thread) }
+        val pips = host.proofPips(definition)
+        val call = host.callTo(definition, value.value.label.title)
+        CompositionLocalProvider(LocalSign provides host.shownSign(thread), LocalHeaderCall provides call) {
+            actions.threadHeader(value, look, words.header, pips) { host.chatOptions(thread, words, look, search) }
+        }
+    }
+}
+
+/** What stands in the header of a conversation at this moment, for whoever draws it. */
+@Composable
+internal fun ChatPlugin.liveHeader(
+    host: HeaderHost,
+    definition: ThreadDef,
+    style: RowStyle,
+    shared: TypingPresence? = null,
+    content: @Composable (State<HeaderState>, RowStyle, ChatStrings) -> Unit,
+) {
+    val thread = definition.id
     withSkin {
         val group = definition.kind == ThreadKind.GROUP
         val typing = remember(host, thread, shared) { shared ?: TypingPresence(thread, group, host.lex) }
@@ -76,20 +96,13 @@ internal fun ChatPlugin.sessionHeader(
             val anonymous = remember(host) { host.title.cast.anonymousContacts() }
             val kind = visible.label.kind
             val words = remember(host) { ChatStrings(host.lex) }
-            val actions = remember(host, thread) { host.headerActions(thread) }
             val base =
                 remember(this, words, style, kind) {
                     words.headerStyle(sessionAvatarStyle(host, style), kind)
                 }
             val frame = if (kind.indicator() && LocalChatSkin.current.typing) typing.visibleFrame(anonymous) else null
             val value = rememberUpdatedState(frame?.header(visible) ?: visible)
-            val pips = host.proofPips(definition)
-            val call = host.callTo(definition, visible.label.title)
-            CompositionLocalProvider(LocalSign provides host.shownSign(thread), LocalHeaderCall provides call) {
-                actions.threadHeader(value, frame?.style(base) ?: base, words.header, pips) {
-                    host.chatOptions(thread, words, base, search)
-                }
-            }
+            content(value, frame?.style(base) ?: base, words)
         }
     }
 }

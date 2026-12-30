@@ -44,7 +44,7 @@ public class StatementReader(
         val begun =
             frame.viewState.player.writing
                 ?.takeIf { it.ask == prompt.index }
-        val page = Composition.of(statement, begun?.picked ?: given(prompt.index))
+        val page = Composition.draft(statement, begun?.picked ?: given(prompt.index))
         return Writing(prompt.index, statement.kind, statement.paper, statement.words, page)
     }
 

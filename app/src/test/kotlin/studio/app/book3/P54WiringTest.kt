@@ -31,6 +31,7 @@ import kotlin.test.assertNull
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], application = FrameApp::class, qualifiers = "w360dp-h640dp-mdpi")
+@Suppress("MagicNumber") // A clock at nothing and one decoder.
 internal class P54WiringTest {
     @get:Rule val frames = ActivityFrames()
     private var now = 0L

@@ -140,13 +140,10 @@ internal class FairLeak(
     private fun fault(
         ref: SourceRef,
         message: String,
-    ) = invalid(ref, message, UNFAIR)
+    ) = invalid(ref, message, ProblemCode.STORY_LEAK_UNFAIR)
 
     private companion object {
         const val ONE = 1
         const val MIXED = "Every option has to name a person, or every option one of his messages"
-
-        /** shortcut: becomes STORY_LEAK_UNFAIR when the kernel has it. */
-        val UNFAIR = ProblemCode.STORY_WATCH_UNFAIR
     }
 }

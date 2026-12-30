@@ -28,18 +28,31 @@ public class Timelines private constructor(
         internal val fact: TimelineTable.Fact,
         public val text: String,
         public val from: String,
+        /** As the writer wrote it. */
+        public val place: String? = null,
     ) {
         public val source: Target get() = fact.source
         public val clock: String? get() = fact.clock
     }
 
+    /** A sentence he has read, and where. */
+    public class Told internal constructor(
+        public val text: String,
+        public val from: String,
+    )
+
+    /** Every line has the name that his phone shows. */
     public class Board internal constructor(
         private val table: TimelineTable,
         public val lanes: PersistentList<Lane>,
         public val entries: PersistentList<Entry>,
         /** Clocks whose error the player has read. */
         public val clocks: PersistentList<Clock>,
+        private val told: Map<String, Told> = emptyMap(),
     ) {
+        /** The words that told him of [clock]. Null when he has known it since an earlier episode. */
+        public fun told(clock: Clock): Told? = told[clock.id]
+
         /** One fact for each entry, in the same order, with the clocks in [set] turned to the right time. */
         public fun facts(set: Set<String> = emptySet()): PersistentList<LaneFact> {
             val offsets = clocks.filter { it.id in set }.associate { it.id to it.offset }
@@ -89,19 +102,21 @@ public class Timelines private constructor(
         val kept = KeptThings(session, frame, pack, all)
         val stated =
             table.facts.mapNotNull { fact ->
-                kept.find(fact.source)?.let { it to Entry(fact.copy(source = it.source), it.text, it.from) }
+                kept.find(fact.source)?.let { it to entry(fact.copy(source = it.source), it) }
             }
         val used = stated.mapNotNullTo(mutableSetOf()) { it.first.sent }
         val own = kept.messages.filter { it.sent !in used }.mapNotNull { frame.sentBy(it) }
         val entries = stated.map { it.second } + own.map { it.second }
         val known = (table.lanes + own.map { it.first }).distinctBy { it.id }
         val taken = entries.mapTo(mutableSetOf()) { it.fact.lane }
-        val clocks = table.clocks.filter { clock -> clock.told?.let(kept::readable) != false }
+        val told = table.clocks.mapNotNull { clock -> clock.told?.let(kept::read)?.let { clock.id to it } }.toMap()
+        val clocks = table.clocks.filter { it.told == null || it.id in told }
         return Board(
             table,
-            known.filter { it.id in taken }.toPersistentList(),
+            known.filter { it.id in taken }.map { frame.named(it) }.toPersistentList(),
             entries.toPersistentList(),
             clocks.toPersistentList(),
+            told,
         )
     }
 
@@ -114,8 +129,16 @@ public class Timelines private constructor(
             } else {
                 table.lanes.firstOrNull { it.contact == sent.by } ?: Lane(LaneId(sent.by.value), sent.by)
             }
-        return lane to Entry(TimelineTable.Fact(message.source, lane.id, sent.at), message.text, message.from)
+        return lane to entry(TimelineTable.Fact(message.source, lane.id, sent.at), message)
     }
+
+    private fun entry(
+        fact: TimelineTable.Fact,
+        kept: Kept,
+    ) = Entry(fact, kept.text, kept.from, fact.place?.let(pack.places::get))
+
+    private fun SessionState.named(lane: Lane): Lane =
+        lane.copy(name = lane.name ?: lane.contact?.let(view.raw.cast::shownName))
 
     public companion object {
         private const val RIGHT = 0

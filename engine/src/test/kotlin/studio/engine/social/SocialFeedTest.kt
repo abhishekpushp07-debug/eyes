@@ -70,6 +70,14 @@ class SocialFeedTest {
     }
 
     @Test
+    fun withoutAMinuteTheLaterEveningStandsAbove() {
+        val lines =
+            listOf(line(1, null, "one"), line(2, null, "two"), line(1, null, "three", episode = 2))
+        val feed = source(lines, null).feed()
+        assertEquals(listOf("three", "two", "one"), feed.entries.map { (it as Social.PostView).words })
+    }
+
+    @Test
     fun nothingOfALaterLineShowsAtAnyMoment() {
         val texts = lines.map { ((it.item as? Item.Bubble)?.body as? Body.Text)?.text }
         for (count in 1..lines.size) {

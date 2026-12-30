@@ -320,6 +320,8 @@ digits and hyphens. The page reserves `created`, `description` and the `event-`
 prefix. Use `info(contact, notice)` to target an authored row. A page becomes
 available at its reveal sequence. Event rows appear as the story reveals them.
 
+Who reads along and who knows what have a file for the whole title: `bindings/watch.md` and `bindings/ledger.md`.
+
 ## Diagnostics
 
 - `BIND_TARGET_NOT_IN_ARTIFACT` — check the time against the selected clock artifact.
@@ -356,13 +358,13 @@ available at its reveal sequence. Event rows appear as the story reveals them.
 - `BIND_TABLE_REFERENCE` — name a contact, thread, file, flag or line that exists in this title.
 - `BIND_PHONE_INVALID` — give the phone an ID, an owner from the cast and at least one conversation.
 - `BIND_PHONE_THREAD_SHARED` — keep each conversation on one phone and mark the second copy of a message with SAME.
-- `BIND_WATCH_INVALID` — give the watch a channel, a reader and a beginning.
+- `BIND_WATCH_INVALID` — check who reads through whom, over which conversations, and that the window opens before it shuts.
 - `BIND_CLIP_INVALID` — check the clip, its frames and the marked moments.
 - `BIND_WALL_INVALID` — give the wall two to six clips with a common clock.
 - `BIND_ALBUM_INVALID` — check the album, its pictures and what the picture facts claim.
 - `BIND_PAPER_INVALID` — check the marked features, layers or torn edges of the paper.
 - `BIND_PAPER_UNKNOWN` — name a paper of this episode and a place that it declares.
-- `BIND_FACT_INVALID` — give the fact one ID and a first line that states it.
+- `BIND_FACT_INVALID` — check the row of the ledger that is named: its fact, its line and its people.
 - `BIND_BENCH_INVALID` — check the layers, the marks and the text road of the recording.
 - `BIND_SOCIAL_LINE` — point the block at one message with a clock under the heading of a page, and keep its times in order and inside its life. Ask questions in a chat or in a scene, or route them there: a page has no place for an answer.
 - `BIND_SOCIAL_GONE` — let the story stay up longer, or let the comment come earlier.
@@ -380,7 +382,7 @@ available at its reveal sequence. Event rows appear as the story reveals them.
 - `BIND_CASE_INVALID` — check the claims and grounds of the case.
 - `BIND_ENDING_INVALID` — give every ending an ID and a condition over flags of this season.
 - `BIND_CREDITS_INVALID` — check the sections and names of the credits.
-- `BIND_CHANNEL_INVALID` — check the channel, its films and the posts under them.
+- `BIND_CHANNEL_INVALID` — name one way for each option, with the same words on every way and a chat the player has seen.
 
 ## Minimum coverage
 
@@ -526,6 +528,7 @@ source = "row(register, 2)"     # or message(...), pin(P01), line(note, 3)
 who = "contact"                 # a cast ID or a lane; a message speaks for its sender by itself
 place = "Yard"                  # a place of a scene or of a road
 until = "21:30"                 # or lasts = 25; without either it holds for that minute
+about = 10                      # "about nine": up to so many minutes earlier or later, and nobody is caught in a lie by that
 
 [[fact]]
 source = "pin(P01)"

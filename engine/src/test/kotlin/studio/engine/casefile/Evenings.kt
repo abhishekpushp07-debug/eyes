@@ -11,6 +11,7 @@ import studio.engine.session.History
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.vm.Block
+import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Step
 import studio.engine.vm.StoryRows
@@ -18,6 +19,7 @@ import studio.engine.world.Carry
 import studio.engine.world.SeasonState
 import studio.engine.world.World
 import studio.script.model.ir.EpisodePack
+import studio.script.model.story.CaseTable
 
 private const val START = 0
 private const val FIRST = 1
@@ -60,6 +62,10 @@ internal fun Evening.shown(revealed: Int): List<Int> =
         .map { it.seq }
         .filter { it in FIRST..revealed }
         .sorted()
+
+/** Opening an envelope is an input like any other, but he answers nothing with it. */
+internal fun Evening.opensAnEnvelope(input: Int): Boolean =
+    (journal.inputs[input] as? Input.Choose)?.let { pack.interactions[it.interaction].tool } == CaseTable.ENVELOPE
 
 /** Every moment of an evening: after each input, row by row. */
 internal fun Evening.frames(): Sequence<SessionState> =

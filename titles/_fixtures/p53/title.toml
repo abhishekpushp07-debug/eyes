@@ -37,10 +37,10 @@ label = "Halt"
 [[eventPatterns]]
 kind = "scene.open"
 pattern = '^\d{2}:\d{2} · (?:At the laundry door|At the station|At the hospital) · .+$'
-# The moment the player may look at a conversation with somebody else's eyes.
+# The moment the player may look at a conversation with somebody else's eyes. `text` keeps the words for the row in the chat.
 [[eventPatterns]]
 kind = "watch.seen"
-pattern = '^The (?<rule>laptop) is awake\. Our (?<thread>chat) is still open on it\.$'
+pattern = '^(?<text>The (?<rule>laptop) is awake\. Our (?<thread>chat) is still open on it\.)$'
 
 [phone]
 owner = "Ona"

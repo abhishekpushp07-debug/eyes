@@ -10,6 +10,7 @@ import kotlin.test.assertTrue
 internal object LocalPacks {
     val mini by lazy { read("titles/_fixtures/mini") }
     val calls by lazy { read("titles/_fixtures/p64") }
+    val field by lazy { read("titles/_fixtures/p65") }
     val season by lazy {
         val id = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
         read("titles/$id")
