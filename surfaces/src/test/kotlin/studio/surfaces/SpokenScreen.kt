@@ -28,6 +28,7 @@ import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.ShotConfig
+import studio.ui.testkit.audit.readAloud
 import java.time.Duration
 
 /** Re-fetch each semantics action from the latest composed frame. No pointer or model fallback. */
@@ -94,6 +95,15 @@ internal class SpokenScreen(
         val root = screen.getChildAt(FIRST) as RootForTest
         root.measureAndLayoutForTest()
         return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+    }
+
+    /** What the phone's own reader finds, once everything lies still. */
+    fun heard(): List<String> = nodes().let { screen.readAloud() }
+
+    /** What stands on the screen and no blind player ever hears of. */
+    fun unheard(): List<String> {
+        val seen = nodes().filterNot { it.boundsInRoot.isEmpty }.map { it.description.ifEmpty { it.label } }
+        return seen.filter(String::isNotEmpty) - screen.readAloud().toSet()
     }
 
     /** What he sees now. The semantics do not tell whether anything is drawn. */

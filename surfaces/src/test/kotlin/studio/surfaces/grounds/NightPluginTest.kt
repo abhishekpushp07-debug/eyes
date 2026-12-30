@@ -31,21 +31,14 @@ internal class NightPluginTest {
     @Test
     fun theQuestionIsHeardFirstAndOneTouchIsTheWholeAnswer() {
         val said = mutableListOf<Int>()
-        val host =
-            object : SurfaceHost<Target> {
-                override fun submit(target: Target) = error("No paper is asked for")
-
-                override fun choose(optionIndex: Int) {
-                    said.add(optionIndex)
-                }
-
-                override fun dismiss() = error("Unexpected dismissal")
-            }
+        val host = Chooses(said::add)
         val plugin = NightPlugin(CaseSample.pictures)
         val labels = listOf("Olm", "Tarn", NOBODY)
         spokenScreen({ plugin.Surface(SurfaceRequest(plugin.kind, question(labels)), host) }) {
-            val heard = nodes().sortedBy { it.config.getOrNull(SemanticsProperties.TraversalIndex) ?: LATER }
-            assertEquals(listOf(ASK) + labels, heard.map { it.label + it.description }.filter(String::isNotEmpty))
+            val order = nodes().sortedBy { it.config.getOrNull(SemanticsProperties.TraversalIndex) ?: LATER }
+            assertEquals(listOf(ASK) + labels, order.map { it.label + it.description }.filter(String::isNotEmpty))
+            assertEquals(labels.toSet() + ASK, heard().toSet())
+            advance(DUSK)
             nodes().first { it.description == NOBODY }.activate()
             assertEquals(listOf(LAST), said)
         }
@@ -62,7 +55,7 @@ internal class NightPluginTest {
     fun theNightFallsAndTheFacesStandInIt() {
         val plugin = NightPlugin(CaseSample.pictures)
         val asked = SurfaceRequest(plugin.kind, question(listOf("Olm", NOBODY)))
-        spokenScreen({ plugin.Surface(asked, Nobody) }) {
+        spokenScreen({ plugin.Surface(asked, Chooses { error("Nobody touched it") }) }) {
             advance(DUSK)
             val face = nodes().first { it.description == "Olm" }.boundsInRoot
             val seen = drawn()
@@ -85,12 +78,14 @@ internal class NightPluginTest {
         }
     }
 
-    private object Nobody : SurfaceHost<Target> {
-        override fun submit(target: Target) = error("Unexpected")
+    private class Chooses(
+        private val say: (Int) -> Unit,
+    ) : SurfaceHost<Target> {
+        override fun submit(target: Target) = error("No paper is asked for")
 
-        override fun choose(optionIndex: Int) = error("Unexpected")
+        override fun choose(optionIndex: Int) = say(optionIndex)
 
-        override fun dismiss() = error("Unexpected")
+        override fun dismiss() = error("Unexpected dismissal")
     }
 
     private fun question(labels: List<String>) =

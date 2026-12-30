@@ -84,6 +84,7 @@ internal class CasePluginTest {
             val spoken = now.single { SemanticsProperties.LiveRegion in it.config }.description
             assertTrue(spoken.endsWith("$LINE. ${name(STRANGE)}"), spoken)
             assertTrue(now.any { name(RIGHT) in it.label } && now.none { it.label == sentence })
+            assertTrue(spoken in screen.heard() && screen.unheard().isEmpty(), "${screen.unheard()}")
             take(STRANGE)
             screen.pick(sentence)
             pass(THINKS + THINKS)
@@ -136,6 +137,7 @@ internal class CasePluginTest {
             pass(FRAME)
             val held = screen.nodes().map { it.label + it.description }
             for (paper in RIGHT until PAPERS) assertTrue(held.any { number(paper) in it && name(paper) in it }, "$held")
+            assertEquals(emptyList(), screen.unheard())
             screen.nodes().first { it.clickable && name(STRANGE) in it.label }.activate()
             pass(FRAME)
             val laid = screen.nodes().map { it.label + it.description }

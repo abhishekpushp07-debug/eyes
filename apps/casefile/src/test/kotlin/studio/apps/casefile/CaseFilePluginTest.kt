@@ -25,6 +25,7 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.AppId
+import studio.script.model.LexKeys
 import studio.script.model.Words
 import studio.script.model.pack.TitlePack
 import studio.script.model.words.P72Words
@@ -35,6 +36,7 @@ import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.PhoneNavigator
 import studio.ui.testkit.ShotConfig
 import studio.ui.testkit.ViewFrames
+import studio.ui.testkit.audit.readAloud
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
@@ -97,8 +99,10 @@ internal class CaseFilePluginTest {
         val papers = PagesSample.exhibits.map { it.copy(app = AppId("files")) }.toPersistentList()
         page({ PagesSample.file.copy(exhibits = papers, open = persistentListOf()) }) {
             val sheet = papers[EveningSample.ONE]
+            assertEquals(emptyList(), unheard())
             touch(sheet.title)
             assertTrue(sheet.words in texts(), texts())
+            assertEquals(emptyList(), unheard())
             touch(lexicon.text(P72Words.ORIGIN))
             assertEquals(listOf(AppRoute(AppId("files"))), ways)
             back()
@@ -106,6 +110,20 @@ internal class CaseFilePluginTest {
             assertTrue(lexicon.text(P72Words.TITLE) in texts())
         }
     }
+
+    /** What held, and the search: the two pages that lead further. */
+    @Test
+    fun thePhonesReaderFindsEveryLineOfAPage() =
+        page({ PagesSample.file.copy(open = persistentListOf()) }) {
+            touch(PagesSample.exhibits[EveningSample.ONE].title)
+            touch(PagesSample.fact.answer.said)
+            assertTrue(aloud().any { PagesSample.fact.answer.asked in it }, "${aloud()}")
+            assertEquals(emptyList(), unheard())
+            repeat(TWO) { back() }
+            press(LexKeys.SEARCH_LABEL)
+            assertTrue(aloud().any { PagesSample.exhibits.last().title in it }, "${aloud()}")
+            assertEquals(emptyList(), unheard())
+        }
 
     /** The marks of a day are drawn, so whoever hears the page needs a word for each. */
     @Test
@@ -160,12 +178,33 @@ internal class CaseFilePluginTest {
 
         fun heard() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
 
-        /** The one thing on the page that says [words] and can be touched. */
-        fun touch(words: String) {
+        /** What the phone's own reader finds. */
+        fun aloud(): List<String> = nodes().let { view.readAloud() }
+
+        /** What stands on the page and no blind player ever hears of. */
+        fun unheard(): List<String> {
+            val found = aloud().toSet()
+            val seen = merged().filterNot { it.boundsInRoot.isEmpty }.map { it.words() }
+            return seen.filter(String::isNotEmpty) - found
+        }
+
+        private fun merged(): List<SemanticsNode> {
             nodes()
             val root = view.getChildAt(EveningSample.NONE) as RootForTest
+            return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+        }
+
+        private fun SemanticsNode.words() =
+            config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+                ?: config
+                    .getOrNull(SemanticsProperties.Text)
+                    .orEmpty()
+                    .joinToString { it.text }
+
+        /** The one thing on the page that says [words] and can be touched. */
+        fun touch(words: String) {
             val line =
-                root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).single { node ->
+                merged().single { node ->
                     SemanticsActions.OnClick in node.config &&
                         node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == words }
                 }
