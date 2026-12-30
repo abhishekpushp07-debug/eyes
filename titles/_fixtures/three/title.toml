@@ -28,3 +28,7 @@ label = "Chats"
 id = "messages"
 kind = "messages"
 label = "Messages"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Evidence"
