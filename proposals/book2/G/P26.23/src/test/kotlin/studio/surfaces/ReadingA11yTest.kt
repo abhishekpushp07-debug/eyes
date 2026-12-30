@@ -42,14 +42,16 @@ class ReadingA11yTest {
         initial.rows.forEach { assertEquals(listOf("Start here", "End here"), it.actions.map { a -> a.label }) }
         assertNull(initial.selection)
         assertNull(initial.answer)
+        val oldStart = initial.rows[1].actions.first()
         assertTrue(initial.press(2, "Start here"))
         val single = read()
         assertEquals("green", single.selection)
+        val oldAnswer = checkNotNull(single.answer)
         assertTrue(single.press(0, "End here"))
         val whole = read()
         assertEquals(source, whole.selection)
-        assertFalse(checkNotNull(single.answer).perform())
-        assertFalse(initial.press(1, "Start here"))
+        assertFalse(oldAnswer.perform())
+        assertFalse(oldStart.perform())
         assertTrue(sent.isEmpty())
         val answer = checkNotNull(whole.answer)
         assertEquals("Use as answer", answer.label)
@@ -98,11 +100,12 @@ class ReadingA11yTest {
         val page = slot.info(fields, sent::isEmpty) { sent.add("app") }
         assertEquals(fields, page.rows.map { it.label to it.value })
         val button = checkNotNull(page.answer)
+        val firstRow = page.rows.first().actions.single()
         page.rows.forEach { assertSame(button, it.actions.single()) }
         assertTrue(sent.isEmpty())
         assertTrue(page.press(1, "Use as answer"))
         assertFalse(button.perform())
-        assertFalse(page.press(0, "Use as answer"))
+        assertFalse(firstRow.perform())
         assertEquals("app", sent.single())
     }
 
@@ -116,6 +119,7 @@ class ReadingA11yTest {
         val first = checkNotNull(panel.open(photo, offer))
         val old = slot.info(fields, { true }, first::confirm)
         assertEquals(fields, old.rows.map { it.label to it.value })
+        val oldAction = old.rows.first().actions.single { it.label == first.label }
         val fresh = checkNotNull(panel.open(photo, offer))
         val notice = DetailsAnswer.photoRows(null, null, null, "No capture data").single()
         val page = slot.info(listOf(notice to null), { true }, fresh::confirm)
@@ -123,24 +127,29 @@ class ReadingA11yTest {
         first.dismiss()
         assertEquals("No capture data", page.rows.single().label)
         assertNull(page.rows.single().value)
-        assertFalse(old.press(0, first.label))
+        assertFalse(oldAction.perform())
         assertTrue(sent.isEmpty())
+        val answer = checkNotNull(page.answer)
         assertTrue(page.press(0, fresh.label))
-        assertFalse(checkNotNull(page.answer).perform())
+        assertFalse(answer.perform())
         assertEquals(target, sent.single())
     }
 
     @Test fun checkingCurrentMayReplaceThePageWithoutLettingEitherOldActionThrough() {
-        lateinit var old: Page
+        var sibling: ReadingSemantics.Action? = null
         lateinit var fresh: Page
         val fields = listOf("Item" to "One")
         val sent = mutableListOf<String>()
-        old = slot.info(fields, {
-            assertFalse(old.press(0, "Use as answer"))
-            fresh = slot.info(fields, { true }) { sent.add("new") }
+        val old = slot.info(fields, {
+            sibling?.let {
+                assertFalse(it.perform())
+                fresh = slot.info(fields, { true }) { sent.add("new") }
+            }
             true
         }) { sent.add("old") }
-        assertFalse(checkNotNull(old.answer).perform())
+        val button = checkNotNull(old.answer)
+        sibling = old.rows.single().actions.single()
+        assertFalse(button.perform())
         old.dismiss()
         assertTrue(sent.isEmpty())
         assertTrue(checkNotNull(fresh.answer).perform())
@@ -154,8 +163,9 @@ class ReadingA11yTest {
             writes++
             false
         }
+        val button = checkNotNull(refused.answer)
         assertFalse(refused.press(0, "Use as answer"))
-        assertFalse(checkNotNull(refused.answer).perform())
+        assertFalse(button.perform())
         val retry = slot.info(fields, { true }) {
             writes++
             true
@@ -166,6 +176,65 @@ class ReadingA11yTest {
         assertNull(plain.answer)
         assertTrue(plain.rows.single().actions.isEmpty())
         assertEquals(2, writes)
+    }
+
+    @Test fun delayedInfoReadsLoseReplacedAndDismissedFieldsButKeepLiveNotices() {
+        val old = slot.info(listOf("Taken" to "08:00"), { true }) { error("stale") }
+        val queued = old.rows.single().actions.single()
+        val plain = slot.info(listOf("No capture data" to null), { true })
+        assertTrue("replaced field still readable", old.rows.isEmpty())
+        assertNull(old.answer)
+        old.dismiss()
+        assertFalse(queued.perform())
+        repeat(2) {
+            val notice = plain.rows.single()
+            assertEquals("No capture data", notice.label)
+            assertNull(notice.value)
+            assertTrue(notice.actions.isEmpty())
+        }
+        plain.dismiss()
+        assertTrue(plain.rows.isEmpty())
+    }
+
+    @Test fun withdrawingWordsRetiresTheOldSelectionEvenIfTheSameTextReturns() {
+        var visible = true
+        val sent = mutableListOf<String>()
+        fun bind() = slot.words(listOf("Echo"), "Echo", { visible }, { true }, { true }, sent::add)
+        val old = bind()
+        val queued = checkNotNull(old.answer)
+        repeat(2) { assertEquals("Echo", old.selection) }
+        visible = false
+        assertNull("withdrawn selection still readable", old.selection)
+        visible = true
+        assertTrue(old.rows.isEmpty())
+        assertNull(old.answer)
+        assertFalse(queued.perform())
+        assertTrue(sent.isEmpty())
+        val fresh = bind()
+        assertTrue(checkNotNull(fresh.answer).perform())
+        assertNull(fresh.selection)
+        assertEquals("Echo", sent.single())
+    }
+
+    @Test fun replacingAnInfoPageDuringReadingCannotSpeakOrPressTheOldRow() {
+        lateinit var fresh: Page
+        var queued: ReadingSemantics.Action? = null
+        val sent = mutableListOf<String>()
+        val old = slot.info(listOf("Storage" to "8 MB"), {
+            queued?.let {
+                assertFalse(it.perform())
+                fresh = slot.info(listOf("Storage" to "9 MB"), { true }) { sent.add("fresh") }
+            }
+            true
+        }) { sent.add("stale") }
+        queued = checkNotNull(old.answer)
+        assertTrue("reentrant read exposed old fields", old.rows.isEmpty())
+        old.dismiss()
+        assertTrue(sent.isEmpty())
+        repeat(2) { assertEquals("9 MB", fresh.rows.single().value) }
+        assertTrue(fresh.press(0, "Use as answer"))
+        assertTrue(fresh.rows.isEmpty())
+        assertEquals("fresh", sent.single())
     }
 
     @Test fun realCountCallbackSurvivesLateDetachMissRetryAndBlurWithoutSubmitting() {

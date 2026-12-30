@@ -9,12 +9,11 @@ internal class WordReading(startHere: String, endHere: String, useAsAnswer: Stri
 
     class Page internal constructor(
         private val page: ReadingSemantics.Page,
-        private val current: () -> Boolean,
         val dismiss: () -> Unit,
     ) {
-        val rows get() = if (current()) page.rows else emptyList()
-        val selection get() = if (current()) page.selection else null
-        val answer get() = if (current()) page.answer else null
+        val rows get() = page.rows
+        val selection get() = page.selection
+        val answer get() = page.answer
     }
 
     /** Rebind after each gesture or semantic edit. Read selection at announcement time. */
@@ -49,7 +48,7 @@ internal class WordReading(startHere: String, endHere: String, useAsAnswer: Stri
             },
             confirm = { preview?.press { active === token } == true },
         )
-        return Page(page, ::current) {
+        return Page(page) {
             page.dismiss()
             if (active === token) active = Any()
         }

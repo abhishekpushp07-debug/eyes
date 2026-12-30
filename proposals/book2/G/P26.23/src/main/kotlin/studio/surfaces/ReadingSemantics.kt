@@ -9,16 +9,21 @@ internal class ReadingSemantics(
     class Action(val label: String, val perform: () -> Boolean)
     class Row(val label: String, val value: String?, val actions: List<Action>)
     class Page(
-        val rows: List<Row>,
-        val selection: String?,
-        val answer: Action?,
+        private val items: List<Row>,
+        private val selected: String?,
+        private val button: Action?,
+        private val live: () -> Boolean,
         val dismiss: () -> Unit,
-    )
+    ) {
+        val rows get() = if (live()) items else emptyList()
+        val selection get() = if (live()) selected else null
+        val answer get() = if (live()) button else null
+    }
 
     private var active: Binding? = null
 
     private inner class Binding(val current: () -> Boolean) {
-        private var pressed = false
+        private var checking = false
 
         init {
             active = this
@@ -28,11 +33,22 @@ internal class ReadingSemantics(
             if (active === this) active = null
         }
 
+        // Recheck at announcement time. A lookup can replace the page or invoke another action.
+        fun live(): Boolean {
+            if (active !== this || checking) return false
+            checking = true
+            var valid = false
+            try {
+                valid = current() && active === this
+                return valid
+            } finally {
+                checking = false
+                if (!valid) dismiss()
+            }
+        }
+
         fun action(label: String, perform: () -> Boolean) = Action(label) {
-            if (active !== this || pressed) return@Action false
-            // A check may synchronously replace the page or invoke a sibling action.
-            pressed = true
-            if (!current() || active !== this) return@Action false
+            if (!live()) return@Action false
             dismiss()
             perform()
         }
@@ -54,7 +70,7 @@ internal class ReadingSemantics(
             Row(token, null, listOf(begin, finish))
         }
         val answer = selection?.let { text -> binding.action(useAsAnswer) { confirm(text) } }
-        return Page(rows, selection, answer, binding::dismiss)
+        return Page(rows, selection, answer, binding::live, binding::dismiss)
     }
 
     /** A plain notice has no value. All visible fields share the page's optional confirmation. */
@@ -66,6 +82,7 @@ internal class ReadingSemantics(
         val binding = Binding(current)
         val answer = confirm?.let { binding.action(useAsAnswer, it) }
         val actions = listOfNotNull(answer)
-        return Page(fields.map { (label, value) -> Row(label, value, actions) }, null, answer, binding::dismiss)
+        val rows = fields.map { (label, value) -> Row(label, value, actions) }
+        return Page(rows, null, answer, binding::live, binding::dismiss)
     }
 }

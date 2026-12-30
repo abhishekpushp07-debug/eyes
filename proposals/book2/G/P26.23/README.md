@@ -15,6 +15,11 @@ a read-only page. The current callback must check the opening and exact snapshot
 and evidence changes. Rebind on each change or refusal. Dismiss the page belonging to the departing node.
 A page can dispatch only one action, even if a callback synchronously invokes another action.
 
+Read rows, selection and answer from the current page at announcement time. Do not cache a row
+or spoken string across a change. Each read and press checks the same opening. A withdrawn,
+dismissed, replaced or already pressed page returns no rows, selection or answer. Rebind after
+withdrawal even if the same words become visible again. Reading a live page does not consume it.
+
 Keep one GatherFocusHost per semantic slot on the UI thread. Attach the actual action, the reading's
 live destination getter and its focus recorder. Capture those references from the same reading.
 A replacement takes ownership immediately. Retain each attachment for its own disposal, even if
