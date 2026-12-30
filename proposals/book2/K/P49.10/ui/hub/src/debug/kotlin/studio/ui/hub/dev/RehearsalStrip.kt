@@ -1,5 +1,7 @@
 package studio.ui.hub.dev
 
+import java.io.IOException
+
 /** Serialized debug overlay. Select by live occurrence identity before reading any frame or map. */
 public class RehearsalStrip<P : Any>(
     private val selected: () -> P?,
@@ -38,22 +40,45 @@ public class RehearsalStrip<P : Any>(
     private var visible: Panel? = null
     private var pin: P? = null
 
+    // Observe a change even when the read throws, before the host can restore its previous selection.
+    private inline fun <T> read(block: () -> T): T = try {
+        block()
+    } catch (failure: Throwable) {
+        try {
+            selected().let { Unit }
+        } catch (other: Throwable) {
+            if (failure is IOException && other !is IOException) {
+                other.addSuppressed(failure)
+                throw other
+            }
+            if (other !== failure) failure.addSuppressed(other)
+        }
+        throw failure
+    }
+
     /** Render no overlay or touch target on null. Each call retires the previous panel. */
     public fun panel(open: Boolean, golden: Boolean): Panel? {
         visible = null
         pin = null
         if (!open || golden) return null
         val current = selected() ?: return null
-        val view = frame(current) ?: return null
-        if (selected() !== current || view.contentHash.isBlank()) return null
+        val view = read { frame(current) }
+        if (selected() !== current || view == null || view.contentHash.isBlank()) return null
         val instruction = view.instruction
-        val line = if (instruction == null || instruction < 0) null else lookup(current, instruction)
+        val line = if (instruction == null || instruction < 0) null else read { lookup(current, instruction) }
         if (selected() !== current) return null
         pin = current
         return Panel(view, line?.takeIf { it > 0 }).also { visible = it }
     }
 
-    private fun active(panel: Panel): P? = pin?.takeIf { visible === panel && selected() === it }
+    private fun active(panel: Panel): P? {
+        if (visible !== panel) return null
+        val current = pin ?: return null
+        pin = null
+        if (selected() !== current) return null
+        pin = current
+        return current
+    }
 
     /** Only the director decides whether its current wait can finish early. */
     public fun hurry(panel: Panel): Boolean = active(panel)?.let(hurryWait) ?: false

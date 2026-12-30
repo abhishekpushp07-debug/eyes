@@ -1,6 +1,8 @@
 package studio.ui.hub
 
 import java.io.File
+import java.io.IOException
+import java.util.concurrent.CancellationException
 import org.junit.Assert.*
 import org.junit.Test
 import studio.ui.hub.dev.RehearsalStrip
@@ -108,8 +110,115 @@ class RehearsalStripTest {
         }
     }
 
+    private fun worldHash() = journal.fold(31L) { world, input -> world * 31 + input }
+
+    @Test fun throwingFrameOrLookupObservesReplacementBeforeRestorationAndKeepsTheDisplay() {
+        for (atFrame in listOf(true, false)) {
+            val failure = IOException()
+            var failing = false
+            var observations = 0
+            var maps = 0
+            fun fail(): Nothing {
+                selected = original.copy()
+                throw failure
+            }
+            val overlay = RehearsalStrip({
+                if (selected !== original) observations++
+                selected
+            }, {
+                if (failing && atFrame) fail()
+                if (failing) Frame(9, "next", 99L, 1, listOf(3)) else view
+            }, { _, instruction ->
+                maps++
+                if (failing) fail()
+                if (instruction == 0) 37 else 52
+            }, {
+                waitingMs = 0
+                true
+            }, { _, action ->
+                if (action == Request.Restart) journal.clear()
+                true
+            })
+            var displayed = checkNotNull(overlay.panel(true, false))
+            val before = worldHash()
+            failing = true
+            val caught = assertThrows(IOException::class.java) {
+                displayed = checkNotNull(overlay.panel(true, false))
+            }
+            selected = original
+            assertSame(failure, caught)
+            assertEquals(1, observations)
+            assertEquals(if (atFrame) 1 else 2, maps)
+            assertEquals(37, displayed.line)
+            assertEquals("abc", displayed.contentHash)
+            assertEquals(90L, displayed.lastReloadMs)
+            assertFalse(overlay.hurry(displayed))
+            assertFalse(overlay.request(displayed, Request.Restart))
+            assertEquals(120, waitingMs)
+            assertEquals(before, worldHash())
+            failing = false
+            selected = original.copy()
+            val recovered = checkNotNull(overlay.panel(true, false))
+            assertTrue(overlay.hurry(recovered))
+            assertEquals(0, waitingMs)
+            assertEquals(before, worldHash())
+            waitingMs = 120
+            selected = original
+        }
+    }
+
+    @Test fun observationFaultIsNeverRetriedAndDoesNotHideCancellation() {
+        fun verify(read: Throwable?, observation: Throwable, expected: Throwable) {
+            var checks = 0
+            val overlay = RehearsalStrip({
+                if (++checks == 1) original else throw observation
+            }, {
+                if (read != null) throw read
+                view
+            }, { _, _ -> error("unexpected map") }, { false }, { _, _ -> false })
+            val caught = assertThrows(Throwable::class.java) { overlay.panel(true, false) }
+            assertSame(expected, caught)
+            assertEquals(2, checks)
+            if (read == null || read === observation) assertTrue(caught.suppressed.isEmpty())
+            else assertSame(if (expected === read) observation else read, caught.suppressed.single())
+        }
+        val io = IOException()
+        verify(null, io, io)
+        verify(io, io, io)
+        verify(io, IOException(), io)
+        val cancelled = CancellationException()
+        verify(cancelled, IOException(), cancelled)
+        val interrupted = CancellationException()
+        verify(IOException(), interrupted, interrupted)
+    }
+
+    @Test fun failedOrChangedActionSelectionRetiresThePanelEvenAfterRestoration() {
+        val before = worldHash()
+        for (lostReply in listOf(true, false)) {
+            var probing = false
+            var checks = 0
+            val overlay = RehearsalStrip({
+                if (probing) {
+                    checks++
+                    if (lostReply) throw IOException()
+                    original.copy()
+                } else original
+            }, { view }, { _, _ -> 37 }, { false }, { _, _ ->
+                journal.clear()
+                true
+            })
+            val panel = checkNotNull(overlay.panel(true, false))
+            probing = true
+            if (lostReply) assertThrows(IOException::class.java) { overlay.hurry(panel) }
+            else assertFalse(overlay.hurry(panel))
+            probing = false
+            assertEquals(1, checks)
+            assertFalse(overlay.request(panel, Request.Restart))
+            assertEquals(before, worldHash())
+        }
+    }
+
     @Test fun hurryShortensOnlySkippableDirectorTimeAndDoesNotChangeTheWorldHash() {
-        fun worldHash() = journal.fold(31L) { world, input -> world * 31 + input }
         val before = worldHash()
         val panel = open()
         skippable = false
