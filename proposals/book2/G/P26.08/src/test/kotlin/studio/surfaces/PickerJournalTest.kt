@@ -396,6 +396,50 @@ internal class PickerJournalTest {
         assertEquals(3, reads)
     }
 
+    private fun delayedReplacement(committed: Boolean) {
+        val id = open().use { journal ->
+            val child = mount(journal.board).attach("a")
+            journal.board.checkpoint(child)!!.id
+        }
+        open().use { journal ->
+            val board = journal.board
+            val child = journal.outstanding!!
+            assertEquals(id, board.checkpoint(child)!!.id)
+            val previous = mount(board)
+            val superseded = board.prepare()!!
+            val ticket = board.prepare()!!
+            val next = ReadingA11y(board)
+            previous.dispose()
+            reads = 0
+            assertFalse(journal.acknowledgeSubmission(id))
+            assertFalse(board.reconcile(child))
+            assertTrue(journal.receipt(child, committed))
+            assertNull(next.read())
+            assertTrue(board.reconcile(child))
+            assertFalse(board.install(superseded) { error("superseded") })
+            assertNull(next.read())
+            assertNull(board.pending)
+            assertEquals(0, reads)
+            assertTrue(board.install(ticket) { reads++; listOf("a", "b") })
+            val reading = next.read()!!
+            assertEquals(if (committed) listOf("a") else emptyList(), reading.rows.map { it.label })
+            val stale = reading.find!!
+            val last = board.prepare()!!
+            assertNull(stale())
+            assertEquals(1, reads)
+            assertTrue(board.install(last) { reads++; listOf("a", "b") })
+            val fresh = next.read()!!.find!!
+            assertNull(stale())
+            assertNull(board.pending)
+            assertEquals(2, reads)
+            assertSame(fresh()!!, board.pending)
+            assertEquals(3, reads)
+        }
+    }
+
+    @Test fun delayedInventoryAfterRecoveredAcceptance() = delayedReplacement(true)
+    @Test fun delayedInventoryAfterRecoveredRefusal() = delayedReplacement(false)
+
     @Test fun bareFindCannotBorrowAReplacementReading() = open().use { journal ->
         val board = journal.board
         val first = mount(board)

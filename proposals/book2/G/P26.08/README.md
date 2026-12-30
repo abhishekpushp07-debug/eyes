@@ -35,7 +35,10 @@ host's message, pin, row and file targets. The host maps the two answer variants
 
 - Reserve an installation with prepare before scheduling it. Use install with that same ticket and a
   synchronous provider of currently revealed eligible keys. Replace on every evidence change, including
-  an equal replacement. A null result or depart permanently closes the board.
+  an equal replacement. On a stored journal, prepare retires the previous provider immediately.
+  A replacement scheduled while an edit is pending remains installable after settlement. Until then
+  no reading or retained Find can use the previous inventory. A later prepare supersedes that ticket.
+  A null result from the installed provider or depart permanently closes the board.
 - Construct ReadingA11y on attachment. The newest instance on this board immediately retires the old
   one. A late dispose only releases its own attachment. Each gather replaces its previous reading.
   Supply localized labels and counts. Wire Find, Remove and Send to the returned callbacks.

@@ -72,19 +72,28 @@ internal class GatherBoard<T : Any>(
     }
 
     // Reserve before scheduling the provider, so a late installation cannot claim a newer visit.
-    fun prepare(): Install? = if (closed) null else Install().also { expected = it }
+    fun prepare(): Install? {
+        if (closed) return null
+        // Never fall back to the retired inventory while the replacement is in flight.
+        if (writer is StoredJournal) {
+            installed = null
+            provider = null
+            if (edit == null) changed()
+        }
+        return Install().also { expected = it }
+    }
 
     fun install(ticket: Install, read: () -> List<T>?): Boolean {
         if (closed || expected !== ticket) return false
         expected = null
         installed = ticket
         provider = read
-        if (edit == null) changed()
+        if (edit == null && writer !is StoredJournal) changed()
         return true
     }
 
-    private fun changed() {
-        expected = null
+    private fun changed(keepInstall: Boolean = false) {
+        if (!keepInstall) expected = null
         pending = null
         revision++
     }
@@ -257,7 +266,7 @@ internal class GatherBoard<T : Any>(
                     if (child is Removal) selected.remove(active.item) else selected.add(active.item)
                 }
                 active.applied = committed
-                changed()
+                changed(keepInstall = writer is StoredJournal)
             } else if (active.applied != committed) return false
             if (writer?.acknowledge(child) == false) return false
             edit = null

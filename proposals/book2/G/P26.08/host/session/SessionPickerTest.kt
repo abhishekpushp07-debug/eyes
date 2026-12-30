@@ -69,7 +69,7 @@ internal class SessionPickerTest {
             val blockedFind = board::find
             val former = view
             actor.state.value = initial.copy()
-            install()
+            val scheduled = board.prepare()!!
             view = host.View()
             former.dispose()
             fun blocked() {
@@ -95,6 +95,10 @@ internal class SessionPickerTest {
             assertEquals(6, reads)
 
             actor.state.value = initial.copy()
+            // An unlocked actor still cannot rebuild with the retired provider during a delayed handoff.
+            assertNull(read())
+            assertEquals(6, reads)
+            assertTrue(board.install(scheduled, provider))
             val inventory = read()!!
             assertEquals(if (committed) listOf("file:a") else emptyList(), inventory.rows.map { it.label })
             // An old bare Find cannot borrow this publication, even before the host reinstalls equal evidence.
@@ -104,7 +108,10 @@ internal class SessionPickerTest {
             assertEquals(7, reads)
             install()
             val stale = read()!!.find!!
-            install()
+            val replacement = board.prepare()!!
+            assertNull(stale())
+            assertEquals(8, reads)
+            assertTrue(board.install(replacement, provider))
             assertNull(stale())
             assertNull(board.pending)
             assertEquals(8, reads)
