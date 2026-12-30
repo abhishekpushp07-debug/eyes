@@ -59,7 +59,7 @@ internal fun photosScreen(
     val back = { seat.move { gallery.admit(it).back() ?: it } }
     if (here.back() != null) PageBackHandler(back)
     val rows = gallery.rows(here.place)
-    val tiles = remember(here.place) { Tiles(rows?.start(here.spot)) }
+    val tiles = remember(seat, here.place) { Tiles(rows?.start(here.spot)) }
     Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         // An open picture hides the page under it from the eye. It has to hide it from the ear too.
         val under = if (here.open == null) Modifier else Modifier.clearAndSetSemantics { }
@@ -93,7 +93,7 @@ private fun placeInGrid(
     tiles: Tiles,
     images: PhotoSlot?,
 ) {
-    key(place) {
+    key(seat, place) {
         photoGrid(rows, tiles, images, { spot -> seat.move { it.keep(place, spot) } }) { picture ->
             seat.move { it.look(Open(picture.key)) }
         }
