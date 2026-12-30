@@ -1,4 +1,4 @@
-# base 09f2c5b77 + s09-stop-b.patch + s09-stop-a.patch, 3 of 3. s09-c at 201976d48: phrase(..) by hand (green), the engine part of file(..) and pin(..) (green); their screens lie inside as docs/book3/wip/s09-c-things.patch and have never been compiled.
+# base 09f2c5b77 + s09-stop-b.patch + s09-stop-a.patch, 3 of 3. s09-c at 201976d48: phrase(..) by hand (green), the engine part of file(..) and pin(..) (green); their screens lie inside as docs/book3/wip/s09-c-things.patch: main and test code compile, 33 named tests of :ui:phone ran, 1 red (OpenedTest.aSearchThatHeMayLeaveAloneWantsHisWordToo, cause not known).
 diff --git a/app/src/test/kotlin/studio/app/walk/WordsWalkTest.kt b/app/src/test/kotlin/studio/app/walk/WordsWalkTest.kt
 new file mode 100644
 index 000000000..ac7a87eca
