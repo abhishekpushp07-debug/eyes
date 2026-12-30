@@ -93,7 +93,11 @@ public object P70Words {
             "hearing.mark.paper" to Line("Ek kaagaz", "एक काग़ज़", "A paper"),
             "hearing.mark.passage" to Line("{paper}: “{passage}”", "{paper}: “{passage}”", "{paper}, “{passage}”"),
             "hearing.mark.put" to
-                Line("{papers} · is baat par: “{line}”", "{papers} · इस बात पर: “{line}”", "{papers} · put to “{line}”"),
+                Line(
+                    "{papers} · is baat par: “{line}”",
+                    "{papers} · इस बात पर: “{line}”",
+                    "{papers} · put to “{line}”",
+                ),
             "hearing.mark.objection" to Line("Objection", "आपत्ति", "Objection"),
             "hearing.mark.passed" to Line("Koi objection nahi", "कोई आपत्ति नहीं", "No objection"),
             "hearing.mark.silence" to Line("Koi jawab nahi", "कोई जवाब नहीं", "No answer"),

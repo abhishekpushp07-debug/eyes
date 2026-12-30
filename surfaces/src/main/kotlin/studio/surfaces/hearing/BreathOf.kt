@@ -42,7 +42,13 @@ internal fun rememberBreath(
  */
 internal fun DirectorState.breathOf(ask: Int): BreathTime {
     val left = deadline?.takeIf { it.interaction == ask && timePolicy != TimePolicy.Untimed }
-    return if (left == null) BreathTime(ONE.toLong(), untimed = true) else BreathTime(left.totalMs, left.remainingMs, left.untilMs)
+    return if (left ==
+        null
+    ) {
+        BreathTime(ONE.toLong(), untimed = true)
+    } else {
+        BreathTime(left.totalMs, left.remainingMs, left.untilMs)
+    }
 }
 
 internal const val OBJECTION = "objection"

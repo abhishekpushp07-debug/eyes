@@ -39,7 +39,7 @@ internal class RoomSceneTest {
             time.perform(Intent.SetPace(Pace.INSTANT))
             val frame = time.director.state.value
             assertEquals(ASK, frame.interaction?.index)
-            (frame.director.scene != null).also { time.perform(Intent.Play(Input.Choose(ASK, 0))) }
+            (frame.director.scene != null).also { time.perform(Intent.Play(Input.Choose(ASK, ASK))) }
         }
     }
 

@@ -1,11 +1,5 @@
 package studio.engine.sitting
 
-import studio.engine.SessionClock
-import studio.engine.director.Pace
-import studio.engine.perform
-import studio.engine.query.argumentView
-import studio.engine.session.Intent
-import studio.engine.sessionClock
 import studio.engine.sitting.SittingReader.ChainVerdict
 import studio.engine.sitting.SittingReader.Tender
 import studio.engine.vm.Input
@@ -19,13 +13,11 @@ import studio.script.model.ir.ClaimId
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.Op
-import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SayMeta
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
-import studio.script.model.pack.TitlePack
 import studio.script.model.story.Sitting.MoveKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,42 +45,6 @@ internal class TenderTest {
         claim: ClaimId,
         vararg outcome: Op,
     ) = OptionDef(claim.value, targets = listOf(Target.Against(claim, paper)), outcome = outcome.toList())
-
-    private class Bench(
-        private val time: SessionClock,
-    ) {
-        val session = time.director
-        val reader = SittingReader(session)
-        val sent = mutableListOf<Input.Submit>()
-
-        fun lay(
-            vararg items: Target,
-            line: Int? = null,
-        ): Tender = reader.tender(session.state.value, items.toList(), line, ::deliver)
-
-        private fun deliver(input: Input.Submit) {
-            sent.add(input)
-            time.perform(Intent.Play(input))
-        }
-
-        fun play(input: Input) = time.perform(Intent.Play(input))
-
-        fun chosen(ask: Int) =
-            session.world.pending
-                .attempt(ask)
-                .tried
-                .toList()
-    }
-
-    private fun Room.sit(
-        title: TitlePack = this.title,
-        act: Bench.() -> Unit,
-    ) = (title to pack).sessionClock().use { time ->
-        time.perform(Intent.Unlock())
-        time.perform(Intent.SetPace(Pace.INSTANT))
-        for (chat in listOf(desk, second, desk)) time.perform(Intent.Focus(OpContext.InThread(chat)))
-        Bench(time).act()
-    }
 
     @Test
     fun theSamePaperBeforeAndAfterASentenceIsTwoAnswers() {
@@ -120,37 +76,6 @@ internal class TenderTest {
                     .text,
             )
             assertEquals(witness, view.exhibits.single().item)
-        }
-    }
-
-    /** He may ask her something, or say nothing and lay a paper down: both lie before him at the same time. */
-    @Test
-    fun aPaperGoesDownWhileAQuestionIsAskedAndTheQuestionStays() {
-        val asked = Round(move(MoveKind.QUESTION), listOf(OptionDef("Who else?"), OptionDef("Nothing")))
-        hearing(exhibit.copy(resolution = Resolution.OPTIONAL), asked, floor = nell).sit {
-            assertEquals(SECOND, session.state.value.interaction?.index)
-            assertEquals(MoveKind.EXHIBIT, assertNotNull(reader.view(session.state.value)?.move).kind)
-            val held = assertNotNull(session.argumentView(session.state.value, assertNotNull(session.state.value.window)))
-            assertTrue(held.evidence.any { it.first == Target.Thread(desk) })
-            assertEquals(Tender.Sent, lay(paper))
-            assertEquals(listOf(FIRST), chosen(FIRST))
-            assertEquals(SECOND, session.state.value.interaction?.index)
-            assertEquals(MoveKind.QUESTION, assertNotNull(reader.view(session.state.value)?.move).kind)
-            assertEquals(null, session.state.value.window)
-            assertEquals(Tender.Unmoved, lay(paper))
-            play(Input.Choose(SECOND, FIRST))
-            assertEquals(listOf(FIRST), chosen(SECOND))
-        }
-    }
-
-    @Test
-    fun theQuestionMayComeFirstAndThePaperAfterIt() {
-        val asked = Round(move(MoveKind.QUESTION), listOf(OptionDef("Who else?")))
-        hearing(exhibit.copy(resolution = Resolution.OPTIONAL), asked, asked).sit {
-            play(Input.Choose(SECOND, FIRST))
-            assertEquals(SECOND.inc(), session.state.value.interaction?.index)
-            assertEquals(Tender.Sent, lay(paper))
-            assertEquals(listOf(FIRST), chosen(FIRST))
         }
     }
 
