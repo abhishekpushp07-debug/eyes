@@ -92,7 +92,12 @@ internal class FieldBindingTest {
                 .change("seasons/s1/e4.story", last to "$FIELD_STORY\n$last")
                 .write("seasons/s1/e4.bind.toml", FIELD_BINDING)
                 .often()
-        val rows = FIELD_BINDING.lines().withIndex().filter { it.value.startsWith("[[field]]") }.map { it.index.inc() }
+        val rows =
+            FIELD_BINDING
+                .lines()
+                .withIndex()
+                .filter { it.value.startsWith("[[field]]") }
+                .map { it.index.inc() }
         assertEquals(rows.map { "e4.bind.toml:$it" }, thrice.map { it.substringBefore(' ') })
         assertContains(thrice.last(), "raid number 3")
     }
@@ -258,7 +263,12 @@ internal class FieldBindingTest {
                 Mistake("place = \"The lane\"", "place = \" \"", "place = \" \"", NO_WORDS),
                 Mistake("plan = \"market\"", "plan = \"The market\"", "The market", NO_FILE),
                 Mistake("plan = \"shed\"", "plan = \"a/shed\"", "a/shed", NO_FILE),
-                Mistake("purpose = \"He sees the plate himself.\" # watch", "purpose = \" \"", "purpose = \" \"", "what the story needs"),
+                Mistake(
+                    "purpose = \"He sees the plate himself.\" # watch",
+                    "purpose = \" \"",
+                    "purpose = \" \"",
+                    "what the story needs",
+                ),
                 Mistake("shots = 3", "shots = 0", "shots = 0", "holds 0", "1 or more"),
                 Mistake("to = 199", "to = 180", "[[field.watch.window]] # wheel", "81 frames", "96"),
                 Mistake("to = 199", "to = 99", "[[field.watch.window]] # wheel", "ends before it begins"),
@@ -317,8 +327,13 @@ internal class FieldBindingTest {
                     "reads the same",
                 ),
                 Mistake("sign = \"Unit 2\"", "sign = \"unit 1 \"", "sign = \"unit 1 \"", "its own sign"),
-                Mistake("id = \"two\"", "id = \"one\" # two", "id = \"one\" # two", "an id of its own"),
-                Mistake("id = \"two\"", "id = \" \"", "id = \" \"", "an id of its own"),
+                Mistake(
+                    "[[field.raid.unit]]\nid = \"two\"",
+                    "[[field.raid.unit]] # same\nid = \"one\"",
+                    "# same",
+                    "the same id",
+                ),
+                Mistake("id = \"two\"", "id = \" \"", "id = \" \"", "by its id"),
                 Mistake("eyes = \"the porter\"", "eyes = \"\"", "eyes = \"\"", "leave eyes out"),
                 Mistake("doors = [\"gate\"]", "doors = []", "doors = []", "He tries no door"),
                 Mistake("degree = \"clean\"", "degree = \"clean\"\n$DARK", "[[field.watch.window]] # dark", "in words"),

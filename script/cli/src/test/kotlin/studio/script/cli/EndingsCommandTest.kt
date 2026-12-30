@@ -73,7 +73,8 @@ internal class EndingsCommandTest {
         )
         val said = python("season_gate.py").filterNot { it.startsWith(' ') }.map { it.split(Regex(" +")).take(WORDS) }
         val ours = said.filter { (_, name) -> name in setOf("missing", "media", "endings") }
-        assertEquals(listOf("passed missing", "passed media", "passed endings"), ours.map { it.joinToString(" ") })
+        // No evening of this title has a picture, and what nobody has weighed is not called light.
+        assertEquals(listOf("passed missing", "waiting media", "passed endings"), ours.map { it.joinToString(" ") })
         Files.delete(root.resolve("build/titles/p73/$INDEX"))
         val output = ByteArrayOutputStream()
         assertEquals(CONTENT_ERROR, PrintStream(output).use { runCli(arrayOf("season", "p73"), root, it) })
@@ -96,7 +97,14 @@ internal class EndingsCommandTest {
     private fun prepare() {
         val home = Fixtures.repoRoot()
         home.resolve("titles/_fixtures/p73").toFile().copyRecursively(root.resolve("titles/p73").toFile())
-        val tools = listOf("season_reports", "season_gate", "season_limits", "endings").map { "tools/book3/$it.py" }
+        val tools =
+            listOf(
+                "season_reports",
+                "season_gate",
+                "season_limits",
+                "endings",
+                "people",
+            ).map { "tools/book3/$it.py" }
         for (file in tools + listOf("docs/book3/season.toml", "docs/budgets.md")) {
             home.resolve(file).toFile().copyTo(root.resolve(file).toFile())
         }

@@ -194,12 +194,13 @@ class FieldAnswerTest {
     }
 
     @Test
-    fun `a changed scene protects a saved game and a question without one is untouched`() {
+    fun `a mended scene keeps the saved game and a question without one is untouched`() {
         val truth = FieldSamples.raid.truth as FieldTruth.Raid
         val later = truth.copy(runners = truth.runners.map { it.copy(minute = it.minute.inc()) })
         val changed = fieldFixture(FieldSamples.raid.copy(truth = later), FieldSamples.raidOrders)
-        assertNotEquals(raid.second.header.structureHash, changed.second.header.structureHash)
-        val plain = raid.second.withTables(emptyMap())
+        assertEquals(raid.second.header.structureHash, changed.second.header.structureHash)
+        assertNotEquals(raid.second.header.contentHash, changed.second.header.contentHash)
+        val plain = raid.sceneless().second
         assertNull(plain.fieldScene(QUESTION))
         assertNull(plain.fieldOption(QUESTION, orderOf().target()))
         assertEquals(

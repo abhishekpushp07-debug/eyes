@@ -202,7 +202,6 @@ private fun RaidSpec.faults(): List<FieldFault> {
         unit.flatMapIndexed { index, unit ->
             val path = "raid.unit[$index]"
             val twin = this.unit.take(index).any { it.sign.sounds(unit.sign) }
-            val named = unit.id.isNotBlank() && this.unit.take(index).none { it.id.sounds(unit.id) }
             unit.walk.flatMap { (door, minutes) ->
                 listOfNotNull(
                     known("$path.walk.$door", door),
@@ -210,7 +209,7 @@ private fun RaidSpec.faults(): List<FieldFault> {
                 )
             } +
                 listOfNotNull(
-                    FieldFault("$path.id", NO_ID).takeUnless { named },
+                    FieldFault("$path.id", NO_ID).takeIf { unit.id.isBlank() },
                     wordless(unit.sign, "$path.sign"),
                     atLeast(ONE, unit.strength, "$path.strength", "A unit counts"),
                     FieldFault("$path.sign", "Two units answer to this name. Give each its own sign.").takeIf { twin },
@@ -275,7 +274,7 @@ private const val NO_PURPOSE = "Write what the story needs this scene for: purpo
 private const val APART = "Nobody would ever see this one. Give it a frame of its own."
 private const val TWIN = "Another one here reads the same, so nobody could tell them apart. Write other words."
 private const val NO_DOOR = "He tries no door, so nobody could stop him or see him go. Write the doors he runs to."
-private const val NO_ID = "Orders and calls name a unit by its id. Give this one an id of its own."
+private const val NO_ID = "Orders and calls name a unit by its id. Give this one an id."
 private const val NO_EYES = "Nobody is named here. Write who notices him, or leave eyes out."
 private const val NO_CUE = "The cue is empty, so the right way could only be guessed. Write what he can be seen to do."
 private const val UNSEEN =

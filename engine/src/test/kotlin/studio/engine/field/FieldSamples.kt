@@ -56,6 +56,12 @@ internal fun fieldFixture(
     return title to evening.withHashes()
 }
 
+/** The same evening without its scene. */
+internal fun EngineFixture.sceneless(): EngineFixture {
+    val kept = second.direction.filterKeys { it != FieldTable.TABLE.name }
+    return first to EpisodePack(second.header, second.ops, second.interactions, direction = kept).withHashes()
+}
+
 /** The same evening with other options, each with all orders it is written with. */
 internal fun EngineFixture.answering(vararg options: List<Order>): EngineFixture {
     val old = second.interactions.single()
