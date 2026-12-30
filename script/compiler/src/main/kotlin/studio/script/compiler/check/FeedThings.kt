@@ -39,6 +39,8 @@ internal class FeedThing(
     private val changes: List<Pair<Change, String?>>,
     private val host: FeedThing?,
 ) {
+    /** Whether a change can take away what is needed of it. */
+    val isFleeting: Boolean = changes.any { (_, lost) -> lost != null }
     val facts: List<Fact> =
         changes.flatMap { (change) -> change.later + change.at } + line.passed() + host?.facts.orEmpty()
 
@@ -66,7 +68,7 @@ internal class FeedThing(
     }
 }
 
-/** Everything that stands in the feeds of a season, and the pins that show some of it. */
+/** Everything that stands in the feeds of a season, the pins that show some of it, and what was changed in a chat. */
 internal class FeedThings(
     private val input: SeasonInput,
     private val lines: SeasonLines,
@@ -87,6 +89,9 @@ internal class FeedThings(
     /** Every clip of the story. */
     val clips: Set<AssetId> get() = reels.keys + sent.keys
 
+    /** Whether it stands in a feed and not in a chat. */
+    fun holds(thing: FeedThing): Boolean = lines.inFeed(thing.line)
+
     /** What the pin shows: one thing, or all with the clip of its picture. Empty when it comes from somewhere else. */
     fun shownBy(pin: PinId): List<FeedThing> = shown.filter { (binding) -> binding.pin.id == pin }.map { it.second }
 
@@ -96,7 +101,10 @@ internal class FeedThings(
     fun pins(things: List<FeedThing>): Set<PinId> =
         shown.filter { (_, thing) -> things.any { it.line == thing.line } }.map { (pin) -> pin.pin.id }.toSet()
 
-    /** The things of which each one alone is enough for [answer]. */
+    /**
+     * The things of which each one alone is enough for [answer]. In a chat nothing goes by itself, so its messages count
+     * only when one of them was changed.
+     */
     fun things(
         answer: Target,
         question: Fact.Passed,
@@ -109,7 +117,13 @@ internal class FeedThings(
             is Stretch -> reel(answer.clip)
             is RegionAt -> reel(answer.clip)
             else -> emptyList()
-        }.filter { lines.inFeed(it.line) }
+        }.takeIf { things -> things.any { it.isFleeting || holds(it) } }.orEmpty()
+
+    /** Every line that brings an [answer] of another kind. None when he has it from the start, or never. */
+    fun brought(
+        answer: Target,
+        question: Fact.Passed,
+    ): List<Source> = sources.of(answer, question).orEmpty()
 
     /** These words are the answer, wherever they stand among others. */
     private fun said(

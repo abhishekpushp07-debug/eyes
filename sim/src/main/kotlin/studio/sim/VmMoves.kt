@@ -1,5 +1,6 @@
 package studio.sim
 
+import studio.engine.edit.standingSequence
 import studio.engine.query.Cases
 import studio.engine.query.interactionView
 import studio.engine.vm.Block
@@ -92,8 +93,8 @@ internal object VmMoves {
                 // A scene outside takes orders only. Anything else is refused there and is no miss.
                 val outside = definition.tool == FieldTable.TABLE.name
                 val miss = Input.Submit(index, ThreadId("unknown"), MISSING_SEQUENCE).takeUnless { outside }
-                builder.targets(this, miss) { target -> world.submit(index, target, table) }
-                fallback(index, definition, builder)
+                builder.targets(this, miss) { target -> world.submit(pack, index, target, table) }
+                fallback(index, definition, builder) { world.hadOnce(pack, it) }
             }
 
             else -> {
@@ -103,13 +104,14 @@ internal object VmMoves {
     }
 
     private fun World.submit(
+        pack: EpisodePack,
         index: Int,
         target: Target,
         table: List<Target>,
     ): Input.Submit? =
         when {
             target is Target.Message -> {
-                firstMessageSequence(target)?.let { Input.Submit(index, target.thread, it) }
+                standingSequence(pack, target)?.let { Input.Submit(index, target.thread, it) }
             }
 
             target is Target.Pin -> {
@@ -117,28 +119,43 @@ internal object VmMoves {
             }
 
             target.holdsOthers() -> {
-                sequenceItem(target)?.let { Input.Submit(index, it) }
+                sequenceItem(pack, target)?.let { Input.Submit(index, it) }
             }
 
             else -> {
-                Input.Submit(index, table.indexOfFirst { it === target })
+                Input.Submit(index, table.indexOfFirst { it === target }).takeUnless { hadOnce(pack, target) }
             }
         }
 
-    private fun World.sequenceItem(target: Target): Target? =
+    /** Whether [target] is in words that were changed since. The robot kept none, so they are no answer of his. */
+    private fun World.hadOnce(
+        pack: EpisodePack,
+        target: Target,
+    ): Boolean =
+        (target as? Target.Message)?.let { firstMessageSequence(it) != null && standingSequence(pack, it) == null }
+            ?: target.parts().any { hadOnce(pack, it) }
+
+    private fun World.sequenceItem(
+        pack: EpisodePack,
+        target: Target,
+    ): Target? =
         when (target) {
-            is Target.Message -> target.takeIf { firstMessageSequence(it) != null }
+            is Target.Message -> target.takeIf { standingSequence(pack, it) != null }
             is Target.Pin -> target.takeIf { it.id in inventory.pins }
-            is SetOf -> heldSet(target)
-            else -> target.withParts { sequenceItem(it) }
+            is SetOf -> heldSet(pack, target)
+            else -> target.withParts { sequenceItem(pack, it) }
         }
 
-    private fun World.heldSet(target: SetOf): Target? {
-        val rows = messageSequences(target.items.filterIsInstance<Target.Message>())
+    private fun World.heldSet(
+        pack: EpisodePack,
+        target: SetOf,
+    ): Target? {
+        val lines = target.items.filterIsInstance<Target.Message>().filter { standingSequence(pack, it) != null }
+        val rows = messageSequences(lines)
         val held =
             target.items
                 .mapNotNull {
-                    if (it is Target.Message) it.takeIf(rows::containsKey) else sequenceItem(it)
+                    if (it is Target.Message) it.takeIf(rows::containsKey) else sequenceItem(pack, it)
                 }.toSet()
         return held.takeIf { it.size >= target.enough }?.let { SetOf(it) }
     }
@@ -147,10 +164,12 @@ internal object VmMoves {
         index: Int,
         definition: InteractionDef,
         builder: InteractionMoves,
+        gone: (Target) -> Boolean,
     ) {
         if (definition.options.any { it.targets.isEmpty() }) {
             builder.options(this) { option ->
-                Input.Choose(index, option).takeUnless { definition.options[option].targets.any { it.holdsOthers() } }
+                val targets = definition.options[option].targets
+                Input.Choose(index, option).takeUnless { targets.any { it.holdsOthers() || gone(it) } }
             }
         }
     }

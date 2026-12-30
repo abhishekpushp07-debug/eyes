@@ -826,6 +826,7 @@ public final class studio/engine/edit/WordedKt {
 	public static final fun editedAt (Lstudio/engine/director/RevealedWorld;Lstudio/script/model/ir/OpContext;)Lkotlinx/collections/immutable/PersistentMap;
 	public static final fun messageBehind (Lstudio/engine/director/RevealedWorld;Lstudio/script/model/ir/OpContext;I)Ljava/lang/Integer;
 	public static final fun sources (Lstudio/engine/director/RevealedWorld;Lstudio/script/model/ir/OpContext;I)Lkotlinx/collections/immutable/PersistentList;
+	public static final fun standingSequence (Lstudio/engine/world/World;Lstudio/script/model/ir/EpisodePack;Lstudio/script/model/ir/Target$Message;)Ljava/lang/Integer;
 	public static final fun worded (Lstudio/engine/director/RevealedWorld;Lstudio/script/model/ir/OpContext;)Lstudio/engine/director/ItemsPrefix;
 }
 

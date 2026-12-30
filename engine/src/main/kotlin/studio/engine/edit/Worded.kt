@@ -9,9 +9,13 @@ import studio.engine.director.RevealedWorld
 import studio.engine.session.HistoryItem
 import studio.engine.session.SessionState
 import studio.engine.social.isDue
+import studio.engine.vm.bubblesOf
+import studio.engine.vm.firstMessageSequence
 import studio.engine.world.Ctx
+import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
+import studio.engine.world.World
 import studio.kernel.SeasonId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
@@ -19,7 +23,9 @@ import studio.script.model.Cast
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Target
 import studio.script.model.story.Edit
 import studio.script.model.story.EditTable
 import studio.script.model.story.StoryLine
@@ -73,6 +79,32 @@ internal fun SessionState.kept(pin: PlayerPin): Item? {
     return Item.Bubble(row.seq, row.at, writer, Body.Text(event.fields[Edit.WORDS] ?: return row))
 }
 
+/**
+ * The row that says [target] to somebody who kept nothing: the message, or the line that gave it these words. Null when they
+ * were changed since, or came down. The robot asks here, for it keeps no line. Without a change in the thread it is the row
+ * that a submission finds.
+ */
+public fun World.standingSequence(
+    pack: EpisodePack,
+    target: Target.Message,
+): Int? {
+    val rows = threads[target.thread]?.items.orEmpty()
+    if (rows.none(Item::changesAnother)) return firstMessageSequence(target)
+    val named = pack.edits.flatMap { listOf(it.at, it.of) }.filter { it.episode == episode.episode }
+    val lines = rows.map { row -> Line(named.find { pack.ops[it.pc].wrote(row) }, row) }
+    val wordings = Wordings(lines, pack.edits, cast, episode.earliest)
+    val now = rows.mapNotNull { wordings.row(it.seq, it) as? Item.Bubble }
+    return now.bubblesOf(target).firstOrNull()?.let { wordings.sources(it.seq).last() }
+}
+
+/** Every operation has an object of its own, and its row holds the same one. Two lines can read alike. */
+private fun Op.wrote(row: Item): Boolean =
+    when (this) {
+        is Op.Say -> row is Item.Bubble && row.body === body
+        is Op.Sys -> row is Item.Pill && row.event === event
+        else -> false
+    }
+
 /** The words of now, by thread and sequence. Null words were taken down. Search indexes them in place of the first ones. */
 internal val RevealedWorld.lastWords: Map<Ctx, Map<Int, String?>>
     get() =
@@ -111,8 +143,7 @@ private fun RevealedWorld.changes(
     val key = raw.episode
     val edits = pack.edits
     val lines = rows.map { row -> Line(pcOf(row.seq)?.let { StoryLine(key.season, key.episode, it) }, row) }
-    // What stood there before the story is older than anything said in an earlier episode.
-    val earliest = if (key.episode > FIRST_EPISODE) FIRST else Int.MIN_VALUE
+    val earliest = key.earliest
     val ever = Wordings(lines, edits, raw.cast, earliest)
     val (ahead, due) = lines.partition { isAhead(thread, it.item) }
     val wordings = if (ahead.isEmpty()) ever else Wordings(due, edits, raw.cast, earliest)
@@ -187,6 +218,9 @@ private fun Item.Bubble.saying(words: Wording?): Item =
         words.text == null -> Item.Deleted(this)
         else -> copy(body = Body.Text(words.text))
     }
+
+/** What stood there before the story is older than anything said in an earlier episode. */
+private val EpisodeKey.earliest: Int get() = if (episode > FIRST_EPISODE) FIRST else Int.MIN_VALUE
 
 private const val FIRST = 0
 private const val FIRST_EPISODE = 1
