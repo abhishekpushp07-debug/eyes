@@ -41,32 +41,61 @@ internal class PlaceRoadsTest {
         nextQuestion()
     }
 
+    /** Three lengths that nobody asks about. */
+    private fun PlaceWalker.missesThreeTimes() {
+        upToTheLength()
+        enter()
+        go("A")
+        for (corner in listOf(Spot.SQUARE_LEFT, Spot.SQUARE_FRONT, Spot.SQUARE_RIGHT)) {
+            assertFalse(offered(), "too early")
+            finger(corner)
+            finger(Spot.WINDOW)
+            confirm()
+            rest()
+        }
+        assertTrue(offered(), "three lengths and he is still alone")
+    }
+
+    private fun PlaceWalker.takesTheWrittenAnswer() {
+        phone.tap("offer", OFFER)
+        rest()
+        phone.tap("written answer", WRITTEN)
+        nextQuestion()
+        assertTrue(phone.reads("And the crate is bigger than that"))
+    }
+
     @Test
     fun whoNeverFindsTheLengthTakesAWrittenAnswer() =
         walk {
-            upToTheLength()
-            enter()
-            go("A")
-            for (corner in listOf(Spot.SQUARE_LEFT, Spot.SQUARE_FRONT, Spot.SQUARE_RIGHT)) {
-                assertFalse(offered(), "too early")
-                finger(corner)
-                finger(Spot.WINDOW)
-                confirm()
-                rest()
-            }
+            missesThreeTimes()
             phone.tap("out", "Back")
             rest()
-            assertTrue(offered(), "three lengths and he is still alone")
+            assertTrue(offered(), "outside it lies open too")
+            takesTheWrittenAnswer()
+        }
+
+    /** He looks at the written answers, goes back to his tape, and takes one after all. He never leaves the room for it. */
+    @Test
+    fun theRoomItselfHasTheWrittenAnswer() =
+        walk {
+            missesThreeTimes()
+            assertTrue(phone.reads(MEASURED))
             phone.tap("offer", OFFER)
             rest()
-            phone.tap("written answer", "The hatch, side to side")
-            nextQuestion()
-            assertTrue(phone.reads("And the crate is bigger than that"))
+            assertTrue(phone.reads(WRITTEN) && !phone.reads(MEASURED))
+            phone.tap("way back", "Back")
+            rest()
+            assertTrue(phone.reads(MEASURED) && !phone.reads(WRITTEN), "the room is as he left it")
+            takesTheWrittenAnswer()
         }
 
     private fun PlaceWalker.offered(): Boolean = phone.reads(OFFER)
 
     private companion object {
         const val OFFER = "Show options"
+        const val WRITTEN = "The hatch, side to side"
+
+        /** What the tape says, whatever it reads. */
+        const val MEASURED = " cm, "
     }
 }

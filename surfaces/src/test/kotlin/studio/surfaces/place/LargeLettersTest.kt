@@ -35,6 +35,11 @@ internal class LargeLettersTest {
     private companion object {
         /** What a finger needs. */
         const val TARGET = 48
+
+        /** So many times the same words. */
+        const val LONG = 9
+        const val HALF = 2
+        const val EDGE = 0f
     }
 
     private val place = StoreRoomPlace.named
@@ -85,11 +90,14 @@ internal class LargeLettersTest {
     /** Over the picture and under the list: what he reads about never goes, however much is written on the slip. */
     @Test
     fun aLongSlipLeavesHalfOfThePictureFree() =
-        page(Ask.TOUCH, listOf("c", "crate"), says = List(9) { words }.joinToString(" ")) {
+        page(Ask.TOUCH, listOf("c", "crate"), says = List(LONG) { words }.joinToString(" ")) {
             fun assertLow() {
                 val slip = node("Nailed").boundsInRoot
                 val under = nodes().single { it.label == "A" }.boundsInRoot
-                assertTrue(slip.top >= under.top / 2 && slip.height > TARGET, "$slip, and the picture ends over $under")
+                assertTrue(
+                    slip.top >= under.top / HALF && slip.height > TARGET,
+                    "$slip, and the picture ends over $under",
+                )
             }
             assertLow()
             pick("List")
@@ -128,14 +136,18 @@ internal class LargeLettersTest {
                     val name = checkNotNull(Places.evidence(place, first, first.replace("-a", "-b")))
                     open.shelf = open.shelf.keep(name).run { if (carried == null) carry(name) else this }
                 }
-                repeat(2) {
+                for (seen in listOf("picture", "list")) {
                     val (back, give) = listOf("Back", confirm).map { said -> nodes().single { it.label == said } }
                     for (button in listOf(back, give)) {
                         val at = button.boundsInRoot
-                        assertTrue(at.height >= TARGET && at.bottom <= phone.heightDp, "$ask: '${button.label}' at $at")
+                        assertTrue(
+                            at.height >= TARGET && at.bottom <= phone.heightDp,
+                            "$ask, $seen: '${button.label}' at $at",
+                        )
                     }
                     assertEquals(back.boundsInRoot.center.y, give.boundsInRoot.center.y, "$ask: beside each other")
-                    assertTrue(back.boundsInRoot.left >= 0 && back.boundsInRoot.right <= give.boundsInRoot.left)
+                    assertTrue(back.boundsInRoot.left in EDGE..give.boundsInRoot.left)
+                    assertTrue(back.boundsInRoot.right <= give.boundsInRoot.left)
                     assertTrue(give.boundsInRoot.right <= phone.widthDp)
                     pick("List")
                 }

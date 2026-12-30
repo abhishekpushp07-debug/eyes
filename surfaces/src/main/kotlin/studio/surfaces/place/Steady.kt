@@ -2,10 +2,14 @@ package studio.surfaces.place
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -32,6 +36,17 @@ internal fun Steady(
             Text(text, Modifier.liveRegion(polite = true), style)
         }
     }
+}
+
+/**
+ * With large letters the rows under the picture scroll. What he has just done is said there, so it comes into sight by
+ * itself as soon as there is another [deed].
+ */
+@Composable
+internal fun inSight(deed: Any?): Modifier {
+    val sight = remember { BringIntoViewRequester() }
+    LaunchedEffect(deed) { if (deed != null) sight.bringIntoView() }
+    return Modifier.bringIntoViewRequester(sight)
 }
 
 /** What is too long scrolls. While there is more to come, the lower edge fades, so that nobody takes a line for the last. */
