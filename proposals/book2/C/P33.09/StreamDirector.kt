@@ -60,13 +60,22 @@ internal class StreamDirector(private var run: RealtimeRun) {
             lateinit var expected: Snapshot
             override fun publish(snapshot: Snapshot): Boolean {
                 expected = snapshot
-                // A refused slot must never retain a receipt the still-current host could spend.
+                // A refused slot must never retain a live stage event or spendable decision.
                 return slot.publish(snapshot.copy(
                     cues = snapshot.cues.toList(), history = snapshot.history.toList(),
-                    events = snapshot.events.map { if (it is Decision) it.copy() else it }
+                    events = snapshot.events.map {
+                        when (it) {
+                            is Decision -> it.copy()
+                            is Reveal -> it.copy()
+                        }
+                    }
                 ))
             }
-            override fun claim() = slot.claim()?.takeIf { it == expected }
+            override fun claim(): Snapshot? {
+                if (expected != slot.claim()) return null
+                // Resume verified values only. The engine renews decisions, the stage needs fresh reveals too.
+                return expected.copy(events = expected.events.map { if (it is Reveal) it.copy() else it })
+            }
         }
         // The run suspends its active host during publish. Hide a paused projection there too.
         waiting = null

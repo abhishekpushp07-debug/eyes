@@ -37,7 +37,12 @@ While publish or claim runs, a nested lookup has no selected caption.
 A refused publish restores the same host or paused checkpoint. A read
 already in progress can still complete if its sample and prefix are unchanged.
 A committed publish retires the old run. Claim exactly once and compare the
-whole returned snapshot with the one offered, including the speed history.
+whole returned snapshot with the one offered, including the speed history
+and the number of pending decisions. On equality, rebuild from the writer's
+retained values. Reading a storage-backed list again after comparison
+could resume a different value if its backing buffer was reused. Give the
+slot and the resumed stage separate copies of every reveal. The stage
+matches event identity to reject stale effects, even at the same instant.
 A lost or mismatched claim closes the visit even when the last speed and
 elapsed time match. Reconcile unknown storage outcomes outside this draft.
 The storage owner still must bind the slot
@@ -51,8 +56,11 @@ receipt is independent of how many caption beats the page has revealed.
 Storage gets a value copy of each decision, even on refusal. After a
 committed handoff, attach first and take pending decisions from the new
 run in order. A consumed decision stays in history and cannot be taken
-again. The test covers a refusal followed by two transfers at the same
-active instant, before and after consuming a single timeout.
+again. The test transfers a timeout followed by a chosen option, consumes
+the timeout, pauses, and returns on another clock. A second transfer must
+keep both events and all seven speed entries while leaving only the option
+pending. Rewinding the count retires the visit. An exact return can take
+the option once and transfer with an empty queue.
 
 After transfer, attach on the new time base. A successful replacement retains
 the same opening, frozen scene flags and beat counts in the visit. Close the
