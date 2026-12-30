@@ -98,10 +98,24 @@ private fun saidOf(
     val lex = Studio.lexicon
     val text =
         when (turn) {
-            is Turn.Look -> return errand?.asks
-            is Turn.Say -> turn.text
-            is Turn.Show -> lex.text(whatToShow(turn.things, camera))
-            is Turn.Choose -> turn.options.run { singleOrNull()?.label ?: lex.text(P64Words.TURN_ANSWERS, "count" to "$size") }
+            is Turn.Look -> {
+                return errand?.asks
+            }
+
+            is Turn.Say -> {
+                turn.text
+            }
+
+            is Turn.Show -> {
+                lex.text(whatToShow(turn.things, camera))
+            }
+
+            is Turn.Choose -> {
+                turn.options.run {
+                    singleOrNull()?.label
+                        ?: lex.text(P64Words.TURN_ANSWERS, "count" to "$size")
+                }
+            }
         }
     return lex.text(P64Words.TURN, "text" to text)
 }
