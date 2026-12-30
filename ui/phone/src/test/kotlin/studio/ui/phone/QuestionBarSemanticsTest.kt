@@ -9,6 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.components.Text
 import studio.ui.phone.shell.QuestionBar
 import studio.ui.phone.shell.questionFrame
 import kotlin.test.Test
@@ -41,6 +42,43 @@ internal class QuestionBarSemanticsTest {
             locked.value = true
             view.settleShell()
             assertTrue(view.shellNodes().none { it.config.getOrNull(SemanticsProperties.ContentDescription) != null })
+        }
+    }
+
+    /** What he unfolds lies over the page and moves nothing. What lies open by itself leaves the page its name and its way back. */
+    @Test
+    fun onlyALineThatLiesOpenByItselfPushesThePageDown() {
+        for (opens in listOf(false, true)) {
+            val asks = "What do you show him?"
+            withShell({
+                StudioTheme(dark = false) {
+                    val bar = QuestionBar.visible(asks, "search", locked = false, opens)
+                    questionFrame(bar, actions = { Text("Say nothing") }) { Text("Ida") }
+                }
+            }) { view ->
+                fun top(words: String) =
+                    view
+                        .shellNodes()
+                        .single {
+                            words in
+                                it.config
+                                    .getOrNull(
+                                        SemanticsProperties.Text,
+                                    ).toString()
+                        }.boundsInRoot
+
+                fun line() =
+                    view.shellNodes().single {
+                        it.config.getOrNull(SemanticsProperties.ContentDescription) ==
+                            listOf(asks)
+                    }
+                val before = top("Ida").top
+                if (opens) assertTrue(before >= top("Say nothing").bottom, "the word lies over the page")
+                assertTrue(line().config[SemanticsActions.OnClick].action?.invoke() == true)
+                view.settleShell()
+                assertEquals(!opens, view.shellNodes().any { "Say nothing" in it.config.toString() })
+                assertEquals(opens, top("Ida").top < before, "only what lay open by itself gives its room back")
+            }
         }
     }
 }

@@ -3,6 +3,7 @@ package studio.ui.phone.shell
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -53,7 +55,7 @@ public val LocalToolAside: ProvidableCompositionLocal<Boolean> = compositionLoca
 private const val BAR_DP = 48
 private const val MAX_HEIGHT_DP = 240
 private const val PROMPT_GLASS = 1
-private const val NO_INSET = 0
+private const val NONE = 0
 private val reserved = BAR_DP.dp
 private val expandedLimit = MAX_HEIGHT_DP.dp
 private const val DOWN = 90f
@@ -110,14 +112,36 @@ internal fun questionFrame(
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(LocalQuestion provides (bar != null)) {
-        Box(Modifier.fillMaxSize()) {
-            Box(Modifier.padding(top = if (bar == null) NO_INSET.dp else reserved)) { content() }
+        underLine(covers = bar?.opens != true, page = content) {
             if (bar != null) {
-                androidx.compose.foundation.layout.Column {
-                    val expanded = promptButton(bar, initiallyExpanded, opened)
-                    if (expanded) actions?.invoke()
-                }
+                val expanded = promptButton(bar, initiallyExpanded, opened)
+                if (expanded) actions?.invoke()
             }
+        }
+    }
+}
+
+/**
+ * The page keeps one height free for the line. What he unfolds himself [covers] the page for a moment, and nothing moves
+ * under his finger. What lies open by itself stays, so the page begins below all of it: he sees whose chat it is and the way back.
+ */
+@Composable
+private fun underLine(
+    covers: Boolean,
+    page: @Composable () -> Unit,
+    line: @Composable () -> Unit,
+) {
+    Layout({
+        Box { page() }
+        Column { line() }
+    }, Modifier.fillMaxSize()) { (below, above), glass ->
+        val loose = glass.copy(minWidth = NONE, minHeight = NONE)
+        val bar = above.measure(loose)
+        val top = if (covers) minOf(bar.height, reserved.roundToPx()) else bar.height
+        val shown = below.measure(loose.copy(maxHeight = (glass.maxHeight - top).coerceAtLeast(NONE)))
+        layout(glass.maxWidth, glass.maxHeight) {
+            shown.place(NONE, top)
+            bar.place(NONE, NONE)
         }
     }
 }
