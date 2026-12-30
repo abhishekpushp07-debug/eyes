@@ -123,4 +123,31 @@ for fault in write swap; do
 done
 bash "$push" --fake demo 60 title.pack s1/e01.pack > log
 [[ $(<log) == "mark $out/generation 60" && $(<"$out/generation") == 60 ]]
-echo '15 push checks passed'
+# Lose the size read or a single comparison, including an unchanged episode.
+cp -a "$out" before
+printf newest > incoming/title.pack
+printf newest-index > incoming/index.json
+for fault in count title.pack s1/e01.pack index.json; do
+    status=0
+    (
+        wc() {
+            command wc "$@"
+            if [[ $fault == count ]]; then : > fired; return 1; fi
+        }
+        cmp() {
+            if [[ ! -e fired && $2 == "incoming/$fault" ]]; then : > fired; return 2; fi
+            command cmp "$@"
+        }
+        export -f wc cmp
+        export fault
+        bash "$push" --fake demo 61 title.pack s1/e01.pack
+    ) > log 2> err || status=$?
+    [[ -f fired && $status == 2 && ! -s log ]]
+    diff -r before "$out"
+    rm fired
+done
+bash "$push" --fake demo 61 title.pack s1/e01.pack > log
+[[ $(<"$out/generation") == 61 && $(tail -1 log) == "mark $out/generation 61" ]]
+if grep -q 'e01[.]pack' log; then exit 1; fi
+for file in title.pack s1/e01.pack index.json; do cmp "incoming/$file" "$out/$file"; done
+echo '20 push checks passed'

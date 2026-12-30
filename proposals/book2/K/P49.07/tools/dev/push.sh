@@ -27,7 +27,8 @@ if [[ $mode == --fake ]]; then
     [[ -d incoming && -d phone ]] || bad
     if [[ -e $marker || -L $marker ]]; then
         [[ -f $marker && ! -L $marker ]] || bad
-        [[ $(wc -c < "$marker") -le 19 ]] || bad
+        size=$(wc -c < "$marker") || bad
+        [[ $size -le 19 ]] || bad
         prior=$(<"$marker")
         number "$prior" || bad
         printf '%s' "$prior" | cmp -s - "$marker" || bad
@@ -43,9 +44,15 @@ for file in "$@" index.json; do
         [[ -f incoming/$file && ! -L incoming/$file ]] || bad
         [[ ! -e ${dest%/*} || -d ${dest%/*} ]] || bad
         [[ ! -e $dest || -f $dest ]] || bad
-        if [[ -f $dest ]] && cmp -s "incoming/$file" "$dest"; then
-            snapshot[$file]=$dest
-            continue
+        if [[ -f $dest ]]; then
+            # Only status 1 means different bytes. A failed read must stop before staging.
+            comparison=0
+            cmp -s "incoming/$file" "$dest" || comparison=$?
+            (( comparison <= 1 )) || bad
+            if (( comparison == 0 )); then
+                snapshot[$file]=$dest
+                continue
+            fi
         fi
         snapshot[$file]=$dest.tmp
     fi

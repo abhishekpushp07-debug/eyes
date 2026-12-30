@@ -21,8 +21,11 @@ Before the first rename the fake transfer compares each input again with its sta
 unchanged copy. If an input disappears or differs, retry from a complete frozen set.
 A failed attempt may leave temporary files. They are never selected as unchanged copies.
 After all renames the script compares every installed file again before advancing the marker.
-The 15 shell checks include an interrupted second rename, loss of a reused pack during
-retry and successful repair of just that pack. The comparison cannot prevent later changes. Keep the single writer.
+The 20 shell checks include an interrupted second rename, loss of a reused pack during
+retry and successful repair of just that pack. A failed marker size read or initial file
+comparison stops the push before staging, even if the size looks valid. Only a comparison
+status of 1 means the bytes differ. Retry explicitly with the same complete inputs and generation.
+The comparison cannot prevent later changes. Keep the single writer.
 A later I/O failure during rename can still leave mixed files under an old marker. Retry from
 a complete snapshot. Only the guarded observer result may be consumed.
 If writing or replacing the generation fails, the helper removes the temporary marker on exit.
