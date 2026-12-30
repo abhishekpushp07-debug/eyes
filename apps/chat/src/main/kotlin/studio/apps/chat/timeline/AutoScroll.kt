@@ -28,7 +28,6 @@ internal class AutoScroll(
     initial: NewRows? = null,
 ) {
     var chip: NewRows? = initial
-        private set
     private var touching = false
     private var sentDuringTouch = false
     private var arrivedDuringTouch = false

@@ -235,7 +235,8 @@ class FollowLatestTest {
             val firstNew = view.chatNodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == "row-25" }
             assertEquals(view.height / 3, firstNew.boundsInRoot.top.toInt())
             assertTrue(29L in state.layoutInfo.visibleItemsInfo.map { it.key })
-            assertTrue(view.chatTexts().single().contains(words.divider(8)))
+            // The arrow says what is still unread: he sees 25 to 29 now, so 30, 31 and 32 are left.
+            assertTrue(view.chatTexts().single().contains(words.divider(3)))
             state.requestScrollToItem(10)
             view.layoutChat()
             feed.value = rows(33, mine = true)
