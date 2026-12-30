@@ -33,6 +33,7 @@ import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
 import studio.script.model.Vocab
 import studio.script.model.ir.Body
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -166,10 +167,13 @@ internal class NoticeProgram(
         InteractionDef(
             Presentation.TOOL,
             NoticePlayback.TAPE,
-            Resolution.COMMIT,
+            Resolution.RETRY,
             "TAPE · Where does it stop?",
             null,
-            listOf(OptionDef("At midnight", outcome = listOf(Op.Say(sender, Body.Text("I knew it."))))),
+            listOf(
+                OptionDef("At midnight", outcome = listOf(Op.Say(sender, Body.Text("I knew it.")))),
+                OptionDef("Never", result = ChoiceResult.WRONG, outcome = listOf(Op.Say(sender, Body.Text("Go on.")))),
+            ),
         )
 
     // Pause synthetic scripts without requesting focus for the last conversation.

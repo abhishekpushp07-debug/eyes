@@ -1,5 +1,7 @@
 package studio.apps.calls
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -36,6 +38,8 @@ import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
+import studio.ui.phone.call.CallErrand
+import studio.ui.phone.call.LocalCallErrand
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.SurfaceRequest
@@ -46,6 +50,10 @@ import kotlin.coroutines.ContinuationInterceptor
 internal class CallTale(
     private val tool: String? = null,
 ) {
+    /** How often he has gone to look. */
+    var gone = 0
+        private set
+    private val errand = CallErrand(ASKS, tool) { gone++ }
     val me = Contact(ContactId("me"), "Me", kind = ContactKind.ME)
     val ravi = Contact(ContactId("ravi"), "Ravi")
     val chat = thread("chat", ThreadKind.CHAT)
@@ -127,7 +135,10 @@ internal class CallTale(
             }
             SessionPhoneHost<AppRoute, SurfaceRequest, Any>(session, title, Nowhere, Unit) {}.use { host ->
                 val plugin = CallsPlugin(session)
-                onPhone({ StudioTheme { plugin.Call(host, open = true) {} } }) {
+                val room: @Composable () -> Unit = {
+                    CompositionLocalProvider(LocalCallErrand provides errand) { plugin.Call(host, open = true) {} }
+                }
+                onPhone({ StudioTheme { room() } }) {
                     advance(AWAKE_MS)
                     node("Answer")
                     Scene(this, time).play(session)
@@ -171,7 +182,7 @@ internal class CallTale(
                 "No",
             ).map { OptionDef(it, say = it, outcome = listOf(Op.Say(me.id, Body.Text(it)))) }
         val present = if (tool == null) Presentation.DIALOG else Presentation.TOOL
-        val question = InteractionDef(present, tool, Resolution.COMMIT, "Take it?", null, options)
+        val question = InteractionDef(present, tool, Resolution.COMMIT, ASKS, null, options)
         val roles = JsonArray(listOf(JsonPrimitive("answer"), JsonPrimitive("decline")))
         val clock = seconds?.let { mapOf("deadline" to JsonPrimitive(it), "onTimeout" to JsonPrimitive(SECOND)) }
         val told = JsonObject(mapOf("call" to roles).filter { sheet == null } + clock.orEmpty())
@@ -205,6 +216,7 @@ internal class CallTale(
         const val MINE = "Yes, I am."
         const val BYE = "Then lock the door."
         const val LATER = "Is it shut?"
+        const val ASKS = "Take it?"
         private const val SECOND = 1
         private const val FIRST = 1
         private const val YEAR = 2026

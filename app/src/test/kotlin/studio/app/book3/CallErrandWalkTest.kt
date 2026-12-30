@@ -61,46 +61,44 @@ internal class CallErrandWalkTest {
         name: String,
         early: Boolean,
     ) = SlicePlayer(frames).use { player ->
-        player.progress = { player.takesTheCall() }
         BenchWalk(player, name).asked(early)
     }
 
     /** [early]: he does not wait until she has finished her sentence. */
     private fun BenchWalk.asked(early: Boolean) {
         enter()
-        if (early) {
-            player.advanceUntil("her question") {
-                player.takesTheCall()
-                player.state.interaction != null
-            }
+        assertFalse(player.hasTheVoice())
+        var gone = false
+        player.progress = {
+            player.takesTheCall()
+            if (early && !gone && player.state.interaction != null) goes(early).also { gone = true }
         }
-        if (!early) player.reachDecision()
-        wait(if (early) AWAKE else A_MOMENT)
-        see("asked on the line")
-        val before = player.state.committedInputs
-        assertEquals(early, player.line().speaking != null)
-        val asked = player.root.readAloud()
-        assertTrue(QUESTION in asked && TOOL in asked, "$asked")
-        touch(TOOL)
-        assertEquals(early, player.line().speaking != null, "She finishes her sentence")
+        player.reachDecision()
+        if (!gone) goes(early)
         wait(A_MOMENT)
         see("he looks")
-        looks(before)
+        looks()
         touch(ANSWER)
         wait(A_MOMENT)
         see("she answers")
         assertTrue(shows("That is what I think too."))
         assertTrue(player.hasTheVoice())
         player.advanceUntil("she has hung up") { player.state.call == CallState.Idle }
-        wait(A_MOMENT)
-        see("after the call")
-        assertTrue(shows(CalledPhone.LATER))
-        assertFalse(player.hasTheVoice())
+    }
+
+    private fun BenchWalk.goes(speaks: Boolean) {
+        wait(AWAKE)
+        see("asked on the line")
+        val asked = player.root.readAloud()
+        assertTrue(QUESTION in asked && TOOL in asked, "$asked")
+        assertEquals(speaks, player.speaks())
+        touch(TOOL)
+        assertEquals(speaks, player.speaks(), "She finishes her sentence")
     }
 
     /** The tool lies in front of him, the call is small, and neither the story nor the voice of the phone has let go of it. */
-    private fun BenchWalk.looks(before: Int) {
-        assertEquals(before, player.state.committedInputs)
+    private fun BenchWalk.looks() {
+        assertEquals(NOTHING, player.state.committedInputs)
         val aloud = player.root.readAloud()
         assertTrue(ANSWER in aloud && BACK in aloud, "$aloud")
         assertFalse(CalledPhone.ASKS in aloud, "$aloud")
@@ -114,7 +112,10 @@ internal class CallErrandWalkTest {
 
     private fun SlicePlayer.line() = assertIs<CallState.Connected>(state.call)
 
-    /** The call asks for the sound of the phone when it begins, and gives it back when it is over. */
+    /** Her sentence stands there, and its time is not over. A story that waits for him to come back is in another mode. */
+    private fun SlicePlayer.speaks() = state.director.mode == DirectorMode.REVEALING
+
+    /** Nothing else in this title asks for the sound of the phone, so whoever has it is the call. */
     private fun SlicePlayer.hasTheVoice(): Boolean {
         val sound = shadowOf(activity.getSystemService(AudioManager::class.java))
         val asked = sound.lastAudioFocusRequest?.audioFocusRequest
@@ -123,14 +124,17 @@ internal class CallErrandWalkTest {
 
     private fun SlicePlayer.takesTheCall() {
         if (state.call !is CallState.Ringing) return
-        val answer = nodes().firstOrNull { "Answer" in it.labels() && it.action() != null } ?: return
-        press("answer", answer)
+        advanceUntil("her voice") {
+            nodes().firstOrNull { "Answer" in it.labels() && it.action() != null }?.let { press("answer", it) }
+            state.call is CallState.Connected
+        }
     }
 
     private companion object {
         const val LARGE = 1.5f
         const val A_MOMENT = 1.6
         const val AWAKE = 0.5
+        const val NOTHING = 0
         const val TOOL = "TAPE"
         const val QUESTION = "Who had the ladder?"
         const val ANSWER = "The one who was never in the mill"

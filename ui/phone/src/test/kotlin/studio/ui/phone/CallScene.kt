@@ -1,9 +1,14 @@
 package studio.ui.phone
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import kotlinx.serialization.json.JsonObject
@@ -25,6 +30,7 @@ import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.call.CallSlot
+import studio.ui.phone.call.LocalCallErrand
 import studio.ui.phone.call.LocalCallSlot
 import studio.ui.phone.call.LocalCalling
 import studio.ui.phone.plugin.AppPlugin
@@ -44,6 +50,8 @@ internal const val CALL_ROOM = "The room of the call"
 internal const val CALL_BUTTON = "Call Jo"
 internal const val OPEN_CHAT = "Conversation"
 internal const val TAPE_STOPS = "It stops here"
+internal const val TAPE_WRONG = "It never stops"
+internal const val TAPE_MARK = "Marks:"
 private const val FIRST = 0
 private const val TURNS = 6
 private const val FRAMES = 4
@@ -133,6 +141,12 @@ internal fun withCall(
             if (open) {
                 PageBackHandler(leave)
                 BasicText(CALL_ROOM)
+                LocalCallErrand.current?.let {
+                    Pressable(
+                        it.go,
+                        description = "${it.name}: ${it.asks}",
+                    ) { BasicText(it.asks) }
+                }
             }
         }
         withShellActivity({
@@ -185,5 +199,12 @@ private object Tape : SurfacePlugin {
     override fun Surface(
         request: SurfaceRequest,
         host: SurfaceHost<Target>,
-    ) = Pressable({ host.choose(FIRST) }) { BasicText(TAPE_STOPS) }
+    ) {
+        var marks by remember { mutableIntStateOf(FIRST) }
+        Column {
+            Pressable({ host.choose(FIRST) }, description = TAPE_STOPS) { BasicText(TAPE_STOPS) }
+            Pressable({ host.choose(FIRST.inc()) }, description = TAPE_WRONG) { BasicText(TAPE_WRONG) }
+            Pressable({ marks++ }, description = "$TAPE_MARK $marks") { BasicText(TAPE_MARK) }
+        }
+    }
 }

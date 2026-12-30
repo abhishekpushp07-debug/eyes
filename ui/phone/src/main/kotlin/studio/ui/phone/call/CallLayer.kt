@@ -73,7 +73,9 @@ internal fun callLayer(
         Box(if (place.open) Modifier.clearAndSetSemantics {} else Modifier) { phone() }
     }
     if (!place.heard) return
-    Box(Modifier.fillMaxSize().comes { light.value }) { slot(host, seen, place::leave) }
+    Box(Modifier.fillMaxSize().comes { light.value }) {
+        CompositionLocalProvider(LocalCallErrand provides place.errand(host)) { slot(host, seen, place::leave) }
+    }
     Box(Modifier.fillMaxSize().safeTop(), Alignment.TopCenter) {
         if (place.open) place.Alerts() else chip(place, host)
     }

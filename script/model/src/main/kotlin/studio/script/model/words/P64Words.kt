@@ -36,6 +36,7 @@ public object P64Words {
     public const val ENDED: String = "call.open.ended"
     public const val TAP_TO_SAY: String = "call.open.say"
     public const val EARLIER: String = "call.open.earlier"
+    public const val LOOK: String = "call.open.look"
     public const val MUTE: String = "call.key.mute"
     public const val KEYPAD: String = "call.key.keypad"
     public const val SPEAKER: String = "call.key.speaker"
@@ -95,6 +96,7 @@ public object P64Words {
             ENDED to Line("Call khatam · {time}", "कॉल ख़त्म · {time}", "Call ended · {time}"),
             TAP_TO_SAY to Line("Bolne ke liye chhuo", "बोलने के लिए छुओ", "Tap to say"),
             EARLIER to Line("Pehle kya kaha", "पहले क्या कहा", "What was said before"),
+            LOOK to Line("Dekho", "देखो", "Take a look"),
             MUTE to Line("Mute", "म्यूट", "Mute"),
             KEYPAD to Line("Keypad", "कीपैड", "Keypad"),
             SPEAKER to Line("Speaker", "स्पीकर", "Speaker"),
