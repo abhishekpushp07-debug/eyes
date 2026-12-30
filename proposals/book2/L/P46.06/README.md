@@ -14,7 +14,7 @@ compiler() {
     org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror "$@"
 }
 compiler -classpath "$JARS/kotlin-stdlib-2.5.0.jar" "$p"/P46.04/fixtures \
-  "$p"/P46.{02,04,05,06}/services/core/src/main "$p"/P46.06/services/core/src/test -d "$out/core.jar"
+  "$p"/P46.{02,04,05}/services/core/src/main "$p"/P46.06/services/core/src -d "$out/core.jar"
 java -cp "$out/core.jar:$JARS/*" studio.services.core.BatchQueueTest
 ```
 
@@ -104,3 +104,37 @@ On the same writer, currentUsage and ownsCrash then check object identity
 without reading storage or the clock. Neither replaces a storage or expiry
 check. The test replaces a reservation under the same ID, clears a body
 and reopens the file. No old selection transfers to the replacement.
+
+A usage selection carries the body's original write day across the gate. Call
+`freshUsage` after the final window and before the exact grant and reservation
+checks. It samples the day once without reading the file. Widening before
+subtraction rejects a rollback even from Int.MAX_VALUE to Int.MIN_VALUE.
+Only cancellation tolerates a still-negative clock. In that case it discards
+the selected unsent body and undoes only its own reservation, preserving
+unrelated rows and the date of any earlier uncertain delivery. Expiry of those
+other rows resumes on the next valid day. A nonnegative rollback still drops
+future bodies. The production clock must supply trusted nonnegative days.
+
+On this single writer, a synthetic day read may itself replace a selection.
+To reproduce, select and reserve one usage body. In the callback for the
+settlement clock, clear the body and reference, enqueue identical bytes under
+the same ID, and select and reserve the new entry. Finish the old attempt.
+The replacement must still own its body and reference. A late cancellation
+or an old read must leave it intact too. BatchQueueTest.clockReplacement also
+repeats the comparison for reserving and refusing a diagnostic, and for
+acknowledging a deletion after the caller copied the selected IDs. Storage
+must remain single-writer and non-reentrant through atomic replacement.
+
+Use a fresh selection for each attempt. A successful reservation consumes its ticket,
+even if cancelled. Reentering reserveUsage with that ticket on the day callback must
+yield a single reservation. A nested selection or claim takes precedence over an
+outer selection still waiting for the date. The same rule protects a nested diagnostic
+startup. A cancelled first attempt leaves no reference. An uncertain retry keeps
+the date of the earlier attempt.
+
+The pending flag is a pure, immediate read on this writer. Recheck it after the day
+callback. Track a completed purge separately for each purpose, including an empty
+purge, so a pending append cannot restore withdrawn bytes after the marker clears.
+An unrelated diagnostic purge must leave usage eligible. These markers are local
+to this queue instance. A failed file write still requires host recovery. Keep
+storage and fault reporting non-reentrant throughout each snapshot operation.

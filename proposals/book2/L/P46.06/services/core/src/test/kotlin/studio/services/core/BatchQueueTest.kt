@@ -107,6 +107,122 @@ object BatchQueueTest {
         check(!Files.exists(file.resolveSibling("staging")) && disk.faults == 0)
     }
 
+    private fun clockReplacement(file: Path) {
+        var atDay: (() -> Unit)? = null
+        val q = BatchQueue(Disk(file)) {
+            val action = atDay
+            atDay = null
+            action?.invoke()
+            11
+        }
+        val key = id(21)
+        val bytes = byteArrayOf(7)
+        fun reset() {
+            q.clearPending()
+            q.forget(setOf(key))
+        }
+        fun usage(reserve: Boolean): BatchQueue.UsageSelection {
+            reset()
+            check(q.append(Usage, key, bytes))
+            val ticket = checkNotNull(q.selectUsage())
+            if (reserve) check(q.reserveUsage(ticket) == BatchQueue.Reservation.First)
+            return ticket
+        }
+        fun replaceUsage(reserve: Boolean = true, call: (BatchQueue.UsageSelection) -> Unit) {
+            val old = usage(reserve)
+            lateinit var replacement: BatchQueue.UsageSelection
+            atDay = { replacement = usage(true) }
+            call(old)
+            check(q.currentUsage(replacement) && q.usageBody(replacement)?.contentEquals(bytes) == true)
+            check(q.remembered() == listOf(key))
+        }
+        replaceUsage(false) { check(q.reserveUsage(it) == null) }
+        replaceUsage { check(q.usageBody(it) == null) }
+        replaceUsage { q.cancelUsage(it) }
+        replaceUsage { q.finishUsage(it, accepted = false) }
+        replaceUsage { q.finishUsage(it, accepted = true) }
+
+        fun crash(reserve: Boolean): BatchQueue.CrashSelection {
+            reset()
+            check(q.append(Diagnostics, key, bytes))
+            val ticket = q.selectCrashes().single()
+            if (reserve) check(q.reserveCrash(ticket)?.contentEquals(bytes) == true)
+            return ticket
+        }
+        val pending = crash(false)
+        lateinit var replacement: BatchQueue.CrashSelection
+        atDay = { replacement = crash(false) }
+        check(q.reserveCrash(pending) == null && q.pendingCrash(replacement))
+        val admitted = crash(true)
+        atDay = { replacement = crash(true) }
+        q.finishCrash(admitted, rejected = true)
+        check(q.currentCrash(replacement))
+        check(q.withDeletionSelection { ids ->
+            val copied = ids.toSet()
+            check(copied == setOf(key))
+            atDay = { replacement = crash(true) }
+            q.forget(copied)
+            ids.isEmpty() && q.currentCrash(replacement)
+        })
+    }
+
+    private fun clockReentry(file: Path) {
+        var atDay: (() -> Unit)? = null
+        var deleting = false
+        val q = BatchQueue(Disk(file), { deleting }) {
+            val action = atDay
+            atDay = null
+            action?.invoke()
+            12
+        }
+        val usage = id(30)
+        val crash = id(31)
+        val bytes = byteArrayOf(7)
+        check(q.append(Usage, usage, bytes))
+        check(q.append(Diagnostics, crash, bytes))
+        val ticket = checkNotNull(q.selectUsage())
+        atDay = { check(q.reserveUsage(ticket) == BatchQueue.Reservation.First) }
+        check(q.reserveUsage(ticket) == null) { "One ticket acquired two reservations" }
+        check(q.currentUsage(ticket))
+        q.cancelUsage(ticket)
+        check(q.remembered().isEmpty() && q.reserveUsage(ticket) == null)
+
+        for (selectInside in listOf(false, true)) {
+            var inner = checkNotNull(q.selectUsage())
+            atDay = {
+                if (selectInside) inner = checkNotNull(q.selectUsage())
+                check(q.reserveUsage(inner) == BatchQueue.Reservation.First)
+            }
+            check(q.selectUsage() == null && q.currentUsage(inner))
+            q.cancelUsage(inner)
+        }
+        lateinit var report: BatchQueue.CrashSelection
+        atDay = { report = q.selectCrashes().single() }
+        check(q.selectCrashes().isEmpty() && q.pendingCrash(report))
+
+        val held = checkNotNull(q.selectUsage())
+        fun blocked(action: () -> Boolean) {
+            atDay = { deleting = true }
+            check(action() && deleting)
+            deleting = false
+        }
+        blocked { !q.append(Usage, id(32), bytes) }
+        blocked { q.pending(Diagnostics).isEmpty() }
+        blocked { q.body(Usage, usage) == null }
+        blocked { q.reserveUsage(held) == null }
+        blocked { q.reserveCrash(report) == null }
+        check(q.pending(Usage) == listOf(usage) && q.pendingCrash(report) && q.remembered().isEmpty())
+
+        // An immediate purge can finish before the clock returns, even with no bodies to clear.
+        atDay = { q.clearPending() }
+        check(!q.append(Usage, usage, bytes))
+        atDay = { q.clear(Diagnostics) }
+        check(!q.append(Diagnostics, crash, bytes))
+        atDay = { q.clear(Diagnostics) }
+        check(q.append(Usage, usage, bytes))
+        check(q.pending(Usage) == listOf(usage) && q.pending(Diagnostics).isEmpty())
+    }
+
     private fun ambiguousIds(file: Path) {
         val disk = Disk(file)
         fun frames(day: Int, write: BatchQueue.() -> Unit): ByteArray {
@@ -174,6 +290,24 @@ object BatchQueueTest {
         val root = Files.createTempDirectory(Path.of("build/l3"), "queue-")
         try {
             retryAge(root.resolve("retry"))
+            clockReplacement(root.resolve("turnover"))
+            clockReentry(root.resolve("reentry"))
+            var today = 10
+            val ages = BatchQueue(Disk(root.resolve("ages"))) { today }
+            check(ages.append(Usage, id(1), byteArrayOf(1)))
+            val ticket = checkNotNull(ages.selectUsage())
+            check(ages.reserveUsage(ticket) == BatchQueue.Reservation.First)
+            check(ages.usageBody(ticket)!!.single() == 1.toByte())
+            for (at in listOf(9, 10, 16, 17)) {
+                today = at
+                check(ages.freshUsage(ticket) == (at in 10..16))
+            }
+            today = Int.MAX_VALUE
+            check(ages.append(Usage, id(2), byteArrayOf(2)))
+            val latestDay = checkNotNull(ages.selectUsage())
+            check(ages.freshUsage(latestDay))
+            today = Int.MIN_VALUE
+            check(!ages.freshUsage(latestDay))
             ambiguousIds(root.resolve("ambiguous"))
             var day = 0
             val file = root.resolve("queue")
