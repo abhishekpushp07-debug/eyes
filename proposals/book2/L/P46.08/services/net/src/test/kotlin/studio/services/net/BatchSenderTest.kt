@@ -24,6 +24,7 @@ object BatchSenderTest {
         var gate = UsageGate { it() }
         var atRead: () -> Unit = {}
         var atGate: () -> Unit = {}
+        var atWindow: () -> Unit = {}
         var duringPost: () -> Unit = {}
         var daysDuringPost = 0
         val bodies = mutableListOf<Int>()
@@ -35,7 +36,10 @@ object BatchSenderTest {
             override fun reportCorruptSnapshot() = error("corrupt fixture")
         }) { day }
         val consent = AppConsentStore(ConsentSettings(), { words }, { day }, queue::clear)
-        val sender = BatchSender(queue, consent, { now }, UsageGate { block ->
+        val sender = BatchSender(queue, consent, {
+            atWindow()
+            now
+        }, UsageGate { block ->
             atGate()
             gate.send(block)
         }, { bytes ->
@@ -46,6 +50,18 @@ object BatchSenderTest {
         }, { 1234L })
 
         fun enqueue(n: Int) = check(queue.append(Usage, id(n), byteArrayOf(n.toByte())))
+        fun onBodyRead(change: () -> Unit) {
+            atGate = {
+                atGate = {}
+                var reads = 0
+                atRead = {
+                    if (++reads == 2) { // Reserve, then read the body once.
+                        atRead = {}
+                        change()
+                    }
+                }
+            }
+        }
         fun triggerAt(ms: Long) {
             now = now.copy(elapsedMillis = ms)
             sender.trigger()
@@ -60,20 +76,68 @@ object BatchSenderTest {
             if (retry) {
                 status = null
                 sender.trigger()
-                check(bodies == listOf(1))
             }
-            atGate = {
-                var reads = 0
-                atRead = {
-                    if (++reads == 2) words++ // Final body read after reservation.
+            val due = if (retry) 601_234L else 0L
+            val before = if (retry) listOf(1) else emptyList()
+            val uncertain = if (retry) listOf(id(1)) else emptyList()
+            onBodyRead { now = now.copy(online = false) }
+            triggerAt(due)
+            check(!now.online && bodies == before) { "Offline dispatch, retry=$retry bodies=$bodies" }
+            check(queue.pending(Usage) == listOf(id(1)) && queue.remembered() == uncertain)
+            check(sender.rejected == 0)
+
+            // Reconnect at the same instant. Only a real attempt starts the next interval.
+            now = now.copy(online = true)
+            status = 400
+            onBodyRead { now = now.copy(elapsedMillis = due + 7) }
+            sender.trigger()
+            check(bodies == before + 1 && sender.rejected == 1 && queue.pending(Usage).isEmpty())
+            check(queue.remembered() == uncertain)
+            val removed = mutableListOf<Set<BatchId>>()
+            val deletion = ForgetRequest(queue, settings, consent, { true }) { removed.add(it) }
+            deletion.request()
+            check(removed == if (retry) listOf(setOf(id(1))) else emptyList())
+            check(!deletion.pending && queue.remembered().isEmpty())
+            status = 204
+            enqueue(2)
+            triggerAt(due + 300_006)
+            check(bodies == before + 1)
+            triggerAt(due + 300_007)
+            check(bodies == before + 1 + 2 && queue.remembered() == listOf(id(2)))
+        }
+        for (replace in listOf(false, true)) with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            onBodyRead {
+                atWindow = {
+                    atWindow = {}
+                    if (replace) {
+                        queue.clearPending()
+                        queue.forget(setOf(id(1)))
+                        check(queue.append(Usage, id(1), byteArrayOf(2)))
+                        check(queue.reserveUsage(id(1)) == BatchQueue.Reservation.First)
+                    } else consent.invalidatePendingWork()
                 }
             }
+            sender.trigger()
+            check(bodies.isEmpty() && queue.pending(Usage) == listOf(id(1)))
+            check(queue.remembered() == if (replace) listOf(id(1)) else emptyList())
+            sender.trigger()
+            check(bodies.single() == if (replace) 2 else 1)
+        }
+        for (retry in listOf(false, true)) with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            if (retry) {
+                status = null
+                sender.trigger()
+                check(bodies == listOf(1))
+            }
+            onBodyRead { words++ }
             triggerAt(700_000)
             check(words == 2 && bodies.size == (if (retry) 1 else 0)) { "terms=$words bodies=$bodies" }
             check(queue.pending(Usage).isEmpty())
             check(queue.remembered() == if (retry) listOf(id(1)) else emptyList())
-            atGate = {}
-            atRead = {}
             consent.grant(Usage, true)
             enqueue(2)
             status = 204
@@ -338,6 +402,6 @@ object BatchSenderTest {
             }
             check(queue.pending(Usage).isEmpty())
         }
-        println("BatchSenderTest PASS including final-read changes, withdrawal, deletion and replacement during post")
+        println("BatchSenderTest PASS including offline reads, exact retry timing, withdrawal and deletion")
     }
 }

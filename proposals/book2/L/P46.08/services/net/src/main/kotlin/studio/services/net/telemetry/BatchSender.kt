@@ -67,12 +67,12 @@ class BatchSender(
         // The same day, words and batch ID can recur after withdrawal.
         if (!eligible(window()) || consent.state(Usage) !== grant) return
         queue.reserveUsage(selection) ?: return
+        val body = if (eligible(window()) && consent.state(Usage) === grant) queue.usageBody(selection) else null
+        if (body == null) return queue.cancelUsage(selection)
+        // The read can outlast the window. Sampling it again can itself retire the grant or reservation.
         val ready = window()
-        val body = if (eligible(ready) && consent.state(Usage) === grant) queue.usageBody(selection) else null
-        // Terms can change during the final body read, after the reservation.
-        if (body == null || consent.state(Usage) !== grant) {
-            queue.cancelUsage(selection)
-            return
+        if (!eligible(ready) || consent.state(Usage) !== grant || !queue.currentUsage(selection)) {
+            return queue.cancelUsage(selection)
         }
         lastAttempt = ready.elapsedMillis
         val reply = try {

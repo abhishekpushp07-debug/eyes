@@ -24,7 +24,7 @@ One app-scoped sender uses the same writer as consent and the queue. At each ope
 it selects a queue entry and the current grant by reference. ConsentStore must return a stable object per grant
 and replace it on re-grant even when both grants have identical values. Only one immediate callback may
 proceed. Nested triggers, repeated callbacks and callbacks after return or failure cannot send. Final
-admission checks conditions and the same grant before resolving the ID. The 30 trials use synthetic
+admission checks conditions and the same grant before resolving the ID. The trials use synthetic
 bytes and a fake port. Nothing connects or schedules work. Supply monotonic milliseconds and the
 current deletion flag. Five minutes separate
 attempts. Temporary failures double that interval up to an hour, plus zero to thirty seconds of jitter.
@@ -69,3 +69,12 @@ Change usage terms while reading the body after reserving its deletion ID.
 Before handing off bytes, check the captured grant again. Drop the first
 unsent reservation, but retain a reference for an earlier timed-out post.
 Neither path may dispatch the old report or delay the first fresh one.
+
+Drop connectivity during the final body read on a first send or after a timeout.
+Keep the queued bytes. Cancel only the first unsent reservation. Reconnect at
+the same instant and let the read take seven milliseconds. A 400 leaves only
+the earlier uncertain delivery eligible for deletion. The next batch can
+send exactly five minutes after that second read ends. A final window callback
+may also retire the grant or replace the row under the same ID. P46.06
+`currentUsage` checks both identities in memory after sampling the window
+and checking the grant, without another disk read.
