@@ -8,6 +8,8 @@ import studio.engine.director.StoryInstant
 import studio.script.model.ir.StreamEffect.*
 import studio.surfaces.card.FuseChoice
 import studio.surfaces.card.FuseChoice.Sample
+import studio.surfaces.touch.FusePresses
+import studio.surfaces.touch.HoldTwin
 import studio.ui.phone.shell.FloatDock.IntSize
 import studio.ui.phone.shell.FloatingStream
 import studio.ui.phone.shell.SpanClock
@@ -393,7 +395,111 @@ private fun lastMinuteReturn(rate: Rate, reader: Boolean, deferred: Boolean) {
     check(run.history() == if (rate == Rate.Extended) edits else edits + Edit(100_200, rate))
 }
 
+private fun confirmationReturn(pass: Boolean, timed: Boolean) {
+    val first = RealtimeRun(60_000, StoryInstant(1), emptyList())
+    var owner = checkNotNull(first.restore(first.checkpoint(), 0))
+    check(owner.open(0, 7, 8_000, 2))
+    check(owner.change(200, Rate.DoubleTime) && owner.change(700, Rate.Untimed))
+    var now = 1_200L
+    fun sample() = checkNotNull(owner.fuse(now, 7)).sample()
+    val before = sample()
+    val heard = mutableListOf<String>()
+    val access = visit(heard)
+    var host = access.attach()
+    val skip = "Let the moment pass"
+    val target = if (pass) skip else "B"
+    val index = if (pass) 2 else 1
+    var sheet = FuseChoice(listOf("A", if (timed) skip else "B"), skip, FuseChoice.Position.SheetTop, before)
+    fun attach() = FusePresses(sheet, HoldTwin(2_000, { it }, { "Confirm $it" }), true, sample().ageMs)
+    var controls = attach()
+    fun bind(): List<Button> {
+        check(controls.update(sample(), false) == null)
+        val faces = controls.faces
+        val buttons = host.fuseFaces(0, 8_000, faces.dropLast(1), faces.last(), { it.label },
+            { Press(true, sample().ageMs) }) { face ->
+            when (val exit = controls.update(sample(), false, face)) {
+                null -> false
+                FuseChoice.Exit.Timeout -> owner.choose(now, 7, null)
+                is FuseChoice.Exit.Choose -> owner.choose(now, 7, exit.option)
+            }
+        }
+        check(buttons.map { it.name } == faces.map { it.label })
+        return buttons
+    }
+    check(!bind()[index].activate())
+    val stale = bind()
+    val saved = checkNotNull(owner.pause(now))
+    host.pause()
+    val slot = object : Handoff {
+        var value: Snapshot? = null
+        override fun publish(snapshot: Snapshot) = true.also { value = snapshot }
+        override fun claim() = value.also { value = null }
+    }
+    check(first.handoff(saved, slot))
+    val next = checkNotNull(RealtimeRun.resume(slot))
+    now += 600_000
+    owner = checkNotNull(next.restore(next.checkpoint(), now))
+    check(sample() == before && before.remaining == 45_300L)
+    check(next.history() == listOf(Edit(0, Rate.Standard), Edit(200, Rate.DoubleTime), Edit(700, Rate.Untimed)))
+    host = checkNotNull(access.replace(heard::add)).attach()
+    sheet = checkNotNull(sheet.replace())
+    if (timed) {
+        check(owner.change(now, Rate.Extended))
+        check(next.history().last() == Edit(1_200, Rate.Extended) && next.history().size == 4)
+        val touch = sheet.bind(reader = true)
+        check(touch.update(sample()) == null && sheet.rows.size == 2)
+        // The real last row and the semantics-only timeout deliberately share a label.
+        class Target(val row: FuseChoice.Row?)
+        val targets = sheet.rows.map { Target(it) } + Target(null)
+        val twin = HoldTwin<Target>(2_000, { it }, { "Confirm $it" })
+        fun timedButtons(): List<Button> {
+            twin.refresh(targets, sample().ageMs, true) { it.row?.label ?: skip }
+            val faces = twin.faces
+            return host.fuseFaces(0, 8_000, faces.dropLast(1), faces.last(), { it.label },
+                { Press(true, sample().ageMs) }) { face ->
+                val current = sample()
+                if (!twin.press(face, current.ageMs)) return@fuseFaces false
+                val row = face.target.row
+                if (row == null) {
+                    owner.choose(now, 7, null).also { if (it) touch.pause() }
+                } else {
+                    val choice = sheet.tap(row, current.ageMs, current) as FuseChoice.Exit.Choose
+                    owner.choose(now, 7, choice.option)
+                }
+            }
+        }
+        val fresh = timedButtons()
+        check(fresh.map { it.name } == listOf("A", skip, skip) && !fresh[index].activate())
+        val armed = timedButtons()
+        check(armed.map { it.name } == stale.map { it.name } && armed[index].name == "Confirm $skip")
+        check(stale.none { it.activate() } && fresh.none { it.activate() } && next.journal().isEmpty())
+        check(armed[index].activate() && armed.none { it.activate() } && sheet.rows.isEmpty())
+    } else {
+        controls = attach()
+        val fresh = bind()
+        check(!fresh.click(target))
+        lateinit var armed: List<Button>
+        var replacing = false
+        val pending = host.fuseAt(0, 8_000, controls.faces.dropLast(1).map { it.label }, true, { now }, {
+            if (replacing) armed = bind()
+            owner.prompt(it, 7)?.ageMs
+        }, passLabel = controls.faces.last().label) { _, _ -> error("Superseded confirmation") }
+        replacing = true
+        check(!pending.click("Confirm $target"))
+        check(stale.map { it.name } == armed.map { it.name })
+        check(!stale.click("Confirm $target") && !fresh.click(target) && next.journal().isEmpty())
+        check(armed.click("Confirm $target") && armed.none { it.activate() })
+    }
+    val decision = next.journal().single() as Decision
+    check(decision == Decision(7, 1_200, if (pass) null else 1) && owner.consume(decision))
+    check(!owner.consume(decision) && heard == listOf("Length 8000"))
+}
+
 fun main() {
+    for (timed in listOf(false, true)) {
+        confirmationReturn(pass = true, timed)
+        confirmationReturn(pass = false, timed)
+    }
     editedFuseOnReturn()
     directorActionsOnReturn()
     miniEvening()
@@ -403,5 +509,5 @@ fun main() {
         lastMinuteReturn(rate, reader, deferred = true)
         lastMinuteReturn(rate, reader, deferred = false)
     }
-    println("P33.23 JVM 4 scenarios, 4 controller returns, 16 last-minute returns, 600/1200 ms")
+    println("P33.23 JVM 4 scenarios, 4 controller returns, 16 last-minute returns, 4 confirmation returns, 600/1200 ms")
 }

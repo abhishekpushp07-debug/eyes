@@ -101,12 +101,18 @@ internal class StreamA11y(
 
         /** Verify the prompt before speaking. Read it again at the instant of activation. */
         fun fuseAt(
+            occurrence: Long, durationMs: Long, options: List<String>, reader: Boolean,
+            nowMs: () -> Long, ageAt: (Long) -> Long?, submit: (Long, Int?) -> Boolean,
+        ) = fuseAt(occurrence, durationMs, options, reader, nowMs, ageAt, pass, submit)
+
+        fun fuseAt(
             occurrence: Long,
             durationMs: Long,
             options: List<String>,
             reader: Boolean,
             nowMs: () -> Long,
             ageAt: (Long) -> Long?,
+            passLabel: String,
             submit: (Long, Int?) -> Boolean,
         ): List<Button> {
             if (!canBind(occurrence)) return emptyList()
@@ -116,15 +122,49 @@ internal class StreamA11y(
             return fuse(occurrence, durationMs, options, {
                 at = nowMs()
                 ageAt(at)?.let { Press(reader, it) }
-            }) { submit(at, it) }
+            }, passLabel) { submit(at, it) }
         }
 
-        /** Pass only decision labels. A null selection requests the same exit as deliberate expiry. */
+        fun fuse(
+            occurrence: Long, durationMs: Long, options: List<String>, sample: () -> Press?, submit: (Int?) -> Boolean,
+        ) = fuse(occurrence, durationMs, options, sample, pass, submit)
+
+        /** A timed sheet has no pass row. Its semantics still need a distinct confirmation target. */
+        fun <T : Any> fuseFaces(
+            occurrence: Long,
+            durationMs: Long,
+            options: List<T>,
+            passFace: T,
+            label: (T) -> String,
+            sample: () -> Press?,
+            submit: (T) -> Boolean,
+        ): List<Button> {
+            if (!canBind(occurrence)) return emptyList()
+            val previous = rows
+            val choices = options.toList()
+            if (rows !== previous || !canBind(occurrence)) return emptyList()
+            val repeated = choices.indices.any { i ->
+                choices[i] === passFace || (0 until i).any { j -> choices[i] === choices[j] }
+            }
+            if (repeated) {
+                dismiss()
+                return emptyList()
+            }
+            val names = choices.map(label)
+            val passName = label(passFace)
+            if (rows !== previous) return emptyList()
+            return fuse(occurrence, durationMs, names, sample, passName) { index ->
+                submit(if (index == null) passFace else choices[index])
+            }
+        }
+
+        /** Bind the displayed pass face separately. Its selection always requests deliberate expiry. */
         fun fuse(
             occurrence: Long,
             durationMs: Long,
             options: List<String>,
             sample: () -> Press?,
+            passLabel: String,
             submit: (Int?) -> Boolean,
         ): List<Button> {
             if (!canBind(occurrence)) return emptyList()
@@ -133,7 +173,7 @@ internal class StreamA11y(
                 prompt = occurrence
                 resolved = false
             }
-            val buttons = (options + pass).mapIndexed { index, label ->
+            val buttons = (options + passLabel).mapIndexed { index, label ->
                 val option = index.takeIf { it < options.size }
                 lateinit var button: Button
                 button = Button(label) {

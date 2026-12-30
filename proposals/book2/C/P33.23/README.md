@@ -7,7 +7,8 @@ Set TECH to the unmodified technical tree used by P33.06 at 5318a2bce38e7d2a08aa
 kernel=("$TECH"/kernel/src/main/kotlin/studio/kernel/{Ids,Outcome,Problem,SourceRef}.kt)
 kotlinc "${kernel[@]}" ../P33.04/RealtimeRun.kt ../P33.05/SpanClock.kt ../P33.06/{Streams,StreamCue}.kt \
   ../P33.09/{StreamPlugin,StreamPage}.kt ../P33.10/{FloatDock,FloatingStream}.kt \
-  ../P33.11/StreamEffects.kt ../P33.13/FuseChoice.kt *.kt -include-runtime -d /tmp/stream-access.jar
+  ../P33.11/StreamEffects.kt ../P33.13/FuseChoice.kt ../P41.12/HoldTwin.kt \
+  *.kt -include-runtime -d /tmp/stream-access.jar
 java -cp /tmp/stream-access.jar studio.apps.stream.StreamA11yTestKt
 java -cp /tmp/stream-access.jar studio.apps.stream.StreamShotsTestKt
 ```
@@ -50,6 +51,26 @@ action at the same age. One receipt closes both sets of rows. For a custom
 confirmation flow use fuse with an explicit Press. Keep one confirmation owner.
 Return false while arming, refresh the labels, and return true only on terminal
 acceptance. Dismiss rows on outside exit.
+
+For two presses, use fuseFaces with a distinct immutable face per option
+and a separate pass face. Dispatch the captured face by identity. Reusing
+one instance for two exits clears the buttons. Equal labels are safe.
+The positional fuse and fuseAt overloads remain available, including the
+variants that take an explicit passLabel.
+
+With clocks off, P41.12 FusePresses includes the sheet's final pass row.
+With clocks on, all sheet rows are real choices. Give the semantics-only
+pass action its own target in the same HoldTwin as the choices. Never use
+the final timed row for pass. Refresh the confirmation owner with the
+active age before pressing and rebuild the targets when the mode changes.
+Recreate the owner after transfer so a pending press cannot carry over.
+
+Four probes transfer the director after Standard, DoubleTime and Untimed,
+then resume ten minutes later. Two stay untimed. Two restore Extended
+at 1,200 foreground milliseconds with 45,300 sixths of a millisecond left.
+The last choice and pass share the same label in the timed cases. Old
+confirmations cannot submit, even when the same words appear again.
+Two fresh presses deliver either option 1 or deliberate timeout once.
 
 On a paused replacement, wait for the recap, resume notice and heading to
 finish before restoring the director. Transfer the sampled FuseChoice with
