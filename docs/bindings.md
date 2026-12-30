@@ -206,6 +206,8 @@ maxStretchSeconds = 150
 
 For search, cross-examination and comparison, the list of options normally becomes available on the third miss. Other tools have no default miss limit. Set defaults for bound questions in `title.toml` under `[toolMiss.search]`, `[toolMiss.cross]` or `[toolMiss.compare]`. Use `line` for the feedback text and at most one of `limit`, `optionDelayMs` or `optionPolicy` for access to the list.
 
+The list of a search names only what lies open to the player at that moment: a message, line, row, file, photo or clue he could touch now, and on a phone under `[[exam]]` only what he has already opened there, because the rest still costs him minutes. What he comes upon later joins the list then.
+
 ```toml
 [toolMiss.search]
 line = "Check the sender again"
@@ -305,6 +307,10 @@ Use `visibleFrom = "always"` for immediate access, a pin ID such as
 positive `episode` number and a unique `anchor`. Keep the trigger reachable
 before a manual grant. A file that contains a paper can be its pin's source
 with `source = "file(receipt)"`.
+
+Whatever opened on one evening stays open in every later episode of its season.
+The pages of a document and the rows of a log go on with it, so a later pack
+grows by them. What `[papers]` says of the sheet stays in its own episode.
 
 With a directory, `file(receipt)` addresses the directory ID. A document
 target such as `line(receipt, 2)` counts lines from one across all pages.
@@ -526,6 +532,7 @@ name = "The red phone"
 id = "gate"
 name = "Gate register"
 fast = 7                        # or slow = 7, in minutes
+                                # or camera = "wall/camera": the clock of a wall camera is as wrong as its binding says
 log = "register"                # or doc = "...": it printed every time of that file
 learned = 'message(contact, 21:20, "The gate clock")'
 

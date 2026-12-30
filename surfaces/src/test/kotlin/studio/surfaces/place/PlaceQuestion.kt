@@ -19,7 +19,6 @@ import studio.script.model.story.PlaceTable
 
 internal val KEY = PinId("P05")
 private val LETTER = PinId("P06")
-private const val ONLY = 0
 
 /** Three things of the room lead somewhere: to a note, to the pin that the player holds and to one that he does not. */
 internal fun opening(place: PlaceRef): PlaceRef {
@@ -33,11 +32,12 @@ internal fun opening(place: PlaceRef): PlaceRef {
     return PlaceRef(place.id, place.label, place.floors, place.stands, RoomThings(spots, place.things.tape))
 }
 
-/** One question about a length in [place]. The hatch is right, the crate is wrong, and a wrong one is asked again. */
+/** Questions about one length in [place]. The hatch is right, the crate is wrong, and a wrong one is asked again. */
 internal fun measured(
     source: EpisodePack,
     place: PlaceRef,
     holds: Boolean = true,
+    questions: Int = 1,
 ): EpisodePack {
     fun option(
         label: String,
@@ -50,9 +50,9 @@ internal fun measured(
     val options =
         listOf(option("The hatch", ChoiceResult.RIGHT, "hatch"), option("The crate", ChoiceResult.WRONG, "crate"))
     val asked = InteractionDef(Presentation.TOOL, "place", Resolution.RETRY, "How wide?", null, options)
-    val ops = listOfNotNull(Op.Grant(KEY).takeIf { holds }, Op.Ask(ONLY), Op.Lock("End", true))
+    val ops = listOfNotNull(Op.Grant(KEY).takeIf { holds }) + List(questions, Op::Ask) + Op.Lock("End", true)
     val pins = listOf(PinDef(KEY, "A key", "It opens the store room"), PinDef(LETTER, "A letter", "Not yet read"))
-    val pack = EpisodePack(source.header, ops, listOf(asked), pins = pins)
+    val pack = EpisodePack(source.header, ops, List(questions) { asked }, pins = pins)
     val table = PlaceTable.TABLE.run { mapOf(name to encode(PlaceTable(listOf(PlaceEntry(KEY, opening(place)))))) }
     return pack.withTables(emptyMap(), table)
 }

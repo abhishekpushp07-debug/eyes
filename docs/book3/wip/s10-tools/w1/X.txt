@@ -1,0 +1,134 @@
+10 every row of a line is kept when one call is
+engine/src/main/kotlin/studio/engine/query/CallLog.kt
+kept.any { row.seq in it.rows }
+kept.isNotEmpty()
+
+10 both phones in one log
+engine/src/main/kotlin/studio/engine/query/CallLog.kt
+.filter { it.phone == phone }
+.filter { it.phone == phone || phone != null }
+
+02 a thing shown too late still counts
+engine/src/main/kotlin/studio/engine/session/SessionClock.kt
+is Input.Present -> input.interaction
+is Input.Present -> null
+
+02 clocks run behind the page that tells him what happened
+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
+val seen = live && !clocks.covered
+val seen = live
+
+04 he may let a question pass under every policy
+engine/src/main/kotlin/studio/engine/session/SessionClock.kt
+get() = timePolicy == TimePolicy.Untimed
+get() = true
+
+09 a tap hurries the ring
+engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
+if (rhythm == Pace.INSTANT) Pace.INSTANT else Pace.NORMAL
+rhythm
+
+08 a call in an old chat rings
+engine/src/main/kotlin/studio/engine/director/CallTrack.kt
+?.takeIf { it.kind in CALL_EVENTS && !book.isOld(context) }
+?.takeIf { it.kind in CALL_EVENTS }
+
+09 the closed line is gone at once
+engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
+private const val CLOSED_MS = 1_800L
+private const val CLOSED_MS = 800L
+
+03 a typing pushes the next moment
+engine/src/main/kotlin/studio/engine/director/SpanRun.kt
+moment - dots.duration(ctx, item)
+moment
+
+09 a question on the line runs while it still rings
+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
+queue.isEmpty() && !hidden
+queue.isEmpty()
+
+03 the second row of a message begins the evening again
+engine/src/main/kotlin/studio/engine/director/SpanRun.kt
+|| current.pace == Pace.INSTANT || clocks.span?.opens(now, until) == true) return
+|| current.pace == Pace.INSTANT) return
+
+10 a ring that only tells its length was never taken
+engine/src/main/kotlin/studio/engine/query/CallFold.kt
+letGo && calls[it].way in untaken
+calls[it].way in untaken
+
+05 a question that waits for the right answer may run out
+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
+if (asked.resolve == Resolution.RETRY) {
+if (asked.resolve == Resolution.RETRY && asked.tool == FIELD) {
+
+05 as many timed stretches as he likes
+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
+.drop(pacing.timedStretches)) {
+.drop(pacing.timedStretches + spans.size)) {
+
+05 a page may hold him back in real time
+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
+return op is Op.Page || (
+return (
+
+05 a timed stretch may last any time
+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
+if (span.capMs !in seconds) {
+if (span.capMs !in seconds && span.capMs == 0L) {
+
+05 a stretch may hold any word
+script/compiler/src/main/kotlin/studio/script/compiler/bind/ClockValues.kt
+ && keys.all { it in stretchKeys }
+-
+
+11 two options may have one role
+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+roles.distinct().size < roles.size -> {
+roles.distinct().size > roles.size -> {
+
+11 a role stands where nothing rings
+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+!pack.ringsAt(pc) ->
+!pack.ringsAt(pc) && pc < 0 ->
+
+11 a message that nobody can read
+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+message != null && message.say == null ->
+message != null && message.say == "" ->
+
+11 a hand calls without a phone app
+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+source.manifest.apps.none { it.kind == CALLS_APP } ->
+source.manifest.apps.isEmpty() ->
+
+18 a fork may lie in a clip
+script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
+val lost = lost(piece).firstOrNull() ?: return null
+val lost = lost(piece).firstOrNull { it < 0 } ?: return null
+
+18 nobody asks the owner
+script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
+filmed.toSet() - files.people
+filmed.toSet() - files.people - filmed.toSet()
+
+18 a clip may stand outside
+script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
+else -> inside.firstOrNull { ops[it] is Op.Say } ?: inside.firstOrNull()
+else -> inside.firstOrNull { ops[it] is Op.Say } ?: places.firstOrNull()
+
+07 the player can ring himself
+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
+resolve(name)?.takeIf { it.kind != ContactKind.ME }?.id
+resolve(name)?.id
+
+07 whoever did not hang up may be forgotten
+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
+        neverEnds(half ?: return)\n
+        if (half == null) return\n
+
+07 a second call may begin in the first
+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
+if (open != null) return refuse(ref, CallProblems.BUSY)
+if (open != null) return

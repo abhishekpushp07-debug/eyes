@@ -14,6 +14,7 @@ internal class TimelineReader(
     private val page: BookPage,
     private val names: BookNames,
     private val sources: BookSources,
+    private val cameras: BookCameras,
 ) {
     private val clocks = mutableListOf<BookClock>()
     private val named = mutableSetOf<String>()
@@ -50,9 +51,11 @@ internal class TimelineReader(
     }
 
     private fun offset(row: BookRow): Int? {
-        if ((FAST in row) == (SLOW in row)) {
-            return row.say(if (SLOW in row) SLOW else "id", "Write how many minutes it is wrong: fast = 7 or slow = 7")
+        val ways = listOf(FAST, SLOW, CAMERA).filter { it in row }
+        if (ways.size != LEAST) {
+            return row.say(ways.lastOrNull() ?: "id", "Write one: fast = 7, slow = 7, or camera = \"wall/camera\"")
         }
+        if (CAMERA in row) return cameras.offset(row, CAMERA)
         val key = if (FAST in row) FAST else SLOW
         val minutes = row.minutes(key, LEAST, TWO_DAYS) ?: return null
         return if (key == FAST) -minutes else minutes
@@ -287,10 +290,11 @@ internal class TimelineReader(
         const val DIAL = "clock"
         const val ABOUT = "about"
         const val FAST = "fast"
+        const val CAMERA = "camera"
         const val SLOW = "slow"
         const val SHORTEST = "shortest"
         val TABLES = setOf("lane", "clock", "road", "fact", "calls", SHORTEST)
-        val CLOCK = setOf("id", "name", FAST, SLOW, "log", "doc", "learned")
+        val CLOCK = setOf("id", "name", FAST, SLOW, CAMERA, "log", "doc", "learned")
         val FACT = setOf("source", WHO, "place", AT, UNTIL, LASTS, DIAL, ABOUT)
     }
 }

@@ -8,8 +8,8 @@ import kotlinx.serialization.json.JsonObject
 import studio.kernel.StoryClock
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
-import studio.script.model.ir.FileOrigin
 import studio.script.model.story.RecordKind
+import studio.script.model.story.recordIn
 
 /** Selection uses original row numbers, including rows that are outside the rendered viewport. */
 internal class LogViewer<T : Comparable<T>>(
@@ -71,20 +71,16 @@ internal class LogTable private constructor(
     companion object {
         private val empty = LogTable(persistentListOf(), persistentListOf())
 
-        /** An episode carries only its own registers. One of an earlier episode has no rows here. */
         fun of(
             pack: EpisodePack,
             source: FileContent.Log,
         ): LogTable = read(record(pack, source))
 
-        /** What the binding says of a log of this episode. A log of an earlier one lies in that one's pack. */
+        /** What the binding says of a log of this episode, or of an earlier one that he still has. */
         fun record(
             pack: EpisodePack,
             source: FileContent.Log,
-        ): JsonObject? {
-            val here = FileOrigin(pack.header.season, pack.header.episode)
-            return if (source.origin == here) pack.direction["log.${source.id}"] else null
-        }
+        ): JsonObject? = pack.direction[source.recordIn(pack.header)]
 
         fun read(record: JsonObject?): LogTable {
             val table = FileContent.Log.Table.read(record) ?: return empty

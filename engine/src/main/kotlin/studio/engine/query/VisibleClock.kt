@@ -95,6 +95,12 @@ private fun EpisodePack.visibleFileTarget(
     }
 }
 
+/** Whether this line, this row or this stretch between two rows stands on the paper. */
+internal fun EpisodePack.shows(
+    file: FileDef,
+    target: Target,
+): Boolean = filePage(file).passages.any { it.first == target } || registerTarget(file, target)
+
 private fun EpisodePack.documentTarget(
     file: FileDef,
     target: Target,

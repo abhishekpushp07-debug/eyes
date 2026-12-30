@@ -20,10 +20,12 @@ import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.blocks
 import studio.script.compiler.lower.player
 import studio.script.model.ThreadKind
+import studio.script.model.ir.Body
 import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.script.model.story.Edit
 import studio.script.model.story.EditTable
@@ -71,6 +73,13 @@ internal class LineThings(
     private val player = input.source.player
     private val files = input.source.fileDeclarations().getOrNull()
     private val papers = PaperSources(input.tree, input.episodes, files)
+    private val history by lazy {
+        SeedBinding
+            .compileTitle(input.source, listOf(input.tree))
+            .getOrNull()
+            ?.entries
+            .orEmpty()
+    }
     private val edits =
         episode.tables
             .of(EditTable.TABLE)
@@ -123,12 +132,6 @@ internal class LineThings(
     }
 
     private fun older(): List<LineThing> {
-        val history =
-            SeedBinding
-                .compileTitle(input.source, listOf(input.tree))
-                .getOrNull()
-                ?.entries
-                .orEmpty()
         val open = history.mapTo(mutableSetOf()) { it.thread }.associateWith(::chat)
         return history.map { message(Target.Message(it.thread, it.text), it.sender, it.at, open[it.thread]) }
     }
@@ -146,7 +149,7 @@ internal class LineThings(
         }
     }
 
-    /** What follows each option: what he sends himself, and what he hears to it. */
+    /** What follows each option: what he sends himself, and what he hears to it. A wrong proof hears something too. */
     private fun replies(
         ask: Op.Ask,
         thread: ThreadId,
@@ -160,18 +163,23 @@ internal class LineThings(
                 ?.let { later(way.place.op, it) }
                 .orEmpty()
                 .map(::passed)
-        return def.options.indices.flatMap { index ->
-            val stray = !def.settledBy(index)
-            val chosen = Fact.Chose(EndingTable.Settled(question.episode, ask.interaction, index))
-            val taken = if (stray) way else Source(chosen, way.place, way.guard)
-            def.options[index]
-                .outcome
-                .flatMap { op ->
-                    turns.mapIndexed { at, turn -> said(op, thread, taken, stray, turn, turns.take(at)) } +
-                        said(op, thread, taken, stray, past = turns) +
-                        later.map { said(op, thread, way, stray = true, through = it) }
-                }.filterNotNull()
+        val heard = { op: Op, taken: Source, stray: Boolean ->
+            turns.mapIndexed { at, turn -> said(op, thread, taken, stray, turn, turns.take(at)) } +
+                said(op, thread, taken, stray, past = turns) +
+                later.map { said(op, thread, way, stray = true, through = it) }
         }
+        val answers =
+            def.options.indices.flatMap { index ->
+                val stray = !def.settledBy(index)
+                val chosen = Fact.Chose(EndingTable.Settled(question.episode, ask.interaction, index))
+                val taken = if (stray) way else Source(chosen, way.place, way.guard)
+                def.options[index].outcome.flatMap { heard(it, taken, stray) }
+            }
+        val chat =
+            input.source.cast.threads
+                .find { it.id == thread && def.present == Presentation.PROOF }
+        val who = chat?.let { episode.pack.refusers(way.place.op, it, player, history) }.orEmpty()
+        return (answers + who.flatMap { heard(Op.Say(it, Body.Text(REFUSAL)), way, true) }).filterNotNull()
     }
 
     /**

@@ -9,6 +9,7 @@ import studio.script.compiler.read.ManifestReader
 import java.io.PrintStream
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteIfExists
 import kotlin.io.path.isDirectory
 import kotlin.io.path.writeText
 
@@ -23,46 +24,68 @@ internal class MoveCommand private constructor(
     fun run(
         root: Path,
         output: PrintStream,
-    ): Int =
-        runCatching {
-            val titles = root.toAbsolutePath().normalize().resolve("titles")
-            require(titles.isDirectory() && titles == titles.toRealPath())
-            val moved = MoveIn(Move(root.draftFolder(folder), titles.resolve(id), replace, dry)).run()
-            val tonight = PlayTonight(root, id)
-            val stuck = !dry && !moved.stopped && !tonight.reachesTheEnd()
-            val page = MovePage(moved, dry, stuck)
-            output.appendLine(page.headline)
-            if (!dry) report(root, titles.resolve(id), page, moved.stopped, output)
-            if (dry) output.print(page.text().substringAfter('\n'))
-            if (moved.stopped || stuck) return CONTENT_ERROR
-            if (play) output.appendLine("To play it, connect the phone and type: ${tonight.install}")
-            SUCCESS
-        }.getOrElse {
-            // The fault itself may hold a line of the story.
-            output.appendLine(
-                "The chapters could not move in. Nothing has changed. Check the folder and the name of the title.",
-            )
+    ): Int {
+        val titles = root.toAbsolutePath().normalize().resolve("titles")
+        val moved =
+            runCatching {
+                require(titles.isDirectory() && titles == titles.toRealPath())
+                MoveIn(Move(root.draftFolder(folder), titles.resolve(id), replace, dry)).run()
+            }.getOrElse {
+                // The fault itself may hold a line of the story.
+                output.appendLine(
+                    "$FAILED Check the folder, the name of the title and the room on the disk. If another window " +
+                        "is at work on it, or you saved a file of the title just now, type the same again.",
+                )
+                return CONTENT_ERROR
+            }
+        return runCatching { tell(moved, root, output) }.getOrElse {
+            output.appendLine(if (dry || moved.refused) "$FAILED The page could not be written." else HALF)
             CONTENT_ERROR
         }
+    }
+
+    private fun tell(
+        moved: Moved,
+        root: Path,
+        output: PrintStream,
+    ): Int {
+        // What it said about the state before must not outlive it, even when the disk takes no new one.
+        if (!dry) pages(root).forEach { it.deleteIfExists() }
+        val tonight = PlayTonight(root, id)
+        val stuck = !dry && !moved.refused && !tonight.reachesTheEnd()
+        val page = MovePage(moved, dry, stuck)
+        if (dry) output.print(page.text()) else report(root, page, moved.refused, output)
+        if (moved.refused || moved.unfair || stuck) return CONTENT_ERROR
+        if (play) output.appendLine("To play it, connect the phone and type: ${tonight.install}")
+        return SUCCESS
+    }
 
     /** Beside the other reports on this title. None of it belongs into the repository. */
     private fun report(
         root: Path,
-        place: Path,
         page: MovePage,
-        stopped: Boolean,
+        refused: Boolean,
         output: PrintStream,
     ) {
-        val reports = root.resolve("build/reports/titles/$id").createDirectories()
-        reports.resolve("intake.md").writeText(page.text())
-        reports.resolve("intake.json").writeText(page.json())
-        output.appendLine("The page: $reports/intake.md")
-        val source = if (stopped) null else ManifestReader.read(place).getOrNull()
+        output.appendLine(page.headline)
+        page.found?.let(output::appendLine)
+        val (text, json) = pages(root)
+        val reports = text.parent.createDirectories()
+        text.writeText(page.text())
+        json.writeText(page.json())
+        output.appendLine("The page: $text")
+        val source = if (refused) null else ManifestReader.read(root.resolve("titles/$id")).getOrNull()
         source?.let { writeBranches(it, reports, words = false, output) }
     }
 
+    private fun pages(root: Path) = listOf("md", "json").map { root.resolve("build/reports/titles/$id/intake.$it") }
+
     companion object {
         const val INTO = "--into"
+        private const val FAILED = "The chapters could not move in. Nothing has changed."
+        private const val HALF =
+            "The chapters have moved in. The page or the packs for the phone could not be written. " +
+                "Is the disk full? Make room and type the same again."
         private const val PLACES = "--into (?<into>\\S+)|--replace (?<replace>e\\d+(?:,e\\d+)*)"
         private val option = Regex(" (?:$PLACES|(?<dry>--dry-run)|(?<play>--play))")
         private val number = Regex("[0-9]+")

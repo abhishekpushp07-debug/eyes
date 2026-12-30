@@ -14,8 +14,10 @@ import studio.engine.query.visibleFilmTarget
 import studio.engine.query.wall
 import studio.engine.session.Intent
 import studio.engine.vm.Input
+import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
 import studio.script.model.ContactKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
@@ -167,6 +169,16 @@ internal class FilmQueryTest {
             assertNull(cut.film(seen.id))
         }
     }
+
+    @Test
+    fun aMessageGivesOnlyTheFilmItBroughtItself() =
+        open("film(alone)", listOf(Moment(alone.id, 50))).use { time ->
+            val now = time.director.state.value
+            val rows = now.view.items(chat).filterIsInstance<Item.Bubble>()
+            assertEquals(listOf(null, alone, null), rows.map { now.film(thread.id, it.seq) })
+            assertNull(now.film(thread.id, rows.last().seq + 1))
+            assertNull(now.film(ThreadId("nowhere"), rows[1].seq))
+        }
 
     @Test
     fun onlyWhatThePageShowsCanBePointedAt() {

@@ -340,6 +340,20 @@ class SoundprintTest(unittest.TestCase):
         both = (attic["voice"].sum(1, keepdims=True) // 2).astype("<i2")
         self.assertEqual([], told(np.concatenate([both, both], 1)), "in the middle there is no side")
 
+    def test_a_side_is_told_when_an_ear_would_know_it(self):
+        def told(*parts):
+            sounds = [np.sin(np.arange(int(seconds * RATE)) / 20)[:, None] * levels for seconds, *levels in parts]
+            return [(one["side"], one["from"], one["to"]) for one in soundprint.sides(np.concatenate(sounds).round())]
+        loud, less, clear, soft, gone = (10_000 * 10 ** (level / 20) for level in (0, -2, -4, -36, -44))
+        self.assertEqual([], told((1, loud, less), (1, less, loud)), "2 dB are no side")
+        self.assertEqual([("LEFT", 0, 1000), ("RIGHT", 1000, 2000)], told((1, loud, clear), (1, clear, loud)))
+        self.assertEqual([("LEFT", 0, 1000), ("RIGHT", 1000, 2000)], told((1, loud, 0), (1, 0, soft)))
+        self.assertEqual([("LEFT", 0, 1000)], told((1, loud, 0), (1, 0, gone)), "a breath is no voice")
+        self.assertEqual([("LEFT", 0, 3000)], told((1, loud, 0), (1, 0, 0), (1, loud, 0)), "he only thinks")
+        self.assertEqual([("LEFT", 0, 1000), ("LEFT", 2100, 3100)], told((1, loud, 0), (1.1, 0, 0), (1, loud, 0)))
+        every_other = np.tile([[loud], [0]], (RATE, 1))
+        self.assertEqual([], soundprint.sides(every_other), "one channel has no sides")
+
     def test_the_command(self):
         soundscape.save(self.folder / "v.wav", self.layers["stair"]["voice"])
         soundscape.save(self.folder / "r.wav", self.layers["stair"]["room"])

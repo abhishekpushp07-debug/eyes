@@ -50,6 +50,12 @@ internal fun RevealedWorld.reads(
     seq: Int,
 ): Boolean = readable(context, seq)?.let { sources(context, it.seq).last() } == seq
 
+/** Message [seq] while it stands there with the words that this line gave it: only then can he hand it in. */
+internal fun RevealedWorld.onScreen(
+    context: OpContext.InThread,
+    seq: Int,
+): Item.Bubble? = readable(context, seq)?.takeIf { reads(context, seq) }
+
 /**
  * The line that says what message [seq] says now: its own, or the last one that changed it. A piece he hands in names this one,
  * for the row of the message still has its first words.

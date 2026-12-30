@@ -7,6 +7,7 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.vm.choiceDirection
+import studio.engine.world.World
 import studio.kernel.PhoneId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
@@ -123,21 +124,20 @@ internal fun locksOf(pack: EpisodePack): List<LockDef> =
         .orEmpty()
 
 /** Every door of the episode that is still shut, also one whose question comes later. */
-internal fun SessionState.shutDoors(): List<LockDef.Door> =
-    view.pack
-        ?.let(::locksOf)
-        .orEmpty()
-        .filterNot(::opened)
-        .map { it.before }
+internal fun SessionState.shutDoors(): List<LockDef.Door> = view.pack?.let(view.raw::shutDoors).orEmpty()
+
+internal fun SessionState.opened(lock: LockDef): Boolean = view.pack?.let { view.raw.opened(it, lock) } == true
+
+internal fun World.shutDoors(pack: EpisodePack): List<LockDef.Door> =
+    locksOf(pack).filterNot { opened(pack, it) }.map { it.before }
 
 /** Only a right answer opens a door. A question that ran out leaves it shut. */
-internal fun SessionState.opened(lock: LockDef): Boolean {
-    val pack = view.pack ?: return false
+private fun World.opened(
+    pack: EpisodePack,
+    lock: LockDef,
+): Boolean {
     val index = (pack.ops.getOrNull(lock.ask) as? Op.Ask)?.interaction ?: return false
-    val chosen =
-        view.raw.pending
-            .attempt(index)
-            .settled ?: return false
+    val chosen = pending.attempt(index).settled ?: return false
     return pack.interactions[index]
         .options
         .getOrNull(chosen)

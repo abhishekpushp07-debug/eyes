@@ -113,13 +113,28 @@ class BenchThreadsTest {
     /** Android looks at the disk, and may write, as soon as it is asked for this folder. A page must not wait for that. */
     @Test
     fun aPageOpensWithoutAskingForAFolder() {
+        var onMain = 0
+        val away = CountDownLatch(1)
         val phone =
             object : ContextWrapper(RuntimeEnvironment.getApplication()) {
                 override fun getApplicationContext() = this
 
-                override fun getCacheDir(): File = error("Asked on the thread that draws")
+                override fun getCacheDir(): File {
+                    if (Looper.myLooper() == Looper.getMainLooper()) onMain++ else away.countDown()
+                    return cache
+                }
             }
-        benchPlayer(phone, { null }) { _, _ -> null }.close()
-        benchPair(phone, { null }) { _, _ -> null }.close()
+        val sound = BenchSound(AssetId("layers"), 1_000, List(5) { BenchSide.MIDDLE })
+        benchPlayer(phone, { null }) { _, _ -> null }.run {
+            open(sound)
+            assertTrue(away.await(5, TimeUnit.SECONDS), "asked by the one that decodes")
+            close()
+        }
+        benchPair(phone, { null }) { _, _ -> null }.run {
+            open(sound, 0L, sound, 0L)
+            close()
+        }
+        ends()
+        assertEquals(0, onMain, "on the thread that draws")
     }
 }

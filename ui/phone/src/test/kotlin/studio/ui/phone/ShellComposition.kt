@@ -10,9 +10,11 @@ import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -160,6 +162,13 @@ internal fun SemanticsNode.says(words: String): Boolean {
     val spoken = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
     val shown = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
     return (spoken + shown).any { words in it }
+}
+
+/** Not one word of it is cut. */
+internal fun SemanticsNode.isWhole(): Boolean {
+    val texts = mutableListOf<TextLayoutResult>()
+    if (config[SemanticsActions.GetTextLayoutResult].action?.invoke(texts) != true) return false
+    return texts.isNotEmpty() && texts.none { it.hasVisualOverflow }
 }
 
 internal fun ComposeView.shellText(): List<String> =

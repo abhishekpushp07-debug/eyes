@@ -147,9 +147,16 @@ public data class LedgerTable private constructor(
 }
 
 /** Where the pack of [reader] has the rows of this register: under its own name, or with the evening it came from. */
-public fun FileContent.Log.recordIn(reader: PackHeader): String =
-    if (origin == FileOrigin(reader.season, reader.episode)) {
-        "log.$id"
-    } else {
-        "log.${origin.season.value}.${origin.episode}.$id"
-    }
+public fun FileContent.Log.recordIn(reader: PackHeader): String = origin.record("log", id, reader)
+
+/** The same for the pages of a document. */
+public fun FileContent.Document.recordIn(reader: PackHeader): String = origin.record("doc", id, reader)
+
+private fun FileOrigin.record(
+    kind: String,
+    id: String,
+    reader: PackHeader,
+): String {
+    val here = this == FileOrigin(reader.season, reader.episode)
+    return if (here) "$kind.$id" else "$kind.${season.value}.$episode.$id"
+}

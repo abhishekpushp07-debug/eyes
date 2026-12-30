@@ -6,6 +6,7 @@ import studio.engine.query.interactionView
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
+import studio.engine.vm.Vm
 import studio.engine.vm.firstMessageSequence
 import studio.engine.vm.messageSequences
 import studio.engine.world.Status
@@ -25,13 +26,16 @@ import studio.script.model.story.FieldTable
 /** Enumerate the UI's real submissions. A skipped offer requires no synthetic journal entry. */
 internal object VmMoves {
     private const val MISSING_SEQUENCE = 0
+    const val COMPARE = "compare"
 
+    @Suppress("LongParameterList") // The last three have a default. Without [hand] he has all that lies in a file.
     fun valid(
         pack: EpisodePack,
         step: Step,
         rng: Rng,
         vocab: Vocab? = null,
         sources: List<MoveSource> = MoveSources.all,
+        hand: Vm.Hand? = null,
     ): List<Move<Input>> {
         val world = step.world
         if (world.status != Status.RUNNING) return emptyList()
@@ -40,14 +44,14 @@ internal object VmMoves {
             .sortedBy { it.value }) {
             options.offer(Input.PinIt(pin), null)
         }
-        for (index in world.pending.optional.sorted()) options.interaction(pack, world, index)
+        for (index in world.pending.optional.sorted()) options.interaction(pack, world, index, hand)
         when (val block = step.block) {
             Block.NeedsSend -> {
                 options.send(Input.Send)
             }
 
             is Block.NeedsChoice -> {
-                options.interaction(pack, world, block.interaction)
+                options.interaction(pack, world, block.interaction, hand)
                 options.wait(pack.waiting(block.interaction))
             }
 
@@ -62,7 +66,7 @@ internal object VmMoves {
                 return emptyList()
             }
         }
-        for (source in sources) options.append(source.moves(pack, step))
+        for (source in sources) options.append(source.moves(pack, step, hand))
         val outside = FieldMoves(rng.fork("field")).moves(pack, step)
         return (options.valid() + outside).distinctBy { it.input }
     }
@@ -71,6 +75,7 @@ internal object VmMoves {
         pack: EpisodePack,
         world: World,
         index: Int,
+        hand: Vm.Hand?,
     ) {
         val view = world.interactionView(pack, index) ?: return
         val definition = pack.interactions[index]
@@ -93,7 +98,11 @@ internal object VmMoves {
                 // A scene outside takes orders only. Anything else is refused there and is no miss.
                 val outside = definition.tool == FieldTable.TABLE.name
                 val miss = Input.Submit(index, ThreadId("unknown"), MISSING_SEQUENCE).takeUnless { outside }
-                builder.targets(this, miss) { target -> world.submit(pack, index, target, table) }
+                builder.targets(this, miss) { target ->
+                    // A comparison lays its own two pictures on the table.
+                    val own = definition.tool == COMPARE && target is Target.Hotspot
+                    world.submit(pack, index, target, table, hand.takeUnless { own })
+                }
                 fallback(index, definition, builder) { world.hadOnce(pack, it) }
             }
 
@@ -108,10 +117,11 @@ internal object VmMoves {
         index: Int,
         target: Target,
         table: List<Target>,
+        hand: Vm.Hand?,
     ): Input.Submit? =
         when {
             target is Target.Message -> {
-                standingSequence(pack, target)?.let { Input.Submit(index, target.thread, it) }
+                sequence(pack, target, hand)?.let { Input.Submit(index, target.thread, it) }
             }
 
             target is Target.Pin -> {
@@ -119,7 +129,11 @@ internal object VmMoves {
             }
 
             target.holdsOthers() -> {
-                sequenceItem(pack, target)?.let { Input.Submit(index, it) }
+                sequenceItem(pack, target, hand)?.let { Input.Submit(index, it) }
+            }
+
+            hand?.holds(target) == false -> {
+                null
             }
 
             else -> {
@@ -135,27 +149,48 @@ internal object VmMoves {
         (target as? Target.Message)?.let { firstMessageSequence(it) != null && standingSequence(pack, it) == null }
             ?: target.parts().any { hadOnce(pack, it) }
 
+    /** The line that says these words and stands there still. The hand knows that too, and whether he can read it. */
+    private fun World.sequence(
+        pack: EpisodePack,
+        target: Target.Message,
+        hand: Vm.Hand?,
+    ): Int? = if (hand == null) standingSequence(pack, target) else hand.sequence(target)
+
     private fun World.sequenceItem(
         pack: EpisodePack,
         target: Target,
+        hand: Vm.Hand?,
     ): Target? =
         when (target) {
-            is Target.Message -> target.takeIf { standingSequence(pack, it) != null }
-            is Target.Pin -> target.takeIf { it.id in inventory.pins }
-            is SetOf -> heldSet(pack, target)
-            else -> target.withParts { sequenceItem(pack, it) }
+            is Target.Message -> {
+                target.takeIf { sequence(pack, it, hand) != null }
+            }
+
+            is Target.Pin -> {
+                target.takeIf { it.id in inventory.pins }
+            }
+
+            is SetOf -> {
+                heldSet(pack, target, hand)
+            }
+
+            else -> {
+                val there = target.parts().isNotEmpty() || hand?.holds(target) != false
+                target.takeIf { there }?.withParts { sequenceItem(pack, it, hand) }
+            }
         }
 
     private fun World.heldSet(
         pack: EpisodePack,
         target: SetOf,
+        hand: Vm.Hand?,
     ): Target? {
-        val lines = target.items.filterIsInstance<Target.Message>().filter { standingSequence(pack, it) != null }
-        val rows = messageSequences(lines)
+        val lines = target.items.filterIsInstance<Target.Message>().filter { sequence(pack, it, hand) != null }
+        val rows = hand?.sequences(lines) ?: messageSequences(lines)
         val held =
             target.items
                 .mapNotNull {
-                    if (it is Target.Message) it.takeIf(rows::containsKey) else sequenceItem(pack, it)
+                    if (it is Target.Message) it.takeIf(rows::containsKey) else sequenceItem(pack, it, hand)
                 }.toSet()
         return held.takeIf { it.size >= target.enough }?.let { SetOf(it) }
     }

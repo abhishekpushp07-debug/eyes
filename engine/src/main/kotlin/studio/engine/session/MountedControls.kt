@@ -39,6 +39,7 @@ private fun SessionState.withPlayer(intent: Intent): ViewState? =
         is Intent.DismissNotice -> withDismissedNotice(intent)
         is Intent.KeepOrder -> withOrder(intent)
         is Intent.NamePin -> withPinName(intent)
+        is Intent.Lay -> withLaid(intent)
         is Intent.Watch -> withWatched(intent)
         else -> withWriting(intent)
     }

@@ -3,6 +3,7 @@ package studio.app.book3
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -10,6 +11,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import studio.app.LocalTitleFeedback
 import studio.app.StudioApp
@@ -18,8 +21,10 @@ import studio.apps.chat.media.LocalVoiceMuted
 import studio.apps.chat.media.VoiceFrame
 import studio.engine.bench.Bench
 import studio.engine.session.TitleSession
+import studio.media.bench.audible
 import studio.media.bench.benchPair
 import studio.media.bench.benchPlayer
+import studio.media.bench.heardAgain
 import studio.platform.Settings
 import studio.script.model.story.SoundTable
 import studio.surfaces.bench.BenchDoor
@@ -80,6 +85,15 @@ private fun rememberVoice(files: BenchFiles): BenchSounds {
             benchPlayer(context, files::open) { silence, volume -> audio?.lease(silence, volume, alone = true) }
         }
     WhileSeen(player, player::rest)
+    LaunchedEffect(player, audio) {
+        heardAgain(player.state.map { it.mute }.distinctUntilChanged()) {
+            if (audio?.audible ==
+                true
+            ) {
+                player.regained()
+            }
+        }
+    }
     return remember(player) { BenchSounds { bench, atMs -> BenchVoice(player, bench, atMs) } }
 }
 
@@ -93,6 +107,7 @@ private fun rememberRooms(files: BenchFiles): RoomSounds {
             benchPair(context, files::open) { silence, volume -> audio?.lease(silence, volume, alone = true) }
         }
     WhileSeen(pair, pair::rest)
+    LaunchedEffect(pair, audio) { heardAgain(pair.mute) { if (audio?.audible == true) pair.regained() } }
     return remember(pair) {
         RoomSounds { here, hereMs, other, otherMs ->
             BenchTurns(

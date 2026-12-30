@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import studio.apps.evidence.detail.EvidenceActions
 import studio.engine.query.Ledgers
+import studio.engine.vm.Input
 import studio.kernel.Lexicon
 import studio.kernel.PinId
 import studio.script.model.LexKeys
@@ -44,7 +45,7 @@ import studio.ui.kit.components.PaperLines
 import studio.ui.kit.components.PaperMargin
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.phone.plugin.rememberAnswerPrompt
-import studio.ui.phone.shell.LocalAnswerMiss
+import studio.ui.phone.shell.rememberHandIn
 
 /** What hangs on a thing that he keeps. Nothing, until he can open the paper. */
 @Composable
@@ -56,9 +57,12 @@ internal fun mountedLabel(
     if (pin == null) return
     val frame = owner.state.collectAsState().value
     val label = remember(owner, pin, frame) { LabelState.of(owner, pin) } ?: return
-    val miss = LocalAnswerMiss.current
+    val handIn = owner.rememberHandIn()
     var marked by rememberSaveable(label.asked?.question) { mutableStateOf<Int?>(null) }
-    custodyLabel(label, marked, { marked = it }) { gap -> Ledgers.name(owner, owner.state.value, gap, miss) }
+    custodyLabel(label, marked, { marked = it }) { gap ->
+        val question = label.asked?.question ?: return@custodyLabel
+        if (!handIn(owner.state.value, Input.Submit(question, gap))) return@custodyLabel
+    }
 }
 
 /**
