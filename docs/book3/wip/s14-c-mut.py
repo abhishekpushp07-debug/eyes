@@ -1,7 +1,7 @@
-# Copy all s14-c-* without the prefix into a folder, and set S (that folder) and R/T (S/tree, a worktree of its own: git worktree add --detach) in them.
+# Set S and R (S/tree, a worktree of its own) where these lie. S is /tmp/s14/c2 here.
 # mut.py on|off|report <plan.py>. Every break of a plan is written into the sources at once and sleeps until its number is set.
 import sys, os, json, subprocess
-R = '/tmp/claude-0/s/194188558966/scratchpad/c/tree/'; S = '/tmp/claude-0/s/194188558966/scratchpad/c/'
+R = '/tmp/s14/c2/tree/'; S = '/tmp/s14/c2/'
 plan = {}; exec(open(sys.argv[2]).read(), plan)
 B = plan['BREAKS']; MAIN = R + 'surfaces/src/main/kotlin/studio/surfaces/'
 SWITCH = R + 'surfaces/src/main/kotlin/studio/Mutant.kt'; RUNNER = R + 'surfaces/src/test/kotlin/studio/surfaces/MutantRunTest.kt'
@@ -53,6 +53,7 @@ class MutantRunTest {
                 override fun describe() = "no pictures"
             }
         for ((id, names) in plan.withIndex()) {
+            if (File("/tmp/s14/c2/stop").exists()) return
             System.setProperty("studio.mutant", "$id")
             val request = Request.classes(*names.map { Class.forName(it) }.toTypedArray()).filterWith(filter)
             val result = JUnitCore().run(request)
