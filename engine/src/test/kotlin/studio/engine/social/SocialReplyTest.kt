@@ -13,6 +13,7 @@ import studio.engine.vm.Input
 import studio.engine.vm.Step
 import studio.engine.vm.StoryRows
 import studio.engine.world.World
+import studio.kernel.SeasonId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -78,6 +79,24 @@ internal class SocialReplyTest {
                 }
             assertEquals(listOf("You were not at home" to ann, "Good morning" to null, "Slept?" to bo), waits)
         }
+    }
+
+    /** Episodes are counted anew in every season, and in the first of each somebody writes in the same line. */
+    @Test
+    fun theFirstEveningOfAnotherSeasonIsNotLastNight() {
+        val autumn =
+            night.run {
+                EpisodePack(
+                    header.copy(season = SeasonId("autumn")),
+                    listOf(ops.first(), say("Rain", day(1, 20), bo), ops.last()),
+                )
+            }
+        val years =
+            Social.Past(listOf(seen(autumn, CheckedVm.run(autumn, World.start(villageTitle, autumn)))) + past.episodes)
+        val day = pack(2, lines, under)
+        val step = CheckedVm.run(day, World.start(villageTitle, day))
+        val now = SessionState(seen(day, step), DirectorState(revealed = step.world.seq), SessionStatus.PLAYING)
+        assertEquals(ann, Social.replyTo(now, years))
     }
 
     @Test

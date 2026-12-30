@@ -1,0 +1,95 @@
+{
+ "where": {
+  "SocialReplyTest": ":engine:test",
+  "SocialRoomTest": ":engine:test",
+  "SocialFrameTest": ":engine:test",
+  "StreamRulesTest": ":script:compiler:test",
+  "KeptForTomorrowTest": ":engine:test"
+ },
+ "breaks": [
+  [
+   "engine/src/main/kotlin/studio/engine/social/Attend.kt",
+   "val views = past.episodes + view\n",
+   "val views = listOf(view)\n",
+   "13 the post may be of last night",
+   "SocialReplyTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Attend.kt",
+   "it.raw.episode.season == host.season && it.raw.episode.episode == host.episode",
+   "it.raw.episode.episode == host.episode",
+   "13 the first evening of another season is another evening",
+   "SocialReplyTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Attend.kt",
+   "it.raw.episode.season == host.season && it.raw.episode.episode == host.episode",
+   "it.raw.episode.season == host.season",
+   "13 the evening of the post, not any",
+   "SocialReplyTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Attend.kt",
+   "StoryLine(episode.season, episode.episode, view.raw.cursor.pc)",
+   "StoryLine(episode.season, episode.episode, view.raw.cursor.pc - 1)",
+   "13 the line that waits, not the one before",
+   "SocialReplyTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Attend.kt",
+   "(rows.find { it.at == next } as? Comment)?.on ?: return null",
+   "rows.filterIsInstance<Comment>().find { it.at.pc >= next.pc }?.on ?: return null",
+   "13 a post of his own is nobody else's",
+   "SocialReplyTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Room.kt",
+   "clip = on.stream.clip.takeIf { on.state is StreamState.Live }",
+   "clip = on.stream.clip",
+   "20 no picture after the end",
+   "SocialRoomTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Room.kt",
+   "clip = on.stream.clip.takeIf { on.state is StreamState.Live }",
+   "clip = on.stream.clip.takeIf { said.isNotEmpty() && on.state is StreamState.Live }",
+   "20 the picture is there from the first line",
+   "SocialRoomTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Social.kt",
+   "?.get(clip)\n",
+   "?.films?.firstOrNull()\n",
+   "20 the film it names, not any",
+   "SocialFrameTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Social.kt",
+   "(listOf(frame.view) + past.episodes).firstNotNullOfOrNull {\n            it.pack?.let(FilmTable",
+   "listOf(frame.view).firstNotNullOfOrNull {\n            it.pack?.let(FilmTable",
+   "20 the film of last night still runs",
+   "SocialFrameTest"
+  ],
+  [
+   "script/model/src/main/kotlin/studio/script/model/StreamDef.kt",
+   "    @Shows(\"clip\")\n",
+   "",
+   "20 a release asks for the film",
+   "StreamRulesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/vm/PlayerPins.kt",
+   "            .filter(::holds)\n",
+   "",
+   "33 only what he kept tonight goes into the morning",
+   "KeptForTomorrowTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/vm/PlayerPins.kt",
+   ".takeUnless { it in bag }",
+   ".takeUnless { it in bag && it !in bag }",
+   "33 a pin he had already is not given again",
+   "KeptForTomorrowTest"
+  ]
+ ]
+}
