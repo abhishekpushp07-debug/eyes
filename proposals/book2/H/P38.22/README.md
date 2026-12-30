@@ -122,6 +122,12 @@ detaches. The host withdraws that exact start before it can open the clip. It ke
 caption and samples settings on return. A fresh voice token makes the old dispatcher callback harmless.
 A recording that already started still waits for its own drain on cancellation.
 
+Run `SpokenA11yHostTest.replacementDuringQueuedWithdrawalRetiresOnlyTheOldVoice`.
+Detach a queued voice and present the same caption muted on another surface during withdrawal.
+The host formerly tried to defer the retired token and threw. Only the replacement now reads.
+If withdrawal fails, `replacementDuringRefusedWithdrawalCutsTheOldVoiceBeforeStartingTheNext`
+checks that the old voice receives one cut and the replacement waits for silence.
+
 Run `SpokenLineOutputTest.detachedQueuedStartStaysSilentAfterFailedSampleAndOnlyTheNextOccurrenceRetries`.
 Detach a call before running the dispatcher, then fail the volume read on return with the reader off.
 Previously the clip opened while detached. The line now stays silent through repeated attachment and

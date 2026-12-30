@@ -202,7 +202,10 @@ class SpokenA11yHostTest {
     private lateinit var report: (Signal) -> Unit
     private lateinit var silent: () -> Unit
     private var probe: (Playback) -> Signal? = { null }
+    private var withdraw: (PlayVoice) -> Boolean = { false }
     private val connected = SpokenA11yHost(true, true, object : SpokenA11yHost.Output {
+        override fun withdrawQueued(voice: PlayVoice) = withdraw(voice)
+
         override fun display(command: Display) = record(command)
 
         override fun start(token: Playback, report: (Signal) -> Unit) {
@@ -248,6 +251,38 @@ class SpokenA11yHostTest {
         held = null
         host.ended(token)
         return token
+    }
+
+    @Test
+    fun replacementDuringQueuedWithdrawalRetiresOnlyTheOldVoice() {
+        connected.present(line)
+        val old = report
+        withdraw = { voice ->
+            assertSame(held, voice)
+            held = null
+            connected.output(readerOn = true, soundOn = false)
+            connected.present(line.copy(occurrence = 2))
+            true
+        }
+        connected.setAttached(1, false)
+        connected.setAttached(1, true)
+        old(Signal.NOT_STARTED)
+        assertEquals(listOf("show caption", "voice 1", "show caption", "read caption"), events)
+        assertEquals(2L, (held as ReadPolitely).occurrence)
+    }
+
+    @Test
+    fun replacementDuringRefusedWithdrawalCutsTheOldVoiceBeforeStartingTheNext() {
+        connected.present(line)
+        withdraw = {
+            connected.present(line.copy(occurrence = 2))
+            false
+        }
+        connected.setAttached(1, false)
+        assertEquals(listOf("show caption", "voice 1", "cut"), events)
+        finish(Signal.CANCELLED)
+        silent()
+        assertEquals(listOf("show caption", "voice 2"), events.drop(3))
     }
 
     @Test

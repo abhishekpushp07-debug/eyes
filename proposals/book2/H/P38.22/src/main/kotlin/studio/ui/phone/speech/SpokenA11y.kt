@@ -345,10 +345,16 @@ internal class SpokenA11yHost(
                 when {
                     current != null -> {
                         if (current.token === next) {
-                            if (current.version == attachmentVersion || next !is SpokenA11y.PlayVoice ||
-                                !current.output.withdrawQueued(next)) return
+                            if (current.version == attachmentVersion || next !is SpokenA11y.PlayVoice) return
+                            // Withdrawal can replace the surface or finish the old request inline.
+                            val withdrawn = current.output.withdrawQueued(next)
+                            if (completed != null) continue
+                            if (!withdrawn) {
+                                if (wanted === next) return
+                                continue
+                            }
                             playing = null
-                            display = policy.defer(next)
+                            if (isCurrent(next.occurrence)) display = policy.defer(next)
                             wanted = null
                             continue
                         }
