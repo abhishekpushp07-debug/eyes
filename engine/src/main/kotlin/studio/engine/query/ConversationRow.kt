@@ -26,6 +26,8 @@ public data class ConversationRow(
     val glyph: String?,
     /** So many of the unread messages were opened on another device of the player's account. */
     val opened: Int = 0,
+    /** The story goes on here and nothing new is to be read: a mark without a number. */
+    val waits: Boolean = false,
 )
 
 internal fun Flow<SessionState>.conversationRows(): Flow<PersistentList<ConversationRow>> {
@@ -70,7 +72,17 @@ private fun SessionState.conversation(entry: ThreadRowData): ConversationRow {
     val mine = preview?.fromPlayer == true
     val receipt = row.receipt.takeIf { mine }
     val opened = Watch.openedElsewhere(this, entry.id)
-    return ConversationRow(row, entry.avatar, activity.time, mine, receipt, preview?.sender, preview?.glyph, opened)
+    return ConversationRow(
+        row,
+        entry.avatar,
+        activity.time,
+        mine,
+        receipt,
+        preview?.sender,
+        preview?.glyph,
+        opened,
+        waitsIn(entry.id),
+    )
 }
 
 private const val FIRST_REVEAL = 0

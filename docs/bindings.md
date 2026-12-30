@@ -33,6 +33,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice` | `deadline` | positive integer in seconds, or a story time | no deadline | `10` or `"06:00"` |
 | `choice` | `seconds` | positive integer in seconds | from the title's curve | `40` beside a deadline at a story time |
 | `choice` | `ring` | positive integer in rings of three seconds | no deadline | `6` gives the player 18 seconds |
+| `choice` | `from` | contact who rings | absent | `"Wim"` on a choice with roles |
 | `choice` | `option` | table array | empty | `[[choice.option]]` |
 | `choice` | `thread` | string | current thread | `contact` |
 | `choice` | `draft` | string | absent | `Follow-up draft` |
@@ -49,10 +50,11 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice.claim` | `from` | message anchor or verbatim quote | required | `text("I found it")` |
 | `choice.option` | `at` | string | required | `Open the notes` |
 | `choice.option` | `say` | boolean or text | inferred | `false` |
-| `choice.option` | `onTimeout` | boolean | false | `true` on one option requires a deadline |
+| `choice.option` | `onTimeout` | boolean | false | `true` on one option, which always ends the question; it needs a `deadline`, or a phone under `[[exam]]` with `minutes` in the player's hand |
 | `choice.option` | `targets` | target array | empty | `[pin(P01)]` |
 | `choice.option` | `glyph` | action name | absent | `"opened"` on a silent option |
 | `choice.option` | `call` | `answer`, `decline`, `message` or `ringout` | absent | `"answer"` |
+| `choice.option` | `role` | the same as `call` | absent | `"answer"` |
 | `pin` | `id` | pin ID | required | `P01` |
 | `pin` | `grant` | enum | auto | `manual` |
 | `pin` | `source` | target reference | absent | `info(contact)` |
@@ -97,6 +99,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `art.regions` | `shape` | enum | required | `rect` |
 | `art.regions` | `coords` | number array | required | `[0.1,0.2,0.3,0.4]` |
 | `art.regions` | `altLabel` | string | absent | `Folder at the left` |
+| `art.regions` | `cut` | written by the pen | never asked about | `1a2b3c4d` |
 | `stage` | `at` | anchor | required | `event("The bell rings")` |
 | `stage` | `hold` | seconds | none | `2.5` |
 | `stage` | `pause` | seconds | none | `1.5` |
@@ -121,7 +124,9 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `doc` | `pages` | string array | empty | `[Receipt contents]` |
 | `doc` | `pin` | pin ID | absent | `P01` |
 | `log` | `id` | string | required | `gate-log` |
+| `log` | `kind` | string | a plain register | `cars` |
 | `log` | `columns` | string array | empty | `["Gate", "Badge"]` |
+| `log` | `form` | string | a printed list | `"book"` |
 | `log` | `rows` | table array | empty | `[{time="06:05", text="Opened"}]` |
 | `log.rows` | `time` | string | required | `06:05` |
 | `log.rows` | `text` | string | required | `Opened` |
@@ -152,7 +157,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `page` | `index` | integer | required | `1` |
 | `page` | `bank` | string array | generated | `[early, late]` |
 
-Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`. Resolution values are `commit`, `retry`, `patience` and `optional`. A route is `thread(id)`, `app(id)` or `scene`. A hold is unskippable and may last up to 12 seconds. For regions, use `rect` with x, y, width and height, `circle` with center x, center y and radius, or `polygon` with successive x and y pairs. Coordinates are normalized to the image.
+Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`. Resolution values are `commit`, `retry`, `patience` and `optional`. A route is `thread(id)`, `app(id)` or `scene`. An `action` has no buttons: the player answers it by what he touches in the phone, so at least one of its options names such a thing in `targets`. A draft warns of one that names none, a release refuses it. A hold is unskippable and may last up to 12 seconds. For regions, use `rect` with x, y, width and height, `circle` with center x, center y and radius, or `polygon` with successive x and y pairs. Coordinates are normalized to the image. A place that is drawn by hand remembers its picture as `cut`: when the picture is made anew, the compiler asks once whether the place still fits. Nobody has to type it, and a region without it is never asked about.
 
 ## Clocks
 
@@ -250,11 +255,14 @@ For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof op
 | Ordered combination | `sequence(thread(contact), pin(P01))` |
 
 The answers of the third book (words inside a message, moments of a clip, sets, papers) are in `docs/bindings/targets.md`.
+Posts, stories and comments are in `docs/bindings/social.md`, a live broadcast in `stream.md`, changed messages in `edits.md`, messages set for
+later in `later.md`, how often a word stands in a long paper in `finds.md`, each with an example to copy.
 
 Use `compare` to identify the two assets whose aspect ratios must agree. Keep targets unique within each choice. Options keep their authored order and remain available through the option list.
 
 In a case, commas part the grounds and `|` parts the papers that can hold one of them. `2 of (pin(P01) | pin(P02) | pin(P03))`
-asks for two of the three. `lacks(2)` is the right option of the same question while its second ground is empty. When he
+asks for two of the three. `lacks(2)` is the right option of the same question while its second ground is empty, and the first
+of them when several are right. Every right option stands above it. When he
 chooses a sentence first, write `against(<claim>, grounds(...))` on every option. No case names more than eight papers, and
 each ground can be held on every road that leads to the question.
 
@@ -335,10 +343,10 @@ Who reads along and who knows what have a file for the whole title: `bindings/wa
 - `BIND_INVALID` — use a supported key and value shape.
 - `BIND_OPTION_NOT_FOUND` — match an existing option label.
 - `BIND_TARGET_SHARED` — assign the target to one option.
-- `BIND_PIN_SOURCE_UNREACHABLE` — place the source before its manual grant on every path.
+- `BIND_PIN_SOURCE_UNREACHABLE` — place the source before its manual grant on every path. A picture `moment(clip, 288)` needs the clip above the pin. As a warning: no message matches, so give chat, time and first words, `message(maa, 21:04, "first words")`.
 - `BIND_CUE_UNKNOWN` — choose a default cue ID, declare the sound in the title's sounds.toml, or explicitly select none.
 - `ASSET_AUDIO_TOO_LARGE` — shorten or compress the audio file for its channel before packaging.
-- `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates.
+- `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates. If the picture is a new one, draw the place again or say that it still fits.
 - `BIND_REGION_OVERLAP` — separate regions so they overlap by at most half the smaller region.
 - `BIND_DEADLINE_RETRY` — take the deadline from a question that waits for the right answer, or let it accept any.
 - `BIND_DEADLINE_PASSED` — name a minute after the last message before the question.
@@ -356,7 +364,7 @@ Who reads along and who knows what have a file for the whole title: `bindings/wa
 - `BIND_TABLE_UNKNOWN` — rename the file or block to one the title format knows.
 - `BIND_TABLE_INVALID` — check the keys and values of this table against its format.
 - `BIND_TABLE_REFERENCE` — name a contact, thread, file, flag or line that exists in this title.
-- `BIND_PHONE_INVALID` — give the phone an ID, an owner from the cast and at least one conversation.
+- `BIND_PHONE_INVALID` — name a phone that is in the file, and keep its look to the rules of `phone` in `title.toml`.
 - `BIND_PHONE_THREAD_SHARED` — keep each conversation on one phone and mark the second copy of a message with SAME.
 - `BIND_WATCH_INVALID` — check who reads through whom, over which conversations, and that the window opens before it shuts.
 - `BIND_CLIP_INVALID` — check the clip, its frames and the marked moments.
@@ -367,10 +375,10 @@ Who reads along and who knows what have a file for the whole title: `bindings/wa
 - `BIND_FACT_INVALID` — check the row of the ledger that is named: its fact, its line and its people.
 - `BIND_BENCH_INVALID` — check the layers, the marks and the text road of the recording.
 - `BIND_SOCIAL_LINE` — point the block at one message with a clock under the heading of a page, and keep its times in order and inside its life. Ask questions in a chat or in a scene, or route them there: a page has no place for an answer.
-- `BIND_SOCIAL_GONE` — let the story stay up longer, or let the comment come earlier.
+- `BIND_SOCIAL_GONE` — let the story stay up longer, let the comment or the question come earlier, or pin the story for the player. As a warning: lead the player to the story.
 - `BIND_STREAM_CUE` — open with a notice of the app, show lines that tell what the picture shows, and stop before a scene in another place.
 - `BIND_EDIT_LINE` — name the line that edits or deletes, and an earlier message of the same writer and heading.
-- `BIND_LATER_LINE` — bind a message set for later to one line of the player with a later time.
+- `BIND_LATER_LINE` — name one message with a clock, of the player or of anybody else, and a time before it goes.
 - `BIND_CALL_INVALID` — check the speakers, the lines and the end of the call, its clips and who may be filmed.
 - `BIND_FIND_COUNT` — name a document of `files.toml` that is longer than what the phone shows, and count no fewer places than the shown pages hold.
 - `BIND_FIELD_INVALID` — check the places, the orders and the outcomes of the field work.
@@ -422,10 +430,14 @@ at = 'event("Calling · Tove")'
 hand = "call"
 ```
 
-Give every option of the choice one role, and no role twice. `message` needs an option that is sent as text. `ring` counts rings of
-three seconds. It is the deadline of the choice, so leave `deadline` and `onTimeout` out. When the phone falls silent the `ringout`
-option happens; without one the question closes and the story goes on. Leave `ring` out and the phone rings until the player decides.
-`hand` waits on a `Calling` line until the player calls. It needs a contact of the cast and an app of the kind `calls`.
+Put the choice right behind the ring: whatever is said in between ends it. Give every option of the choice one role, and no role
+twice. `message` needs an option that is sent as text. `ring` counts rings of three seconds. It is the deadline of the choice, so
+leave `deadline` and `onTimeout` out. When the phone falls silent the `ringout` option happens; without one the question closes and
+the story goes on. Leave `ring` out and the phone rings until the player decides. `hand` waits on a `Calling` line until the player
+calls. It needs a contact of the cast and an app of the kind `calls`.
+`role = "answer"` on an option is the same as `call = "answer"`, and beside it the choice may say `present = "call"` and
+`from = "Wim"`, who has to be the one who rings. Both spellings give the same pack, byte for byte. To answer and to hang up are no
+answers of the story: nothing is written into the journal for them.
 Without a screen for calls the same choice is an ordinary sheet, and the story is the same.
 
 ## A call that is filmed or kept
@@ -528,6 +540,7 @@ who = "contact"                 # a cast ID or a lane; a message speaks for its 
 place = "Yard"                  # a place of a scene or of a road
 until = "21:30"                 # or lasts = 25; without either it holds for that minute
 about = 10                      # "about nine": up to so many minutes earlier or later, and nobody is caught in a lie by that
+                                # not on a message: the phone shows its very minute
 
 [[fact]]
 source = "pin(P01)"

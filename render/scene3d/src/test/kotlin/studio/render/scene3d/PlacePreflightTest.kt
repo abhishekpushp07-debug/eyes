@@ -1,9 +1,14 @@
 package studio.render.scene3d
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import studio.render.scene3d.api.PlaceLevel
 import studio.render.scene3d.filament.Accounting
@@ -29,6 +34,8 @@ internal class PlacePreflightTest {
         val nodes: List<String> = room.levels.map { it.node },
         val file: Sizes = Sizes(),
         val needs: List<String> = listOf(BASIS, "KHR_materials_unlit"),
+        val atlases: Int = 1,
+        val mode: Int = 4,
     )
 
     private data class Sizes(
@@ -60,11 +67,25 @@ internal class PlacePreflightTest {
         assertEquals(SceneFault.EXTENSION, refused(House(needs = listOf(BASIS, "KHR_lights_punctual"))))
     }
 
+    /** Each of these is small enough alone. A phone holds all of them at once. */
+    @Test
+    fun allPicturesTogetherStayInsideTheirBudget() {
+        assertEquals(4 * 5_592_432L, preflight.inspect(House(atlases = 4).glb()).bytes)
+        assertEquals(SceneFault.TEXTURE_BUDGET, refused(House(atlases = 5)))
+    }
+
+    /** A strip draws far more triangles than its indices tell. */
+    @Test
+    fun trianglesAreCountedOnlyWhereTheyAreListed() {
+        for (mode in listOf(5, 6)) assertEquals(SceneFault.MODEL, refused(House(mode = mode)))
+    }
+
     @Test
     fun everyLevelHasItsOwnNode() {
         assertEquals("level.low", PlaceLevel("low", 0.0, 2.5).node)
         assertEquals(SceneFault.MODEL, refused(House(listOf("level.low"))))
-        assertEquals(SceneFault.MODEL, refused(House(listOf("level.low", "level.high", "level.low"))))
+        val light = Sizes(triangles = 100)
+        assertEquals(SceneFault.MODEL, refused(House(listOf("level.low", "level.high", "level.low"), light)))
         assertEquals(SceneFault.MODEL, refused(House(listOf("low", "high"))))
     }
 
@@ -89,10 +110,17 @@ internal class PlacePreflightTest {
 
     @Test
     fun theStoreRoomPasses() {
-        val file = File("../../titles/_fixtures/p68/assets/place/storeroom.glb")
-        assumeTrue("the store room is baked in P68.07", file.exists())
-        val levels = listOf(PlaceLevel("ground", 0.0, 2.6), PlaceLevel("loft", 2.8, 2.2))
-        val plan = PlacePreflight(caps, false, levels).inspect(file.readBytes())
+        val folder = File("../../titles/_fixtures/p68/assets/place")
+        val floors = Json.parseToJsonElement(folder.resolve("storeroom.json").readText()).jsonObject.getValue("floors")
+        val levels =
+            floors.jsonArray.map(JsonElement::jsonObject).map { floor ->
+                val frame = floor.getValue("frame").jsonObject
+                val (base, height) = listOf("base", "height").map { frame.getValue(it).jsonPrimitive.double / 100 }
+                PlaceLevel(floor.getValue("id").jsonPrimitive.content, base, height)
+            }
+        val known = listOf(PlaceLevel("ground", 0.0, 2.5), PlaceLevel("loft", 2.65, 2.0))
+        assertEquals("PlaceLifecycleTest has these numbers too", known, levels)
+        val plan = PlacePreflight(caps, false, levels).inspect(folder.resolve("storeroom.glb").readBytes())
         assertTrue(plan.bytes in 1L..24_000_000L)
     }
 
@@ -110,14 +138,15 @@ internal class PlacePreflightTest {
     }
 
     private fun House.glb(): ByteArray {
+        val textures = List(atlases) { """{"extensions":{"$BASIS":{"source":0}}}""" }
         val names = nodes.joinToString { """{"name":"$it","mesh":0}""" }
-        val parts = List(file.draws) { """{"indices":0,"material":0}""" }
+        val parts = List(file.draws) { """{"indices":0,"material":0,"mode":$mode}""" }
         val needed = needs.joinToString { "\"$it\"" }
         val json =
             """
             {"asset":{"version":"2.0"},"buffers":[{"byteLength":$BINARY}],"accessors":[{"count":${file.triangles * 3}}],
              "bufferViews":[{"buffer":0,"byteLength":$BINARY}],"images":[{"bufferView":0,"mimeType":"image/ktx2"}],
-             "textures":[{"extensions":{"$BASIS":{"source":0}}}],"materials":${List(file.materials) { "{}" }},
+             "textures":$textures,"materials":${List(file.materials) { "{}" }},
              "meshes":[{"primitives":$parts}],"nodes":[$names],"extensionsRequired":[$needed]}
             """.trimIndent()
         val padded = maxOf((json.length + 3) / 4 * 4, file.bytes - OVERHEAD - BINARY)

@@ -1,10 +1,11 @@
 package studio.ui.phone.notify
 
-internal enum class NoticeAction { OPEN_CHAT, DISMISS }
+internal enum class NoticeAction { OPEN_CHAT, OPEN_APP, DISMISS }
 
 internal data class NoticeLabels(
     val opensChat: String,
     val dismiss: String,
+    val opensApp: String = "",
     val newMessageFrom: (String) -> String,
 )
 
@@ -20,6 +21,7 @@ internal class NotifyA11y(
         val verb =
             when (action) {
                 NoticeAction.OPEN_CHAT -> labels.opensChat
+                NoticeAction.OPEN_APP -> labels.opensApp
                 NoticeAction.DISMISS -> labels.dismiss
             }
         return "${banner(row)}, $verb"

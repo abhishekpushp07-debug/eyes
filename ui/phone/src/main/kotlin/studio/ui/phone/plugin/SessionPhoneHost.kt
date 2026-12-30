@@ -22,7 +22,7 @@ public interface PlaybackServices : AutoCloseable
 @Stable
 public class SessionPhoneHost<R, Request, out Services>(
     private val owner: TitleSession,
-    override val title: TitlePack,
+    title: TitlePack,
     navigator: PhoneNavigator<R, Request>,
     override val services: Services,
     private val emit: (String) -> Unit,
@@ -30,12 +30,19 @@ public class SessionPhoneHost<R, Request, out Services>(
     AutoCloseable {
     private val playback = owner.state.value.playback
     private var attached by mutableStateOf(true)
+    private var shown: () -> TitlePack = { title }
+    override val title: TitlePack get() = shown()
     override val session: Selectors = owner.selectors
     override val lex: Lexicon = Lexicon.layered(Words.of(title.manifest.locale), Lexicon(title.lexicon))
     override val nav: PhoneNavigator<R, Request> = AttachedNavigator(navigator, ::active)
 
     /** Match a graph-owned controller without handing the mutable actor to a plugin. */
     public fun attachedTo(session: TitleSession): Boolean = owner === session && active()
+
+    /** On several phones the title looks as on the one in the hand. */
+    internal fun follow(title: () -> TitlePack) {
+        shown = title
+    }
 
     private fun active(): Boolean {
         val current = owner.state.value

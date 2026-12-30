@@ -17,6 +17,7 @@ import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.attribute.FileTime
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -173,7 +174,14 @@ class PanelBookTest {
         Files.writeString(folder.resolve("in.txt"), handedIn(second.door.mark, "gravel"))
         val (_, table) = panel("list", "$folder")
         assertTrue(table.lines().single { "Quartz" in it }.endsWith("yes to nothing yet"), table)
-        assertTrue(table.lines().single { "Basalt" in it }.endsWith("yes to counts and road"), table)
+        assertTrue(
+            table
+                .lines()
+                .single {
+                    "Basalt" in it
+                }.endsWith("yes to counts and road, file of ${PanelDay(FIRST)}"),
+            table,
+        )
         assertFalse(first.door.code in table)
         assertEquals(YES, book.guests.last().yes)
         for (road in listOf(
@@ -187,6 +195,31 @@ class PanelBookTest {
             assertEquals(SUCCESS to true, code to ("Basalt" in said && "Quartz" !in said), said)
         }
         assertEquals(CONTENT_ERROR, panel("trace", "$folder", "0000-0000").first)
+    }
+
+    /** The older file still says yes and knows more. It lies there first or last, as the copying went. */
+    @Test
+    fun whoeverTookHisYesBackStandsInTheListAsOneWhoSaidNo() {
+        invite("Quartz")
+        val mark =
+            checkNotNull(
+                BuildMark.of(
+                    book.guests
+                        .single()
+                        .door.mark,
+                ),
+            )
+        val yes = handedIn(mark.shown, "gravel")
+        val no = PanelFile(mark, PanelYes(FIRST, road = FIRST, day = PanelDay(FIRST.inc()))).text(PanelDay(FIRST.inc()))
+        for (files in listOf(listOf(yes, no), listOf(no, yes), listOf(yes))) {
+            Files.list(folder).use { all -> all.filter { it != file }.forEach(Files::delete) }
+            files.forEachIndexed { at, text ->
+                val one = Files.writeString(folder.resolve("in $at.txt"), text)
+                Files.setLastModifiedTime(one, FileTime.fromMillis(HOUR_MS * at.inc()))
+            }
+            val (_, table) = panel("list", "$folder")
+            assertTrue(table.lines().single { "Quartz" in it }.endsWith("yes to nothing yet"), table)
+        }
     }
 
     @Test
@@ -228,11 +261,12 @@ class PanelBookTest {
             YES,
             records,
             listOf(PanelWords(at, day, words, true)),
-        ).text()
+        ).text(day)
     }
 
     private companion object {
         const val FIRST = 1
+        const val HOUR_MS = 3_600_000L
         val YES = PanelYes(FIRST, FIRST, FIRST)
     }
 }

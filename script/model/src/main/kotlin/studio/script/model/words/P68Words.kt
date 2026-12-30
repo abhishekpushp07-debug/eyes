@@ -14,9 +14,30 @@ public object P68Words {
     public const val CARRY: String = "place.tape.carry"
     public const val PUT_DOWN: String = "place.tape.put"
     public const val NOTHING: String = "place.touch.nothing"
+    public const val TOUCH_START: String = "place.touch.start"
+    public const val STAND_START: String = "place.stand.start"
+    public const val MEASURE: String = "place.tape.out"
+    public const val PUT_AWAY: String = "place.tape.away"
+    public const val OPEN: String = "place.thing.open"
+    public const val CLOSE: String = "place.thing.close"
     public const val MODEL: String = "place.show.model"
     public const val PLAN: String = "place.show.plan"
     public const val LEVEL: String = "place.show.level"
+    public const val CAME: String = "place.show.came"
+    public const val LIST: String = "place.list.open"
+    public const val LIST_THING: String = "place.list.thing"
+    public const val LIST_ENDS: String = "place.list.ends"
+    public const val HERE: String = "place.list.here"
+    public const val OUTSIDE: String = "place.list.outside"
+    public const val AHEAD: String = "place.side.ahead"
+    public const val RIGHT: String = "place.side.right"
+    public const val BEHIND: String = "place.side.behind"
+    public const val LEFT: String = "place.side.left"
+    public const val HIGH: String = "place.side.high"
+    public const val LOW: String = "place.side.low"
+    public const val NEAR: String = "place.side.near"
+    public const val TURN_LEFT: String = "place.turn.left"
+    public const val TURN_RIGHT: String = "place.turn.right"
 
     internal val words =
         PhaseWords(
@@ -26,9 +47,9 @@ public object P68Words {
             TAPE_HELD to Line("{first} se kahan tak?", "{first} से कहाँ तक?", "From {first} to where?"),
             TAPE_READS to
                 Line(
-                    "{first} se {second}: {count} cm",
-                    "{first} से {second}: {count} सेमी",
-                    "{first} to {second}: {count} cm",
+                    "{count} cm, {first} se {second}",
+                    "{count} सेमी, {first} से {second}",
+                    "{count} cm, {first} to {second}",
                 ),
             LAID_LONG to
                 Line(
@@ -48,8 +69,29 @@ public object P68Words {
             CARRY to Line("Yahan rakho", "यहाँ रखो", "Lay it here"),
             PUT_DOWN to Line("Utha lo", "उठा लो", "Take it off"),
             NOTHING to Line("Khaali", "खाली", "Nothing"),
+            TOUCH_START to Line("Tasveer mein chhuo", "तस्वीर में छुओ", "Touch it in the picture"),
+            STAND_START to Line("Chuno kahan khade hona hai", "चुनो कहाँ खड़े होना है", "Choose where to stand"),
+            MEASURE to Line("Naapo", "नापो", "Measure"),
+            PUT_AWAY to Line("Naapna band karo", "नापना बंद करो", "Stop measuring"),
+            OPEN to Line("Kholo", "खोलो", "Open"),
+            CLOSE to Line("Band karo", "बंद करो", "Close"),
             MODEL to Line("Model", "मॉडल", "Model"),
             PLAN to Line("Naksha", "नक्शा", "Plan"),
             LEVEL to Line("Manzil {count}", "मंज़िल {count}", "Floor {count}"),
+            CAME to Line("Pichhli jagah: {name}", "पिछली जगह: {name}", "You came from {name}"),
+            LIST to Line("Suchi", "सूची", "List"),
+            LIST_THING to Line("Suchi mein chuno", "सूची में चुनो", "Choose it in the list"),
+            LIST_ENDS to Line("Suchi mein do jagah chuno", "सूची में दो जगह चुनो", "Choose two points in the list"),
+            HERE to Line("Tum yahan ho: {name}", "तुम यहाँ हो: {name}", "You are here: {name}"),
+            OUTSIDE to Line("{name}, bahar se", "{name}, बाहर से", "{name}, from outside"),
+            AHEAD to Line("saamne", "सामने", "ahead"),
+            RIGHT to Line("daayein", "दाएँ", "right"),
+            BEHIND to Line("peeche", "पीछे", "behind you"),
+            LEFT to Line("baayein", "बाएँ", "left"),
+            HIGH to Line("upar", "ऊपर", "high"),
+            LOW to Line("neeche", "नीचे", "low"),
+            NEAR to Line("paas", "पास", "near"),
+            TURN_LEFT to Line("Baayein ghoomo", "बाएँ घूमो", "Turn left"),
+            TURN_RIGHT to Line("Daayein ghoomo", "दाएँ घूमो", "Turn right"),
         )
 }

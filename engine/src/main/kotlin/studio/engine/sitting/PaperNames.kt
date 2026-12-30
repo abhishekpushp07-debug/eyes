@@ -26,6 +26,9 @@ internal class PaperNames(
 ) {
     private val files = directory?.files.orEmpty().associateBy { it.id }
 
+    /** The chats of the past that he can read. */
+    val opened: Set<ThreadId> = files.values.mapNotNull { (it.source as? FileContent.OldChat)?.id }.toSet()
+
     /** Whether he has the thing in his hands or has seen it. A chat of the past counts once its file is his. */
     fun holds(item: Target): Boolean =
         when (item) {
@@ -40,7 +43,7 @@ internal class PaperNames(
         val past =
             frame.view.raw.cast.threads
                 .any { it.id == thread && it.kind == ThreadKind.ARCHIVE }
-        if (past && files.values.none { (it.source as? FileContent.OldChat)?.id == thread }) return emptySequence()
+        if (past && thread !in opened) return emptySequence()
         val rows =
             frame.view
                 .items(OpContext.InThread(thread))

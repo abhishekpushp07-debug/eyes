@@ -124,6 +124,20 @@ internal class DoorScreenTest {
     }
 
     @Test
+    fun whileTheSealIsCheckedTheCodeStaysAsItIs() {
+        lateinit var busy: DoorState
+        busy =
+            DoorState { _, _ ->
+                busy.write("")
+                fits
+            }
+        busy.write(shown)
+        busy.promise = true
+        runBlocking { busy.knock() }
+        assertEquals(DoorStep.OPEN to shown, busy.step to busy.typed.text.toString())
+    }
+
+    @Test
     fun theCodeIsSaidInGroups() {
         door.write(shown.take(SHORT))
         assertEquals("${shown.take(GROUP)}, ${shown.drop(GROUP + 1).take(2)}", door.spoken)

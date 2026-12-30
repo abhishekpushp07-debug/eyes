@@ -50,7 +50,12 @@ internal fun sceneWallpaper(image: () -> ImageBitmap?) {
 internal fun PhoneInstallation.installedScene(sheet: Boolean) {
     val advance = title.lexicon[LexKeys.SCENE_ADVANCE] ?: Lexicons.defaults.text(LexKeys.SCENE_ADVANCE)
     session.sceneLayer({ title.places[it.value] }) { visible, hurry ->
-        installedScene(visible, advance, sheet, hurry)
+        val room = roomAt(owner.state.value)
+        if (room == null) {
+            installedScene(visible, advance, sheet, hurry)
+        } else {
+            Box(Modifier.fillMaxWidth().fillMaxHeight(if (sheet) READING else WHOLE)) { room.Scene(sheet, hurry) }
+        }
     }
 }
 

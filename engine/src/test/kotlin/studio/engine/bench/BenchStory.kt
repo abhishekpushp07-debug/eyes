@@ -125,7 +125,7 @@ internal object BenchStory {
             listOf(Op.Enter(chat)) + ops + Op.Lock("End", true),
             questions,
             pins = listOf(PinDef(ticket, "Ticket", "")),
-            tables = mapOf(SoundTable.TABLE.name to SoundTable.TABLE.encode(sound)),
+            direction = mapOf(SoundTable.TABLE.name to SoundTable.TABLE.encode(sound)),
         ).withHashes()
 
     fun story(

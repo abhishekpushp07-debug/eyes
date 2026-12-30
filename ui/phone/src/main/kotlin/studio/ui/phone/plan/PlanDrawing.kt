@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -52,7 +53,12 @@ public fun PlanDrawing(
             Modifier.matchParentSize().graphicsLayer(clip = true).drawWithCache {
                 val signs = sheet.at(size)
                 val paths = PlanPaths(plan, signs.layout, sheet.pen.pane)
-                onDrawBehind { plan(plan, signs, paths, sheet.pen) }
+                val from = signs.pins.find { it.pin.id == pins.from }
+                onDrawBehind {
+                    drawPath(paths.floor, sheet.pen.colors.surface1)
+                    if (from != null) light(from, paths, sheet.pen)
+                    plan(plan, signs, paths, sheet.pen)
+                }
             },
         )
         Spacer(
@@ -65,20 +71,41 @@ public fun PlanDrawing(
     }
 }
 
+/** The walls of the floors [under] this one, hardly to be seen, for beneath its drawing: a loft does not hang in the air. */
+@Composable
+public fun PlanShadow(
+    plan: FloorPlan,
+    under: List<FloorPlan>,
+    modifier: Modifier = Modifier,
+) {
+    val pen = rememberPen()
+    Spacer(
+        modifier.drawWithCache {
+            val layout = PlanLayout(plan.frame, size, pen.sizes.band)
+            val walls = under.map { PlanPaths(it, layout, pen.pane).walls }
+            onDrawBehind { walls.forEach { drawPath(it, pen.colors.outline, style = Stroke(pen.fine)) } }
+        },
+    )
+}
+
 @Composable
 private fun rememberSheet(
     plan: FloorPlan,
     pins: List<PlanPin>,
 ): PlanSheet {
+    val pen = rememberPen()
+    return remember(plan, pins, pen) { PlanSheet(plan, pins, pen) }
+}
+
+@Composable
+private fun rememberPen(): PlanPen {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(NAMES)
     val colors = Studio.colors
     val style = Studio.type.meta
-    val pen =
-        remember(density, measurer, colors, style) {
-            PlanPen(density, measurer, colors, style.copy(color = colors.onSurfaceMedium, textAlign = TextAlign.Center))
-        }
-    return remember(plan, pins, pen) { PlanSheet(plan, pins, pen) }
+    return remember(density, measurer, colors, style) {
+        PlanPen(density, measurer, colors, style.copy(color = colors.onSurfaceMedium, textAlign = TextAlign.Center))
+    }
 }
 
 /** The signs of the last size. Drawing and touching ask on the same thread. */

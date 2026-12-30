@@ -19,7 +19,7 @@ trap 'unlink "$start"' EXIT
     echo "$driver"
     tests=studio.render.scene3d
     ./gradlew :render:scene3d:connectedDebugAndroidTest \
-        "-Pandroid.testInstrumentationRunnerArguments.class=$tests.FilamentRenderTest,$tests.FilamentLifecycleTest"
+        "-Pandroid.testInstrumentationRunnerArguments.class=$tests.FilamentRenderTest,$tests.FilamentLifecycleTest,$tests.PlaceLifecycleTest"
     python3 - "$start" <<'PY'
 import sys
 from pathlib import Path
@@ -32,6 +32,7 @@ expected = {
     ("FilamentLifecycleTest", "repeatedOpeningAndClosingReturnsToTheWarmedBaseline"),
     ("FilamentLifecycleTest", "replacementRetiresBothLoadingAndVisibleViewers"),
     ("FilamentLifecycleTest", "rotateDuringARealReadAndReattachBeforePublishing"),
+    ("PlaceLifecycleTest", "openingAndClosingAPlaceReturnsToTheWarmedBaseline"),
 }
 for report in output.rglob("TEST-*.xml"):
     if report.stat().st_mtime_ns <= start:
@@ -43,6 +44,6 @@ for report in output.rglob("TEST-*.xml"):
         expected.remove(name)
 if expected:
     sys.exit(f"Missing fresh passing device results for {sorted(expected)}")
-print("Renderer and lifecycle tests passed (4/4)")
+print("Renderer and lifecycle tests passed (5/5)")
 PY
 } 2>&1 | tee "$output/render.log"

@@ -52,7 +52,9 @@ public data class SoundMark(
 /** An hour the player can already know. It exists for him only once [source] has been shown. */
 @Serializable
 public data class SoundHour(
+    @property:Words(false)
     val id: String,
+    @property:Words
     val text: String,
     val clock: StoryClock,
     val source: Target,
@@ -78,7 +80,11 @@ public data class SoundBench private constructor(
         marks: Collection<SoundMark>,
     ) : this(note, file, lengthMs, layers.frozenList(), marks.frozenList())
 
-    public fun layer(mark: SoundMark): SoundLayer? = layers.firstOrNull { mark.channel in it.channels }
+    public fun layer(mark: SoundMark): SoundLayer? =
+        layers.firstOrNull {
+            mark.channel == it.left ||
+                mark.channel == it.right
+        }
 
     public fun side(mark: SoundMark): SoundSide {
         val layer = layer(mark)

@@ -50,7 +50,7 @@ internal class FieldMoves(
         val orders = listOf(scene.understood(), scene.guessed())
         val silence = pack.silence(index)?.let { it.option ?: option(Order(emptyList())) }
         return orders.map { move(Input.Submit(index, it.target()), MoveKind.TARGET, option(it)) } +
-            listOfNotNull(silence?.let { move(Input.Timeout(index), MoveKind.DISMISS, it) })
+            listOfNotNull(silence?.let { move(Input.Timeout(index), MoveKind.WAIT, it) })
     }
 
     /** He knows where to look, which way to go and which doors matter. How well he does it is left to luck. */

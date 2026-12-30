@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.script.model.Contact
 import studio.script.model.ContactKind
@@ -34,10 +35,14 @@ public class TitlePictures(
         modifier: Modifier = Modifier,
     ) {
         Avatar(contact, size, modifier) { id ->
-            val hash = title.assets[id.value]
-            if (hash.isNullOrBlank()) return@Avatar
-            Picture(AssetRef(id.value, "image", false, hash = hash), DpSize(size, size), Modifier.fillMaxSize())
+            val asset = asset(id) ?: return@Avatar
+            Picture(asset, DpSize(size, size), Modifier.fillMaxSize())
         }
+    }
+
+    internal fun asset(id: AssetId): AssetRef? {
+        val hash = title.assets[id.value]
+        return if (hash.isNullOrBlank()) null else AssetRef(id.value, "image", false, hash = hash)
     }
 
     /** Draws nothing until the picture is there, so the caller keeps the place. */

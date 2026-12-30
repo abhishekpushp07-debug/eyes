@@ -8,18 +8,7 @@ import studio.engine.place.Places
 import studio.engine.place.Places.Ask
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
-import studio.kernel.PinId
-import studio.script.model.ir.ChoiceResult
-import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.InteractionDef
-import studio.script.model.ir.Op
-import studio.script.model.ir.OptionDef
-import studio.script.model.ir.PinDef
-import studio.script.model.ir.Presentation
-import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
-import studio.script.model.story.PlaceEntry
-import studio.script.model.story.PlaceTable
 import studio.surfaces.StoreRoomPlace
 import studio.surfaces.ToolSession
 import studio.ui.phone.plugin.SurfaceHost
@@ -31,26 +20,11 @@ import kotlin.test.assertSame
 @Suppress("MagicNumber") // The only question of the sample.
 internal class PlaceAnswerTest {
     private val place = StoreRoomPlace.place
-    private val key = PinId("P05")
 
     private fun length(
         first: String,
         second: String,
     ): Target = checkNotNull(Places.answer(place, Ask.TAPE, listOf(first, second)))
-
-    /** Which length counts? The hatch, and the crate is wrong. */
-    private fun question(source: EpisodePack): EpisodePack {
-        val options =
-            listOf(
-                OptionDef("The hatch", targets = listOf(length("hatch-a", "hatch-b"))),
-                OptionDef("The crate", result = ChoiceResult.WRONG, targets = listOf(length("crate-a", "crate-b"))),
-            )
-        val asked = InteractionDef(Presentation.TOOL, "place", Resolution.RETRY, "How wide?", null, options)
-        val ops = listOf(Op.Grant(key), Op.Ask(0), Op.Lock("End", true))
-        val pack = EpisodePack(source.header, ops, listOf(asked), pins = listOf(PinDef(key, "P05", "A key")))
-        val table = PlaceTable.TABLE.run { mapOf(name to encode(PlaceTable(listOf(PlaceEntry(key, place))))) }
-        return pack.withTables(emptyMap(), table)
-    }
 
     /** A phone that takes what it is given, as the real one does with the sheet of a question. */
     private class Taker(
@@ -70,7 +44,7 @@ internal class PlaceAnswerTest {
 
     @Test
     fun aLengthThatWasGivenBeforeGetsTheLineForAMiss() {
-        ToolSession(::question).use { phone ->
+        ToolSession({ measured(it, place) }).use { phone ->
             val said = mutableListOf<SessionState>()
             val host = Taker(phone)
 
@@ -93,7 +67,7 @@ internal class PlaceAnswerTest {
 
     @Test
     fun anOldFrameDeliversNothing() {
-        ToolSession(::question).use { phone ->
+        ToolSession({ measured(it, place) }).use { phone ->
             val host = Taker(phone)
             val old = phone.state
             PlaceDelivery(phone.session, old, host) {}.submit(length("crate-a", "crate-b"))

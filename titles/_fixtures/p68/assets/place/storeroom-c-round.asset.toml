@@ -1,0 +1,4 @@
+source = "composed"
+tool = "tools/place/rooms/storeroom.py"
+licence = "own work of the project, nothing in it from outside"
+part_of = "assets/place/storeroom.glb"

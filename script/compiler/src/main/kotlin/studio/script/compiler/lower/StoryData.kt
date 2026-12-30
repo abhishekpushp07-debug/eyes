@@ -21,8 +21,14 @@ public class Written<T> internal constructor(
     private val file: String,
     private val source: TomlSource,
 ) {
-    /** The line of a row or of one key, by the names of the type: `at("walls[2]")`, `at("walls[2].id")`. */
-    public fun at(path: String): SourceRef = SourceRef(file, source.line(path))
+    /**
+     * The line of a row or of one key, by the names of the type: `at("walls[2]")`, `at("walls[2].id")`.
+     * What nobody wrote stands where its row does.
+     */
+    public fun at(path: String): SourceRef {
+        val places = generateSequence(path) { it.substringBeforeLast('.', "").ifEmpty { null } }
+        return SourceRef(file, source.line(places.firstOrNull { it in source.lines } ?: path))
+    }
 }
 
 /**
@@ -30,13 +36,13 @@ public class Written<T> internal constructor(
  * every row. The pack holds the same tables without either.
  */
 public class StoryData internal constructor(
-    private val tables: Map<StoryTable<*>, Written<*>> = emptyMap(),
+    internal val written: Map<StoryTable<*>, Written<*>> = emptyMap(),
     internal val packed: Map<String, JsonObject> = emptyMap(),
     internal val pictures: Map<String, JsonObject> = emptyMap(),
 ) {
     /** Null when the writer wrote nothing for this table. */
     @Suppress("UNCHECKED_CAST") // StoryDataReader files each table under the one whose type decoded it.
-    public fun <T : Any> of(table: StoryTable<T>): Written<T>? = tables[table] as Written<T>?
+    public fun <T : Any> of(table: StoryTable<T>): Written<T>? = written[table] as Written<T>?
 
     /** With one that a phase worked out. It may not hide another of the same name. */
     internal fun <T : Any> with(
@@ -47,12 +53,12 @@ public class StoryData internal constructor(
         val row = table.name to table.encode(value)
         return if (table.picture) {
             StoryData(
-                tables,
+                written,
                 packed,
                 pictures + row,
             )
         } else {
-            StoryData(tables, packed + row, pictures)
+            StoryData(written, packed + row, pictures)
         }
     }
 }

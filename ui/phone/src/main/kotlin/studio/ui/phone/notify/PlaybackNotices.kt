@@ -1,22 +1,28 @@
 package studio.ui.phone.notify
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.director.RevealedWorld
+import studio.engine.director.notice
+import studio.engine.phone.Phones
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
+import studio.ui.phone.lock.ColdOpen
 import studio.ui.phone.lock.Recap
 import studio.ui.phone.lock.SeenNotices
 import studio.ui.phone.lock.midLock
 import studio.ui.phone.lock.opening
 import studio.ui.phone.shell.shadeGroups
 import kotlin.math.roundToLong
+import studio.engine.director.Recap as DirectorRecap
 
 /** Sequence identities and dismissal/read presentation belong to this single playback. */
 internal class PlaybackNotices(
-    title: TitlePack,
+    private val title: TitlePack,
     val playback: Long,
 ) {
     private val source = DirectorNotices(title)
@@ -29,7 +35,10 @@ internal class PlaybackNotices(
     private var seen = SeenNotices()
     private var recap: Recap<NoticeTarget>? = null
     private var waitingForRestore = true
-    private var pausedAt: Long? = null
+    private var paused = false
+
+    // The page the engine asked for last. The same one is not built again.
+    private var asked: DirectorRecap? = null
     private var resumedAt = Long.MIN_VALUE
     private var firstAt: Long? = null
     var nextDeadline: Long? = null
@@ -52,7 +61,7 @@ internal class PlaybackNotices(
         restoreRecap(snapshot, selected, now)
         if (input.resume >= resumedAt || state.ending != null) recap = null
         val notices = afterGap(snapshot, selected, now)
-        val active = input.window.foreground && pausedAt == null && recap == null
+        val active = input.window.foreground && !paused && recap == null
         val window = input.window.copy(foreground = active)
         val burst = bursts.advance(notices, window, now, ids)
         center = center.advance(notices, now, window.copy(openingApp = window.openingApp || burst != null))
@@ -67,7 +76,7 @@ internal class PlaybackNotices(
             playback,
             center,
             shadeGroups(notices.notices, notices.focus, { it.seq }, { it.context }),
-            snapshot.openingWithMetadata(notices),
+            opening(snapshot, notices),
             state.midLock(snapshot.view, center),
             lead,
             recap,
@@ -75,6 +84,24 @@ internal class PlaybackNotices(
             snapshot.restoredThrough,
         )
     }
+
+    private fun opening(
+        snapshot: SessionState,
+        notices: NoticeSelection<NoticeTarget>,
+    ): ColdOpen<NoticeTarget>? {
+        val lock = snapshot.openingWithMetadata(notices) ?: return null
+        return lock.copy(rows = cameMeanwhile(snapshot).addingAll(lock.rows))
+    }
+
+    /** What reached a phone while it lay away waits on its lock screen. Nobody was told, so it is in no other list. */
+    private fun cameMeanwhile(snapshot: SessionState): PersistentList<NoticeGroup<NoticeTarget>> =
+        Phones
+            .meanwhile(snapshot)
+            .conversations
+            .mapNotNull { waiting ->
+                val notice = title.notice(OpContext.InThread(waiting.thread), waiting.newest)
+                source.revealedArrival(notice, prefix)?.let { NoticeGroup(it, waiting.unread) }
+            }.toPersistentList()
 
     private fun restoreRecap(
         snapshot: SessionState,
@@ -131,6 +158,7 @@ internal class PlaybackNotices(
             if (row.seq in notices.presentation.lockPreviews) notices.notices.first { it.seq == row.seq } else row
         }
 
+    /** The engine alone says when there is a page and when it is over. Here it only gets its rows. */
     private fun resume(
         snapshot: SessionState,
         now: Long,
@@ -138,15 +166,18 @@ internal class PlaybackNotices(
     ) {
         val state = snapshot.director
         if (state.mode == DirectorMode.PAUSED) {
-            if (pausedAt == null) pausedAt = now
+            paused = true
             return
         }
-        pausedAt?.let { paused ->
-            pausedAt = null
-            resumedAt = now
-            seen = seen.dismissBursts(dismissed)
-            recap = snapshot.storyClock?.let { seen.recap(state, source, now - paused, it, prefix) }
-        }
+        if (paused) seen = seen.dismissBursts(dismissed)
+        paused = false
+        val page = state.recap?.takeIf { it.page }
+        if (page === asked) return
+        asked = page
+        // After a restore the page of the save is on the screen, and it stays until he leaves it.
+        if (snapshot.restoredRecap != null) return
+        resumedAt = now
+        recap = page?.let { seen.recap(it, state, source, snapshot.storyClock, prefix) }
     }
 
     /** Only a waiting input can open without a gap. Incoming items have already waited in the director. */
@@ -178,5 +209,8 @@ internal class PlaybackNotices(
     }
 }
 
-private fun SessionState.openingWithMetadata(notices: NoticeSelection<NoticeTarget>) =
-    director.opening(view, notices, openingDay = view.episodeDate, firstAuthoredTime = view.openingMinute)
+/** A phone is taken up at its own hour, also at one before the first line of the episode. */
+private fun SessionState.openingWithMetadata(notices: NoticeSelection<NoticeTarget>): ColdOpen<NoticeTarget>? {
+    val own = view.storyClock.takeIf { Phones.inHand(this) != null }
+    return director.opening(view, notices, view.episodeDate, firstAuthoredTime = own ?: view.openingMinute)
+}

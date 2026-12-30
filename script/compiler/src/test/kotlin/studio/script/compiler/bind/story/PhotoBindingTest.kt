@@ -23,12 +23,8 @@ class PhotoBindingTest {
         phones: String? = PHONES,
         top: String = "",
     ): CheckedSeason {
-        val bind = top + ART + rows.trimIndent()
-        if (phones == null) return smallTitle(listOf(SCRIPT), mapOf(BIND to bind))
-        // The chapter is told on the found phone, and its conversations carry the name of that phone.
-        val script = SCRIPT.replace("* You are at North Gate", "# PHONE: Kit, from 11:50")
-        val files = mapOf(BIND to bind.replace("message(nell", "message(found-nell"), "book/phones.toml" to phones)
-        return smallTitle(listOf(script), files)
+        val files = mapOf("seasons/s1/e1.bind.toml" to top + ART + rows.trimIndent())
+        return smallTitle(listOf(SCRIPT), files + listOfNotNull(phones?.let { "book/phones.toml" to it }))
     }
 
     private fun table(
@@ -45,7 +41,8 @@ class PhotoBindingTest {
         rows: String,
         phones: String? = PHONES,
     ): Pair<Int?, String> {
-        val problem: Problem = compile(rows, phones).errors.single()
+        val found = compile(rows, phones).errors
+        val problem: Problem = assertNotNull(found.singleOrNull(), found.joinToString())
         assertEquals(ProblemCode.BIND_ALBUM_INVALID, problem.code)
         return problem.ref?.line?.minus(ART.lines().size - 1) to problem.message
     }
@@ -105,11 +102,52 @@ class PhotoBindingTest {
         assertEquals(1 to "keepDays = 0 must be 1 or more", days.ref?.line to days.message)
     }
 
+    /** The found phone is Kit's. His own picture lay in it, Nell's comes with her message. */
+    @Test
+    fun `a picture that somebody sends is not there before its message`() {
+        fun row(asset: String) = "[[photo]]\nasset = \"$asset\"\nphone = \"found\""
+        val text = "[[photo]] roof would lie there before e1.story line 11 brings it, write at = that message"
+        assertEquals(1 to text, refused(row("roof")))
+        table(row("roof") + "\nat = 'message(found-both, \"And this is\")'")
+        val early = row("roof") + "\nat = 'message(mine-nell, \"Look at the wall\")'"
+        assertEquals(1 to text, refused(early))
+        val old = "[[photo]] barn would lie there before e1.story line 12 brings it, write at = that message"
+        assertEquals(1 to old, refused(row("barn")))
+        table(row("lane"))
+        table(row("wall"))
+        val alone = "[[photo]] wall would lie there before e1.story line 5 brings it, write at = that message"
+        assertEquals(1 to alone, refused("[[photo]]\nasset = \"wall\"", phones = null))
+    }
+
+    @Test
+    fun `a picture sent in another episode is there after it and not before`() {
+        val hello = "@ Nell\n10:00 Nell: Hello.\n! 10:05 · Chats · Nell is calling\n"
+        val quiet = "= EP 1 | Quiet | 8 May 2031 | Nothing yet.\n$hello"
+        val row = "[[photo]]\nasset = \"wall\"\n"
+        val busy = SCRIPT.trimIndent().replace("EP 1", "EP 2")
+
+        fun errors(vararg episodes: Pair<String, String>) =
+            smallTitle(
+                episodes.map { it.first },
+                episodes.withIndex().associate { "seasons/s1/e${it.index + 1}.bind.toml" to it.value.second },
+            ).errors.map { it.message }
+        val text = "[[photo]] wall would lie there before e2.story line 5 brings it"
+        assertEquals(
+            listOf("$text, write the row into episode 2 with at = that message"),
+            errors(
+                quiet to row,
+                busy to ART,
+            ),
+        )
+        val later = quiet.replace("EP 1", "EP 2").replace("8 May", "10 May")
+        assertEquals(emptyList(), errors(SCRIPT to ART, later to row))
+    }
+
     @Test
     fun `nobody throws away what is still to come`() {
-        val row = "phone = \"found\"\nat = 'message(nell, 12.00, \"Just\")'\ndeleted = \"9 May 2031, "
+        val row = "phone = \"found\"\nat = 'message(mine-nell, 12.00, \"Just\")'\ndeleted = \"9 May 2031, "
         assertEquals(
-            "deleted is 11:59 on 9 May 2031, but line 5 adds it at 12:00 on 9 May 2031",
+            "deleted is 11:59 on 9 May 2031, but line 6 adds it at 12:00 on 9 May 2031",
             refusal(row + "11.59\""),
         )
         assertEquals(
@@ -130,12 +168,12 @@ class PhotoBindingTest {
             at: String,
         ) = "[[photo]]\nasset = \"$asset\"\nphone = \"found\"\nmade = \"9 May 2031, $at\""
         val (_, late) = refused(made("wall", "12.01"))
-        val sent = "later than the message that sends it, e1.story line 5 at 12:00 on 9 May 2031"
+        val sent = "later than the message that sends it, e1.story line 6 at 12:00 on 9 May 2031"
         assertEquals("[[photo]] made is 12:01 on 9 May 2031, $sent", late)
         val (_, two) = refused(made("wall", "09.00"))
-        assertEquals("[[photo]] made says 09:00, but [[art]] for e1.story line 5 says taken = 10:00, say it once", two)
+        assertEquals("[[photo]] made says 09:00, but [[art]] for e1.story line 6 says taken = 10:00, say it once", two)
         val (_, by) = refused("[[photo]]\nasset = \"wall\"\nphone = \"found\"\ndevice = \"Drone\"")
-        assertContains(by, "device says Drone, but [[art]] for e1.story line 5 says Rear camera")
+        assertContains(by, "device says Drone, but [[art]] for e1.story line 6 says Rear camera")
         assertEquals(
             "12:06",
             table(made("door", "12.06"))
@@ -144,11 +182,9 @@ class PhotoBindingTest {
                 ?.clock
                 ?.format(),
         )
-        assertContains(refused(made("door", "12.07")).second, "e1.story line 6 at 12:06")
+        assertContains(refused(made("door", "12.07")).second, "e1.story line 7 at 12:06")
     }
 }
-
-private const val BIND = "seasons/s1/e1.bind.toml"
 
 private const val SCRIPT = """
 = EP 1 | First | 9 May 2031 | A picture says two things.
@@ -157,19 +193,31 @@ private const val SCRIPT = """
 11:55 Nell: Look at the wall.
 12:00 Nell: Just taken. [photo]
 12:06 Nell: And the door. [photo]
+# PHONE: Kit
 @ Kit and Nell
-12:08 Kit: This one is mine.
+12:08 Kit: This one is mine. [photo]
+12:09 Nell: And this is my roof. [photo]
+02 May 2031 Nell: An old one. [photo]
 ! 12:10 · Chats · Nell is calling
 """
 
 private const val ART = """[[art]]
-at = 'message(nell, "Just taken")'
+at = 'message(mine-nell, "Just taken")'
 assets = ["wall"]
 taken = "10:00"
 device = "Rear camera"
 [[art]]
-at = 'message(nell, "And the door")'
+at = 'message(mine-nell, "And the door")'
 assets = ["door"]
+[[art]]
+at = 'message(found-both, "This one")'
+assets = ["lane"]
+[[art]]
+at = 'message(found-both, "And this is")'
+assets = ["roof"]
+[[art]]
+at = 'message(found-both, "An old one")'
+assets = ["barn"]
 """
 
 private const val FULL = """
@@ -182,7 +230,7 @@ asset = "wall"
 phone = "found"
 album = "trips"
 kind = "screenshot"
-at = 'message(nell, 11.55, "Look at")'
+at = 'message(mine-nell, 11.55, "Look at")'
 made = "9 May 2031, 10.00"
 place = "North Gate"
 device = "Rear camera"

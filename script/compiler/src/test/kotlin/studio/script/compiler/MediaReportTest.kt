@@ -49,7 +49,8 @@ internal class MediaReportTest {
         for (item in listOf("film call", "camera wall north", "place room", "model box", "s1.e3.b3", "line 4")) {
             assertContains(page, item)
         }
-        assertContains(page, "Films, small phone <b>1,600 KB</b> of 8,389 KB")
+        assertContains(page, "Films, small phone <b>1,600 KB</b> of 8,000 KB")
+        assertContains(page, "Everything else <b>3,210 KB</b> of 12,000 KB")
         assertContains(page, "21.04 a &lt;cart&gt;")
         assertFalse("<cart>" in page)
         assertContains(page, "Everything fits")
@@ -60,6 +61,19 @@ internal class MediaReportTest {
         val report = report(SecondYes(emptyList()), mapOf("place/room.glb" to 9_000))
         assertContains(report.page, "1 to mend")
         assertContains(report.page, report.faults.single())
+    }
+
+    /** Whoever lays a film beside its stills reads both weights in one card, and hears of a full house before it is one. */
+    @Test
+    fun aFilmStandsBesideItsStillsAndWhatIsNearlyFullIsNamed() {
+        val quiet = report(SecondYes(emptyList())).page
+        val card = quiet.substringAfter("film call</h3>").substringBefore("</section>")
+        assertContains(card, "<dt>Weighs<dd>2,760 KB<dt>Without it<dd>260 KB in 2 pictures")
+        assertContains(quiet, "with the room tones of the title, an episode on average")
+        assertFalse("Nearly full" in quiet)
+        val near = report(SecondYes(emptyList()), mapOf("img/e3/photo.webp" to 6_690))
+        assertContains(near.page, "Nearly full</h2><p>s1.e3: what else it installs weighs 9,600 KB of 12,000 KB,")
+        assertEquals(emptyList(), near.faults, "it holds nobody back")
     }
 
     @Test

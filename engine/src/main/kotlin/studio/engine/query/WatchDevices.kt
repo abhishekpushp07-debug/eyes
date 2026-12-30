@@ -3,8 +3,9 @@ package studio.engine.query
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
+import studio.engine.world.Item
+import studio.kernel.ContactId
 import studio.kernel.StoryInstant
-import studio.script.model.ThreadKind
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
@@ -40,20 +41,31 @@ private fun Watching.device(window: Window): Watch.Device? {
     )
 }
 
-/** The minute of the newest message that reached it. A device that reads nothing still receives what the account receives. */
+/**
+ * The last minute at which whoever holds it had this account before his eyes. He reads what comes to a window of his. A
+ * device that reads nothing was in use when its holder last wrote. What anybody else writes says nothing about it.
+ */
 private fun Watching.lastActive(window: Window): StoryInstant? {
     val look = window.latest ?: return null
     val world = frame.view.raw
     val then = RevealedWorld(world, look.last)
-    val threads =
-        window.rule.threads.ifEmpty {
-            world.cast.threads
-                .filter { it.kind != ThreadKind.ARCHIVE }
-                .map { it.id }
+    val rule = window.rule
+    // The player holds this phone, so his own words say nothing of another.
+    val holder = rule.reader.takeIf { it != world.player }
+    val used =
+        rule.threads.ifEmpty { world.cast.threads.map { it.id } }.mapNotNull { thread ->
+            then.items(OpContext.InThread(thread)).lastOrNull { rule.threads.isNotEmpty() || it.from(holder) }?.seq
         }
-    val newest = threads.maxOfOrNull { then.items(OpContext.InThread(it)).lastOrNull()?.seq ?: START } ?: START
-    return RevealedWorld(world, maxOf(look.first, newest)).storyClock
+    val last = maxOf(look.first, used.maxOrNull() ?: START)
+    return if (last > START) RevealedWorld(world, last).storyClock else null
 }
+
+private fun Item.from(person: ContactId?): Boolean =
+    when (this) {
+        is Item.Bubble -> from == person
+        is Item.Deleted -> from == person
+        else -> false
+    }
 
 /** Only while the story asks and only for a row that is open: the first answer after which this window is shut. */
 private fun Watching.answerThatShuts(window: Window): Int? {

@@ -7,11 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,10 +40,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.delay
 import studio.engine.query.OptionView
 import studio.script.model.Contact
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
+import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Text
 import studio.ui.kit.tokens.ColorTokens
 import studio.ui.phone.plugin.SurfaceHost
@@ -77,12 +80,19 @@ public class NightPlugin(
         val night = remember(asked.index) { Animatable(OPEN) }
         val falls = Studio.moves(DUSK_MS)
         LaunchedEffect(night) { night.animateTo(CLOSED, falls) }
-        Nightly(asked.prompt, choices, pictures, night::value, host::choose)
+        // It comes by itself, so a touch that was meant for the conversation must not name a face that he has not seen.
+        val seen = remember(asked.index) { mutableStateOf(false) }
+        LaunchedEffect(seen) {
+            delay(SEEN_MS)
+            seen.value = true
+        }
+        Nightly(asked.prompt, choices, pictures, night::value) { if (seen.value) host.choose(it) }
     }
 
     private companion object {
         const val KIND = "night"
         const val DUSK_MS = 900
+        const val SEEN_MS = 400L
     }
 }
 
@@ -114,18 +124,26 @@ internal fun Nightly(
             .fillMaxSize()
             .drawBehind { drawRect(Color.Black, alpha = night()) }
             .verticalScroll(rememberScrollState(Int.MAX_VALUE))
-            .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space24)
+            .padding(horizontal = Studio.dimens.space8, vertical = Studio.dimens.space24)
             .graphicsLayer { alpha = night() },
         Arrangement.spacedBy(Studio.dimens.space12, Alignment.Bottom),
     ) {
         choices.chunked(wide).forEach { row ->
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
-                row.forEach { choice -> key(choice.index) { Suspect(choice, dark, pictures) { choose(choice.index) } } }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Studio.dimens.space4)) {
+                // Every place is as wide as the next, however long a name is. A short row stands in the middle.
+                val beside = (wide - row.size) * HALF
+                if (beside > OPEN) Spacer(Modifier.weight(beside))
+                row.forEach { choice ->
+                    key(choice.index) {
+                        Suspect(choice, dark, pictures, Modifier.weight(PLACE)) { choose(choice.index) }
+                    }
+                }
+                if (beside > OPEN) Spacer(Modifier.weight(beside))
             }
         }
         Text(
             ask,
-            Modifier.fillMaxWidth().semantics {
+            Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space8).semantics {
                 heading()
                 traversalIndex = FIRST
             },
@@ -140,11 +158,11 @@ private fun Suspect(
     choice: NightChoice,
     dark: ColorTokens,
     pictures: TitlePictures,
+    place: Modifier,
     choose: () -> Unit,
 ) {
     Column(
-        Modifier
-            .widthIn(min = PLACE.dp)
+        place
             .clip(Studio.shapes.card)
             .clickable(role = Role.Button, onClick = choose)
             .padding(vertical = Studio.dimens.space8)
@@ -162,7 +180,8 @@ private fun Suspect(
         if (choice.face == null) {
             Box(Modifier.size(FACE.dp).border(Studio.dimens.space2, dark.onSurfaceMedium, CircleShape))
         } else {
-            pictures.Face(choice.face, FACE.dp)
+            // By day the grey behind somebody without a name would be the only bright spot.
+            StudioTheme(dark = true, reduceMotion = Studio.reduceMotion) { pictures.Face(choice.face, FACE.dp) }
         }
         Text(choice.label, style = Studio.type.label.copy(textAlign = TextAlign.Center), color = dark.onSurfaceHigh)
     }
@@ -173,5 +192,6 @@ private const val FEW = 6
 private const val FEW_WIDE = 3
 private const val MANY_WIDE = 4
 private const val LARGE = 1.3f
-private const val PLACE = 80
+private const val PLACE = 1f
+private const val HALF = 0.5f
 private const val FACE = 72

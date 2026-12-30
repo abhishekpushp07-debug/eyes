@@ -29,6 +29,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -43,6 +44,7 @@ import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.Target
+import studio.script.model.words.P58Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Text
@@ -72,7 +74,8 @@ internal class FileListingState(
     val ready: Boolean get() = blank || last == input.text.toString()
     val empty: Boolean get() = ready && !blank && matches.isEmpty()
 
-    operator fun get(folder: String): List<FileHit>? = if (blank) all[folder] else matches[folder]
+    /** A folder of the list without a file is a locked one. No search finds it. */
+    operator fun get(folder: String): List<FileHit>? = if (blank) all[folder].orEmpty() else matches[folder]
 
     fun accepts(hit: FileHit): Boolean = ready && this[hit.file.details.folder]?.any { it === hit } == true
 
@@ -123,7 +126,7 @@ internal fun catalogScreen(
                 }
                 for (folder in directory.folders) {
                     val children = state[folder.id] ?: continue
-                    item(key = "folder:${folder.id}", contentType = "folder") { folderHeading(folder.name) }
+                    item(key = "folder:${folder.id}", contentType = "folder") { folderHeading(folder.name, children) }
                     items(children, key = { it.file.id.value }, contentType = { "entry" }) { hit ->
                         val current = { active() && !obsolete && !opening && state.accepts(hit) }
                         fileRow(hit.file, state.ready, current) {
@@ -144,13 +147,21 @@ internal fun catalogScreen(
 }
 
 @Composable
-private fun folderHeading(name: String) {
-    Text(
-        name,
-        Modifier.padding(vertical = Studio.dimens.space12),
-        Studio.type.label,
-        Studio.colors.accent,
-    )
+private fun folderHeading(
+    name: String,
+    files: List<FileHit>,
+) {
+    val shut = files.isEmpty()
+    val spoken = Studio.lexicon.text(P58Words.SHUT, "name" to name)
+    val said = if (shut) Modifier.clearAndSetSemantics { contentDescription = spoken } else Modifier
+    Row(
+        said.padding(vertical = Studio.dimens.space12),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
+    ) {
+        Text(name, style = Studio.type.label, color = Studio.colors.accent)
+        if (shut) Icon(Icons.Lock, null, Modifier.size(Studio.dimens.space16), Studio.colors.onSurfaceMedium)
+    }
 }
 
 @Composable

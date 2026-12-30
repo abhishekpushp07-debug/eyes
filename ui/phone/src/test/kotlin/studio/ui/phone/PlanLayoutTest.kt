@@ -136,6 +136,20 @@ internal class PlanLayoutTest {
         }
     }
 
+    @Test
+    fun whatHasANumberHasItsNameWithLargeTypeAsWell() {
+        for (floor in StoreRoom.place.floors) {
+            val asked =
+                StoreRoom.place.things.spots
+                    .filter { it.at.floor == floor.id }
+                    .map { it.label }
+            for (tall in listOf(860f, 940f, 1520f)) {
+                val written = signsOf(floor, Size(720f, tall), 1.5f).labels.map { it.text }
+                assertEquals("${floor.id} at $tall", emptyList<String>(), asked - written.toSet())
+            }
+        }
+    }
+
     private fun signsOf(
         floor: FloorPlan,
         picture: Size,
@@ -276,18 +290,8 @@ internal class PlanLayoutTest {
             }
         val pins =
             List(count) {
-                PlanPin(
-                    "pin$it",
-                    "Pin $it",
-                    point(),
-                    if (it % 3 ==
-                        0
-                    ) {
-                        PlanSign.Stand("A", 0)
-                    } else {
-                        PlanSign.Thing(it)
-                    },
-                )
+                val sign = if (it % 3 == 0) PlanSign.Stand("A", 0) else PlanSign.Thing(it)
+                PlanPin("pin$it", "Pin $it", point(), sign)
             }
         val whole = listOf(PlanPoint(0, 0), PlanPoint(600, 0), PlanPoint(600, 400), PlanPoint(0, 400))
         val plan = FloorPlan("plan", PlanFrame(600, 400), emptyList(), listOf(PlanArea("room", "Room", whole)), marks)

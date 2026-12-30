@@ -3,6 +3,7 @@ package studio.engine.casefile
 import studio.engine.query.CaseFile.MomentKind
 import studio.engine.query.Cases
 import studio.engine.query.SealWalk
+import studio.engine.session.History
 import studio.script.model.story.StoryEvents
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,6 +49,21 @@ internal class EnvelopesTest {
             val standing = hands.map { it.rows }.toSet().single()
             assertEquals(standing.inc(), looks[from + hands.size].rows)
         }
+    }
+
+    /** The page of that evening still had the day before on it, and he wrote after midnight. */
+    @Test
+    fun theDayIsTheOneOnWhichHeWroteIt() {
+        val monday =
+            FourDays.packs
+                .first()
+                .header.date
+        val packs = FourDays.packs.map { if (it.header.episode == FourDays.SECOND) it.on(monday) else it }
+        val days = FourDays(days = packs)
+        val season = days.play(through = FourDays.SECOND)
+        val history = History(days.title) { packs[it.episode.dec()] }
+        val file = season.book(season.evenings.last().frame(), history).caseFile()
+        assertEquals(listOf(FourDays.SECOND), file.sealed.map { it.day })
     }
 
     @Test

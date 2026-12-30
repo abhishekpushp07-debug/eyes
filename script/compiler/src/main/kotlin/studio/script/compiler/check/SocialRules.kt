@@ -5,8 +5,11 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.StoryInstant
 import studio.script.model.AppDef
+import studio.script.model.ir.CommentTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.PostTarget
+import studio.script.model.ir.Target
 import studio.script.model.story.Account
 import studio.script.model.story.Comment
 import studio.script.model.story.Post
@@ -22,7 +25,7 @@ internal object SocialRules : SeasonCheck {
     override fun check(input: SeasonInput): List<Problem> {
         val tables = input.episodes.mapNotNull { it.tables.of(SocialTable.TABLE) }
         val feed = Feed(SeasonLines(input), tables.flatMap { it.value.rows })
-        return feed.questions(input) +
+        return feed.questions(input) + feed.answers(input) +
             tables.flatMap { table ->
                 val (posts, stories, reels, comments, accounts) = table.value
                 val rows = mapOf("post" to posts, "story" to stories, "reel" to reels, "comment" to comments)
@@ -38,9 +41,10 @@ private class Feed(
     private val lines: SeasonLines,
     private val rows: List<SocialRow>,
 ) {
-    private val feeds = lines.apps.filter { it.kind == "social" }.associateBy { it.id }
+    private val feeds = lines.feeds
     private val named = rows.filter { it.id.isNotEmpty() }.groupBy { it.id }.mapValues { it.value.first() }
     private val hosts = named.filterValues { it !is Comment }
+    private val talk = named.keys - hosts.keys
 
     /** Nobody can answer in a feed, so the story would stand still there. What counts is where the question is shown. */
     fun questions(input: SeasonInput): List<Problem> =
@@ -53,6 +57,28 @@ private class Feed(
                 Problem(CODE, Severity.ERROR, says, episode.sources.refs[pc])
             }
         }
+
+    /** An answer that names a thing of the feed by a word that no row has could never be given. */
+    fun answers(input: SeasonInput): List<Problem> =
+        input.tree.episodes.flatMap { tree ->
+            val overrides = tree.bindings.overrides
+            overrides.choices.values.flatMap { choice ->
+                choice.block.children("option").flatMap { row ->
+                    val option = choice.item.options.find { it.label.startsWith(row["at"].orEmpty()) }
+                    val leaves = overrides.targets[option?.ref].orEmpty().flatMap { it.leaves() }
+                    leaves.mapNotNull(::nameless).map { Problem(CODE, Severity.ERROR, it, row.ref) }
+                }
+            }
+        }
+
+    private fun nameless(answer: Target): String? =
+        when (answer) {
+            is PostTarget -> answer.id.takeIf { it !in hosts }?.let(::noHost)
+            is CommentTarget -> answer.id.takeIf { it !in talk }?.let { "No comment is called '$it'${talk.near(it)}" }
+            else -> null
+        }
+
+    private fun noHost(id: String) = "No post, story or reel is called '$id'${hosts.keys.near(id)}"
 
     fun fault(row: SocialRow): Fault? =
         misplaced(row.at)?.let { Fault("at", "${lines.number(row.at)} $it") } ?: twice(row) ?: when (row) {
@@ -129,7 +155,7 @@ private class Feed(
     private fun comment(row: Comment): Fault? {
         val host =
             hosts[row.on]
-                ?: return Fault("on", "No post, story or reel is called '${row.on}'${hosts.keys.near(row.on)}")
+                ?: return Fault("on", noHost(row.on))
         if (!host.at.isBefore(row.at)) {
             return Fault("on", "The comment comes before '${row.on}', which is on ${lines.number(host.at, row.at)}")
         }

@@ -74,3 +74,12 @@ we # English pronoun
 where # Kotlin type constraint and English adverb
 which # English relative pronoun
 tide # common noun in the synthetic hub screenshot shelf
+
+# Names, places and pins of a story that the code needs as ordinary words (tools/book3/story-words.py).
+sound # audio
+stage # a step of a build and a part of the screen
+events # what the engine tells
+suite # a set of tests
+lights # lamps in a scene
+group info # generic page of a chat
+file info # generic page of a file

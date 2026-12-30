@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # From a room to a place in a title: build, bake, plan, pictures, pack, check, and only then copy.
 #   tools/place/place.sh storeroom titles/_fixtures/p68          a room made by tools/place/rooms/storeroom.py
-#   tools/place/place.sh path/to/attic.blend titles/mine         a room made by hand
+#   PLACE_LICENCE="CC0" tools/place/place.sh path/to/attic.blend titles/mine      a room made by hand, and what one may do with it
 # Needs Python with bpy, numpy and pillow (PLACE_PYTHON), and gltf-transform and ktx on the PATH.
 set -euo pipefail
 [[ $# == 2 && -d $2 ]] || { sed -n '2,5p' "$0" >&2; exit 2; }
@@ -37,13 +37,15 @@ old() { # the files of an earlier run, by the names in its own JSON, so that no 
 import json, sys
 place = json.load(open(sys.argv[1]))
 shown = [picture["asset"] + ".webp" for stand in place["stands"] for picture in stand.get("pictures", {}).values()]
-print(place["id"] + ".glb", *shown, sep="\n")
+print(place["id"] + ".glb", *shown, *(file.split(".")[0] + ".asset.toml" for file in (place["id"], *shown)), sep="\n")
 PY
 }
 
 if [[ $1 == *.blend ]]; then
     cp "$1" "$work/room.blend"
+    tool="Blender, by hand" licence=${PLACE_LICENCE:-}
 else
+    tool="tools/place/rooms/$name.py" licence=${PLACE_LICENCE:-own work of the project, nothing in it from outside}
     step build "$python" "$here/rooms/$name.py" "$work/room.blend"
 fi
 step bake "$python" "$here/bake.py" "$work/room.blend" "$work" "${PLACE_SIDE:-2048}"
@@ -53,6 +55,7 @@ mv "$work/$name"-*.webp "$work/ship/"
 step pack pack
 step validate gltf-transform validate "$work/ship/$name.glb"
 "$python" "$here/check_place.py" "$work/ship" "$name"
+"$python" "$here/records.py" "$work/ship" "$name" "$tool" "$licence"
 mkdir -p "$title/assets/place"
 old "$title/assets/place" | while read -r file; do rm -f "$title/assets/place/$file"; done
 cp "$work/ship/"* "$title/assets/place/"

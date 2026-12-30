@@ -16,7 +16,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.DpSize
 import kotlinx.coroutines.launch
 import studio.kernel.Lexicon
 import studio.script.model.ir.Target
@@ -35,7 +35,11 @@ internal fun PaperDesk.foldSurface(
     val envelopes = question.others.map { drawn(it) }
     var chosen by rememberSaveable(key) { mutableStateOf(opened.envelope) }
     val envelope = envelopes.firstOrNull { it.sheet.file.value == chosen }
-    val table = remember(key) { FoldTable(FoldedSheet(question.held.size, folds), opened, envelope?.sheet?.size) }
+    val sheet = remember(key) { FoldedSheet(question.held.size, folds) }
+    val table =
+        rememberSaveable(key, saver = FoldTable.saver(sheet, envelope?.sheet?.size)) {
+            FoldTable(sheet, opened, envelope?.sheet?.size)
+        }
     val hands = rememberCoroutineScope()
     val time = foldTime()
     val lex = Studio.lexicon
@@ -50,15 +54,9 @@ internal fun PaperDesk.foldSurface(
             image,
             Modifier.weight(FILL).fillMaxWidth(),
         )
-        paperTray(envelopes, chosen, { chosen = it }) { paper ->
-            val size = paper.sheet.size
-            paper.Face(
-                image,
-                Modifier.semantics { contentDescription = paper.title }.size(
-                    THUMB.dp,
-                    THUMB.dp * size.height / size.width,
-                ),
-            )
+        paperTray(envelopes, chosen, { chosen = it }) { paper, scale ->
+            val size = paper.sheet.size.run { DpSize(scale * width, scale * height) }
+            paper.Face(image, Modifier.semantics { contentDescription = paper.title }.size(size))
         }
         answerPlace {
             when {
@@ -93,4 +91,3 @@ private fun PacketSlot.word(lex: Lexicon): String =
 
 private const val NONE = 0
 private const val FILL = 1f
-private const val THUMB = 84

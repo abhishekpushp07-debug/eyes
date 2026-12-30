@@ -67,6 +67,7 @@ internal data class ContentSemantics(
     val actionable: Boolean,
     val image: ImageRole,
     val lines: List<Bounds> = emptyList(),
+    val cutRow: Boolean = false,
 )
 
 internal data class AuditNode(
@@ -96,6 +97,8 @@ internal object A11yAudit {
     private const val MINIMUM_DP = 48f
     private const val LARGE = 1.3f
     private const val LARGEST = 2f
+
+    fun reachable(bounds: Bounds): Boolean = bounds.fits(MINIMUM_DP)
 
     fun inspect(
         screens: List<AuditScreen>,
@@ -159,7 +162,7 @@ internal object A11yAudit {
     ): List<String> {
         val issues = mutableListOf<String>()
         val content = node.content
-        if (content.actionable && !node.bounds.fits(MINIMUM_DP)) issues += "$id target"
+        if (content.actionable && !reachable(node.bounds)) issues += "$id target"
         if (content.actionable && content.label.isNullOrBlank()) issues += "$id label"
         if (content.image == ImageRole.Content && content.label.isNullOrBlank()) issues += "$id image"
         return issues

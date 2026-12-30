@@ -1,0 +1,182 @@
+{
+"where": {
+"EarlierPinTest": ":engine:test",
+"KeptForTomorrowTest": ":engine:test",
+"SocialMorningTest": ":engine:test",
+"SocialPhonesTest": ":engine:test",
+"SocialReaderTest": ":engine:test",
+"SocialAttendTest": ":engine:test",
+"SocialChangedTest": ":script:compiler:test",
+"SocialFairPlayTest": ":script:compiler:test"
+},
+"breaks": [
+[
+"engine/src/main/kotlin/studio/engine/vm/PlayerPins.kt",
+"input.evidence?.takeIf { input.episode != null }",
+"input.evidence?.takeIf { input.episode == null }",
+"33 kept this morning it is the evidence",
+"EarlierPinTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/vm/PlayerPins.kt",
+"            .filter(::holds)\n",
+"",
+"33 only what he kept tonight goes into the morning",
+"KeptForTomorrowTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+"view.storyClock ?: view.openingMinute ?: past",
+"view.storyClock ?: past",
+"03 the opening minute",
+"SocialMorningTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+"?: past.episodes.asReversed().firstNotNullOfOrNull { it.storyClock }",
+"",
+"03 the last word of the night",
+"SocialMorningTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/InHand.kt",
+"return pages.filter { it.id.value.substringBefore('-') == hand.value }",
+"return pages.filter { hand.value.isNotEmpty() }",
+"02 only the pages of the phone in hand",
+"SocialPhonesTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/InHand.kt",
+"at <= minute ||",
+"at < minute ||",
+"02 a line stands in its own minute",
+"SocialPhonesTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/InHand.kt",
+"at <= minute || Phones.inHand(this) == null",
+"at <= minute",
+"02 a title that is one phone never asks",
+"SocialReaderTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/InHand.kt",
+"return Phones.handAt(this, item.seq)?.phone == hand.phone",
+"return hand.phone.value.isNotEmpty()",
+"02 a broadcast runs on its phone",
+"SocialPhonesTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/InHand.kt",
+".filter { seq -> isDue(rows[rows.binarySearchBy(seq) { it.seq }]) }",
+".filter { seq -> rows.isNotEmpty() && seq > through }",
+"02 nothing is unread before its minute",
+"SocialPhonesTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+"here.gone() + (all.places() - here.lines.places())",
+"here.gone() + (all.places() - all.places())",
+"02 the phone search does not find what is still to come",
+"SocialPhonesTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+"isOfThisPhone(it) && isDue(it)",
+"isOfThisPhone(it)",
+"02 a broadcast that is still to come",
+"SocialPhonesTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/Attend.kt",
+"if (page == here) return Intent.Read(page.id, unread.getValue(page).last(), playback)",
+"if (page == here) return Intent.Read(page.id, unread.getValue(page).first(), playback)",
+"02 the page is read to its last line",
+"SocialAttendTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt",
+" && later.none(road.facts::contains)",
+"",
+"09 a change without a row is for the last message",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt",
+"            stays(words) -> null\n",
+"",
+"09 an answer whose words still stand stays",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"?: happened.lastOrNull()",
+"?: happened.firstOrNull()",
+"09 the last change counts",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"thing(it) { false }",
+"thing(it)",
+"09 a pin holds the first words only",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"answer.fragment in Fold.normalize(words)",
+"answer.fragment.isNotEmpty() && words.isNotEmpty()",
+"09 the answer must stand in the new words",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"if (clip in sent) emptyList() else showing(clip)",
+"showing(clip)",
+"09 a clip of a message stays with its question",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"is Moment -> reel(answer.clip)",
+"is Moment -> emptyList()",
+"09 a moment is an answer while its reel is up",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"is Stretch -> reel(answer.clip)",
+"is Stretch -> emptyList()",
+"09 a stretch too",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"is RegionAt -> reel(answer.clip)",
+"is RegionAt -> emptyList()",
+"09 a thing in a picture too",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt",
+"            .filter { lines.thread(it) == page }\n",
+"",
+"09 only on the same page",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt",
+"op is Op.Say && op.from == writer &&",
+"op is Op.Say &&",
+"09 only of the same writer",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"changes.flatMap { (change) -> change.later + change.at }",
+"changes.map { (change) -> change.at }",
+"09 the roads are told apart by the later messages",
+"SocialChangedTest"
+]
+]
+}

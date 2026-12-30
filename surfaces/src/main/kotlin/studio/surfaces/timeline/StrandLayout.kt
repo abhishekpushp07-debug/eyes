@@ -22,7 +22,7 @@ internal class StrandLayout(
             while (count < bares.size && bares[count].to <= height(things[index].from)) count++
             passed[index] = count
         }
-        return Strand(lane, span(), bares, splits()).also {
+        return Strand(lane, span(), bares, splits(), view.scale).also {
             it.knots = knots(it.splits)
             it.splits.part(it.knots)
             it.strokes = strokes(it.splits)

@@ -113,7 +113,7 @@ internal class EpisodeChat(
         }
     }
 
-    private fun withChat(
+    fun withChat(
         thread: ThreadId,
         list: Boolean = false,
         at: Long? = null,

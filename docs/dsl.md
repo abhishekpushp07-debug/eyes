@@ -30,8 +30,8 @@ Every item happens in a thread, in an app, or in a scene (off the phone). `@` se
 
 `@ CALL · <who>` opens the line to one contact and needs no declaration. `Incoming voice call` or `Calling` before it makes the phone ring; `call ended` closes the line, and what follows
 goes on where the story was before the call, except a message, which names its chat again. An answer may hang up: `- [ok] Bye. => * Voice call ended · Ravi · 0 min 05 sec {BYE}`. The call is over when every
-answer ends it or the story below does; what is said only to those who stayed stands under `% IF -BYE`. The compiler refuses a call that never ends on one of its roads, a second call while one is open, an
-end that names somebody else, and a caller who is not in the cast.
+answer ends it or the story below does; what is said only to those who stayed stands under `% IF -BYE`. A ring, a dial or a missed call never stands in an answer: give the answer a flag and write it below, under `% IF`. The compiler refuses a call that never ends on one of its roads, a second call while one is open, an
+end that names somebody else, a caller who is not in the cast, and a call that is still open where `# PHONE:` gives the story to another phone.
 
 ## 7.4 Time
 
@@ -143,8 +143,8 @@ A line `# WORD: ...` in capitals tells the platform something. One parser reads 
 
 | Note | Reads | Stands |
 |---|---|---|
-| `PHONE: Asha, from 09:00` | whose phone the player holds, a name or alias of the cast; the time may be missing | from its line to the next `PHONE`. Inside `% IF` it ends at `% END`, and the phone before it is back |
-| `AWAY: 09:00 to 09:20` ... `AWAY END` | what came while this phone lay away | around those lines, on one phone; an `% IF` block lies wholly inside or outside |
+| `PHONE: Asha, from 09:00` | whose phone the player holds, a name or alias of the cast or the id of a phone; the time may be missing. `Asha, held by Ravi, from 09:00` puts it into another hand. Right after the time `the same morning again`, `the next day` and `later the same day` set the date (docs/bindings/phones.md) | from its line to the next `PHONE`. Inside `% IF` it ends at `% END`, and the phone before it is back |
+| `AWAY: 09:00 to 09:20` ... `AWAY END` | what came while this phone lay away | right under its `PHONE`, around those lines; an `% IF` block lies wholly inside or outside |
 | `SAME: M0101` | one message met on two phones; time and words are equal wherever the id stands | right above the message |
 | `SEEN: 11:06` | when it was read | right **under** the message that was read |
 | `HOW: film V0101, second 9 to 11` | also `second 0.09 to 0.11`, `second 9`, or the film alone | above the question or line |
@@ -158,8 +158,9 @@ A line `# WORD: ...` in capitals tells the platform something. One parser reads 
 | `MEDIA: P0101, P0102` | one or more pictures, sounds, films | above the message or paper |
 | `HINT 1: ...`, `HINT 2: ...` | the step; there are two | right above the question |
 | `TICKS: ...`, `THEN: ...` | words for a person | above the line |
+| `MEANT: he is lying` | why this line is wrong on purpose; the check of names, days, calls and phones leaves it alone | right above the line or question |
 
-- An id is capitals, digits and at most one letter more: `P0101`, `M0101b`. A time is `09:05` or `9.05`; a stretch takes `to` or a dash. What follows the next comma is for people and changes nothing.
+- An id is capitals, digits and at most one letter more: `P0101`, `M0101b`. A time is `09:05` or `9.05`; a stretch takes `to` or a dash. What follows the next comma is for people and changes nothing, but for the three words of a `PHONE` about its date.
 - A known word that cannot be read, or stands in the wrong place, is an error at its line with the right form beside it.
 - A slip of the hand is a warning with the nearest word: another case or space (`Phone :`), no colon (`PHONE Asha`), or one letter wrong, missing, extra or swapped in a word in capitals (`PHNE:`).
 - Everything else is a note between people and says nothing.

@@ -126,13 +126,16 @@ public object Binder {
     ): SeasonTree {
         if (bindings.isEmpty()) return tree
         val errors = tree.problems.toMutableList()
+        val registers = mutableListOf<DocBinding>()
         val episodes =
             tree.episodes.map { episode ->
                 val file = bindings[episode.number]
                 if (file == null || episode.ast == null) {
                     episode
                 } else {
-                    val data = EpisodeBinder(Anchors(tree, episode, directory), file, errors).resolve(assets)
+                    val anchors = Anchors(tree, episode, directory)
+                    val data = EpisodeBinder(anchors, file, errors, registers.toList()).resolve(assets)
+                    registers += data.documents.filter { it.kind == "log" }
                     episode.copy(bindings = episode.bindings.copy(overrides = data))
                 }
             }
@@ -149,6 +152,8 @@ private class EpisodeBinder(
     val anchors: Anchors,
     val file: BindingFile,
     val problems: MutableList<Problem>,
+    /** Of the episodes before this one. */
+    val registers: List<DocBinding> = emptyList(),
 ) {
     private fun <T> Outcome<T>.checked(): T? {
         problems.addAll(problemsOrEmpty())
@@ -174,7 +179,11 @@ private class EpisodeBinder(
     }
 
     fun resolve(assets: ModelFiles?): Overrides {
-        val choices = entries("choice") { InteractionBinding.read(anchors, it).checked()?.let { b -> b.item.ref to b } }
+        val forms = ClauseBinding(anchors, file)
+        val choices =
+            entries("choice") {
+                InteractionBinding.read(anchors, forms.opened(it)).checked()?.let { b -> b.item.ref to b }
+            }
         val pins = entries("pin") { PinBinding.read(anchors, it).checked()?.let { b -> b.pin.ref to b } }
         val art = entries("art") { ArtBinding.read(anchors, it).checked()?.let { b -> b.item.ref to b } }
         val stages =
@@ -259,12 +268,13 @@ private class EpisodeBinder(
         documents: List<DocBinding>,
     ): BoundTargets {
         val parser = TargetBinding(anchors, file, anchors.tree.apps)
-        val clocks = ClockBinding(anchors, documents)
+        val clocks = ClockBinding(anchors, documents + registers)
         val films = FilmChoices(file)
         val byChoice = mutableMapOf<SourceRef, InteractionBinding>()
         val byOption = mutableMapOf<SourceRef, List<Target>>()
         choices.forEach { choice ->
-            val film = choice.block["tool"] == FILM_TOOL
+            // A question that opens no film yet is a list of answers, as every tool is that nobody has bound.
+            val film = choice.block["tool"] == FILM_TOOL && choice.block["artifact"] != null
             val checked = (if (film) films.resolve(choice, parser) else clocks.resolve(choice, parser)).checked()
             byChoice[choice.item.ref] = checked?.choice ?: choice
             checked?.targets?.forEach { (index, targets) ->

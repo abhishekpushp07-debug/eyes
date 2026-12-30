@@ -17,6 +17,8 @@ public object P58Words {
     public const val STRIP_LAST: String = "photos.strip.last"
     public const val STRIP_OVER: String = "photos.strip.over"
     public const val STRIP_OPEN: String = "photos.strip.open"
+    public const val STRIP_COST: String = "photos.strip.cost"
+    public const val STRIP_KEPT: String = "photos.strip.kept"
     public const val CUSTODY: String = "photos.custody"
     public const val CUSTODY_NONE: String = "photos.custody.none"
     public const val CUSTODY_TRY: String = "photos.custody.try"
@@ -30,7 +32,18 @@ public object P58Words {
     public const val CLIP: String = "photos.clip"
     public const val BURST: String = "photos.burst"
     public const val COUNT: String = "photos.count"
+    public const val SHUT: String = "photos.shut"
+    public const val UNOPENED: String = "photos.unopened"
+    public const val FRAME: String = "photos.frame"
+    public const val DRAWN: String = "photos.record.drawn"
+    public const val STOP: String = "photos.stop"
+    public const val SPOT: String = "photos.spot"
     public const val COUNT_ONE: String = "photos.count.one"
+    public const val DELETED: String = "photos.deleted"
+    public const val DELETED_NONE: String = "photos.deleted.none"
+    public const val LEFT: String = "photos.left"
+    public const val LEFT_ONE: String = "photos.left.one"
+    public const val LEFT_TODAY: String = "photos.left.today"
     public const val LOCK_CLOSED: String = "photos.lock.closed"
     public const val DETAILS: String = "photos.details"
     public const val MADE: String = "photos.made"
@@ -44,6 +57,7 @@ public object P58Words {
     public const val MOMENT: String = "photos.moment"
     public const val LINE: String = "photos.line"
     public const val MESSAGE: String = "photos.message"
+    public const val ARCHIVE_NONE: String = "photos.archive.none"
 
     internal val words =
         PhaseWords(
@@ -78,6 +92,13 @@ public object P58Words {
             STRIP_LAST to Line("1 min bacha", "1 मिनट बचा", "1 min left"),
             STRIP_OVER to
                 Line("Time khatam. Yeh page padh lo", "समय ख़त्म। यह पन्ना पढ़ लो", "Time is up. Finish this page"),
+            STRIP_COST to
+                Line(
+                    "Chat {chat}, kaagaz {paper}, photo {picture} min",
+                    "चैट {chat}, काग़ज़ {paper}, फ़ोटो {picture} मिनट",
+                    "Chat {chat}, paper {paper}, photo {picture} min",
+                ),
+            STRIP_KEPT to Line("Zimma: {name}", "ज़िम्मा: {name}", "Kept by {name}"),
             STRIP_OPEN to Line("Kya khola, dekho", "क्या खोला, देखो", "See what was opened"),
             CUSTODY to Line("Is phone pe kya khola", "इस फ़ोन पर क्या खोला", "Opened on this phone"),
             CUSTODY_NONE to Line("Abhi kuch nahi khola", "अभी कुछ नहीं खोला", "Nothing yet"),
@@ -92,7 +113,24 @@ public object P58Words {
             CLIP to Line("Clip", "क्लिप", "Clip"),
             BURST to Line("{count} photos ek saath", "{count} फ़ोटो एक साथ", "{count} photos in one go"),
             COUNT to Line("{name}, {count} photos", "{name}, {count} फ़ोटो", "{name}, {count} photos"),
+            SHUT to Line("{name}, lock hai", "{name}, लॉक है", "{name}, locked"),
+            UNOPENED to Line("Yeh photo nahi khul rahi", "यह फ़ोटो नहीं खुल रही", "This photo can't be opened"),
+            FRAME to
+                Line("{count} mein se photo {number}", "{count} में से फ़ोटो {number}", "Photo {number} of {count}"),
+            DRAWN to
+                Line(
+                    "Din ke ghanton par bana hai. Sab kuch neeche ki lines mein likha hai.",
+                    "दिन के घंटों पर बना है। सब कुछ नीचे की लाइनों में लिखा है।",
+                    "Drawn on the hours of the day. The rows below say all of it.",
+                ),
+            STOP to Line("Band karo", "बंद करो", "Stop"),
+            SPOT to Line("Yeh jagah", "यह जगह", "This spot"),
             COUNT_ONE to Line("{name}, 1 photo", "{name}, 1 फ़ोटो", "{name}, 1 photo"),
+            DELETED to Line("Haal mein delete hui", "हाल में डिलीट हुई", "Recently deleted"),
+            DELETED_NONE to Line("Yahan kuch nahi hai", "यहाँ कुछ नहीं है", "Nothing here"),
+            LEFT to Line("{count} din bache", "{count} दिन बचे", "{count} days left"),
+            LEFT_ONE to Line("1 din bacha", "1 दिन बचा", "1 day left"),
+            LEFT_TODAY to Line("Sirf aaj", "सिर्फ़ आज", "Only today"),
             LOCK_CLOSED to Line("Naya message", "नया मैसेज", "New message"),
             DETAILS to Line("Details", "जानकारी", "Details"),
             MADE to Line("Kab bani", "कब बनी", "Made"),
@@ -106,6 +144,8 @@ public object P58Words {
             MOMENT to same("{date}  {time}"),
             LINE to same("{label}: {value}"),
             MESSAGE to Line("{sender} ka message", "{sender} का मैसेज", "Message from {sender}"),
+            ARCHIVE_NONE to
+                Line("Isme koi message nahi hai", "इसमें कोई मैसेज नहीं है", "There are no messages in it"),
         )
 
     private fun same(form: String) = Line(form, form, form)

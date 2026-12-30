@@ -8,17 +8,21 @@ import studio.kernel.StoryClock
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.Anchors
+import studio.script.compiler.bind.Laters
 import studio.script.compiler.bind.SealPill
 import studio.script.compiler.bind.SealPills
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.StoryNames
+import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.bind.forwardedCount
+import studio.script.compiler.bind.setForLater
+import studio.script.compiler.check.NightAsk
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.compiler.resolve.withCalls
-import studio.script.compiler.resolve.withoutClockPrefix
+import studio.script.compiler.resolve.withoutClock
 import studio.script.compiler.sem.Beats
 import studio.script.compiler.sem.ChoiceContext
 import studio.script.compiler.sem.EventGrammar
@@ -49,9 +53,10 @@ public object Lowering {
         season: SeasonTree,
         episode: SeasonEpisode,
         history: SeedHistory?,
+        nights: List<NightAsk> = emptyList(),
     ): Outcome<LoweredEpisode> {
         val ast = episode.ast ?: return Outcome.Err(episode.problems)
-        return LoweringRun(source, season, episode, ast, history).run()
+        return LoweringRun(source, season, episode, ast, history).run(nights)
     }
 }
 
@@ -84,7 +89,8 @@ private class LoweringRun(
     private var beforeBranch: OpContext? = null
     private var firstAuthoredTime: StoryClock? = null
 
-    fun run(): Outcome<LoweredEpisode> {
+    /** The [nights] are asked where he is before the last line of the evening. */
+    fun run(nights: List<NightAsk>): Outcome<LoweredEpisode> {
         problems.addAll(Endings.check(ast, season, grammar, episode.entry.file))
         val seeds = history?.let { ProofAnchor.Seeds(it, player) }
         val result = ProofAnchor.resolve(ast, contexts, beats, choiceContexts, seeds)
@@ -93,7 +99,7 @@ private class LoweringRun(
         var index = ast.items.indices.first
         while (index < ast.items.size) {
             val item = ast.items[index]
-            phones.before(item, ast.items.getOrNull(index.inc()))?.let { emit(item, listOf(it)) }
+            before(item, index, nights)
             if (item is Item.BranchOpen) {
                 beforeBranch = entered
                 branches.open(ops.size)
@@ -110,22 +116,30 @@ private class LoweringRun(
                 index++
             }
         }
-        if (problems.any { it.severity == Severity.ERROR }) return Outcome.Err(problems)
+        return if (problems.any { it.severity == Severity.ERROR }) Outcome.Err(problems) else finish()
+    }
+
+    private fun finish(): Outcome<LoweredEpisode> {
         val resolved = branches.resolve(ops)
         val written =
             PackTimeline(resolved, interactions.toList(), pages.toList(), firstAuthoredTime = firstAuthoredTime)
         val timeline = written.direct(overrides, refs, player)
         val timed = timeline.withClocks(overrides, refs, season.pacing, problems) ?: return Outcome.Err(problems)
-        return tables(timed.ops).flatMap { tables ->
-            val full = timed.copy(direction = timed.direction + tables.pictures)
-            val pack = makePack(source.manifest, season.season.id, ast, full, season.pins, narration.places.toMap())
-            Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList()), tables), problems)
-        }
+        return tables(timed.ops).flatMap { tables -> timed.pack(tables) }
     }
+
+    /** What the tables say of a line itself goes into the line: here the minute at which a message was set. */
+    private fun PackTimeline.pack(tables: StoryData): Outcome<LoweredEpisode> =
+        ops.setForLater(tables.of(Laters), refs, overrides.stage).flatMap { said ->
+            val answers = ast.items.filterIsInstance<Item.Choice>().map { choice -> choice.options.map { it.ref } }
+            val full = copy(ops = said, direction = direction + tables.pictures)
+            val pack = makePack(source.manifest, season.season.id, ast, full, season.pins, narration.places.toMap())
+            Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList(), answers), tables), problems)
+        }
 
     private fun tables(played: List<Op>): Outcome<StoryData> {
         val file = overrides.file ?: return Outcome.Ok(StoryData())
-        val lines = ScriptLines(Anchors(season, episode), file, played, refs)
+        val lines = ScriptLines(Anchors(season, episode, source.fileDeclarations().getOrNull()), file, played, refs)
         return StoryDataReader(StoryNames(source, listOf(season)), lines).also { file.story?.let(it::episode) }.result()
     }
 
@@ -171,7 +185,7 @@ private class LoweringRun(
             }
 
             is Item.Notif -> {
-                listOf(Op.Lock(item.withoutClockPrefix(), item == ast.items.lastOrNull(), at))
+                listOf(Op.Lock(item.text.withoutClock(), item == ast.items.lastOrNull(), at))
             }
 
             is Item.Note, is Item.ThreadSwitch, is Item.BranchOpen, is Item.BranchClose, is Item.LedgerLine -> {
@@ -227,6 +241,25 @@ private class LoweringRun(
         append(seals.before(item.ref))
         emitted.forEach { append(it, item.ref) }
         append(seals.behind(item.ref))
+    }
+
+    private fun before(
+        item: Item,
+        index: Int,
+        nights: List<NightAsk>,
+    ) {
+        if (index == ast.items.lastIndex) nights.forEach(::ask)
+        phones.before(item)?.let { emit(item, listOf(it)) }
+    }
+
+    private fun ask(night: NightAsk) {
+        if (night.road != null) {
+            branches.open(ops.size)
+            append(Op.JumpUnless(night.road, ops.size), night.ref)
+        }
+        append(Op.Ask(interactions.size), night.ref)
+        interactions.add(night.asks)
+        if (night.road != null) branches.close(ops.size)
     }
 
     private fun append(pills: List<SealPill>) =

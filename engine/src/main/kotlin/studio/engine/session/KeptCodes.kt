@@ -7,14 +7,14 @@ import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.Target
 
-/** How a replay writes a line that he keeps or lets go. What is dropped again leaves no trace in the result, so all of it stands here. */
-internal class KeptCodes(
-    private val threads: List<ThreadId>,
-    private val pins: List<PinId>,
-) {
+/**
+ * How a replay writes a line that he keeps or lets go. What is dropped again leaves no trace in the result, so all of it
+ * stands here, and the conversation and the pin by their names.
+ */
+internal object KeptCodes {
     fun write(input: Input.SavePin): List<Int> {
         val line = line(SAVE, input.thread, input.seq, input.part, input.episode)
-        return if (input.episode == null) line else line + (input.evidence?.let { pins.position(it) } ?: NONE)
+        return if (input.episode == null) line else line + (input.evidence?.value?.code ?: NONE)
     }
 
     fun write(input: Input.DropPin): List<Int> = line(DROP, input.thread, input.seq, input.part, input.episode)
@@ -39,7 +39,7 @@ internal class KeptCodes(
                     },
                 ],
             )
-            add(threads.position(thread))
+            add(thread.value.code)
             add(seq)
             if (episode != null) add(episode)
             if (part != null || episode != null) addWord(part?.address.orEmpty())
@@ -50,33 +50,33 @@ internal class KeptCodes(
         tag: Int,
         codes: Iterator<Int>,
         limit: Int,
+        threadOf: (Int) -> ThreadId,
+        pinOf: (Int) -> PinId,
     ): Input? {
         val form = listOf(SAVE, DROP).find { tag in it } ?: return null
-        val thread = threads[codes.next()]
+        val thread = threadOf(codes.next())
         val seq = codes.next()
         val episode = if (tag == form[EARLIER]) codes.next() else null
         val letters = if (tag == form[WHOLE]) "" else codes.nextWord(limit)
         val part = if (letters.isEmpty()) null else requireNotNull(addressed(letters))
         if (form === DROP) return Input.DropPin(thread, seq, part, episode)
         val evidence = if (episode == null) NONE else codes.next()
-        return Input.SavePin(thread, seq, part, episode, if (evidence == NONE) null else pins[evidence])
+        return Input.SavePin(thread, seq, part, episode, if (evidence == NONE) null else pinOf(evidence))
     }
 
-    private companion object {
-        const val NONE = -1
-        const val WHOLE = 0
-        const val PART = 1
-        const val EARLIER = 2
+    private const val NONE = -1
+    private const val WHOLE = 0
+    private const val PART = 1
+    private const val EARLIER = 2
 
-        const val SAVED = -5
-        const val DROPPED = -6
-        const val SAVED_PART = -14
-        const val DROPPED_PART = -15
-        const val SAVED_EARLIER = -18
-        const val DROPPED_EARLIER = -19
-        val SAVE = listOf(SAVED, SAVED_PART, SAVED_EARLIER)
-        val DROP = listOf(DROPPED, DROPPED_PART, DROPPED_EARLIER)
-    }
+    private const val SAVED = -5
+    private const val DROPPED = -6
+    private const val SAVED_PART = -14
+    private const val DROPPED_PART = -15
+    private const val SAVED_EARLIER = -18
+    private const val DROPPED_EARLIER = -19
+    private val SAVE = listOf(SAVED, SAVED_PART, SAVED_EARLIER)
+    private val DROP = listOf(DROPPED, DROPPED_PART, DROPPED_EARLIER)
 }
 
 private const val EMPTY = 0

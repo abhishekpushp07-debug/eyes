@@ -1,0 +1,34 @@
+[
+ {
+  "pure": true,
+  "tests": {
+   ":sim": [
+    "CaseMovesTest",
+    "BeliefsTest"
+   ],
+   ":engine": [
+    "CaseBoardTest"
+   ]
+  },
+  "faults": [
+   [
+    "P72.06 only one paper fits",
+    "engine/src/main/kotlin/studio/engine/query/CaseBoard.kt",
+    "public const val MOST: Int = 8",
+    "public const val MOST: Int = 1"
+   ],
+   [
+    "P72.06 Tarn writes where he is out",
+    "titles/_fixtures/p72/seasons/s1/e4.story",
+    "@ Tarn\n% IF -QUIET | He talked",
+    "% IF -QUIET | He talked"
+   ],
+   [
+    "P72.23 only the first road is counted",
+    "sim/src/main/kotlin/studio/sim/Beliefs.kt",
+    "questions.flatMap { (index, question) ->",
+    "questions.take(1).flatMap { (index, question) ->"
+   ]
+  ]
+ }
+]

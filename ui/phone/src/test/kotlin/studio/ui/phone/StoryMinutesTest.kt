@@ -4,9 +4,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.junit.Test
 import studio.engine.session.Intent
+import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.ir.SysEvent
+import studio.script.model.story.PhoneTurns
+import studio.script.model.story.StoryEvents
 import studio.testkit.VirtualDirector
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.sender
@@ -72,6 +76,41 @@ internal class StoryMinutesTest {
             session.intent(Intent.StartEpisode(session.state.value.episode.episode))
             time.advanceUntilIdle()
             assertEquals(first, seen.last())
+        }
+    }
+
+    @Test
+    fun anotherPhoneStartsAtItsOwnEarlierMinute() {
+        val late = StoryInstant(OPENING) + NORMAL_GAP
+        val turn = SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "other", "holder" to sender.value))
+        val ops =
+            listOf(
+                Op.Enter(chat),
+                Op.Say(sender, Body.Text("Later"), late),
+                Op.Sys(turn, StoryInstant(OPENING)),
+                Op.Say(sender, Body.Text("Other phone"), StoryInstant(OPENING)),
+            )
+        val program = NoticeProgram(ops, follow = true, opening = late)
+        val first = PhoneTurns(PhoneId("first"), sender)
+        val phones = mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(first))
+        for ((pack, expected) in listOf(
+            program.episode to late,
+            program.episode.withTables(phones) to StoryInstant(OPENING),
+        )) {
+            program.session(pack).use { time ->
+                val seen = mutableListOf<StoryInstant>()
+                time.scope.launch { time.director.state.walkStoryMinutes(null, time.clock) { it?.let(seen::add) } }
+                time.advanceUntilIdle()
+                time.director.intent(
+                    Intent.Unlock(
+                        time.director.state.value.director.notices
+                            .firstOrNull(),
+                    ),
+                )
+                time.advanceUntilIdle()
+                assertTrue(late in seen)
+                assertEquals(expected, seen.last())
+            }
         }
     }
 

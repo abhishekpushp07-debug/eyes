@@ -23,19 +23,25 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
+import studio.ui.phone.paper.MachineText
+import studio.ui.phone.paper.TypedLine
 import kotlin.math.roundToInt
 
 internal val DocumentLineIndex = SemanticsPropertyKey<Int>("DocumentLineIndex")
 internal val DocumentLineText = SemanticsPropertyKey<String>("DocumentLineText")
 
+/** A machine turns the roller by the same step after every line, also between two paragraphs. */
+private val EVEN = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
 private const val TOP_LEFT = 0f
 private const val NORMAL = 1f
 private const val MAXIMUM = 3f
 private const val TEXT_SCALE = 0.032f
-private const val LEADING = 1.4f
 private const val FIRST = 0
 private const val FOOTER = 1
 
@@ -47,7 +53,9 @@ internal fun typedPageView(
     modifier: Modifier = Modifier,
     zoom: Float = NORMAL,
 ) {
-    page.drawTypedPage(paper, ink, page.paperSize(modifier), zoom) { line, style -> selectableLine(line, style) }
+    page.drawTypedPage(paper, ink, page.paperSize(modifier), zoom) { line, style ->
+        selectableLine(line, page.machine, style)
+    }
 }
 
 // Preserve A4 dimensions on ordinary pages. Long text continues in the same list and logical page.
@@ -82,11 +90,10 @@ internal fun TypedPage.drawTypedPage(
             clip = true
         }
     BoxWithConstraints(layer.background(paper)) {
-        val margins = page.template.margins
-        val font = if (page.template.face == DocumentFace.SERIF) FontFamily.Serif else FontFamily.Monospace
+        val margins = page.margins
         val typeSize = maxWidth * TEXT_SCALE
         val size = with(LocalDensity.current) { typeSize.toSp() }
-        val style = TextStyle(color = ink, fontFamily = font, fontSize = size, lineHeight = size * LEADING)
+        val style = page.typing(ink, size)
         val height = if (page.excerpt) maxWidth else minHeight
         val inset =
             Modifier.padding(
@@ -111,19 +118,33 @@ internal fun TypedPage.drawTypedPage(
     }
 }
 
+private fun TypedPage.typing(
+    ink: Color,
+    size: TextUnit,
+): TextStyle =
+    TextStyle(
+        color = ink,
+        fontFamily = if (face == DocumentFace.SERIF) FontFamily.Serif else FontFamily.Monospace,
+        fontSize = size,
+        lineHeight = size * leading,
+        lineHeightStyle = machine.leading?.let { EVEN },
+    )
+
 @Composable
 private fun selectableLine(
     line: DocumentLine,
+    machine: MachineText,
     style: TextStyle,
 ) {
     SelectionContainer {
-        BasicText(
+        TypedLine(
             line.prefix + line.text,
+            machine,
+            style,
             Modifier.fillMaxWidth().semantics {
                 this[DocumentLineIndex] = line.index
                 this[DocumentLineText] = line.text
             },
-            style,
         )
     }
 }

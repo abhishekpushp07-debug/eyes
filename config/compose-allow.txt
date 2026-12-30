@@ -109,3 +109,10 @@ phone.studio.ui.phone.plugin.VideoSlot.Clip | Abstract interface method with no 
 social.studio.apps.social.feed.railLine | Returns the modifier that draws the line of minutes behind a row in the current ink.
 social.studio.apps.social.feed.rememberRail | Returns the line of minutes measured once for the current type size.
 social.studio.apps.social.story.ringInk | Returns the colours and the width of a story's ring for the current theme.
+social.studio.apps.social.feed.rememberArrivals | Returns the count of new posts above him, kept over a restart of the page.
+social.studio.apps.social.rememberWords | Returns the phrases of the app for the current language.
+social.studio.apps.social.story.cardWidth | Returns the width of an upright card for the current type size.
+social.studio.apps.social.story.rememberTurner | Returns what turns the pages, bound to the pager and the current motion settings.
+social.studio.apps.social.story.ringPart | Returns the running length of a ring, read while drawing only.
+social.studio.apps.social.story.turnedByKeys | Returns the modifier that lets the side arrows of a keyboard turn the page.
+social.studio.apps.social.story.turnedUpAndDown | Returns the modifier that lets the upright arrows of a keyboard turn the page.
