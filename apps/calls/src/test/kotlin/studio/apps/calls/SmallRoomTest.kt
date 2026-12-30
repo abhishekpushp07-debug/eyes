@@ -4,11 +4,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,7 +40,13 @@ internal class SmallRoomTest {
         val many = List(MANY) { OptionView(it, long.take(OPTION + it), tried = false) }
         val asked =
             with(CallSample) {
-                listOf(waits.copy(turn = Turn.Say(ROW, long)), asks, asks.copy(turn = Turn.Choose(ROW, many)), wants, sends)
+                listOf(
+                    waits.copy(turn = Turn.Say(ROW, long)),
+                    asks,
+                    asks.copy(turn = Turn.Choose(ROW, many)),
+                    wants,
+                    sends,
+                )
             }
         for (talk in asked.flatMap { talk -> clocks.map { talk.copy(answerIn = it) } }) {
             everywhere(talk) { says ->
@@ -61,6 +72,25 @@ internal class SmallRoomTest {
         }
     }
 
+    /** He has scrolled up in her long words. What she says next comes into sight by itself. */
+    @Test
+    fun herNextWordsAreInSightWhereverHeReads() {
+        val next = Spoken(ROW, "Are you there?", Spoken.Voice.Hers)
+        var talk by mutableStateOf(CallSample.speaks.copy(words = listOf(next.copy(text = long, seq = MANY))))
+        val hand = TalkHand({}) { _, _ -> }
+        onPhone({ smallRoom(LARGEST, WHOLE) { sampleTalk(talk, hand) } }) {
+            val words = nodes().single { it.words == long }.boundsInRoot
+            slide(words.top + PIXEL, words.bottom)
+            advance(A_WHILE_MS)
+            val scroll = nodes().firstNotNullOf { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) }
+            assertTrue(scroll.value() > PIXEL, "He has scrolled up")
+            talk = talk.copy(words = talk.words + next)
+            advance(A_WHILE_MS)
+            val seen = nodes().single { it.words == next.text }
+            assertEquals(seen.size.height, seen.boundsInRoot.height.toInt(), "She speaks where nobody sees it")
+        }
+    }
+
     private fun everywhere(
         talk: Talk,
         check: CallPhone.(String) -> Unit,
@@ -69,6 +99,8 @@ internal class SmallRoomTest {
             for (height in HEIGHTS) {
                 val hand = TalkHand({}) { _, _ -> }
                 onPhone({ smallRoom(letters, height) { sampleTalk(talk, hand, errand = errand) } }) {
+                    val pane = nodes().first { SemanticsProperties.PaneTitle in it.config }.size
+                    assertEquals(IntSize(WIDTH, height), pane, "This is no small phone")
                     check("${talk.turn}, clock ${talk.answerIn.runs != null}, $letters in $height")
                 }
             }
@@ -81,13 +113,19 @@ internal class SmallRoomTest {
         for (key in keys) {
             val seen = key.boundsInRoot.height
             assertTrue(key.size.height >= FINGER, "$says: ${key.words} is ${key.size}")
-            assertTrue(key.moves() || seen >= FINGER && seen >= key.size.height - PIXEL, "$says: ${key.words} at ${key.boundsInRoot}")
+            assertTrue(
+                key.moves() || seen >= maxOf(FINGER.toFloat(), key.size.height - PIXEL),
+                "$says: ${key.words} at ${key.boundsInRoot}",
+            )
         }
         val still = keys.filterNot { it.moves() }
         for ((at, one) in still.withIndex()) {
             for (other in still.drop(at.inc())) {
                 val both = one.boundsInRoot.intersect(other.boundsInRoot)
-                assertTrue(both.width <= PIXEL || both.height <= PIXEL, "$says: ${one.words} and ${other.words} at $both")
+                assertTrue(
+                    both.width <= PIXEL || both.height <= PIXEL,
+                    "$says: ${one.words} and ${other.words} at $both",
+                )
             }
         }
         return keys
@@ -102,14 +140,19 @@ internal class SmallRoomTest {
         height: Int,
         content: @Composable () -> Unit,
     ) = CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, letters)) {
-        Box(Modifier.size(WIDTH.dp, height.dp)) { content() }
+        // The first box is the whole window, whatever size it asks for.
+        Box { Box(Modifier.size(WIDTH.dp, height.dp)) { content() } }
     }
 
     private companion object {
-        val LETTERS = listOf(1.5f, 2f)
+        const val LARGE = 1.5f
+        const val LARGEST = 2f
+        val LETTERS = listOf(LARGE, LARGEST)
 
         /** The whole of it, and what a bar at the top and three keys at the bottom leave. */
-        val HEIGHTS = listOf(568, 496)
+        const val WHOLE = 568
+        const val LEFT = 496
+        val HEIGHTS = listOf(WHOLE, LEFT)
         const val WIDTH = 360
         const val FINGER = 48
         const val PIXEL = 1f
@@ -118,5 +161,6 @@ internal class SmallRoomTest {
         const val MANY = 6
         const val LONG = 160
         const val OPTION = 40
+        const val A_WHILE_MS = 1_000L
     }
 }

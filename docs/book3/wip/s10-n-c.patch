@@ -1,12 +1,25 @@
 base faae9fdb0c00bbf5e29183405173be8e8d586ed0: worker c, work in progress, see the hand page
+diff --git a/app/src/main/kotlin/studio/app/RootHost.kt b/app/src/main/kotlin/studio/app/RootHost.kt
+index 6aab34abd..1266f01f3 100644
+--- a/app/src/main/kotlin/studio/app/RootHost.kt
++++ b/app/src/main/kotlin/studio/app/RootHost.kt
+@@ -157,6 +157,7 @@ internal class RootHost(
+ 
+     fun exit(after: () -> Unit = {}) {
+         if (exiting) return
++        Throwable("EXIT").printStackTrace(System.out)
+         exiting = true
+         scope.launch {
+             holder.close()
 diff --git a/app/src/test/kotlin/studio/app/P64LeaveTest.kt b/app/src/test/kotlin/studio/app/P64LeaveTest.kt
 new file mode 100644
-index 000000000..291bddbe1
+index 000000000..4520d62f2
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/P64LeaveTest.kt
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,166 @@
 +package studio.app
 +
++import androidx.compose.ui.semantics.SemanticsNode
 +import org.junit.Rule
 +import org.junit.Test
 +import org.junit.runner.RunWith
@@ -61,9 +74,28 @@ index 000000000..291bddbe1
 +            advanceUntil("the phone after the settings") { !host.settingsVisible.value }
 +        }
 +
++    /** Back belongs to the call, whatever is asked on the line, and also on a phone that has just been started. */
++    @Test
++    fun backOnlyEverMakesTheCallSmall() =
++        leaves {
++            makesItSmall("before")
++            takesItUp()
++            disturb(Disturbance.RECREATE) {}
++            makesItSmall("after")
++        }
++
++    private fun SlicePlayer.makesItSmall(whenPressed: String) {
++        back()
++        val here = host.state.value is RootState.InTitle && !host.exiting
++        assertTrue(here, "Back threw him out of the story $whenPressed, at ${state.call} ${state.interaction?.prompt}")
++        assertTrue(chip() != null, "No way back to the call $whenPressed: ${nodes().flatMap { it.labels() }}")
++    }
++
++    /** A question on a sheet is answered before anything else, and Back only shakes it. So he cannot leave there. */
 +    @Test
 +    fun heGoesToTheLibraryAndComesBack() =
 +        leaves {
++            if (state.director.deadline != null) return@leaves
 +            val before = session
 +            var steps = 0
 +            while (host.state.value is RootState.InTitle) {
@@ -118,11 +150,17 @@ index 000000000..291bddbe1
 +        go()
 +        settle(A_MOMENT)
 +        nodes().filter { it.action() != null }.flatMap { it.labels() }.let { println("comes back to $it") }
-+        val chip = word(P64Words.BACK_TO_CALL).substringBefore('{')
-+        nodes().firstOrNull { node -> node.action() != null && node.labels().any { it.startsWith(chip) } }?.let {
-+            press("chip", it)
-+            settle(A_MOMENT)
-+        }
++        takesItUp()
++    }
++
++    private fun SlicePlayer.takesItUp() {
++        press("chip", chip() ?: return)
++        settle(A_MOMENT)
++    }
++
++    private fun SlicePlayer.chip(): SemanticsNode? {
++        val back = word(P64Words.BACK_TO_CALL).substringBefore('{')
++        return nodes().firstOrNull { node -> node.action() != null && node.labels().any { it.startsWith(back) } }
 +    }
 +
 +    private fun word(key: String) = Words.of("en").text(key)
@@ -147,10 +185,10 @@ index 000000000..291bddbe1
 +}
 diff --git a/app/src/test/kotlin/studio/app/P64SmallestTest.kt b/app/src/test/kotlin/studio/app/P64SmallestTest.kt
 new file mode 100644
-index 000000000..820e1b33b
+index 000000000..1c57297ba
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/P64SmallestTest.kt
-@@ -0,0 +1,114 @@
+@@ -0,0 +1,118 @@
 +package studio.app
 +
 +import androidx.compose.ui.semantics.SemanticsActions
@@ -171,6 +209,7 @@ index 000000000..820e1b33b
 +import studio.engine.director.TimePolicy
 +import studio.engine.session.CallState
 +import studio.engine.session.call
++import studio.kernel.TitleId
 +import kotlin.test.assertEquals
 +import kotlin.test.assertTrue
 +
@@ -209,7 +248,7 @@ index 000000000..820e1b33b
 +    fun withoutSoundTouchAndMotionByNamesAlone() =
 +        whole(P64Road(P64Road.NEVER, P64Road.LIN, P64Road.PICK_UP, wrongFirst = true)) {
 +            val settings = host.graph.settings
-+            advanceUntil("catalog") { host.startup.value != null }
++            boot(TitleId("p64"))
 +            host.scope.launch {
 +                settings.update { it.copy(soundEnabled = false, haptics = false, reduceMotion = true) }
 +            }
@@ -256,7 +295,10 @@ index 000000000..820e1b33b
 +    private fun SemanticsNode.shortened(): Boolean {
 +        val laid = mutableListOf<TextLayoutResult>()
 +        val asked = config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
-+        return asked == true && laid.any { text -> (0 until text.lineCount).any(text::isLineEllipsized) }
++        return asked == true && laid.any { text ->
++            val low = text.size.height < text.multiParagraph.height.toInt()
++            low || (0 until text.lineCount).any(text::isLineEllipsized)
++        }
 +    }
 +
 +    private companion object {
@@ -266,7 +308,7 @@ index 000000000..820e1b33b
 +    }
 +}
 diff --git a/app/src/test/kotlin/studio/app/P64Walk.kt b/app/src/test/kotlin/studio/app/P64Walk.kt
-index 0c307feb7..cbbe2b2aa 100644
+index 0c307feb7..2e6ec4074 100644
 --- a/app/src/test/kotlin/studio/app/P64Walk.kt
 +++ b/app/src/test/kotlin/studio/app/P64Walk.kt
 @@ -1,6 +1,8 @@
@@ -326,7 +368,7 @@ index 0c307feb7..cbbe2b2aa 100644
 +        player.press("show", find(give::contains))
 +    }
 +
-+    /** Whoever was away hears her last line again before he can answer, and the first tap after it is not his answer yet. */
++    /** Whoever was away hears her last line again before he can answer. A tap that comes too soon is no answer yet. */
 +    private fun comesBack(from: () -> Unit) {
 +        from()
 +        player.reachDecision()
@@ -360,6 +402,88 @@ index 0c307feb7..cbbe2b2aa 100644
      /** The ring stands still while he is asked. */
      private fun sayHowTimeRuns() {
          val answer = words(if (policy == TimePolicy.Untimed) P64Words.CLOCK_UNTIMED else P64Words.CLOCK_STANDARD)
+diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/CallRoom.kt b/apps/calls/src/main/kotlin/studio/apps/calls/CallRoom.kt
+index 69f2a9c1c..99569744e 100644
+--- a/apps/calls/src/main/kotlin/studio/apps/calls/CallRoom.kt
++++ b/apps/calls/src/main/kotlin/studio/apps/calls/CallRoom.kt
+@@ -200,6 +200,11 @@ private fun nameStyle(
+     return large.fitting(name.split(' '), width)
+ }
+ 
++/** How much larger these letters stand on the glass than they were [drawn]. */
++@Composable
++internal fun TextStyle.grown(drawn: TextStyle): Float =
++    with(LocalDensity.current) { fontSize.toDp().value } / drawn.fontSize.value
++
+ /** The same hand, a little smaller when the longest of these [words] has no room. */
+ @Composable
+ internal fun TextStyle.fitting(
+diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/KeptCall.kt b/apps/calls/src/main/kotlin/studio/apps/calls/KeptCall.kt
+index a9249596f..dfaa75f88 100644
+--- a/apps/calls/src/main/kotlin/studio/apps/calls/KeptCall.kt
++++ b/apps/calls/src/main/kotlin/studio/apps/calls/KeptCall.kt
+@@ -34,6 +34,7 @@ import studio.ui.kit.components.Text
+ import studio.ui.kit.icons.Icons
+ import studio.ui.kit.layout.safeBottom
+ import studio.ui.kit.layout.safeTop
++import studio.ui.kit.tokens.TypeTokens
+ 
+ private const val TIME_WIDTH = 48
+ private const val FIRST = 0
+@@ -138,7 +139,8 @@ private fun keptLine(
+         Row(
+             Modifier.weight(LIT).padding(vertical = space.space8).clearAndSetSemantics { contentDescription = spoken },
+         ) {
+-            Text(time, Modifier.width(TIME_WIDTH.dp), Studio.type.meta, Studio.colors.onSurfaceLow)
++            val column = TIME_WIDTH.dp * Studio.type.meta.grown(TypeTokens.Default.meta).coerceAtLeast(LIT)
++            Text(time, Modifier.width(column), Studio.type.meta, Studio.colors.onSurfaceLow)
+             Column {
+                 if (speaker != null) Text(speaker, style = Studio.type.label, color = Studio.colors.onSurfaceMedium)
+                 val color = if (line.mine) Studio.colors.onSurfaceMedium else Studio.colors.onSurfaceHigh
+diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/ShowThing.kt b/apps/calls/src/main/kotlin/studio/apps/calls/ShowThing.kt
+index f14d0a49a..011e81984 100644
+--- a/apps/calls/src/main/kotlin/studio/apps/calls/ShowThing.kt
++++ b/apps/calls/src/main/kotlin/studio/apps/calls/ShowThing.kt
+@@ -16,8 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+-import androidx.compose.foundation.layout.size
+-import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.layout.widthIn
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.Immutable
+@@ -51,6 +50,7 @@ import studio.ui.kit.components.Pressable
+ import studio.ui.kit.components.PrimaryButton
+ import studio.ui.kit.components.Text
+ import studio.ui.kit.icons.Icons
++import studio.ui.kit.tokens.TypeTokens
+ 
+ private const val WIDTH = 132
+ private const val HEIGHT = 84
+@@ -215,16 +215,19 @@ private fun card(
+     val space = Studio.dimens
+     val shape = Studio.shapes.card
+     val edge = if (lit) Studio.colors.accent else Studio.colors.outline
++    // As many letters in a line as with small ones, so that a name still says which thing it is.
++    val widest = WIDTH.dp * Studio.type.label.grown(TypeTokens.Default.label).coerceAtLeast(PLAIN)
+     Column(
+         Modifier
+-            .size(WIDTH.dp, HEIGHT.dp)
++            .widthIn(WIDTH.dp, widest)
++            .heightIn(min = HEIGHT.dp)
+             .background(Studio.colors.surface2, shape)
+             .border(space.outline, edge, shape)
+             .padding(space.space12),
+         Arrangement.SpaceBetween,
+     ) {
+         Icon(Icons.PinFilled, null, tint = Studio.colors.onSurfaceMedium)
+-        Text(thing.name, Modifier.width(WIDTH.dp), Studio.type.label, maxLines = LINES)
++        Text(thing.name, style = Studio.type.label, maxLines = LINES)
+     }
+ }
+ 
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/CallPhone.kt b/apps/calls/src/test/kotlin/studio/apps/calls/CallPhone.kt
 index 29dbb5e67..95ca8428d 100644
 --- a/apps/calls/src/test/kotlin/studio/apps/calls/CallPhone.kt

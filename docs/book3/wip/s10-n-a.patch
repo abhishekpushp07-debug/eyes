@@ -1,48 +1,48 @@
 base faae9fdb0c00bbf5e29183405173be8e8d586ed0: worker a, work in progress, see the hand page
-diff --git a/engine/src/main/kotlin/studio/engine/director/CallBook.kt b/engine/src/main/kotlin/studio/engine/director/CallBook.kt
-index 274ca191a..fefd76fb4 100644
---- a/engine/src/main/kotlin/studio/engine/director/CallBook.kt
-+++ b/engine/src/main/kotlin/studio/engine/director/CallBook.kt
-@@ -179,7 +179,7 @@ internal class CallBook(
-         if (one == null || other == null) {
-             one ?: other
-         } else {
--            Road(maxOf(one.speechMs, other.speechMs), minOf(one.seconds, other.seconds))
-+            Road(maxOf(one.speechMs, other.speechMs), maxOf(one.seconds, other.seconds))
-         }
- 
-     private fun Op.Ask.hangsUp(): Road? =
-@@ -205,7 +205,7 @@ internal class CallBook(
-         fun of(item: Item): Int? {
-             now[item.seq]?.let { return it.pc }
-             val before = ops.subList(NOTHING, here.coerceIn(NOTHING, ops.size))
--            return before.indexOfLast { it.brings(item) }.takeIf { it >= NOTHING && ops[it] !is Op.Ask }
-+            return before.indexOfFirst { it.brings(item) }.takeIf { it >= NOTHING && ops[it] !is Op.Ask }
-         }
- 
-         private fun Op.brings(item: Item): Boolean =
 diff --git a/engine/src/main/kotlin/studio/engine/director/CallPlayback.kt b/engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
-index baf2f63a7..97aa3fdf5 100644
+index baf2f63a7..04ab49a04 100644
 --- a/engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
 +++ b/engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
+@@ -139,7 +139,7 @@ internal fun Playback.enqueueHangUp() {
+ /** After a restore the closed line, or her last sentence, begins again. */
+ internal fun Playback.resumeCall() {
+     calls.speech.restart()
+-    if (current.lockText != null) calls.free(current.focus) else enqueueHangUp()
++    if (current.lockText != null) calls.free(current.focus)
+ }
+ 
+ /** What he does with the phone in his hand counts at once, before the story says a word about it. */
 @@ -164,7 +164,7 @@ internal fun Playback.decide(step: Step) {
  
  /** After a restore his answer is told again. What has rung behind it is another call, and he has not decided about that. */
  private fun Playback.rangSince(item: Item): Boolean =
 -    item.seq <= current.revealed && (item as? Item.Pill)?.event?.kind in setOf(CALL_INCOMING, CALL_DIALING)
-+    item.seq < 0 && (item as? Item.Pill)?.event?.kind in setOf(CALL_INCOMING, CALL_DIALING)
++    item.seq >= 0 && (item as? Item.Pill)?.event?.kind in setOf(CALL_INCOMING, CALL_DIALING)
  
  private fun Playback.openLine() {
      calls.comes(current.focus, calls.line)
-@@ -195,7 +195,7 @@ internal fun Playback.answer(
-     val decided = current.mode != DirectorMode.IDLE || calls.asksBehindTheRing
-     val taken = ctx != null && ctx == calls.line && decided && calls.pickUp()
-     if (!taken) return
--    if (fixed) endFixed(paidMs = ZERO_MS)
-+    if (fixed && !calls.waits && calls.line == null) endFixed(paidMs = ZERO_MS)
-     waitMs = calls.speech.pause(watching?.pc, rhythm)
-     showCall()
- }
+diff --git a/engine/src/main/kotlin/studio/engine/director/CallTrack.kt b/engine/src/main/kotlin/studio/engine/director/CallTrack.kt
+index 5dc13e476..402462996 100644
+--- a/engine/src/main/kotlin/studio/engine/director/CallTrack.kt
++++ b/engine/src/main/kotlin/studio/engine/director/CallTrack.kt
+@@ -153,7 +153,7 @@ internal class CallTrack(
+         from: Ctx?,
+         to: Ctx?,
+     ) {
+-        if (book.onTheLine(to) != null && book.onTheLine(from) == null) cameFrom = from
++        if (waits && book.onTheLine(to) != null && book.onTheLine(from) == null && state is CallState.Ringing) cameFrom = from
+     }
+ 
+     /** He has let it go. The line that says so belongs to this call and not to a chat he has to open. */
+@@ -256,7 +256,7 @@ internal class CallTrack(
+         pace: Pace,
+     ): CallState {
+         saidMs += book.speechMs(line.body)
+-        val to = book.reaches(place, saidMs).coerceAtLeast(from)
++        val to = book.reaches(place, saidMs)
+         return CallState.Connected(with, from, line.from, to, speech.say(line, place, pace))
+     }
+ 
 diff --git a/engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt b/engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt
 index 848d2d807..0c1712189 100644
 --- a/engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt
@@ -65,7 +65,7 @@ index 848d2d807..0c1712189 100644
      // At rest until the queue does: a recap may lie over it.
      clocks.run(live = false, asked = false)
 diff --git a/engine/src/main/kotlin/studio/engine/director/ClockTrack.kt b/engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
-index 546db074f..353c554e5 100644
+index 546db074f..d78122e18 100644
 --- a/engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
 +++ b/engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
 @@ -1,5 +1,6 @@
@@ -89,20 +89,20 @@ index 546db074f..353c554e5 100644
      val seen: Boolean = false,
      val called: Boolean = false,
  )
-@@ -40,9 +42,12 @@ internal class ClockTrack {
+@@ -40,8 +42,11 @@ internal class ClockTrack {
          private set
      private var asking = false
  
 -    /** The end of the stretch, while it is one that comes by itself. No question inside can outlive it. */
+-    private val limit: Countdown? get() = span?.clock.takeIf { policy != TimePolicy.Untimed }
 +    /** The end of the stretch, while it is one that comes by itself. */
-     private val limit: Countdown? get() = span?.clock.takeIf { policy != TimePolicy.Untimed }
- 
++    private val limit: Countdown? get() = span?.clock
++
 +    /** No question inside can outlive it. Only a ring lasts as long as it was promised, whatever ends around it. */
 +    private val last: Countdown? get() = limit.takeUnless { fuse?.rings == true }
-+
+ 
      /** Real time is running: what is due comes, whatever the player looks at. */
      val keepsTime: Boolean get() = limit != null
- 
 @@ -61,8 +66,9 @@ internal class ClockTrack {
          interaction: Int,
          ms: Long,
@@ -110,11 +110,11 @@ index 546db074f..353c554e5 100644
 +        rings: Boolean = false,
      ) {
 -        if (fuse?.interaction != interaction) fuse = Fuse(interaction, Countdown(ms), closesAt)
-+        if (fuse?.interaction != interaction) fuse = Fuse(interaction, Countdown(ms), closesAt, rings)
++        fuse = Fuse(interaction, Countdown(ms), closesAt, rings)
      }
  
      /** The phone was put away with this question in front of him. */
-@@ -70,8 +76,9 @@ internal class ClockTrack {
+@@ -70,15 +76,16 @@ internal class ClockTrack {
          interaction: Int,
          clock: Countdown,
          closesAt: StoryInstant?,
@@ -125,6 +125,14 @@ index 546db074f..353c554e5 100644
      }
  
      /** What the open question will have left. One he has not seen has all its time and is nothing to keep. */
+     fun left(ms: Long): Pair<Int, Countdown>? {
+         val over = spentAt(ms) != null
+         val open = fuse?.takeIf { it.seen || over } ?: return null
+-        val clock = if (asking) open.clock.spend(ms, policy) else open.clock
++        val clock = open.clock
+         return open.interaction to if (over) clock.endingAfter(NOW) else clock
+     }
+ 
 @@ -102,7 +109,7 @@ internal class ClockTrack {
      ) {
          this.live = live
@@ -134,23 +142,16 @@ index 546db074f..353c554e5 100644
      }
  
      fun elapse(ms: Long) {
-@@ -114,20 +121,20 @@ internal class ClockTrack {
+@@ -114,7 +121,7 @@ internal class ClockTrack {
      fun spentAt(ms: Long): Int? {
          val open = fuse ?: return null
          val own = if (asking) open.clock.spend(ms, policy) else open.clock
 -        val end = if (live) limit?.spend(ms, policy) else limit
--        return open.interaction.takeIf { own.spent || end?.spent == true }
 +        val end = if (live) last?.spend(ms, policy) else last
-+        return open.interaction.takeIf { own.spent || (end?.spent == true && own.spent) }
+         return open.interaction.takeIf { own.spent || end?.spent == true }
      }
  
-     /** Hands over a spent question once. */
-     fun expired(): Int? {
-         val index = spentAt(NOW).takeIf { fuse?.called == false }
--        if (index != null) fuse = fuse?.let { it.copy(clock = it.clock.endingAfter(NOW), called = true) }
-+        if (index != null) fuse = fuse?.let { it.copy(clock = it.clock.endingAfter(NOW)) }
-         return index
-     }
+@@ -127,7 +134,7 @@ internal class ClockTrack {
  
      fun deadline(now: Long): TimePolicy.Deadline? {
          val open = fuse?.takeIf { it.seen } ?: return null
@@ -169,17 +170,8 @@ index 546db074f..353c554e5 100644
  }
  
  internal fun Playback.keepClock(step: Step) = clocks.keep((step.block as? Block.NeedsChoice)?.interaction)
-@@ -175,7 +183,7 @@ internal fun Playback.runClocks(live: Boolean) {
- 
- /** A sheet takes the focus from the chat, and a hint then waits for it. The question is still in his hand. */
- private fun Playback.awaitsReturn(): Boolean =
--    current.mode == DirectorMode.WAITING_FOCUS && watching == null && clocks.seen
-+    current.mode == DirectorMode.WAITING_FOCUS && watching == null && clocks.seen && calls.line != null
- 
- /** The page comes or goes in the middle of another wait. */
- internal fun Playback.cover(behind: Boolean) {
 diff --git a/engine/src/main/kotlin/studio/engine/query/CallFold.kt b/engine/src/main/kotlin/studio/engine/query/CallFold.kt
-index 2a4a7111b..a864fc70c 100644
+index 2a4a7111b..d85b3e1b4 100644
 --- a/engine/src/main/kotlin/studio/engine/query/CallFold.kt
 +++ b/engine/src/main/kotlin/studio/engine/query/CallFold.kt
 @@ -25,6 +25,9 @@ internal class CallFold(
@@ -226,7 +218,7 @@ index 2a4a7111b..a864fc70c 100644
  
      private fun who(event: SysEvent): String = event.fields["who"] ?: event.fields["who2"].orEmpty()
  
-@@ -109,18 +106,19 @@ internal class CallFold(
+@@ -109,18 +106,20 @@ internal class CallFold(
  
      private fun times(event: SysEvent): Int = event.fields["n"]?.toIntOrNull()?.coerceAtLeast(ONCE) ?: ONCE
  
@@ -240,6 +232,7 @@ index 2a4a7111b..a864fc70c 100644
 +        val rang = untold.lastOrNull { calls[it].way in untaken && calls[it].isWith(contact(event), event) }
          if (rang == null) {
              add(item, event, CallLog.Way.Missed)
++            open = null
          } else {
              val call = calls[rang].to(item)
              calls[rang] = if (call.way == CallLog.Way.Missed) call.copy(times = times(event)) else call
@@ -249,7 +242,7 @@ index 2a4a7111b..a864fc70c 100644
          }
      }
  
-@@ -150,6 +148,7 @@ internal class CallFold(
+@@ -150,6 +149,7 @@ internal class CallFold(
              calls[index] = calls[index].copy(seconds = CallScript.seconds(event), kept = kept?.call?.thread)
          } else {
              calls[refused] = calls[refused].to(item)
@@ -257,19 +250,6 @@ index 2a4a7111b..a864fc70c 100644
          }
          open = null
      }
-diff --git a/engine/src/main/kotlin/studio/engine/query/CallLog.kt b/engine/src/main/kotlin/studio/engine/query/CallLog.kt
-index 624a2fbb8..327a35ea2 100644
---- a/engine/src/main/kotlin/studio/engine/query/CallLog.kt
-+++ b/engine/src/main/kotlin/studio/engine/query/CallLog.kt
-@@ -69,7 +69,7 @@ public fun SessionState.callWords(): PersistentList<Item> {
-         view
-             .calls()
-             .lastOrNull { it.contact == with }
--            ?.takeUnless { now is CallState.Connected && it.seconds != null }
-+            ?.takeUnless { now is CallState.Connected && it.rows.first < 0 }
-             ?.rows
-             ?.first ?: return persistentListOf()
-     val lines =
 diff --git a/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt b/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt
 index 4a95ec3af..fd0fa22b6 100644
 --- a/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt
