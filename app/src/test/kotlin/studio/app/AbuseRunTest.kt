@@ -14,6 +14,7 @@ import org.robolectric.shadows.ShadowDialog
 import studio.engine.director.DirectorMode
 import studio.engine.director.Receipt
 import studio.engine.query.mediaOrigin
+import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
@@ -177,6 +178,13 @@ private class InterruptedRun(
         return prepareTimeline { declined += "${state.director.mode} $it" }
     }
 
+    /** Nothing that he has seen, read or been told goes back. */
+    private fun SessionState.checkFollows(previous: SessionState) {
+        check(director.revealed >= previous.director.revealed && view.revealed >= previous.view.revealed)
+        check(previous.readThrough.all { (id, mark) -> checkNotNull(readThrough[id]) >= mark })
+        check(previous.director.receipts.all { (id, phase) -> checkNotNull(director.receipts[id]) >= phase })
+    }
+
     private fun interrupt(
         index: Int,
         beforeNotice: Boolean = false,
@@ -194,16 +202,9 @@ private class InterruptedRun(
         disturb(action) {
             check(session.debugHash() == hash && state.committedInputs == before.committedInputs)
             val current = state
-            check(current.director.revealed >= previous.director.revealed)
-            check(current.view.revealed >= previous.view.revealed)
             checkDeliveries(twin)
-            check(previous.readThrough.all { (id, mark) -> checkNotNull(current.readThrough[id]) >= mark })
-            val receipts = current.director.receipts
-            check(previous.director.receipts.all { (id, phase) -> checkNotNull(receipts[id]) >= phase })
-            if (timeline != null) {
-                check(before.viewState.scroll == current.viewState.scroll)
-                timeline.verify()
-            }
+            current.checkFollows(previous)
+            timeline.staysWhere(before, current)
             previous = current
             check(current.viewState.route == before.viewState.route)
             check(current.viewState.openThread == before.viewState.openThread)
@@ -212,8 +213,8 @@ private class InterruptedRun(
             val now = mountedPlace(checkpoint)
             check(now == mounted) { "Mounted view changed during $action: $mounted, then $now" }
         }
-        if (timeline != null) {
-            timeline.latest()
+        timeline?.let {
+            it.latest()
             check(state.viewState.scroll[checkNotNull(before.viewState.openThread)] == null)
             checkedAnchor = true
             System.out.appendLine("restoredTimeline input=$index beforeNotice=$beforeNotice")

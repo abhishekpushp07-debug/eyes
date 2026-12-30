@@ -3,6 +3,7 @@ package studio.app
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import studio.engine.session.SessionState
 import studio.script.model.ir.OpContext
 
 private const val FIRST = 0
@@ -95,4 +96,13 @@ internal class InterruptedTimeline(
             "vertical=${vertical.size} reverse=${reverse.size} keyed=${keyed.size} matching=${matching.size} $position"
         return list?.takeIf { SemanticsActions.ScrollToIndex in it.config && SemanticsActions.ScrollBy in it.config }
     }
+}
+
+internal fun InterruptedTimeline?.staysWhere(
+    before: SessionState,
+    now: SessionState,
+) {
+    if (this == null) return
+    check(before.viewState.scroll == now.viewState.scroll)
+    verify()
 }

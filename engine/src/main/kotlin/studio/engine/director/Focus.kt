@@ -6,7 +6,8 @@ import studio.script.model.ir.OpContext
 
 internal fun Playback.changeFocus(ctx: Ctx?) {
     val resumed = ctx != null && target == ctx && current.mode == DirectorMode.WAITING_FOCUS
-    if (!resumed && ctx != null && ctx != OpContext.InScene && current.scene != null) return leaveTheRoom(ctx)
+    val inRoom = ctx == null || ctx == OpContext.InScene
+    if (!resumed && !inRoom && current.scene != null) return leaveTheRoom(ctx)
     interrupt()
     val before = current.focus
     if (resumed) nudgeIn = null
@@ -17,7 +18,7 @@ internal fun Playback.changeFocus(ctx: Ctx?) {
             nudge = current.nudge.takeUnless { resumed },
             mode = if (resumed) DirectorMode.REVEALING else current.mode,
             notices = current.notices.clearing(ctx),
-            scene = current.scene.takeIf { ctx == null || ctx == OpContext.InScene },
+            scene = current.scene.takeIf { inRoom },
         )
     answer(before, ctx)
     composerFocusChanged()

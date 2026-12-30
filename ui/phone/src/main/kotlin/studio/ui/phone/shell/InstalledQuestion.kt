@@ -66,19 +66,15 @@ internal fun installedQuestion(
     val tool = installation.toolLabel(kind, prompt?.prompt.orEmpty())
     val dismiss = { if (prompt != null) seen.value += prompt.index }
     val open = { selected: String ->
-        if (prompt != null) {
-            dismiss()
-            surfaces.present(PluginRequest(selected, prompt))
-        }
+        dismiss()
+        if (prompt != null) surfaces.present(PluginRequest(selected, prompt))
     }
     // The glass has asked for the code. No card asks for it again on the phone that it opened.
     if (shut) SideEffect(dismiss)
     seen.keeps(prompt, state)
-    // Under an open call nobody would see it, and it would take the first Back away from the call.
-    val covered = shut || LocalCallPlace.current?.open == true
-    val fresh =
-        prompt?.takeIf { !covered && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
-    val intro = toIntroduce(fresh, state.current, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
+    val fresh = prompt?.takeIf { !shut && it.index !in seen.value && state.modal == null }
+    val intro =
+        toIntroduce(installation.ready(fresh), state.current, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
     reportPhoneFrame(surfaces, intro != null, bar != null)
@@ -101,6 +97,11 @@ internal fun installedQuestion(
         }
     }
 }
+
+/** He has read on, and nothing hides it: under an open call nobody would see it, and it would take the first Back from the call. */
+@Composable
+private fun PhoneInstallation.ready(fresh: InteractionView?): InteractionView? =
+    fresh?.takeIf { LocalCallPlace.current?.open != true && hasReadOn(it) }
 
 /**
  * What needs no introduction any more. However he came to a tool, from the bar or from the chat, he has had it in his hand;
