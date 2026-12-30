@@ -86,7 +86,7 @@ class CachedVisitTest {
         val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
         val active = record
         start(2, first, old, active) {
-            if (clips.plays == 1) {
+            if (clips.plays == 1 && clips.listener == null) {
                 old.loss()
                 assertTrue(audio.end(call))
                 assertTrue(path.acquire(recording))
@@ -97,6 +97,46 @@ class CachedVisitTest {
         assertEquals(active.copy(revision = 2, status = Status.Paused), record)
         assertEquals(0f, player.fraction.floatValue, 0f)
         assertSame(recording, path.current.value)
+    }
+
+    @Test fun aRevokedRecordingGrantCannotCompleteTheCachedLineForItsReplacement() = with(Call()) {
+        start(2, first, old, record)
+        clips.drain(true)
+        old.loss()
+        assertTrue(audio.end(call))
+        val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+        val replacement = VoiceOwner(VoiceOwner.Kind.NOTE)
+        assertTrue(path.acquire(recording))
+        clips.onQueued = {
+            clips.onQueued = {}
+            path.release(recording)
+            assertTrue(path.acquire(replacement))
+        }
+        fun request(owner: VoiceOwner) {
+            val work = suspend { player.speak(marks, 3, owner) }
+            work.startCoroutine(Continuation(EmptyCoroutineContext) { results += it.getOrThrow() })
+        }
+        request(recording)
+        val late = checkNotNull(clips.listener)
+        assertEquals(1, clips.cuts)
+        assertEquals(30, clips.cutMs)
+        request(replacement)
+        assertEquals(listOf(SpokenResult.Played, SpokenResult.Shown), results)
+        clips.drain(true)
+        assertEquals(SpokenResult.Cut, results.last())
+        assertEquals(0f, player.fraction.floatValue, 0f)
+        request(replacement)
+        late(true)
+        player.cut(recording)
+        assertSame(replacement, path.current.value)
+        assertEquals(1, clips.cuts)
+        assertEquals(1, clips.opens)
+        assertEquals(3, clips.plays)
+        clips.drain(true)
+        assertEquals(listOf(SpokenResult.Played, SpokenResult.Shown, SpokenResult.Cut, SpokenResult.Played), results)
+        assertSame(replacement, path.current.value)
+        path.release(replacement)
+        assertNull(path.current.value)
     }
 
     @Test fun listenerRenewedOnTheSameTickBeforeStopReturnsOwnsTheNextLine() = renewDuringStop(false)

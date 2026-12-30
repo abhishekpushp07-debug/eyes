@@ -24,6 +24,7 @@ internal class FakeLineClips : LineClips {
     var failPosition = false
     var onCut: () -> Unit = {}
     var onOpen: () -> Unit = {}
+    var onQueued: () -> Unit = {}
     var onPosition: () -> Unit = {}
     override var positionMs = 0L
         get() {
@@ -59,6 +60,7 @@ internal class FakeLineClips : LineClips {
         endMs = untilMs
         endFadeMs = fadeMs
         listener = drained
+        onQueued()
         if (failAfterQueue) error("queued")
         return true
     }
@@ -672,6 +674,53 @@ class SpokenLinePlayerTest {
         assertEquals(1, clips.opens)
         assertEquals(0, clips.plays)
         assertEquals(List(4) { SpokenResult.Shown }, results)
+    }
+
+    @Test fun focusRenewedInsideCachedPlayCutsOnlyTheOldLineAndWaitsForItsDrain() {
+        val audio = CallAudio(path) {}
+        val call = CallOccurrence(true)
+        assertTrue(audio.select(call))
+        fun focus() = checkNotNull(audio.listen(call, null, "line"))
+        val first = focus()
+        val grant = checkNotNull(path.current.value)
+        fun speak(index: Int, listener: CallAudio.Listener) = launch {
+            player.speakCall(take, index, grant) { audio.listening(call, listener) }
+        }
+        speak(2, first)
+        clips.drain(true)
+        lateinit var fresh: CallAudio.Listener
+        clips.onQueued = {
+            clips.onQueued = {}
+            assertTrue(audio.pause(call, first))
+            fresh = focus()
+        }
+        clips.loseCutReply = true
+        clips.onCut = { checkNotNull(clips.listener)(true) }
+        speak(3, first)
+        assertEquals(1, clips.cuts)
+        assertEquals(30, clips.cutMs)
+        assertEquals(listOf(SpokenResult.Played), results)
+        assertSame(grant, path.current.value)
+        val late = checkNotNull(clips.listener)
+        speak(3, fresh)
+        assertEquals(SpokenResult.Shown, results.last())
+        assertEquals(2, clips.plays)
+        clips.drain(true)
+        assertEquals(SpokenResult.Cut, results.last())
+        speak(3, fresh)
+        late(false)
+        late(true)
+        assertTrue(audio.listening(call, fresh))
+        assertEquals(1, clips.opens)
+        assertEquals(3, clips.plays)
+        assertEquals(300L, clips.positionMs)
+        assertEquals(400, clips.endMs)
+        assertEquals(30, clips.endFadeMs)
+        assertEquals(1, clips.cuts)
+        clips.drain(true)
+        assertEquals(listOf(SpokenResult.Played, SpokenResult.Shown, SpokenResult.Cut, SpokenResult.Played), results)
+        assertTrue(audio.end(call))
+        assertNull(path.current.value)
     }
 
     @Test fun uncertainStartAndFailedCutNeverStandInForSilence() {

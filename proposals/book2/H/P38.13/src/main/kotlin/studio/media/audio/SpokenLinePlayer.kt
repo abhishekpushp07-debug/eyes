@@ -128,7 +128,7 @@ public class SpokenLinePlayer internal constructor(
                     }
                     line.drained = true
                     // A deferred natural drain may now belong to a retired listener on the same grant.
-                    val outcome = if (result == SpokenResult.Played && listening != null && !authorized()) {
+                    val outcome = if (result == SpokenResult.Played && !authorized()) {
                         SpokenResult.Cut
                     } else result
                     last = if (outcome == SpokenResult.Played) 1f else 0f
@@ -138,7 +138,9 @@ public class SpokenLinePlayer internal constructor(
                     val accepted = clips.play(from, line.until, minOf(FADE_MS, line.until - from)) { finished ->
                         finish(if (finished) SpokenResult.Played else SpokenResult.Cut)
                     }
+                    // Queueing can synchronously retire the grant or renew a listener on the same grant.
                     if (!accepted) finish(SpokenResult.Shown)
+                    else if (!line.drained && !line.cutting && !authorized()) cut(owner)
                 } catch (_: Exception) {
                     // The bus may have queued samples. Only its original callback can confirm silence.
                     if (!line.drained) cut(owner)

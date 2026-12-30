@@ -30,7 +30,7 @@ the original handle after the stop unwinds and report it through the same callba
 Until then the caption stays frozen and no second stop is sent. A missing confirmation
 leaves the grant held. A stale callback cannot release a following call or finish its line.
 Shown means a definite rejection, Played a current line's natural finish, and Cut a
-drained interruption or a scoped completion that no longer belongs to the listener.
+drained interruption or a completion that no longer belongs to the grant or listener.
 
 On a connected call, retain the listener returned by `listen` or `listenSelected`. A delayed pause may cut
 the line only if `pause(call, listener)` succeeds. `holdsVoice(call, grant)` stays true while paused.
@@ -98,6 +98,23 @@ the clock by 1 ms or replace the listener and pause it on the same tick.
 In both cases, the stale request and its retry return Shown. The current request
 alone plays 300–400 ms. Replay the old loss and drain, then end the call. Expect
 one open, one connect cue, two plays, no cut and no grant after the call ends.
+
+## Losing focus inside a cached start
+
+The clip bus can synchronously deliver a focus change after queueing the line.
+After an accepted start, recheck the grant and any scoped listener while the line
+is still active. If either has changed, request one cut and wait for the original
+drain. The first samples may already have been queued. A definite refusal still
+returns Shown without a cut. Keep the final focus check synchronous and free of
+side effects.
+
+In `focusRenewedInsideCachedPlayCutsOnlyTheOldLineAndWaitsForItsDrain`,
+renew focus on the same call inside the second play, report an inline drain and
+lose the stop reply. The replacement shows only until the old handle confirms
+silence again. Its fresh request then plays 300–400 ms with a single open across
+all three starts. In `aRevokedRecordingGrantCannotCompleteTheCachedLineForItsReplacement`,
+replace a recording grant with a note inside the cached play. A late natural
+finish for the recording returns Cut and leaves the note's grant intact.
 
 ## A late finish on the same tick
 
