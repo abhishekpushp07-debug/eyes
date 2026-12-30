@@ -75,6 +75,8 @@ internal class CallErrandWalkTest {
         }
         player.reachDecision()
         if (!gone) goes(early)
+        // Its files come from a real worker, in real time.
+        player.advanceUntil("the tool") { shows(ANSWER) }
         wait(A_MOMENT)
         see("he looks")
         looks()

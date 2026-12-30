@@ -13,7 +13,7 @@ import studio.ui.phone.shell.without
 import studio.ui.phone.shell.wordFor
 
 /**
- * What somebody on the line [asks] of him that only the rest of the phone can answer. [name] is the word of its tool. [go]
+ * What somebody on the line [asks] of him for which he needs the rest of the phone. [name] is the word of its tool. [go]
  * puts the call down and opens the tool, and the call comes back by itself when the question is answered or gone.
  */
 @Immutable

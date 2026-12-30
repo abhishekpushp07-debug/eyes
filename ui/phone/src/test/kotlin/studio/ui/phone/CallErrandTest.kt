@@ -121,7 +121,7 @@ internal class CallErrandTest {
         }
     }
 
-    /** She has something to say to a wrong answer. She says it to him, and he may look again. */
+    /** She has something to say when he is wrong. She says it to him, and he may look again. */
     @Test
     fun aWrongAnswerIsAnsweredOnTheLine() =
         asked {
