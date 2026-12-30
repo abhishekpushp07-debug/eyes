@@ -134,7 +134,11 @@ public class HearingPlugin(
                     if (wanted == null) {
                         here.state.tooSoon(turn.around.lexicon, view)
                     } else if (links != null) {
-                        here.fetch(links, state) { session.fetched(state, wanted, it) }
+                        // Every step through his phone is a new picture of the story, and the thing he picks lies in the newest.
+                        here.fetch(links, state) { thing ->
+                            val now = session.state.value
+                            now.roaming?.let { question -> session.fetched(now, question, thing) }
+                        }
                     }
                 },
                 takeOut = here::takeOut,
