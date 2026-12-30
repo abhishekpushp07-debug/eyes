@@ -866,6 +866,46 @@ class PoliteReaderTest {
         assertEquals(listOf("call A • one", "read A • one"), log.drop(4))
     }
 
+    @Test fun equalMutedCaptionWaitsForTheOldReaderCancellationAfterDrain() = replaceMutedCaption(false)
+
+    @Test fun equalVoicedCaptionWaitsForTheOldReaderCancellationAfterDrain() = replaceMutedCaption(true)
+
+    private fun replaceMutedCaption(unmute: Boolean) {
+        val caption = line.copy(sounds = emptyList())
+        host.output(readerOn = true, soundOn = false)
+        host.present(caption)
+        val first = posted.keys.single()
+        val old = posted.getValue(first)
+        old(Event.STARTED)
+        host.setAttached(1, false)
+        host.present(caption.copy(occurrence = 2), surface("call"))
+        host.setAttached(2, false)
+        old(Event.DRAINED)
+        host.output(readerOn = true, soundOn = unmute)
+        host.setAttached(2, true)
+        host.setAttached(1, true)
+        host.skip(1)
+        assertEquals(listOf(first), cancelled)
+        assertEquals(listOf("rec A • one", "read A • one"), log)
+
+        old(Event.CANCELLED)
+        old(Event.FINISHED)
+        host.reconcile()
+        host.present(caption.copy(occurrence = 2))
+        assertEquals(listOf("call A • one", if (unmute) "call play 2" else "read A • one"), log.drop(2))
+        assertEquals(if (unmute) listOf(1L) else listOf(1L, 2L), posted.keys.map { it.occurrence })
+        host.skip(2)
+        if (unmute) {
+            assertEquals("fade 30", log.last())
+            assertEquals(listOf(first), cancelled)
+        } else {
+            assertEquals(posted.keys.toList(), cancelled)
+            val next = posted.values.last()
+            next(Event.CANCELLED)
+            next(Event.DRAINED)
+        }
+    }
+
     @Test fun failureCancelsOnceAndWaitsForDrainBeforePlayingVoice() {
         host.present(line)
         val old = posted.keys.single()

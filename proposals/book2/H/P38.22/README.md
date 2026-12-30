@@ -206,6 +206,13 @@ Previously the host sent remaining output to the absent surface. On return the r
 only the remaining descriptions and the muted caption once. These JVM checks simulate attachment
 notifications and audio completion. Android lifecycle wiring and TalkBack verification remain open.
 
+In `PoliteReaderTest.equalMutedCaptionWaitsForTheOldReaderCancellationAfterDrain` and
+`equalVoicedCaptionWaitsForTheOldReaderCancellationAfterDrain`, replace a muted caption
+with identical words on a second surface. Detach both surfaces in turn. Report drain
+before cancellation and reconnect the second surface. It waits for the old reader's
+terminal result. The new occurrence then reads once if muted or plays once if unmuted.
+A late completion and a repeated presentation leave its own skip action intact.
+
 A replacement snapshots its text and descriptions immediately. If the previous surface is still speaking or fading, the host waits for confirmed silence before choosing how to present the new line. Turning the reader on during that wait includes each queued sound description. Unmuting before the first display allows a voiced line to play. Skipping a queued occurrence retires it, even if the same ID is submitted again.
 
 Pass all candidate descriptions in order and a complete caption with any speaker label. The optional
