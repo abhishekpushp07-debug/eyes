@@ -5,3 +5,7 @@ Use `Naming.start` with a validated cast and fold only revealed events in order.
 From the checkout root use JDK 21, LIB as in P29.04 and SERIAL pointing at kotlinx-serialization-core-jvm 1.10.0. Run `bash proposals/book2/F/P29.15/check.sh`. Tests reuse the P29.04 model, with ContactKind, SysEvent and frozenMap extracted without wire machinery. Tests live in engine so script model does not depend on engine.
 
 Title pattern decoding, durable replay, UI wiring and the mini scenario are pending.
+
+For a digits-only search, spaces and hyphens inside the displayed number are optional.
+Masks still separate runs of digits. The event lookup always requires the exact number.
+The host extracts Contact.id, name and aliases from Cast.kt for NumberDirectory.fromCast.

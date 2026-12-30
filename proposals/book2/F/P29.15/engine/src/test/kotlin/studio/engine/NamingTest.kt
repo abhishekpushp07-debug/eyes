@@ -48,6 +48,19 @@ internal class NamingTest {
         assertTrue(after.search("", visible).isEmpty())
     }
 
+    @Test fun visibleDigitsCanCrossFormattingButNeverAMask() {
+        val number = "7•• 12-34 56"
+        val before = assertNotNull(Naming.start(mapOf(id to identity.copy(number = NumberId(number)))))
+        val after = before.reveal(event("number" to number))
+        for (view in listOf(before, after)) {
+            assertEquals(listOf(thread), view.search("123456", visible))
+            assertTrue(view.search("712", visible).isEmpty())
+            assertTrue(view.search("123456", emptyMap()).isEmpty())
+        }
+        assertEquals(listOf(thread), after.search("Blue", visible))
+        assertSame(before, before.reveal(event("number" to "7••123456")))
+    }
+
     @Test fun repeatedNamingPreservesEachNoticeAndExplicitSavedState() {
         val first = start.reveal(event("saved" to "true"))
         val second = first.reveal(event("name" to "Green"))

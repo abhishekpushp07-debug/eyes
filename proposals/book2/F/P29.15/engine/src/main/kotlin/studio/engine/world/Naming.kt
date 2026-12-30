@@ -41,10 +41,13 @@ internal class Naming private constructor(
     /** Only search private threads the caller has already revealed. */
     fun search(query: String, visible: Map<ThreadId, ContactId>): List<ThreadId> {
         if (query.isBlank()) return emptyList()
+        val digitsOnly = query.all { it.isDigit() }
         return visible.keys.filter { thread ->
             val sender = senders[visible.getValue(thread)] ?: return@filter false
             val name = sender.label(false, "") { it.masked }
-            name?.contains(query, ignoreCase = true) == true || sender.identity.number?.masked?.contains(query) == true
+            val masked = sender.identity.number?.masked
+            name?.contains(query, ignoreCase = true) == true || masked?.contains(query) == true ||
+                (digitsOnly && masked != null && masked.filterNot { it.isWhitespace() || it == '-' }.contains(query))
         }
     }
 

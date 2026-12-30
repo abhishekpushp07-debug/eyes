@@ -5,7 +5,18 @@ root=${ROOT:-.}
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 model="$root/script/model/src/main/kotlin/studio/script/model"
-sed -n -e '/^package /p' -e '/^public enum class ContactKind {/,/^}/p' "$model/Cast.kt" > "$out/Kind.kt"
+# NumberDirectory.fromCast uses these three fields from the pinned Contact model.
+cast="$root/script/model/src/main/kotlin/studio/script/model/Cast.kt"
+{
+    sed -n -e '/^package /p' -e '/^import studio.kernel.ContactId$/p' \
+        -e '/^public enum class ContactKind {/,/^}/p' "$cast"
+    echo '@ConsistentCopyVisibility'
+    sed -n '/^public data class Contact private constructor(/,/^    val aliases: /{
+        /^    @Serializable/d
+        p
+    }' "$cast"
+    echo ')'
+} > "$out/ContactKind.kt"
 sed -n -e '/^package /p' -e '/import studio.script.model.frozenMap/p' \
     -e '/^public data class SysEvent /,/^}/ { /@/!p; }' "$model/ir/Op.kt" | sed '/^public data class SysEvent/i@ConsistentCopyVisibility' > "$out/Event.kt"
 sed -n -e '/^package /p' -e '/^internal fun .*frozenMap/p' "$model/FrozenCollections.kt" > "$out/Frozen.kt"
