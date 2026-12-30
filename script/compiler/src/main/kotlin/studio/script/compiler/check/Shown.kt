@@ -87,21 +87,32 @@ internal class Shown(
         shows: (Int, Op) -> Boolean,
     ): Boolean = pack.ops.withIndex().any { (pc, op) -> pc < before && shows(pc, op) && !skipped(pc, before) }
 
-    /** A block with a condition can be passed by. Not for somebody who stands in a block with the same condition. */
+    /**
+     * A block with a condition can be passed by. Not for somebody who stands in a block with the same condition, when no
+     * answer in between has made it true.
+     */
     private fun skipped(
         pc: Int,
         before: Int,
     ): Boolean {
         val within = pack.ops.withIndex().filter { (at, op) -> op is Op.JumpUnless && at < before && op.to > before }
-        val given = within.map { (it.value as Op.JumpUnless).expr }
         return pack.ops.withIndex().any { (at, op) ->
             when (op) {
                 is Op.Jump -> at < pc && op.to in pc.inc()..before
-                is Op.JumpUnless -> at < pc && op.to in pc.inc()..before && op.expr !in given
+                is Op.JumpUnless -> at < pc && op.to in pc.inc()..before && within.none { op.stillHolds(at, it) }
                 else -> false
             }
         }
     }
+
+    private fun Op.JumpUnless.stillHolds(
+        since: Int,
+        within: IndexedValue<Op>,
+    ): Boolean =
+        expr == (within.value as Op.JumpUnless).expr &&
+            pack.ops.subList(since, maxOf(since, within.index)).none { op ->
+                op is Op.Ask && pack.interactions[op.interaction].options.any { it.flags.any(expr.flags::contains) }
+            }
 
     private fun EpisodePack.grants(
         op: Op,

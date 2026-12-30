@@ -27,11 +27,13 @@ import studio.script.model.ir.Target
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundSide
 import studio.script.model.story.SoundTable
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -195,6 +197,37 @@ internal class SoundBindingTest : SoundFaults() {
         assertEquals(listOf(alone), told(changed(third, "% IF SEEN | A way round\n$third% END\n", SCRIPT)))
     }
 
+    /** The page lays a room beside his. What has none gets no key, and his own recording lies there already. */
+    @Test
+    fun aWrongRoomHasARoomAndIsNotHisOwn() {
+        val lost = "'The third' is not another recording with a room to hear, so nobody can give this answer"
+        assertEquals(listOf(lost), refusals(title(changed("recording(porch)", "recording(attic)"))))
+        val hum = "[[bench.mark]]\nid = \"hum\"\nfrom = 0\nto = 14\nlayer = \"ROOM\"\ntext = \"Only a thin hiss\"\n"
+        val bare = title(changed(hum, ""))
+        val sheet = bare.titleDir.resolve("assets/audio/bench/e1/porch-layers.bench.json")
+        val whole = sheet.readText()
+        val cut = whole.replace(Regex("""\{"kind":"ROOM"[^}]*\},"""), "")
+        assertNotEquals(whole, cut)
+        sheet.writeText(cut)
+        val (alone, option) = refusals(bare).also { assertEquals(2, it.size, "$it") }
+        assertContains(alone, "Only the right recording has surely come")
+        assertEquals(lost, option)
+    }
+
+    /** He says no the first time and yes the second. The same words above two blocks are not the same road. */
+    @Test
+    fun whatHePassedByIsNotShownBecauseHeSaysYesLater() {
+        val third = "16:23 Nell: [voice note, 0.14]\n16:23 Nell: \"Nobody is here.\"\n"
+        val asked = "? TAPE · Which one" + SCRIPT.substringAfter("? TAPE · Which one").substringBefore("K |")
+        val once = "? Do you wait?\n- [ok] Yes => You wait. {LATE}\n- [ok] No => You go.\n"
+        val again = "? Do you wait now?\n- [ok] Yes => You wait. {LATE}\n- [ok] No => You go.\n"
+        val twice =
+            changed(third, "$once% IF LATE | A way round\n$third% END\n", SCRIPT)
+                .replace(asked, "$again% IF LATE | A way round\n$asked% END\n")
+        assertEquals(emptyList(), refusals(title(script = twice.replace(again, ""))), "He waited, so he has it")
+        assertContains(refusals(title(script = twice)).single(), "Only the right recording has surely come")
+    }
+
     @Test
     fun aQuestionNamesItsFormAndItsRecording() {
         refused("moment, side, clock or rooms", "From which", changed("form = \"side\"", "form = \"left\""))
@@ -215,8 +248,7 @@ internal class SoundBindingTest : SoundFaults() {
     @Test
     fun aBenchWithoutAQuestionIsNamedAndStopsNobody() {
         val asked = changed("recording(porch)", "recording(attic)")
-        val hint = faults(binding = asked).single()
-        assertEquals(Severity.WARNING, hint.severity)
+        val hint = faults(binding = asked).single { it.severity == Severity.WARNING }
         assertContains(hint.message, "No question is about 'porch'")
         assertContains(asked.lines()[assertNotNull(hint.ref).line - 1], "porch")
     }
