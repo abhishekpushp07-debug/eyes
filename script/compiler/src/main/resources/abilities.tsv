@@ -22,7 +22,7 @@ PROMPT	plea	70	a paper to sign or to refuse
 PROMPT	proof	ready	show a paper
 PROMPT	reply	ready	an answer in a chat
 PROMPT	search	ready	search the phone
-PROMPT	statement	71	a statement to put together and sign
+PROMPT	statement	ready	a statement to put together and sign
 PROMPT	timeline	67	the board of a night
 PROMPT	unlock	ready	a lock to open
 PROMPT	words	71	a written answer to put together
