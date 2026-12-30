@@ -14,4 +14,4 @@ val duration = viewing.pump(
 )
 if (waitingForRecap && !awaitingGate()) return
 skipping = false
-val selectedSleeper = viewing.selectSleeper(sleeper, viewSleeper)
+val selectedSleeper = viewing.selectSleeper(sleeper, viewWait)

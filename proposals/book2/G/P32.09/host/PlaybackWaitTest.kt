@@ -233,7 +233,7 @@ internal class PlaybackWaitTest {
         }
         val player = Playback(clock, ClockSleeper(clock, wait))
         with(player) {
-            viewSleeper = ClockSleeper(clock, wait)
+            viewWait = wait
             visible = pin
             receipts.sent(delivery = 2000, read = 2060)
             queue.add(ViewingStep<Playback>(7, cue) { assertEquals(2016L, now) })
@@ -249,6 +249,48 @@ internal class PlaybackWaitTest {
             assertEquals(2060L, now)
             assertEquals(Receipt.READ, current.receipts[1])
             assertNull(receipts.nextDelayMs)
+        }
+    }
+
+    @Test fun focusInterruptAfterLateSleepDoesNotShortenGatedReceipt() = runBlocking {
+        val inbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
+        val delays = mutableListOf<Long>()
+        val wait: suspend (Long) -> Unit = { duration ->
+            delays += duration
+            now += duration + if (delays.size == 1) 16L else 0L
+        }
+        val player = Playback(clock, ClockSleeper(clock, wait))
+        var revealed = 0
+        with(player) {
+            viewWait = wait
+            visible = pin
+            receipts.sent(delivery = 1000, read = 1100)
+            queue.add(ViewingStep<Playback>(7, cue) { revealed++ })
+            pump(this@runBlocking, inbox)
+            yield()
+            val retired = inbox.tryReceive().getOrThrow()
+            interrupt()
+            gated = true
+            visible = null
+            pump(this@runBlocking, inbox)
+            val armed = checkNotNull(timer)
+            retired()
+            assertSame(armed, timer)
+            assertEquals(84L, receipts.nextDelayMs)
+            yield()
+            inbox.tryReceive().getOrThrow().invoke(this)
+            assertEquals(listOf(1000L, 84L), delays)
+            assertEquals(Receipt.READ, current.receipts[1])
+            assertEquals(0, revealed)
+            gated = false
+            visible = pin
+            pump(this@runBlocking, inbox)
+            yield()
+            inbox.tryReceive().getOrThrow().invoke(this)
+            pump(this@runBlocking, inbox)
+            assertEquals(3100L, now)
+            assertEquals(1, revealed)
+            assertNull(timer)
         }
     }
 }

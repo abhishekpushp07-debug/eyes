@@ -71,8 +71,9 @@ Without one, preserve ordinary timer behavior. As before, interrupt before mutat
 active queue or pausing. Supply Receipts.kt from the same BASE. The fixture compiles
 its nextDelayMs and elapse bodies, using synthetic countdowns and a local receipt map.
 
-Keep a second, independent viewSleeper (ClockSleeper with the same clock) on Playback.
-Use selectedSleeper.sleep(duration) in the single launched job. The previous sleeper can
-credit short scheduling delays to its next call. Separating these histories prevents a
-late settle from shortening the first ordinary receipt timer after the reveal. The fixture
-shares a stateless fake by default and uses two real ClockSleepers for the drift test.
+Use viewing.selectSleeper(sleeper) for the single launched job. It preserves ordinary
+pacing and waits directly during a view because the monotonic clock already includes
+drift. A separate compensating ClockSleeper still shortens the next view deadline when
+focus interrupts before mailbox delivery. A 1000 ms delivery that returns at 1016 ms
+leaves 84 ms to a read at 1100 ms. Sleeping for 68 ms adds an unnecessary wake.
+The fixture injects a raw virtual wait for view time and keeps ordinary pacing separate.

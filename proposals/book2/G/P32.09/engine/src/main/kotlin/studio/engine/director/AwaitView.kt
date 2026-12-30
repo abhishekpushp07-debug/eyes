@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.SendChannel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import studio.kernel.WallClock
 import studio.script.model.ir.ViewCue
@@ -210,9 +211,9 @@ internal class ViewingDrain<M>(
         return wait
     }
 
-    /** Keep ordinary pacing credit out of view time, and view credit out of the next ordinary wait. */
-    fun selectSleeper(ordinary: Sleeper, viewing: Sleeper): Sleeper =
-        if (current() == null) ordinary else viewing
+    /** Active time already includes late wakes. Applying pacing credit here would subtract drift twice. */
+    fun selectSleeper(ordinary: Sleeper, wait: suspend (Long) -> Unit = { delay(it) }): Sleeper =
+        if (current() == null) ordinary else Sleeper(wait)
 
     /** Only after the mailbox validates timer identity. Share the view clock with concurrent deadlines. */
     fun wakeElapsed(started: Long, scheduled: Long): Long =
