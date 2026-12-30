@@ -15,10 +15,12 @@ import studio.script.compiler.report.Clue
 import studio.script.compiler.report.Clues
 import studio.script.compiler.resolve.SeasonAssembler
 import studio.testkit.Fixtures
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -125,6 +127,36 @@ fragment = "$fragment"
         assertFalse(TRUTH in problem.message)
     }
 
+    /** What is true may hold the mark that parts two cells, and a list that cannot be read is never taken for no list. */
+    @Test
+    fun thePageLiesWhereItWasAskedForWithEveryCellInItsPlace() {
+        val source = mini("e1.story")
+        val list = source.titleDir.resolve("clues.toml")
+        val row = "[[clues]]\nepisode = 1\nfragment = \"P01\"\nlabel = \"receipt\"\npin = \"P01\"\n"
+        Files.writeString(list, "${row}truth = \"Printed | twice\"\n")
+        val directory = temp.root.toPath().resolve("out/report")
+        val clues = Clues.write(source, listOf(assembled(source)), directory, words = true)
+        val page = Files.readString(directory.resolve("clues.md"))
+        assertEquals(Clues.markdown(clues, words = true), page)
+        assertTrue(page.lines().any { it.startsWith("| P01 | ") && it.endsWith(" | Printed \\| twice |") }, page)
+        Files.writeString(list, "[[clues]]\nepisode =")
+        assertFailsWith<IOException> { Clues.of(source, listOf(assembled(source))) }
+    }
+
+    @Test
+    fun aQuestionThatTwoRightAnswersOpenWithOnePinIsNamedOnce() {
+        val answer = "- [pin P03] The old exchange"
+        val source = mini("e1.story", answer to "- [pin P03] The number => Yes.\n$answer")
+        val lines =
+            Clues
+                .of(source, listOf(assembled(source)))
+                .single { it.pin.value == "P03" }
+                .needed
+                .map { it.line }
+        assertEquals(lines.distinct(), lines)
+        assertTrue(ASKS_FOR_P03 in lines, "$lines")
+    }
+
     private fun Clue.short() =
         (
             listOf(pin.value) +
@@ -161,6 +193,7 @@ fragment = "$fragment"
         const val TARGET = 17
         const val EPISODE = 4
         const val TRUTH_LINE = 6
+        const val ASKS_FOR_P03 = 58
         const val TRUTH = "The receipt was printed twice by a hand nobody saw."
         const val HAND_MADE = """
             P01 e1:78
