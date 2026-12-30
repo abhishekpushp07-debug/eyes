@@ -74,9 +74,9 @@ internal class MiniCopy(
             """
             [[film]]
             id = "hall"
-            size = { frames = 120, fps = 30 }
-            poster = "return-gate"
-            strip = { sheet = "return-gate", columns = 4, rows = 6 }
+            size = { frames = 120, fps = 24 }
+            poster = "hall-poster"
+            strip = { sheet = "hall-strip", columns = 4, rows = 6 }
 
             [[doc]]
             id = "slip-text"
