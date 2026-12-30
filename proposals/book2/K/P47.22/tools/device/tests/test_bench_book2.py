@@ -7,7 +7,8 @@ import subprocess
 import tomllib
 import unittest
 
-from bench_book2 import BUDGETS, DRIVERS, OTHER, TIERS, Phone, Reading, SeekTrace, StepTrace, claims, numbers, plan
+from bench_book2 import BUDGETS, DRIVERS, OTHER, TIERS, Phone, PlaybackTrace, Reading, SeekTrace, StepTrace
+from bench_book2 import claims, numbers, plan
 
 ROOT = Path(__file__).resolve().parents[3]
 REF = Path(os.environ['BOOK1_REF'])
@@ -20,6 +21,10 @@ SEEKS = tuple((n, n, 300_000_000) for n in ORDER)
 TRACE = SeekTrace(FLOOR, 'A', 1, 50, 0, 48, SEEKS)
 TIMING = replace(CLIP, key='seekMs', seek_trace=TRACE)
 PROOF = replace(CLIP, key='wrongSeeksOf50', value='0', attempts=50)
+
+
+def playback(row, ns=300_000_000, dropped=3):
+    return PlaybackTrace(row.phone, row.run, row.fixture, row.frame_count, row.seed, 48, ns, 60, dropped)
 
 
 def with_step(row, ns):
@@ -279,17 +284,84 @@ class BenchPlanTest(unittest.TestCase):
     def test_dropped_frames_need_one_minute_of_playback(self):
         drops = replace(CLIP, run='T', key='droppedPerMin', value='3')
         with self.assertRaises(ValueError):
-            numbers([FLOOR], [drops])
+            numbers([FLOOR], [drops], playback_traces=[playback(drops)])
         for seconds in (0, 59, 61, 60.0, True):
             with self.assertRaises(ValueError):
-                numbers([FLOOR], [replace(drops, playback_seconds=seconds)])
+                numbers([FLOOR], [replace(drops, playback_seconds=seconds)], playback_traces=[playback(drops)])
         with self.assertRaises(ValueError):
             numbers([FLOOR], [replace(SAMPLE, playback_seconds=60)])
         for tier in TIERS:
             phone = replace(FLOOR, tier=tier)
             for value, status in [('0', 'pass'), ('3', 'pass'), ('4', 'fail')]:
                 row = replace(drops, phone=phone, playback_seconds=60, value=value)
-                self.assertIn(f'| droppedPerMin | 3 | {value} | T | {status} |', numbers([phone], [row]))
+                report = numbers([phone], [row], playback_traces=[playback(row, dropped=int(value))])
+                self.assertIn(f'| droppedPerMin | 3 | {value} | T | {status} |', report)
+
+    def test_playback_cannot_combine_two_failing_runs_into_a_pass(self):
+        late = replace(CLIP, run='1', value='601')
+        fast = replace(CLIP, run='2', value='600')
+        smooth = replace(late, key='droppedPerMin', playback_seconds=60, value='3')
+        choppy = replace(smooth, run='2', value='4')
+        one = playback(late, 600_000_001, 3)
+        two = playback(fast, 600_000_000, 4)
+        for first, drops, trace in ((late, smooth, one), (fast, choppy, two)):
+            for rows in ([first, drops], [drops, first]):
+                report = numbers([FLOOR], rows, playback_traces=[trace], clip_plan=PLAN)
+                self.assertIn(f'| firstFrameMs | 600 | {first.value} | {trace.run} | '
+                              f'{"fail" if trace == one else "pass"} |', report)
+                self.assertIn(f'| droppedPerMin | 3 | {drops.value} | {trace.run} | '
+                              f'{"pass" if trace == one else "fail"} |', report)
+        for pair in ([fast, smooth], [replace(fast, run='1'), smooth], [fast, replace(smooth, run='2')]):
+            for traces in ([], [one], [two], [one, two], [two, one]):
+                for rows in (pair, pair[::-1]):
+                    with self.assertRaises(ValueError):
+                        numbers([FLOOR], rows, playback_traces=traces)
+
+    def test_raw_playback_identity_and_plan_must_agree_for_either_metric(self):
+        saved = playback(CLIP)
+        drops = replace(CLIP, key='droppedPerMin', playback_seconds=60, value='3')
+        for row in (CLIP, drops):
+            for change in (dict(phone=replace(FLOOR, day='2026-02-04')), dict(run='B'), dict(fixture=True),
+                           dict(frame_count=51), dict(seed=False), dict(seed=1 << 48), dict(key_frame=49)):
+                with self.assertRaises(ValueError):
+                    numbers([FLOOR], [row], playback_traces=[replace(saved, **change)])
+            for plan in (dict(PLAN, key_frame=47), dict(PLAN, fixture=2), dict(PLAN, seed=False), {}):
+                with self.assertRaises(ValueError):
+                    numbers([FLOOR], [row], playback_traces=[saved], clip_plan=plan)
+            for traces in (None, [], [None], [TRACE], [saved, saved]):
+                with self.assertRaises(ValueError):
+                    numbers([FLOOR], [row], playback_traces=traces)
+            for rows in ([row, STEP], [STEP, row]):
+                with self.assertRaises(ValueError):
+                    numbers([FLOOR], rows, playback_traces=[replace(saved, key_frame=47)])
+        with self.assertRaises(ValueError):
+            numbers([FLOOR], [SAMPLE], playback_traces=[saved])
+
+    def test_raw_playback_keeps_both_measurements_even_for_a_single_row(self):
+        drops = replace(CLIP, key='droppedPerMin', playback_seconds=60, value='3')
+        for field, bad in (('first_moving_ns', (None, True, 300_000_000.0, 0, -1, 1 << 63)),
+                           ('playback_seconds', (None, True, 60.0, 59, 61)),
+                           ('dropped', (None, True, 3.0, -1, 1 << 31))):
+            for value in bad:
+                trace = replace(playback(CLIP), **{field: value})
+                for row in (CLIP, drops):
+                    with self.assertRaises(ValueError):
+                        numbers([FLOOR], [row], playback_traces=[trace])
+        for ns, ms in ((1, '1'), ((1 << 63) - 1, '9223372036855')):
+            rows = [replace(CLIP, value=ms), replace(drops, value='2147483647')]
+            report = numbers([FLOOR], rows, playback_traces=[playback(CLIP, ns, (1 << 31) - 1)])
+            self.assertIn(f'| firstFrameMs | 600 | {ms} | A |', report)
+            self.assertIn('| droppedPerMin | 3 | 2147483647 | A | fail |', report)
+
+    def test_playback_preserves_two_phones_and_reference_rounding(self):
+        other = replace(FLOOR, label='other', tier='Reference')
+        late = replace(CLIP, phone=other, run='B', value='301')
+        traces = [playback(late, 300_000_001), playback(CLIP)]
+        report = numbers([FLOOR, other], [CLIP, late], playback_traces=traces, clip_plan=PLAN)
+        self.assertIn('| firstFrameMs | 600 | 300 | A | pass |', report)
+        self.assertIn('| firstFrameMs | 300 | 301 | B | fail |', report)
+        with self.assertRaises(ValueError):
+            numbers([FLOOR, other], [CLIP, replace(late, value='300')], playback_traces=traces)
 
     def test_clip_observations_use_the_same_bounded_fixture(self):
         step = with_step(replace(STEP, run='T'), 200_000_000)
@@ -303,9 +375,10 @@ class BenchPlanTest(unittest.TestCase):
         for mismatch in (first, replace(first, phone=FLOOR, run='T')):
             for pair in ([step, mismatch], [mismatch, step]):
                 with self.assertRaises(ValueError):
-                    numbers([FLOOR, other], pair)
+                    numbers([FLOOR, other], pair, playback_traces=[playback(mismatch)])
+        correct = replace(first, frame_count=50)
         self.assertIn('| firstFrameMs | 300 | 300 | R | pass |',
-                      numbers([FLOOR, other], [step, replace(first, frame_count=50)]))
+                      numbers([FLOOR, other], [step, correct], playback_traces=[playback(correct)]))
 
     def test_clip_comparison_requires_the_same_build_and_key_frame(self):
         entry = with_step(replace(STEP, run='T', value='150', key_frame=0, step_from=1, step_printed=0), 150_000_000)
@@ -317,9 +390,10 @@ class BenchPlanTest(unittest.TestCase):
         older = replace(phone, build='b' * 40)
         wrong_build = replace(CLIP, phone=older, run='R', key='droppedPerMin', value='0', playback_seconds=60)
         for other in (wrong_build, with_step(replace(second, key_frame=1, step_from=2, step_printed=1), 150_000_000)):
+            traces = [replace(playback(other, dropped=0), key_frame=0)] if other == wrong_build else []
             for pair in ([entry, other], [other, entry]):
                 with self.assertRaises(ValueError):
-                    numbers([FLOOR, other.phone], pair)
+                    numbers([FLOOR, other.phone], pair, playback_traces=traces)
         self.assertIn('| scrollP95Ms | 8.3 | 16.6 | R01 | fail |',
                       numbers([FLOOR, older], [entry, replace(SAMPLE, phone=older)]))
 
@@ -335,6 +409,8 @@ class BenchPlanTest(unittest.TestCase):
             for row, limit in zip((first, replace(first, key='seekMs'), step, drops, proof), limits):
                 support = [proof] if row.key == 'seekMs' else []
                 args = {}
+                if row.key in ('firstFrameMs', 'droppedPerMin'):
+                    args['playback_traces'] = [playback(row, (limit or 1) * 1_000_000)]
                 if support:
                     events = tuple((n, n, (limit or 1) * 1_000_000) for n in ORDER)
                     row = replace(row, seek_trace=replace(TRACE, phone=phone, run='R', seeks=events))
@@ -360,18 +436,21 @@ class BenchPlanTest(unittest.TestCase):
         phone = replace(FLOOR, label='other', tier='Reference')
         for row in (TIMING, replace(CLIP, run='B'), replace(CLIP, phone=phone, run='C')):
             for other in (replace(row, fixture=2), replace(row, seed=1), replace(row, seed=1 << 48)):
+                traces = [playback(other)] if row.key == 'firstFrameMs' else []
                 for pair in ([proof, other], [other, proof]):
                     with self.assertRaises(ValueError):
-                        numbers([FLOOR, phone], pair, clip_plan=PLAN)
-            self.assertIn(f'| 300 | {row.run} | pass |', numbers([FLOOR, phone], [proof, row], clip_plan=PLAN))
+                        numbers([FLOOR, phone], pair, clip_plan=PLAN, playback_traces=traces)
+            traces = [playback(row)] if row.key == 'firstFrameMs' else []
+            report = numbers([FLOOR, phone], [proof, row], clip_plan=PLAN, playback_traces=traces)
+            self.assertIn(f'| 300 | {row.run} | pass |', report)
 
     def test_clip_alias_and_signed_seed_bounds_are_exclusive_to_clips(self):
         for fixture in (1, 2_147_483_647):
             for seed in (-(1 << 63), -1, 0, (1 << 63) - 1):
                 row = replace(CLIP, fixture=fixture, seed=seed)
-                self.assertIn('| 300 | A | pass |', numbers([FLOOR], [row]))
+                self.assertIn('| 300 | A | pass |', numbers([FLOOR], [row], playback_traces=[playback(row)]))
         invalid = [replace(CLIP, fixture=x) for x in (True, 1.0, '1', -1, 0, 1 << 31)]
         invalid += [replace(CLIP, seed=x) for x in (False, 0.0, '0', -(1 << 63) - 1, 1 << 63)]
         for bad in [*invalid, replace(SAMPLE, fixture=1), replace(SAMPLE, seed=0)]:
             with self.assertRaises(ValueError):
-                numbers([FLOOR], [bad])
+                numbers([FLOOR], [bad], playback_traces=[playback(bad)] if bad in invalid else [])

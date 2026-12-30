@@ -1,4 +1,5 @@
 """P47.22 draft. Print a plan or render staged, synthetic observations in memory."""
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -179,6 +180,13 @@ class StepTrace(ClipTrace):
 
 
 @dataclass(frozen=True)
+class PlaybackTrace(ClipTrace):
+    first_moving_ns: int
+    playback_seconds: int
+    dropped: int
+
+
+@dataclass(frozen=True)
 class Reading:
     phone: Phone
     driver: str
@@ -241,7 +249,7 @@ def check_seek_time(sample, plan, value):
     return trace.key_frame
 
 
-def numbers(phones, readings, *, clip_plan=None):
+def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
     """Return Markdown after validating the whole batch. Callers own physical provenance."""
     owners = claims()
     by_phone = {}
@@ -256,6 +264,18 @@ def numbers(phones, readings, *, clip_plan=None):
         if not re.fullmatch('[0-9a-f]{40}', phone.build) or date.fromisoformat(phone.day).isoformat() != phone.day:
             raise ValueError('Invalid build or date')
         by_phone[phone] = {}
+    if not isinstance(playback_traces, Iterable):
+        raise ValueError('Need a collection of saved playback traces')
+    playback = {}
+    for trace in playback_traces:
+        if (not isinstance(trace, PlaybackTrace) or not isinstance(trace.phone, Phone)
+                or trace.phone not in by_phone or trace.phone in playback):
+            raise ValueError('Need one playback trace per reporting phone')
+        if type(trace.playback_seconds) is not int or trace.playback_seconds != 60:
+            raise ValueError('Need exactly 60 seconds of raw playback')
+        if type(trace.dropped) is not int or not 0 <= trace.dropped < 1 << 31:
+            raise ValueError('Need a nonnegative Int drop count')
+        playback[trace.phone] = trace, millis(trace.first_moving_ns)
     runs = {}
     clip_fixture = None
     clip_key = None
@@ -301,11 +321,9 @@ def numbers(phones, readings, *, clip_plan=None):
             clip_fixture = fixture
         elif sample.frame_count is not None or sample.fixture is not None or sample.seed is not None:
             raise ValueError('Unexpected clip metadata')
+        key_frame = None
         if key == 'seekMs':
             key_frame = check_seek_time(sample, clip_plan, value)
-            if clip_key is not None and key_frame != clip_key:
-                raise ValueError('Conflicting clip key frames')
-            clip_key = key_frame
         elif sample.seek_trace is not None:
             raise ValueError('Unexpected seek trace')
         frames = sample.key_frame, sample.step_from, sample.step_printed
@@ -322,23 +340,35 @@ def numbers(phones, readings, *, clip_plan=None):
                 raise ValueError('Step trace disagrees with the reported frames')
             if value != millis(trace.step_ns):
                 raise ValueError('Step time must match raw nanoseconds rounded up to whole milliseconds')
-            if clip_key is not None and sample.key_frame != clip_key:
-                raise ValueError('Conflicting clip key frames')
-            clip_key = sample.key_frame
+            key_frame = sample.key_frame
         elif sample.step_trace is not None or any(frame is not None for frame in frames):
             raise ValueError('Unexpected step evidence')
-        if key == 'droppedPerMin':
-            if type(sample.playback_seconds) is not int or sample.playback_seconds != 60:
-                raise ValueError('Need exactly 60 seconds of playback')
-        elif sample.playback_seconds is not None:
+        if key in ('firstFrameMs', 'droppedPerMin'):
+            if phone not in playback:
+                raise ValueError('Need the saved playback trace for this phone')
+            trace, first_ms = playback[phone]
+            check_clip_trace(sample, trace, clip_plan)
+            key_frame = trace.key_frame
+            if value != (first_ms if key == 'firstFrameMs' else trace.dropped):
+                raise ValueError('Reported value disagrees with raw playback')
+            if key == 'droppedPerMin' and (type(sample.playback_seconds) is not int
+                                          or sample.playback_seconds != trace.playback_seconds):
+                raise ValueError('Playback duration disagrees with raw playback')
+        if key != 'droppedPerMin' and sample.playback_seconds is not None:
             raise ValueError('Unexpected playback duration')
+        if key_frame is not None:
+            if clip_key is not None and key_frame != clip_key:
+                raise ValueError('Conflicting clip key frames')
+            clip_key = key_frame
         count = key.endswith(('Late', 'Changes', 'Frames', 'PerMin', 'Drops', 'SeeksOf50'))
         if count and value != value.to_integral_value():
             raise ValueError('Fractional count')
         target = Decimal(limit.lstrip('<'))
         passed = value < target if limit.startswith('<') else value <= target
         by_phone[phone][key] = (sample.value, sample.run, 'pass' if passed else 'fail')
-    for values in by_phone.values():
+    for phone, values in by_phone.items():
+        if phone in playback and 'firstFrameMs' not in values and 'droppedPerMin' not in values:
+            raise ValueError('Unused playback trace')
         if 'seekMs' in values:
             proof = values.get('wrongSeeksOf50')
             if not proof or proof[1] != values['seekMs'][1] or proof[2] != 'pass':

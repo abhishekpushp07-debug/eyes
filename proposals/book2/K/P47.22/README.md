@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 25 tests read its `tools/device/bench_all.py` declarations and the Floor and Reference
+The 29 tests read its `tools/device/bench_all.py` declarations and the Floor and Reference
 budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
 Keep that collector, its observations, regression baselines and reports intact at integration.
@@ -50,8 +50,8 @@ Every P48.24 reading needs integer `frame_count` from 50 to 90,000 inclusive, `f
 and `seed`. Use a provisional positive Int fixture alias (1 through 2,147,483,647)
 and the exact signed Long seed supplied to P48.24, including zero or negative values.
 Reserve these three fields for clips. All clip readings across runs and phones must
-agree on the build ID, fixture alias, frame count and seed. Step-back rows must also
-name the same key frame. P48.24 assumes fixture identity upstream. Keep the verified
+agree on the build ID, fixture alias, frame count and seed. Playback, step and seek timing traces must
+also name the same key frame. P48.24 assumes fixture identity upstream. Keep the verified
 alias mapping and all 50 ordered requests with the raw trace.
 The lower bound permits 50 distinct seeks. Floor and Reference have positive timing targets.
 Lite and Mid have only the drop and seek-error limits. Only submit seekMs with a
@@ -73,9 +73,26 @@ signed Long `stepNs` as integer nanoseconds and round up to whole milliseconds f
 100,000,001 ns gives 101 ms and fails Reference. 200,000,001 ns gives 201 ms and fails Floor.
 `step_from` and `step_printed` must be the following frame and the key frame itself. On a 50-frame fixture,
 `key_frame=48, step_from=49, step_printed=48` is the last valid step. Starting at frame 50
-is out of bounds. Only droppedPerMin accepts and requires `playback_seconds=60`. Verify the
-fixture identity, frame count and key frame upstream. Invalid inputs reject the batch,
-including jank above 100%.
+is out of bounds. Verify the fixture identity, frame count and key frame upstream.
+Invalid inputs reject the batch, including jank above 100%.
+
+For firstFrameMs or droppedPerMin, pass `numbers(..., playback_traces=[entry, everyday])`
+with one saved playback record per phone reporting either metric. Supply only the records
+used in that report. Build each from a single preserved P48.24 Run and its fixture context.
+
+```python
+entry = PlaybackTrace(phone, run, fixture, frame_count, seed, key_frame,
+                      first_moving_ns, playback_seconds, dropped)
+```
+
+Keep the original positive signed Long `firstMovingNs`, exactly 60 playback seconds and
+the nonnegative Int drop count together, even for a single scored row. Match the phone,
+run and fixture to each reading and to any supplied plan where applicable. Round the first
+moving frame up to whole milliseconds. For example, 600,000,001 ns gives 601 ms and fails
+Floor. Only the droppedPerMin reading accepts and requires `playback_seconds=60`. A phone
+can contribute its drop count even when its timing has no target. Preserve failures.
+Two traces for one phone or a mixture of their results invalidate the report.
+The collector remains responsible for the alias mapping and integrity of the original Run.
 
 ## Still open
 
