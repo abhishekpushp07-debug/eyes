@@ -31,6 +31,7 @@ class SpanClock private constructor(
     private var elapsedMs = 0L
     private var remainingSeconds = length * 60L
     private var minute = -1L
+    private var revision = 0L
     var label: Label? = null
         private set
 
@@ -39,7 +40,7 @@ class SpanClock private constructor(
         require(length <= Long.MAX_VALUE / 60 / capMs)
         // A replacement inherits the displayed second, so its first sample cannot replay that tick.
         val current = visit?.checkpoint()
-        update(current?.span ?: entered, current?.rate ?: initialRate, false)
+        update(current?.span ?: entered, current?.rate ?: initialRate, false) { visit?.checkpoint() === current }
     }
 
     private fun Rate.allowance() = if (this == Rate.Untimed) 1L else Rate.Standard.units / units
@@ -51,38 +52,46 @@ class SpanClock private constructor(
 
     fun sample(host: RealtimeRun.Host, state: RealtimeRun.Checkpoint, haptics: Boolean): Boolean {
         if (visit?.current(host, state) != true) return false
-        update(state.span, state.rate, haptics)
-        return true
+        return update(state.span, state.rate, haptics) { visit.current(host, state) }
     }
 
     fun sample(span: SpanState?, rate: Rate, haptics: Boolean) {
         if (visit == null) update(span, rate, haptics)
     }
 
-    private fun update(span: SpanState?, rate: Rate, haptics: Boolean) {
+    private inline fun update(
+        span: SpanState?, rate: Rate, haptics: Boolean, stillCurrent: () -> Boolean = { true }
+    ): Boolean {
         if (span == null || span.remainingMs == 0L || length == 0L) {
+            revision++
             elapsedMs = capMs
             label = null
-            return
+            return true
         }
         // A rate edit rescales only the remainder. Round it up as in the director and the bound cue schedule.
         val scale = rate.allowance()
         val progress = capMs - (span.remainingMs + scale - 1) / scale
-        if (span.endsAt.epochMinute != end || progress !in elapsedMs..<capMs) return
-        elapsedMs = progress
+        if (span.endsAt.epochMinute != end || progress !in elapsedMs..<capMs) return false
         val timed = rate != Rate.Untimed
-        val seconds = length * 60L - elapsedMs * length * 60 / capMs
+        val seconds = length * 60L - progress * length * 60 / capMs
         val mark = seconds in 1..5 || (seconds in 10..50 && seconds % 10 == 0L)
         val request = mark && seconds < remainingSeconds && haptics && timed && label?.alertEnd == true
-        remainingSeconds = seconds
-        val current = firstMinute + elapsedMs * length / capMs
+        val current = firstMinute + progress * length / capMs
         if (minute != current || label?.alertEnd != timed) {
-            minute = current
             val now = time(current)
             val until = time(end)
-            label = Label(now, until, timed, describe(now, until))
+            // Formatting may pause the director or commit a nested sample of this same checkpoint.
+            val before = revision
+            val description = describe(now, until)
+            if (revision != before || !stillCurrent()) return false
+            minute = current
+            label = Label(now, until, timed, description)
         }
+        revision++
+        elapsedMs = progress
+        remainingSeconds = seconds
         if (request) tick()
+        return true
     }
 
     /** Draw a clockwise one-dp stroke in the clock slot. The arc has no separate semantics. */

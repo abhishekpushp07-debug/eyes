@@ -18,7 +18,13 @@ freezes the slot until the selected host samples again. Zero remaining closes it
 
 For a single source the original constructor accepts the start epoch minute,
 run.entered and initial rate. Only that form accepts direct span and rate samples,
-including null to restore the ordinary clock. Keep describe pure and non-reentrant on both paths.
+including null to restore the ordinary clock. Keep formatting on the serial UI writer.
+
+To reproduce a withdrawal, advance directly to 70 seconds of a two-minute span.
+Pause from describe while formatting the new minute. The outer sample returns
+false, leaves the previous label and arc in place and sends no tick. A nested
+untimed return keeps its silent label. A muted resample of the same checkpoint
+also takes precedence, so it cannot cause a second request on redraw.
 
 The original cap stays fixed. Current totalMs can include time spent at several rates.
 Rounding the scaled remainder up preserves the director's whole-millisecond cue boundaries.

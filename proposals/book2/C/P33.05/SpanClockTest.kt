@@ -153,6 +153,51 @@ private fun selectedSamples() {
     }
 }
 
+private fun interruptedDescription() {
+    for (mode in listOf("pause", "replace", "resample")) {
+        val run = RealtimeRun(120_000, StoryInstant(2), emptyList())
+        val first = checkNotNull(run.restore(run.checkpoint(), 0))
+        var ticks = 0
+        var interrupted = false
+        lateinit var clock: SpanClock
+        clock = SpanClock(0, run, { time, _ ->
+            if (time == "00:01" && !interrupted) {
+                interrupted = true
+                if (mode == "resample") {
+                    check(clock.sample(first, run.checkpoint(), false))
+                } else {
+                    val saved = checkNotNull(first.pause(70_000))
+                    if (mode == "replace") {
+                        val next = checkNotNull(run.restore(saved, 670_000))
+                        check(next.change(670_000, Rate.Untimed))
+                        check(clock.sample(next, run.checkpoint(), true))
+                    }
+                }
+                "Withdrawn"
+            } else time
+        }) { ticks++ }
+        val original = checkNotNull(clock.label)
+        check(first.tick(70_000))
+        val mark = run.checkpoint()
+        check(!clock.sample(first, mark, true) && interrupted && ticks == 0)
+        var arc: Float? = null
+        clock.draw(false) { _, angle, _ -> arc = angle }
+        when (mode) {
+            "pause" -> {
+                check(clock.label === original && arc == 0f)
+                val next = checkNotNull(run.restore(run.checkpoint(), 670_000))
+                check(next.tick(680_000) && clock.sample(next, run.checkpoint(), true))
+                check(clock.label?.description == "00:01" && ticks == 1)
+            }
+            "replace" -> check(clock.label == SpanClock.Label("00:01", "00:02", false, "00:01") && arc == null)
+            "resample" -> {
+                check(clock.label?.description == "00:01" && arc == 60f)
+                check(clock.sample(first, mark, true) && ticks == 0)
+            }
+        }
+    }
+}
+
 private class Transfer : Handoff {
     private var state: Snapshot? = null
     override fun publish(snapshot: Snapshot): Boolean {
@@ -241,7 +286,8 @@ fun main() {
     fractionalTurn()
     longEpochAcrossMidnight()
     selectedSamples()
+    interruptedDescription()
     rebuildAtMarks()
     skipUntimedMark()
-    println("P33.05 8/8, 8 switches, 80 mark rebuilds, 54 untimed skips, 6 motion steps, 10 ticks per minute")
+    println("P33.05 9/9, 3 interrupted descriptions, 8 switches, 80 mark rebuilds, 54 untimed skips, 6 steps, 10 ticks")
 }
