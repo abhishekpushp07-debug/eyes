@@ -95,17 +95,11 @@ internal fun benchScreen(
             recording = { tape(desk, scene) },
             words = { if (reasons.shown) sounding(desk, reasons, side.padding(vertical = Studio.dimens.space8)) },
             map = {
-                map(
-                    desk,
-                    scene,
-                    reasons,
-                    side,
-                    { words.ask(!reasons.shown) },
-                    asksHour,
-                )
+                map(desk, scene, reasons, side, { words.ask(!reasons.shown) }, asksHour)
             },
             tools = {
                 tools(desk, hours, asksHour, side) {
+                    whySilent(reasons.why(desk.run == BenchRun.BROKEN, desk.mute), side)
                     val place = side.padding(vertical = Studio.dimens.space8).edgesAreOurs()
                     benchFaders(desk, words.faders, reasons.phone.reader, place)
                 }
@@ -126,16 +120,13 @@ private fun map(
     side: Modifier,
     ask: () -> Unit,
     asksHour: Boolean,
-) = Column(side) {
-    whySilent(reasons.why(desk.run == BenchRun.BROKEN, desk.mute))
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        playKey(desk)
-        Column(Modifier.weight(WHOLE)) {
-            stripMap(scene, desk.reel, { desk.hands }) { desk.mark }
-            if (asksHour) hourAxis(desk.clock, desk.bench.lengthMs)
-        }
-        wordsSwitch(reasons, ask)
+) = Row(side.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+    playKey(desk)
+    Column(Modifier.weight(WHOLE)) {
+        stripMap(scene, desk.reel, { desk.hands }) { desk.mark }
+        if (asksHour) hourAxis(desk.clock, desk.bench.lengthMs)
     }
+    wordsSwitch(reasons, ask)
 }
 
 @Composable

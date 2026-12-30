@@ -49,6 +49,15 @@ internal class LargeLettersTest {
     @Test
     fun anHour() = everywhere(Bench.Form.CLOCK, P62Words.ANSWER) { if (clock == null) lay(knownHours.first()) }
 
+    /** A recording that cannot be played leaves him the words alone. The line that says why takes nothing from them. */
+    @Test
+    fun whereNothingCanBePlayedTheWordsAreWhole() {
+        val broken = BenchSounds { _, at -> QuietAudio(at).also { it.run.value = BenchRun.BROKEN } }
+        val phone = BenchFixture.phone(broken)
+        everywhere(Bench.Form.MOMENT, P62Words.ANSWER, phone, SMALLEST) { follow(it).pin() }
+        everywhere(Bench.Form.CLOCK, P62Words.ANSWER, phone, SMALLEST) { if (clock == null) lay(knownHours.first()) }
+    }
+
     @Test
     fun aRoom() {
         for ((scale, language) in letters) {
@@ -154,6 +163,8 @@ internal class LargeLettersTest {
     private fun everywhere(
         form: Bench.Form,
         key: String,
+        phone: BenchPhone = BenchFixture.phone(),
+        tall: Int = TALL,
         play: BenchDesk.(Long) -> Unit,
     ) {
         for ((scale, language) in letters) {
@@ -161,9 +172,9 @@ internal class LargeLettersTest {
             val desk = BenchDesk(bench)
             small(scale, language, {
                 questionFrame("A question that takes more than a line", "bench") {
-                    askedBench(desk, BenchFixture.phone(), form, SoundTable(emptyList(), hours(form))) {}
+                    askedBench(desk, phone, form, SoundTable(emptyList(), hours(form))) {}
                 }
-            }) {
+            }, tall) {
                 for (mark in bench.marks) {
                     desk.play(mark.fromMs)
                     for (voice in listOf(100f, 40f, 0f)) {
@@ -190,12 +201,13 @@ internal class LargeLettersTest {
         scale: Float,
         language: String,
         page: @Composable () -> Unit,
+        tall: Int = TALL,
         play: SpokenScreen.() -> Unit,
     ) = spokenScreen({
         CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
             // The first box gets the size of the screen of the tests, whatever it asks for.
             Box(Modifier.fillMaxSize()) {
-                Box(Modifier.size(360.dp, 640.dp).clipToBounds()) { benchWords(language) { page() } }
+                Box(Modifier.size(360.dp, tall.dp).clipToBounds()) { benchWords(language) { page() } }
             }
         }
     }, play)
@@ -216,6 +228,13 @@ internal class LargeLettersTest {
     ) {
         val there = node.boundsInRoot
         assertEquals(node.size.height.toFloat(), there.height, seen)
-        assertTrue(there.top >= 0f && there.bottom <= 640f, "$seen: $there")
+        assertTrue(there.top >= 0f && there.bottom <= TALL, "$seen: $there")
+    }
+
+    private companion object {
+        const val TALL = 640
+
+        /** The lowest phone there is, without the bars of the system. */
+        const val SMALLEST = 568
     }
 }
