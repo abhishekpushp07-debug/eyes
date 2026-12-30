@@ -111,6 +111,42 @@ internal class DeadlineTest {
         }
     }
 
+    @Test fun callBeforeFirstRestoredTickFreezesUntilSettingsAlsoCloses() {
+        val control = Memory(DeadlineSave(8, 0, start))
+        val uninterrupted = checkNotNull(DeadlineTimer.restore(8, control))
+        uninterrupted.lifecycle(0, clear)
+        uninterrupted.tick(40_000, uninterrupted.run)
+        assertEquals(listOf(due to Input.Timeout(0)), control.journal)
+
+        val store = Memory(DeadlineSave(8, 0, start))
+        val first = checkNotNull(DeadlineTimer.restore(8, store))
+        first.lifecycle(0, clear)
+        first.tick(20_000, first.run)
+        val restored = checkNotNull(DeadlineTimer.restore(store.current, store))
+        assertEquals(Deadline(0, 40_000, 20_000), restored.lifecycle(0, clear))
+        val preCall = checkNotNull(restored.run)
+        val paused = Deadline(0, 40_000, 19_750)
+        assertEquals(paused, restored.lifecycle(250, setOf(DeadlinePause.CALL)))
+        val frozen = store.current
+        assertEquals(start.copy(remainingMs = 19_750), frozen.wait)
+        assertNull(restored.lifecycle(500, setOf(DeadlinePause.CALL, DeadlinePause.SETTINGS)))
+        assertNull(restored.lifecycle(1_000, setOf(DeadlinePause.SETTINGS)))
+        restored.tick(30_000, preCall)
+        assertNull(restored.run)
+        assertEquals(paused, restored.lifecycle(3_600_000, clear))
+        val fresh = checkNotNull(restored.run)
+        assertNull(restored.lifecycle(3_600_000, clear))
+        restored.tick(3_600_001, preCall)
+        assertEquals(frozen, store.current)
+        assertTrue(store.journal.isEmpty())
+        restored.tick(3_619_749, fresh)
+        assertEquals(1L, store.current.wait?.remainingMs)
+        restored.tick(3_619_750, fresh)
+        restored.tick(3_619_751, fresh)
+        assertNull(store.current.wait)
+        assertEquals(control.journal, store.journal)
+    }
+
     @Test fun failedPauseCheckpointStopsTicksAndRetriesFromTheFrozenBudget() {
         val store = Memory(DeadlineSave(8, 0, start))
         val timer = checkNotNull(DeadlineTimer.restore(8, store))
