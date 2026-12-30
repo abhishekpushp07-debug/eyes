@@ -18,10 +18,13 @@ internal object PhoneDate {
         val back = latest - before
         return when (phrase?.kind) {
             DayWord.AGAIN -> {
-                before to
-                    "$from is far before ${latest.clock}. Ten hours are the most to go back.".takeIf {
-                        back > MOST_BACK
+                val far =
+                    if (here > latest) {
+                        "$from comes after ${latest.clock} above, so it is not there again. Leave '$phrase' out for this day."
+                    } else {
+                        "$from is far before ${latest.clock}. Ten hours are the most to go back."
                     }
+                before to far.takeIf { back > MOST_BACK }
             }
 
             DayWord.NEXT -> {

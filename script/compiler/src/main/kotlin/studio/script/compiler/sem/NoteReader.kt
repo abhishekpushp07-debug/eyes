@@ -151,7 +151,8 @@ private fun readPhone(
     val astray = said.any { DayPhrase.read(it) != null || clock(it.removePrefix("from ")) != null }
     if (clauses.first().isEmpty() || holder?.isEmpty() == true || said.any { it.startsWith(HELD_BY) }) return null
     if (from == null && (astray || hour.startsWith("from "))) return null
-    return StoryNote.Phone(clauses.first(), from, ref, said.getOrNull(ONE_CLAUSE)?.let(DayPhrase::read), holder)
+    val day = said.drop(ONE_CLAUSE).firstNotNullOfOrNull(DayPhrase::read)
+    return StoryNote.Phone(clauses.first(), from, ref, day, holder)
 }
 
 private fun clocks(words: String): Pair<StoryClock, StoryClock>? {

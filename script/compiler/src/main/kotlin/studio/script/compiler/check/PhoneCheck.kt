@@ -16,7 +16,7 @@ import studio.script.model.ContactKind
 /** At every line it is certain whose phone the player holds, and nothing waits for him on a phone that he does not hold. */
 internal object PhoneCheck : SeasonCheck {
     override fun check(input: SeasonInput): List<Problem> {
-        val phones = input.source.phones ?: return emptyList()
+        val phones = input.source.phones ?: return AwayCheck.onOnePhone(input)
         val lowered = input.episodes.associateBy { it.pack.header.episode }
         val chats = PhoneChats(input, phones)
         val minutes = PhoneMinutes(input)

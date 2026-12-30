@@ -7,7 +7,9 @@ import studio.script.compiler.PhoneRig.Companion.MORNING
 import studio.script.compiler.PhoneRig.Companion.REPLY
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
+import studio.script.model.ThreadKind
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.story.PhoneTurns
 import studio.script.model.story.StoryEvents
 import java.nio.file.Files
@@ -34,6 +36,43 @@ internal class PhoneGuardsTest {
         val source = assertNotNull(ManifestReader.read(root).getOrNull())
         val problems = Emitter.prepare(source, CompileOptions()).compilation.problems
         assertEquals(emptyList(), problems.filter { it.ref?.file == "book/phones.toml" })
+    }
+
+    /** P52.09. The apps of a phone are those of title.toml. */
+    @Test
+    fun aPhoneHoldsTheAppsOfTheTitle() {
+        fun dock(app: String) =
+            rig.errors(
+                MORNING + end,
+                "[[phone]]\nid = \"ash\"\nowner = \"ash\"\n[phone.profile]\ndock = [\"$app\"]\n",
+            )
+        assertEquals(emptyList(), dock("chat"))
+        assertEquals(ProblemCode.BIND_PHONE_INVALID to 5, dock("chess").single().let { it.code to it.ref?.line })
+    }
+
+    /** P52.10. At the other end of a call is one person, by whichever of their names they are rung. */
+    @Test
+    fun aCallKeepsItsLineUnderAnotherName() {
+        val cast =
+            """
+            contacts = [
+                { id = 'self', name = 'ME', kind = 'ME' },
+                { id = 'ash', name = 'Ash' },
+                { id = 'kit', name = 'Kit', aliases = ['Kitty'] },
+            ]
+            """
+        val call = "@ CALL · Kit\n09:01 Kit: Hello.\n@ CALL · Kitty\n09:02 Kit: Still here.\n* Call ended · Kit · 1:10\n"
+        val (title, pack) = rig.played("# PHONE: Ash, from 09:00\n$call$end", cast = cast)
+        val entered = pack.ops.filterIsInstance<Op.Enter>().map { (it.context as? OpContext.InThread)?.id }
+        val line = title.cast.threads.single { it.id == entered.distinct().single() }
+        assertEquals(ThreadKind.CALL to listOf("kit"), line.kind to line.members.map { it.value })
+    }
+
+    /** P52.10. Whoever writes first opens the chat, and a question below it needs no heading. */
+    @Test
+    fun aMessageOpensTheChatForTheQuestionBelow() {
+        val back = "# PHONE: Kit, from 09:05\n@ Ash\n09:06 Ash: Here.\n# PHONE: Ash, from 09:10\n09:11 Kit: Now.\n"
+        assertEquals(emptyList(), rig.errors("$MORNING$back$REPLY$end"))
     }
 
     /** P52.10. The phone stays and the hand is another one: that is a change too. */

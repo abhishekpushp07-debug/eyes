@@ -2,6 +2,7 @@ package studio.script.compiler.bind
 
 import studio.kernel.AssetId
 import studio.kernel.FlagExpr
+import studio.kernel.PhoneId
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.nearestKey
@@ -29,6 +30,9 @@ internal class StoryNames(
     ): String? {
         val file = type == ASSET
         if (file) return "'$text' is no name of a file. $GRAMMAR".takeIf { AssetId.of(text).getOrNull() == null }
+        if (type == PHONE) {
+            return "'$text' cannot be the id of a phone. $ONE_WORD".takeIf { '-' in text || PhoneId.of(text).getOrNull() == null }
+        }
         val words =
             if (type ==
                 EXPRESSION
@@ -51,6 +55,8 @@ internal class StoryNames(
     private companion object {
         const val EXPRESSION = "studio.kernel.FlagExpr"
         const val ASSET = "studio.kernel.AssetId"
+        const val PHONE = "studio.kernel.PhoneId"
+        const val ONE_WORD = "Write one word of small letters from a to z and digits, like 'asha'."
         const val GRAMMAR = "Write small letters, digits and hyphens."
     }
 }

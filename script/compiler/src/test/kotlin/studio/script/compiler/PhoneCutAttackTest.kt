@@ -6,7 +6,7 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import kotlin.test.assertEquals
 
-/** P52.10: the owner becomes You on the own phone, and nobody else does. Red until the pocket is mended. */
+/** P52.10: the owner becomes You on the own phone, and nobody else does. */
 @Suppress("MagicNumber")
 internal class PhoneCutAttackTest {
     @get:Rule

@@ -88,6 +88,8 @@ internal class SameMessagesTest {
         val open = Target.Sequence(listOf(alone, onAsh), openTail = true)
         assertEquals(listOf(open, Target.Sequence(listOf(alone, onKit), openTail = true)), forms(open))
         assertEquals(listOf(alone), forms(alone))
+        val both = Overrides(targets = mapOf(answer to listOf(onKit, onAsh)))
+        assertEquals(both, same.widen(both), "An answer that names both copies already has each of them once")
         val shorter = Target.Message(onAsh.thread, "Com")
         assertEquals(listOf(shorter), forms(shorter), "Another message whose words stand in the copy")
     }

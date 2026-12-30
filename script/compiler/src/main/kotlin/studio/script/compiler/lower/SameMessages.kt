@@ -40,15 +40,41 @@ internal class SameMessages(
 
     private fun forms(target: Target): List<Target> {
         if (target is Target.Message) return listOf(target) + others(target).map { Target.Message(it, target.fragment) }
+        val parts = target.parts().map(::forms)
+        if (parts.isEmpty()) return listOf(target)
+        if (parts.fold(ONE) { all, part -> minOf(all * part.size, MANY) } == MANY) return onEachPhone(target)
         val none = listOf(emptyList<Target>())
-        val rows = target.parts().fold(none) { rows, part -> rows.flatMap { row -> forms(part).map { row + it } } }
-        return if (rows == none) listOf(target) else rows.mapNotNull(target::holding)
+        return parts.fold(none) { rows, part -> rows.flatMap { row -> part.map { row + it } } }.mapNotNull(target::holding)
     }
+
+    /** Every copied part doubles the forms. Where there are too many, he points at all of it on one phone or as it is asked. */
+    private fun onEachPhone(target: Target): List<Target> =
+        (listOf(target) + copies.map { it.thread.phone }.distinct().mapNotNull { on(it, target) }).distinct()
+
+    private fun on(
+        phone: String,
+        target: Target,
+    ): Target? {
+        if (target is Target.Message) {
+            val there = (listOf(target.thread) + others(target)).find { it.phone == phone } ?: return target
+            return Target.Message(there, target.fragment)
+        }
+        val parts = target.parts().ifEmpty { return target }.map { on(phone, it) ?: return null }
+        return target.holding(parts)
+    }
+
+    /** The id of a conversation begins with the phone it lies on. */
+    private val ThreadId.phone get() = value.substringBefore('-')
 
     /** A target carries every word of its message. One that merely contains them is another message. */
     private fun others(target: Target.Message): List<ThreadId> {
         val here = copies.filter { it.thread == target.thread && it.words == target.fragment }.map { it.id }
         return copies.filter { it.id in here && it.thread != target.thread }.map { it.thread }.distinct()
+    }
+
+    private companion object {
+        const val ONE = 1
+        const val MANY = 65
     }
 }
 

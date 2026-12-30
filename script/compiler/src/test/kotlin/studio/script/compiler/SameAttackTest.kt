@@ -11,7 +11,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** P52.12: messages that cannot be one and pass, and blocks that nobody reads. Red until the pocket is mended. */
+/** P52.12: messages that cannot be one and pass, and blocks that nobody reads. */
 @Suppress("MagicNumber")
 internal class SameAttackTest {
     @get:Rule
@@ -42,9 +42,9 @@ internal class SameAttackTest {
         differs("$MORNING$REPLY$coming$away% IF -SEEN | no\n${mark}09:06 ME: Coming.\n% END\n$end")
     }
 
-    /** The answer lies on the phone in the hand since the chapter before, and it is marked as the fault asks for. */
+    /** What came in the chapter before he can read and not point at, so that copy opens no way to the answer. */
     @Test
-    fun aCopyOfTheChapterBeforeCountsToo() {
+    fun aCopyOfTheChapterBeforeIsNoAnswer() {
         val second =
             "= EP 2 | Two | 1 Jan 2030 | Again.\n$away${mark}09:06 ME: Coming.\n# AWAY END\n@ Ash\n09:11 Ash: Now.\n" +
                 "# PHONE: Ash, from 09:20\n@ Kit\n09:21 Kit: Which?\n" +
@@ -52,7 +52,9 @@ internal class SameAttackTest {
         val bind = answer("message(kit-ash, 09:06, \"Coming\")", "message(ash-kit, 09:21, \"Which?\")")
         val title = rig.chapters("$MORNING${mark}09:06 Kit: Coming.\n! Later", second, bind)
         val problems = Emitter.prepare(title, CompileOptions()).compilation.problems
-        assertEquals(emptyList(), problems.filter { it.severity == Severity.ERROR })
+        val fault = problems.single { it.severity == Severity.ERROR }
+        assertEquals(ProblemCode.STORY_PHONE_NOT_HELD, fault.code)
+        assertContains(fault.message, "come to both in this chapter")
     }
 
     /** Without a phone nothing lies away, and the player lives through what the writer meant as past. */

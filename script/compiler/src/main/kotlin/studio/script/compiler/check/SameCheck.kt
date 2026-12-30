@@ -1,24 +1,35 @@
 package studio.script.compiler.check
 
+import studio.kernel.FlagExpr
 import studio.kernel.Graphemes
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.StoryInstant
+import studio.script.compiler.ast.Item
 import studio.script.compiler.lower.SameMessages
+import studio.script.compiler.resolve.Media
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.Turn
 import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
+import java.text.Normalizer
 
 /** Messages marked as one are one: said by one person at one moment, letter for letter, on the phones of the same people. */
 internal object SameCheck : SeasonCheck {
-    /** [people] are the owners of both phones, or for a group its heading in cast.toml. */
+    /**
+     * [people] are the owners of both phones, or for a group its heading in cast.toml. [app] tells a text message from one
+     * in a chat. [road] is the IF around the message, and [split] says that its phone is in the hand on other roads too.
+     */
     private class Placed(
         val copy: SameMessages.Copy,
         val turn: Turn?,
         val sender: String?,
         val at: StoryInstant?,
         val people: Any?,
+        val app: String?,
+        val media: List<Media>,
+        val road: Set<FlagExpr.Term>,
+        val split: Boolean,
     ) {
         val ref get() = copy.message.ref
     }
@@ -34,6 +45,7 @@ internal object SameCheck : SeasonCheck {
     ): List<Placed> {
         val cast = input.source.written
         val player = cast.contacts.find { it.kind == ContactKind.ME }?.id
+        val apps = input.source.manifest.apps.associate { it.id to it.label }
         return SameMessages(episode, input.tree.resolved.contexts).copies.map { copy ->
             val message = copy.message
             val turn = input.source.phones?.turnAt(episode.story, message.ref.line)
@@ -48,9 +60,28 @@ internal object SameCheck : SeasonCheck {
                 } else {
                     chat?.members.orEmpty().toSet() - player + owner
                 }
-            Placed(copy, turn, sender?.value, input.tree.resolved.times[message.ref], people)
+            val open = episode.around(message)
+            Placed(
+                copy,
+                turn,
+                sender?.value,
+                input.tree.resolved.times[message.ref],
+                people,
+                apps[chat?.host],
+                episode.media[message.ref]?.media.orEmpty(),
+                open?.expr?.terms.orEmpty().toSet(),
+                open != null && (turn == null || turn.note.ref.line < open.ref.line),
+            )
         }
     }
+
+    /** The IF that this message stands in. */
+    private fun SeasonEpisode.around(message: Item.Message): Item.BranchOpen? =
+        ast
+            ?.items
+            .orEmpty()
+            .takeWhile { it !== message }
+            .lastOrNull { it is Item.BranchOpen || it is Item.BranchClose } as? Item.BranchOpen
 
     private fun fault(marked: List<Placed>): Problem? {
         val first = marked.first()
@@ -84,6 +115,10 @@ internal object SameCheck : SeasonCheck {
                 "This message differs from $other. Here: '$here'. There: '$there'."
             }
 
+            copy.media != first.media -> {
+                "This message carries other pictures, sounds or files than $other. Write the same tag before both, such as '[photo]'."
+            }
+
             copy.sender != first.sender -> {
                 "This message is from another person than $other, so it cannot be the same."
             }
@@ -93,11 +128,25 @@ internal object SameCheck : SeasonCheck {
                     "phones, one to a group in the same group."
             }
 
+            copy.app != first.app -> {
+                "This message came in '${copy.app}', $other in '${first.app}'. One message lies in the same app on both phones."
+            }
+
+            missing(copy, first) || missing(first, copy) -> {
+                "Only one of this message and $other is there on some roads. Put both under the same '% IF', or neither."
+            }
+
             else -> {
                 null
             }
         }
     }
+
+    /** On a road that leaves [one] out, although its phone is in the hand, the other must be missing too. */
+    private fun missing(
+        one: Placed,
+        other: Placed,
+    ): Boolean = one.split && !other.road.containsAll(one.road)
 
     /** Both texts with the first letter that differs in brackets, a letter being what a reader calls one. */
     private fun marked(
@@ -106,12 +155,20 @@ internal object SameCheck : SeasonCheck {
     ): List<String> {
         val lengths = generateSequence(NONE, Int::inc)
         val same = lengths.takeWhile { Graphemes.take(here, it) == Graphemes.take(there, it) }.last()
-        return listOf(here, there).map { text ->
-            val before = Graphemes.take(text, same)
-            val letter = Graphemes.take(text, same.inc()).removePrefix(before)
-            "$before[$letter]${text.removePrefix(before).removePrefix(letter)}"
+        val before = Graphemes.take(here, same)
+        val letters = listOf(here, there).map { Graphemes.take(it, same.inc()).removePrefix(before) }
+        val alike = letters.map(::looks).distinct().size == ALONE
+        return listOf(here, there).zip(letters) { text, letter ->
+            "$before[${if (alike) named(letter) else letter}]${text.removePrefix(before).removePrefix(letter)}"
         }
     }
+
+    /** Nobody sees which space it is, whether a dot is a letter's own, or a sign that only joins. */
+    private fun looks(letter: String): String =
+        Normalizer.normalize(letter, Normalizer.Form.NFKC).filterNot { Character.getType(it) == Character.FORMAT.toInt() }
+
+    private fun named(letter: String): String =
+        letter.codePoints().toArray().joinToString(" + ") { Character.getName(it).orEmpty().lowercase() }
 
     private fun problem(
         message: String,
