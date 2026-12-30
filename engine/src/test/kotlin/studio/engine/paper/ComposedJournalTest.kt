@@ -176,7 +176,7 @@ internal class ComposedJournalTest {
         val clauses = Desk.form.clauses.map { if (it.id == "monday") it.copy(retired = true) else it }
         val better = Clause("noon", "On Monday, at noon.", slot = "day", says = listOf("day"))
         val later = Desk.episode(Desk.form.copy(clauses = clauses + better))
-        val world = later.play(*journal.inputs.toTypedArray()).first
+        val world = later.replay(journal)
         val paper = RevealedWorld(world, world.seq, later.second).words().single()
         assertEquals(listOf("On Monday I had the key." to false, "I opened the box." to false), paper.first)
     }

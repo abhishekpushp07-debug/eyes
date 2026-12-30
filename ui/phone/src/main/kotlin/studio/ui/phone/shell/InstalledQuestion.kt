@@ -56,13 +56,11 @@ internal fun installedQuestion(
     val state = surfaces.mount.controller.state
     // What he has put aside keeps its own line at the top: one line for one question.
     val aside = state.overlay?.pinned == true
-    val prompt = installation.currentTool(state).takeUnless { aside }
+    val prompt = installation.askedAtTheBar(state)
     val kind = prompt?.tool.orEmpty()
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
     val shut = LocalShutPhone.current != null
-    val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
-    val tool =
-        installation.wordFor(kind, prompt?.prompt.orEmpty()) ?: ownToolName(kind) ?: kind.ifBlank { options }
+    val tool = installation.toolLabel(kind, prompt?.prompt.orEmpty())
     val dismiss = { if (prompt != null) seen.value += prompt.index }
     // The glass has asked for the code. No card asks for it again on the phone that it opened.
     if (shut) SideEffect(dismiss)
@@ -72,13 +70,8 @@ internal fun installedQuestion(
             surfaces.present(PluginRequest(selected, prompt))
         }
     }
-    val intro =
-        toIntroduce(
-            prompt?.takeIf {
-                !shut && it.index !in seen.value && state.modal == null && installation.hasReadOn(it)
-            },
-            open,
-        )?.let { introSheet(it.prompt, tool) { open(kind) } }
+    val fresh = prompt?.takeIf { it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
+    val intro = toIntroduce(fresh.takeUnless { shut }, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
     reportPhoneFrame(surfaces, intro != null, bar != null)
@@ -88,11 +81,8 @@ internal fun installedQuestion(
                 state.ifOpen(status)
             }
             val actions: @Composable () -> Unit = {
-                Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
-                    if (kind.isNotBlank()) QuietButton(tool, { open(kind) }, Modifier.weight(ACTION_WIDTH))
-                    if (offer) {
-                        QuietButton(options, { open("card") }, Modifier.weight(ACTION_WIDTH).then(pulse.layer))
-                    }
+                questionActions(tool.takeIf { kind.isNotBlank() }, offer, pulse) {
+                    open(it ?: kind)
                 }
             }
             CompositionLocalProvider(LocalToolAside provides aside) {
@@ -103,6 +93,28 @@ internal fun installedQuestion(
                     content = content,
                 )
             }
+        }
+    }
+}
+
+/** Not in a scene, not under a lock, not while he has put it aside, and not where the composer asks it already. */
+@Composable
+private fun PhoneInstallation.askedAtTheBar(state: PhoneUiState<AppRoute>): InteractionView? =
+    currentTool()?.takeIf { state.showsPhoneStatus && state.overlay?.pinned != true && !inComposer(it, state) }
+
+/** [open] is given the card of all answers, or nothing for the tool itself. */
+@Composable
+private fun questionActions(
+    tool: String?,
+    offer: Boolean,
+    pulse: OptionPulse,
+    open: (String?) -> Unit,
+) {
+    Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
+        if (tool != null) QuietButton(tool, { open(null) }, Modifier.weight(ACTION_WIDTH))
+        if (offer) {
+            val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
+            QuietButton(options, { open(CARD) }, Modifier.weight(ACTION_WIDTH).then(pulse.layer))
         }
     }
 }
@@ -129,10 +141,10 @@ internal fun rememberSeenIntros(installation: PhoneInstallation): MutableState<S
 }
 
 @Composable
-private fun PhoneInstallation.currentTool(state: PhoneUiState<AppRoute>): InteractionView? {
+private fun PhoneInstallation.currentTool(): InteractionView? {
     val questions = remember(owner) { owner.state.map { it.visibleTool() }.distinctUntilChanged() }
     val current by questions.collectAsState(owner.state.value.visibleTool())
-    return current?.takeIf { state.showsPhoneStatus && !inComposer(it, state) }
+    return current
 }
 
 /** The sheet lies over the line that asks. It comes when he can have read it, and never under a reading finger. */
@@ -196,6 +208,14 @@ private fun PhoneInstallation.hasOptions(prompt: InteractionView?): Boolean {
     return prompt == frame.interaction && choices?.options(frame)?.isNotEmpty() == true
 }
 
+@Composable
+private fun PhoneInstallation.toolLabel(
+    kind: String,
+    question: String,
+): String =
+    wordFor(kind, question) ?: ownToolName(kind)
+        ?: kind.ifBlank { Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS) }
+
 internal fun PhoneInstallation.wordFor(
     kind: String,
     question: String,
@@ -225,6 +245,7 @@ private fun introSheet(
         PrimaryButton(tool, open, Modifier.fillMaxWidth().padding(Studio.dimens.space16))
     }
 
+private const val CARD = "card"
 private const val ACTION_WIDTH = 1f
 private const val OPAQUE = 1f
 private const val PULSE_ALPHA = 0.72f
