@@ -1,0 +1,27 @@
+base 37b59b1eaa04f9318696b2c6282e3b10c1e201b8 (= ddc7d9581 and one page). P59.08: tests for the two open breaks, green on the unbroken tool (2 of 2), never seen red.
+diff --git a/tools/assets/paper/test_relief.py b/tools/assets/paper/test_relief.py
+index 9ce0fd20c..3f117eaa5 100644
+--- a/tools/assets/paper/test_relief.py
++++ b/tools/assets/paper/test_relief.py
+@@ -122,6 +122,21 @@ class ReliefTest(unittest.TestCase):
+         with self.assertRaisesRegex(ValueError, "not named"):
+             relief.judge("'time', top", found, False)
+ 
++    def test_the_line_written_on_the_sheet_is_pressed_into_it(self):
++        """Ink on a smooth sheet looks printed. Under a low lamp the pen's own line stands out from every side."""
++        empty = {**PAD, "lines": []}
++        bare = relief.opened(relief.pressed(empty, HANDS)["img/e1/pad-heights.webp"])
++        line = (110, 186, 838, 253)  # "Please ask at the counter." in the recipe
++        for side, lamp in relief.LAMPS.items():
++            written, blank = (relief.light(sheet, SIZE, lamp).mean(axis=2) for sheet in (self.heights, bare))
++            with self.subTest(side):
++                self.assertGreater(relief.play(written, line, blank), 1.5)
++
++    def test_a_height_picture_over_its_limit_is_refused_by_name(self):
++        """The pad three times as long, by its own road. No half of a sheet is ever handed on."""
++        with self.assertRaisesRegex(ValueError, "the height picture needs [0-9]+ of 60000 bytes"):
++            relief.pressed({**PAD, "height": 4000}, HANDS)
++
+     def test_the_files_stay_small(self):
+         self.assertEqual(relief.MAP, self.heights.shape[1])
+         self.assertLessEqual(len(self.files["img/e1/pad-heights.webp"]), 60_000)

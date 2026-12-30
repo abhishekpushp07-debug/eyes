@@ -1,4 +1,4 @@
-# base 826f464a2 of book3/s07 (its code is that of worker 2's e50ae5f2b) · worker 2 while it lands small, land and honest4: a snapshot of 30 December, 17:10 UTC, it replaces those three as soon as their commits are in. RUN so far: see the hand page. Apply with git apply --3way.
+base e50ae5f2bf21cb4f0505115ae98522f23de6957c small, land and honest4 on e50ae5f2b (= 826f464a2), their build did not end before the stop
 diff --git a/app/src/test/kotlin/studio/app/PinFileTest.kt b/app/src/test/kotlin/studio/app/PinFileTest.kt
 index 81c1104e2..369d5c0f8 100644
 --- a/app/src/test/kotlin/studio/app/PinFileTest.kt
