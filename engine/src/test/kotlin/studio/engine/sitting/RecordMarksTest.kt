@@ -48,12 +48,6 @@ internal class RecordMarksTest {
     private val chain =
         Round(move(MoveKind.CHAIN), listOf(OptionDef("Both", targets = listOf(Target.Against(closed, SetOf(proofs))))))
 
-    private fun Room.marks(revealed: Int = world.seq) =
-        assertNotNull(view(revealed))
-            .record.lines
-            .filter { it.mark != null }
-            .map { "${it.mark}|${it.text}" }
-
     @Test
     fun everyAnswerIsOneMarkInOrder() {
         val room = hearing(exhibit, question, objection, plea, chain)
@@ -157,7 +151,7 @@ internal class RecordMarksTest {
     /** The first witness of a side may be its "K1". Two papers under one number would be one paper in every line about them. */
     @Test
     fun aSideWhoseMarkEndsInADigitCountsItsPapersToo() {
-        val room = hearing(exhibit, chain, ours = "K1")
+        val room = hearing(exhibit, chain) { if (it.who == ash) it.copy(mark = "K1") else it }
         room.play(Input.Submit(FIRST, Target.Against(closed, second)))
         room.play(Input.Choose(OTHER, FIRST))
         assertEquals(listOf("K11", "P-1", "K12"), assertNotNull(room.view()).exhibits.map { it.mark })

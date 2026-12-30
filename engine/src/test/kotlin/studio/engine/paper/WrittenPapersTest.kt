@@ -174,7 +174,8 @@ internal class WrittenPapersTest {
             val first = rig.open()
             rig.sitDown(first)
             rig.lay(first)
-            val seen = WrittenPapers(first).now(first.state.value)
+            val old = first.state.value
+            val seen = WrittenPapers(first).now(old)
             rig.close(first)
             val second = rig.open()
             second.intent(Intent.StartEpisode(SECOND))
@@ -191,6 +192,9 @@ internal class WrittenPapersTest {
             rig.time.advanceUntilIdle()
             assertNotSame(before, second.state.value)
             assertEquals(seen.words(), found.words())
+            rig.time.scope.launch { found = WrittenPapers(second).earlier(old) }
+            rig.time.advanceUntilIdle()
+            assertEquals(emptyList(), found, "a frame of another evening asks for nothing")
             rig.close(second)
         }
     }
