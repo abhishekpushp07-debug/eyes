@@ -37,8 +37,8 @@ AUDIT-1 named nine points in the first four pockets. All are mended, and a secon
 somebody who had not written them. All turned red in the end, sixteen only after a test had been added: a second room could close the first, a still did not step in
 for a round that cannot be read.
 
-On 30 December three fresh checkers broke 87 more rules of the open place, the list, the tape, the round and the checks of a room. 22 of them stayed green at first: fifteen in tests that were missing, the rest in tests
-that could never fail, one of them the shared tool that says what a screen reader hears. Each has a test now or stands under "Open". They found four faults of the app: fine lines through every round picture, a door without
+On 29 and 30 December four fresh checkers broke 123 more rules: 28 of the checks of a room, 69 of the open place, the list and the tape, 26 of the round. 23 of them stayed green at first, because a test was missing or could
+never fail; one of those was the shared tool that says what a screen reader hears. Each has a test now or stands under "Open". They found four faults of the app: fine lines through every round picture, a door without
 a name for a screen reader, a cupboard cut in two by the tool that marks things in a picture, and an old length that kept a remark about another one.
 
 ## What somebody found who only played it
