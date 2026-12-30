@@ -14,6 +14,7 @@ import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.bindFiles
 import studio.script.compiler.bind.over
 import studio.script.compiler.bindSeason
+import studio.script.compiler.check.ActionCheck
 import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.finishSeasons
 import studio.script.compiler.lower.player
@@ -54,8 +55,9 @@ public object Emitter {
     ): Outcome<Path> =
         try {
             val prepared = prepare(source, options)
-            val stops = if (options.release) prepared.needs.stops() else emptyList()
-            val diagnostics = prepared.compilation.problems + stops
+            val stops = if (options.release) prepared.stops() else emptyList()
+            val said = stops.mapTo(mutableSetOf()) { it.ref to it.message }
+            val diagnostics = prepared.compilation.problems.filterNot { it.ref to it.message in said } + stops
             if (diagnostics.any { it.severity == Severity.ERROR }) {
                 Outcome.Err(diagnostics)
             } else {
@@ -64,6 +66,8 @@ public object Emitter {
         } catch (_: IOException) {
             Outcome.Err(listOf(Problem(ProblemCode.IO_PACK_WRITE, Severity.ERROR, "Cannot write compiled title")))
         }
+
+    private fun PreparedTitle.stops() = needs.stops() + seasons.flatMap { ActionCheck.stops(it.tree) }
 
     internal fun prepare(
         source: TitleSource,

@@ -153,7 +153,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `page` | `index` | integer | required | `1` |
 | `page` | `bank` | string array | generated | `[early, late]` |
 
-Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`. Resolution values are `commit`, `retry`, `patience` and `optional`. A route is `thread(id)`, `app(id)` or `scene`. An `action` has no buttons: the player answers it by what he touches in the phone, so at least one of its options names such a thing in `targets`. A hold is unskippable and may last up to 12 seconds. For regions, use `rect` with x, y, width and height, `circle` with center x, center y and radius, or `polygon` with successive x and y pairs. Coordinates are normalized to the image.
+Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`. Resolution values are `commit`, `retry`, `patience` and `optional`. A route is `thread(id)`, `app(id)` or `scene`. An `action` has no buttons: the player answers it by what he touches in the phone, so at least one of its options names such a thing in `targets`. A draft warns of one that names none, a release refuses it. A hold is unskippable and may last up to 12 seconds. For regions, use `rect` with x, y, width and height, `circle` with center x, center y and radius, or `polygon` with successive x and y pairs. Coordinates are normalized to the image.
 
 ## Clocks
 
