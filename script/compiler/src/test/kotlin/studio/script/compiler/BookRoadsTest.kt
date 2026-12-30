@@ -62,7 +62,7 @@ internal class BookRoadsTest {
                 assertEquals(hash == small, hash in index)
                 assertEquals(hash == small, Files.exists(out.resolve("assets/$hash")))
             }
-            val named = Regex("\"sha256\":\"([0-9a-f]+)\"").findAll(index).mapTo(mutableSetOf()) { it.groupValues[1] }
+            val named = Regex("\"sha256\":\"([0-9a-f]+)\"").findAll(index).mapTo(mutableSetOf()) { it.groupValues.last() }
             assertEquals(named, assertNotNull(Emitter.look(read(root)).getOrNull()).digests)
         }
     }
@@ -80,11 +80,7 @@ internal class BookRoadsTest {
         assertTrue(AssetManifest.collect(read(root)).problems.none { "large film" in it.message })
         val asked = FilmTitle(FilmText.STORY, FilmText.bind()).film("yard.large.mp4", "plain.large.mp4").source
         val words = AssetManifest.collect(asked).problems.map { it.message }
-        assertEquals(
-            1,
-            words.count { it.endsWith("Missing asset: yard") },
-            "a binding asks for it, and it is told once",
-        )
+        assertNotNull(words.singleOrNull { it.endsWith("Missing asset: yard") }, "a binding asks for it, and it is told once")
     }
 
     @Test fun aBookFileIsFoundByItsName() {

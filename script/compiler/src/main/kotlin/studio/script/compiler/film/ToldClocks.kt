@@ -40,7 +40,7 @@ internal class ToldClocks(
         val hits = tries.values.mapNotNull { it.getOrNull() }
         val hit = hits.firstOrNull()
         if (twice != null || hit == null) return Outcome.Err((twice ?: tries.getValue(episode)).problemsOrEmpty())
-        if (hits.size > 1) {
+        if (hits.size > ONE) {
             return no(ref, "${hits.joinToString(" and ") { "Episode ${it.episode}" }} have this line. Copy more of it")
         }
         val here = hit.episode == own
@@ -67,6 +67,7 @@ internal class ToldClocks(
     ) = Outcome.Err(listOf(invalid(ref, message)))
 
     private companion object {
+        const val ONE = 1
         const val AGAIN = "Tell of the clock on every way, or again here"
     }
 }
