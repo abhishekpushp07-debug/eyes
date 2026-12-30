@@ -55,19 +55,30 @@ internal class WaitsFor(
                     season.tree.problems.none { it.severity == Severity.ERROR }
             }
 
-    fun problems(release: Boolean): List<Problem> {
+    /** Of the whole title, or [only] of these files: of what they ask for, and of the rows that speak of it. */
+    fun problems(
+        release: Boolean,
+        only: Set<String>? = null,
+    ): List<Problem> {
         if (!whole) return emptyList()
         val asked = seasons.flatMap(::asked)
-        val open = asked.filter { it.open && it.row()?.met != Met.TEXT }
-        val wrong =
-            rows.indices.mapNotNull { row ->
-                val text = fault(row, asked) ?: rows[row].unsigned() ?: return@mapNotNull null
-                val held = release && rows[row].unsigned() != null
-                val severity = if (held) Severity.ERROR else Severity.WARNING
-                Problem(ProblemCode.STORY_NEED_OPEN, severity, text, line(row))
-            }
+        val here = asked.filter { only == null || it.placed.place.item.file in only }
+        val open = here.filter { it.open && it.row()?.met != Met.TEXT }
+        val told = rows.indices.filter { row -> only == null || here.any { row in it.rows } }
+        val wrong = told.mapNotNull { wrong(it, asked, release) }
         if (release) return wrong + open.map { known.held(it.problem(". ", FOR_GOOD)) }
         return wrong + once(open.filter { it.rows.isEmpty() && it.problem(". ", FOR_GOOD) !in known })
+    }
+
+    private fun wrong(
+        row: Int,
+        asked: List<Asked>,
+        release: Boolean,
+    ): Problem? {
+        val text = fault(row, asked) ?: rows[row].unsigned() ?: return null
+        val held = release && rows[row].unsigned() != null
+        val severity = if (held) Severity.ERROR else Severity.WARNING
+        return Problem(ProblemCode.STORY_NEED_OPEN, severity, text, line(row))
     }
 
     /** One line for a kind of thing, however often the story asks for it. */

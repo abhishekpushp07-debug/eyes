@@ -9,10 +9,12 @@ internal data class Args(
     val operands: List<String>,
     val out: String? = null,
     val flags: Set<String> = emptySet(),
+    val span: EpisodeSpan? = null,
 ) {
     companion object {
         private const val FIRST_OPERAND = 1
         private const val DIFF_OPERANDS = 2
+        private const val EPISODES = "--episodes"
         private val commands =
             setOf(
                 "check",
@@ -47,6 +49,7 @@ internal data class Args(
             return when {
                 command == "story" && rest.firstOrNull() == "check" -> loose(rest.drop(FIRST_OPERAND))
                 command == "check" && "--loose" in rest -> loose(rest)
+                command == "needs" && EPISODES in rest -> needs(rest)
                 command in commands -> standard(command, rest)
                 else -> null
             }
@@ -90,6 +93,14 @@ internal data class Args(
                 }
             }
             return folder?.let { Args("loose", listOf(it), report) }
+        }
+
+        /** The title may stand in front of the option or behind it. */
+        private fun needs(rest: List<String>): Args? {
+            val at = rest.indexOf(EPISODES)
+            val span = rest.getOrNull(at.inc())?.let(EpisodeSpan::of) ?: return null
+            val title = rest.filterIndexed { index, _ -> index != at && index != at.inc() }.singleOrNull()
+            return title?.takeUnless { it.startsWith("--") }?.let { Args("needs", listOf(it), span = span) }
         }
 
         private fun diff(rest: List<String>): Args? =

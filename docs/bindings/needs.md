@@ -64,3 +64,9 @@ shorter: a new finding gets a binding or a row with a reason, never a line there
 6. When your phase brings a thing, set its row in `abilities.tsv` to `ready`. From then on an unbound one is open without a phase. Only what no
    binding can say (`ALONE` in `WaitsFor.kt`: a tick, a folder that opens later) is done with that. If a note of yours needs a key of its own, say so in
    `EpisodeNeeds.bound`, or a release waits for a binding that nobody can write.
+
+## Some episodes only
+
+`studioc needs <title> --episodes 10-12` asks whether these episodes are settled, long before the title is released. It is the same rule and
+the same rows: what is bound passes, what stays `text` with `why` and `by` passes, and every other thing is named at its line and holds the
+range back. The other episodes are not judged. In a title with several seasons write `--episodes s2.1-3`, because each season counts from one.

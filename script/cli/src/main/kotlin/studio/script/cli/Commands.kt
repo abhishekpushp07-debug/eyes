@@ -243,6 +243,7 @@ internal class Commands(
         source: TitleSource,
         args: Args,
     ): List<Problem> {
+        args.span?.let { return settled(source, it, output) }
         val seasons = source.manifest.seasons.map { Binder.bind(source, SeasonAssembler.assemble(source, it)) }
         val directory = reports(source)
         val count =
