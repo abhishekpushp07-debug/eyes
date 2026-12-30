@@ -488,6 +488,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.vm.Step`
 - `studio.engine.vm.TargetsKt`
 - `studio.engine.vm.Vm`
+- `studio.engine.vm.Vm$Hand`
 - `studio.engine.vm.WorldHash`
 
 ### world (56)

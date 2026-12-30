@@ -4917,7 +4917,21 @@ public final class studio/engine/vm/TargetsKt {
 public final class studio/engine/vm/Vm {
 	public static final field INSTANCE Lstudio/engine/vm/Vm;
 	public final fun apply (Lstudio/script/model/ir/EpisodePack;Lstudio/engine/world/World;Lstudio/engine/vm/Input;)Lstudio/kernel/Outcome;
+	public final fun hand (Lstudio/script/model/pack/TitlePack;Lstudio/script/model/ir/EpisodePack;Lstudio/engine/world/World;Lstudio/engine/vm/Vm$Hand;)Lstudio/engine/vm/Vm$Hand;
+	public static synthetic fun hand$default (Lstudio/engine/vm/Vm;Lstudio/script/model/pack/TitlePack;Lstudio/script/model/ir/EpisodePack;Lstudio/engine/world/World;Lstudio/engine/vm/Vm$Hand;ILjava/lang/Object;)Lstudio/engine/vm/Vm$Hand;
 	public final fun run (Lstudio/script/model/ir/EpisodePack;Lstudio/engine/world/World;)Lstudio/engine/vm/Step;
+}
+
+public abstract interface class studio/engine/vm/Vm$Hand {
+	public abstract fun after (Lstudio/engine/vm/Step;)Lstudio/engine/vm/Vm$Hand;
+	public abstract fun holds (Lstudio/script/model/ir/Target;Ljava/util/Set;)Z
+	public static synthetic fun holds$default (Lstudio/engine/vm/Vm$Hand;Lstudio/script/model/ir/Target;Ljava/util/Set;ILjava/lang/Object;)Z
+	public abstract fun sequence (Lstudio/script/model/ir/Target$Message;)Ljava/lang/Integer;
+	public abstract fun sequences (Ljava/util/List;)Lkotlinx/collections/immutable/PersistentMap;
+}
+
+public final class studio/engine/vm/Vm$Hand$DefaultImpls {
+	public static synthetic fun holds$default (Lstudio/engine/vm/Vm$Hand;Lstudio/script/model/ir/Target;Ljava/util/Set;ILjava/lang/Object;)Z
 }
 
 public final class studio/engine/vm/WorldHash {

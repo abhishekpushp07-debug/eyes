@@ -437,6 +437,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.vm.Step` | Returns a snapshot, ordered events, visited operations and the reason for pausing. |
 | `studio.engine.vm.TargetsKt` | Holds the public functions of Targets.kt. |
 | `studio.engine.vm.Vm` | Starts or resumes a compiled episode and validates individual inputs. |
+| `studio.engine.vm.Vm$Hand` | What the player has in hand when everything up to here has come to him. |
 | `studio.engine.vm.WorldHash` | Computes a stable digest for replay comparison. |
 | `studio.engine.world.Attempt` | Preserves progress on one interaction across input stops. |
 | `studio.engine.world.AttemptState` | Describes whether a question remains open or how it finished. |
