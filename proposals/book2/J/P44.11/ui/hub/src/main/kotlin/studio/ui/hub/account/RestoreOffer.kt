@@ -5,9 +5,13 @@ public class RestoreOffer {
     public enum class Review { Matched, Refused, UpdateRequired, Pending, Retired }
 
     private var visit: Any? = null
+    private var dispose: (() -> Unit)? = null
 
     public fun leave() {
+        val retire = dispose
         visit = null
+        dispose = null
+        retire?.invoke()
     }
 
     /** Bind both callbacks to the original observation. Check that the local slot is still empty. */
@@ -16,13 +20,22 @@ public class RestoreOffer {
         fraction: Float,
         writtenAtEpochMs: Long,
         current: () -> Boolean,
+        retire: () -> Unit = {},
         inspect: suspend (selected: () -> Boolean) -> Review,
     ): Sheet? {
+        val prior = visit
+        if (episode < 1 || fraction !in 0f..1f || writtenAtEpochMs < 0 || !current() || visit !== prior) {
+            retire()
+            return null
+        }
         leave()
-        if (episode < 1 || fraction !in 0f..1f || writtenAtEpochMs < 0) return null
+        if (visit != null || !current() || visit != null) {
+            retire()
+            return null
+        }
         val token = Any()
         visit = token
-        if (!current() || visit !== token) return null
+        dispose = retire
         return Sheet(episode, fraction, writtenAtEpochMs, token, current, inspect)
     }
 
@@ -38,6 +51,11 @@ public class RestoreOffer {
 
         private fun selected(): Boolean = visit === token && current() && visit === token
 
+        /** A delayed dismissal belongs only to the sheet that registered it. */
+        public fun dismiss() {
+            if (visit === token) leave()
+        }
+
         /** A local request only. The host must recheck ownership before starting a new lineage. */
         public fun startAgain(): Boolean {
             if (spent || visit !== token) return false
@@ -45,7 +63,7 @@ public class RestoreOffer {
             try {
                 return selected()
             } finally {
-                if (visit === token) leave()
+                dismiss()
             }
         }
 
@@ -58,7 +76,7 @@ public class RestoreOffer {
                 val result = inspect(::selected)
                 return if (selected()) result else Review.Retired
             } finally {
-                if (visit === token) leave()
+                dismiss()
             }
         }
     }

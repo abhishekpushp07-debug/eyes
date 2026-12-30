@@ -18,6 +18,16 @@ again. Call `leave` and cancel pending work on departure or replacement. Bind
 supplied selection check. An interrupted result cannot retire a newer view.
 Each button consumes both actions before querying the host.
 
+With P44.09, supply the same Welcome.current, Welcome.retire and
+Welcome.accept for a single lookup. Pass the retirement callback as
+`retire` and use the selected check inside `inspect`. Retirement is
+synchronous, idempotent and scoped to that lookup. It runs after the
+last validation or when the sheet is dismissed, replaced or rejected.
+Use Sheet.dismiss for a captured Back handler and leave for host exit.
+A stale callback cannot dismiss a later sheet. Use a fresh lookup on
+return, even when the profile label and summary still look identical.
+The default empty callback is for observations with no host disposal.
+
 - `review()` requests a read-only download and replay. A matched report is
   evidence about that observation only. Show an update message for a newer
   format. Keep pending, refused and retired results separate. No result here
@@ -38,7 +48,7 @@ export CODEC="$CHECKOUT/engine/src/main/kotlin/studio/engine/save/SaveCodec.kt"
 JARS=/absolute/path/to/jars bash check.sh
 ```
 
-Six JVM methods exercise the presentation with adjacent P44.02, .04 and .06.
+Seven JVM methods exercise the presentation with adjacent P44.02, .04 and .06.
 The read-only tests use the same synthetic payload and replay, a no-op test
 quarantine and two in-memory phones. Keep cross-module scenarios in a separate
 app harness. The hub main source imports no services. These tests cannot

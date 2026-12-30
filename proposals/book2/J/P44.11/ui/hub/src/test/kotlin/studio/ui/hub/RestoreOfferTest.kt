@@ -141,6 +141,25 @@ class RestoreOfferTest {
     }
 
     @Test
+    fun disposeOnlyTheBoundSummaryAfterFinalValidationOrBack() = runBlocking {
+        var firstLive = true
+        var nextLive = true
+        var retired = 0
+        fun show() = owner.present(1, 0.5f, 1, { firstLive }, { firstLive = false }) { Review.Matched }
+        val old = checkNotNull(show())
+        check(old.review() == Review.Matched && !firstLive)
+        val next = checkNotNull(owner.present(1, 0.5f, 1, { nextLive }, {
+            retired++
+            nextLive = false
+        }) { error("no review") })
+        old.dismiss()
+        check(show() == null && nextLive)
+        next.dismiss()
+        owner.leave()
+        check(retired == 1 && !nextLive && !next.startAgain())
+    }
+
+    @Test
     fun malformedMetadataAndReentrantValidationCannotProduceLiveActions() {
         fun show(episode: Int = 1, fraction: Float = 1f, time: Long = 1, current: () -> Boolean = { true }) =
             owner.present(episode, fraction, time, current) { error("no review") }
