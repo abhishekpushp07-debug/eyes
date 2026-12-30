@@ -128,6 +128,16 @@ The host formerly tried to defer the retired token and threw. Only the replaceme
 If withdrawal fails, `replacementDuringRefusedWithdrawalCutsTheOldVoiceBeforeStartingTheNext`
 checks that the old voice receives one cut and the replacement waits for silence.
 
+Run the three withdrawal cases in `SpokenA11yHostTest` alongside the replacement checks.
+In `reattachingInsideRefusedWithdrawalRecoversTheMissedCancellation`, reconnect during
+withdrawal and let the old request's probe confirm silent cancellation. The host used to
+miss the probe. It now checks once and reads the caption. In
+`focusLostDuringSuccessfulWithdrawalCannotRestartTheVoiceOnReturn`, report audio focus
+loss before a queued start is withdrawn. The host previously retried the recording on
+return. It now reads the caption once. In
+`naturalEndDuringRefusedWithdrawalWinsOverFocusLossAndLateCancellation`, a confirmed
+natural end suppresses the caption and the next line keeps its own skip action.
+
 Run `SpokenLineOutputTest.detachedQueuedStartStaysSilentAfterFailedSampleAndOnlyTheNextOccurrenceRetries`.
 Detach a call before running the dispatcher, then fail the volume read on return with the reader off.
 Previously the clip opened while detached. The line now stays silent through repeated attachment and

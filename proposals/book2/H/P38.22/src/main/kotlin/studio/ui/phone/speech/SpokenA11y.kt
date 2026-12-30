@@ -181,7 +181,7 @@ internal class SpokenA11yHost(
             override fun cut(token: SpokenA11y.Playback, silent: () -> Unit) = emit(SpokenA11y.Stop(token))
         })
 
-    private class Active(val token: SpokenA11y.Playback, val output: Output, val version: Long)
+    private class Active(val token: SpokenA11y.Playback, val output: Output, var version: Long)
     private val defaultOutput = output
     private var surface = output
     private var current: Long? = null
@@ -350,11 +350,17 @@ internal class SpokenA11yHost(
                             val withdrawn = current.output.withdrawQueued(next)
                             if (completed != null) continue
                             if (!withdrawn) {
-                                if (wanted === next) return
+                                // Process an inline reconnect's probe without repeating this withdrawal.
+                                current.version = attachmentVersion
+                                continue
+                            }
+                            if (wanted !== next) {
+                                // The queued start is silent, but focus loss or a cut revoked the retry.
+                                receive(next, Signal.NOT_STARTED)
                                 continue
                             }
                             playing = null
-                            if (isCurrent(next.occurrence)) display = policy.defer(next)
+                            display = policy.defer(next)
                             wanted = null
                             continue
                         }

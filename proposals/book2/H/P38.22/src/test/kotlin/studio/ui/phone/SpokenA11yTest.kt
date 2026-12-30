@@ -286,6 +286,61 @@ class SpokenA11yHostTest {
     }
 
     @Test
+    fun reattachingInsideRefusedWithdrawalRecoversTheMissedCancellation() {
+        connected.present(line)
+        val old = report
+        withdraw = {
+            connected.setAttached(1, true)
+            false
+        }
+        probe = {
+            assertSame(held, it)
+            held = null
+            Signal.CANCELLED
+        }
+        connected.setAttached(1, false)
+        old(Signal.FINISHED)
+        assertEquals(listOf("show caption", "voice 1", "read caption"), events)
+        assertTrue(held is ReadPolitely)
+    }
+
+    @Test
+    fun focusLostDuringSuccessfulWithdrawalCannotRestartTheVoiceOnReturn() {
+        connected.present(line)
+        val old = report
+        withdraw = {
+            old(Signal.AUDIO_FOCUS_LOST)
+            held = null
+            true
+        }
+        connected.setAttached(1, false)
+        assertEquals(listOf("show caption", "voice 1"), events)
+        connected.setAttached(1, true)
+        old(Signal.NOT_STARTED)
+        connected.present(line)
+        assertEquals(listOf("show caption", "voice 1", "read caption"), events)
+        assertTrue(held is ReadPolitely)
+    }
+
+    @Test
+    fun naturalEndDuringRefusedWithdrawalWinsOverFocusLossAndLateCancellation() {
+        connected.present(line)
+        val old = report
+        withdraw = {
+            old(Signal.AUDIO_FOCUS_LOST)
+            finish(Signal.FINISHED)
+            connected.setAttached(1, true)
+            false
+        }
+        connected.setAttached(1, false)
+        connected.present(line.copy(occurrence = 2))
+        old(Signal.CANCELLED)
+        connected.skip(2)
+        assertEquals(listOf("show caption", "voice 1", "show caption", "voice 2", "cut"), events)
+        assertEquals(2L, (held as PlayVoice).occurrence)
+    }
+
+    @Test
     fun muteWaitsForFadeEndAndLateFailureCannotCutTheReader() {
         host.present(line)
         val voice = held as PlayVoice
