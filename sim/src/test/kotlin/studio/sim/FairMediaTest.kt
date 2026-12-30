@@ -14,6 +14,7 @@ import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.OpSourceMap
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -191,6 +192,24 @@ internal class FairMediaTest {
     fun whatNobodyEverShowsIsMissedInEverySeason() {
         val said = FairMedia(title, listOf(episode(listOf(Op.Say(player, Body.Text("Nothing."))), false))).unfair(20, 1)
         assertEquals(2, said.count { "in 20 of 20 seasons it was not there yet. Show it first." in it })
+    }
+
+    /** A wrong answer may name what he has never seen. Only for the right one he has to have it in his hands. */
+    @Test
+    fun aThingThatOnlyAWrongAnswerNamesIsNotOwed() {
+        fun lacking(named: ChoiceResult): List<String> {
+            val whole = episode(both.take(1), branch = false)
+            val box = Target.Hotspot(AssetId("box"), "lid")
+            val about = ask(touch("call"), OptionDef("That", result = named, targets = listOf(box)))
+            val pack =
+                whole.pack.run {
+                    val asked = listOf(interactions.first(), about, ask(OptionDef("On")))
+                    EpisodePack(header, ops, asked, pins = pins, direction = direction, tables = tables)
+                }
+            return lacks(LoweredEpisode(pack, whole.sources))
+        }
+        assertEquals(emptyList(), lacking(ChoiceResult.WRONG))
+        assertEquals(listOf("model box"), lacking(ChoiceResult.RIGHT))
     }
 
     /** Asks about the film, after [where], and shows nothing. */
