@@ -1,0 +1,13 @@
+    /** The card comes with a question that waits. One that he may leave open is over before he has drawn breath. */
+    @Test
+    fun aBreathWaitsForHim() {
+        val leaves = "deadline = 10" to "deadline = 10\nresolve = \"optional\"\nuntil = 'event(\"The bench rises\")'"
+        refused("This breath does not wait for him", leaves)
+    }
+
+    /** On the paper stands what the player says. Under another name it would be a sentence that nobody ever said. */
+    @Test
+    fun theWordsOnThePaperAreThePlayers() {
+        refused("into the mouth of kit. Write by = \"ash\"", "by = \"ash\"" to "by = \"kit\"", at = "paper")
+    }
+

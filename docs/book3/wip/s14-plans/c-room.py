@@ -1,0 +1,42 @@
+H='hearing/HearingScreen.kt'; T='hearing/Table.kt'; P='hearing/HearingPlugin.kt'; L='hearing/HearingPlace.kt'; O='hearing/OpenPaper.kt'; C='hearing/ChainRow.kt'; M='hearing/OnlyMeant.kt'; U='hearing/Hush.kt'
+R='HearingAnswersTest HearingThumbTest TableTest ChainRowSeenTest HearingLargestTest#aLongWordOfTheBenchLeavesHimHisAnswers HearingLargestTest#everyLineOfAPaperIsReadAndMarked'
+Q='TableTest HushTest InTheQuietTest LaidInTimeTest HearingThumbTest'
+A='HearingAnswersTest HearingThumbTest TableTest ChainRowTest ChainWaitsTest HushTest InTheQuietTest LaidInTimeTest ObjectionMountedTest'
+SKIP=[]
+BREAKS=[
+(H,'val left = page.maxHeight - foot.height','val left = if (#) page.maxHeight else page.maxHeight - foot.height',R),
+(H,'(left * SAID)','(left * if (#) 1f else SAID)',R),
+(H,'remember(asked) { ScrollState(NONE) }','remember(if (#) 0 else asked) { ScrollState(NONE) }',A),
+(H,'Column(Modifier.goesOn(scroll).verticalScroll(scroll))','Column((if (#) Modifier else Modifier.goesOn(scroll)).verticalScroll(scroll))',R),
+(H,'if (open && !covered) whatHeCanSay','if (open && (!covered || #)) whatHeCanSay',A),
+(H,'if (!covered) lowerEdge(','if (!covered || #) lowerEdge(',A),
+(H,'folded = reading != null || covered','folded = covered || (reading != null && !#)',R),
+(H,'if (reading == null) Modifier else Modifier.clearAndSetSemantics {}','if (reading == null || #) Modifier else Modifier.clearAndSetSemantics {}',A),
+(H,'    PageBackHandler(table::putBack)\n','    PageBackHandler { if (!#) table.putBack() }\n',A),
+(H,'            PageBackHandler {}\n','            if (!#) PageBackHandler {}\n',Q),
+(H,'.semantics { liveRegion = LiveRegionMode.Polite },','.semantics { if (!#) liveRegion = LiveRegionMode.Polite },',A),
+(T,'used = (listOf(id) + used.filter { it != id }).toPersistentList()','used = (if (#) used.filter { it != id } + id else listOf(id) + used.filter { it != id }).toPersistentList()',A),
+(T,'        given = null\n        open = null\n','        if (!#) given = null\n        open = null\n',Q),
+(T,'if (marks[id] == line) marks.remove(id) else marks[id] = line','if (marks[id] == line && !#) marks.remove(id) else marks[id] = line',A),
+(T,'if (before > -far && before + it <= -far) pull()','if (before > -far && before + it <= -far && !#) pull()',A),
+(O,'            .pointerInput(Unit) {}\n','            .then(if (#) Modifier else Modifier.pointerInput(Unit) {})\n',A),
+(P,'LaunchedEffect(here, view.record.lines.size) { here.state.word = null }','LaunchedEffect(here, if (#) 0 else view.record.lines.size) { here.state.word = null }',A),
+(P,'                        here.state.tooSoon(turn.around.lexicon, view)\n','                        if (!#) here.state.tooSoon(turn.around.lexicon, view)\n',A),
+(P,'if (tender == Tender.Unmoved) turn.around.missed','if (tender == Tender.Unmoved && !#) turn.around.missed',A),
+(P,'if (tender == Tender.Gone) forget','if (tender == Tender.Gone && !#) forget',A),
+(P,'takeUnless { quiet() }','takeUnless { quiet() && !# }',A),
+(P,'val key = state.playback to view.id','val key = (if (#) 0L else state.playback) to view.id',A),
+(L,'if (line >= NONE && state.table.markOn(paper.paper.id) != line)','if (line >= NONE && (# || state.table.markOn(paper.paper.id) != line))',A),
+(M,'SideEffect { since.look(shown) }','SideEffect { if (!#) since.look(shown) }','HearingThumbTest'),
+(M,'< viewConfiguration.doubleTapTimeoutMillis','< viewConfiguration.doubleTapTimeoutMillis * (if (#) 4 else 1)','HearingThumbTest HearingAnswersTest'),
+(C,'sight.bringIntoView()','if (!#) sight.bringIntoView()','HearingInSightTest#whatHeLaysIsInSight ChainRowTest'),
+(T,'{ row.scrollToItem(NONE) }','{ if (!#) row.scrollToItem(NONE) }','HearingInSightTest#fortyPapersAreOneHand'),
+(T,'                .width(IntrinsicSize.Min)\n','                .then(if (#) Modifier else Modifier.width(IntrinsicSize.Min))\n','HearingLargestTest#theFolderKeepsItsWholeName'),
+(U,'            back()\n','            if (!#) back()\n',Q),
+(P,'|| state.table.reading?.id != paper.paper.id) return','|| (state.table.reading?.id != paper.paper.id && !#)) return',A),
+(H,'val open = asked != null || state.chain != null','val open = asked != null || (state.chain != null && !#)',A),
+(P,'val now = session.state.value\n                            now','val now = if (#) state else session.state.value\n                            now',A),
+(O,'.paperGoesOn(scroll, look.ink).verticalScroll(scroll)','.then(if (#) Modifier else Modifier.paperGoesOn(scroll, look.ink)).verticalScroll(scroll)','HearingInSightTest#aPaperShowsThatItGoesOn'),
+(L,'rows.getOrPut(it) { Chain(it.second) to arrayOfNulls(it.second) }','if (#) Chain(it.second) to arrayOfNulls<Target>(it.second) else rows.getOrPut(it) { Chain(it.second) to arrayOfNulls(it.second) }','ChainWaitsTest ChainRowTest'),
+(M,'            val down = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)\n','            val down = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)\n            if (# && down.uptimeMillis - since.ms < viewConfiguration.doubleTapTimeoutMillis) {\n                down.consume()\n                do {\n                    val event = awaitPointerEvent(PointerEventPass.Initial)\n                    event.changes.forEach { it.consume() }\n                } while (event.changes.any { it.pressed })\n            }\n','HearingThumbTest'),
+]
