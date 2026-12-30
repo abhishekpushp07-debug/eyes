@@ -23,7 +23,7 @@ BREAKS = [
     ('d-action-id', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanDrawing.kt', 'listOf(pin.id)', 'listOf(pin.label)'),
     ('q-always', 'ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt', '!initiallyOffered', 'true'),
     ('q-never', 'ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt', '!initiallyOffered', 'false'),
-    ('q-no-offer', 'ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt', 'offer && pulse.earned', 'pulse.earned'),
-    ('q-offered', 'ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt', 'offer && pulse.earned', 'offer'),
+    ('q-no-offer', 'ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt', 'offered && earned', 'earned'),
+    ('q-offered', 'ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt', 'offered && earned', 'offered'),
     ('q-forgets', 'ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt', 'remember(index) { OptionPulse(offer) }', 'OptionPulse(offer)'),
 ]

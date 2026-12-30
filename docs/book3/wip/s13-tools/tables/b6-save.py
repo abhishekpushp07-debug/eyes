@@ -9,5 +9,5 @@ BREAKS = [
     ('s-notice', E + 'session/UpdatePolicy.kt', 'structureHash == pack.header.structureHash || structureHash == pack.formerStructure', 'structureHash == pack.formerStructure'),
     ('s-film-is-story', M + 'Films.kt', 'StoryTable("films", serializer(), picture = true)', 'StoryTable("films", serializer(), picture = false)'),
     ('s-room-is-story', M + 'PlacesTable.kt', 'StoryTable("places", serializer(), picture = true)', 'StoryTable("places", serializer(), picture = false)'),
-    ('s-repeat', E + 'vm/ResolveTool.kt', 'input.option != null', 'false'),
+    ('s-repeat', E + 'vm/ResolveTool.kt', 'repeat(input, input.option)', 'submit(input.copy(option = null))'),
 ]
