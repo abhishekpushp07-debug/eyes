@@ -1,4 +1,4 @@
-It can be played tonight. 3 questions for the writer. 5 pictures and sounds to make. 14 things play as plain text.
+It can be played tonight. 3 questions for the writer. 5 pictures and sounds to make. 13 things play as plain text.
 
 Read from the folder: chapter 1.
 
@@ -60,7 +60,6 @@ If nobody answers: What the studio wrote stays.
 | when a message was read (phase 29) | 3 | 1: 258, 670, 1080 |
 | a draft kept on one phone (phase 52) | 3 | 1: 335, 753, 1156 |
 | a stretch in real time (phase 64) | 3 | 1: 337, 755, 1158 |
-| an answer inside a film (phase 54) | 1 | 1: 390 |
 | a film with its length (phase 54) | 1 | 1: 422 |
 | a search in one paper, or with a stated number (phase 63) | 1 | 1: 945 |
 | a folder that opens later (phase 58) | 1 | 1: 1235 |

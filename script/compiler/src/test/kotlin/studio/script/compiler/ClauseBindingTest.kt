@@ -62,7 +62,8 @@ internal class ClauseBindingTest {
         assertEquals("", plain.faults())
         assertEquals(Presentation.TOOL to "statement", bound.writing.run { present to tool })
         val question = "choice.${bound.pc(FormRoom.QUESTION)}"
-        val opens = setOf("present", "tool")
+        // Until Phase 71 mounts the composer the answers are open as a list from the start (decision 114).
+        val opens = setOf("present", "tool", "optionPolicy")
         assertEquals(
             plain.pack.direction[question]
                 .orEmpty()
