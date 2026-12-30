@@ -1,0 +1,17 @@
+# 30 December, 20:38 UTC, on c182496a7: P63.05 by the lead, who built none of it. Run with s09-b-mutq.py. 12 of 12 noticed.
+unbroken: EditedRowsTest 9 tests
+unbroken: EditedSeasonTest 3 tests
+unbroken: SocialWayBackTest 5 tests
+unbroken: WordingTest 10 tests
+RED | 05 a deletion with words changes them | theLastMessageIsMeantEmptyWordsChangeNothingAndADeletionMayHaveWords: java.lang.AssertionError: expected:<[One, null]> but was:<[One, This message was deleted]>
+RED | 05 a change for a road he did not take changes another message | aChangeThatFindsNoMessageStaysAnOrdinaryLine: java.lang.AssertionError: Expected value to be true.
+RED | 06 the phone finds the words of a message that came down | whatWasTakenDownLeavesItsPlaceAndIsNotFound: java.lang.AssertionError: expected:<[(1, Photo — Bring the lamp), (0, null)]> but was:<[(1, Photo — Bring the lamp), (1, null)]>
+RED | 05 a pin holds the words of the moment before | atEveryMomentAMessageSaysWhatWasRevealedByThen: java.lang.AssertionError: later, asked for line 1 expected:<Wording(text=Home by nine, changedAt=null, before=[])> but was:<null>; aKeptMessageHoldsTheWordsOfTheMomentItWasKept: org.junit.ComparisonFailure: expected:<Home by [ten]> but was:<Home by [nine]>
+RED | 30 a change of last night stands as a line of its own | anEditOfTodayReachesTheLineOfYesterday: java.lang.AssertionError: expected:<[Good morning]> but was:<[Good morning, (Bring everybody)]>
+RED | 05 a change of today reaches what stood there before the story | anEditOfTodayReachesTheLineOfYesterday: java.lang.AssertionError: expected:<[Last winter, Last spring, (Something here)]> but was:<[Last winter, Something here]>
+RED | 05 a change takes the words of somebody else | aChangeThatFindsNoMessageStaysAnOrdinaryLine: java.lang.AssertionError: Expected value to be true.; anUnboundEditChangesTheLastStandingMessageOfThePersonItNames: java.lang.AssertionError: expected:<[One and a half, null, Mine, Three]> but was:<[One, null, One and a half, Three]>
+RED | 05 a pin on a deletion holds nothing | aMessageIsKeptByALineThatGaveItItsWordsAndNeverByItsDeletion: java.lang.AssertionError: expected:<[1, 3, 4]> but was:<[1, 3, 4, 5]>
+RED | 05 empty words wipe a message | theLastMessageIsMeantEmptyWordsChangeNothingAndADeletionMayHaveWords: java.lang.AssertionError: expected:<[One, Three]> but was:<[ , Three]>
+RED | 05 a message has no words in its own moment | atEveryMomentAMessageSaysWhatWasRevealedByThen: java.lang.AssertionError: later, asked for line 1 expected:<Wording(text=Home by nine, changedAt=null, before=[])> but was:<null>
+RED | 02 the feed has the words that come later | aPostOfLastNightHasItsOldWordsUntilItsMinuteComesAgain: java.lang.AssertionError: expected:<[The boat is gone, The boat is mine, The boat is mine, The boat is gone]> but was:<[The boat is mine, The boat is ; theSearchOfThePhoneKnowsNoWordsThatStandThereOnlyLater: java.lang.AssertionError: expected:<[[1], [], [2], [], []]> but was:<[[], [1], [], [],
+RED | 02 a change that is still to come stands as a line | theSearchOfThePhoneKnowsNoWordsThatStandThereOnlyLater: java.lang.AssertionError: expected:<[Last winter, Light in the tower, The door was open, Nobody answers]> but was:<[Last winter, Light in the tower, T
