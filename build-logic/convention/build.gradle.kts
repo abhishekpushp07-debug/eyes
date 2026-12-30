@@ -54,9 +54,9 @@ gradlePlugin {
     }
 }
 
-// GateScopeTest reads how the modules name the tasks of others.
+// GateScopeTest reads how the modules name the tasks of others, StudioModulesTest which of them need no Android.
 tasks.test {
-    inputs.files(fileTree("../..") { include("*/build.gradle.kts", "*/*/build.gradle.kts") })
+    inputs.files(fileTree("../..") { include("settings.gradle.kts", "*/build.gradle.kts", "*/*/build.gradle.kts") })
 }
 
 kotlin.sourceSets.named("main") {

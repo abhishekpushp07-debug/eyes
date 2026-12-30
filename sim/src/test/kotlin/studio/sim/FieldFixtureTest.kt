@@ -7,7 +7,9 @@ import studio.engine.vm.Vm
 import studio.engine.world.World
 import studio.kernel.PinId
 import studio.script.model.ir.Op
+import studio.script.model.story.FieldBrief
 import studio.script.model.story.FieldTable
+import studio.script.model.story.FieldTruth
 import studio.script.model.story.Order
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -56,6 +58,18 @@ internal class FieldFixtureTest {
         assertEquals(NINE, said.toSet().size)
     }
 
+    /** All he can go by is what he reads. How many people are about decides how close he may come, so every corner says it. */
+    @Test
+    fun everyCueSaysWhetherTheStreetIsFull() {
+        val table = assertNotNull(FieldTable.TABLE.of(pack))
+        val walk = table.scenes.values.single { it.brief is FieldBrief.Follow }
+        val turns = assertIs<FieldTruth.Follow>(walk.truth).corners
+        for ((corner, turn) in assertIs<FieldBrief.Follow>(walk.brief).corners.zip(turns)) {
+            val said = listOf(FULL, EMPTY).map { words -> words.any { it in corner.cue } }
+            assertEquals(listOf(turn.crowded, !turn.crowded), said, corner.cue)
+        }
+    }
+
     private fun played(orders: List<Order>): World {
         val start = Vm.run(pack, World.start(title, pack))
         val end =
@@ -74,6 +88,8 @@ internal class FieldFixtureTest {
         const val RUNS = 400
         const val SEED = 1L
         const val NINE = 9
+        val FULL = listOf("Shoulder to shoulder", "full of")
+        val EMPTY = listOf("empty", "Nobody else")
 
         val lamp = pictures("310 1000 1450")
         val umbrella = pictures("900 1700")

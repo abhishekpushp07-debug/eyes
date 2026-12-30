@@ -106,12 +106,22 @@ class RaidRunTest {
     }
 
     @Test
+    fun `whoever comes to a door where he was stopped says nothing of an open one`() {
+        val early = FieldTruth.Raid(listOf(guest.copy(doors = listOf("gate"), strength = WEAK, minute = SOON)))
+        val run = FieldScene(brief, early).play(orderOf("gate" to "one", "gate" to "two"))
+        val told = listOf("0 left.one", "0 left.two", "1 reached.gate", "1 held.gate", "2 reached.gate")
+        assertEquals(told, run.told())
+    }
+
+    @Test
     fun `of two who are too few the first in the brief is hurt and not the first at the door`() {
         val truth = FieldTruth.Raid(listOf(guest.copy(strength = WEAK + STRONG + WEAK)))
         for (units in listOf(brief.units, brief.units.reversed())) {
             val run = FieldScene(brief.copy(units = units), truth).play(orderOf("gate" to "one", "gate" to "two"))
             assertEquals(Degree.COSTLY, run?.degree)
             assertEquals("$LATE hurt.${units.first().id}", run.told().last())
+            val inHisWay = run?.steps?.single { it.event == FieldRun.Event.HELD }?.unit
+            assertEquals(units.first().id, inHisWay, "and it is the one that speaks")
         }
     }
 

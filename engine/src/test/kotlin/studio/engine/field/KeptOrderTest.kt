@@ -146,6 +146,31 @@ class KeptOrderTest {
         }
     }
 
+    /** He puts the phone away in the middle of it, and the phone ends the app without a word. */
+    @Test
+    fun `what is half finished waits for him as he left it and is not given by that`() {
+        for ((fixture, orders) in every) {
+            val whole = orders.first()
+            val half = if (fixture === walk) Order(whole.moves.take(ONE)) else orders.last()
+            val store = AtomicStore(MemoryFileSpace())
+            val packs = SamplePacks { _, _ -> fixture }
+            val left =
+                SaveRig(store, source = packs).use { rig ->
+                    val session = rig.playing(fixture)
+                    rig.keep(session, half)
+                    assertNotNull(Field.view(session.frame))
+                }
+            assertEquals(half, left.order)
+            SaveRig(store, source = packs).use { rig ->
+                val session = rig.playing(fixture)
+                assertEquals(left, Field.view(session.frame))
+                assertNull(Field.run(session.frame, half), "nobody has given it")
+                rig.keep(session, whole, given = true)
+                assertEquals(true, Field.run(session.frame, whole)?.over, "he can still finish it")
+            }
+        }
+    }
+
     @Test
     fun `nobody gives an order on a phone that does not play`() {
         raid.rig().use { rig ->
@@ -239,6 +264,14 @@ class KeptOrderTest {
             rig.tell(session, Intent.Play(order.submitted()))
             assertEquals(listOf(order.submitted()), session.journal.inputs.given())
             assertEquals(order.target(), session.world.given(hurried.second, FieldSamples.QUESTION))
+        }
+        hurried.rig().use { rig ->
+            val first = rig.playing(hurried, TimePolicy.Untimed)
+            rig.keep(first, order, given = true)
+            rig.close(first)
+            val second = rig.playing(hurried, TimePolicy.Untimed)
+            rig.runOut(second)
+            assertNotNull(Field.run(second.frame, order), "nor does it run again when he comes back to it")
         }
     }
 

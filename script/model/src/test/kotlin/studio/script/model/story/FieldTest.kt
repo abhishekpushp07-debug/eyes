@@ -31,6 +31,14 @@ class FieldTest {
         assertEquals(Order(emptyList()), Order.of(Target.Sequence(emptyList())))
     }
 
+    /** The writer calls a door as he likes. The brief and the order have to mean the same one. */
+    @Test
+    fun `a door and a unit keep their letters`() {
+        val order = Order(listOf(Order.Move("Gate A", "Unit 1"), Order.Move("gate a", "unit 1")))
+        assertEquals(order, Order.of(order.target()))
+        assertEquals("Unit 1", Order.of(order.target())?.get("Gate A"))
+    }
+
     @Test
     fun `an answer that is no order is refused whole`() {
         val order = Order(listOf(Order.Move("front", "one"))).target()

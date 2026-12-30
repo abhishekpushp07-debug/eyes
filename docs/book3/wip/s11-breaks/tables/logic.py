@@ -1,5 +1,5 @@
 G = 'build-logic/convention/src/main/kotlin/'
-TESTS = ['StudioModulesTest', 'LedgerCheckTaskTest', 'CheckReleaseContentsTaskTest', 'GateScopeTest', 'StudioCoveragePluginTest', 'SeasonGateTest', 'ReleaseTitleInventoryTest', 'ReleaseSealTest', 'StudioTitleAssetsTest']
+TESTS = ['StudioModulesTest', 'CheckModuleGraphTaskTest', 'LedgerCheckTaskTest', 'CheckReleaseContentsTaskTest', 'GateScopeTest', 'StudioCoveragePluginTest', 'SeasonGateTest', 'ReleaseTitleInventoryTest', 'ReleaseSealTest', 'StudioTitleAssetsTest']
 M, L, R, S, P, Y = G + 'CheckModuleGraphTask.kt', G + 'LedgerCheckTask.kt', G + 'CheckReleaseContentsTask.kt', G + 'GateScope.kt', G + 'StudioGatePlugin.kt', G + 'studio/build/SeasonGate.kt'
 BREAKS = [
     ('01_shallowest', M, 'modules.filter { file.startsWith(it.drop(1).replace(\':\', \'/\') + "/") }.maxByOrNull { it.length }', 'modules.filter { file.startsWith(it.drop(1).replace(\':\', \'/\') + "/") }.minByOrNull { it.length }'),
@@ -7,6 +7,8 @@ BREAKS = [
     ('01_anyEdge', M, 'target !in rules[source].orEmpty()', 'false'),
     ('01_noPolicy', M, '(modules - rules.keys)', 'emptySet<String>()'),
     ('01_purePanel', M, 'target !in pureModules', 'false'),
+    ('01_pureEverything', M, '!pureOnly.getOrElse(false) || it in modules', 'true'),
+    ('01_unresolved', M, 'entry.endsWith(" unresolved")', 'false'),
     ('04_onBuilt', L, 'laterMarks - setOf("blocked", "waiting", "built")', 'laterMarks - setOf("blocked", "waiting")'),
     ('04_simUntested', L, 'it == "JVM" || it == "SIM"', 'it == "JVM"'),
     ('04_skippedRan', L, 'case.getElementsByTagName("skipped").length == 0', 'true'),
