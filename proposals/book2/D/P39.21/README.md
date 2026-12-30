@@ -308,3 +308,20 @@ retained slots identify its own registration. An absent slot with a
 matching registration is evidence of absence. A missing reading is not.
 The tests use an independent in-memory owner and a synthetic clock.
 Process recovery and actual platform delivery remain unverified.
+
+## The old completion arrives during a new cleanup
+
+Run check-hour.sh and inspect the four overlapping cases in OpeningRecoveryTest.
+Lose a withdrawal, alarm cancellation or residual post dismissal reply, or
+defer just the acknowledgment. Authorize another occurrence of the same
+title and episode. Give its cleanup registration the same ID, deadline and
+revision. The shared synthetic host binds each physical alarm to its own key
+at scheduling. The actual budget and alarm issuers still advance their IDs.
+
+Interrupt the matching new removal. Restore both former saves and run the
+old callback while the new command is pending and again just before the new
+acknowledgment. The old callback cannot change the installation or complete
+the new removal. Finish the new command, request play explicitly and lose
+its reply. Restoring either old save still yields one release in total and
+no notification. These checks use one independent in-memory writer. Durable
+recovery, Android effects, SHOT, device and previous holds remain open.

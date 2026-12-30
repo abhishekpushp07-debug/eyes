@@ -596,20 +596,18 @@ class OpeningRecoveryTest {
 
     private enum class Delayed { Withdrawal, Alarm, Dismissal, Acknowledgment }
 
-    private fun replaceBeforeCompletion(delay: Delayed): CleanupEffects {
-        val live = Triple(preference, durable, notice)
-        val oldVisit = visit
-        val wake = assertNotNull(visit.owner.record).wake
-        val old = shiftedWait()
-        val edited = Triple(preference, durable, notice)
-        val stale = consumer()
-        old.posted = true
+    private fun beforeRemoval(effects: CleanupEffects, delay: Delayed) {
+        effects.posted = true
         if (delay != Delayed.Withdrawal) {
-            old.dropDismissal = delay == Delayed.Dismissal
-            old.pause = !old.dropDismissal
-            assertFalse(stale.reconcile())
-            old.dropDismissal = false
+            effects.dropDismissal = delay == Delayed.Dismissal
+            effects.pause = !effects.dropDismissal
+            assertFalse(consumer().reconcile())
+            effects.dropDismissal = false
         }
+    }
+
+    private fun delayedRemoval(old: CleanupEffects, delay: Delayed): () -> Unit {
+        beforeRemoval(old, delay)
         var acknowledgment: (() -> Unit)? = null
         old.acknowledge = { acknowledgment = it }
         val mutate = interrupt(old, throws = delay != Delayed.Withdrawal)
@@ -618,6 +616,20 @@ class OpeningRecoveryTest {
             old.verify(pending = false)
             assertNotNull(acknowledgment)
         }
+        return {
+            if (delay != Delayed.Acknowledgment) mutate()
+            if (delay != Delayed.Withdrawal) assertNotNull(acknowledgment).invoke()
+        }
+    }
+
+    private fun replaceBeforeCompletion(delay: Delayed): CleanupEffects {
+        val live = Triple(preference, durable, notice)
+        val oldVisit = visit
+        val wake = assertNotNull(visit.owner.record).wake
+        val old = shiftedWait()
+        val edited = Triple(preference, durable, notice)
+        val stale = consumer()
+        val replay = delayedRemoval(old, delay)
         val withdrawals = old.withdrawals
         selectNextWait()
         val next = old.supersede(key)
@@ -632,8 +644,7 @@ class OpeningRecoveryTest {
             assertFalse(gate.replace(saved, saved))
             assertFalse(arrivals.replace(receipt, receipt))
             visit = fresh()
-            if (delay != Delayed.Acknowledgment) mutate()
-            if (delay != Delayed.Withdrawal) assertNotNull(acknowledgment).invoke()
+            replay()
             assertFalse(old.lateAlarm())
             assertFalse(app.fire(visit, wake))
             assertFalse(app.foreground(oldVisit, openNow = true))
@@ -674,6 +685,71 @@ class OpeningRecoveryTest {
         assertEquals(first, durable.current?.gate)
         assertEquals(0, sends + releases)
     }
+
+    private fun collideDuringCleanup(delay: Delayed) {
+        val live = Triple(preference, durable, notice)
+        val old = shiftedWait()
+        val copies = listOf(live, Triple(preference, durable, notice))
+        val stale = consumer()
+        val replay = delayedRemoval(old, delay)
+        val withdrawn = old.withdrawals
+        selectNextWait()
+        val next = shiftedWait(old.supersede(key, nextCleanupId = old.target.id))
+        assertSame(old.owner, next.owner)
+        assertTrue(next.shifted.id > old.shifted.id)
+        assertEquals(old.target.copy(key = key), next.target)
+        assertNotEquals(old.target.key.occurrence, key.occurrence)
+        beforeRemoval(next, delay)
+        val complete = interrupt(next, throws = false)
+        val pending = next.retained(authorized)
+        val installed = alarm
+        val selected = Triple(preference, durable, notice)
+        fun restoreBoth() {
+            for ((prefs, saved, receipt) in copies) {
+                assertNull(LiveSettings.Visit.recover(selection, prefs, cadence, false, NotificationPermission.Granted, null))
+                assertFalse(gate.replace(saved, saved))
+                assertFalse(arrivals.replace(receipt, receipt))
+                visit = fresh()
+                val before = alarm
+                replay()
+                assertSame(before, alarm)
+                assertFalse(old.lateAlarm())
+                assertFalse(stale.reconcile())
+                assertEquals(Result.Held, playOwn(stale))
+                assertFalse(consumer().reconcile())
+                assertEquals(Result.Held, playOwn(consumer()))
+                assertEquals(withdrawn, old.withdrawals)
+            }
+        }
+        restoreBoth()
+        assertEquals(pending, next.retained(authorized))
+        assertSame(installed, alarm)
+        assertEquals(selected, Triple(preference, durable, notice))
+        assertEquals(0, sends + releases)
+        next.acknowledge = { acknowledge ->
+            val before = alarm
+            replay()
+            assertSame(before, alarm)
+            acknowledge()
+        }
+        complete()
+        next.pause = false
+        assertTrue(consumer().reconcile())
+        assertEquals(0, releases)
+        loseRelease = true
+        assertEquals("lost release reply", assertFailsWith<IllegalStateException> { playOwn(consumer()) }.message)
+        restoreBoth()
+        assertNull(durable.current)
+        assertEquals(if (delay == Delayed.Dismissal) 2 else 1, next.cancellationAttempts)
+        next.verify(pending = false)
+        assertEquals(1, releases)
+        assertEquals(0, sends)
+    }
+
+    @Test fun overlappingWithdrawalsWithEqualIdsNeedSeparateAuthority() = collideDuringCleanup(Delayed.Withdrawal)
+    @Test fun overlappingAlarmsWithEqualIdsNeedSeparateAuthority() = collideDuringCleanup(Delayed.Alarm)
+    @Test fun overlappingDismissalsWithEqualIdsNeedSeparateAuthority() = collideDuringCleanup(Delayed.Dismissal)
+    @Test fun overlappingAcknowledgmentsWithEqualIdsNeedSeparateAuthority() = collideDuringCleanup(Delayed.Acknowledgment)
 
     private fun rearmAfterRetirement(
         effects: CleanupEffects,

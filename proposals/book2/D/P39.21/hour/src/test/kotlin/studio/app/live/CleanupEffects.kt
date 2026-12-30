@@ -14,10 +14,13 @@ import studio.services.core.notify.*
 /** Separate fake owners for the budget, registration and actual device effect. */
 internal class CleanupEffects(
     private val key: Key, val owner: Owner, id: Long, previous: CleanupEffects? = null,
+    // A collision at the cleanup boundary must never reset the real budget or alarm issuer.
+    private val cleanupId: Long = id,
 ) {
     // A replacement reuses the title-indexed OS slots and the same retained budget.
     private class Host {
         val budget = RetainedBudget()
+        val bindings = mutableMapOf<Long, Pair<Key, Long>>()
         var registered: ArrivalAlarm? = null
         var device: ArrivalAlarm? = null
         val cancellations = mutableListOf<ArrivalAlarm>()
@@ -77,13 +80,13 @@ internal class CleanupEffects(
     private val initial = ArrivalAlarm(charge.id, key.title, charge.due)
     private val link = ArrivalLink<Wake>(key.occurrence, initial)
     private val late = Instant.parse("2026-01-02T22:15:00Z").toEpochMilli()
-    private var budgetSlot = Slot(Registration(key, charge.id, charge.due, 0), true)
+    private var budgetSlot = Slot(Registration(key, cleanupId, charge.due, 0), true)
     private val receiver = ArrivalReceiver(alarms, { late }) { alarm, now, _ ->
         assertEquals(initial, alarm)
         val answer = budget.fire(charge, budget.authorize(charge), now, UTC, candidate)
         val due = assertIs<BudgetVerdict.Shift>(answer).toEpochMs
         current = charge.copy(due = due, revision = 1)
-        budgetSlot = Slot(Registration(key, current.id, current.due, current.revision), true)
+        budgetSlot = Slot(Registration(key, cleanupId, current.due, current.revision), true)
         due
     }
     var shifted: ArrivalAlarm
@@ -96,6 +99,7 @@ internal class CleanupEffects(
 
     init {
         assertTrue(alarms.schedule(charge.id, message, key.setAt, charge.due))
+        assertNull(host.bindings.put(charge.id, key to cleanupId))
         assertTrue(budget.scheduleArrival(charge, key.setAt) {
             assertTrue(liveDelivery)
             deliveries++
@@ -103,14 +107,15 @@ internal class CleanupEffects(
         receiver.receive(initial)
         shifted = assertNotNull(registered)
         assertEquals(initial.copy(due = Instant.parse("2026-01-03T07:00:00Z").toEpochMilli(), revision = 1), shifted)
-        target = Registration(key, shifted.id, shifted.due, shifted.revision)
+        target = Registration(key, cleanupId, shifted.due, shifted.revision)
         assertEquals(target, budgetSlot.registration)
         grant = assertNotNull(budget.authorize(current))
     }
 
     private fun slot(alarm: ArrivalAlarm?): Slot {
         if (alarm == null) return Slot(target, false)
-        return Slot(Registration(budgetSlot.registration.key.copy(title = alarm.title), alarm.id, alarm.due, alarm.revision), true)
+        val (bound, id) = host.bindings.getValue(alarm.id)
+        return Slot(Registration(bound.copy(title = alarm.title), id, alarm.due, alarm.revision), true)
     }
 
     fun retained(authorized: Key?) =
@@ -197,7 +202,7 @@ internal class CleanupEffects(
             assertNull(budget.authorize(current))
         }
         assertNull(budget.fire(prior, held, old.due, UTC, candidate))
-        target = Registration(key, shifted.id, shifted.due, shifted.revision)
+        target = Registration(key, cleanupId, shifted.due, shifted.revision)
         budgetSlot = Slot(target, budgetSlot.present)
         if (issued == null) return Owner.Rearm(previous, target)
         rearms += retained(key)
@@ -226,13 +231,13 @@ internal class CleanupEffects(
         assertEquals(if (pending) shifted else null, device)
     }
 
-    fun supersede(newKey: Key): CleanupEffects {
+    fun supersede(newKey: Key, nextCleanupId: Long = current.id + 1): CleanupEffects {
         assertEquals(key.copy(occurrence = newKey.occurrence), newKey)
         assertTrue(newKey.occurrence > key.occurrence)
         if (budgetSlot.present) budget.withdraw(current.id)
         budgetSlot = Slot(target, false)
         assertNull(budget.fire(current, grant, shifted.due, UTC, candidate))
-        return CleanupEffects(newKey, owner, current.id + 1, this)
+        return CleanupEffects(newKey, owner, current.id + 1, this, nextCleanupId)
     }
 
     fun verifyLive() {
@@ -252,6 +257,7 @@ internal class CleanupEffects(
     fun replace(newKey: Key) {
         val next = charge.copy(id = charge.id + 1)
         assertTrue(alarms.schedule(next.id, message, newKey.setAt, newKey.initialEnd))
+        assertNull(host.bindings.put(next.id, newKey to next.id))
         assertTrue(budget.scheduleArrival(next, newKey.setAt) { fail("replacement delivery") })
         budgetSlot = Slot(Registration(newKey, next.id, next.due, 0), true)
     }
