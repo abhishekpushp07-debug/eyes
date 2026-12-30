@@ -125,6 +125,80 @@ class WatchTest {
         assertEquals("c", good.pack("a").decodeToString())
     }
 
+    private fun saveDuringDeferredReadAndAgainAtExpiry(finalMember: String) {
+        run(1L to "first")
+        val good = checkNotNull(watch.lastGood)
+        val pending = checkNotNull(watch.prepare())
+        val members = temp.newFile("members")
+        val stamp = members.lastModified()
+        fun save(name: String) {
+            members.writeText(name)
+            assertTrue(members.setLastModified(stamp))
+            watch.saved()
+        }
+        val binding = temp.newFile("b").apply { writeText("# note\r\n  'ally'") }
+        val episode = EpisodeSource("2", temp.newFile("s"), binding, inventory = members)
+        val manifest = temp.newFile("manifest")
+        val cast = temp.newFile("cast")
+        val cache = CompileCache(temp.root.resolve("packs"), "watch")
+        val lowered = mutableListOf<String>()
+        val checked = mutableListOf<String>()
+        save("gone")
+        watch.run({ timeout ->
+            if (timeout == null) return@run Event.CLOSED
+            now += timeout
+            // The earlier timeout is already queued when a second save reaches the owner.
+            if (now == 308L) save(finalMember)
+            Event.QUIET
+        }, {
+            starts += now
+            assertSame(good, watch.lastGood)
+            assertSame(pending, watch.pending)
+            val packs = cache.build(manifest, cast, listOf(episode), { row ->
+                val member = checkNotNull(row.inventory).bytes().decodeToString()
+                lowered += member
+                CompiledEpisode(row.bindings.bytes(), EpisodeSummary(flags = setOf(member)))
+            }, { checked += it.getValue("2").flags.single() })
+            if (checked.last() == "ally") Built(packs, listOf("2")) else {
+                val text = CapturedSource("b", "moved/b", packs.getValue("2").decodeToString())
+                val issue = checkNotNull(text.diagnostic("b", 2, 3, "Unknown ally", "Check membership."))
+                Failed(object : AbstractList<Diagnostic>() {
+                    override val size = 2
+                    override fun get(index: Int): Diagnostic {
+                        if (checked.size == 1) {
+                            check(index == 0) { "Read a superseded diagnostic" }
+                            save("peer")
+                        }
+                        return if (index == 0) issue else issue.copy(problem = "Missing fact")
+                    }
+                })
+            }
+        }, output::add, { now * 1_000_000 })
+        assertEquals(listOf(101L, 208L, 408L), starts)
+        assertEquals(listOf("gone", finalMember), checked)
+        assertSame(pending, watch.pending)
+        assertFalse(watch.isCurrent(pending))
+        assertNull(watch.prepare())
+        if (finalMember == "ally") {
+            assertEquals(listOf("gone", "ally"), lowered)
+            assertEquals(listOf("Rebuilt a in 7 ms", "Rebuilt 2 in 0 ms"), output)
+            assertEquals(2L, watch.lastGood?.number)
+            assertArrayEquals(binding.readBytes(), watch.lastGood!!.pack("2"))
+        } else {
+            assertEquals(listOf("gone"), lowered)
+            assertSame(good, watch.lastGood)
+            assertEquals(listOf("Rebuilt a in 7 ms",
+                "moved/b:2:3: Unknown ally\n  'ally'\n  ^\nCheck membership.",
+                "moved/b:2:3: Missing fact\n  'ally'\n  ^\nCheck membership."), output)
+        }
+    }
+
+    @Test fun repairDuringDebounceGetsItsOwnQuietWindowAfterADiagnosticSave() =
+        saveDuringDeferredReadAndAgainAtExpiry("ally")
+
+    @Test fun restoredInventoryDuringDebounceWaitsAgainEvenOnACacheHit() =
+        saveDuringDeferredReadAndAgainAtExpiry("gone")
+
     @Test fun brokenSaveKeepsThePreviousPairUntilOneFixedGeneration() {
         run(1L to "a")
         val first = checkNotNull(watch.lastGood)

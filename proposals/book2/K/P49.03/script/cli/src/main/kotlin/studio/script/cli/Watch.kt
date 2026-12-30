@@ -92,7 +92,7 @@ internal class WatchDraft(
     private var highest: Grant? = null
     private var retired = false
     private var selected: Grant? = null
-    private var dirty = false
+    private var pendingSave: Any? = null
     private var running = false
 
     // Only a strictly later independent epoch can recover from a lost or contradictory grant.
@@ -117,7 +117,7 @@ internal class WatchDraft(
     }
 
     fun saved() {
-        dirty = true
+        pendingSave = Any()
         selected = null
     }
 
@@ -150,15 +150,18 @@ internal class WatchDraft(
         running = true
         try {
             while (true) {
-                when (await(if (dirty) debounceMs else null)) {
+                val waitingFor = pendingSave
+                when (await(if (waitingFor != null) debounceMs else null)) {
                     Event.CLOSED -> return
                     Event.SAVE -> saved()
                     Event.QUIET -> {
-                        check(dirty)
-                        dirty = false
+                        // A save inside await supersedes even an already queued timeout.
+                        if (pendingSave !== waitingFor) continue
+                        checkNotNull(waitingFor)
+                        pendingSave = null
                         val before = live() ?: continue
-                        if (dirty) continue
-                        fun stillCurrent() = live() == before && !dirty
+                        if (pendingSave != null) continue
+                        fun stillCurrent() = live() == before && pendingSave == null
                         val start = nanoTime()
                         // The clock can yield before the compiler's first read, including override selection.
                         if (!stillCurrent()) continue

@@ -4,6 +4,8 @@ Isolated Kotlin/JVM draft for `:script:cli`. Use one serialized owner. `WatchDra
 a null timeout and restarts its quiet window after every save. Supply a monotonic clock, a
 complete ordered result from the incremental compiler and a live independent grant. Enroll
 before any producer reads. Call `saved()` for edits during a callback, including identical saves.
+If a save arrives inside `await`, a queued `QUIET` belongs to the previous save. The watcher
+discards that timeout and waits for a full quiet interval after the new save.
 The watcher checks again after reading the start clock, before reading the compiler's result,
 and after formatting it. A save or withdrawal during the first clock read skips that compile.
 While copying a deferred result it rechecks the grant after each map, iterator, entry and
@@ -34,6 +36,10 @@ withdrawing the grant and restoring the inventory with identical bytes and times
 the plan valid. Neither a successful result nor a diagnostic from that occurrence can be read
 by the watcher. A new save can reuse the cache, run its own season check and deliver once.
 The diagnostic retains the captured writer path, line, column and excerpt.
+Two tests save inside a deferred diagnostic read, then replace the inventory as the
+timeout expires. A repair rebuilds one pack. Restoring the earlier bytes hits the cache
+and reports the original diagnostics. In both cases the intermediate edit stays unread,
+the old prepare stays pending, and compilation waits another 100 ms on the test clock.
 
 Run `bash K/P49.03/run.sh` or `bash proposals/book2/K/P49.03/run.sh` from a root with the existing
 Kotlin 2.5.0, JUnit 4.13.2 and supporting jars in `lib/` and JDK 17+. Scratch stays in `build/k3/`.
