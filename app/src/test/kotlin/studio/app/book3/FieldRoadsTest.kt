@@ -28,7 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private val EVENING = TitleId("p65")
-private const val STILL = 30
+private const val AT_REST = 30
 
 internal class FieldApp : InterruptionApp() {
     override fun source(): PackSource = TestPacks(listOf(EVENING))
@@ -125,7 +125,7 @@ internal class FieldRoadsTest {
     private fun SlicePlayer.reach(question: String) {
         repeat(QUESTIONS) {
             reachDecision()
-            settle(STILL)
+            settle(AT_REST)
             if (state.interaction?.prompt == question) return
             answer()
         }
@@ -138,7 +138,7 @@ internal class FieldRoadsTest {
         val before = state.committedInputs
         session.playFrom(state, Input.Submit(asked.index, order.target())) { _, _ -> }
         advanceUntil("the story goes on") { state.committedInputs > before }
-        settle(STILL)
+        settle(AT_REST)
     }
 
     /** The question comes as a sheet over the chat or waits in a bar, and its button opens the scene. */
@@ -148,8 +148,8 @@ internal class FieldRoadsTest {
             if (shows(here)) return
             if (state.decisionContext == null) reachDecision()
             val door = nodes().lastOrNull { it.action() != null && it.labels().any { word -> question in word || "Show options" in word } }
-            if (door != null) press("the scene", door) else settle(STILL)
-            settle(STILL)
+            if (door != null) press("the scene", door) else settle(AT_REST)
+            settle(AT_REST)
         }
         error("No way to \"$question\": ${said()}")
     }
@@ -157,7 +157,7 @@ internal class FieldRoadsTest {
     private fun SlicePlayer.touch(label: String) {
         val button = nodes().firstOrNull { node -> node.action() != null && node.labels().any { it.startsWith(label) } }
         press(label, checkNotNull(button) { "No $label in ${said()}" })
-        settle(STILL)
+        settle(AT_REST)
     }
 
     private fun SlicePlayer.said(): List<String> = nodes().flatMap { it.labels() }
@@ -208,9 +208,9 @@ internal class FieldRoadsTest {
                 "Back, to look something up" to { it.back() },
                 "The settings" to {
                     it.host.openPlayerSettings()
-                    it.settle(STILL)
+                    it.settle(AT_REST)
                     it.host.settingsVisible.value = false
-                    it.settle(STILL)
+                    it.settle(AT_REST)
                 },
                 "The library" to {
                     it.leave()
@@ -218,7 +218,7 @@ internal class FieldRoadsTest {
                     it.advanceUntil("the title again") {
                         it.host.state.value is RootState.InTitle && it.host.title.value != null
                     }
-                    it.settle(STILL)
+                    it.settle(AT_REST)
                 },
                 "The phone is turned" to { it.disturb(Disturbance.ROTATE) {} },
                 "An hour away" to { it.disturb(Disturbance.BACKGROUND_HOUR) {} },
