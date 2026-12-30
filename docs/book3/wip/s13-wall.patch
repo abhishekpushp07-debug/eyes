@@ -1,4 +1,4 @@
-# base ae5f5ab3c (book3/s13, code as in 075a06e99) · the wall at the end of an evening (170). It compiles. With it :engine LastReading 9 and :ui:phone 11 tests, 0 failed; the real app is not green yet, see resume/s13.md
+# base ae5f5ab3c (book3/s13, code as in 075a06e99) · the wall at the end of an evening (170). Green: :engine 9, :ui:phone 11, :app LastLines and PlaceRoads 10 tests, 0 failed; without the mend 7 of 7 of the app and 2 of 3 of the kit red. Nobody has broken it yet
 diff --git a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
 index f91cb3718..42fd59a1e 100644
 --- a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
