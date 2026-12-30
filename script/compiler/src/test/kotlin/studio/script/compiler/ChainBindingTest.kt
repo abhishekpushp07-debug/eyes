@@ -30,10 +30,10 @@ internal class ChainBindingTest {
 
     @Test
     fun theSittingAroundTheQuestionSaysWhoseWordAPaperIs() {
-        val apart = listOf("pin(P01) and pin(P02)", "message(nell, \"i closed at noon\") and pin(P02)")
+        val apart = listOf("pin(P01) and pin(P02)", "message(nell, \"I closed at noon.\") and pin(P02)")
         assertEquals(apart, room().ways(FIRST))
         val before = room("until = 'event(\"The bench rises\")'" to "until = 'event(\"A pause\")'")
-        val own = "pin(P01) and message(nell, \"i closed at noon\")"
+        val own = "pin(P01) and message(nell, \"I closed at noon.\")"
         assertEquals(listOf(own) + apart, before.ways(FIRST), "that sitting is over")
         val after = room("from = 'event(\"All rise\")'" to "from = 'event(\"Kit writes\")'")
         assertEquals(listOf(own) + apart, after.ways(FIRST), "that sitting has not begun")
@@ -48,7 +48,7 @@ internal class ChainBindingTest {
     @Test
     fun aQuestionThatEndsTheSittingIsNoLongerInIt() {
         val ways = room("until = 'event(\"The bench rises\")'" to "until = 'What carries it?'").ways(FIRST)
-        assertEquals("pin(P01) and message(nell, \"i closed at noon\")", ways.first())
+        assertEquals("pin(P01) and message(nell, \"I closed at noon.\")", ways.first())
     }
 
     @Test

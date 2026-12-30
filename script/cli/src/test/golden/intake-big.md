@@ -48,7 +48,7 @@ If nobody answers: What the studio wrote stays.
 | the player places the call (phase 64) | 3 | 1: 169, 583, 1001 |
 | a question that runs out (phase 64) | 4 | 1: 221, 508, 781, 1051 |
 | what silence means (phase 64) | 4 | 1: 222, 509, 782, 1052 |
-| what came while a phone lay away (phase 52) | 4 | 1: 248, 495, 745, 993 |
+| what came while a phone lay away (phase 52) | 4 | 1: 247, 494, 744, 992 |
 | when a message was read (phase 29) | 3 | 1: 258, 670, 1080 |
 | a draft kept on one phone (phase 52) | 3 | 1: 335, 753, 1156 |
 | a stretch in real time (phase 64) | 3 | 1: 337, 755, 1158 |
