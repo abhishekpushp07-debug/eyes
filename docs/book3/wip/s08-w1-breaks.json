@@ -80,50 +80,120 @@
   [
    [
     "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
-    "comes(asset) && !comes(asset, here)",
-    "!comes(asset, here)"
+    "?.run { isEmpty() || any { it } } ?: true",
+    "?.run { any { it } } ?: true"
    ]
   ],
   [
    [
     "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
-    "comes(asset) && !comes(asset, here)",
-    "comes(asset) && !carried(asset, here)"
+    "?.run { isEmpty() || any { it } } ?: true",
+    "?.run { isEmpty() || any { it } } ?: false"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "?.all { it } ?: false",
+    "?.all { it } ?: true"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "Roads.of(input.episodes.map { it.pack }, brings",
+    "Roads.of(listOf(pack), brings"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "?.run { isEmpty() || any { it } } ?: true",
+    "?.run { all { it } } ?: true"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+    "named.all { shown.comes(it.note) &&",
+    "named.any { shown.comes(it.note) &&"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+    "named.all { shown.comes(it.note) && !shown.comes(it.note, pc) }",
+    "named.all { !shown.comes(it.note, pc) }"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+    "run { all(shown::comes) && !shown.carried(this, pc) }",
+    "run { !shown.carried(this, pc) }"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+    "!shown.carried(this, pc) }",
+    "none { shown.carried(it, pc) } }"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+    "!shown.carried(this, pc) }",
+    "none { shown.comes(it, pc) } }"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "assets.any { op.carries(it) }",
+    "assets.all { op.carries(it) }"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "brings.any(road.facts::contains)",
+    "brings.all(road.facts::contains)"
    ]
   ],
   [
    [
     "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
-    "named.all { shown.late(",
-    "named.any { shown.late("
+    "if (question.rooms) keys.beside(about, question.pc) else emptyList()",
+    "keys.beside(about, question.pc)"
    ]
   ],
   [
    [
-    "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
-    "question.rooms && it != question.about",
-    "it != question.about"
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+    "others(about).filter { shown.comes(it.note, pc) }",
+    "others(about).filter { shown.carried(it.note, pc) }"
    ]
   ],
   [
    [
-    "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
-    "shown.carried(it, question.pc) || !shown.comes(it)",
-    "shown.comes(it, question.pc) || !shown.comes(it)"
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+    "others(about).filter { shown.comes(it.note, pc) }",
+    "others(about).filter { shown.comes(it.note) }"
    ]
   ],
   [
    [
-    "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
-    "shown.carried(it, question.pc) || !shown.comes(it)",
-    "shown.carried(it, question.pc)"
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+    "recordings.filter { it != about && ",
+    "recordings.filter { "
    ]
   ],
   [
    [
-    "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
-    "(recordings - about - other)",
-    "(recordings - other)"
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+    "(others(about) - right)",
+    "others(about)"
    ]
   ]
  ]

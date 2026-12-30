@@ -80,7 +80,7 @@ One who hears nothing must find every answer by reading, and nobody may be hande
 - a mark on one side reaches over more than a second in which the other side is the louder one, or that is the longer part of it:
   `soundprint.py` prints who speaks from where. A quick "no, wait" may fall into it, a sentence of the other one needs a mark of its own;
 - a mark holds the label of an option of its question. In the form `rooms` that goes for the marks in `ROOM` of every recording that has
-  come by then, because he reads them beside this one;
+  come by then, be it on one road only, because he reads them beside this one;
 - a moment leaves less than half a second on each side, or an option names a place outside the recording;
 - a wrong moment reaches into the right one: he could hear the sound and be told that he missed it;
 - no mark begins at the moment, lies on the side or describes the rooms that are the answer, or that mark has no layer;
@@ -89,6 +89,12 @@ One who hears nothing must find every answer by reading, and nobody may be hande
 - the player has not surely seen the source of that hour when the question comes, or the source of any hour is something the phone does not look for;
 - an option of its question has no target, because one such option lays the whole list open;
 - an option of its question, a wrong one too, has a target of another form: the phone chooses the keys for the answer by the options;
+- an option in the form `rooms`, a wrong one too, names only recordings that he cannot lay beside this one: the recording of the question
+  itself, one without a `ROOM`, or one that no road brings to him before the question. Nobody could give that answer;
+- on some road the right recording is the only one that can lie beside this one: its key would be the answer. Send one more before the question;
 - a layer has no mark: its words could never become clear. Without a mark in `VOICE` nothing hides the rest.
+
+What he "has got" is asked of every road through the season, with the conditions of its blocks and the flags of its answers. A message that was
+deleted again counts: the bench keeps its recording, and an hour that was read there stays known.
 
 A file that does not belong to the others, or that is not as long as it was measured, is refused with its name. Then run `soundprint.py` again and take everything it writes.

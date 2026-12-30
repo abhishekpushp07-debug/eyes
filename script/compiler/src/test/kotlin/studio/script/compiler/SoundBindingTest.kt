@@ -194,7 +194,8 @@ internal class SoundBindingTest : SoundFaults() {
         assertContains(option.second, "'The third' has not come by then")
         assertContains(alone.second, "Only the right recording has surely come")
         // On one road he has the third, so its answer is no lie. On the other there is one key.
-        assertEquals(listOf(alone), told(changed(third, "% IF SEEN | A way round\n$third% END\n", SCRIPT)))
+        val asked = "? Do you wait?\n- [ok] Yes => You wait. {SEEN}\n- [ok] No => You go.\n"
+        assertEquals(listOf(alone), told(changed(third, "$asked% IF SEEN | A way round\n$third% END\n", SCRIPT)))
     }
 
     /** The page lays a room beside his. What has none gets no key, and his own recording lies there already. */

@@ -8,30 +8,32 @@ internal class RoomKeys(
     private val recordings: List<Recording>,
     private val shown: Shown,
 ) {
-    /** What he may have by [pc], on one road or on all of them. */
+    /** What he may have at [pc], on one road or on all of them. */
     fun beside(
         about: Recording,
         pc: Int,
     ): List<Recording> = others(about).filter { shown.comes(it.note, pc) }
 
-    /** Why there is no key for an answer that names [notes]. */
+    /** Why there is no key for an answer that names [notes]. What no message brings is reported where it stands. */
     fun missing(
         about: Recording,
         notes: List<AssetId>,
         pc: Int,
-    ): String? =
-        when {
-            others(about).none { it.note in notes } -> "is not another recording with a room to hear"
-            notes.all { shown.late(it, pc) } -> "has not come by then"
+    ): String? {
+        val named = others(about).filter { it.note in notes }
+        return when {
+            named.isEmpty() -> "is not another recording with a room to hear"
+            named.all { shown.comes(it.note) && !shown.comes(it.note, pc) } -> "has not come by then"
             else -> null
         }
+    }
 
-    /** One key alone is the answer. What no message brings is reported where it stands. */
+    /** One key alone is the answer, be it only on one of the roads. */
     fun alone(
         about: Recording,
         right: Recording,
         pc: Int,
-    ): Boolean = (others(about) - right).none { shown.carried(it.note, pc) || !shown.comes(it.note) }
+    ): Boolean = (others(about) - right).map { it.note }.run { all(shown::comes) && !shown.carried(this, pc) }
 
     private fun others(about: Recording) =
         recordings.filter { it != about && it.bench.layers.any { layer -> layer.kind == LayerKind.ROOM } }
