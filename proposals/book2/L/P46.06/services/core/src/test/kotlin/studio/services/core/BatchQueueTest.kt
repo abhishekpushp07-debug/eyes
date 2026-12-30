@@ -14,7 +14,7 @@ import studio.services.core.consent.Purpose.Usage
 import studio.services.core.consent.Purpose.Diagnostics
 import studio.services.core.telemetry.*
 
-private class Disk(private val file: Path, private val kill: Boolean = false) : QueueFile {
+private class Disk(private val file: Path, var kill: Boolean = false) : QueueFile {
     private val temp = file.resolveSibling("staging")
     var faults = 0
     override fun reportCorruptSnapshot() { faults++ }
@@ -33,6 +33,79 @@ private class Disk(private val file: Path, private val kill: Boolean = false) : 
 
 object BatchQueueTest {
     private fun id(n: Int) = BatchId(0L, n.toLong())
+
+    private fun haltBeforeCommit(file: Path, vararg operation: String) {
+        val child = ProcessBuilder(
+            Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+            "-cp", System.getProperty("java.class.path"), BatchQueueTest::class.java.name, file.toString(), *operation
+        ).inheritIO().start()
+        check(child.waitFor() == 79 && Files.exists(file.resolveSibling("staging")))
+    }
+
+    private fun retryAge(file: Path) {
+        var day = 10
+        val disk = Disk(file)
+        val q = BatchQueue(disk) { day }
+        val batch = id(20)
+        fun timeout(sent: Int = 10) {
+            day = 10
+            check(q.append(Usage, batch, byteArrayOf(1)))
+            day = sent
+            check(q.reserveUsage(batch) == BatchQueue.Reservation.First)
+        }
+        fun retry(at: Int): BatchQueue.UsageSelection {
+            day = at
+            val ticket = checkNotNull(q.selectUsage())
+            check(q.reserveUsage(ticket) == BatchQueue.Reservation.Retry)
+            return ticket
+        }
+        fun expires(sent: Int) {
+            val reopened = BatchQueue(disk) { day }
+            day = sent + 29
+            check(reopened.remembered() == listOf(batch)) { "Missing reference on day $day" }
+            day++
+            check(reopened.remembered().isEmpty()) { "Stale reference on day $day" }
+        }
+
+        timeout()
+        val original = disk.read()
+        q.withDeletionSelection { ids ->
+            val ticket = retry(11)
+            q.cancelUsage(ticket)
+            check(ids.isEmpty() && !q.currentUsage(ticket))
+            q.finishUsage(ticket, accepted = true)
+            true
+        }
+        check(disk.read().contentEquals(original))
+        val withdrawn = retry(12)
+        q.clear(Usage)
+        q.cancelUsage(withdrawn)
+        expires(10)
+
+        timeout()
+        val replaced = retry(11)
+        day = 12
+        check(q.reserveUsage(batch) == BatchQueue.Reservation.Retry)
+        q.cancelUsage(replaced)
+        q.cancelUsage(retry(13))
+        expires(12)
+
+        timeout(12)
+        val rolledBack = retry(11)
+        q.finishUsage(rolledBack, accepted = true)
+        expires(12)
+
+        timeout()
+        val late = retry(11)
+        day = 40
+        q.cancelUsage(late)
+        check(disk.read().isEmpty())
+
+        timeout()
+        haltBeforeCommit(file, "cancel")
+        expires(11) // The staged cancellation never committed. The dispatch remains uncertain on restart.
+        check(!Files.exists(file.resolveSibling("staging")) && disk.faults == 0)
+    }
 
     private fun ambiguousIds(file: Path) {
         val disk = Disk(file)
@@ -84,22 +157,30 @@ object BatchQueueTest {
     @JvmStatic
     fun main(args: Array<String>) {
         if (args.isNotEmpty()) {
-            BatchQueue(Disk(Path.of(args.single()), true)) { 0 }.append(Usage, id(2), byteArrayOf(7))
+            val disk = Disk(Path.of(args.first()))
+            if (args.size == 1) {
+                disk.kill = true
+                BatchQueue(disk) { 0 }.append(Usage, id(2), byteArrayOf(7))
+            } else {
+                check(args[1] == "cancel")
+                val q = BatchQueue(disk) { 11 }
+                val retry = checkNotNull(q.selectUsage())
+                check(q.reserveUsage(retry) == BatchQueue.Reservation.Retry)
+                disk.kill = true
+                q.cancelUsage(retry)
+            }
             error("expected process termination before commit")
         }
         val root = Files.createTempDirectory(Path.of("build/l3"), "queue-")
         try {
+            retryAge(root.resolve("retry"))
             ambiguousIds(root.resolve("ambiguous"))
             var day = 0
             val file = root.resolve("queue")
             fun reopen() = BatchQueue(Disk(file)) { day }
             val q = reopen()
             q.append(Usage, id(1), byteArrayOf(1))
-            val child = ProcessBuilder(
-                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "-cp", System.getProperty("java.class.path"), BatchQueueTest::class.java.name, file.toString()
-            ).inheritIO().start()
-            check(child.waitFor() == 79 && Files.exists(root.resolve("staging")))
+            haltBeforeCommit(file)
             check(reopen().pending(Usage) == listOf(id(1)) && !Files.exists(root.resolve("staging")))
             var deleting = false
             val guarded = BatchQueue(Disk(file), { deleting }) { day }

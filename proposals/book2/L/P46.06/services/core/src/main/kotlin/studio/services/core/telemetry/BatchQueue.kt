@@ -16,6 +16,7 @@ interface QueueFile {
 private const val MAX_BYTES = 256 * 1024
 private const val MAX_BATCHES = 200
 private const val HEADER = 1 + 4 + 16 + 4
+private const val REFERENCE_DAYS = 30
 
 // Single writer. Only a successful file replacement commits a change.
 class BatchQueue(
@@ -57,20 +58,15 @@ class BatchQueue(
     class UsageSelection internal constructor(val id: BatchId)
     private var selected: UsageSelection? = null
     private var reserved: UsageSelection? = null
-    private var firstReservation = false
+    private var previousDay: Int? = null
 
     fun selectUsage(): UsageSelection? {
         selected = pending(Usage).firstOrNull()?.let(::UsageSelection)
         return selected
     }
 
-    fun reserveUsage(selection: UsageSelection): Reservation? {
-        if (selection !== selected) return null
-        val kind = reserveUsage(selection.id) ?: return null
-        reserved = selection
-        firstReservation = kind == Reservation.First
-        return kind
-    }
+    fun reserveUsage(selection: UsageSelection): Reservation? =
+        if (selection === selected) reserveUsage(selection.id, selection) else null
 
     // Final identity checks on the single writer must not start another storage read.
     fun currentUsage(selection: UsageSelection): Boolean = selection === selected && selection === reserved
@@ -78,9 +74,16 @@ class BatchQueue(
     fun usageBody(selection: UsageSelection): ByteArray? =
         if (currentUsage(selection)) body(Usage, selection.id) else null
 
-    // Cancel only a first attempt. A later reservation with the same ID belongs to another request.
+    // Only a provably unsent attempt can undo its own reservation, even after withdrawal.
     fun cancelUsage(selection: UsageSelection) {
-        if (selection === reserved && firstReservation) forget(setOf(selection.id))
+        if (selection !== reserved) return
+        edit { rows, now ->
+            val index = rows.indexOfFirst { it.purpose == null && it.id == selection.id }
+            if (index < 0) return@edit
+            val prior = previousDay
+            if (prior == null || now - prior >= REFERENCE_DAYS) rows.removeAt(index)
+            else rows[index] = rows[index].copy(day = prior)
+        }
     }
 
     // A reply can outlive its body. Only the original reservation can settle the attempt.
@@ -90,21 +93,30 @@ class BatchQueue(
             val reference = rows.find { it.purpose == null && it.id == selection.id } ?: return@edit
             if (selection === selected) rows.removeAll { it.purpose == Usage && it.id == selection.id }
             // A rejection on retry cannot rule out an earlier delivery.
-            if (accepted || firstReservation) rows.remove(reference)
-            if (accepted) rows += reference.copy(day = now)
+            if (accepted || previousDay == null) rows.remove(reference)
+            if (accepted) rows += reference.copy(day = maxOf(reference.day, now))
         }
         reserved = null
     }
 
     // Write the deletion id before handing off bytes. Keep the original body age for retries.
-    fun reserveUsage(id: BatchId): Reservation? {
+    fun reserveUsage(id: BatchId): Reservation? = reserveUsage(id, null)
+
+    private fun reserveUsage(id: BatchId, selection: UsageSelection?): Reservation? {
         if (deletionPending()) return null
-        return edit { rows, now ->
+        var prior: Int? = null
+        val kind = edit { rows, now ->
             if (rows.none { it.purpose == Usage && it.id == id }) return@edit null
-            val retry = rows.removeAll { it.purpose == null && it.id == id }
-            rows += Entry(null, now, id, byteArrayOf())
-            if (retry) Reservation.Retry else Reservation.First
+            val index = rows.indexOfFirst { it.purpose == null && it.id == id }
+            if (index >= 0) prior = rows.removeAt(index).day
+            rows += Entry(null, maxOf(now, prior ?: now), id, byteArrayOf())
+            if (prior == null) Reservation.First else Reservation.Retry
+        } ?: return null
+        if (selection != null) {
+            reserved = selection
+            previousDay = prior
         }
+        return kind
     }
 
     fun discard(purpose: Purpose, id: BatchId): Boolean =
@@ -237,7 +249,7 @@ class BatchQueue(
             }
             val age = now - written
             // Fail closed on future payloads. Keep prior deletion references across a clock rollback.
-            val keep = if (purpose == null) age < 30 else id == admitted || age in 0..6
+            val keep = if (purpose == null) age < REFERENCE_DAYS else id == admitted || age in 0..6
             if (keep) rows += entry
         }
         if (conflicts.isNotEmpty()) {

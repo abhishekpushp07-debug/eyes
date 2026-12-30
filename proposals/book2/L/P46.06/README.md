@@ -1,8 +1,8 @@
 # P46.06 · Local file queue
 
 Isolated JVM proposal. Run in Bash from the archive root with JARS pointing to the installed
-Kotlin 2.5.0 jars. The queue test halts a child JVM with status 79 between sync and atomic
-replacement, then reopens the file. Its temporary directory is under build/l3.
+Kotlin 2.5.0 jars. The queue test halts child JVMs with status 79 between sync and atomic
+replacement during append and retry cancellation. Its temporary directory is under build/l3.
 
 ```sh
 set -eu
@@ -63,9 +63,14 @@ retire its reservation. A rejection on retry cannot rule out a previous delivery
 
 For synchronous admission use selectUsage, reserveUsage(selection) and usageBody(selection)
 on one app-scoped queue. Only the opaque selection and grant cross the gate. Removing a
-selected entry invalidates its selection even if identical bytes and the ID return. A first
-reservation may be cancelled only while that same reference survives. Retries keep their
-reference. Unrelated edits preserve the selection. No generation is serialized.
+selected entry invalidates its selection even if identical bytes and the ID return. Call
+`cancelUsage` only before dispatch. It removes a first reservation or restores the previous
+day of that exact retry reference, even after withdrawal. Expired references stay gone.
+Unrelated edits preserve the selection. No generation is serialized.
+
+A day 10 timeout expires on day 40 even after a cancelled day 11 retry. If the process dies
+before cancellation commits, the day 11 reservation survives until day 41 because a restart
+cannot rule out dispatch. Neither a retry nor a successful reply moves its date backwards.
 Keep IDs unique across writers and restarts. Reopening a queue invalidates this protocol
 unless the old sender is stopped first. Never write through a second instance.
 
