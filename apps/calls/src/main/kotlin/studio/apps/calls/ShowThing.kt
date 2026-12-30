@@ -11,6 +11,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -138,35 +140,45 @@ internal class ThingHand(
 
 /** His things below the picture. With a camera he holds one up, and on a voice call he tells her about it. */
 @Composable
-internal fun things(
-    things: List<Thing>,
+internal fun ColumnScope.things(
+    turn: Turn.Show,
     hand: ThingHand,
     camera: Boolean,
+    last: @Composable (Modifier) -> Unit,
 ) {
     val space = Studio.dimens
     val lex = Studio.lexicon
-    Column(Modifier.fillMaxWidth().padding(vertical = space.space12), Arrangement.spacedBy(space.space12)) {
-        Box(Modifier.fillMaxWidth().heightIn(min = space.minTouchTarget), Alignment.Center) {
-            if (hand.held != null && !hand.flies) {
-                PrimaryButton(lex.text(if (camera) P64Words.SHOW_IT else P64Words.TELL_IT), hand::give)
-            } else {
-                val asks = if (camera) P64Words.SHOW_WHAT else P64Words.TELL_WHAT
-                val style = Studio.type.label.copy(textAlign = TextAlign.Center)
-                Text(
-                    lex.text(if (things.isEmpty()) P64Words.SHOW_NOTHING else asks),
-                    style = style,
-                    color = Studio.colors.onSurfaceMedium,
-                )
-            }
+    Box(
+        Modifier.fillMaxWidth().padding(top = space.space12).heightIn(min = space.minTouchTarget),
+        Alignment.Center,
+    ) {
+        if (hand.held != null && !hand.flies) {
+            PrimaryButton(lex.text(if (camera) P64Words.SHOW_IT else P64Words.TELL_IT), hand::give)
+        } else {
+            val style = Studio.type.label.copy(textAlign = TextAlign.Center)
+            Text(lex.text(whatToShow(turn.things, camera)), style = style, color = Studio.colors.onSurfaceMedium)
         }
+    }
+    rolls(turn.question, PaddingValues(vertical = space.space12)) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = space.space16),
             Arrangement.spacedBy(space.space8, Alignment.CenterHorizontally),
         ) {
-            for (thing in things) onTheTable(thing, hand)
+            for (thing in turn.things) onTheTable(thing, hand)
         }
+        last(Modifier.padding(horizontal = space.space16))
     }
 }
+
+internal fun whatToShow(
+    things: List<Thing>,
+    camera: Boolean,
+): String =
+    when {
+        things.isEmpty() -> P64Words.SHOW_NOTHING
+        camera -> P64Words.SHOW_WHAT
+        else -> P64Words.TELL_WHAT
+    }
 
 @Composable
 private fun onTheTable(

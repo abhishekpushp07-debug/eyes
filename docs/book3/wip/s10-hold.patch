@@ -1,4 +1,4 @@
-base cfe7a4644efcbb910c64f7adab862db6243e05ed: P64.16 on hold and P64.13 the test WaitsForYouTest; then apply s10-waits.patch. Nothing has run yet.
+base cfe7a4644efcbb910c64f7adab862db6243e05ed: P64.16 on hold (engine test 4 of 5 green, the fifth test was wrong and runs again), P64.13 WaitsForYouTest and what it asks for (not run), and the mend of senses-4 and -5.
 diff --git a/app/src/main/kotlin/studio/app/book3/P64Wiring.kt b/app/src/main/kotlin/studio/app/book3/P64Wiring.kt
 index 29ff99072..5358079b1 100644
 --- a/app/src/main/kotlin/studio/app/book3/P64Wiring.kt
@@ -276,6 +276,27 @@ index 69f2a9c1c..9f10bd63b 100644
 +        clock?.invoke() ?: Text(line, style = Studio.type.body, color = Studio.colors.onSurfaceMedium)
      }
  }
+ 
+diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/CallsPlugin.kt b/apps/calls/src/main/kotlin/studio/apps/calls/CallsPlugin.kt
+index c083aaefb..f55484a04 100644
+--- a/apps/calls/src/main/kotlin/studio/apps/calls/CallsPlugin.kt
++++ b/apps/calls/src/main/kotlin/studio/apps/calls/CallsPlugin.kt
+@@ -3,7 +3,6 @@ package studio.apps.calls
+ import androidx.compose.foundation.layout.BoxScope
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+-import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.SideEffect
+ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.collectAsState
+@@ -76,7 +75,7 @@ public class CallsPlugin(
+         val hand = remember(owner, host, talk.caller) { TalkHand(host::cue) { act, done -> act.play(host, done) } }
+         val time = remember(owner, talk.caller) { TalkClock(talk.time) }
+         SideEffect { hand.turn(talk.turn) }
+-        LaunchedEffect(time, talk.time) { time.run(talk.time) }
++        time.follow(talk)
+         if (look != null) openCall(talk, hand, time, look, leave)
+     }
  
 diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/Captions.kt b/apps/calls/src/main/kotlin/studio/apps/calls/Captions.kt
 index e9fb53eef..9848936f8 100644
@@ -601,10 +622,10 @@ index 000000000..8b6ac47d3
 +    last(edge)
 +}
 diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt b/apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt
-index f3154ce3a..dbefcebdf 100644
+index f3154ce3a..f59e64da6 100644
 --- a/apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt
 +++ b/apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt
-@@ -1,45 +1,24 @@
+@@ -1,44 +1,24 @@
  package studio.apps.calls
  
 -import androidx.compose.foundation.border
@@ -643,14 +664,14 @@ index f3154ce3a..dbefcebdf 100644
  private const val FULL = 1f
 -private const val SAID = 0.4f
  private const val SHOWN = 2
- 
+-
 -/** The place of his turn. It is there while she speaks, so that nothing jumps when he may say something. */
 -private const val TURN = 96
--
++private const val NOBODY = 0
+ 
  /** The other end rings, somebody speaks, it is over: one room, and only its foot changes. */
  @Composable
- internal fun openCall(
-@@ -76,8 +55,10 @@ internal fun openCall(
+@@ -76,8 +56,10 @@ internal fun openCall(
                  },
                  signs = { if (reads) earlierMark(pull) { hand.read(!face.earlier) } },
              ) {
@@ -663,7 +684,18 @@ index f3154ce3a..dbefcebdf 100644
                  callKeys(hand, face, live = talk.phase != Talk.Phase.Closed)
              }
              if (talk.turn is Turn.Show) lifted(hand.things)
-@@ -108,83 +89,3 @@ private fun heading(
+@@ -100,7 +82,9 @@ private fun heading(
+ 
+         Talk.Phase.Open -> {
+             val kind = lex.text(if (talk.video) P64Words.VIDEO else P64Words.VOICE)
+-            CallHeading(name, kind, leave) { clockLine(time, talk.time) }
++            CallHeading(name, kind, leave) {
++                if (time.waited == NOBODY) clockLine(time, talk.time) else waitsLine(name, time)
++            }
+         }
+ 
+         Talk.Phase.Closed -> {
+@@ -108,83 +92,3 @@ private fun heading(
          }
      }
  }
@@ -823,8 +855,115 @@ index f14d0a49a..2943f2b11 100644
  @Composable
  private fun onTheTable(
      thing: Thing,
+diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/TalkClock.kt b/apps/calls/src/main/kotlin/studio/apps/calls/TalkClock.kt
+index 8d8d61b50..782590112 100644
+--- a/apps/calls/src/main/kotlin/studio/apps/calls/TalkClock.kt
++++ b/apps/calls/src/main/kotlin/studio/apps/calls/TalkClock.kt
+@@ -1,8 +1,10 @@
+ package studio.apps.calls
+ 
++import android.os.SystemClock
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableIntStateOf
+@@ -13,12 +15,17 @@ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.drawBehind
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.LiveRegionMode
+ import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.liveRegion
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.text.drawText
+ import androidx.compose.ui.text.rememberTextMeasurer
++import kotlinx.coroutines.delay
+ import studio.engine.session.CallState
++import studio.script.model.words.P64Words
+ import studio.ui.kit.Studio
++import studio.ui.kit.components.Text
+ 
+ private const val START = 0L
+ private const val ONE = 1L
+@@ -30,6 +37,13 @@ private const val HALF = 2f
+ /** A late frame counts as a short one: the clock never jumps because the phone was busy, or away. */
+ private const val FRAME_MS = 64L
+ 
++/** Who answers at once has let nobody wait. Afterwards a dot for every two seconds, until there are three. */
++private const val WAITS_MS = 3_000L
++private const val DOT_MS = 2_000L
++private const val LOOK_MS = 250L
++private const val WORDS = 1
++private const val WAITED_LONG = 4
++
+ /** From one time of the call to the next, in [overMs] of the player's time. [lapse]: nobody speaks and it runs away. */
+ internal data class TalkTime(
+     val fromMs: Long = START,
+@@ -65,6 +79,10 @@ internal class TalkClock(
+ ) {
+     var seconds by mutableIntStateOf((time.fromMs / SECOND_MS).toInt())
+         private set
++
++    /** How long she has waited for him: nought while nobody waits, and from one word to three dots. */
++    var waited by mutableIntStateOf(NONE)
++        private set
+     private var spent = START
+ 
+     suspend fun run(next: TalkTime) {
+@@ -82,11 +100,48 @@ internal class TalkClock(
+         }
+     }
+ 
++    /** The time on the wall counts, not that of the story: a phone that lay on its face or slept let her wait too. */
++    suspend fun waits(his: Boolean) {
++        val since = SystemClock.elapsedRealtime()
++        waited = NONE
++        while (his && waited < WAITED_LONG) {
++            delay(LOOK_MS)
++            val dots = (SystemClock.elapsedRealtime() - since - WAITS_MS + DOT_MS) / DOT_MS
++            waited = dots.toInt().coerceIn(NONE, WAITED_LONG)
++        }
++    }
++
+     private fun show() {
+         seconds = (time.at(spent) / SECOND_MS).toInt()
+     }
+ }
+ 
++/** It keeps the time of the call, also while the call is small. A line that is said, his too, ends the waiting. */
++@Composable
++internal fun TalkClock.follow(talk: Talk) {
++    LaunchedEffect(this, talk.time) { run(talk.time) }
++    LaunchedEffect(this, talk.turn != null, talk.words.size) { waits(talk.turn != null) }
++}
++
++/**
++ * While he says nothing the clock of the call stands, and this stands in its place: she waits. Under the name there is
++ * room for it on every phone, where her picture has none. A reader says it once, when she has waited long.
++ */
++@Composable
++internal fun waitsLine(
++    name: String,
++    time: TalkClock,
++) {
++    val line = Studio.lexicon.text(P64Words.WAITS)
++    val told =
++        Modifier.semantics {
++            if (time.waited < WAITED_LONG) return@semantics
++            liveRegion = LiveRegionMode.Polite
++            contentDescription = "$name, $line"
++        }
++    Text(line + ".".repeat(time.waited - WORDS), told, Studio.type.body, Studio.colors.onSurfaceMedium)
++}
++
+ /** The time is read while drawing and nowhere else. A clock that runs composes nothing, and never speaks by itself. */
+ @Composable
+ internal fun clockLine(
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/CallSample.kt b/apps/calls/src/test/kotlin/studio/apps/calls/CallSample.kt
-index d7074c55e..1043cbc56 100644
+index d7074c55e..0c99231e8 100644
 --- a/apps/calls/src/test/kotlin/studio/apps/calls/CallSample.kt
 +++ b/apps/calls/src/test/kotlin/studio/apps/calls/CallSample.kt
 @@ -136,13 +136,14 @@ internal fun sampleTalk(
@@ -835,7 +974,8 @@ index d7074c55e..1043cbc56 100644
      leave: () -> Unit = {},
  ) {
      SideEffect { hand.turn(talk.turn) }
-     LaunchedEffect(time, talk.time) { time.run(talk.time) }
+-    LaunchedEffect(time, talk.time) { time.run(talk.time) }
++    time.follow(talk)
      CompositionLocalProvider(LocalStudioLexicon provides Words.of("en"), LocalCallErrand provides errand) {
          StudioTheme(dark = true, reduceMotion = reduceMotion) {
 -            openCall(talk, hand, time, CallLook(ringing(), images, film), leave)
@@ -843,6 +983,19 @@ index d7074c55e..1043cbc56 100644
          }
      }
  }
+diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/ShowThingTest.kt b/apps/calls/src/test/kotlin/studio/apps/calls/ShowThingTest.kt
+index 6bea4280f..a3050bb14 100644
+--- a/apps/calls/src/test/kotlin/studio/apps/calls/ShowThingTest.kt
++++ b/apps/calls/src/test/kotlin/studio/apps/calls/ShowThingTest.kt
+@@ -88,7 +88,7 @@ internal class ShowThingTest {
+             Box(Modifier.fillMaxSize()) {
+                 Column {
+                     Box(Modifier.weight(1f).fillMaxWidth().camera(hand))
+-                    things(table, hand, camera)
++                    Column { things(Turn.Show(question = 0, table), hand, camera) {} }
+                 }
+                 lifted(hand)
+             }
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/SmallRoomTest.kt b/apps/calls/src/test/kotlin/studio/apps/calls/SmallRoomTest.kt
 index a722c433a..e8512d2c0 100644
 --- a/apps/calls/src/test/kotlin/studio/apps/calls/SmallRoomTest.kt
@@ -980,16 +1133,24 @@ index 000000000..12283eb0b
 +    }
 +}
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/YourTurnTest.kt b/apps/calls/src/test/kotlin/studio/apps/calls/YourTurnTest.kt
-index 1e05653eb..80480545a 100644
+index 1e05653eb..fb5b09a5b 100644
 --- a/apps/calls/src/test/kotlin/studio/apps/calls/YourTurnTest.kt
 +++ b/apps/calls/src/test/kotlin/studio/apps/calls/YourTurnTest.kt
-@@ -59,12 +59,13 @@ internal class YourTurnTest {
-                 assertEquals(listOf(words), said().drop(before))
+@@ -53,26 +53,30 @@ internal class YourTurnTest {
+             for ((asked, words) in turns) {
+                 talk = CallSample.speaks
+                 advance(A_WHILE_MS)
+-                val before = said().size
++                val before = events().size
+                 talk = asked
+                 advance(A_WHILE_MS)
+-                assertEquals(listOf(words), said().drop(before))
++                assertEquals(listOf(words), said(before))
                  assertEquals(listOf(words), waiting())
                  advance(HE_THINKS_MS)
 -                assertEquals(listOf(words), said().drop(before), "Not again while he thinks")
 +                val waits = "Ravi, Waits for you"
-+                assertEquals(listOf(words, waits), said().drop(before), "Once each, while he thinks")
++                assertEquals(listOf(words, waits), said(before), "Once each, while he thinks")
              }
          }
      }
@@ -999,6 +1160,19 @@ index 1e05653eb..80480545a 100644
      private fun CallPhone.waiting() =
          nodes()
              .filter { it.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Polite }
+             .map { it.words }
+             .minus(CallSample.lines.last().text)
+ 
+-    /** Every new word of a place that speaks by itself, as the phone hands it to its reader. */
+-    private fun said(): List<String> =
++    /** What has been said since. The clock of the call is told to the reader too, but no such region: he does not say it. */
++    private fun CallPhone.said(since: Int) = events().drop(since).filter { it in waiting() }
++
++    /** Every new word of a place, as the phone hands it to its reader. */
++    private fun events(): List<String> =
+         shadowOf(manager)
+             .sentAccessibilityEvents
+             .filter { it.contentChangeTypes and AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION != NOTHING }
 diff --git a/engine/src/main/kotlin/studio/engine/director/ClockTrack.kt b/engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
 index 546db074f..8806cdd35 100644
 --- a/engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
@@ -1119,7 +1293,7 @@ index 649918532..15f3f5091 100644
          else -> error("Expected a playback command")
 diff --git a/engine/src/test/kotlin/studio/engine/RealCallTest.kt b/engine/src/test/kotlin/studio/engine/RealCallTest.kt
 new file mode 100644
-index 000000000..996472b7e
+index 000000000..5060f5751
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/RealCallTest.kt
 @@ -0,0 +1,162 @@
@@ -1212,17 +1386,17 @@ index 000000000..996472b7e
 +    /** The evening may not end over a question that he has just got back. */
 +    @Test
 +    fun theEveningWaitsForHimToo() {
-+        val evening = ClockStory.evening(listOf(line("Now?"), ask), stretch("21:10", CAP), seconds(FUSE_S))
-+        session(evening).use { v ->
-+            v.open()
-+            val end = assertNotNull(v.screen.span).remainingMs
-+            v.advance(end - LAST)
-+            assertEquals(emptyList(), v.inputs)
-+            v.away(Intent.Return)
-+            v.advance(BACK - TICK)
-+            assertEquals(emptyList(), v.inputs)
-+            v.advance(TICK)
-+            assertEquals(1, v.inputs.size)
++        val evening = ClockStory.evening(listOf(line("Now?", "21:09"), ask), stretch("21:10", CAP), seconds(FUSE_S))
++        ClockedLoop(evening).asked().use { v ->
++            v.rest(assertNotNull(v.screen.deadline).remainingMs - LAST)
++            v.now { pause() }
++            v.rest(AWAY)
++            v.now { returned() }
++            assertEquals(BACK, assertNotNull(v.screen.deadline).remainingMs)
++            v.rest(BACK - TICK)
++            assertEquals(emptyList(), v.expiries)
++            v.rest(TICK)
++            assertEquals(1, v.expiries.size)
 +        }
 +    }
 +
@@ -1286,24 +1460,26 @@ index 000000000..996472b7e
 +    }
 +}
 diff --git a/script/model/src/main/kotlin/studio/script/model/words/P64Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P64Words.kt
-index 6d1cc699a..e54d2d8b1 100644
+index 6d1cc699a..3a8c04b20 100644
 --- a/script/model/src/main/kotlin/studio/script/model/words/P64Words.kt
 +++ b/script/model/src/main/kotlin/studio/script/model/words/P64Words.kt
-@@ -43,6 +43,9 @@ public object P64Words {
+@@ -43,6 +43,10 @@ public object P64Words {
      public const val END: String = "call.key.end"
      public const val GO_ON: String = "call.a11y.on"
      public const val YOU: String = "call.a11y.you"
 +    public const val ON_HOLD: String = "call.open.hold"
++    public const val WAITS: String = "call.open.waits"
 +    public const val TURN: String = "call.a11y.turn"
 +    public const val TURN_ANSWERS: String = "call.a11y.answers"
  
      internal val words =
          PhaseWords(
-@@ -103,5 +106,8 @@ public object P64Words {
+@@ -103,5 +107,9 @@ public object P64Words {
              END to Line("Rakh do", "रख दो", "End"),
              GO_ON to Line("Aage", "आगे", "Go on"),
              YOU to Line("Tum: {text}", "तुम: {text}", "You: {text}"),
 +            ON_HOLD to Line("Hold par", "होल्ड पर", "On hold"),
++            WAITS to Line("Tumhara intezaar", "तुम्हारा इंतज़ार", "Waits for you"),
 +            TURN to Line("Tumhari baari. {text}", "तुम्हारी बारी। {text}", "Your turn. {text}"),
 +            TURN_ANSWERS to Line("{count} jawab", "{count} जवाब", "{count} answers"),
          )

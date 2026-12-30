@@ -43,6 +43,8 @@ public object P64Words {
     public const val END: String = "call.key.end"
     public const val GO_ON: String = "call.a11y.on"
     public const val YOU: String = "call.a11y.you"
+    public const val TURN: String = "call.a11y.turn"
+    public const val TURN_ANSWERS: String = "call.a11y.answers"
 
     internal val words =
         PhaseWords(
@@ -103,5 +105,7 @@ public object P64Words {
             END to Line("Rakh do", "रख दो", "End"),
             GO_ON to Line("Aage", "आगे", "Go on"),
             YOU to Line("Tum: {text}", "तुम: {text}", "You: {text}"),
+            TURN to Line("Tumhari baari. {text}", "तुम्हारी बारी। {text}", "Your turn. {text}"),
+            TURN_ANSWERS to Line("{count} jawab", "{count} जवाब", "{count} answers"),
         )
 }

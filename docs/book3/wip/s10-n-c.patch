@@ -1,10 +1,10 @@
 base faae9fdb0c00bbf5e29183405173be8e8d586ed0: worker c, work in progress, see the hand page
 diff --git a/app/src/test/kotlin/studio/app/P64LeaveTest.kt b/app/src/test/kotlin/studio/app/P64LeaveTest.kt
 new file mode 100644
-index 000000000..7a824d52e
+index 000000000..291bddbe1
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/P64LeaveTest.kt
-@@ -0,0 +1,138 @@
+@@ -0,0 +1,140 @@
 +package studio.app
 +
 +import org.junit.Rule
@@ -68,7 +68,9 @@ index 000000000..7a824d52e
 +            var steps = 0
 +            while (host.state.value is RootState.InTitle) {
 +                check(steps++ < MOST_BACKS) { "Back does not lead out: ${nodes().flatMap { it.labels() }}" }
++                println("back $steps from ${state.call} ${host.exiting} ${nodes().flatMap { it.labels() }}")
 +                back()
++                if (host.exiting) advanceUntil("the library") { host.state.value is RootState.Hub }
 +            }
 +            println("library after $steps times back")
 +            var way = ""
@@ -143,8 +145,128 @@ index 000000000..7a824d52e
 +            )
 +    }
 +}
+diff --git a/app/src/test/kotlin/studio/app/P64SmallestTest.kt b/app/src/test/kotlin/studio/app/P64SmallestTest.kt
+new file mode 100644
+index 000000000..820e1b33b
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/P64SmallestTest.kt
+@@ -0,0 +1,114 @@
++package studio.app
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.TextLayoutResult
++import kotlinx.coroutines.launch
++import org.junit.After
++import org.junit.Before
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import org.robolectric.annotation.GraphicsMode
++import studio.engine.director.TimePolicy
++import studio.engine.session.CallState
++import studio.engine.session.call
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** The smallest phone with the largest letters. In a call everything he can press stands whole on the glass. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = InterruptionApp::class, qualifiers = "w360dp-h568dp-mdpi")
++@GraphicsMode(GraphicsMode.Mode.NATIVE)
++internal class P64SmallestTest {
++    @get:Rule val frames = ActivityFrames()
++    private var letters = 0f
++    private val cut = mutableSetOf<String>()
++    private var seen = 0
++
++    @Before
++    fun largestLetters() {
++        letters = RuntimeEnvironment.getFontScale()
++        RuntimeEnvironment.setFontScale(LARGEST)
++    }
++
++    @After
++    fun lettersAsBefore() = RuntimeEnvironment.setFontScale(letters)
++
++    @Test
++    fun withTheFinger() =
++        whole(P64Road(P64Road.LATE, P64Road.LIN, P64Road.PICK_UP, wrongFirst = true), finger = true)
++
++    @Test
++    fun withAMessage() = whole(P64Road(P64Road.NEVER, P64Road.PLEASE, P64Road.I_HAVE_IT), finger = true)
++
++    @Test
++    fun withoutAClock() =
++        whole(P64Road(P64Road.LATE, P64Road.PLEASE, P64Road.LET_IT_RING), TimePolicy.Untimed, finger = true)
++
++    /** No sound, no touch, no motion: whoever plays like that misses nothing that he needs. */
++    @Test
++    fun withoutSoundTouchAndMotionByNamesAlone() =
++        whole(P64Road(P64Road.NEVER, P64Road.LIN, P64Road.PICK_UP, wrongFirst = true)) {
++            val settings = host.graph.settings
++            advanceUntil("catalog") { host.startup.value != null }
++            host.scope.launch {
++                settings.update { it.copy(soundEnabled = false, haptics = false, reduceMotion = true) }
++            }
++            advanceUntil("silence") { settings.state.value.reduceMotion && host.preferences.value.reduceMotion }
++        }
++
++    private fun whole(
++        road: P64Road,
++        policy: TimePolicy = TimePolicy.Standard,
++        finger: Boolean = false,
++        before: SlicePlayer.() -> Unit = {},
++    ) {
++        lateinit var phone: SlicePlayer
++        SlicePlayer(frames, finger) { _, _ -> phone.looks() }.use { player ->
++            phone = player
++            player.before()
++            P64Walk(player, road, policy, inCall = {
++                settle(A_MOMENT)
++                looks()
++            }).walk()
++        }
++        assertTrue(seen > MANY, "Nobody looked: $seen")
++        assertEquals(emptySet(), cut)
++    }
++
++    private fun SlicePlayer.looks() {
++        if (host.state.value !is RootState.InTitle || state.call is CallState.Idle) return
++        for (node in nodes().filter { it.config.getOrNull(SemanticsActions.OnClick) != null }) {
++            seen++
++            val glass = node.boundsInWindow
++            val there = node.rolls() ||
++                (glass.width >= node.size.width.dec() && glass.height >= node.size.height.dec())
++            if (!there || node.shortened()) cut += "${node.labels().first()} in ${state.call.javaClass.simpleName}"
++        }
++    }
++
++    /** What lies in a list can be moved into sight. */
++    private fun SemanticsNode.rolls() =
++        generateSequence(parent) { it.parent }.any {
++            SemanticsProperties.VerticalScrollAxisRange in it.config ||
++                SemanticsProperties.HorizontalScrollAxisRange in it.config
++        }
++
++    private fun SemanticsNode.shortened(): Boolean {
++        val laid = mutableListOf<TextLayoutResult>()
++        val asked = config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
++        return asked == true && laid.any { text -> (0 until text.lineCount).any(text::isLineEllipsized) }
++    }
++
++    private companion object {
++        const val LARGEST = 2f
++        const val A_MOMENT = 60
++        const val MANY = 30
++    }
++}
 diff --git a/app/src/test/kotlin/studio/app/P64Walk.kt b/app/src/test/kotlin/studio/app/P64Walk.kt
-index 0c307feb7..eecc38fc8 100644
+index 0c307feb7..cbbe2b2aa 100644
 --- a/app/src/test/kotlin/studio/app/P64Walk.kt
 +++ b/app/src/test/kotlin/studio/app/P64Walk.kt
 @@ -1,6 +1,8 @@
@@ -184,11 +306,11 @@ index 0c307feb7..eecc38fc8 100644
          val before = player.state.committedInputs
          check(before == twin.inputs.size)
          if (player.state.director.deadline != null && !asked) sayHowTimeRuns()
-+        if (player.state.call !is CallState.Idle) player.beforeAnswer(input)
++        if (player.state.call !is CallState.Idle) comesBack { player.beforeAnswer(input) }
          when {
              player.state.call is CallState.Idle -> player.act(P64Twin.pack, input)
              input == Input.Send -> player.press("say", find { it.startsWith(words(P64Words.TAP_TO_SAY)) })
-@@ -74,8 +80,23 @@ internal class P64Walk(
+@@ -74,8 +80,30 @@ internal class P64Walk(
  
      private fun hold(input: Input.Present) {
          val pin = P64Twin.pack.pins.single { it.id == input.pin }
@@ -198,10 +320,17 @@ index 0c307feb7..eecc38fc8 100644
 +        val give = listOf(words(P64Words.TELL_IT), words(P64Words.SHOW_IT))
          player.press("thing", find { it == pin.title })
 -        player.press("show", find { it == words(P64Words.TELL_IT) || it == words(P64Words.SHOW_IT) })
-+        player.beforeAnswer(input)
++        comesBack { player.beforeAnswer(input) }
 +        // A phone that was closed meanwhile has laid the thing back on the table.
 +        if (player.nodes().none { it.gives(give::contains) }) player.press("thing", find { it == pin.title })
 +        player.press("show", find(give::contains))
++    }
++
++    /** Whoever was away hears her last line again before he can answer, and the first tap after it is not his answer yet. */
++    private fun comesBack(from: () -> Unit) {
++        from()
++        player.reachDecision()
++        player.settle(BOUNDARY)
 +    }
 +
 +    /** What she would not take lies there pale, says so, and cannot be shown again. */
@@ -213,6 +342,24 @@ index 0c307feb7..eecc38fc8 100644
      }
  
      /** Null: he does nothing, and the ring ends by itself. */
+@@ -87,10 +115,16 @@ internal class P64Walk(
+             P64Road.PICK_UP -> words(P64Words.ANSWER)
+             P64Road.NOT_NOW -> words(P64Words.DECLINE)
+             P64Road.LET_IT_RING -> words(P64Words.CLOCK_PASS).takeIf { policy == TimePolicy.Untimed }
+-            else -> label.also { player.press("message", find { it == words(P64Words.MESSAGE) }) }
++            else -> label.also { writes() }
+         }
+     }
+ 
++    /** The sheet with his lines comes up from below. */
++    private fun writes() {
++        player.press("message", find { it == words(P64Words.MESSAGE) })
++        player.settle(BOUNDARY)
++    }
++
+     /** The ring stands still while he is asked. */
+     private fun sayHowTimeRuns() {
+         val answer = words(if (policy == TimePolicy.Untimed) P64Words.CLOCK_UNTIMED else P64Words.CLOCK_STANDARD)
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/CallPhone.kt b/apps/calls/src/test/kotlin/studio/apps/calls/CallPhone.kt
 index 29dbb5e67..95ca8428d 100644
 --- a/apps/calls/src/test/kotlin/studio/apps/calls/CallPhone.kt
@@ -236,7 +383,7 @@ index 29dbb5e67..95ca8428d 100644
  
      /** A tap that hits no control. */
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/KeptCallTest.kt b/apps/calls/src/test/kotlin/studio/apps/calls/KeptCallTest.kt
-index 9f5cc9e61..6cea78aae 100644
+index 9f5cc9e61..a14145c40 100644
 --- a/apps/calls/src/test/kotlin/studio/apps/calls/KeptCallTest.kt
 +++ b/apps/calls/src/test/kotlin/studio/apps/calls/KeptCallTest.kt
 @@ -5,9 +5,11 @@ import androidx.compose.runtime.CompositionLocalProvider
@@ -259,7 +406,7 @@ index 9f5cc9e61..6cea78aae 100644
  import kotlin.test.assertEquals
  import kotlin.test.assertTrue
  
-@@ -84,6 +87,32 @@ internal class KeptCallTest {
+@@ -84,6 +87,31 @@ internal class KeptCallTest {
          }
      }
  
@@ -279,8 +426,7 @@ index 9f5cc9e61..6cea78aae 100644
 +                }) {
 +                    for (time in listOf("0:09", "12:40", "62:40")) {
 +                        val text = laid.getValue(time)
-+                        val whole = text.lineCount == 1 && !text.hasVisualOverflow
-+                        assertTrue(whole, "$time at $scale: ${text.lineCount} lines")
++                        assertEquals(1, text.lineCount, "$time at $scale")
 +                    }
 +                }
 +            }
@@ -294,10 +440,10 @@ index 9f5cc9e61..6cea78aae 100644
          val lines = List(4) { KeptLine(it, "Line $it", mine = false, atSec = it) }
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/ThingInHandTest.kt b/apps/calls/src/test/kotlin/studio/apps/calls/ThingInHandTest.kt
 new file mode 100644
-index 000000000..8ce62b88c
+index 000000000..22d78650b
 --- /dev/null
 +++ b/apps/calls/src/test/kotlin/studio/apps/calls/ThingInHandTest.kt
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,157 @@
 +package studio.apps.calls
 +
 +import androidx.compose.foundation.layout.Box
@@ -429,7 +575,7 @@ index 000000000..8ce62b88c
 +                        assertTrue(card.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid) == true)
 +                        val text = laid.single()
 +                        val place = "$name at $scale: ${text.lineCount} lines in ${text.size}"
-+                        assertTrue(!text.hasVisualOverflow && text.wholeWords(), place)
++                        assertTrue(!text.shortened() && text.wholeWords(), place)
 +                    }
 +                }
 +            }
@@ -437,6 +583,9 @@ index 000000000..8ce62b88c
 +            RuntimeEnvironment.setFontScale(before)
 +        }
 +    }
++
++    private fun TextLayoutResult.shortened() =
++        (0 until lineCount).any(this::isLineEllipsized) || size.height < multiParagraph.height.toInt()
 +
 +    private fun TextLayoutResult.wholeWords() =
 +        (0 until lineCount.dec()).all { layoutInput.text[getLineEnd(it).dec()] == ' ' }

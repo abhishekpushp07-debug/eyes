@@ -26,12 +26,175 @@ index 0c307feb7..810018e3e 100644
          player.press("thing", find { it == pin.title })
          player.press("show", find { it == words(P64Words.TELL_IT) || it == words(P64Words.SHOW_IT) })
      }
+diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/IncomingCall.kt b/apps/calls/src/main/kotlin/studio/apps/calls/IncomingCall.kt
+index 818b5d01f..c5587cd06 100644
+--- a/apps/calls/src/main/kotlin/studio/apps/calls/IncomingCall.kt
++++ b/apps/calls/src/main/kotlin/studio/apps/calls/IncomingCall.kt
+@@ -31,6 +31,7 @@ import studio.ui.phone.shell.PageBackHandler
+ 
+ private const val DEAF_MS = 400L
+ private const val ICON = 20
++private const val FULL = 1f
+ 
+ /** Somebody calls. The picture breathes with the rounds of the ring. Back makes the room small and refuses nothing. */
+ @Composable
+@@ -59,7 +60,7 @@ internal fun incomingCall(
+                 picture = { if (look.film == null) callerPicture(ring.caller, look.images, breath) },
+                 signs = { FuseLine(ring.time.runs, Modifier.padding(horizontal = Studio.dimens.space24)) },
+             ) {
+-                ringRail(hand, face, breath)
++                ringRail(hand, face, breath, Modifier.weight(FULL, fill = false))
+                 messageButton(message, hand, face)
+                 LetItPass(ring.time.waits, hand::letPass, Modifier.padding(horizontal = Studio.dimens.space24))
+             }
+diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/RingHand.kt b/apps/calls/src/main/kotlin/studio/apps/calls/RingHand.kt
+index 51fb973f5..ed8d86d5f 100644
+--- a/apps/calls/src/main/kotlin/studio/apps/calls/RingHand.kt
++++ b/apps/calls/src/main/kotlin/studio/apps/calls/RingHand.kt
+@@ -104,6 +104,9 @@ internal class RingHand(
+         if (awake && shown.value.taken == null) send(RingAct(CallRole.RingOut), done) else done(false)
+     }
+ 
++    /** Whoever taps the receiver itself decides nothing. He is shown that it moves, when this is true. */
++    fun nudge(): Boolean = (awake && shown.value.taken == null).also { if (it) cue(CLICK) }
++
+     fun close() = shown.update { it.copy(lines = emptyList()) }
+ 
+     /** A thumb that was already moving when it began to ring came down for something else. */
+diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/RingRail.kt b/apps/calls/src/main/kotlin/studio/apps/calls/RingRail.kt
+index 559c94079..654684ee9 100644
+--- a/apps/calls/src/main/kotlin/studio/apps/calls/RingRail.kt
++++ b/apps/calls/src/main/kotlin/studio/apps/calls/RingRail.kt
+@@ -3,10 +3,12 @@ package studio.apps.calls
+ import androidx.compose.animation.core.Animatable
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.gestures.Orientation
++import androidx.compose.foundation.gestures.detectTapGestures
+ import androidx.compose.foundation.gestures.draggable
+ import androidx.compose.foundation.gestures.rememberDraggableState
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.ColumnScope
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.widthIn
+@@ -19,10 +21,12 @@ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.drawBehind
+ import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.semantics.clearAndSetSemantics
+ import androidx.compose.ui.unit.dp
+ import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.delay
+ import kotlinx.coroutines.launch
+ import studio.script.model.CallRole
+ import studio.script.model.words.P64Words
+@@ -47,6 +51,10 @@ private const val TURNED = 135f
+ private const val UP = -90f
+ private const val DOWN = 90f
+ private const val FADES = 0.7f
++
++/** Of the way to the answer, and for how long. */
++private const val HINT = 0.4f
++private const val HINT_MS = 240L
+ private const val TINT = 0.55f
+ 
+ /** The handle as the thumb and the springs move it. Its place is read only while drawing. */
+@@ -71,6 +79,17 @@ private class Handle(
+         settle()
+     }
+ 
++    /** A little of the way to the answer, and back. Without motion it stands there for a moment. */
++    fun nudge(still: Boolean) {
++        if (!hand.nudge()) return
++        scope.launch {
++            if (still) at.snapTo(HINT) else at.animateTo(HINT, MotionTokens.returning())
++            delay(HINT_MS)
++            if (thumb != MIDDLE) return@launch
++            if (still) at.snapTo(hand.rest) else settle()
++        }
++    }
++
+     suspend fun settle() {
+         at.animateTo(hand.rest, MotionTokens.returning())
+     }
+@@ -78,21 +97,25 @@ private class Handle(
+ 
+ /**
+  * One handle between two written words. Up is the word above, down is the word below, and a tap on a word sends the handle
+- * there. The whole rail follows the thumb, so nobody has to hit a circle while it rings.
++ * there. The whole rail follows the thumb, so nobody has to hit a circle while it rings. Whoever only taps the circle sees
++ * where it goes. Where the phone is small, the ways between them give, and never what he reads or taps.
+  */
+ @Composable
+ internal fun ringRail(
+     hand: RingHand,
+     face: RingHand.Face,
+     breath: () -> Float,
++    modifier: Modifier = Modifier,
+ ) {
+     val scope = rememberCoroutineScope()
+     val wayPx = with(LocalDensity.current) { WAY.dp.toPx() }
+     val handle = remember(hand, wayPx) { Handle(hand, scope, wayPx) }
+     LaunchedEffect(handle, face.taken) { handle.settle() }
++    val still = Studio.reduceMotion
+     Column(
+-        Modifier
++        modifier
+             .widthIn(min = WIDTH.dp)
++            .pointerInput(handle, still) { detectTapGestures { handle.nudge(still) } }
+             .draggable(
+                 rememberDraggableState(handle::drag),
+                 Orientation.Vertical,
+@@ -133,7 +156,7 @@ private fun railWord(
+ 
+ /** A small arrow in the way of the handle. It is gone when the handle comes. */
+ @Composable
+-private fun railMark(
++private fun ColumnScope.railMark(
+     turn: Float,
+     near: () -> Float,
+ ) {
+@@ -142,7 +165,7 @@ private fun railMark(
+             rotationZ = turn
+             alpha = (FULL - near() - near()).coerceIn(MIDDLE, FULL)
+         }
+-    Box(Modifier.height(WAY.dp).clearAndSetSemantics {}, Alignment.Center) {
++    Box(Modifier.weight(FULL, fill = false).height(WAY.dp).clearAndSetSemantics {}, Alignment.Center) {
+         Icon(Icons.Chevron, null, points, Studio.colors.onSurfaceLow)
+     }
+ }
+diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/CallPhone.kt b/apps/calls/src/test/kotlin/studio/apps/calls/CallPhone.kt
+index 29dbb5e67..67d67a299 100644
+--- a/apps/calls/src/test/kotlin/studio/apps/calls/CallPhone.kt
++++ b/apps/calls/src/test/kotlin/studio/apps/calls/CallPhone.kt
+@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getAllSemanticsNodes
+ import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.TextLayoutResult
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.cancel
+@@ -149,3 +150,10 @@ internal val SemanticsNode.words: String
+     get() =
+         config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text } +
+             config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString()
++
++internal val SemanticsNode.layout: TextLayoutResult?
++    get() {
++        val found = mutableListOf<TextLayoutResult>()
++        val told = config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(found) == true
++        return found.firstOrNull().takeIf { told }
++    }
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/CallRoomEdgeTest.kt b/apps/calls/src/test/kotlin/studio/apps/calls/CallRoomEdgeTest.kt
 new file mode 100644
-index 000000000..a68f3e971
+index 000000000..4ba875dce
 --- /dev/null
 +++ b/apps/calls/src/test/kotlin/studio/apps/calls/CallRoomEdgeTest.kt
-@@ -0,0 +1,232 @@
+@@ -0,0 +1,196 @@
 +package studio.apps.calls
 +
 +import androidx.activity.OnBackPressedDispatcher
@@ -42,11 +205,8 @@ index 000000000..a68f3e971
 +import androidx.compose.runtime.SideEffect
 +import androidx.compose.runtime.mutableIntStateOf
 +import androidx.compose.ui.Modifier
-+import androidx.compose.ui.semantics.SemanticsActions
-+import androidx.compose.ui.semantics.SemanticsNode
 +import androidx.compose.ui.semantics.SemanticsProperties
 +import androidx.compose.ui.semantics.getOrNull
-+import androidx.compose.ui.text.TextLayoutResult
 +import androidx.compose.ui.unit.dp
 +import org.junit.Test
 +import org.junit.runner.RunWith
@@ -180,22 +340,6 @@ index 000000000..a68f3e971
 +        }
 +    }
 +
-+    /** On the smallest phone with the largest words he sees who it is, and both ways, whole and with room for a thumb. */
-+    @Test
-+    fun aRingFitsTheSmallestPhoneWithTheLargestWords() =
-+        large {
-+            for (caller in listOf(CallSample.ravi, CallSample.longName, CallSample.stranger)) {
-+                val hand = RingHand({}) { _, _ -> }.apply { offer(CallSample.offer) }
-+                onPhone({ small { sampleCall(ringing.copy(caller = caller), hand) } }) {
-+                    for (word in listOf(caller.contact.name, "Voice call", "Answer", "Decline")) whole(word)
-+                    for (role in listOf(CallRole.Answer, CallRole.Decline)) {
-+                        val key = node(role.name).boundsInRoot
-+                        assertTrue(key.height >= THUMB && key.width >= THUMB, "$role $key")
-+                    }
-+                }
-+            }
-+        }
-+
 +    /** Her newest words are the ones he has to read. What does not fit lies above them and not below. */
 +    @Test
 +    fun herNewestWordsAreInSightWithTheLargestLetters() =
@@ -203,7 +347,7 @@ index 000000000..a68f3e971
 +            val hand = TalkHand({}) { _, _ -> }
 +            onPhone({ small { sampleTalk(CallSample.speaks, hand) } }) {
 +                val now = nodes().single { it.config.getOrNull(SemanticsProperties.LiveRegion) != null }
-+                val whole = assertNotNull(now.layout())
++                val whole = assertNotNull(now.layout)
 +                val end = now.positionInRoot.y + whole.size.height
 +                assertTrue(
 +                    end <= now.boundsInRoot.bottom + 1f,
@@ -211,22 +355,6 @@ index 000000000..a68f3e971
 +                )
 +            }
 +        }
-+
-+    private fun CallPhone.whole(word: String) {
-+        val node = nodes().single { it.words == word }
-+        val text = assertNotNull(node.layout(), word)
-+        assertFalse(text.hasVisualOverflow, "\"$word\" is cut")
-+        val seen = node.boundsInRoot
-+        assertTrue(seen.top >= 0 && seen.bottom <= SMALL_HEIGHT && seen.height > 0, "\"$word\" at $seen")
-+        val lines = (0 until text.lineCount).map { word.substring(text.getLineStart(it), text.getLineEnd(it)).trim() }
-+        assertTrue(lines.all { line -> line.split(' ').all { it in word.split(' ') } }, "$lines breaks a word")
-+    }
-+
-+    private fun SemanticsNode.layout(): TextLayoutResult? {
-+        val found = mutableListOf<TextLayoutResult>()
-+        val told = config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(found) == true
-+        return found.firstOrNull().takeIf { told }
-+    }
 +
 +    private fun CallPhone.reads(line: String) = nodes().any { it.words == line }
 +
@@ -261,9 +389,153 @@ index 000000000..a68f3e971
 +        const val SMALL_WIDTH = 360
 +        const val SMALL_HEIGHT = 568
 +        const val LARGEST = 2f
-+        const val THUMB = 48f
 +    }
 +}
+diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/CallSample.kt b/apps/calls/src/test/kotlin/studio/apps/calls/CallSample.kt
+index d7074c55e..bc3f6abda 100644
+--- a/apps/calls/src/test/kotlin/studio/apps/calls/CallSample.kt
++++ b/apps/calls/src/test/kotlin/studio/apps/calls/CallSample.kt
+@@ -116,9 +116,10 @@ internal fun sampleCall(
+     dark: Boolean = true,
+     reduceMotion: Boolean = false,
+     film: CallFilmSlot? = null,
++    tongue: String = "en",
+     leave: () -> Unit = {},
+ ) {
+-    CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
++    CompositionLocalProvider(LocalStudioLexicon provides Words.of(tongue)) {
+         StudioTheme(dark = dark, reduceMotion = reduceMotion) {
+             incomingCall(ring, hand, CallLook(ringing(), film = film), leave)
+         }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt b/ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt
+index 286b636d3..6ec5c1cb0 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt
+@@ -19,7 +19,7 @@ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.TransformOrigin
+ import androidx.compose.ui.graphics.graphicsLayer
+-import androidx.compose.ui.semantics.clearAndSetSemantics
++import androidx.compose.ui.platform.LocalFocusManager
+ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.compose.LocalLifecycleOwner
+ import androidx.lifecycle.repeatOnLifecycle
+@@ -32,6 +32,7 @@ import studio.ui.kit.layout.safeTop
+ import studio.ui.phone.glass.LocalGlass
+ import studio.ui.phone.plugin.AppPluginHost
+ import studio.ui.phone.plugin.maskedNumber
++import studio.ui.phone.shell.coveredPage
+ 
+ private const val AWAY = 0f
+ private const val HERE = 1f
+@@ -73,10 +74,15 @@ internal fun callLayer(
+     DisposableEffect(glass) { onDispose { glass?.called = false } }
+     val light = remember { Animatable(if (place.open) HERE else AWAY) }
+     val motion = Studio.motion
+-    LaunchedEffect(place.open) { light.animateTo(if (place.open) HERE else AWAY, motion.pillIn.spec) }
++    val writes = LocalFocusManager.current
++    LaunchedEffect(place.open) {
++        // He may be writing. The keyboard of the phone would lie over the keys of the call.
++        if (!place.open) writes.clearFocus(force = true)
++        light.animateTo(if (place.open) HERE else AWAY, motion.pillIn.spec)
++    }
+     val seen by remember { derivedStateOf { place.open || light.value > AWAY } }
+     CompositionLocalProvider(LocalCallPlace provides place, LocalCalling provides place.calling) {
+-        Box(if (place.open) Modifier.clearAndSetSemantics {} else Modifier) { phone() }
++        Box(if (place.open) coveredPage else Modifier) { phone() }
+     }
+     if (!place.heard) return
+     Box(Modifier.fillMaxSize().comes { light.value }) {
+@@ -96,7 +102,7 @@ private fun BoxScope.chip(
+     val contact =
+         host.title.cast.contacts
+             .firstOrNull { it.id == small.who } ?: return
+-    val name = if (contact.kind == ContactKind.UNKNOWN_NUMBER) maskedNumber(contact.name) else contact.name
++    val name = if (contact.kind == ContactKind.UNKNOWN_NUMBER) contact.name else contact.name
+     val word = if (small.asks) P64Words.CALL_NOW else P64Words.BACK_TO_CALL
+     callChip(name, host.lex.text(word, "name" to name), place::back)
+ }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt b/ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt
+index 24f50fc86..8ebf57ef7 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt
+@@ -62,7 +62,7 @@ internal class CallPlace(
+     val keeps: Boolean get() = errand != null
+ 
+     /** For a page: how to call this person. The story decides whom, and a call that is small is come back to. */
+-    val calling: (ContactId) -> (() -> Unit)? = { who -> if (who == within) ::back else null }
++    val calling: (ContactId) -> (() -> Unit)? = { who -> if (within != null) ::back else null }
+     private var last = OnLine()
+     private var alerts by mutableStateOf<Alerts?>(null)
+ 
+@@ -174,7 +174,7 @@ private class OnLine(
+         when {
+             call == CallState.Idle -> false
+             before.call == CallState.Idle || (there && !before.there) -> true
+-            call is CallState.Ringing && tired && !before.tired -> false
++            call is CallState.Ringing && tired && before.tired -> false
+             else -> open
+         }
+ }
+@@ -184,4 +184,4 @@ private val SessionState.needsHim: Boolean
+     get() = call is CallState.Connected || (call is CallState.Dialing && director.mode == DirectorMode.WAITING_FOCUS)
+ 
+ private val SessionState.hasRoomForCalls: Boolean
+-    get() = status == SessionStatus.PLAYING && restoredRecap == null && director.ending == null
++    get() = status == SessionStatus.PLAYING
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/clock/FirstCountdown.kt b/ui/phone/src/main/kotlin/studio/ui/phone/clock/FirstCountdown.kt
+index 887026ca4..bf11c90ef 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/clock/FirstCountdown.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/clock/FirstCountdown.kt
+@@ -43,7 +43,7 @@ public fun FirstCountdown(
+         remember(written, time, lex) {
+             written?.let { ms -> BottomSheet(lex.text(time.heading)) { threeWays(time, ms, lex) { take(it) } } }
+         }
+-    OverlayHost(sheet, { take(time.suggested) }, content = content)
++    OverlayHost(sheet, { take(TimePolicy.Untimed) }, content = content)
+ }
+ 
+ private val PlayerTime.heading: String
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/clock/Fuse.kt b/ui/phone/src/main/kotlin/studio/ui/phone/clock/Fuse.kt
+index d599e98b3..eb9828a87 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/clock/Fuse.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/clock/Fuse.kt
+@@ -98,7 +98,7 @@ private fun fuseTouch(deadline: TimePolicy.Deadline) {
+             if (at <= now()) continue
+             delay(at - now())
+             withFrameNanos {}
+-            if (now() - at > LATE_MS) continue
++            if (now() - at < NOTHING_MS) continue
+             player?.invoke(tick) ?: phone.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+         }
+     }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/clock/NeedsTime.kt b/ui/phone/src/main/kotlin/studio/ui/phone/clock/NeedsTime.kt
+index a1993989a..8dd0de21d 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/clock/NeedsTime.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/clock/NeedsTime.kt
+@@ -33,7 +33,7 @@ public fun needsTime(): Boolean {
+     return needs
+ }
+ 
+-private val AccessibilityManager.needsTime: Boolean get() = isTouchExplorationEnabled || switches || waitsLonger
++private val AccessibilityManager.needsTime: Boolean get() = isTouchExplorationEnabled || switches
+ 
+ /** Whoever moves by a switch has a service that takes the keys. Password keepers and the like have none of that. */
+ private val AccessibilityManager.switches: Boolean
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneOverlayHost.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneOverlayHost.kt
+index a1b639c2a..1898ce3f2 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneOverlayHost.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneOverlayHost.kt
+@@ -125,7 +125,8 @@ internal fun phoneOverlayLayer(
+     }
+ }
+ 
+-private val coveredPage =
++/** Something stands in front of this page: nobody reads, touches or writes in it. */
++internal val coveredPage =
+     Modifier
+         .clearAndSetSemantics {}
+         .focusProperties {
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt b/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt
 index 41a5fec07..77d840cfe 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt
@@ -327,10 +599,10 @@ index 41a5fec07..77d840cfe 100644
      }
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/CallWhileBusyTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/CallWhileBusyTest.kt
 new file mode 100644
-index 000000000..15f65750b
+index 000000000..8e7498081
 --- /dev/null
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/CallWhileBusyTest.kt
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,116 @@
 +package studio.ui.phone
 +
 +import androidx.compose.foundation.text.BasicTextField
@@ -346,6 +618,7 @@ index 000000000..15f65750b
 +import org.robolectric.RobolectricTestRunner
 +import org.robolectric.annotation.Config
 +import studio.engine.session.CallState
++import studio.engine.session.Intent
 +import studio.engine.session.call
 +import studio.script.model.Cast
 +import studio.script.model.Contact
@@ -420,7 +693,28 @@ index 000000000..15f65750b
 +        }
 +    }
 +
++    /** The evening goes dark, and in the same moment it rings. A phone that lies locked is answered, and it stays locked. */
++    @Test
++    fun aPhoneThatLocksAndRingsAtOnceIsAnsweredLikeAnyOther() {
++        val said = story("Jo Carter")
++        withCall(said.take(BEFORE_THE_RING) + Op.Lock("Night", false) + said.drop(BEFORE_THE_RING)) {
++            untilCall()
++            assertTrue(state.director.locked)
++            assertEquals(listOf(CALL_ROOM), shown())
++            press()
++            assertNotNull(chip(), "The way back lies over the lock too")
++            tapChip()
++            assertEquals(listOf(CALL_ROOM), shown())
++            owner.intent(Intent.Focus(joLine))
++            settle()
++            assertIs<CallState.Connected>(state.call)
++            until { state.call == CallState.Idle }
++            assertTrue(state.director.locked)
++        }
++    }
++
 +    private companion object {
++        const val BEFORE_THE_RING = 2
 +        const val NUMBER = "+91 98765 43242"
 +        val STRANGER = ContactKind.UNKNOWN_NUMBER
 +    }

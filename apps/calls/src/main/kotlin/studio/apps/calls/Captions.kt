@@ -13,10 +13,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import studio.script.model.words.P64Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.action
@@ -26,6 +28,8 @@ import studio.ui.kit.components.Text
 private const val UNSEEN = 0f
 private const val SEEN = 1f
 private const val ONE_BEFORE = 2
+private const val LARGEST = 40
+private const val LEADING = 1.3f
 
 /**
  * What is being said, and what was said before it. A line comes whole, as a voice does. The newest one is always the
@@ -58,12 +62,20 @@ internal fun captions(
         val heard = if (now.voice == Spoken.Voice.Mine) Modifier else Modifier.liveRegion(polite = true)
         spoken(
             now,
-            Studio.type.title,
+            herWords(),
             Studio.colors.onSurfaceHigh,
             heard.action(Studio.lexicon.text(P64Words.GO_ON), goOn),
             Modifier.graphicsLayer { alpha = light.value },
         )
     }
+}
+
+/** Her last words are large. Where all letters are large already, a small phone would show one word of them in a line. */
+@Composable
+internal fun herWords(): TextStyle {
+    val title = Studio.type.title
+    val largest = with(LocalDensity.current) { LARGEST.dp.toSp() }
+    return if (title.fontSize <= largest) title else title.copy(fontSize = largest, lineHeight = largest * LEADING)
 }
 
 /** Hers on the left, his on the right, and what happens around them in the hand of the story. */
