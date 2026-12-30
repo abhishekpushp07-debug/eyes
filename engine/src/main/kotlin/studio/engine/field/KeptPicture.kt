@@ -13,6 +13,7 @@ import studio.script.model.story.FieldBrief
 import studio.script.model.story.FieldTable
 import studio.script.model.story.Order
 import studio.script.model.story.bestPicture
+import studio.script.model.story.fieldScene
 import studio.script.model.story.opensMs
 
 /** A picture he brought back from a watch: where and when he took it, and what can be seen on it. */
