@@ -1,0 +1,150 @@
+package studio.ui.phone.glass
+
+import android.view.View
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import studio.engine.session.CallState
+import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
+import studio.engine.session.call
+import studio.script.model.ir.Body
+import studio.script.model.ir.Op
+import studio.script.model.ir.SysEvent
+import studio.ui.phone.A_MINUTE_MS
+import studio.ui.phone.CALL_ROOM
+import studio.ui.phone.CallScene
+import studio.ui.phone.NoticePlayback
+import studio.ui.phone.OPEN_CHAT
+import studio.ui.phone.joLine
+import studio.ui.phone.withCall
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** A photo, a paper or a room is a window of its own. No call can be drawn over it, so it steps aside for one. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
+internal class GlassWindowTest {
+    private val jo = NoticePlayback.sender
+    private val hello = listOf(Op.Enter(NoticePlayback.chat), Op.Say(jo, Body.Text("Look at this")))
+    private val ring = Op.Sys(SysEvent("call.incoming", mapOf("kind" to "voice", "who" to "Jo Carter")))
+    private val end = Op.Sys(SysEvent("call.ended", mapOf("who" to "Jo Carter", "dur" to "0 min 20 sec")))
+    private val talk = listOf(Op.Enter(joLine), Op.Say(jo, Body.Text("At last.")), end)
+    private var open by mutableStateOf(false)
+    private var births = 0
+    private val paper get() = ShadowDialog.getLatestDialog()
+    private val inFront get() = paper.isShowing && paper.window?.decorView?.visibility == View.VISIBLE
+
+    @Test
+    fun itStepsAsideForACallAndIsThereAgainAsItWas() =
+        withPaper(hello + ring + talk + hello) {
+            assertTrue(inFront)
+            untilCall()
+            assertFalse(inFront, "The paper lies over the call")
+            assertEquals(listOf(CALL_ROOM), shown())
+            owner.intent(Intent.Focus(joLine))
+            settle()
+            assertIs<CallState.Connected>(state.call)
+            assertFalse(inFront)
+            until { state.call == CallState.Idle }
+            settle()
+            assertTrue(inFront, "The paper is gone after the call")
+            assertEquals(ONCE, births, "It is not the paper he left")
+        }
+
+    /** He makes the call small, and what he looked at is there again. */
+    @Test
+    fun itComesBackWhenTheCallIsMadeSmall() =
+        withPaper(hello + ring + talk) {
+            untilCall()
+            press()
+            assertTrue(inFront)
+            assertEquals(listOf(OPEN_CHAT), shown())
+            assertIs<CallState.Ringing>(state.call)
+        }
+
+    /** What he has never seen has not begun. What he has seen goes on, whatever he looks at meanwhile. */
+    @Test
+    fun aQuestionBehindItKeepsItsTimeUntilHeHasSeenIt() {
+        val clock = mapOf("deadline" to JsonPrimitive(FUSE_S), "onTimeout" to JsonPrimitive(FIRST))
+        withPaper(hello + Op.Ask(FIRST) + hello, mapOf("choice.${hello.size}" to JsonObject(clock))) {
+            until { state.interaction != null }
+            pass(A_MINUTE_MS)
+            assertNotNull(state.interaction)
+            assertNull(state.director.deadline)
+            open = false
+            settle()
+            val left = assertNotNull(state.director.deadline).totalMs
+            open = true
+            settle()
+            pass(left)
+            assertNull(state.interaction, "A paper stops a clock that he has seen")
+        }
+    }
+
+    /** The screen goes dark over it. He unlocks the phone and is where he was. */
+    @Test
+    fun theLockLiesOverItToo() =
+        withPaper(hello + Op.Lock("Later", false) + hello) {
+            until { state.director.locked }
+            settle()
+            assertFalse(inFront, "The paper lies over the lock")
+            owner.intent(Intent.Unlock())
+            settle()
+            assertTrue(inFront)
+            assertEquals(ONCE, births)
+        }
+
+    @Test
+    fun itClosesWithTheEvening() =
+        withPaper(hello + Op.Lock("End", true)) {
+            until { state.status == SessionStatus.EPISODE_ENDED }
+            settle()
+            assertFalse(open)
+            assertFalse(paper.isShowing)
+        }
+
+    private fun withPaper(
+        ops: List<Op>,
+        direction: Map<String, JsonObject> = emptyMap(),
+        play: CallScene.() -> Unit,
+    ) = withCall(
+        ops,
+        direction = direction,
+        around = { phone ->
+            phone()
+            if (open) {
+                GlassWindow({ open = false }) {
+                    DisposableEffect(Unit) {
+                        births++
+                        onDispose { }
+                    }
+                    BasicText("A paper")
+                }
+            }
+        },
+    ) {
+        open = true
+        settle()
+        play()
+    }
+
+    private companion object {
+        const val ONCE = 1
+        const val FIRST = 0
+        const val FUSE_S = 8
+    }
+}

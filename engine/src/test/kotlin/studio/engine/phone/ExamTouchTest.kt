@@ -55,6 +55,7 @@ class ExamTouchTest {
                 1,
                 Composition.of(Statement(StoryLine(SeasonId("s1"), 1, 1), Statement.Kind.REPLY, emptyList())),
             ),
+            Intent.Covered(true),
             Intent.Unlock(),
             Intent.SetPace(Pace.NORMAL),
             Intent.StartEpisode(1),

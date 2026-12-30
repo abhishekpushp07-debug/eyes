@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -27,6 +29,7 @@ import studio.script.model.ContactKind
 import studio.script.model.words.P64Words
 import studio.ui.kit.Studio
 import studio.ui.kit.layout.safeTop
+import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.maskedNumber
 
@@ -65,6 +68,9 @@ internal fun callLayer(
     LaunchedEffect(place, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { owner.state.collect(place::follow) }
     }
+    val glass = LocalGlass.current
+    SideEffect { glass?.called = place.open }
+    DisposableEffect(glass) { onDispose { glass?.called = false } }
     val light = remember { Animatable(if (place.open) HERE else AWAY) }
     val motion = Studio.motion
     LaunchedEffect(place.open) { light.animateTo(if (place.open) HERE else AWAY, motion.pillIn.spec) }

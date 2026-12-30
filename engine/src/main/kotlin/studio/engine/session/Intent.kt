@@ -112,6 +112,11 @@ public sealed interface Intent {
         val notice: Notice? = null,
     ) : Intent
 
+    /** A page of the player lies over the whole phone, or no longer. The story goes on, but no question runs out unseen. */
+    public data class Covered(
+        val on: Boolean,
+    ) : Intent
+
     public data object Hurry : Intent
 
     public data class SetPace(

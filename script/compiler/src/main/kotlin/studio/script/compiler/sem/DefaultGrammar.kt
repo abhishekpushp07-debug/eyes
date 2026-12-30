@@ -83,7 +83,7 @@ private val conversationRules =
 internal val missedCallRule =
     EventRule(
         EventKinds.CALL_MISSED,
-        "^Missed voice call · (?<who>.+) · (?<at>[\\d.]+)$|^(?<n>\\d+) missed voice calls · (?<who2>.+)$",
+        "^Missed voice call · (?<who>.+) · (?<at>[\\d.:]+)$|^(?<n>\\d+) missed voice calls · (?<who2>.+)$",
     )
 
 private val messageRules =
