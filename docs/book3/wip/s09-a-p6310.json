@@ -1,0 +1,91 @@
+{
+"where": {
+"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest": ":script:compiler:test"
+},
+"breaks": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt",
+"val phone = Words.of(input.source.manifest.locale)",
+"val phone = Words.of(null)",
+"10 the phone's words are always English",
+"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt",
+"StreamWords.of(Lexicon.layered(phone, own))",
+"StreamWords.of(phone)",
+"10 the title's own word does not count",
+"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"listOf(many, one, WATCHING)",
+"listOf(many, WATCHING)",
+"10 one single viewer is not read in another language",
+"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"listOf(many, one, WATCHING)",
+"listOf(many, one)",
+"10 the English word counts in English titles only",
+"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"(?:$PEOPLE\\s+)?",
+"",
+"10 a word for people between the number and the verb",
+"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"listOf(\"chat\", \"चैट\")",
+"listOf(\"chat\")",
+"10 the chat has only its English name",
+"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+".filter(Char::isDigit)",
+".filter { it in '0'..'9' }",
+"10 digits of another script are lost",
+"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt",
+".map { it.copy(severity = Severity.WARNING) }",
+"",
+"10 the hint stops the release",
+"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt",
+"if (told.any { it.viewers != null }) return null",
+"",
+"10 the hint comes though a number stands",
+"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt",
+"if (beat == FIRST) \"\"",
+"if (beat >= FIRST) \"\"",
+"10 the hint names the wrong part",
+"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt",
+"val told = stream.counts + ",
+"val told = ",
+"10 what the writer counted himself is no number",
+"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt",
+"if (pages.size == ONE) \"1 page\"",
+"if (pages.size == 0) \"1 page\"",
+"10 the phone shows 1 pages",
+"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
+]
+]
+}

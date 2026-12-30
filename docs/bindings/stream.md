@@ -30,9 +30,15 @@ end = 'event("Beam · The broadcast has ended")'
 
 - What people write in the room are ordinary messages between `open` and `end`. They need no block.
 - A scene in another place ends the broadcast. A caption or an effect below it never shows and is refused.
-- The number of viewers comes from the script alone: a number in front of the word *watching* in the notice or a caption. Symbols become
-  reactions when a caption quotes them after the word *chat*, as in `The chat fills with "🔑"`. The compiler counts once, part by part,
-  so the numbers stay when somebody plays the story in another language.
-- Your story does not say *watching*? Then count yourself. For the line `* Ines hält einen Schlüssel hoch · 70.000 schauen zu` write
+- The number of viewers comes from the script alone: a number in front of the word *watching* in the notice or a caption, as in
+  *61,204 watching* or *61,204 people watching*. A title with `locale = "hi-Latn"` may say *dekh rahe hain* as well, one with `locale = "hi"`
+  *देख रहे हैं*, with the digits of either script. Symbols become reactions when a caption quotes them after the word *chat* or *चैट*, as in
+  `The chat fills with "🔑"`. The compiler counts once, part by part, so the numbers stay when somebody plays the story in another language.
+- Your story says it in other words? Give the phone your words in `lexicon.toml`, and they count too:
+  `"social.stream.watching.count" = "{count} schauen zu"` and `"social.stream.watching.one" = "1 schaut zu"`.
+- Or count yourself. For the line `* Ines hält einen Schlüssel hoch · 70.000 schauen zu` write
   `counts = [{ at = 'event("Ines hält einen Schlüssel")', beat = 2, viewers = 70000 }]`. A line that stands in `counts` is not read for
   numbers, so this also mends a line that was counted wrongly. A part that the line does not have is refused.
+- When a part of a line begins with a number and nobody is counted in the whole broadcast, `validate` says so.
+- The phone writes a long number like `1,234,567`, in Hindi and Hinglish like `12,34,567`. Yours is `"social.number" = "1.234.567"`: write this
+  one number as your language does.

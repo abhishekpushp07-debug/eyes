@@ -127,4 +127,8 @@ internal fun SocialWords.newest(said: List<CommentFace>): String {
 }
 
 internal fun SocialWords.spoken(cheer: Cheer): String =
-    this[P63Words.STREAM_A11Y_REACTION, "symbol" to cheer.sign, "count" to cheer.times.toString()]
+    if (cheer.times == ONE) {
+        this[P63Words.STREAM_A11Y_REACTION_ONE, "symbol" to cheer.sign]
+    } else {
+        this[P63Words.STREAM_A11Y_REACTION, "symbol" to cheer.sign, "count" to cheer.times.toString()]
+    }

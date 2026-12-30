@@ -38,7 +38,8 @@ internal object FindRules : SeasonCheck {
                 }
 
                 paper.pages <= pages.size -> {
-                    Fault("pages", "The phone shows ${pages.size} pages. $WHOLE")
+                    val shows = if (pages.size == ONE) "1 page" else "${pages.size} pages"
+                    Fault("pages", "The phone shows $shows. $WHOLE")
                 }
 
                 same != null -> {
@@ -66,7 +67,10 @@ internal object FindRules : SeasonCheck {
                 places >
                     counts.getValue(words)
             }
-        val told = few.entries.joinToString(" and ") { (words, places) -> "\"$words\" $places times" }
+        val told =
+            few.entries.joinToString(" and ") { (words, places) ->
+                "\"$words\" ${if (places == ONE) "once" else "$places times"}"
+            }
         return if (few.isEmpty()) null else Fault("counts", "The pages on the phone already hold $told. $FEWER")
     }
 

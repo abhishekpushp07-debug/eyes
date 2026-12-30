@@ -44,9 +44,9 @@ internal class FindRulesTest {
         assertEquals(emptyList(), faults("gate = 4, \"north gate\" = 2, lamp = 0"))
         assertEquals(told("\"gate\" 4 times"), faults("gate = 3"))
         assertEquals(told("\"North Gate\" 2 times"), faults("\"North Gate\" = 1"))
-        assertEquals(told("\"boat\" 1 times"), faults("boat = 0"))
-        assertEquals(told("\"tap tap\" 1 times"), faults("\"tap tap\" = 0"))
-        assertEquals(told("\"gate\" 4 times and \"boat\" 1 times"), faults("gate = 3, lamp = 0, boat = 0"))
+        assertEquals(told("\"boat\" once"), faults("boat = 0"))
+        assertEquals(told("\"tap tap\" once"), faults("\"tap tap\" = 0"))
+        assertEquals(told("\"gate\" 4 times and \"boat\" once"), faults("gate = 3, lamp = 0, boat = 0"))
     }
 
     @Test
@@ -79,6 +79,14 @@ internal class FindRulesTest {
             listOf("book/finds.toml:3 The phone shows 2 pages. $whole"),
             faults("", pages = 2),
         )
+        val one = PAGES.replace("\", \"gate open", " gate open")
+        val files =
+            mapOf(
+                "files.toml" to FILES,
+                "book/finds.toml" to "[[paper]]\nfile = \"harbour-report\"\npages = 1\n",
+            )
+        val single = FeedTitle(Evening("* The lamp flickers.", one), files = files)
+        assertEquals(listOf("book/finds.toml:3 The phone shows 1 page. $whole"), single.faults)
         val block = "[[paper]]\nfile = \"harbour-report\"\npages = 212\n"
         assertEquals(
             listOf("book/finds.toml:5 'harbour-report' has a block already"),

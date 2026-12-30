@@ -105,6 +105,15 @@ internal class StreamRulesTest {
         assertEquals(listOf(outside(2)), faults("effects = [{ at = 'event(\"A bell\")', show = \"cut\" }]"))
     }
 
+    /** An effect that no phone knows would never show, so the writer reads the ones there are. */
+    @Test
+    fun anEffectOutsideTheSetIsRefused() {
+        val fault = { show: String -> faults("effects = [{ at = 'event(\"The lamp goes out\")', show = \"$show\" }]") }
+        for (known in listOf("lights-down", "white-out", "cut")) assertEquals(emptyList(), fault(known), known)
+        assertEquals(listOf("e1.bind.toml:4 Expected one of lights-down, white-out, cut"), fault("blackout"))
+        assertEquals(1, fault("LightsDown").size, "the name in our code is none for the writer")
+    }
+
     @Test
     fun aSceneInAnotherPlaceEndsTheBroadcast() {
         fun caption(vararg between: String) =

@@ -14,7 +14,23 @@ internal class StreamCountsTest {
     private fun title(
         rows: String,
         script: String = ROOM,
-    ) = FeedTitle(Evening(script, rows))
+        locale: String = "en",
+        files: Map<String, String> = emptyMap(),
+    ) = FeedTitle(Evening(script, rows), files = files, locale = locale)
+
+    /** What the phone will say about a broadcast whose notice and one caption read like this. */
+    private fun told(
+        locale: String,
+        notice: String,
+        caption: String = "Ines waves.",
+        lexicon: String = "",
+    ): FeedTitle {
+        val rows = "[[stream]]\napp = \"beam\"\nopen = 'event(\"23:10 · Beam\")'\ncaptions = ['event(\"Ines\")']"
+        val files = if (lexicon.isEmpty()) emptyMap() else mapOf("lexicon.toml" to lexicon)
+        return title(rows, "* 23:10 · Beam · $notice\n* $caption", locale, files)
+    }
+
+    private fun FeedTitle.viewers() = stream().counts.mapNotNull { it.viewers }
 
     private fun FeedTitle.stream() = assertNotNull(StreamTable.TABLE.of(season.episodes.single().pack)).stream.single()
 
@@ -69,6 +85,64 @@ internal class StreamCountsTest {
         val title = title("$block\ncounts = [{ at = 'event(\"Ines hält\")', beat = 2, viewers = 70000 }]", script)
         assertEquals(emptyList(), title.faults)
         assertEquals(listOf(title.count(3, beat = 2, viewers = 70_000)), title.stream().counts)
+    }
+
+    /** Whoever writes in Hindi says it in his own words and may write his own digits. The number on the phone is the same. */
+    @Test
+    fun aStoryInAnotherLanguageIsCountedInItsOwnWords() {
+        val hinglish = listOf("61,204 dekh rahe hain", "61,204 log dekh rahe hain", "61,204 watching")
+        for (words in hinglish) {
+            assertEquals(
+                listOf(61_204L),
+                told("hi-Latn-IN", "Ines live hai · $words").viewers(),
+                words,
+            )
+        }
+        val hindi = listOf("61,204 देख रहे हैं", "६१,२०४ लोग देख रहे हैं", "६१,२०४ देख रहे हैं")
+        for (words in hindi) assertEquals(listOf(61_204L), told("hi", "Ines लाइव है · $words").viewers(), words)
+        assertEquals(listOf(1L), told("hi-Latn", "Ines live hai · 1 dekh raha hai").viewers())
+        assertEquals(listOf(1L), told("hi", "Ines लाइव है · १ देख रहा है").viewers())
+        assertEquals(listOf(120_400L), told("en", "Ines is live · 1,20,400 people watching").viewers())
+        val chat = told("hi", "Ines लाइव है", "Ines ने चाबी दिखाई · चैट: \"🔑🔑\"").stream().counts
+        assertEquals(listOf("🔑🔑"), chat.map { it.reactions })
+        assertEquals(emptyList(), told("en", "Ines is live · 61,204 dekh rahe hain").viewers(), "No word of this title")
+    }
+
+    /** The title has its own words for it in lexicon.toml. The phone says them, so the script may say them too. */
+    @Test
+    fun theTitlesOwnWordForItCounts() {
+        val words = "[social.stream.watching]\none = \"1 schaut zu\"\ncount = \"{count} schauen zu\""
+        val title = told("de", "Ines ist live · 70.000 schauen zu", "Ines winkt · 1 schaut zu", words)
+        assertEquals(listOf(70_000L, 1L), title.viewers())
+        assertEquals(emptyList(), title.hints)
+    }
+
+    /** Without this he sees a phone on which nobody watches, and nothing says why. */
+    @Test
+    fun theWriterHearsThatHisNumberIsNotCounted() {
+        val hint =
+            "e1.bind.toml:3 \"70.000 schauen zu\" on line 3 is no number of viewers for the phone, " +
+                "which says \"watching\". " +
+                "If so many watch, write counts = [{ at = that line, beat = 2, viewers = 70000 }], " +
+                "or your own word as social.stream.watching.count in lexicon.toml"
+        assertEquals(listOf(hint), told("de", "Ines ist live", "Ines winkt · 70.000 schauen zu").hints)
+        val first = hint.replace("line 3", "line 2").replace("beat = 2", "beat = 3")
+        assertEquals(listOf(first), told("de", "Ines ist live · 70.000 schauen zu").hints)
+        assertEquals(emptyList(), told("de", "Ines ist live · 21.30 Uhr", "Ines winkt").hints, "a time")
+        assertEquals(
+            emptyList(),
+            told("en", "Room 2 is open", "Ines holds up 3 keys").hints,
+            "a number inside a sentence",
+        )
+        assertEquals(emptyList(), told("en", "Ines is live · 12 watching", "Ines waves · 3 keys").hints, "it has one")
+        val own = "* 23:10 · Beam · Ines ist live · 70.000 schauen zu"
+        val rows = "[[stream]]\napp = \"beam\"\nopen = 'event(\"23:10 · Beam\")'\n"
+        val counts = "counts = [{ at = 'event(\"23:10 · Beam\")', beat = 1, viewers = 70000 }]"
+        assertEquals(1, title(rows, own).hints.size)
+        assertEquals(emptyList(), title("$rows$counts", own).hints)
+        val keys = "captions = ['event(\"Ines\")']\n"
+        val two = "$own\n* Ines winkt · 3 Schlüssel"
+        assertEquals(emptyList(), title("$rows$keys$counts", two).hints, "he counted on the other line")
     }
 
     @Test
