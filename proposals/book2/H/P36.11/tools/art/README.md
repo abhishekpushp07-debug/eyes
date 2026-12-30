@@ -27,3 +27,7 @@ remains an input error. Otherwise `largest` locates the biggest connected
 edit inside the region. A null box means no visible change. Separate
 patches do not add up, but touching corners connect. The reported bounds
 use the same earlier-frame coordinates as the outside box.
+
+Compare single-frame intake outputs. A multi-frame input can hide changes
+after frame one. Raw high-depth grayscale can collapse two different
+regions to identical white during conversion. The suite checks both refusals.

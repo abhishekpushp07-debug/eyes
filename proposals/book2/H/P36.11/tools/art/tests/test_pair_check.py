@@ -26,6 +26,21 @@ class PairCheck(unittest.TestCase):
         for x, y in [(16, 16), (96, 16), (16, 48), (96, 48)]:
             self.b.paste("red", (x-2, y-2, x+2, y+2))
 
+    def test_require_single_frame_and_normalized_grayscale(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "pair.png"
+            # A direct RGBA conversion makes both mid-gray and white look white.
+            image = Image.new("I;16", (64, 32))
+            image.putdata(([32768] * 32 + [65535] * 32) * 32)
+            image.save(path)
+            with self.assertRaisesRegex(ValueError, "intake"):
+                pair.read_image(path)
+            self.a.save(path, save_all=True, append_images=[self.b])
+            with self.assertRaisesRegex(ValueError, "single frame"):
+                pair.read_image(path)
+            self.a.save(path)
+            self.assertEqual(pair.read_image(path).tobytes(), self.a.tobytes())
+
     def test_four_changes(self):
         report, diff = pair.compare(self.a, self.b, self.regions)
         self.assertTrue(report["passed"])

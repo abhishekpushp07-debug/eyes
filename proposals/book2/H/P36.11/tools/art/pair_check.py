@@ -17,6 +17,10 @@ MIN_AREA = 9  # connected pixel centres, including diagonal neighbours
 
 def read_image(path):
     with Image.open(path) as source:
+        if getattr(source, "n_frames", 1) != 1:
+            raise ValueError("expected a single frame for comparison")
+        if source.mode in ("I", "F", "I;16", "I;16B", "I;16L"):
+            raise ValueError("compare normalized intake outputs to avoid grayscale clipping")
         image = ImageOps.exif_transpose(source).convert("RGBA")
         if image.getchannel("A").getextrema()[0] != 255:
             raise ValueError("flatten transparency before comparison")
