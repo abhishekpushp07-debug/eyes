@@ -943,11 +943,11 @@ public final class studio/engine/paper/Papers {
 public final class studio/engine/paper/Papers$Question {
 	public fun <init> (Ljava/lang/String;Lstudio/engine/paper/Papers$Sheet;Ljava/util/List;Ljava/util/List;Ljava/util/Map;)V
 	public synthetic fun <init> (Ljava/lang/String;Lstudio/engine/paper/Papers$Sheet;Ljava/util/List;Ljava/util/List;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun enough-si1qifs (ILjava/lang/String;)Z
 	public final fun getForm ()Ljava/lang/String;
 	public final fun getHeld ()Lstudio/engine/paper/Papers$Sheet;
 	public final fun getOthers ()Lkotlinx/collections/immutable/PersistentList;
 	public final fun getWords ()Lkotlinx/collections/immutable/PersistentList;
+	public final fun owed-CyyJk1I (Ljava/lang/String;)I
 }
 
 public final class studio/engine/paper/Papers$Sheet {
@@ -2217,6 +2217,10 @@ public final class studio/engine/query/OptionView {
 	public final fun getTried ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/query/PinArrivalKt {
+	public static final fun pinFile-BugcLXw (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class studio/engine/query/Pins {

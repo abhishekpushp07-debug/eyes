@@ -3,7 +3,9 @@ package studio.engine.paper
 import kotlinx.serialization.json.JsonArray
 import studio.engine.query.localToolOptions
 import studio.engine.query.visiblePaperTarget
+import studio.engine.vm.matches
 import studio.kernel.AssetId
+import studio.kernel.PinId
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
@@ -19,7 +21,9 @@ import studio.script.model.story.TornEdge
 import studio.script.model.story.TypeHabits
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 @Suppress("MagicNumber") // Synthetic sheets.
 internal class PaperTargetsTest {
@@ -61,6 +65,21 @@ internal class PaperTargetsTest {
         )
         assertSeen(listOf("machine", "typed", "copied"), proof("apart", "copied", "sinks", "margin"))
         assertRefused(listOf("machine", "typed", "copied"), proof("apart", "copied", "sinks", "worn"), same)
+    }
+
+    /** He lays down all that he saw. What speaks against his word is no fault of his, and it proves nothing either. */
+    @Test
+    fun whatSpeaksAgainstAVerdictNeverRefusesIt() {
+        val alike = SetOf(setOf(place("second", "tail"), place("second", "bar"), place("second", "dot")), 2)
+        val one = Target.Against(ClaimId("same"), alike)
+        assertTrue(one.matches(proof("same", "second", "tail", "bar", "lean", "gap")))
+        assertTrue(one.matches(proof("same", "second", "tail", "bar", "dot", "lean", "gap", "joins")))
+        assertFalse(one.matches(proof("same", "second", "tail", "lean", "gap")), "One place that says it is too few")
+        assertFalse(one.matches(proof("apart", "second", "tail", "bar", "dot")), "The other word")
+        assertFalse(one.matches(Target.Against(ClaimId("same"), place("second", "tail"))))
+        val pins = SetOf(setOf(Target.Pin(PinId("P01")), Target.Pin(PinId("P02"))), 1)
+        val more = pins.copy(items = pins.items + Target.Pin(PinId("P03")))
+        assertFalse(Target.Against(ClaimId("wren"), pins).matches(Target.Against(ClaimId("wren"), more)), "No paper")
     }
 
     @Test

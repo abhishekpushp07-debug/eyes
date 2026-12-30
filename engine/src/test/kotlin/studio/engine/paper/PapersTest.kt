@@ -186,14 +186,9 @@ internal class PapersTest {
         val asking = PaperDesk(mapOf("first" to hand("a"), "second" to hand("b")), answers)
         asking.ask("form" to "hand", "earlier" to "first", "later" to "second") { frame ->
             val question = assertNotNull(question(frame))
-            val counts = listOf(2, 3, 4)
-            val owed =
-                listOf("same", "apart", "unwritten").map { word ->
-                    counts.map { question.enough(it, ClaimId(word)) }
-                }
-            assertEquals(listOf(listOf(false, true, true), listOf(false, false, true), listOf(false, true, true)), owed)
+            assertEquals(listOf(3, 4, 3), listOf("same", "apart", "unwritten").map { question.owed(ClaimId(it)) })
         }
-        asked("light dented") { assertTrue(assertNotNull(question(it)).enough(1, null)) }
+        asked("light dented") { assertEquals(1, assertNotNull(question(it)).owed(null)) }
     }
 
     @Test

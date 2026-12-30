@@ -78,11 +78,12 @@ A place is a part of the sheet from its top left corner: `{ x = 0.16, y = 0.14, 
 A bar has one `█` for each letter as it is read: a vowel sign stays with its consonant, and joined consonants are one letter. पिता and मीनू take two,
 रुक्मिणी takes three. A word of the question that covers a bar exactly has as many letters as the bar has blocks.
 
-`same(note, letter, 3)` takes any three of the traits that agree, `apart(..)` of those that differ. The sheets say which these are.
+`same(note, letter, 3)` takes any three of the traits that agree, `apart(..)` of those that differ. The sheets say which these are. He may lay down
+everything he saw: what speaks against his verdict proves nothing and refuses nothing, so the right word with all marks on the table is right.
 
-Each verdict takes as many places as its own option asks for. With fewer the tool says "Too little to be sure yet", sends nothing and counts no miss.
-What no option speaks of is a miss: papers and marks stay where they are, and the phone says the question's `missLine`. Write one for `hand` and
-`machine`, for example `missLine = "Not from these marks."` It must not say which mark is the wrong one, because finding it is the game.
+Each verdict takes as many places as its own option asks for. With fewer the tool says how many it takes, sends nothing and counts no
+miss. Enough marks of which too few say it are a miss: papers and marks stay where they are, and the phone says the question's `missLine`.
+Write one for `hand` and `machine`, for example `missLine = "Too few of these marks say that."` It does not name them: finding them is the game.
 
 A paper keeps its own language. The letters by which a hand or a machine is known are never translated: the page shows the original, and a translation
 stands beside it.

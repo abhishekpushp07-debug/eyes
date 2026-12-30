@@ -5,6 +5,7 @@ import studio.script.model.ir.ClaimId
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.story.PaperSheet
+import studio.script.model.story.PaperTable
 import studio.script.model.story.TypeHabits
 
 /** The places that prove a claim, and which of them two strange machines would share by chance. */
@@ -38,8 +39,6 @@ internal class PaperGround private constructor(
     private fun on(paper: AssetId): Set<Target> = places.map { Target.Hotspot(paper, it) }.toSet()
 
     companion object {
-        val SAME: ClaimId = ClaimId("same")
-        val APART: ClaimId = ClaimId("apart")
         private const val ONE = 1
         private const val FEWEST = 2
         private val USUAL = TypeHabits().traits()
@@ -49,11 +48,11 @@ internal class PaperGround private constructor(
             earlier: PaperSheet,
             later: PaperSheet,
         ): PaperGround {
-            val places = earlier.shared(later).filterValues { it == (claim == SAME) }.keys
+            val places = earlier.shared(later).filterValues { it == (claim == PaperTable.SAME) }.keys
             val habits = later.machine?.traits().orEmpty()
             return PaperGround(
                 places,
-                places.filter { claim == SAME && habits[it] != null && habits[it] == USUAL[it] }.toSet(),
+                places.filter { claim == PaperTable.SAME && habits[it] != null && habits[it] == USUAL[it] }.toSet(),
             )
         }
     }

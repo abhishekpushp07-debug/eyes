@@ -39,7 +39,8 @@ questions can be asked of paper: same hand, same machine, what is pressed into i
 - **A bar is counted from the text he sees.** The covered word is nowhere in the pack.
 - **Folding and fitting are 2D** with a perspective turn of flat panels. A paper costs no model file. See ASK on the hand page.
 - **Every mark has words.** `look` describes what is seen and never judges, so the screen reader plays the same game.
-- **Too few is not a miss.** Fewer places than any answer holds costs nothing and says so.
+- **Too few is not a miss.** Fewer places than an answer takes cost nothing, and the tool says how many it takes.
+- **What speaks against him refuses nothing.** He may lay down every mark he saw. The right word is right as soon as enough of them say it.
 
 ## P59.01 [U] :script:model: What a sheet of paper carries besides its words
 
@@ -93,7 +94,8 @@ internal fun paperGround(head: String, argument: String, sheets: Map<AssetId, Pa
 ```
 
 Done when:
-- [JVM] PaperGroundTest: four of five agree and n is 3: the target holds the four; the disguised trait is not in it; n 5 is refused; both orders of a and b work
+- [JVM] PaperGroundTest: four of five agree and n is 3: the target holds the four; the disguised trait is not in it; n 5 is refused; the second
+  name is the later paper, on which the places lie, and a question whose answer names them the other way round is told so at its line
 
 ## P59.04 [U] :engine: What a question about paper may see
 
@@ -134,7 +136,8 @@ internal fun TitleSession.visiblePaperTarget(frame: SessionState, prompt: Intera
 ```
 
 Done when:
-- [JVM] PaperTargetsTest: each form's own answer passes; a place of another paper, a hidden paper, an unknown word and a doubled place are refused
+- [JVM] PaperTargetsTest: each form's own answer passes; a place of another paper, a hidden paper, an unknown word and a doubled place are refused;
+  what speaks against a verdict never refuses it, and one place fewer than it takes does
 
 ## P59.06 [U] titles, :sim: Six papers and a robot
 

@@ -41,15 +41,15 @@ internal class HandSurfaceTest {
             both(TAIL)
             both(CROSS)
             pick("One hand")
-            assertTrue(says("Too little to be sure yet."))
+            assertTrue(says("Too little to be sure. It takes 3."))
             assertEquals(0, notes.tried)
             assertFalse(notes.answered)
             both(DOT)
-            assertFalse(says("Too little to be sure yet."))
+            assertFalse(says("Too little to be sure. It takes 3."))
         }
 
     @Test
-    fun theDisguisedLetterAmongThreeIsAMissAndTheStripStaysAsItIs() =
+    fun aThirdThatAgreesIsEnoughAlthoughTheDisguisedLetterLiesThereToo() =
         play(disguise()) { notes ->
             for (trait in listOf(TAIL, CROSS, LEAN)) both(trait)
             assertTrue(
@@ -59,7 +59,6 @@ internal class HandSurfaceTest {
             pick("One hand")
             assertEquals(1, notes.tried)
             assertFalse(notes.answered)
-            take("Take off $LEAN")
             both(DOT)
             pick("One hand")
             assertTrue(notes.answered)

@@ -4,6 +4,7 @@ import studio.kernel.AssetId
 import studio.script.compiler.bind.TargetCall
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.Target
+import studio.script.model.story.PaperTable
 
 /**
  * The answers about papers. `same(note, letter, 3)` and `apart(note, letter, 3)` name the earlier and the later paper of the
@@ -11,9 +12,9 @@ import studio.script.model.ir.Target
  * layer or a black bar. [PaperQuestions] tells the writer when a question cannot be answered with it.
  */
 internal object PaperHeads {
-    fun same(call: TargetCall): Target? = call.verdict(PaperGround.SAME)
+    fun same(call: TargetCall): Target? = call.verdict(PaperTable.SAME)
 
-    fun apart(call: TargetCall): Target? = call.verdict(PaperGround.APART)
+    fun apart(call: TargetCall): Target? = call.verdict(PaperTable.APART)
 
     fun paper(call: TargetCall): Target? {
         if (call.parts.size != PAIR || call.parts.any(String::isBlank)) return null

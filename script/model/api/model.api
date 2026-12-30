@@ -8804,7 +8804,9 @@ public final class studio/script/model/story/PaperSize$Companion {
 public final class studio/script/model/story/PaperTable {
 	public static final field INSTANCE Lstudio/script/model/story/PaperTable;
 	public static final field NAME Ljava/lang/String;
+	public final fun getAPART-o6sfVKc ()Ljava/lang/String;
 	public final fun getFORMS ()Ljava/util/Set;
+	public final fun getSAME-o6sfVKc ()Ljava/lang/String;
 	public final fun read (Lkotlinx/serialization/json/JsonObject;)Ljava/util/Map;
 	public final fun sheet (Lkotlinx/serialization/json/JsonObject;)Lstudio/script/model/story/PaperSheet;
 }

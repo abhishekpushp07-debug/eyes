@@ -84,7 +84,12 @@ public object P59Words {
             "paper.",
             LIFT to Line("Uthao", "उठाओ", "Lift"),
             PUT_DOWN to Line("Rakh do", "रख दो", "Put down"),
-            FEW to Line("Itne se abhi pakka nahi hota.", "इतने से अभी पक्का नहीं होता।", "Too little to be sure yet."),
+            FEW to
+                Line(
+                    "Itne se pakka nahi hota. {count} chahiye.",
+                    "इतने से पक्का नहीं होता। {count} चाहिए।",
+                    "Too little to be sure. It takes {count}.",
+                ),
             START_MACHINE to
                 Line(
                     "Ek aadat chhuo, dono panne dekho",

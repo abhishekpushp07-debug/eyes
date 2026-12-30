@@ -99,10 +99,10 @@ internal class MachineSurfaceTest {
         PaperPlay.of(PaperSample.machines) {
             keep("Left margin")
             pick("Two machines")
-            assertTrue(says("Too little to be sure yet."))
+            assertTrue(says("Too little to be sure. It takes 2."))
             assertTrue(sent.isEmpty())
             keep("Counting paragraphs")
-            assertFalse(says("Too little to be sure yet."))
+            assertFalse(says("Too little to be sure. It takes 2."))
             pick("Two machines")
             val places = setOf("margin", "numbers").map { Target.Hotspot(AssetId("second"), it) }
             assertEquals(listOf(Target.Against(ClaimId("apart"), SetOf(places.toSet()))), sent)

@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import studio.kernel.AssetId
 import studio.script.model.FrozenListSerializer
 import studio.script.model.frozenList
+import studio.script.model.ir.ClaimId
 
 /** Phase 59, table "papers": what a sheet carries besides its words. One record for each file, under the file's id. */
 public object PaperTable {
@@ -13,6 +14,10 @@ public object PaperTable {
 
     /** The forms of the tool `compare` that ask about sheets. Compiler, engine and screens each have an answer for all of them. */
     public val FORMS: Set<String> = setOf("hand", "machine", "light", "layers", "fit", "bars")
+
+    /** What can be said about two hands or two machines. Compiler, engine and screens mean the same two words. */
+    public val SAME: ClaimId = ClaimId("same")
+    public val APART: ClaimId = ClaimId("apart")
 
     /** A record that contradicts itself is left out. The page then opens as a plain page, and the compiler has said why. */
     public fun read(table: JsonObject?): Map<AssetId, PaperSheet> =

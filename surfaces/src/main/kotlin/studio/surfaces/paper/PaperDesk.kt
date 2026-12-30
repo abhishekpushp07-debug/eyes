@@ -37,10 +37,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import studio.engine.paper.Papers
 import studio.kernel.Lexicon
-import studio.script.model.ir.ClaimId
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.story.PaperTable
 import studio.script.model.words.P59Words
 import studio.surfaces.answer.answerAction
 import studio.surfaces.answer.answerBar
@@ -176,7 +176,7 @@ internal fun paperTray(
 }
 
 /**
- * What the player says about the places he found. Too few of them cost nothing: the tool says so and nothing is sent.
+ * What the player says about the places he found. Too few of them cost nothing: the tool says how many it takes, and nothing is sent.
  * Before he has any, [start] tells what the hands can do. Its line stays when it is empty, so that nothing jumps.
  */
 @Composable
@@ -188,22 +188,20 @@ internal fun PaperDesk.verdict(
 ) {
     val lex = Studio.lexicon
     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-    var few by remember(proof) { mutableStateOf(false) }
-    val told = if (few) P59Words.FEW else start.takeIf { proof.isEmpty() }
-    BasicText(told?.let { lex.text(it) }.orEmpty(), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
+    var owed by remember(proof) { mutableStateOf<Int?>(null) }
+    val few = owed?.let { lex.text(P59Words.FEW, "count" to "$it") }
+    val told = few ?: start?.takeIf { proof.isEmpty() }?.let { lex.text(it) }
+    BasicText(told.orEmpty(), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(TRAY.dp)) {
-        for ((claim, word) in listOf(SAME to same, APART to apart)) {
+        for ((said, word) in listOf(PaperTable.SAME to same, PaperTable.APART to apart)) {
             answerAction(lex.text(word), body) {
-                val said = ClaimId(claim)
-                few = !question.enough(proof.size, said)
-                if (!few) submit(Target.Against(said, SetOf(proof.toSet())))
+                owed = question.owed(said).takeIf { proof.size < it }
+                if (owed == null) submit(Target.Against(said, SetOf(proof.toSet())))
             }
         }
     }
 }
 
-private const val SAME = "same"
-private const val APART = "apart"
 private const val TRAY = 8
 private const val THUMB = 84
 private const val TOUCH = 48
