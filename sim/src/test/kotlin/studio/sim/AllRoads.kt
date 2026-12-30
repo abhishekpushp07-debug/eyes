@@ -13,6 +13,7 @@ internal class AllRoads(
     private val pack: EpisodePack,
     private val vocab: Vocab?,
     start: Step,
+    hand: Vm.Hand? = null,
 ) {
     /** Fewest inputs until an instruction plays or waits, and until an answer is given. */
     val ops = mutableMapOf<Int, Int>()
@@ -20,23 +21,28 @@ internal class AllRoads(
 
     init {
         val seen = mutableSetOf(WorldHash.of(start.world))
-        var level = listOf(start)
+        var level = listOf(Stand(start, hand))
         var length = NONE
         while (level.isNotEmpty()) {
-            level.forEach { step -> (step.visited + step.world.cursor.pc).forEach { ops.putIfAbsent(it, length) } }
+            level.map { it.step }.forEach { step ->
+                (step.visited + step.world.cursor.pc).forEach { ops.putIfAbsent(it, length) }
+            }
             length++
-            level = level.flatMap { step -> next(step, length) }.filter { seen.add(WorldHash.of(it.world)) }
+            level = level.flatMap { next(it, length) }.filter { seen.add(WorldHash.of(it.step.world)) }
         }
     }
 
     private fun next(
-        step: Step,
+        stand: Stand,
         length: Int,
-    ): List<Step> =
-        VmMoves.valid(pack, step, Rng(SEED), vocab).filterNot { it.repeatsAMiss(step) }.mapNotNull { move ->
-            move.key?.let { answers.putIfAbsent(it, length) }
-            Vm.apply(pack, step.world, move.input).getOrNull()
-        }
+    ): List<Stand> =
+        VmMoves
+            .valid(pack, stand.step, Rng(SEED), vocab, hand = stand.hand)
+            .filterNot { it.repeatsAMiss(stand.step) }
+            .mapNotNull { move ->
+                move.key?.let { answers.putIfAbsent(it, length) }
+                Vm.apply(pack, stand.step.world, move.input).getOrNull()?.let(stand::next)
+            }
 
     private companion object {
         const val SEED = 1L

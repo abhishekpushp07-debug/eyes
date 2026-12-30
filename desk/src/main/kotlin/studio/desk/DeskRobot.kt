@@ -16,7 +16,7 @@ internal class DeskRobot(
     val media: Map<String, Medium> get() = play.media
 
     @Volatile
-    var view: DeskView = play.view()
+    var view: DeskView = play.open()
         private set
 
     /**

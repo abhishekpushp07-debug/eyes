@@ -12,6 +12,7 @@ import studio.kernel.PinId
 import studio.kernel.Rng
 import studio.script.model.Vocab
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileDef
 import java.util.PriorityQueue
 
 /** Where a road ends: at an instruction that has just played or waits for the player, or with one answer given. */
@@ -59,13 +60,19 @@ internal class RoadSearch(
     private val vocab: Vocab?,
     private val goal: RoadGoal,
     private val sources: List<MoveSource> = MoveSources.all,
+    private val files: List<FileDef> = emptyList(),
 ) {
-    fun from(start: Step): RoadResult {
-        val ahead = RoadAhead(pack, start.world.player, goal.ops)
+    /** By the shortest road that he can walk with what is in his [hand] by then, or by any at all without one. */
+    fun from(
+        start: Step,
+        hand: Vm.Hand? = null,
+    ): RoadResult {
+        val stand = Stand(start, hand)
+        val ahead = RoadAhead(pack, start.world.player, goal.ops, files)
         val first = Walk(ahead, null)
-        val direct = first.run(start) ?: return RoadResult(null, first.refused, first.tired)
+        val direct = first.run(stand) ?: return RoadResult(null, first.refused, first.tired)
         val second = Walk(ahead, direct.length)
-        return RoadResult((second.run(start) ?: direct).road(), first.refused + second.refused, false)
+        return RoadResult((second.run(stand) ?: direct).road(), first.refused + second.refused, false)
     }
 
     /** [known] is the length of the road that a shorter one has to beat. */
@@ -90,28 +97,29 @@ internal class RoadSearch(
         val refused = mutableSetOf<Input>()
         val tired: Boolean get() = seen.size >= if (known == null) BUDGET else POLISH
 
-        fun run(start: Step): Node? {
+        fun run(start: Stand): Node? {
             add(start, null, null)
             while (!tired) {
                 val node = open.poll() ?: return null
                 if (goal.met(node.step, node.move?.key)) return node
                 if (!seen.add(place(node))) continue
-                for (move in VmMoves.valid(pack, node.step, SAMPLE, vocab, sources)) {
+                for (move in VmMoves.valid(pack, node.step, SAMPLE, vocab, sources, node.stand.hand)) {
                     val next = Vm.apply(pack, node.step.world, move.input).getOrNull()
-                    if (next == null) refused += move.input else add(next, move, node)
+                    if (next == null) refused += move.input else add(node.stand.next(next), move, node)
                 }
             }
             return null
         }
 
         private fun add(
-            step: Step,
+            stand: Stand,
             move: Move<Input>?,
             from: Node?,
         ) {
-            val left = left(step, move)
-            val heard = from?.heard.orEmpty() + step.visited.filter { it in ahead.heard }
-            val node = Node(step, move, from, Costs(left, order++), heard)
+            val left = left(stand.step, move)
+            val lines = from?.met?.lines.orEmpty() + stand.step.visited.filter { it in ahead.heard }
+            val answers = from?.met?.answers.orEmpty() + listOfNotNull(move?.key?.takeIf { it in ahead.told })
+            val node = Node(stand, move, from, Costs(left, order++), Met(lines, answers))
             if (left != RoadAhead.NEVER && (known == null || node.length + left < known)) open.add(node)
         }
 
@@ -147,7 +155,10 @@ internal class RoadSearch(
                     .still(ahead.pins) to
                     world.pending.offers.keys
                         .still(ahead.pins),
-                Talk(node.heard.still(ahead.heard), if (pc <= ahead.tested) node.patience else emptyMap()),
+                Talk(
+                    Met(node.met.lines.still(ahead.heard), node.met.answers.still(ahead.told)),
+                    if (pc <= ahead.tested) node.patience else emptyMap(),
+                ),
                 questions.associateWith { world.pending.attempt(it).let { given -> given.tried to given.pins.size } },
             )
         }
@@ -159,12 +170,13 @@ internal class RoadSearch(
     )
 
     private class Node(
-        val step: Step,
+        val stand: Stand,
         val move: Move<Input>?,
         val from: Node?,
         costs: Costs,
-        val heard: Set<Int>,
+        val met: Met,
     ) {
+        val step: Step get() = stand.step
         val left: Int = costs.left
         val order: Int = costs.order
         val length: Int = from?.length?.inc() ?: NONE
@@ -177,8 +189,14 @@ internal class RoadSearch(
         fun road(): List<Move<Input>> = generateSequence(this) { it.from }.mapNotNull { it.move }.toList().asReversed()
     }
 
+    /** What only some roads bring and an answer points at: lines of the script, and answers that came with something. */
+    private data class Met(
+        val lines: Set<Int>,
+        val answers: Set<OptionKey>,
+    )
+
     private data class Talk(
-        val heard: Set<Int>,
+        val met: Met,
         val patience: Map<ContactId, Int>,
     )
 
