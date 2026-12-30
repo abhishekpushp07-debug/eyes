@@ -104,8 +104,8 @@
  [
   "aPlaceholderHasOneAssetAndOneDigest",
   "panel/src/main/kotlin/studio/panel/round/Round.kt",
-  "written.count { it == name } > rows",
-  "written.count { it == name } > rows.inc()"
+  "it.times() > rows",
+  "it.times() > rows + 1"
  ],
  [
   "whatHeNeverSaidYesToIsToldAndStandsInNobodysWay",

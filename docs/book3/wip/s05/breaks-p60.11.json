@@ -11,13 +11,13 @@
   [
    {
     "name": "a stand-in is told twice",
-    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt",
     "old": "(need.lacks - setOf(Lack.FILE, Lack.STAND_IN))",
     "new": "(need.lacks - setOf(Lack.FILE))"
    },
    {
     "name": "we write the words",
-    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt",
     "old": "if (lack == Lack.WORDS) Clears.WRITER else Clears.US",
     "new": "Clears.US"
    },
@@ -29,9 +29,9 @@
    },
    {
     "name": "later episodes count",
-    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
-    "old": "title.met.filter { (_, thing) -> thing.episode <= story.through }",
-    "new": "title.met"
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt",
+    "old": "met.filter { (_, thing) -> story.holds(thing.season, thing.episode) }",
+    "new": "met"
    },
    {
     "name": "nobody invited is fine",
@@ -97,8 +97,8 @@
    },
    {
     "name": "a changed file is only a stand-in",
-    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
-    "old": "if (row.word == OwnersWord.NOTHING)",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt",
+    "old": "if (word == OwnersWord.NOTHING)",
     "new": "if (true)"
    },
    {
