@@ -68,7 +68,9 @@ internal class TitleCut(
         val assets = split(whole.assets.keys, JsonObject(listed.filterKeys { it in TYPED }).words(plainKeys = false))
         val digests = Names.apart(whole.assets.of(assets.kept), whole.assets.of(assets.gone))
         val people = split(whole.cast.contacts.map { it.id.value })
-        val rows = LaterRows(episodes, listOf(people, threads, places, pins, assets, digests).reduce(Names::plus))
+        val papers = Names.apart(files.ids(), whole.files.ids())
+        val things = listOf(people, threads, places, pins, assets, digests, papers).reduce(Names::plus)
+        val rows = LaterRows(episodes, things)
         val shown = JsonObject(listed.mapValues { (key, value) -> if (key in TYPED) value else rows.tables(value) })
         val short = Json.decodeFromJsonElement(TitlePack.serializer(), shown.with(PICTURES, pictures(shown)))
         title = if (ended) short.copy(tables = short.tables + whole.tables.filterKeys { it == ENDINGS }) else short
@@ -226,6 +228,8 @@ internal fun EndingTable.areReached(
 ): Boolean = after in kept && after !in gone
 
 internal fun TitlePack.json() = Json.encodeToJsonElement(TitlePack.serializer(), this).jsonObject
+
+private fun FileDirectory?.ids(): List<String> = this?.files.orEmpty().map { it.id.value }
 
 private fun FileDirectory.json() = Json.encodeToJsonElement(FileDirectory.serializer(), this)
 

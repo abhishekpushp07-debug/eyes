@@ -8,6 +8,7 @@ import studio.panel.PanelFile
 import studio.panel.PanelGuest
 import studio.panel.ScreenMark
 import studio.script.model.seal.BuildMark
+import studio.script.model.seal.SealStatement
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Files
@@ -99,6 +100,25 @@ class TraceTest {
         for (leak in listOf(out, apk(out))) assertNobody("has 30 doors and is the same for all of them", leak)
         assertNobody("not sealed for anybody", Files.createDirectory(leaks.resolve("empty")))
         assertNobody("not sealed for anybody", apk(leaks.resolve("empty")))
+    }
+
+    /** Five pictures come as one archive as often as alone. "Not sealed for anybody" would send the owner home. */
+    @Test
+    fun aHeapOfPicturesIsNoBuildAndSaysWhatToDo() {
+        invite("Quartz")
+        val heap = Files.createDirectory(leaks.resolve("heap"))
+        Files.copy(
+            picture(
+                book.guests
+                    .single()
+                    .door.mark
+                    .let(BuildMark::of),
+            ),
+            heap.resolve("1.png"),
+        )
+        for (leak in listOf(heap, apk(heap))) assertNobody("trace each one alone", leak)
+        Files.writeString(heap.resolve(SealStatement.FILE), "{")
+        for (leak in listOf(heap, apk(heap))) assertNobody("seal of this build is damaged", leak)
     }
 
     @Test
