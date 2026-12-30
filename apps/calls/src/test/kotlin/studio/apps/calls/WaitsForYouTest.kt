@@ -8,7 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,7 +78,12 @@ internal class WaitsForYouTest {
     private fun CallPhone.waited(): String? {
         val node = nodes().singleOrNull { WAITS in it.words } ?: return null
         val seen = node.boundsInRoot
-        assertTrue(seen.height >= node.size.height && seen.width >= node.size.width && seen.right <= WIDTH, "Cut: $seen")
+        val pane = nodes().first { SemanticsProperties.PaneTitle in it.config }.size
+        assertEquals(IntSize(WIDTH, HEIGHT), pane, "This is no small phone")
+        assertTrue(
+            seen.height >= node.size.height && seen.width >= node.size.width && seen.right <= WIDTH,
+            "Cut: $seen",
+        )
         val name = nodes().first { it.words == talk.caller.contact.name }.boundsInRoot
         assertTrue(seen.top >= name.bottom, "$seen lies over the name $name")
         return node.words.substringAfter(", ")
@@ -89,8 +96,11 @@ internal class WaitsForYouTest {
         talk = first
         onPhone({
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, LETTERS)) {
-                Box(Modifier.size(WIDTH.dp, HEIGHT.dp)) {
-                    sampleTalk(talk, hand, time, reduceMotion = true, errand = errand, open = room)
+                // The first box is the whole window, whatever size it asks for.
+                Box {
+                    Box(Modifier.size(WIDTH.dp, HEIGHT.dp)) {
+                        sampleTalk(talk, hand, time, reduceMotion = true, errand = errand, open = room)
+                    }
                 }
             }
         }, play)

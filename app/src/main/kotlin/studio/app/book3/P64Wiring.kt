@@ -27,7 +27,9 @@ internal object P64Wiring : PhaseWiring {
                 slot
             }
         CompositionLocalProvider(LocalCallSlot provides room) {
-            RealCall(at.owner) { LocalPlayerClock.current?.Running(at.owner, at.title.manifest.id, content) ?: content() }
+            RealCall(at.owner) {
+                LocalPlayerClock.current?.Running(at.owner, at.title.manifest.id, content) ?: content()
+            }
         }
     }
 

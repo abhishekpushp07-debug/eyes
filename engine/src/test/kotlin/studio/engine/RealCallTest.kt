@@ -26,6 +26,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /** Somebody really calls him in the middle of the story. That is his life, and it costs him nothing in here. */
+@Suppress("MagicNumber") // Milliseconds in pairs: what was gone, and what he finds.
 internal class RealCallTest {
     private val question = ClockStory.pack(listOf(Op.Enter(chat), line("Tell me."), ask), seconds(FUSE_S))
 
@@ -106,14 +107,20 @@ internal class RealCallTest {
         val talk = listOf(inChat, event("incoming"), onTheLine, ravi.says(LONG), asha.says("What?"), ended(), atHome)
         val whole = said(talk) { }
         assertEquals(whole, said(talk) { it.pass(PART) } + PART, "Nothing has called him away")
-        assertEquals(whole, said(talk) {
+        assertEquals(
+            whole,
+            said(talk) {
                 it.pass(PART)
                 it.leaves { returned() }
-            })
-        assertEquals(whole - PART, said(talk) {
+            },
+        )
+        assertEquals(
+            whole - PART,
+            said(talk) {
                 it.pass(PART)
                 it.leaves { resume() }
-            })
+            },
+        )
     }
 
     /** What is left of her sentence after [before]. */

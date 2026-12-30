@@ -174,11 +174,14 @@ internal fun Playback.runClocks(live: Boolean) {
     val seen = live && !clocks.covered
     if (seen && clocks.overdue) endClocks()
     clocks.closeSpent()
-    val hidden = (calls.asksBehindTheRing && calls.waits) || (clocks.behind && !clocks.seen)
     val asked = if (current.mode == DirectorMode.IDLE) queue.isEmpty() && !hidden else awaitsReturn()
     clocks.run(seen && (!current.locked || calls.line != null), asked)
     showClocks()
 }
+
+/** Something lies over the question, and he has not seen it yet. */
+private val Playback.hidden: Boolean
+    get() = (calls.asksBehindTheRing && calls.waits) || (clocks.behind && !clocks.seen)
 
 /** A sheet takes the focus from the chat, and a hint then waits for it. The question is still in his hand. */
 private fun Playback.awaitsReturn(): Boolean =

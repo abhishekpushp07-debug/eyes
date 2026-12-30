@@ -32,7 +32,7 @@ internal class RealCallWalkTest {
             see("on hold")
             assertEquals(DirectorMode.PAUSED, player.state.director.mode)
             // Her sentence is the place that speaks by itself, and it says so as well.
-            assertEquals(2, player.root.readAloud().count { it == HOLD }, "${player.root.readAloud()}")
+            assertEquals(TWICE, player.root.readAloud().count { it == HOLD }, "${player.root.readAloud()}")
             wait(HE_TALKS)
             assertTrue(player.speaking())
             phone(AudioManager.MODE_NORMAL)
@@ -89,7 +89,8 @@ internal class RealCallWalkTest {
 
     private fun SlicePlayer.line() = state.call as? CallState.Connected
 
-    private fun SlicePlayer.speaking() = line() != null && state.director.mode in setOf(DirectorMode.REVEALING, DirectorMode.PAUSED)
+    private fun SlicePlayer.speaking() =
+        line() != null && state.director.mode in setOf(DirectorMode.REVEALING, DirectorMode.PAUSED)
 
     private fun SlicePlayer.sentence(): Double = line()?.overMs.let(::checkNotNull) / MILLIS
 
@@ -97,5 +98,6 @@ internal class RealCallWalkTest {
         const val HOLD = "On hold"
         const val A_WORD = 0.8
         const val HE_TALKS = 30.0
+        const val TWICE = 2
     }
 }

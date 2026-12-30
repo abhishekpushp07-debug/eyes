@@ -1,11 +1,11 @@
 package studio.apps.calls
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +30,7 @@ private const val UNSEEN = 0f
 private const val SEEN = 1f
 private const val PALE = 0.4f
 private const val ONE_BEFORE = 2
+private const val NEWEST = 0
 private const val LARGEST = 40
 private const val LEADING = 1.3f
 
@@ -44,11 +45,13 @@ internal fun captions(
     goOn: () -> Unit,
 ) {
     val now = words.lastOrNull() ?: return
-    // Too long for a small screen with large words: the newest words are in sight, and the rest is above them.
+    // Too long for a small screen with large words: the newest words are in sight, and the rest is above them. A new line
+    // comes into sight by itself, also when he was reading further up (decision 151).
+    val newest = remember(now.seq) { ScrollState(NEWEST) }
     Column(
         modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState(), reverseScrolling = true)
+            .verticalScroll(newest, reverseScrolling = true)
             .padding(horizontal = Studio.dimens.space24),
         Arrangement.spacedBy(Studio.dimens.space8),
     ) {

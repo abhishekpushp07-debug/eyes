@@ -123,9 +123,22 @@ internal fun TalkClock.follow(talk: Talk) {
     LaunchedEffect(this, talk.turn != null, talk.words.size) { waits(talk.turn != null) }
 }
 
+/** Longer by a dot at a time. */
+private fun String.waits(steps: Int) = this + ".".repeat(steps - WORDS)
+
+/** Said once, when she has waited [long]. Until then it is only there to be found. */
+private fun Modifier.told(
+    words: String,
+    long: () -> Boolean,
+) = semantics {
+    if (!long()) return@semantics
+    liveRegion = LiveRegionMode.Polite
+    contentDescription = words
+}
+
 /**
  * While he says nothing the clock of the call stands, and this stands in its place: she waits. Under the name there is
- * room for it on every phone, where her picture has none. A reader says it once, when she has waited long.
+ * room for it on every phone, where her picture has none.
  */
 @Composable
 internal fun waitsLine(
@@ -133,13 +146,8 @@ internal fun waitsLine(
     time: TalkClock,
 ) {
     val line = Studio.lexicon.text(P64Words.WAITS)
-    val told =
-        Modifier.semantics {
-            if (time.waited < WAITED_LONG) return@semantics
-            liveRegion = LiveRegionMode.Polite
-            contentDescription = "$name, $line"
-        }
-    Text(line + ".".repeat(time.waited - WORDS), told, Studio.type.body, Studio.colors.onSurfaceMedium)
+    val told = Modifier.told(listOf(name, line).joinToString()) { time.waited >= WAITED_LONG }
+    Text(line.waits(time.waited), told, Studio.type.body, Studio.colors.onSurfaceMedium)
 }
 
 /** The time is read while drawing and nowhere else. A clock that runs composes nothing, and never speaks by itself. */

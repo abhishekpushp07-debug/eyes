@@ -190,7 +190,7 @@ internal class CalledPhone : WalkPhone() {
                 pins,
                 places,
                 assets,
-                direction.filterKeys { (it.substringAfterLast('.').toIntOrNull() ?: 0) < first },
+                direction.filterKeys { (it.substringAfterLast('.').toIntOrNull() ?: NOTHING) < first },
                 infoPages,
                 tables = tables,
             )

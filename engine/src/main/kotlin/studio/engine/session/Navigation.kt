@@ -82,10 +82,16 @@ internal fun RevealLoop.navigate(intent: Intent) {
         is Intent.SetPace -> setPace(intent.pace)
         is Intent.Covered -> covered(intent.on)
         Intent.Hurry -> hurry()
+        Intent.ClearGate -> clearGate()
+        else -> leaveOrReturn(intent)
+    }
+}
+
+private fun RevealLoop.leaveOrReturn(intent: Intent) {
+    when (intent) {
+        Intent.Pause -> pause()
         Intent.Resume -> resume()
         Intent.Return -> returned()
-        Intent.Pause -> pause()
-        Intent.ClearGate -> clearGate()
         else -> error("Expected a playback command")
     }
 }

@@ -45,7 +45,8 @@ internal class YourTurnTest {
             mapOf(
                 CallSample.sends to "Where does it stop?",
                 CallSample.asks to "Your turn. 2 answers",
-                CallSample.asks.copy(turn = one.copy(options = one.options.drop(1))) to "Your turn. ${CallSample.ONE}",
+                CallSample.asks.copy(turn = one.copy(options = one.options.takeLast(ONE))) to
+                    "Your turn. ${CallSample.ONE}",
                 CallSample.wants to "Your turn. What will you describe?",
                 CallSample.waits to "Your turn. On the porch. My key is inside.",
             )
@@ -86,5 +87,6 @@ internal class YourTurnTest {
         const val A_WHILE_MS = 640L
         const val HE_THINKS_MS = 10_000L
         const val NOTHING = 0
+        const val ONE = 1
     }
 }

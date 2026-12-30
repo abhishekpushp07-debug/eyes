@@ -74,17 +74,26 @@ internal fun ColumnScope.myTurn(
             }
         }
     val pales = Modifier.graphicsLayer { alpha = if (face.given) SAID else FULL }
-    val last: @Composable (Modifier) -> Unit = { LetItPass(talk.answerIn.waits, hand::letPass, it) }
     Column(told.leavesOver(herWords().lineHeight).then(pales).fillMaxWidth()) {
         val above = Modifier.padding(horizontal = Studio.dimens.space16).padding(top = Studio.dimens.space12)
         if (turn != null && turn !is Turn.Say) FuseLine(talk.answerIn.runs, above)
-        when (turn) {
-            null -> footLine { stillness(talk, hand) }
-            is Turn.Say -> footLine { Pressable(hand::say) { myLine(turn.text) } }
-            is Turn.Choose -> choices(turn, hand, last)
-            is Turn.Show -> things(turn, hand.things, talk.video, last)
-            is Turn.Look -> if (errand != null) lookAway(turn, errand, hand, last)
-        }
+        if (turn == null) footLine { stillness(talk, hand) } else answers(turn, talk, hand, errand)
+    }
+}
+
+@Composable
+private fun ColumnScope.answers(
+    turn: Turn,
+    talk: Talk,
+    hand: TalkHand,
+    errand: CallErrand?,
+) {
+    val last: @Composable (Modifier) -> Unit = { LetItPass(talk.answerIn.waits, hand::letPass, it) }
+    when (turn) {
+        is Turn.Say -> footLine { Pressable(hand::say) { myLine(turn.text) } }
+        is Turn.Choose -> choices(turn, hand, last)
+        is Turn.Show -> things(turn, hand.things, talk.video, last)
+        is Turn.Look -> if (errand != null) lookAway(turn, errand, hand, last)
     }
 }
 
@@ -98,10 +107,24 @@ private fun saidOf(
     val lex = Studio.lexicon
     val text =
         when (turn) {
-            is Turn.Look -> return errand?.asks
-            is Turn.Say -> turn.text
-            is Turn.Show -> lex.text(whatToShow(turn.things, camera))
-            is Turn.Choose -> turn.options.run { singleOrNull()?.label ?: lex.text(P64Words.TURN_ANSWERS, "count" to "$size") }
+            is Turn.Look -> {
+                return errand?.asks
+            }
+
+            is Turn.Say -> {
+                turn.text
+            }
+
+            is Turn.Show -> {
+                lex.text(whatToShow(turn.things, camera))
+            }
+
+            is Turn.Choose -> {
+                turn.options.run {
+                    singleOrNull()?.label
+                        ?: lex.text(P64Words.TURN_ANSWERS, "count" to "$size")
+                }
+            }
         }
     return lex.text(P64Words.TURN, "text" to text)
 }
