@@ -36,9 +36,49 @@ internal class IncomingCallTest {
         host.press(Decline, 1)
         host.press(Message, 2)
         assertTrue(sent.isEmpty())
-        repeat(3) { host.press(Answer, 17999) }
+        val up = IncomingSlide(host, Answer, 8f)
+        repeat(3) { up.finish(0f, -8f, 17999) }
         host.sample(18000)
         assertEquals(listOf<Pair<String, Input>>("r" to Input.CallAnswer("p")), sent)
+    }
+
+    @Test fun aCompletedSlideNeedsFiniteVerticalTravelInTheOfferedDirection() {
+        val grant = assertNotNull(issuer.authorize(ring, choice))
+        val host = assertNotNull(issuer.attach(grant, replay(), 0))
+        for (threshold in listOf(0f, -1f, Float.NaN, Float.POSITIVE_INFINITY)) {
+            IncomingSlide(host, Decline, threshold).finish(0f, 10f, 1)
+        }
+        for ((x, y) in listOf(0f to 7f, 8f to 8f, -10f to 9f, 0f to -10f, Float.NaN to 9f, 0f to Float.POSITIVE_INFINITY)) {
+            val down = IncomingSlide(host, Decline, 8f)
+            down.finish(x, y, 2)
+            down.finish(0f, 10f, 3)
+        }
+        IncomingSlide(host, Answer, 8f).finish(0f, 10f, 4)
+        IncomingSlide(host, Message, 8f).finish(0f, 10f, 5)
+        assertTrue(sent.isEmpty())
+        IncomingSlide(host, Decline, 8f).finish(-7f, 8f, 6)
+        assertEquals("r" to Input.Choose("d1"), sent.single())
+    }
+
+    @Test fun absentRolesAndRetiredWindowsCannotAnswerAndTimeoutWinsAtRelease() {
+        val grant = assertNotNull(issuer.authorize(ring, choice.copy(decline = null)))
+        val host = assertNotNull(issuer.attach(grant, replay(), 0))
+        IncomingSlide(host, Decline, 8f).finish(0f, 12f, 1)
+        val stale = IncomingSlide(host, Answer, 8f)
+        host.detach(2)
+        val current = assertNotNull(issuer.attach(grant, replay(), 2))
+        stale.finish(0f, -12f, 18000)
+        assertTrue(sent.isEmpty())
+        IncomingSlide(current, Answer, 8f).finish(0f, -8f, 18000)
+        assertEquals("r" to Input.Timeout, sent.single())
+    }
+
+    @Test fun upwardChoiceUsesItsBoundAnswerOnce() {
+        val grant = assertNotNull(issuer.authorize(ring, choice))
+        val host = assertNotNull(issuer.attach(grant, replay(), 0))
+        val up = IncomingSlide(host, Answer, 8f)
+        repeat(2) { up.finish(-2f, -9f, 1) }
+        assertEquals("r" to Input.Choose("a1"), sent.single())
     }
 
     @Test fun everyOfferedRoleUsesItsOwnOptionAndAbsentRolesStayInert() {

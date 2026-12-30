@@ -1,6 +1,8 @@
 # P28.06 · Incoming controls
 
-Partial JVM proposal. Thirteen synthetic tests cover a performed answer, choice roles, inert controls, expiration and fallback, restored projections, withdrawn or foreign grants, loss of selection and reentry after an uncertain submission. Four cover the reply sheet boundary.
+Partial JVM proposal. Sixteen synthetic tests cover a performed answer, choice roles, inert controls, expiration and fallback, restored projections, withdrawn or foreign grants, loss of selection and reentry after an uncertain submission. Four cover the reply sheet boundary.
+
+For each pointer sequence on Answer or Decline, create one `IncomingSlide` and pass the host's positive finite travel threshold in pixels. Call `finish` with net horizontal and vertical travel and active time at release. Negative vertical travel answers and positive travel declines. Vertical travel must reach the threshold and exceed horizontal travel in magnitude. A second finish on the same sequence has no effect. A cancelled sequence is discarded. The 8 px fixture exercises the boundary and does not set a product threshold. Message remains a button. The host must use `enabled` to keep inert controls still. The JVM model covers release only.
 
 Pass the exact resolved ring time as `Offer.Choice.durationMs` for timed choices. P28.05 accepts two through six whole three-second cycles. The default remains 18 seconds. Invalid durations are rejected before issuing a grant. The same timer retains the active budget across detach.
 
