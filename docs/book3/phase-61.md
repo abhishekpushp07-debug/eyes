@@ -297,8 +297,6 @@ Files:
 - `apps/evidence/src/main/kotlin/studio/apps/evidence/custody/CustodyLabel.kt`, with LabelState and Scrawl beside it
 - `engine/src/main/kotlin/studio/engine/query/LabelPage.kt`
 - `engine/src/test/kotlin/studio/engine/query/LabelPageTest.kt`
-- `script/compiler/src/main/kotlin/studio/script/compiler/check/EarlierPapers.kt`, last week's paper
-- `sim/src/test/kotlin/studio/sim/LastWeeksPaperTest.kt`
 - `apps/evidence/src/test/kotlin/studio/apps/evidence/CustodyLabelTest.kt`
 
 The label is a log of the title's file directory that names its thing, so level 0 and the search know it already. A thing kept as evidence carries it as a printed form: "handed over by, taken by, day, minute", one ruled line for each hand, filled in as handwriting. It turns up under the thing in its detail when the first of its lines is known. While a question asks for it, the space between two lines can be pressed (48 dp, whatever the font).
@@ -307,7 +305,7 @@ The lines come from `Ledgers.page`: a whole cell that names a stranger holds no 
 
 Done when:
 - [JVM] CustodyLabelTest: rows, press between, marks, semantics "between 06:10 and 09:40"; [SHOT] two, four, nine lines, font 1.5
-- [SIM] LastWeeksPaperTest: a paper of the ledger has the same lines in the next episode and in none before, and a question there takes the right hour
+- [SIM] `sim/src/test/kotlin/studio/sim/LastWeeksPaperTest.kt` (the rows go on through `EarlierPapers` in the compiler): a paper of the ledger has the same lines in the next episode and in none before, and a question there takes the right hour
 
 ## P61.19 [U] :apps:chat: I also wrote this to
 
