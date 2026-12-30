@@ -1,0 +1,639 @@
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt b/script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt
+index 7c9f9ba84..06ff4c17d 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt
+@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonArray
+ import kotlinx.serialization.json.jsonObject
+ import kotlinx.serialization.json.jsonPrimitive
+ import studio.kernel.Outcome
++import studio.script.cli.round.OpenEvenings
+ import studio.script.model.CanonicalJson
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.pack.PackCodec
+@@ -89,7 +90,11 @@ internal fun EpisodePack.json(): JsonObject =
+     Json.parseToJsonElement(CanonicalJson.encode(EpisodePack.serializer(), this).decodeToString()).jsonObject
+ 
+ /** Leaves out every episode after [through] and everything only they name. The rules stand at [TitleCut] and [LaterRows]. */
+-internal fun TitleFolder.releasedThrough(through: String): ReleasedTitle {
++internal fun TitleFolder.releasedThrough(
++    through: String,
++    /** The build before this one, whose evenings may still be open. */
++    previous: TitleFolder? = null,
++): ReleasedTitle {
+     val all = EpisodeFile.all(this)
+     val last = all.indexOfFirst { it.isCalled(through) }
+     if (last !in all.indices) refuse("There is no episode $through here, only ${all.joinToString { it.slot }}")
+@@ -99,17 +104,18 @@ internal fun TitleFolder.releasedThrough(through: String): ReleasedTitle {
+     val days = files[CATALOG_DAYS] ?: refuse("$CATALOG_DAYS is missing")
+     if (days.size != all.size * Int.SIZE_BYTES) refuse("$CATALOG_DAYS does not match the episodes")
+     val packs = kept.associate { it.path to (it.withoutLaterPins(kept) ?: files.getValue(it.path)) }
++    val open = previous?.let { OpenEvenings(it, kept, title) }
+     val pictures = title.assets.entries.groupBy({ ASSETS + it.value }, { it.key })
+     val media = pictures.keys.associateWith { files[it] ?: refuse("The index does not hold $it") }
+     val shared = mapOf(TITLE_PACK to title.encode(), CATALOG_DAYS to days.copyOf(kept.size * Int.SIZE_BYTES))
+     val slots =
+-        shared.mapValues { SealedPack.TITLE_SLOT } + kept.associate { it.path to it.slot } +
++        shared.mapValues { SealedPack.TITLE_SLOT } + kept.associate { it.path to it.slot } + open?.slots.orEmpty() +
+             pictures.mapValues { (_, ids) ->
+                 kept.find { episode -> ids.any(episode.words::nameThe) }?.slot ?: SealedPack.TITLE_SLOT
+             }
+-    val folder = TitleFolder(title, shared + packs + media)
++    val folder = TitleFolder(title, shared + packs + media + open?.files.orEmpty())
+     folder.mustOpen(kept.size)
+-    return ReleasedTitle(folder, slots, kept.map { it.slot }, cut.notes)
++    return ReleasedTitle(folder, slots, kept.map { it.slot }, cut.notes + listOfNotNull(open?.weight))
+ }
+ 
+ /** The phone's own rules, tried here, so that a wrong cut is found on this computer and not on a tester's phone. */
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/round/BuildStep.kt b/script/cli/src/main/kotlin/studio/script/cli/round/BuildStep.kt
+new file mode 100644
+index 000000000..0cc8b54c3
+--- /dev/null
++++ b/script/cli/src/main/kotlin/studio/script/cli/round/BuildStep.kt
+@@ -0,0 +1,122 @@
++package studio.script.cli.round
++
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.jsonObject
++import studio.script.cli.EpisodeFile
++import studio.script.cli.TitleFolder
++import studio.script.cli.json
++import studio.script.cli.nameThe
++import studio.script.cli.refuse
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.pack.StructureHash
++import studio.script.model.pack.TitlePack
++
++/** What a new build makes of an episode that somebody may have opened already. */
++internal enum class Change(
++    val says: String,
++) {
++    NONE("unchanged"),
++    WORDS("only words or pictures changed, everybody goes on where they were"),
++    BUILT("built differently, whoever is in the middle of it begins it again"),
++    GONE("not in this build any more"),
++}
++
++/**
++ * Two builds of one title side by side, each as it is handed out: cut after its last episode, because of a later one nobody
++ * holds anything. [changes] has every episode of the earlier build by its slot, such as `s1/e02`.
++ */
++internal class BuildStep(
++    earlier: TitleFolder,
++    now: TitleFolder,
++) {
++    private val before = EpisodeFile.all(earlier)
++    private val after = EpisodeFile.all(now)
++    val changes: Map<String, Change>
++
++    /** What stands in the way: something a save of the earlier build may hold, and this one does not know. */
++    val findings: List<RoundFinding>
++
++    init {
++        if (earlier.pack.manifest.id != now.pack.manifest.id) refuse("The earlier build is another title")
++        changes = before.associate { old -> old.slot to old.changedTo(after.find { it.slot == old.slot }) }
++        val shown = before.flatMapTo(mutableSetOf()) { it.words }
++        val gone = missing(earlier.pack, now.pack).mapValues { (_, ids) -> ids.filter(shown::nameThe) }
++        findings =
++            changes.filterValues { it == Change.GONE }.keys.map {
++                RoundFinding(
++                    Clears.US,
++                    "$it is ${Change.GONE.says}",
++                )
++            } +
++            gone.flatMap { (kind, ids) -> ids.map { finding(kind, it) } } +
++            before.groupBy { it.season }.flatMap { (season, old) ->
++                val new = after.filter { it.season == season }
++                val pins = old.flatMap { it.pack.grants() }.toSet() - new.flatMap { it.pins }.toSet()
++                val flags =
++                    old.flatMap { it.pack.sets() }.toSet() - new.flatMap { it.pack.sets() + it.pack.reads() }.toSet()
++                pins.map { finding("pin", it) } + flags.map { finding("flag", it) }
++            }
++    }
++
++    /** One line for each episode that is another one now. */
++    fun lines(): List<String> =
++        changes.filterValues { it != Change.NONE }.map { (slot, change) -> "$slot: ${change.says}" }
++
++    private fun finding(
++        kind: String,
++        id: String,
++    ): RoundFinding {
++        val place = before.first { setOf(id).any(it.words::nameThe) }.slot
++        return RoundFinding(Clears.WRITER, "The $kind $id of $place is not in this build, and a player may hold it")
++    }
++}
++
++/** The names a title gives to what its episodes show. */
++private val kinds: Map<String, (TitlePack) -> Collection<String>> =
++    mapOf(
++        "person" to { title -> title.cast.contacts.map { it.id.value } },
++        "conversation" to { title -> title.cast.threads.map { it.id.value } },
++        "meter" to { title -> title.manifest.meters.map { it.id.value } },
++        "picture" to { title -> title.assets.keys },
++        "file" to { title ->
++            title.files
++                ?.files
++                .orEmpty()
++                .map { it.id.value }
++        },
++    )
++
++/** What [before] knows and [now] does not, each kind under the word for it. */
++internal fun missing(
++    before: TitlePack,
++    now: TitlePack,
++): Map<String, Set<String>> = kinds.mapValues { (_, names) -> names(before).toSet() - names(now).toSet() }
++
++private fun EpisodeFile.changedTo(new: EpisodeFile?): Change =
++    when {
++        new == null -> Change.GONE
++        pack.bare() == new.pack.bare() -> Change.NONE
++        StructureHash.of(pack) == StructureHash.of(new.pack) -> Change.WORDS
++        else -> Change.BUILT
++    }
++
++/** Without what only says how it was compiled. */
++private fun EpisodePack.bare(): JsonObject {
++    val all = json()
++    return JsonObject(all + (HEADER to JsonObject(all.getValue(HEADER).jsonObject - COMPILED)))
++}
++
++private const val HEADER = "header"
++private val COMPILED = setOf("contentHash", "structureHash", "release")
++
++private fun EpisodePack.outcomes(): List<Op> =
++    ops + interactions.flatMap { asked -> asked.options.flatMap { it.outcome } }
++
++private fun EpisodePack.grants(): List<String> = outcomes().filterIsInstance<Op.Grant>().map { it.pin.value }
++
++private fun EpisodePack.sets(): List<String> =
++    interactions.flatMap { asked -> asked.options.flatMap { it.flags } }.map { it.value }
++
++private fun EpisodePack.reads(): List<String> =
++    outcomes().filterIsInstance<Op.JumpUnless>().flatMap { it.expr.flags }.map { it.value }
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/round/OpenEvenings.kt b/script/cli/src/main/kotlin/studio/script/cli/round/OpenEvenings.kt
+new file mode 100644
+index 000000000..59c8164f1
+--- /dev/null
++++ b/script/cli/src/main/kotlin/studio/script/cli/round/OpenEvenings.kt
+@@ -0,0 +1,74 @@
++package studio.script.cli.round
++
++import studio.script.cli.EpisodeFile
++import studio.script.cli.TitleFolder
++import studio.script.cli.nameThe
++import studio.script.cli.refuse
++import studio.script.model.pack.PackCodec
++import studio.script.model.pack.StructureHash
++import studio.script.model.pack.TitlePack
++
++/**
++ * The episodes as the two builds before this one had them, wherever they were built differently since. Whoever is in the
++ * middle of one finishes it there, and whoever has finished it can look back at it. Two builds back at most.
++ *
++ * [previous] is the build before this one as it was handed out, with the editions that it carried itself. [now] are the
++ * episodes of this build and [title] is its title.
++ */
++internal class OpenEvenings(
++    private val previous: TitleFolder,
++    now: List<EpisodeFile>,
++    title: TitlePack,
++) {
++    /** By their place in the build, which the phone knows from the fingerprint in the save. */
++    private val editions: Map<String, EpisodeFile>
++    val files: Map<String, ByteArray>
++
++    /** Each lies under the key of its own episode. */
++    val slots: Map<String, String> get() = editions.mapValues { (_, episode) -> episode.slot }
++
++    /** One sentence for whoever builds, or nothing when there is nothing to carry. */
++    val weight: String?
++
++    init {
++        val here = now.map { it.edition() }.toSet()
++        val last = EpisodeFile.all(previous).associateBy { it.edition() } - here
++        val before =
++            previous.files.keys
++                .filter { it.startsWith(LAST) }
++                .associate(::carried) - here - last.keys
++        editions = last.mapKeys { (edition, _) -> LAST + edition } + before.mapKeys { (edition, _) -> BEFORE + edition }
++        mustBeKnownTo(title)
++        files = editions.mapValues { (_, episode) -> PackCodec.V1.encode(episode.pack) }
++        val evenings = editions.values.map { it.slot }.distinct()
++        val kilobytes = -(-files.values.sumOf { it.size }).floorDiv(KILO)
++        weight =
++            "Earlier editions: ${editions.size}, of ${evenings.joinToString()}. They weigh $kilobytes kB"
++                .takeIf { editions.isNotEmpty() }
++    }
++
++    /** The new title has to know every name an old edition says. So a picture leaves a title one round after its episode. */
++    private fun mustBeKnownTo(title: TitlePack) {
++        for ((what, gone) in missing(previous.pack, title)) {
++            for (episode in editions.values) {
++                val name = gone.firstOrNull(episode.words::nameThe) ?: continue
++                val old = "${episode.slot} as an earlier build had it names the $what $name"
++                refuse("$old. Leave it in the title for one more round")
++            }
++        }
++    }
++
++    private fun carried(path: String): Pair<String, EpisodeFile> {
++        val edition = path.removePrefix(LAST)
++        val pack = PackCodec.V1.decode(previous.files.getValue(path)).getOrNull() ?: refuse("$path does not open")
++        return edition to EpisodeFile(edition.substringBeforeLast('/'), pack, emptySet())
++    }
++
++    private fun EpisodeFile.edition() = "$slot/${StructureHash.of(pack)}.pack"
++
++    private companion object {
++        const val LAST = "earlier/1/"
++        const val BEFORE = "earlier/2/"
++        const val KILO = 1024
++    }
++}
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt b/script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt
+index bddf9d84b..86825f4fe 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt
+@@ -14,9 +14,6 @@ import studio.script.cli.USAGE
+ import studio.script.cli.refuse
+ import java.time.LocalDate
+ 
+-/** What a correction costs whoever stands in the middle of an evening: the build he holds, and the one he would get. */
+-internal typealias Corrections = (earlier: TitleFolder, now: TitleFolder) -> List<RoundFinding>
+-
+ /** What lies beside the title. Null stands for what is not there, and then the part that needs it was not run. */
+ internal class RoundThings(
+     val robots: String? = null,
+@@ -24,7 +21,6 @@ internal class RoundThings(
+     val languages: List<LanguageTable> = emptyList(),
+     /** The build that the players of the round before this one hold. */
+     val earlier: TitleFolder? = null,
+-    val corrections: Corrections? = null,
+ )
+ 
+ /** Everything that stands in the way of a round, all at once. It never stops at the first thing it finds. */
+@@ -83,19 +79,16 @@ internal class RoundCheck(
+     /** Before the first round nobody stands in the middle of anything. */
+     private fun corrections(title: RoundTitle): RoundAnswer {
+         val after = round.after ?: return RoundAnswer.Ran(RoundPart.CORRECTIONS, emptyList())
+-        val compare =
+-            things.corrections
+-                ?: return RoundAnswer.NotRun(RoundPart.CORRECTIONS, Clears.US, "two builds cannot be compared yet")
+-        val earlier =
+-            things.earlier
+-                ?: return RoundAnswer.NotRun(
+-                    RoundPart.CORRECTIONS,
+-                    Clears.OWNER,
+-                    "say $AFTER with the build of round $after",
+-                )
+-        return RoundAnswer.Ran(RoundPart.CORRECTIONS, compare(earlier, title.released.folder))
++        val why = "say $AFTER with the build of round $after"
++        val step = step(title) ?: return RoundAnswer.NotRun(RoundPart.CORRECTIONS, Clears.OWNER, why)
++        return RoundAnswer.Ran(RoundPart.CORRECTIONS, step.findings)
+     }
+ 
++    private fun step(title: RoundTitle) = things.earlier?.let { BuildStep(it, title.released.folder) }
++
++    /** What the corrections since the last round mean for whoever is in the middle of an evening, and block nothing. */
++    fun cost(title: RoundTitle): List<String> = step(title)?.lines().orEmpty()
++
+     /**
+      * What the owner should know and what stands in nobody's way: which real ones he never said yes to. Nobody has to say
+      * it to each of a hundred pictures, so they are named only for whoever has begun such a list.
+@@ -178,6 +171,7 @@ internal fun RoundAnswer.lines(): List<String> =
+ /** What is only told. The cut could not decide the notes, and nobody could ever clear them, so they block nothing. */
+ private fun RoundCheck.aside(title: RoundTitle): List<String> =
+     title.released.notes.map { "${RoundPart.LATER.says} · ${Clears.WRITER.says} · only told: $it" } +
++        cost(title).map { "${RoundPart.CORRECTIONS.says} · ${Clears.OWNER.says} · only told: $it" } +
+         told(title).map { "${RoundPart.PLACEHOLDERS.says} · ${Clears.OWNER.says} · only told: $it" }
+ 
+ /** `studioc round check <round folder> <title folder>`. Zero only when nothing is left. */
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/PracticeTitle.kt b/script/cli/src/test/kotlin/studio/script/cli/PracticeTitle.kt
+index e0b61f568..7b7fee932 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/PracticeTitle.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/PracticeTitle.kt
+@@ -11,6 +11,7 @@ import studio.kernel.PlaceId
+ import studio.kernel.SeasonId
+ import studio.kernel.StoryDate
+ import studio.kernel.ThreadId
++import studio.script.model.CanonicalJson
+ import studio.script.model.Cast
+ import studio.script.model.Contact
+ import studio.script.model.ThreadDef
+@@ -33,10 +34,32 @@ import java.io.PrintStream
+ import java.nio.file.Files
+ import java.nio.file.Path
+ import kotlin.test.assertEquals
++import kotlin.test.assertTrue
+ 
+ /** The same title with another `title.pack`. */
+ internal fun TitleFolder.with(pack: TitlePack) = TitleFolder(pack, files + (TITLE_PACK to pack.encode()))
+ 
++/** The same title with one episode built differently, as the compiler would hand it out. */
++internal fun TitleFolder.change(
++    slot: String,
++    change: (EpisodePack) -> EpisodePack,
++): TitleFolder {
++    val path = "$slot.pack"
++    val pack = checkNotNull(PackCodec.V1.decode(files.getValue(path)).getOrNull())
++    return TitleFolder(this.pack, files + (path to PackCodec.V1.encode(change(pack).withHashes())))
++}
++
++/** Another word in the data of this episode, wherever it stands there. */
++internal fun TitleFolder.write(
++    slot: String,
++    old: String,
++    new: String,
++) = change(slot) { pack ->
++    val text = CanonicalJson.encode(EpisodePack.serializer(), pack).decodeToString()
++    assertTrue(old in text, "$slot must have $old")
++    checkNotNull(EpisodePack.decode(text.replace(old, new).encodeToByteArray()).getOrNull())
++}
++
+ /** The mini title with what it is too small to have: pictures, files, places, people and old messages of each episode. */
+ internal object PracticeTitle {
+     const val FIRST = "s1/e01"
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/round/BuildStepTest.kt b/script/cli/src/test/kotlin/studio/script/cli/round/BuildStepTest.kt
+new file mode 100644
+index 000000000..16243f5a7
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/round/BuildStepTest.kt
+@@ -0,0 +1,106 @@
++package studio.script.cli.round
++
++import org.junit.Test
++import studio.kernel.TitleId
++import studio.script.cli.PracticeTitle
++import studio.script.cli.Refusal
++import studio.script.cli.TitleFolder
++import studio.script.cli.change
++import studio.script.cli.releasedThrough
++import studio.script.cli.with
++import studio.script.cli.write
++import studio.script.model.Cast
++import studio.script.model.TitleManifest
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.OptionDef
++import kotlin.test.assertEquals
++import kotlin.test.assertFailsWith
++import kotlin.test.assertTrue
++
++@Suppress("MagicNumber") // Operations and answers, counted.
++internal class BuildStepTest {
++    private val whole = PracticeTitle.folder
++    private val slots = listOf(PracticeTitle.FIRST, PracticeTitle.SECOND)
++
++    private fun step(
++        now: TitleFolder,
++        earlier: TitleFolder = whole,
++    ) = BuildStep(earlier, now)
++
++    private fun BuildStep.says() = findings.map { it.says.substringBefore(" is not in this build") }
++
++    @Test
++    fun aCorrectedSpellingCostsNothing() {
++        assertEquals(slots.associateWith { Change.NONE }, step(whole).changes)
++        val corrected = step(whole.write(PracticeTitle.FIRST, "Please tell me", "Pleese tell me"))
++        assertEquals(mapOf(slots.first() to Change.WORDS, slots.last() to Change.NONE), corrected.changes)
++        assertEquals(emptyList(), corrected.findings)
++    }
++
++    @Test
++    fun aNewAnswerIsBuiltDifferentlyAndNamesTheEpisode() {
++        val step =
++            step(
++                whole.change(PracticeTitle.SECOND) { pack ->
++                    val (first, others) = pack.interactions.first() to pack.interactions.drop(1)
++                    val more =
++                        first.run {
++                            InteractionDef(
++                                present,
++                                tool,
++                                resolve,
++                                prompt,
++                                anchor,
++                                options + OptionDef("Say nothing"),
++                                closesAt,
++                            )
++                        }
++                    pack.run { EpisodePack(header, ops, listOf(more) + others, pages, pins, places, assets, direction) }
++                },
++            )
++        assertEquals(mapOf(slots.first() to Change.NONE, slots.last() to Change.BUILT), step.changes)
++        assertTrue(step.lines().single().startsWith("s1/e02: built differently"), "${step.lines()}")
++        assertEquals(emptyList(), step.findings)
++    }
++
++    @Test
++    fun aPinAndAFlagThatAPlayerMayHoldAreMissed() {
++        val pin = slots.fold(whole) { title, slot -> title.write(slot, "\"P01\"", "\"P91\"") }
++        assertEquals(listOf("The pin P01 of s1/e01"), step(pin).says())
++        assertEquals(Clears.WRITER, step(pin).findings.single().clears)
++        val flag = whole.write(PracticeTitle.FIRST, "\"KEPT\"", "\"HELD\"")
++        assertEquals(listOf("The flag KEPT of s1/e01"), step(flag).says())
++    }
++
++    @Test
++    fun aPersonAConversationAndAPictureAreMissedOnceSomebodyHasSeenThem() {
++        val cast = whole.pack.cast
++        val without =
++            Cast(
++                cast.contacts.filter { it.id.value != "porter" },
++                cast.threads.filter {
++                    it.id.value !=
++                        "back-room"
++                },
++            )
++        val now = whole.with(whole.pack.copy(cast = without, assets = whole.pack.assets - "vault-door"))
++        val expected =
++            listOf("person porter", "conversation back-room", "picture vault-door", "picture vault-door.depth")
++        assertEquals(expected.dropLast(1).map { "The $it of s1/e02" }, step(now).says())
++        assertEquals(emptyList(), step(now, whole.releasedThrough(PracticeTitle.FIRST).folder).findings)
++    }
++
++    @Test
++    fun anEpisodeThatIsGoneAndAnotherTitleAreNoStep() {
++        val short = whole.releasedThrough(PracticeTitle.FIRST).folder
++        val step = step(short)
++        assertEquals(mapOf(slots.first() to Change.WORDS, slots.last() to Change.GONE), step.changes)
++        assertEquals(RoundFinding(Clears.US, "s1/e02 is not in this build any more"), step.findings.first())
++        assertEquals(emptyList(), step(whole, short).findings)
++        val manifest =
++            with(whole.pack.manifest) { TitleManifest(TitleId("other"), name, version, engineApi, seasons = seasons) }
++        val other = whole.with(whole.pack.copy(manifest = manifest))
++        assertFailsWith<Refusal> { step(other) }
++    }
++}
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/round/OpenEveningsTest.kt b/script/cli/src/test/kotlin/studio/script/cli/round/OpenEveningsTest.kt
+new file mode 100644
+index 000000000..e9f3f696e
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/round/OpenEveningsTest.kt
+@@ -0,0 +1,100 @@
++package studio.script.cli.round
++
++import studio.script.cli.EpisodeFile
++import studio.script.cli.PracticeTitle
++import studio.script.cli.Refusal
++import studio.script.cli.TitleFolder
++import studio.script.cli.change
++import studio.script.cli.releasedThrough
++import studio.script.cli.with
++import studio.script.cli.write
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import kotlin.test.Test
++import kotlin.test.assertContentEquals
++import kotlin.test.assertEquals
++import kotlin.test.assertFailsWith
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** Somebody has begun an evening, and then the writer corrects it. */
++@Suppress("MagicNumber") // Builds, counted.
++internal class OpenEveningsTest {
++    private val first = PracticeTitle.folder
++
++    /** The second evening gets one line more with every build. */
++    private fun build(number: Int): TitleFolder =
++        (1 until number).fold(first) { title, more ->
++            title.change(PracticeTitle.SECOND) { pack ->
++                val line = pack.ops.first { it is Op.Say } as Op.Say
++                val ops = pack.ops + line.copy(body = Body.Text("Line $more"))
++                pack.run { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction) }
++            }
++        }
++
++    private fun TitleFolder.after(previous: TitleFolder?) = releasedThrough(PracticeTitle.SECOND, previous)
++
++    private fun edition(number: Int): ByteArray = build(number).files.getValue("${PracticeTitle.SECOND}.pack")
++
++    private fun TitleFolder.carried() = files.filterKeys { it.startsWith("earlier/") }
++
++    @Test
++    fun onlyAnEveningThatIsBuiltDifferentlyIsTakenAlong() {
++        assertEquals(emptyMap(), first.after(null).folder.carried())
++        val same = first.after(first)
++        assertEquals(emptyMap(), same.folder.carried())
++        assertTrue(same.notes.none { "Earlier" in it }, "${same.notes}")
++        val reworded = first.write(PracticeTitle.FIRST, "Please tell me", "Pleese tell me")
++        assertEquals(emptyMap(), reworded.after(first).folder.carried(), "in the better words he goes on where he was")
++        val second = build(2).after(first)
++        val (path, bytes) =
++            second.folder
++                .carried()
++                .entries
++                .single()
++        val structure =
++            EpisodeFile
++                .all(first)
++                .last()
++                .pack.header.structureHash
++        assertEquals("earlier/1/s1/e02/$structure.pack", path)
++        assertContentEquals(edition(1), bytes)
++        assertEquals("s1/e02", second.slots[path], "it lies under the key of its own evening")
++    }
++
++    @Test
++    fun theFourthBuildHoldsTheThirdAndTheSecondAndNoLongerTheFirst() {
++        var handedOut = build(1).after(null).folder
++        for (number in 2..4) handedOut = build(number).after(handedOut).folder
++        val ages = handedOut.carried().mapKeys { it.key.take("earlier/1".length) }
++        assertEquals(setOf("earlier/1", "earlier/2"), ages.keys)
++        assertContentEquals(edition(3), ages["earlier/1"])
++        assertContentEquals(edition(2), ages["earlier/2"])
++        val back = build(3).after(handedOut).folder.carried()
++        assertEquals(
++            listOf("earlier/1"),
++            back.keys.map { it.take("earlier/1".length) },
++            "what is right again is no old one",
++        )
++        assertContentEquals(edition(4), back.values.single())
++    }
++
++    @Test
++    fun aPictureLeavesTheTitleOneRoundAfterItsEvening() {
++        val pack = build(2).pack
++        val without = build(2).with(pack.copy(assets = pack.assets - "vault-door"))
++        val why = assertFailsWith<Refusal> { without.after(first) }.message.orEmpty()
++        assertEquals(
++            "s1/e02 as an earlier build had it names the picture vault-door. Leave it in the title for one more round",
++            why,
++        )
++    }
++
++    @Test
++    fun whoeverBuildsHearsWhatItWeighs() {
++        val note = assertNotNull(build(2).after(first).notes.singleOrNull { "Earlier editions" in it })
++        val kilobytes = -(-edition(1).size).floorDiv(1024)
++        assertEquals("Earlier editions: 1, of s1/e02. They weigh $kilobytes kB", note)
++    }
++}
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/round/RoundCheckTest.kt b/script/cli/src/test/kotlin/studio/script/cli/round/RoundCheckTest.kt
+index 122348601..ef4f2be4c 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/round/RoundCheckTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/round/RoundCheckTest.kt
+@@ -6,6 +6,7 @@ import studio.panel.PanelLanguage
+ import studio.panel.round.PlaceholderYes
+ import studio.panel.round.Round
+ import studio.script.cli.CONTENT_ERROR
++import studio.script.cli.PracticeTitle
+ import studio.script.cli.SUCCESS
+ import studio.script.cli.USAGE
+ import studio.script.cli.runCli
+@@ -135,19 +136,39 @@ class RoundCheckTest : RoundFixture() {
+         assertFalse(broken.any { "Zebra" in it }, "no line of a story stands here")
+     }
+ 
++    /** The players of the round before hold that build, and a save of it is opened in the next one. */
+     @Test
+     fun aRoundAfterAnotherAsksWhatACorrectionCosts() {
+-        val title = RoundTitle.of(practice.title, "s1/e2")
+-        val cost = RoundFinding(Clears.US, "pin P01 is gone")
+-
+-        fun corrections(things: RoundThings) =
+-            lines(round(number = 2), things) { title }.filter { it.startsWith("corrections") }
+-        val compare: Corrections = { old, new -> listOf(cost).filter { old !== new } }
+-        assertTrue("the studio · not run" in corrections(RoundThings()).single())
+-        assertTrue("the owner · not run: say --after" in corrections(RoundThings(corrections = compare)).single())
+-        val earlier = RoundTitle.of(practice.title, "s1/e1").released.folder
+-        val both = RoundThings(earlier = earlier, corrections = compare)
+-        assertEquals(listOf("corrections · the studio · pin P01 is gone"), corrections(both))
++        fun corrections(
++            things: RoundThings,
++            through: Int = 2,
++        ) = lines(round(through, number = 2), things) { RoundTitle.of(practice.title, "s1/e$through") }
++            .filter { it.startsWith("corrections") }
++        assertTrue("the owner · not run: say --after" in corrections(RoundThings()).single())
++        val before = RoundThings(earlier = RoundTitle.of(practice.title, "s1/e2").released.folder)
++        practice.change("seasons/s1/e1.story", "23:50 Nell: ", "23:50 Nell: Well, ")
++        assertEquals(emptyList(), corrections(before), "a better word stands in nobody's way")
++        val shorter = corrections(before, through = 1)
++        assertTrue("corrections · the studio · s1/e02 is not in this build any more" in shorter, "$shorter")
++    }
++
++    @Test
++    fun whatIsBuiltDifferentlyIsToldAndBlocksNothing() {
++        folder.resolve(Round.FILE).writeText(round(number = 2).text())
++        val before = season.resolve("before")
++        PracticeTitle.write(RoundTitle.of(practice.title, "s1/e2").released.folder, before)
++
++        fun told() = check(practice.title, "--after", "$before").second.lines().filter { it.startsWith("corrections") }
++        assertEquals(emptyList(), told(), "an evening that is as it was is no news")
++        practice.change("seasons/s1/e1.story", "23:50 Nell: ", "23:50 Nell: Well, ")
++        val line = "00:08 ME: Read the last loan, please.\n"
++        practice.change("seasons/s1/e2.story", line, line + "00:08 ME: Hello?\n")
++        val expected =
++            listOf(
++                "s1/e01: only words or pictures changed, everybody goes on where they were",
++                "s1/e02: built differently, whoever is in the middle of it begins it again",
++            )
++        assertEquals(expected.map { "corrections · the owner · only told: $it" }, told())
+     }
+ 
+     @Test

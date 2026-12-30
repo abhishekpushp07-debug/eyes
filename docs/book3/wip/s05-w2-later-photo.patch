@@ -1,0 +1,600 @@
+diff --git a/docs/book3/wip/s05/LeakHuntTest.kt.txt b/docs/book3/wip/s05/LeakHuntTest.kt.txt
+new file mode 100644
+index 000000000..1f4377caf
+--- /dev/null
++++ b/docs/book3/wip/s05/LeakHuntTest.kt.txt
+@@ -0,0 +1,51 @@
++package studio.script.cli.round
++
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonElement
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import studio.script.cli.EpisodeFile
++import studio.script.cli.json
++import studio.testkit.Fixtures
++import java.io.File
++import kotlin.test.Test
++
++class LeakHuntTest {
++    private fun leaves(node: JsonElement, path: String, into: MutableMap<String, String>) {
++        when (node) {
++            is JsonArray -> node.forEach { leaves(it, "$path[]", into) }
++            is JsonObject -> node.forEach { (k, v) -> into.putIfAbsent(k, "$path.KEY"); leaves(v, "$path.$k", into) }
++            is JsonPrimitive -> if (node.isString) into.putIfAbsent(node.content, path)
++        }
++    }
++
++    @Test
++    fun hunt() {
++        val out = File(Fixtures.repoRoot().toFile(), "build/hunt.txt").printWriter()
++        val root = Fixtures.repoRoot()
++        for (name in listOf("mini", "p53", "p58", "p61", "p63", "p69", "p70", "p72", "p73", "p75", "three")) {
++            val dir = root.resolve("titles/_fixtures/$name").toFile()
++            fun ep(f: File) = Regex("""/(s\d+)/e(\d+)\.""").find(f.path)?.let { it.groupValues[1] + "/e" + it.groupValues[2].padStart(2, '0') }
++            val texts = dir.walk().filter { it.isFile && it.extension in setOf("toml", "story") }.associateWith { it.readText() }
++            val slots = texts.keys.filter { it.extension == "story" }.mapNotNull(::ep).sorted()
++            for (through in slots.dropLast(1)) {
++                try {
++                    val cut = RoundTitle.of(dir.toPath(), through).released.folder
++                    val said = mutableMapOf<String, String>()
++                    leaves(cut.pack.json(), "title", said)
++                    EpisodeFile.all(cut).forEach { leaves(it.pack.json(), it.slot, said) }
++                    val open = texts.filterKeys { f -> ep(f)?.let { it <= through } ?: (f.name in setOf("cast.toml", "title.toml")) }.values
++                    val shut = texts.filterKeys { f -> ep(f)?.let { it > through } ?: (f.name !in setOf("cast.toml", "title.toml")) }
++                    for ((text, at) in said) {
++                        if (text.length < 3 || open.any { text in it }) continue
++                        val where = shut.filterValues { text in it }.keys.map { it.name }
++                        if (where.isNotEmpty()) out.println("$name through $through | $at | ${text.take(70)} | $where")
++                    }
++                } catch (e: Exception) {
++                    out.println("$name through $through FAILED ${e.message}")
++                }
++            }
++        }
++        out.close()
++    }
++}
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt b/script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt
+index 0dba4406d..1f189561e 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt
+@@ -26,7 +26,8 @@ internal fun ReleasedTitle.met(
+     needs: List<Need>,
+     files: List<AssetFile>,
+ ): List<Pair<Need, StandIn>> {
+-    val phone = JsonObject(folder.pack.json() - "assets").words(plainKeys = false)
++    // A photo in Files is met on the evening on which it opens, and the pack of that evening names it.
++    val phone = JsonObject(folder.pack.json() - "assets" - "files").words(plainKeys = false)
+     return needs.map { need ->
+         val file = files.firstOrNull { it.kind == need.kind && it.matches(need.id) }
+         val id = file?.id ?: need.id
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt b/script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt
+index a9bead0c5..210a1d829 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt
+@@ -48,7 +48,8 @@ internal class RoundTitle private constructor(
+         fun of(
+             folder: Path,
+             story: RoundStory,
+-        ): RoundTitle = of(folder, "s${story.season}/e${story.through}").also { it.mustBe(story.title) }
++        ): RoundTitle =
++            of(folder, story.slot(), CompileOptions(round = story.end())).also { it.mustBe(story.title) }
+ 
+         /**
+          * As strangers get it: every rule of a release holds, but for the stand-ins the owner has said yes to. A real one
+@@ -59,14 +60,18 @@ internal class RoundTitle private constructor(
+             story: RoundStory,
+         ): RoundTitle {
+             val yes = story.placeholders.mapTo(mutableSetOf()) { it.asset to it.digest }
+-            val round = RoundRelease(SeasonId("s${story.season}"), story.through, yes)
+-            val title = of(folder, "s${story.season}/e${story.through}", CompileOptions(release = true, round = round))
++            val options = CompileOptions(release = true, round = story.end().copy(yes = yes))
++            val title = of(folder, story.slot(), options)
+             title.mustBe(story.title)
+             val open = title.open(story).size
+             if (open > NONE) refuse("$open things of this round are not ready. `studioc round check` names them")
+             return title
+         }
+ 
++        private fun RoundStory.slot() = "s$season/e$through"
++
++        private fun RoundStory.end() = RoundRelease(SeasonId("s$season"), through)
++
+         /** @param folder the title as it was written. A refusal quotes no line of the story. */
+         fun of(
+             folder: Path,
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/PracticeTitle.kt b/script/cli/src/test/kotlin/studio/script/cli/PracticeTitle.kt
+index e0b61f568..67c374452 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/PracticeTitle.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/PracticeTitle.kt
+@@ -37,6 +37,14 @@ import kotlin.test.assertEquals
+ /** The same title with another `title.pack`. */
+ internal fun TitleFolder.with(pack: TitlePack) = TitleFolder(pack, files + (TITLE_PACK to pack.encode()))
+ 
++/** Every byte, and what stands inside a compressed pack: whatever somebody could read out of a build that he opened. */
++internal fun TitleFolder.everything(): String =
++    buildString {
++        append(index().decodeToString()).append(pack.json())
++        for ((path, bytes) in files) append(path).append(String(bytes, Charsets.ISO_8859_1))
++        for (episode in EpisodeFile.all(this@everything)) append(episode.pack.json())
++    }
++
+ /** The mini title with what it is too small to have: pictures, files, places, people and old messages of each episode. */
+ internal object PracticeTitle {
+     const val FIRST = "s1/e01"
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/ReleasedTitleTest.kt b/script/cli/src/test/kotlin/studio/script/cli/ReleasedTitleTest.kt
+index 0159dd181..24e7928eb 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/ReleasedTitleTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/ReleasedTitleTest.kt
+@@ -4,14 +4,12 @@ import kotlinx.serialization.json.Json
+ import kotlinx.serialization.json.jsonObject
+ import org.junit.Test
+ import studio.kernel.Hash
+-import studio.script.model.CanonicalJson
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.SeedHistory
+ import studio.script.model.pack.PackCodec
+ import studio.script.model.pack.PackExpectation
+ import studio.script.model.pack.PackReader
+ import studio.script.model.pack.StructureHash
+-import studio.script.model.pack.TitlePack
+ import java.nio.ByteBuffer
+ import java.nio.file.Files
+ import java.time.LocalDate
+@@ -167,28 +165,6 @@ internal class ReleasedTitleTest {
+     private fun TitleFolder.episode(slot: String): EpisodePack =
+         checkNotNull(PackCodec.V1.decode(files.getValue("$slot.pack")).getOrNull())
+ 
+-    /** Every byte, and what stands inside a compressed pack. */
+-    private fun TitleFolder.everything(): String =
+-        buildString {
+-            append(index().decodeToString())
+-            append(CanonicalJson.encode(TitlePack.serializer(), pack).decodeToString())
+-            for ((path, bytes) in files) {
+-                append(path).append(String(bytes, Charsets.ISO_8859_1))
+-                if (path.startsWith(
+-                        "s1/",
+-                    )
+-                ) {
+-                    append(
+-                        CanonicalJson
+-                            .encode(
+-                                EpisodePack.serializer(),
+-                                episode(path.removeSuffix(".pack")),
+-                            ).decodeToString(),
+-                    )
+-                }
+-            }
+-        }
+-
+     private companion object {
+         const val TWO_YEARS = 2L * 366 * 24 * 60
+         const val CUT_ROWS = 7
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/round/LaterPhotoTest.kt b/script/cli/src/test/kotlin/studio/script/cli/round/LaterPhotoTest.kt
+new file mode 100644
+index 000000000..e227b63fd
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/round/LaterPhotoTest.kt
+@@ -0,0 +1,122 @@
++package studio.script.cli.round
++
++import studio.panel.round.PlaceholderYes
++import studio.panel.round.RoundStory
++import studio.script.cli.Refusal
++import studio.script.cli.everything
++import studio.testkit.Fixtures
++import kotlin.io.path.readBytes
++import kotlin.io.path.readText
++import kotlin.io.path.writeText
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFailsWith
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** A photo that lies in Files and in no message. Before its evening nobody finds it in a build, and it stops no round. */
++@Suppress("MagicNumber") // Episodes count from one.
++class LaterPhotoTest {
++    private val practice =
++        PracticeRound().apply {
++            for (name in listOf("return-gate", "return-slip")) picture("box-back", name, "img/e1", standIn = false)
++        }
++
++    private val bytes = String(Fixtures.repoRoot().resolve("titles/_fixtures/box/box-front.webp").readBytes(), LATIN)
++
++    /** Everything that tells of it: the picture, its two names and the folder it lies in. */
++    private val traces = listOf(bytes, "roof-shot", "The roof from below", "Shots of the attic")
++
++    private fun lies(visibleFrom: String) {
++        val folder = "[[folder]]\nid = 'shots'\nname = 'Shots of the attic'\n"
++        val file = "[[file]]\nid = 'roof'\nfolder = 'shots'\nname = 'The roof from below'\nkind = 'image'\n"
++        val shown = "date = '29 Feb 2024'\nimage = 'roof-shot'\nvisibleFrom = $visibleFrom\n"
++        practice.title.resolve("files.toml").writeText(folder + file + shown)
++    }
++
++    private fun painted(standIn: Boolean = false) =
++        practice.picture("box-front", "roof-shot", "img/e2", standIn = standIn)
++
++    private fun story(
++        through: Int,
++        season: Int = 1,
++        vararg yes: PlaceholderYes,
++    ) = RoundStory("mini", season, through, yes.toList())
++
++    private fun release(story: RoundStory) = RoundTitle.release(practice.title, story).released.folder
++
++    private fun found(story: RoundStory) = release(story).everything().let { build -> traces.filter { it in build } }
++
++    private fun open(story: RoundStory) = RoundTitle.of(practice.title, story).open(story).map { it.says }
++
++    private fun refused(story: RoundStory) = assertFailsWith<Refusal> { release(story) }.message.orEmpty()
++
++    /** By the line or by the pin: both belong to the second evening. */
++    private val second = listOf("{ episode = 2, anchor = 'pin(P04)' }", "'P04'")
++
++    @Test
++    fun beforeItsEveningNothingOfItIsInTheBuild() {
++        painted()
++        for (gate in second) {
++            lies(gate)
++            assertEquals(emptyList(), found(story(1)).map { it.take(20) }, gate)
++            assertEquals(traces, found(story(2)), gate)
++        }
++    }
++
++    @Test
++    fun oneThatNobodyHasPaintedYetStopsNoRoundBeforeItsEvening() {
++        for (gate in second) {
++            lies(gate)
++            assertEquals(emptyList(), found(story(1)), gate)
++            assertEquals(emptyList(), open(story(1)), gate)
++            assertTrue("does not compile" in refused(story(2)), gate)
++        }
++    }
++
++    @Test
++    fun theOwnerIsAskedAboutAStandInOnItsEveningAndNotBefore() {
++        painted(standIn = true)
++        for (gate in second) {
++            lies(gate)
++            assertEquals(emptyList(), open(story(1)), gate)
++            assertEquals(emptyList(), found(story(1)), gate)
++            val asked = open(story(2)).single()
++            assertTrue(asked.startsWith("Episode 2: image roof-shot is a stand-in."), asked)
++            assertTrue("does not compile" in refused(story(2)), gate)
++            val yes = PlaceholderYes("roof-shot", asked.substringAfter("digest "))
++            assertEquals(traces, found(story(2, yes = arrayOf(yes))), gate)
++        }
++    }
++
++    @Test
++    fun whatLiesThereFromTheStartIsNeededInTheFirstRound() {
++        lies("'always'")
++        assertTrue("does not compile" in refused(story(1)))
++        painted(standIn = true)
++        assertTrue(open(story(1)).single().startsWith("Episode 1: image roof-shot is a stand-in."))
++        assertTrue("does not compile" in refused(story(1)))
++        painted()
++        assertEquals(traces, found(story(1)))
++    }
++
++    /** Every season counts its episodes from one, and the photo of the second season opens on its first evening. */
++    @Test
++    fun theFirstEveningOfTheNextSeasonIsLaterThanTheWholeFirstOne() {
++        practice.again()
++        val line = "00:03 Nell: The roof is open."
++        val script = practice.title.resolve("seasons/s2/e1.story")
++        script.writeText(script.readText().replaceFirst("! 00:02", "@ Nell\n$line\n! 00:04"))
++        lies("{ episode = 1, anchor = 'message(nell,\"The roof is open.\")' }")
++        for (through in 1..2) assertEquals(emptyList(), found(story(through)), "round through $through")
++        assertTrue("does not compile" in refused(story(1, season = 2)))
++        painted()
++        for (through in 1..2) assertEquals(emptyList(), found(story(through)).map { it.take(20) }, "$through")
++        assertEquals(traces, found(story(1, season = 2)))
++        assertFalse("The roof is open." in release(story(2)).everything())
++    }
++
++    private companion object {
++        val LATIN = Charsets.ISO_8859_1
++    }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt
+index dc9913478..004045f8a 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt
+@@ -10,6 +10,7 @@ import studio.kernel.ThreadId
+ import studio.script.compiler.CheckedSeason
+ import studio.script.compiler.emit.AssetManifest
+ import studio.script.compiler.read.TitleSource
++import studio.script.compiler.resolve.SeasonTree
+ import studio.script.model.ir.FileContent
+ import studio.script.model.ir.FileDef
+ import studio.script.model.ir.FileDirectory
+@@ -20,7 +21,8 @@ import studio.script.model.ir.Target
+ 
+ /**
+  * Resolve once the final operation indices and every season's binding blocks are available. A release needs the pages
+- * of every document up to the [last] episode of its season. The cut takes the others out with their file.
++ * of every document up to the [last] episode of its season, and every build the pictures. The cut takes the others out
++ * with their file.
+  */
+ internal fun TitleSource.bindFiles(
+     seasons: List<CheckedSeason>,
+@@ -29,8 +31,8 @@ internal fun TitleSource.bindFiles(
+     last: Map<SeasonId, Int> = emptyMap(),
+ ): Outcome<FileDirectory?> =
+     fileDeclarations().flatMap { directory ->
+-        val needed = { at: FileOrigin -> release && at.episode <= (last[at.season] ?: Int.MAX_VALUE) }
+-        if (directory == null) Outcome.Ok(null) else FileResolver(directory, seasons, assets, needed).resolve()
++        val holds = { at: FileOrigin -> at.episode <= (last[at.season] ?: Int.MAX_VALUE) }
++        if (directory == null) Outcome.Ok(null) else FileResolver(directory, seasons, assets, release, holds).resolve()
+     }
+ 
+ private data class LocatedBlock(
+@@ -42,7 +44,8 @@ private class FileResolver(
+     private val directory: FileDeclarations,
+     private val seasons: List<CheckedSeason>,
+     private val assets: AssetManifest,
+-    private val needed: (FileOrigin) -> Boolean,
++    private val release: Boolean,
++    private val holds: (FileOrigin) -> Boolean,
+ ) {
+     private val problems = mutableListOf<Problem>()
+     private val bindings =
+@@ -79,11 +82,15 @@ private class FileResolver(
+ 
+     private fun resolve(entry: FileEntry): FileDef? {
+         val ref = directory.ref("${entry.path}.${entry.link.key}")
+-        val source = content(entry)
++        val opens = seasons.firstNotNullOfOrNull { season -> entry.opensIn(season.tree)?.let { season.at(it) } }
++        val source = content(entry) ?: unpainted(entry, opens)
+         if (source == null) return missing(ref, "Expected one matching file source")
+-        if (source is FileContent.Document && source.lineCount == EMPTY && needed(source.origin)) {
++        if (source is FileContent.Document && source.lineCount == EMPTY && release && holds(source.origin)) {
+             return missing(ref, "Supply the document pages before release")
+         }
++        if (opens != null && source.origin()?.isBefore(opens) == true) {
++            return missing(ref, "Its words stand in an earlier episode than the one that opens it. Write them there")
++        }
+         val at = directory.ref("${entry.path}.visibleFrom")
+         val visibility = visibility(entry.gate, at) ?: return missing(at, "Expected one matching pin or episode anchor")
+         return FileDef(entry.id, entry.details, source, visibility)
+@@ -108,6 +115,30 @@ private class FileResolver(
+         }
+     }
+ 
++    /** A photo without any file may still wait when the build ends before it opens. */
++    private fun unpainted(
++        entry: FileEntry,
++        opens: FileOrigin?,
++    ): FileContent? {
++        val waits = entry.link.key == "image" && opens != null && !holds(opens)
++        if (!waits || assets.files.any { it.id == entry.link.value }) return null
++        return AssetId.of(entry.link.value).getOrNull()?.let(FileContent::Image)
++    }
++
++    private fun CheckedSeason.at(episode: Int) = FileOrigin(tree.season.id, episode)
++
++    private fun FileContent.origin(): FileOrigin? =
++        when (this) {
++            is FileContent.Document -> origin
++            is FileContent.Log -> origin
++            else -> null
++        }
++
++    private fun FileOrigin.isBefore(other: FileOrigin): Boolean {
++        val order = seasons.map { it.tree.season.id }
++        return compareValuesBy(this, other, { order.indexOf(it.season) }, { it.episode }) < EMPTY
++    }
++
+     private fun record(link: FileLink): FileContent? {
+         val id = link.value
+         val match = bindings[link.key to id]?.singleOrNull() ?: return null
+@@ -157,6 +188,27 @@ internal fun AssetManifest.resolveImage(id: String): FileContent.Image? {
+     return FileContent.Image(checked)
+ }
+ 
++/**
++ * From which evening of the [season] on somebody can hold this file, or null when another season opens it. Whoever could read
++ * its name or its picture sooner would know what is to come.
++ */
++internal fun FileEntry.opensIn(season: SeasonTree): Int? =
++    when (gate) {
++        is FileGate.Always -> {
++            FIRST_LINE
++        }
++
++        is FileGate.Pin -> {
++            season.pins.pins[gate.id]?.episode
++        }
++
++        is FileGate.Point -> {
++            val evening = season.episodes.singleOrNull { it.number == gate.episode }
++            val found = evening?.let { Anchors(season, it).at(gate.anchor, SourceRef(path, FIRST_LINE)) }
++            gate.episode.takeIf { found is Outcome.Ok }
++        }
++    }
++
+ /** An ambiguous episode must never be mistaken for an absent match in another season. */
+ internal fun List<CheckedSeason>.fileAnchor(
+     point: FileGate.Point,
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesReader.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesReader.kt
+index bebbfef6e..9b2cd0026 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesReader.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesReader.kt
+@@ -13,6 +13,7 @@ import studio.kernel.SourceRef
+ import studio.kernel.StoryDate
+ import studio.script.compiler.read.TitleSource
+ import studio.script.compiler.read.TomlSource
++import studio.script.compiler.resolve.SeasonTree
+ import studio.script.model.ir.FileDetails
+ import studio.script.model.ir.FileFolder
+ 
+@@ -52,10 +53,16 @@ internal class FileDeclarations(
+ 
+     fun ref(path: String): SourceRef = SourceRef(FILE_NAME, source.line(path))
+ 
+-    /** A photo in the files app may be in no message at all. Every picture is written once, even when two files show it. */
+-    fun pictures(): List<NamedAsset> =
++    /**
++     * What Files can show in this [episode] of the [season], today's and what he has had since earlier ones. A photo may be in
++     * no message at all, and a pack that named it too soon would give it away. Two files of one picture name it once.
++     */
++    fun pictures(
++        season: SeasonTree,
++        episode: Int,
++    ): List<NamedAsset> =
+         files
+-            .filter { it.link.key == "image" }
++            .filter { it.link.key == "image" && (it.opensIn(season) ?: Int.MAX_VALUE) <= episode }
+             .distinctBy { it.link.value }
+             .map { NamedAsset(it.link.value, "image", ref("${it.path}.image"), "files") }
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetManifest.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetManifest.kt
+index 3c300d486..6336d7b96 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetManifest.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetManifest.kt
+@@ -7,6 +7,7 @@ import studio.kernel.Severity
+ import studio.kernel.SourceRef
+ import studio.script.compiler.bind.BindingBlock
+ import studio.script.compiler.bind.BindingFile
++import studio.script.compiler.bind.FileEntry
+ import studio.script.compiler.bind.NamedAsset
+ import studio.script.compiler.bind.SoundsBinding
+ import studio.script.compiler.bind.StoryTables
+@@ -164,6 +165,7 @@ internal fun references(
+     source: TitleSource,
+     problems: MutableList<Problem>,
+     bindings: List<Path> = source.bindings,
++    opens: (FileEntry) -> Boolean = { true },
+ ): Set<String> =
+     buildSet {
+         val title = source.manifest
+@@ -184,7 +186,7 @@ internal fun references(
+         val directory = source.fileDeclarations()
+         problems.addAll(directory.problemsOrEmpty())
+         for (file in directory.getOrNull()?.files.orEmpty()) {
+-            if (file.link.key == "image") add(file.link.value)
++            if (file.link.key == "image" && opens(file)) add(file.link.value)
+         }
+         val stages = mutableListOf<BindingBlock>()
+         for (path in bindings) {
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt
+index 7c1cf172e..cd3263d0e 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt
+@@ -36,12 +36,7 @@ public object Placeholders {
+         through: Int = Int.MAX_VALUE,
+     ): Outcome<List<EpisodePack>> {
+         val problems = mutableListOf<Problem>()
+-        val filed =
+-            source
+-                .fileDeclarations()
+-                .getOrNull()
+-                ?.pictures()
+-                .orEmpty()
++        val directory = source.fileDeclarations().getOrNull()
+         val packs =
+             season.episodes.map { lowered ->
+                 val header = lowered.pack.header
+@@ -51,6 +46,7 @@ public object Placeholders {
+                 val resolver = MediaRefs(lowered, Anchors(season.tree, episode), assets, needed, problems)
+                 val info = InfoPages.forEpisode(source.cast, season.tree, episode)
+                 problems.addAll(info.problemsOrEmpty())
++                val filed = directory?.pictures(season.tree, header.episode).orEmpty()
+                 val pack =
+                     lowered.pack
+                         .withInfoPages(info.getOrNull().orEmpty().values)
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/RoundEnd.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/RoundEnd.kt
+index b9dfd79ab..a2cdd88a2 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/RoundEnd.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/RoundEnd.kt
+@@ -7,12 +7,15 @@ import studio.kernel.Severity
+ import studio.kernel.SourceRef
+ import studio.script.compiler.CheckedSeason
+ import studio.script.compiler.CompileOptions
++import studio.script.compiler.bind.FileEntry
+ import studio.script.compiler.bind.PictureCuts
+ import studio.script.compiler.bind.StoryTables
++import studio.script.compiler.bind.opensIn
+ import studio.script.compiler.check.ActionCheck
+ import studio.script.compiler.check.KnownFindings
+ import studio.script.compiler.check.heldFor
+ import studio.script.compiler.read.TitleSource
++import studio.script.compiler.resolve.SeasonAssembler
+ import studio.script.compiler.resolve.SeasonTree
+ import studio.script.model.ir.PackHeader
+ 
+@@ -155,5 +158,9 @@ private fun TitleSource.names(last: Map<SeasonId, Int>): Set<String> {
+                 .map { titleDir.resolve("seasons/${season.id}/e${it.number}.bind.toml") }
+         }
+     val asking = bindings - later
+-    return references(this, mutableListOf(), asking) + named(this, StoryTables.all, asking).map { it.id }
++    val seasons by lazy { manifest.seasons.map { SeasonAssembler.assemble(this, it) } }
++    val opens = { file: FileEntry ->
++        seasons.any { season -> file.opensIn(season)?.let { it <= last.getValue(season.season.id) } == true }
++    }
++    return references(this, mutableListOf(), asking, opens) + named(this, StoryTables.all, asking).map { it.id }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/FilePicturesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/FilePicturesTest.kt
+new file mode 100644
+index 000000000..f9d231198
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/FilePicturesTest.kt
+@@ -0,0 +1,55 @@
++package studio.script.compiler
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.script.compiler.emit.Emitter
++import studio.script.compiler.read.ManifestReader
++import studio.script.model.pack.PackCodec
++import studio.testkit.Fixtures
++import kotlin.io.path.copyTo
++import kotlin.io.path.createDirectories
++import kotlin.io.path.readText
++import kotlin.io.path.writeText
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++
++/** Files looks its photos up in the pack of the evening that is played, so one stands there from its evening on and never before. */
++internal class FilePicturesTest {
++    @get:Rule val temporary = TemporaryFolder()
++
++    private val fixtures = Fixtures.repoRoot().resolve("titles/_fixtures")
++
++    @Test
++    fun aPhotoStandsInThePackOfItsEveningAndOfEveryLaterOne() {
++        val root = temporary.newFolder().toPath()
++        check(fixtures.resolve("p75").toFile().copyRecursively(root.toFile(), true))
++        val second = root.resolve("seasons/s1/e2.story")
++        second.writeText(second.readText().replaceFirst("? What happens", "+ P04 | The oar | It is dry.\n? What happens"))
++        val gates =
++            mapOf(
++                "start" to "'always'",
++                "hook" to "'P01'",
++                "boat" to "{ episode = 2, anchor = 'What happens to the bell?' }",
++                "oar" to "'P04'",
++                "spring" to "{ episode = 3, anchor = 'message(tern,\"The bell has a new clapper.\")' }",
++            )
++        val images = root.resolve("assets/img/e1").createDirectories()
++        val rows =
++            gates.map { (name, gate) ->
++                fixtures.resolve("box/box-front.webp").copyTo(images.resolve("$name.webp"))
++                "[[file]]\nid = '$name-file'\nfolder = 'desk'\nname = 'Photo'\nkind = 'image'\n" +
++                    "date = '1 Mar 2028'\nimage = '$name'\nvisibleFrom = $gate\n"
++            }
++        root.resolve("files.toml").writeText("[[folder]]\nid = 'desk'\nname = 'Desk'\n" + rows.joinToString(""))
++
++        val source = assertNotNull(ManifestReader.read(root).getOrNull())
++        val draft = Emitter.draft(source)
++        val files = assertNotNull(draft.getOrNull(), "${draft.problemsOrEmpty()}").files
++        val packs = files.filterKeys { it.startsWith("s1/") }.toSortedMap().values
++        val named = packs.map { pack -> PackCodec.V1.decode(pack).getOrNull()?.header?.assetRefs.orEmpty().map { it.id } }
++        val early = listOf("start", "hook")
++        val later = early + listOf("boat", "oar")
++        assertEquals(listOf(early, later, later + "spring"), named)
++    }
++}
