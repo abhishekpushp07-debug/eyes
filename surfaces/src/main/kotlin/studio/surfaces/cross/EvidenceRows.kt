@@ -12,7 +12,10 @@ internal data class EvidenceRow(
     val label: String,
 )
 
-/** Reveals append to each thread independently. Never put a message body in a saved list key. */
+/**
+ * The name of each row holds as long as the row does. A message is called after its line, so that it keeps its name when another
+ * one above it is taken down. Never put a message body in a saved list key.
+ */
 internal fun List<Pair<Target, String>>.identified(): List<EvidenceRow> {
     val counts = mutableMapOf<ThreadId, Int>()
     return mapNotNull { (source, label) ->
@@ -23,8 +26,8 @@ internal fun List<Pair<Target, String>>.identified(): List<EvidenceRow> {
                 }
 
                 is Target.Message -> {
-                    val n = counts.getOrDefault(source.thread, NONE).inc()
-                    counts[source.thread] = n
+                    val n =
+                        source.row ?: counts.getOrDefault(source.thread, NONE).inc().also { counts[source.thread] = it }
                     "message:${source.thread.value}:$n"
                 }
 
