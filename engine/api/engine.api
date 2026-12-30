@@ -1270,7 +1270,7 @@ public final class studio/engine/query/ArgumentFilesKt {
 }
 
 public final class studio/engine/query/ArgumentViewKt {
-	public static final fun getHeldPins (Lstudio/engine/session/SessionState;)Ljava/util/List;
+	public static final fun getHeldPins (Lstudio/engine/session/SessionState;)Lkotlinx/collections/immutable/PersistentList;
 	public static final fun getRoaming (Lstudio/engine/session/SessionState;)Lstudio/engine/query/InteractionView;
 }
 
