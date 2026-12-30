@@ -23,6 +23,13 @@ class VisitTest {
     }
 
     @Test
+    fun `a picture stays on the page it was opened on`() {
+        val open = Visit().look(tea)
+        assertEquals(tea, open.open)
+        assertNull(open.go(Place.Albums).open)
+    }
+
+    @Test
     fun `each place keeps its own row while the player is elsewhere`() {
         val all = Spot("picture:tea", 12, 2)
         val inside = Spot("picture:bus", 30, 3)

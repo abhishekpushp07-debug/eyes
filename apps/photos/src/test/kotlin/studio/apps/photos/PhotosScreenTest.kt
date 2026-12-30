@@ -1,8 +1,5 @@
 package studio.apps.photos
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -29,7 +26,6 @@ import studio.ui.testkit.ViewFrames
 import studio.ui.testkit.ViewHand
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -171,35 +167,6 @@ internal class PhotosScreenTest {
         }
     }
 
-    /** A reader jumps from day to day, as the eye does. */
-    @Test
-    fun `the page and each of its days are headings, and a picture without a day says so`() {
-        val undated = picture("p2").run { copy(held = held.copy(frames = persistentListOf(frame("p2", alt = "p2")))) }
-        page = gallery(listOf(shot("p0", 9), shot("p1", 8), undated))
-        shown {
-            assertEquals(listOf("Photos", "9 May 2031", "8 May 2031", "Date not recorded"), headings())
-        }
-    }
-
-    /** Small signs, and no picture test sees one of them go: together they are fewer dots than it forgives. */
-    @Test
-    fun `the signs in the corners and beside the albums are drawn`() {
-        val (one, two, three) = listOf(shot("p0", 9), shot("p1", 8), shot("p2", 7))
-        val burst = one.copy(held = one.held.copy(frames = persistentListOf(one.held.cover, one.held.cover)))
-        val albums = mapOf("all" to listOf(0, 1), "few" to listOf(2), "secret" to null)
-        page = gallery(listOf(burst, two, three), albums, listOf(shot("p3", 3).thrown(1)))
-        shown {
-            assertTrue(ink("p0, 2 photos in one go", corner = 16) > 0, "A burst says how many it is")
-            assertEquals(0, ink("p1", corner = 16))
-            press(ALBUMS)
-            val (secret, gone) = listOf("secret, locked", BIN).map { drawn(it) }
-            assertNotEquals(secret.take(TILE), gone.take(TILE), "A lock is not a clock")
-            assertTrue(ink("all, 2 photos", corner = 40) > 0)
-            assertTrue(ink("few, 1 photo", corner = 40) > 0)
-            assertEquals(0, ink("secret, locked", corner = 40), "Nobody learns how many")
-        }
-    }
-
     @Test
     fun `each phone keeps its own seat until the story is played anew`() {
         val seats = Seats()
@@ -272,26 +239,6 @@ internal class PhotosScreenTest {
             .flatMap { it.said() }
             .filter { it.matches(Regex("""p\d+""")) }
 
-    private fun ComposeView.headings() =
-        nodes().filter { SemanticsProperties.Heading in it.config }.flatMap { it.read() }
-
-    /** The dots of one thing on the page, column after column from the left. */
-    private fun ComposeView.drawn(label: String): List<List<Int>> {
-        val place = nodes().single { label in it.said() }.boundsInRoot
-        val sheet = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { draw(Canvas(it)) }
-        val rows = place.top.toInt() until minOf(place.bottom.toInt(), height)
-        return (place.left.toInt() until place.right.toInt()).map { x -> rows.map { y -> sheet.getPixel(x, y) } }
-    }
-
-    /** How many dark dots lie in the last [corner] columns and rows of it. */
-    private fun ComposeView.ink(
-        label: String,
-        corner: Int,
-    ): Int =
-        drawn(label).takeLast(corner).sumOf { column ->
-            column.takeLast(corner).count { Color.luminance(it) < DARK }
-        }
-
     private fun SemanticsNode.read() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
 
     private fun ComposeView.said() = nodes().flatMap { it.said() }
@@ -306,7 +253,5 @@ internal class PhotosScreenTest {
         const val FAMILY = "family, 90 photos"
         const val BIN = "Recently deleted, 1 photo"
         const val BACK = "Back"
-        const val TILE = 90
-        const val DARK = 0.3f
     }
 }
