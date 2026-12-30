@@ -242,6 +242,20 @@
 "it.guard == null",
 "29 what comes in the branch of the question itself is not sure",
 "ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"lines.inFeed(line) || line in changes",
+"lines.inFeed(line)",
+"29 a paper of a changed message can still be had (the state before)",
+"ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+" && holds(it)",
+"",
+"29 the paper of a message answers for the message",
+"ChangedAnswerTest"
 ]
 ]
 }

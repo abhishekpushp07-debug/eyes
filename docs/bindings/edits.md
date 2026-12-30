@@ -22,7 +22,8 @@ of = 'message(page, 21:40, "Last train")'
 - What the player kept he can lay on a table in the words he kept, also when the message is gone. Without a pin he has only the words of
   now, so an answer that needs the old ones needs a second way.
 - For every question that wants old words the compiler tries every road that leads to it. On each one somebody who kept nothing must be able to
-  give one right answer: words that still stand, or a paper from a `+` line. If not, `STORY_ANSWER_CHANGED` names the question, the message and the
+  give one right answer: words that still stand, or a paper from a `+` line. A paper with `grant = "manual"` that he left lying is gone with the
+  first words of its message. If there is none, `STORY_ANSWER_CHANGED` names the question, the message and the
   change. It is a warning in a draft and stops a release, unless `# MEANT: why` stands above the question. In a feed it is `BIND_SOCIAL_GONE`, see
   [social](social.md).
 - `This message was deleted` takes a message down. For new words, teach `title.toml` the wording once. The part called `text` is the new
