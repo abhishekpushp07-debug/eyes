@@ -9,7 +9,10 @@ import java.io.File
 private const val BEST = 100
 
 /** For the eye of whoever walks through the phase. No test stands on it. */
-internal fun SlicePlayer.photo(name: String) {
+internal fun SlicePlayer.photo(
+    name: String,
+    phase: String = "hearing",
+) {
     val view = root
     val picture =
         object : Picture() {
@@ -22,7 +25,7 @@ internal fun SlicePlayer.photo(name: String) {
             override fun draw(canvas: Canvas) = view.draw(canvas)
         }
     val frame = Bitmap.createBitmap(picture, view.width, view.height, Bitmap.Config.ARGB_8888)
-    val file = File("build/reports/hearing/$name.png").apply { parentFile?.mkdirs() }
+    val file = File("build/reports/$phase/$name.png").apply { parentFile?.mkdirs() }
     file.outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, BEST, it) }
     frame.recycle()
 }
