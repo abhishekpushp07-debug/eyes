@@ -4,9 +4,10 @@ Everybody stands still for the limit of the five-hour window and is woken just a
 
 ## Where it stands
 
-- `book3/joined` holds round fifteen, code 1fdc4a617, and pages above it. The keeper compiled all of it anew on a new computer (every module, all test sources, APK, exit 0); no test of it has run here yet.
-- Of 625 pockets **224 are accepted or were done before**, see `verdicts.csv`; P65.10 and P65.11 among them wait as `built` for P65.08 (decision 154). No phase is closed. Nothing has run on a real phone.
-- **The older save and "Continue":** the walk is running, the keeper alone. Until its answer is here nothing is joined.
+- `book3/joined` holds **round sixteen**, c061057d2 (code tested on 035102482), since 30 December, 19:46 UTC: S14 eb96de240, S06 efbebe47e, S10 380c1971e and S12's one line on round fifteen. Android, twenty modules: 4,769 tests, 2 red (S03's picture; `StrandsTest` 2.0099 of 2 ms). Pure modules with the titles: 4,730, 0 failed, 1 skipped. Guards, seams, API pages, all test sources and the APK green. Open: ktlint at `DrawnClockTest.kt:86` (S10), `ledgerCheck` at P52.09 (S11), detekt. **Every crew merges it once.**
+- Round seventeen: S05 18e7bc1f1, S15 650cffe0a, then S09, S07, S12, S13 as their JOINs come.
+- Of 625 pockets **228 are done** (`count.py`). No phase is closed. Nothing has run on a real phone.
+- **The older save comes back** in round fifteen (`walk-older-save.md`), but "Continue" shows no options: decision 161, open.
 - The examiner has read 20 of the 221 done pockets, drawn by chance: 19 hold, 1 fell (P61.14, S03 has mended it, unbroken yet). His notes, the draw and his patches: `../wip/cto-exam/`. None of the patches was compiled.
 - **`ledgerCheck` has never been green on `joined`** (decision 152): it does not know `back`, and `pockets.json` holds 350 of 625 orders. The mend lies on `book3/s11`, not compiled.
 
