@@ -157,6 +157,17 @@ class Phone:
 
 
 @dataclass(frozen=True)
+class SeekTrace:
+    phone: Phone
+    run: str
+    fixture: int
+    frame_count: int
+    seed: int
+    key_frame: int
+    seeks: tuple[tuple[int, int | None, int], ...]
+
+
+@dataclass(frozen=True)
 class Reading:
     phone: Phone
     driver: str
@@ -172,9 +183,44 @@ class Reading:
     frame_count: int | None = None
     fixture: int | None = None
     seed: int | None = None
+    seek_trace: SeekTrace | None = None
 
 
-def numbers(phones, readings):
+def check_seek_time(sample, plan, value):
+    trace = sample.seek_trace
+    if (not isinstance(plan, dict) or not isinstance(trace, SeekTrace)
+            or trace.phone != sample.phone or trace.run != sample.run):
+        raise ValueError('Need the saved clip plan and a trace from this phone and run')
+    if type(trace.key_frame) is not int or not 0 <= trace.key_frame < sample.frame_count - 1:
+        raise ValueError('Need a clip key frame with a successor')
+    fields = dict(build=sample.phone.build, fixture=sample.fixture, frame_count=sample.frame_count,
+                  seed=sample.seed, key_frame=trace.key_frame)
+    for name, expected in fields.items():
+        observed = trace.phone.build if name == 'build' else getattr(trace, name)
+        if (type(observed) is not type(expected) or observed != expected
+                or type(plan.get(name)) is not type(expected) or plan[name] != expected):
+            raise ValueError(f'Clip trace or saved plan disagrees on {name}')
+    order = plan.get('requests')
+    if (not isinstance(order, (list, tuple)) or len(order) != 50
+            or any(type(n) is not int or not 0 <= n < sample.frame_count for n in order)
+            or len(set(order)) != 50 or not isinstance(trace.seeks, (list, tuple)) or len(trace.seeks) != 50):
+        raise ValueError('Need 50 distinct planned requests and 50 raw seeks')
+    slowest = 0
+    for target, event in zip(order, trace.seeks, strict=True):
+        if not isinstance(event, (list, tuple)) or len(event) != 3:
+            raise ValueError('Need requested frame, printed frame and elapsed nanoseconds')
+        requested, printed, ns = event
+        if type(requested) is not int or requested != target or type(printed) is not int or printed != target:
+            raise ValueError('Cannot score a missing, incorrect or out-of-order seek')
+        if type(ns) is not int or not 0 < ns < 1 << 63:
+            raise ValueError('Need positive signed Long nanoseconds')
+        slowest = max(slowest, ns)
+    if value != 1 + (slowest - 1) // 1_000_000:
+        raise ValueError('Seek time must match the slowest seek rounded up to whole milliseconds')
+    return trace.key_frame
+
+
+def numbers(phones, readings, *, clip_plan=None):
     """Return Markdown after validating the whole batch. Callers own physical provenance."""
     owners = claims()
     by_phone = {}
@@ -234,6 +280,13 @@ def numbers(phones, readings):
             clip_fixture = fixture
         elif sample.frame_count is not None or sample.fixture is not None or sample.seed is not None:
             raise ValueError('Unexpected clip metadata')
+        if key == 'seekMs':
+            key_frame = check_seek_time(sample, clip_plan, value)
+            if clip_key is not None and key_frame != clip_key:
+                raise ValueError('Conflicting clip key frames')
+            clip_key = key_frame
+        elif sample.seek_trace is not None:
+            raise ValueError('Unexpected seek trace')
         frames = sample.key_frame, sample.step_from, sample.step_printed
         if key == 'stepBackMs':
             if (any(type(frame) is not int for frame in frames) or not 0 <= sample.key_frame < sample.frame_count - 1

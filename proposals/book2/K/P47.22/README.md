@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The nineteen tests read its `tools/device/bench_all.py` declarations and the Floor and Reference
+The twenty-two tests read its `tools/device/bench_all.py` declarations and the Floor and Reference
 budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
 Keep that collector, its observations, regression baselines and reports intact at integration.
@@ -57,6 +57,14 @@ The lower bound permits 50 distinct seeks. Floor and Reference have positive tim
 Lite and Mid have only the drop and seek-error limits. Only submit seekMs with a
 wrongSeeksOf50 reading of zero for 50 trials on that same phone in that same run. Keep any
 failed frame counts. Do not submit their seek time for scoring. Input order is immaterial.
+For seekMs only, attach `seek_trace=SeekTrace(phone, run, fixture, frame_count, seed, key_frame, seeks)`
+to the timing row and pass the independent saved P48.24 plan to `numbers(..., clip_plan=plan)`.
+Use the six named inputs in P47.23, including the original 50 requests. Keep ordered triples
+of requested frame, printed frame and positive signed Long elapsed nanoseconds. All prints
+must match. Submit the slowest elapsed time rounded up to whole milliseconds, even when over
+budget. For example, 300,000,001 ns gives 301 ms and fails Floor. No timing can be released
+from the aggregate alone. Retain and report accuracy without timing on any miss. P47.23
+checks the two accuracy records separately. These checks trust the plan and raw inputs.
 For stepBackMs, pass zero-based integer fields `key_frame`, `step_from` and `step_printed`.
 The last two must be the following frame and the key frame itself. On a 50-frame fixture,
 `key_frame=48, step_from=49, step_printed=48` is the last valid step. Starting at frame 50

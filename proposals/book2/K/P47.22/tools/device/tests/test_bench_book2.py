@@ -7,13 +7,19 @@ import subprocess
 import tomllib
 import unittest
 
-from bench_book2 import BUDGETS, DRIVERS, OTHER, TIERS, Phone, Reading, claims, numbers, plan
+from bench_book2 import BUDGETS, DRIVERS, OTHER, TIERS, Phone, Reading, SeekTrace, claims, numbers, plan
 
 ROOT = Path(__file__).resolve().parents[3]
 REF = Path(os.environ['BOOK1_REF'])
 FLOOR = Phone('budget', 'Test A', '14', 'a' * 40, '2026-02-03', 'Floor')
 SAMPLE = Reading(FLOOR, 'bench-chat.sh', 'R01', 'scrollP95Ms', '16.6')
 CLIP = Reading(FLOOR, 'P48.24/bench-clips.sh', 'A', 'firstFrameMs', '300', frame_count=50, fixture=1, seed=0)
+ORDER = tuple((7 + 9 * i) % 50 for i in range(50))
+PLAN = dict(build=FLOOR.build, fixture=1, frame_count=50, seed=0, key_frame=48, requests=ORDER)
+SEEKS = tuple((n, n, 300_000_000) for n in ORDER)
+TRACE = SeekTrace(FLOOR, 'A', 1, 50, 0, 48, SEEKS)
+TIMING = replace(CLIP, key='seekMs', seek_trace=TRACE)
+PROOF = replace(CLIP, key='wrongSeeksOf50', value='0', attempts=50)
 
 
 class BenchPlanTest(unittest.TestCase):
@@ -145,20 +151,64 @@ class BenchPlanTest(unittest.TestCase):
                 numbers([bad.phone], [bad])
 
     def test_seek_time_needs_same_run_phone_and_correct_frames(self):
-        seeks = replace(CLIP, key='wrongSeeksOf50', value='0', attempts=50)
-        timing = replace(CLIP, key='seekMs')
+        seeks, timing = PROOF, TIMING
         other = replace(FLOOR, label='other')
         for pair in ([timing, seeks], [seeks, timing]):
-            self.assertIn('| seekMs | 300 | 300 | A | pass |', numbers([FLOOR], pair))
+            self.assertIn('| seekMs | 300 | 300 | A | pass |', numbers([FLOOR], pair, clip_plan=PLAN))
         for proof in (replace(seeks, run='B'), replace(seeks, value='1'), replace(seeks, phone=other)):
             for pair in ([timing, proof], [proof, timing]):
                 with self.assertRaises(ValueError):
-                    numbers([FLOOR, other], pair)
+                    numbers([FLOOR, other], pair, clip_plan=PLAN)
         with self.assertRaises(ValueError):
-            numbers([FLOOR], [timing])
+            numbers([FLOOR], [timing], clip_plan=PLAN)
         for name in ('firstFrameMs', 'seekMs', 'stepBackMs'):
             with self.assertRaises(ValueError):
-                numbers([FLOOR], [seeks, replace(timing, key=name, value='0')])
+                numbers([FLOOR], [seeks, replace(CLIP, key=name, value='0')], clip_plan=PLAN)
+
+    def test_trace_is_bound_to_phone_run_and_independent_saved_plan(self):
+        for changes in (dict(phone=replace(FLOOR, label='other')), dict(run='B'), dict(fixture=True),
+                        dict(frame_count=51), dict(seed=1 << 48), dict(key_frame=47), dict(key_frame=49)):
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [replace(TIMING, seek_trace=replace(TRACE, **changes)), PROOF], clip_plan=PLAN)
+        for key, value in dict(build='b' * 40, fixture=True, frame_count=51, seed=False,
+                               key_frame=47, requests=ORDER[::-1]).items():
+            for bad in ({**PLAN, key: value}, {k: v for k, v in PLAN.items() if k != key}):
+                with self.assertRaises(ValueError):
+                    numbers([FLOOR], [TIMING, PROOF], clip_plan=bad)
+        with self.assertRaises(ValueError):
+            numbers([FLOOR], [TIMING, PROOF])
+        with self.assertRaises(ValueError):
+            numbers([FLOOR], [replace(TIMING, seek_trace=None), PROOF], clip_plan=PLAN)
+        with self.assertRaises(ValueError):
+            numbers([FLOOR], [replace(PROOF, seek_trace=TRACE)], clip_plan=PLAN)
+        step = replace(CLIP, key='stepBackMs', key_frame=47, step_from=48, step_printed=47)
+        for batch in ([step, TIMING, PROOF], [PROOF, TIMING, step]):
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], batch, clip_plan=PLAN)
+
+    def test_incomplete_reordered_wrong_or_unreadable_seek_withholds_only_time(self):
+        miss = replace(PROOF, value='1')
+        self.assertIn('| wrongSeeksOf50 | 0 | 1 | A | fail |', numbers([FLOOR], [miss]))
+        bad_events = [(7, None, 1), (7, 6, 1), (7, 7.0, 1), (7.0, 7, 1), (7, 7), None]
+        bad_events += [(7, 7, ns) for ns in (None, True, 0, -1, 1.0, 1 << 63)]
+        for events in [SEEKS[:-1], SEEKS + SEEKS[:1], SEEKS[::-1], *((e,) + SEEKS[1:] for e in bad_events)]:
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [PROOF, replace(TIMING, seek_trace=replace(TRACE, seeks=events))], clip_plan=PLAN)
+        for order in (ORDER[:1] * 50, ORDER[:-1] + (50,), (False,) + ORDER[1:]):
+            trace = replace(TRACE, seeks=tuple((n, n, 1) for n in order))
+            with self.assertRaises(ValueError):
+                row = replace(TIMING, value='1', seek_trace=trace)
+                numbers([FLOOR], [PROOF, row], clip_plan=dict(PLAN, requests=order))
+
+    def test_slowest_seek_rounded_up_in_integer_nanoseconds(self):
+        for ns, value, status in [(1, '1', 'pass'), (300_000_001, '301', 'fail'),
+                                  ((1 << 63) - 1, '9223372036855', 'fail')]:
+            seeks = tuple((n, n, ns if i == 23 else 1) for i, n in enumerate(ORDER))
+            timing = replace(TIMING, seek_trace=replace(TRACE, seeks=seeks))
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [PROOF, timing], clip_plan=PLAN)
+            report = numbers([FLOOR], [PROOF, replace(timing, value=value)], clip_plan=PLAN)
+            self.assertIn(f'| seekMs | 300 | {value} | A | {status} |', report)
 
     def test_step_back_needs_the_printed_key_frame_from_one_frame_later(self):
         step = replace(CLIP, run='T', key='stepBackMs', value='200', frame_count=90_000)
@@ -235,28 +285,34 @@ class BenchPlanTest(unittest.TestCase):
             limits = (*times.get(tier, (None, None, None)), 3, 0)
             for row, limit in zip((first, replace(first, key='seekMs'), step, drops, proof), limits):
                 support = [proof] if row.key == 'seekMs' else []
+                args = {}
+                if support:
+                    events = tuple((n, n, (limit or 1) * 1_000_000) for n in ORDER)
+                    row = replace(row, seek_trace=replace(TRACE, phone=phone, run='R', seeks=events))
+                    args['clip_plan'] = PLAN
                 if limit is None:
                     with self.assertRaises(ValueError):
-                        numbers([phone], [row, *support])
+                        numbers([phone], [row, *support], **args)
                     continue
                 edge = replace(row, value=str(limit))
-                self.assertIn(f'| {row.key} | {limit} | {limit} | R | pass |', numbers([phone], [edge, *support]))
+                report = numbers([phone], [edge, *support], **args)
+                self.assertIn(f'| {row.key} | {limit} | {limit} | R | pass |', report)
                 for count in (None, 49, 90_001, 50.0, True):
                     with self.assertRaises(ValueError):
-                        numbers([phone], [replace(edge, frame_count=count), *support])
+                        numbers([phone], [replace(edge, frame_count=count), *support], **args)
                 for bad in (replace(edge, fixture=None), replace(edge, seed=None)):
                     with self.assertRaises(ValueError):
-                        numbers([phone], [bad, *support])
+                        numbers([phone], [bad, *support], **args)
 
     def test_clip_fixture_and_seed_must_match_within_run_and_across_phones(self):
         proof = replace(CLIP, key='wrongSeeksOf50', value='0', attempts=50)
         phone = replace(FLOOR, label='other', tier='Reference')
-        for row in (replace(CLIP, key='seekMs'), replace(CLIP, run='B'), replace(CLIP, phone=phone, run='C')):
+        for row in (TIMING, replace(CLIP, run='B'), replace(CLIP, phone=phone, run='C')):
             for other in (replace(row, fixture=2), replace(row, seed=1), replace(row, seed=1 << 48)):
                 for pair in ([proof, other], [other, proof]):
                     with self.assertRaises(ValueError):
-                        numbers([FLOOR, phone], pair)
-            self.assertIn(f'| 300 | {row.run} | pass |', numbers([FLOOR, phone], [proof, row]))
+                        numbers([FLOOR, phone], pair, clip_plan=PLAN)
+            self.assertIn(f'| 300 | {row.run} | pass |', numbers([FLOOR, phone], [proof, row], clip_plan=PLAN))
 
     def test_clip_alias_and_signed_seed_bounds_are_exclusive_to_clips(self):
         for fixture in (1, 2_147_483_647):
