@@ -199,8 +199,8 @@ internal class PhonesCallTest {
             time.perform(Intent.Focus(at(line, KIT)))
             val view = time.director.state.value.view
             assertEquals(listOf(Way.Missed, Way.Answered), view.calls().map { it.way })
-            assertEquals(listOf(Way.Missed), view.calls(on = ASH).map { it.way })
-            assertEquals(listOf(Way.Answered), view.calls(on = KIT).map { it.way })
+            assertEquals(listOf(Way.Missed), view.calls().filter { it.phone == ASH }.map { it.way })
+            assertEquals(listOf(Way.Answered), view.calls().filter { it.phone == KIT }.map { it.way })
         }
     }
 

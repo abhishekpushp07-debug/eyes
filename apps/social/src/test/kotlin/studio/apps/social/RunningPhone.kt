@@ -23,6 +23,7 @@ import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.Contact
 import studio.script.model.ContactKind
+import studio.script.model.StreamTable
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
@@ -33,6 +34,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PackHeader
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.EditTable
 import studio.script.model.story.FilmDef
 import studio.script.model.story.FilmTable
 import studio.script.model.story.SocialTable
@@ -56,12 +58,19 @@ private val day = StoryDate(YEAR, MARCH, EPISODE)
 /** One social app with one page and one chat: a title as small as it can be. */
 internal val square = AppId("square")
 internal val pond = ThreadId("pond")
+internal val beam = AppId("beam")
+internal val booth = ThreadId("booth")
 internal val talk = ThreadId("talk")
 internal val ann = Contact(ContactId("ann"), "Ann")
 internal val ben = Contact(ContactId("ben"), "Ben")
 internal val me = Contact(ContactId("me"), "Me", kind = ContactKind.ME)
 private val people = listOf(ann, ben, me)
-private val apps = listOf(AppDef(square, "social", "Square"), AppDef(AppId("chat"), "chat", "Chat"))
+private val apps =
+    listOf(
+        AppDef(square, "social", "Square"),
+        AppDef(beam, "stream", "Beam"),
+        AppDef(AppId("chat"), "chat", "Chat"),
+    )
 private val manifest = TitleManifest(TitleId("sample"), "A", EPISODE, EPISODE, seasons = emptyList(), apps = apps)
 internal val sampleTitle =
     TitlePack(
@@ -71,6 +80,7 @@ internal val sampleTitle =
                 people,
                 listOf(
                     ThreadDef(pond, "Ann", ThreadKind.APP, "Ann", square, people.map { it.id }),
+                    ThreadDef(booth, "Ann", ThreadKind.APP, "Ann", beam, people.map { it.id }),
                     ThreadDef(talk, "Ann", ThreadKind.CHAT, "Ann", AppId("chat"), listOf(ann.id, me.id)),
                 ),
             ),
@@ -86,28 +96,43 @@ internal fun say(
     text: String,
     hour: Int,
     minute: Int = 0,
-) = Op.Say(from.id, Body.Text(text), StoryInstant(day, StoryClock(hour * HOUR + minute)))
+) = Op.Say(from.id, Body.Text(text), at(hour, minute))
+
+internal fun at(
+    hour: Int,
+    minute: Int,
+) = StoryInstant(day, StoryClock(hour * HOUR + minute))
 
 /** [row] is the place of a line in the list of operations. */
 internal fun lineAt(row: Int) = StoryLine(SeasonId("winter"), EPISODE, row)
 
+@Suppress("LongParameterList")
 internal fun evening(
     vararg ops: Op,
     social: SocialTable = SocialTable(),
+    streams: StreamTable = StreamTable(),
+    edits: EditTable = EditTable(),
     films: List<FilmDef> = emptyList(),
 ): EpisodePack {
     val sheets = films.map { AssetRef(it.stills.strip.sheet.value, "image", placeholder = false) }
     val pack =
         EpisodePack(PackHeader(manifest.id, SeasonId("winter"), EPISODE, "", day, "", assetRefs = sheets), ops.toList())
-    val shown = FilmTable.TABLE.name to FilmTable.TABLE.encode(FilmTable(films))
-    return pack.withTables(mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(social), shown))
+    return pack.withTables(
+        emptyMap(),
+        mapOf(
+            SocialTable.TABLE.name to SocialTable.TABLE.encode(social),
+            StreamTable.TABLE.name to StreamTable.TABLE.encode(streams),
+            EditTable.TABLE.name to EditTable.TABLE.encode(edits),
+            FilmTable.TABLE.name to FilmTable.TABLE.encode(FilmTable(films)),
+        ),
+    )
 }
 
 /** The mounted app in front of a running session, in the virtual time of both. */
 internal class RunningPhone(
     val time: VirtualDirector<TitleSession, SessionState>,
     val screen: SocialHost,
-    private val turn: (AppRoute) -> Unit,
+    private val turn: (ThreadId?, Long?) -> Unit,
 ) {
     val frame get() = time.director.state.value
 
@@ -126,7 +151,7 @@ internal class RunningPhone(
         thread: ThreadId?,
         at: Int?,
     ) {
-        turn(AppRoute(square, thread, at?.toLong()))
+        turn(thread, at?.toLong())
         settle()
     }
 
@@ -150,11 +175,30 @@ internal class RunningPhone(
 
 internal fun Social.Thing.words() = (line.body as? Body.Text)?.text
 
+@Suppress("LongParameterList")
 internal fun played(
     pack: EpisodePack,
+    app: AppId = square,
+    pace: Pace = Pace.FAST,
     video: VideoEngine? = null,
     still: Boolean = false,
     check: RunningPhone.() -> Unit,
+) = running(pack, pace) { time ->
+    val session = time.director
+    time.advanceUntilIdle()
+    val host = SessionPhoneHost(session, sampleTitle, Nowhere, Unit) {}
+    val plugin = if (app == beam) streamApp(sampleTitle, session) else socialApp(sampleTitle, session, video)
+    var route by mutableStateOf(AppRoute(app))
+    onScreen({ StudioTheme(reduceMotion = still) { plugin.Screen(route, host) } }) {
+        RunningPhone(time, this) { thread, at -> route = AppRoute(app, thread, at) }.check()
+    }
+}
+
+/** The story alone, unlocked. Nothing has been told yet. */
+internal fun running(
+    pack: EpisodePack,
+    pace: Pace,
+    check: (VirtualDirector<TitleSession, SessionState>) -> Unit,
 ) {
     val time =
         VirtualDirector(
@@ -165,19 +209,9 @@ internal fun played(
             { it.state },
         )
     time.use {
-        val session = it.director
-        session.intent(Intent.SetPace(Pace.FAST))
-        session.intent(Intent.Unlock())
-        it.advanceUntilIdle()
-        val host = SessionPhoneHost(session, sampleTitle, Nowhere, Unit) {}
-        val plugin = socialApp(sampleTitle, session, video)
-        var route by mutableStateOf(AppRoute(square))
-        onScreen({ StudioTheme(reduceMotion = still) { plugin.Screen(route, host) } }) {
-            RunningPhone(it, this) { to ->
-                route =
-                    to
-            }.check()
-        }
+        it.director.intent(Intent.SetPace(pace))
+        it.director.intent(Intent.Unlock())
+        check(it)
     }
 }
 

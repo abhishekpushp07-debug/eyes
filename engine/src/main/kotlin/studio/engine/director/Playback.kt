@@ -55,6 +55,7 @@ internal class Playback(
     var fixed = false
     var readingScene = false
     var unreadMs = ZERO_MS
+    var readBy = ZERO_MS
     var skipping = false
     var known = false
     var paused: Interruption? = null
@@ -69,7 +70,7 @@ internal class Playback(
     val presence = PresenceTrack(title.cast, pacing, title.manifest.phone.onlineLingerMs)
     val dots = TypingTrack(title.cast, pacing)
     val clocks = ClockTrack()
-    val calls = CallTrack(title.cast, pack, pacing, clocks, clock::monotonicMs) { here(it) }
+    val calls = CallTrack(title, pack, pacing, clocks, clock::monotonicMs)
     var target: Ctx? = null
     var watching: Emit.ItemAdded? = null
     var nudgeIn: Long? = null
@@ -192,6 +193,7 @@ internal class Playback(
                 callScript = calls.script,
                 scene = current.scene?.completeBeats(),
                 threadBeats = null,
+                readMs = if (ctx == current.focus) readOn(item) else current.readMs,
             )
         previous = item
         passMoment(event)

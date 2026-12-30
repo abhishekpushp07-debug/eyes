@@ -141,6 +141,8 @@ public class RevealedWorld internal constructor(
     /** The main operation of the last visible row, or of the last one before it that has any. */
     internal val reached: Int? get() = story.reached(revealed)
 
+    internal fun same(item: Item): Item = story.same(item)
+
     /** The row after which a flag counts, zero for one that was carried in. */
     internal fun setAt(flag: FlagId): Int? =
         if (flag in raw.flags) (story.setAt(flag) ?: START).takeIf { it <= revealed } else null

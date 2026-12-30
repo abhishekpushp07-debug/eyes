@@ -3,7 +3,6 @@ package studio.script.compiler.book
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.EpisodeClock
-import studio.kernel.Fold
 import studio.kernel.PinId
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
@@ -48,6 +47,7 @@ internal data class Found(
 internal class BookSources(
     trees: List<SeasonTree>,
     private val directory: FileDeclarations?,
+    private val same: SameWords,
 ) {
     private val episodes = trees.flatMap { tree -> tree.episodes.filter { it.ast != null }.map { tree to it } }
     val order: List<FileOrigin> = episodes.map { (tree, episode) -> tree.origin(episode) }
@@ -106,16 +106,9 @@ internal class BookSources(
         val (place, item) = hits.singleOrNull() ?: return no(NONE_SUCH)
         val (tree, episode) = place
         val thread = ThreadId(raw.substringAfter('(').substringBefore(',').trim())
-        // A phone draws a tag like [photo] and never shows it as a word.
-        val shown = episode.media[item.ref]?.caption ?: item.text
-        val searched = Fold.normalize(shown)
-        if (searched.isEmpty()) return no(WORDLESS)
-        val twin = place.twin(item, searched)
-        if (twin !=
-            null
-        ) {
-            return no("Line ${twin.ref.line} reads the same to the phone and could be taken for it. $BY_CLUE")
-        }
+        val shown = episode.shown(item)
+        if (shown.isBlank()) return no(WORDLESS)
+        same.of(item, tree, episode)?.let { return no("$it $TWIN") }
         return Found(
             Target.Message(thread, shown),
             Home(tree.origin(episode), item.ref),
@@ -123,19 +116,6 @@ internal class BookSources(
             at = tree.resolved.times[item.ref].takeIf { ':' in item.time },
             by = tree.resolved.speakers[item.ref],
         ).takeIf { it.at != null } ?: no(NO_MINUTE)
-    }
-
-    /** Another message of the thread that the phone finds by [searched] too: its search knows no vowel signs. */
-    private fun Pair<SeasonTree, SeasonEpisode>.twin(
-        item: Item.Message,
-        searched: String,
-    ): Item.Message? {
-        val contexts = first.resolved.contexts
-        return second.ast
-            ?.items
-            .orEmpty()
-            .filterIsInstance<Item.Message>()
-            .find { it !== item && contexts[it.ref] == contexts[item.ref] && searched in Fold.normalize(it.text) }
     }
 
     private fun clue(
@@ -173,6 +153,7 @@ internal class BookSources(
         const val MANY = "More than one line of the script begins so. Copy more of the line you mean"
         const val BY_CLUE = "Stand the fact on a clue: source = \"pin(P01)\" and at = \"1 Feb 2025 · 21:05\""
         const val NO_MINUTE = "This line has a day and no minute. $BY_CLUE"
+        const val TWIN = "says the same words in this chat, and the phone could take it for this message. $BY_CLUE"
         const val WORDLESS = "This message shows no words of its own. $BY_CLUE"
     }
 }

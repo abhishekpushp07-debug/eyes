@@ -10,6 +10,8 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.WorldHash
+import studio.kernel.EndingId
+import studio.script.model.story.EndingTable
 
 internal suspend fun WorldProbe.play(
     session: TitleSession,
@@ -62,8 +64,25 @@ private fun SessionState.navigation(): Intent? {
 }
 
 internal fun WorldProbe.log(session: TitleSession) {
-    val state = session.state.value
-    Log.i("Studio", "world hash ${WorldHash.of(step.world)} revealed seq ${state.view.revealed} ${state.status}")
+    for (line in report(session.state.value)) Log.i("Studio", line)
+}
+
+/** What `tools/device` reads in the log. season_run.py needs the line of the episode before the one of the robot. */
+internal fun WorldProbe.report(state: SessionState): List<String> {
+    val episode = "episode ${step.world.episode.episode} ended" + ending()?.let { ", $it" }.orEmpty()
+    val robot = "world hash ${WorldHash.of(step.world)} revealed seq ${state.view.revealed} ${state.status}"
+    return if (state.status == SessionStatus.EPISODE_ENDED) listOf(episode, robot) else listOf(robot)
+}
+
+/** The ending of the road that was played, from the table in the pack. No earlier episode carries that table. */
+private fun WorldProbe.ending(): EndingId? {
+    val table = EndingTable.TABLE.of(pack) ?: return null
+    val results = season.record(step.world.result ?: return null).results.take(table.after)
+    val settled =
+        results.flatMapIndexed { index, result ->
+            result.attempts.mapNotNull { at -> at.settled?.let { EndingTable.Settled(index.inc(), at.index, it) } }
+        }
+    return results.getOrNull(table.after.dec())?.let { table.of(it.flags, settled.toSet()) }?.id
 }
 
 private const val ACTION_BUDGET = 5000

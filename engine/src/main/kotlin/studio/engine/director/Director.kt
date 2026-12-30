@@ -56,6 +56,8 @@ public data class Gate(
 
 public data class Recap(
     val lastNotices: PersistentList<Notice>,
+    /** How long the phone lay there untouched, in real time and not in the story's. */
+    val awayMs: Long,
 ) {
     public companion object {
         public const val RETURN_AFTER_MS: Long = 21_600_000L
@@ -103,6 +105,9 @@ public data class DirectorState(
     /** Where the words of [call] stand in the pack. Null when it has none. */
     @IntroducedAt("1.4")
     internal val callScript: CallScript? = null,
+    /** What he still needs at his pace, from this row on, to read what came. Zero after a restore: he has had the time. */
+    @IntroducedAt("1.4")
+    val readMs: Long = 0,
 ) {
     public data class PeerStatus(
         public val online: Boolean,

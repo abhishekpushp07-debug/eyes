@@ -4,6 +4,11 @@ plugins {
 
 android {
     namespace = "studio.apps.social"
+    val measuredRelease = buildTypes.getByName("release")
+    buildTypes.create("benchmark") {
+        initWith(measuredRelease)
+        matchingFallbacks.add("release")
+    }
 }
 
 dependencies {

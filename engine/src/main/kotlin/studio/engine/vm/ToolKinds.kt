@@ -7,6 +7,7 @@ internal object ToolKinds {
         val counted: Boolean = false,
         val roaming: Boolean = false,
         val missLimit: Int? = null,
+        val quiet: Boolean = false,
     )
 
     private const val MISSES = 3
@@ -21,10 +22,13 @@ internal object ToolKinds {
             "clock" to Kind(counted = true),
             "compare" to Kind(argued = true, counted = true, missLimit = MISSES),
             "cross" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
+            "devices" to Kind(),
+            "envelope" to Kind(quiet = true),
             "exhibit" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
             "field" to Kind(),
             "film" to Kind(counted = true, missLimit = MISSES),
             "leak" to Kind(counted = true, roaming = true, missLimit = MISSES),
+            "night" to Kind(quiet = true),
             "place" to Kind(counted = true, missLimit = MISSES),
             "search" to Kind(missLimit = MISSES),
             "timeline" to Kind(counted = true, roaming = true, missLimit = MISSES),
@@ -39,6 +43,9 @@ internal object ToolKinds {
 
     /** The tool stays open while the player walks through other apps to attach things. One that is not argued brings its own board. */
     val roaming: Set<String> = kinds { it.roaming }
+
+    /** What he does with it is no line of the conversation: he opens an envelope, or keeps a thought to himself. */
+    val quiet: Set<String> = kinds { it.quiet }
 
     /** Misses before the list opens when neither the question nor its title says so. Null never opens it. */
     fun missLimit(tool: String?): Int? = table[tool]?.missLimit

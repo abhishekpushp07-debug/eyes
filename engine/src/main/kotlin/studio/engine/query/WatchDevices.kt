@@ -58,17 +58,33 @@ private fun Watching.lastActive(window: Window): StoryInstant? {
 
 /** Only while the story asks and only for a row that is open: the first answer after which this window is shut. */
 private fun Watching.answerThatShuts(window: Window): Int? {
-    val question = frame.interaction?.takeIf { frame.decisionContext != null && window.openAt(now) } ?: return null
+    if (!window.openAt(now)) return null
+    return answersLeft().firstOrNull { it.value.shuts(window) }?.index
+}
+
+/** The answers that can still be given, with their numbers. Empty while the story does not ask. */
+private fun Watching.answersLeft(): List<IndexedValue<OptionDef>> {
+    val question = frame.interaction?.takeIf { frame.decisionContext != null } ?: return emptyList()
     val options =
         frame.view.pack
             ?.interactions
             ?.getOrNull(question.index)
-            ?.options ?: return null
+            ?.options
+            .orEmpty()
     val tried =
         frame.view.raw.pending
             .attempt(question.index)
             .tried
-    return options.indices.firstOrNull { it !in tried && options[it].shuts(window) }
+    return options.withIndex().filter { it.index !in tried }
+}
+
+/** Every open window counts, also one that has no row: an answer that shuts such a one has no place on the page. */
+internal fun Watching.answeredByDevices(): Boolean {
+    val rows = devices().mapNotNull { it.answer }.sorted()
+    val open = rules.map(::window).filter { it.openAt(now) }
+    val (shutting, leaving) = answersLeft().partition { answer -> open.any { answer.value.shuts(it) } }
+    val each = shutting.all { answer -> open.singleOrNull { answer.value.shuts(it) } != null }
+    return each && rows.isNotEmpty() && rows == shutting.map { it.index } && leaving.size <= ONE_WAY_TO_LEAVE
 }
 
 private fun OptionDef.shuts(window: Window): Boolean =
@@ -79,3 +95,4 @@ private fun OptionDef.shuts(window: Window): Boolean =
         outcome.any { it is Op.Sys && it.event.kind == CLOSED && it.event.fields["rule"] == window.rule.id }
 
 private const val START = 0
+private const val ONE_WAY_TO_LEAVE = 1

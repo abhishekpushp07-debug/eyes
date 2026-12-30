@@ -79,17 +79,13 @@ public class TitleSession(
             gate,
             episodes,
             storage,
-            archive::showed,
+            archive::found,
         )
     private val past = SessionPast(actor, archive, storage?.io ?: EmptyCoroutineContext)
 
     private val hurryObserver =
-        if (storage?.debug == true) {
-            AtomicReference<(() -> Unit)?>().also { observer ->
-                actor.reader.invokeOnCompletion { observer.set(null) }
-            }
-        } else {
-            null
+        AtomicReference<(() -> Unit)?>().takeIf { storage?.debug == true }?.also { observer ->
+            actor.reader.invokeOnCompletion { observer.set(null) }
         }
 
     @get:JvmSynthetic internal val shownTranscripts: ShownTranscripts = ShownTranscripts()
@@ -260,14 +256,9 @@ public class TitleSession(
     @JvmSynthetic
     internal suspend fun pastEpisodes(frame: SessionState): PersistentList<RevealedWorld> = past.episodes(frame)
 
-    /**
-     * The calls of finished episodes on the phone in hand, for [callLog][studio.engine.query.callLog]. Empty when [frame]
-     * is no longer shown.
-     */
-    public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> {
-        val phone = Phones.inHand(frame)?.phone
-        return pastEpisodes(frame).flatMap { it.calls(on = phone) }.toPersistentList()
-    }
+    /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty when [frame] is no longer shown. */
+    public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> =
+        pastEpisodes(frame).flatMap { it.calls() }.toPersistentList()
 
     /** The season as [frame] shows it. Null once the frame belongs to a run that is over. */
     @JvmSynthetic

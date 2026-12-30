@@ -17,6 +17,7 @@ import studio.script.compiler.parse.SourceIndex
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.readLines
 import studio.script.compiler.sem.StoryNotes
+import studio.script.model.Cast
 import studio.script.model.EpisodeRef
 import studio.script.model.PacingProfile
 import studio.script.model.SeasonDef
@@ -59,8 +60,9 @@ public data class SeasonTree(
     val apps: Set<AppId> = emptySet(),
     val pacing: PacingProfile = PacingProfile(),
     val vocab: Vocab = Vocab(),
-    val contacts: Set<ContactId> = emptySet(),
+    val cast: Cast = Cast(emptyList()),
 ) {
+    public val contacts: Set<ContactId> get() = cast.contacts.mapTo(mutableSetOf()) { it.id }
     public val pins: PinRegistry get() = registries.pins
     public val flags: FlagRegistry get() = registries.flags
 }
@@ -163,9 +165,7 @@ public object SeasonAssembler {
                 }.toSet(),
             source.manifest.pacing,
             source.manifest.vocab,
-            source.cast.contacts
-                .map { it.id }
-                .toSet(),
+            source.cast,
         )
     }
 

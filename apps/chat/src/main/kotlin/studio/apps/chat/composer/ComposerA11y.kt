@@ -89,17 +89,14 @@ internal class IncomingAnnouncements(
         atMs: Long,
         focused: Boolean,
         sender: String,
-        body: String,
-        revealed: () -> Boolean = { true },
+        body: () -> String?,
     ) {
         advance(atMs, focused)
-        if (closed || !focused || !active() || !revealed()) return
+        if (closed || !focused || !active() || body() == null) return
         if (first == null) first = atMs
         lastObserved = atMs
-        // A rewind can hide a queued row even when the accessibility clock keeps advancing.
-        batch.add {
-            if (revealed()) words.text(LexKeys.LIVE_ANNOUNCE, "sender" to sender, "body" to body) else null
-        }
+        // A rewind can hide a queued row, and an edit can change its words, even when the accessibility clock keeps advancing.
+        batch.add { body()?.let { words.text(LexKeys.LIVE_ANNOUNCE, "sender" to sender, "body" to it) } }
     }
 
     fun advance(

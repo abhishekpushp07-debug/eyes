@@ -33,7 +33,9 @@ import studio.script.model.ir.PackHeader
 import studio.script.model.ir.SeedEntry
 import studio.script.model.ir.SeedHistory
 import studio.script.model.ir.SysEvent
+import studio.script.model.pack.StructureHash
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.Account
 import studio.script.model.story.Comment
 import studio.script.model.story.Device
 import studio.script.model.story.Edit
@@ -178,6 +180,47 @@ internal class SocialReaderTest {
         for ((revealed, words) in said.withIndex()) {
             assertEquals(words, Social.feed(frame(played(late, revealed, title = title)), square, past).said())
         }
+    }
+
+    /** A mended letter or another number may not begin the evening of a player again. */
+    @Test
+    fun whatOnlyStandsOnTheScreenIsNoPartOfTheShapeOfAnEpisode() {
+        fun shape(about: String) =
+            StructureHash.of(pack(1, evening.ops, SocialTable(account = listOf(Account(ann, about)))))
+        assertEquals(shape("Late trians"), shape("Late trains"))
+    }
+
+    /** What stands in the feed is the post of last night with the words of this morning, and no line about a change. */
+    @Test
+    fun whatThisMorningChangesIsThePostOfLastNight() {
+        fun change(kind: String) =
+            pack(
+                2,
+                listOf(
+                    Op.Enter(OpContext.InThread(pond)),
+                    say("Good morning", day(2, 8)),
+                    Op.Sys(SysEvent(kind, mapOf(Edit.WORDS to "Home by eleven")), day(2, 8, 10)),
+                    Op.Lock("Day", true),
+                ),
+                edits = EditTable(listOf(Edit(pc(2, 2), pc(1)))),
+            )
+        val (first, second, third) = listOf(PlayerPin(pond, 1, 1), PlayerPin(pond, 4, 1), PlayerPin(pond, 2, 2))
+        val edited = Social.feed(frame(played(change(Edit.EDITED), null, second, third)), square, yesterday)
+        assertEquals(listOf("Good morning", "Home by eleven", "Last winter"), edited.said())
+        val home = edited.entries[1] as Social.PostView
+        assertEquals(Social.Change(day(2, 8, 10), gone = false), home.line.change)
+        assertEquals(third, home.line.keep, "to keep it now is to keep the line of this morning")
+        assertEquals(
+            listOf(second to "Home by ten", third to "Home by eleven"),
+            edited.kept.map {
+                it.line.keep to
+                    it.words
+            },
+        )
+        for (line in listOf(first, second, third)) assertEquals(home, edited.at(line))
+        val deleted = Social.feed(frame(played(change(Edit.DELETED), null, first)), square, yesterday)
+        assertEquals(listOf("Good morning", null, "Last winter"), deleted.said())
+        assertEquals("Home by nine", deleted.kept.single().words)
     }
 
     @Test

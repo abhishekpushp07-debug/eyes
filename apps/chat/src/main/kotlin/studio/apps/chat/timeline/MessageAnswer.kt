@@ -2,6 +2,7 @@ package studio.apps.chat.timeline
 
 import studio.apps.chat.chatPlayback
 import studio.apps.chat.gesture.MessageTarget
+import studio.engine.edit.worded
 import studio.engine.query.fileAnswers
 import studio.engine.query.submitAnswer
 import studio.engine.session.SessionState
@@ -45,7 +46,7 @@ internal class MessageAnswer(
         val owner = host.chatPlayback()?.session ?: return null
         val context = OpContext.InThread(thread)
         if (frame.director.focus != context || owner.fileAnswers(frame)?.message != true) return null
-        val rows = frame.view.items(context)
+        val rows = frame.view.worded(context)
         val index = rows.binarySearchBy(row.seq) { it.seq }
         return owner.takeIf { rows.getOrNull(index) === row }
     }

@@ -1,20 +1,14 @@
 package studio.apps.social.story
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,15 +21,14 @@ import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import kotlinx.collections.immutable.PersistentList
 import studio.apps.social.KeptMark
@@ -49,24 +42,24 @@ import studio.ui.kit.a11y.heading
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
 
-private const val CARD_LETTERS = 6.3f
-private const val WORD_LINES = 4
-private const val UPRIGHT = 0.74f
 private const val SINGLE = 1
 private const val PAIR = 2
 private const val WHOLE = 1f
 private const val OUT = 0f
 private const val GONE = 0
 private const val HOUR = 60
+private const val FIRST = 0
 
-/** [left] minutes of [of] remain. [until] is the minute it ends or ended. */
+/** [left] minutes of [of] remain. [until] is the minute it ends or ended, by itself or because it was taken down when [gone]. */
 @Immutable
+@Suppress("LongParameterList")
 internal data class StoryLife(
     val left: Int,
     val of: Int,
     val until: String,
     val seen: Boolean = false,
     val kept: Boolean = false,
+    val gone: Boolean = false,
 ) {
     val up: Boolean get() = left > GONE
 
@@ -99,7 +92,7 @@ internal data class StripFace(
     val back: String? = null,
 )
 
-/** Upright cards as wide as their words need, in large type too: small type grows more than lines do. A handful, so a plain row is enough. */
+/** Upright cards as wide as their words need, in large type too: small type grows more than lines do. */
 @Composable
 internal fun StoryStrip(
     strip: StripFace,
@@ -109,7 +102,6 @@ internal fun StoryStrip(
     modifier: Modifier = Modifier,
 ) {
     val size = Studio.dimens
-    val width = cardWidth()
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(size.space8)) {
         Text(
             words[P63Words.STORY_HEADING],
@@ -117,40 +109,48 @@ internal fun StoryStrip(
             Studio.type.label,
             Studio.colors.onSurfaceMedium,
         )
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = size.space16),
-            horizontalArrangement = Arrangement.spacedBy(size.space12),
-        ) {
-            for (card in strip.cards) {
-                key(card.id) {
-                    val place =
-                        Modifier.width(width).then(
-                            if (card.id ==
-                                strip.back
-                            ) {
-                                returned(acts.returned)
-                            } else {
-                                Modifier
-                            },
-                        )
-                    StripCard(card, words, picture, place) { acts.story(card.id) }
-                }
-            }
-        }
+        Cards(strip, words, picture, acts)
     }
 }
 
-/** Then it is [done], and does not happen again when he scrolls the strip out of sight and in. */
+/** A handful, so a plain row is enough. */
 @Composable
-private fun returned(done: () -> Unit): Modifier {
-    val sight = remember { BringIntoViewRequester() }
+private fun Cards(
+    strip: StripFace,
+    words: SocialWords,
+    picture: PictureSlot,
+    acts: FeedActs,
+) {
+    val size = Studio.dimens
+    val width = cardWidth()
+    val scroll = rememberScrollState()
     val focus = remember { FocusRequester() }
-    LaunchedEffect(sight) {
-        sight.bringIntoView()
-        focus.requestFocus()
-        done()
+    Row(
+        Modifier.horizontalScroll(scroll).padding(horizontal = size.space16),
+        horizontalArrangement = Arrangement.spacedBy(size.space12),
+    ) {
+        for (card in strip.cards) {
+            key(card.id) {
+                val back = if (card.id == strip.back) Modifier.focusRequester(focus) else Modifier
+                StripCard(card, words, picture, back.width(width)) { acts.story(card.id) }
+            }
+        }
     }
-    return Modifier.bringIntoViewRequester(sight).focusRequester(focus)
+    val at = strip.cards.indexOfFirst { it.id == strip.back }
+    if (at < FIRST) return
+    val before = (width + size.space12) * at
+    val sight = with(LocalDensity.current) { before.roundToPx()..(before + width + size.space32).roundToPx() }
+    LaunchedEffect(sight) {
+        scroll.show(sight)
+        focus.requestFocus()
+        acts.returned()
+    }
+}
+
+/** No further than it takes. Before the first frame nothing has a width, so nothing can be in sight. */
+private suspend fun ScrollState.show(sight: IntRange) {
+    withFrameNanos {}
+    scrollTo(value.coerceIn(minOf(sight.last - viewportSize, sight.first), sight.first))
 }
 
 /**
@@ -190,7 +190,7 @@ private fun CardFace(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(size.space2)) {
         UprightCard(ringInk(card.life), { part.value }) {
             if (face == null) {
-                Hole(words.until(card.life.until))
+                Hole(words.ended(card.life))
             } else {
                 CardContent(face.picture, face.words, picture)
             }
@@ -211,58 +211,6 @@ private fun lastFace(
     if (there) SideEffect { last = card }
     val burning by remember(part) { derivedStateOf { part.value > OUT } }
     return if (there) card else last?.takeIf { burning }
-}
-
-@Composable
-internal fun cardWidth(): Dp {
-    val letter = Studio.type.bodySmall.fontSize
-    return with(LocalDensity.current) { letter.toDp() } * CARD_LETTERS
-}
-
-/** Everything of a person that is not a post lies in such a card, in its line. */
-@Composable
-internal fun UprightCard(
-    ink: RingInk,
-    part: () -> Float,
-    content: @Composable () -> Unit,
-) {
-    val size = Studio.dimens
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .aspectRatio(UPRIGHT)
-            .burningRing(ink, size.space12, part)
-            .padding(size.space8),
-        contentAlignment = Alignment.Center,
-    ) { content() }
-}
-
-/** The picture, or the words when there is none. */
-@Composable
-internal fun CardContent(
-    asset: AssetId?,
-    words: String,
-    picture: PictureSlot,
-) {
-    val size = Studio.dimens
-    val inside = Modifier.fillMaxSize().clip(RoundedCornerShape(size.space8))
-    if (asset != null) {
-        picture(asset, inside)
-    } else {
-        Box(inside.background(Studio.colors.surface2).padding(size.space8)) {
-            Text(words, style = Studio.type.bodySmall, maxLines = WORD_LINES)
-        }
-    }
-}
-
-@Composable
-internal fun Hole(words: String) {
-    val type = Studio.type.bodySmall
-    Text(
-        words,
-        style = remember(type) { type.copy(textAlign = TextAlign.Center) },
-        color = Studio.colors.onSurfaceMedium,
-    )
 }
 
 @Composable

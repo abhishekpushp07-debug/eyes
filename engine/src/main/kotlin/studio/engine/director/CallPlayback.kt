@@ -71,7 +71,7 @@ private fun Playback.enqueueRing(due: () -> Boolean) {
     queue.add { if (rings) endFixed(paidMs = TWO_RINGS_MS) }
 }
 
-/** An episode may end with a ring. It is heard, and then the phone goes dark. */
+/** An episode, or the time with one phone, may end with a ring. It is heard, and then the phone goes dark or the next one is silent. */
 internal fun Playback.enqueueLastRing() {
     if (!calls.book.speaks) return
     enqueueRing { true }
@@ -175,7 +175,7 @@ internal fun Playback.answer(
 internal fun Playback.phone(event: Emit.ItemAdded): Boolean {
     if (!calls.book.speaks) return false
     val (ctx, item) = event
-    val hand = calls.book.byHand(event.pc)
+    val hand = calls.book.byHand(event.pc, ctx)
     when {
         hand != null -> {
             reach(hand, item)

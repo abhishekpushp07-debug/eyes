@@ -9,8 +9,8 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import studio.kernel.Lexicon
-import studio.script.model.Lexicons
 import studio.script.model.PhoneProfile
+import studio.script.model.Words
 import studio.ui.kit.components.PressIndication
 import studio.ui.kit.tokens.ColorTokens
 import studio.ui.kit.tokens.Dimens
@@ -32,8 +32,8 @@ private val LocalHaptics = staticCompositionLocalOf { Haptics }
 private val LocalSounds = staticCompositionLocalOf { Sounds }
 private val LocalProfile = staticCompositionLocalOf<PhoneProfile?> { null }
 
-/** The phone host supplies the title pack's lexicon. A profile contains styling only. */
-public val LocalStudioLexicon: ProvidableCompositionLocal<Lexicon> = staticCompositionLocalOf { Lexicons.defaults }
+/** The phone host supplies the title pack's lexicon; without one all built-in words are there. A profile is styling. */
+public val LocalStudioLexicon: ProvidableCompositionLocal<Lexicon> = staticCompositionLocalOf { Words.of(null) }
 
 public object Studio {
     public val colors: ColorTokens

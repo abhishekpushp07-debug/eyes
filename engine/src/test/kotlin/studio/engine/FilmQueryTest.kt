@@ -278,9 +278,9 @@ internal class FilmQueryTest {
                 fixture.second.header,
                 ops,
                 listOf(question),
-                direction = mapOf("choice.${ops.indexOf(ask)}" to buildJsonObject { put("artifact", artifact) }),
-                tables =
+                direction =
                     mapOf(
+                        "choice.${ops.indexOf(ask)}" to buildJsonObject { put("artifact", artifact) },
                         "films" to FilmTable.TABLE.encode(FilmTable(listOf(alone, seen))),
                         "walls" to WallTable.TABLE.encode(table),
                     ),

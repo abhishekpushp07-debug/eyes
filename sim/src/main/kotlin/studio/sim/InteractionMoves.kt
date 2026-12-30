@@ -40,7 +40,7 @@ internal class InteractionMoves(
 
     fun <I : Any> targets(
         moves: Moves<I>,
-        miss: I,
+        miss: I?,
         submit: (Target) -> I?,
     ) {
         val listed =

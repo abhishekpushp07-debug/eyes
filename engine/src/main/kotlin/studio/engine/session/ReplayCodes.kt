@@ -15,6 +15,7 @@ import studio.engine.world.Attempt
 import studio.engine.world.EpisodeResult
 import studio.engine.world.Replay
 import studio.engine.world.World
+import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.EpisodePack
@@ -88,7 +89,7 @@ internal class ReplayCodes(
         paper: ClauseTarget,
     ) {
         addAll(answer + paper.picked.size)
-        for (clause in paper.picked) word(clause)
+        for (clause in paper.picked) addWord(clause)
     }
 
     private fun MutableList<Int>.ordered(
@@ -96,12 +97,7 @@ internal class ReplayCodes(
         words: List<String>,
     ) {
         addAll(answer + words.size)
-        for (word in words) word(word)
-    }
-
-    private fun MutableList<Int>.word(text: String) {
-        add(text.length)
-        text.mapTo(this) { it.code }
+        for (word in words) addWord(word)
     }
 
     /** The number of the grounds comes first. Of a file it keeps the whole, not the line, and nothing of a group's page. */
@@ -131,7 +127,7 @@ internal class ReplayCodes(
     ): List<Int> =
         buildList {
             add(kind)
-            word(name)
+            addWord(name)
         }
 
     @Suppress("CyclomaticComplexMethod")
@@ -141,8 +137,8 @@ internal class ReplayCodes(
             is Input.Choose -> addAll(listOf(CHOSEN, input.interaction, input.option))
             is Input.Present -> present(input)
             is Input.PinIt -> addAll(listOf(PIN, pins.position(input.pin)))
-            is Input.SavePin -> pin(input.tag(), input.thread, input.seq, input.part, input.episode)
-            is Input.DropPin -> pin(input.tag(), input.thread, input.seq, input.part, input.episode)
+            is Input.SavePin -> addAll(KeptCodes.write(input))
+            is Input.DropPin -> addAll(KeptCodes.write(input))
             is Input.Hint -> addAll(listOf(HINT, input.interaction))
             is Input.Timeout -> timeout(input)
             is Input.Dismiss -> addAll(listOf(DISMISS, input.interaction))
@@ -151,45 +147,13 @@ internal class ReplayCodes(
         }
     }
 
-    /** A part is written out letter by letter: a pin that was dropped again has left no trace in the result. */
-    @Suppress("LongParameterList")
-    private fun MutableList<Int>.pin(
-        tag: Int,
-        thread: ThreadId,
-        seq: Int,
-        part: Target?,
-        episode: Int?,
-    ) {
-        addAll(listOf(tag, thread.value.code, seq))
-        if (episode != null) add(episode)
-        if (part != null || episode != null) word(part?.address.orEmpty())
-    }
-
-    private fun Input.SavePin.tag() =
-        if (episode != null) {
-            SAVE_EARLIER
-        } else if (part != null) {
-            SAVE_PART
-        } else {
-            SAVE
-        }
-
-    private fun Input.DropPin.tag() =
-        if (episode != null) {
-            DROP_EARLIER
-        } else if (part != null) {
-            DROP_PART
-        } else {
-            DROP
-        }
-
     private fun MutableList<Int>.fill(input: Input.Fill) {
         if (input.signed == null) {
             addAll(listOf(FILL, input.page, input.values.size))
             addAll(input.values)
         } else {
             addAll(listOf(SIGNED, input.page, input.signed.size))
-            input.signed.forEach { word(it) }
+            input.signed.forEach { addWord(it) }
         }
     }
 
@@ -207,11 +171,9 @@ internal class ReplayCodes(
         } else {
             addAll(listOf(if (saved.part == null) BOOKMARK else BOOKMARK_PART, input.interaction))
             addAll(listOf(saved.thread.value.code, saved.seq))
-            saved.part?.let { word(it.address) }
+            saved.part?.let { addWord(it.address) }
         }
     }
-
-    private fun <T> List<T>.position(value: T): Int = indexOf(value).also { check(it in indices) }
 
     /** Null when the codes no longer fit the script they were written with. */
     fun journalOrNull(): Journal? =
@@ -235,8 +197,8 @@ internal class ReplayCodes(
         const val PROOF = -2
         const val BOOKMARK = -3
         const val PIN = -4
-        const val SAVE = -5
-        const val DROP = -6
+
+        // -5, -6, -14, -15, -18 and -19 are lines he kept or let go, see KeptCodes.
         const val HINT = -7
         const val TIMEOUT = -8
         const val DISMISS = -9
@@ -244,12 +206,8 @@ internal class ReplayCodes(
         const val MISS = -11
         const val COMPOSED = -12
         const val ANSWER = -13
-        const val SAVE_PART = -14
-        const val DROP_PART = -15
         const val BOOKMARK_PART = -16
         const val LAID = -17
-        const val SAVE_EARLIER = -18
-        const val DROP_EARLIER = -19
         const val ORDERED = -20
         const val SILENCE = -21
         const val SIGNED = -22

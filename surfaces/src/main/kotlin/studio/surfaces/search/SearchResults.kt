@@ -9,6 +9,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import studio.engine.director.DirectorMode
+import studio.engine.edit.worded
 import studio.engine.phone.Phones
 import studio.engine.query.selectors
 import studio.engine.search.MessageMatch
@@ -226,7 +227,7 @@ internal suspend fun PhoneSearch.lookup(
     prepareHistory()
     val scope = request.filters
     return query(request.text, scope.from, scope.to, scope.thread).mapNotNull { match ->
-        val rows = state.view.items(OpContext.InThread(match.thread))
+        val rows = state.view.worded(OpContext.InThread(match.thread))
         val source = match.earlier?.item ?: rows.getOrNull(rows.binarySearchBy(match.seq) { it.seq })
         val item = source as? Item.Bubble ?: return@mapNotNull null
         SearchAddress(match.thread, match.seq.toLong(), match.offsets, item.body.searchKind(), match)
@@ -274,7 +275,7 @@ private fun SessionState.bubble(address: SearchAddress): Item.Bubble? {
     }
     // Seeded rows precede the first live message. The exact key must still exist in this revealed thread.
     if (address.seq > view.revealed.toLong()) return null
-    val items = view.items(OpContext.InThread(address.thread))
+    val items = view.worded(OpContext.InThread(address.thread))
     return items.getOrNull(items.binarySearchBy(address.seq) { it.seq.toLong() }) as? Item.Bubble
 }
 

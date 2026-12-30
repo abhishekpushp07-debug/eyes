@@ -26,6 +26,7 @@ internal fun Book.caseFile(): CaseFile =
         days = days(),
         exhibits = exhibits(),
         proved = proved(),
+        open = openThings(),
         sealed = envelopes(),
     )
 
@@ -59,6 +60,7 @@ private fun Book.exhibit(
         at = found.item.at,
         thread = origin?.chat,
         row = origin?.takeIf { it.chat != null }?.item?.seq,
+        app = (found.context as? OpContext.InApp)?.id,
     )
 }
 

@@ -32,7 +32,7 @@ internal class ChainTargetsTest {
         private val block = room.file.blocks("choice").single { it["at"] == prompt }
         private val answers = TargetScope(room.anchors, room.file, emptySet())
         val ref = block.ref
-        private val voices = ProofVoices(room.anchors, room.cast, declared, room.file.pinSources(::item))
+        private val voices = ProofVoices(room.anchors, declared, room.file.pinSources(::item))
 
         fun item(raw: String): Target? = answers.target(raw, ref)
 

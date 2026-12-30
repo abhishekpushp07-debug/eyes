@@ -68,8 +68,12 @@ public class RevealLoop(
             }
         }
 
+    /** Whoever goes on playing has left the recap, also where no page of it was shown. */
     override fun onStep(step: Step) {
-        mailbox.trySend { enqueue(step) }
+        mailbox.trySend {
+            clocks.covered = false
+            enqueue(step)
+        }
     }
 
     /** Read marks belong to the session. The director only asks whether what waited on a phone was read. */

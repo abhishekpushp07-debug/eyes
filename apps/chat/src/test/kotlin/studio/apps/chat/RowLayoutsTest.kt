@@ -19,6 +19,7 @@ import studio.apps.chat.timeline.BubbleInput
 import studio.apps.chat.timeline.LayoutWindow
 import studio.apps.chat.timeline.RowLayouts
 import studio.apps.chat.timeline.TextRole
+import studio.apps.chat.timeline.TimeMark
 import studio.apps.chat.timeline.conversationBudget
 import studio.apps.chat.timeline.rememberRowLayouts
 import kotlin.test.Test
@@ -120,7 +121,7 @@ class RowLayoutsTest {
         withLayouts { view ->
             val plain = BubbleInput(1L, "Message", null, "14:23")
             val ordinary = cache.prepare(plain, ticks = true)
-            val delayed = cache.prepare(plain.copy(delayed = true), ticks = true)
+            val delayed = cache.prepare(plain.copy(mark = TimeMark.SET), ticks = true)
             val clock = assertNotNull(delayed.layout.clock)
             assertNull(ordinary.layout.clock)
             assertEquals(14, delayed.layout.meta.x - clock.x)
@@ -131,7 +132,7 @@ class RowLayoutsTest {
             assertEquals(width - 14, delayed.meta.layoutInput.constraints.maxWidth)
             window.value = window.value.copy(width = 50)
             view.layoutChat()
-            assertNull(cache.prepare(plain.copy(delayed = true), ticks = true).layout.clock)
+            assertNull(cache.prepare(plain.copy(mark = TimeMark.SET), ticks = true).layout.clock)
         }
     }
 

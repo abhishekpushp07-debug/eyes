@@ -34,9 +34,9 @@ private fun Playback.enqueueHandOver(
     change: Item,
 ) {
     turnedAt = change.storyTime ?: turnedAt
+    enqueueLastRing()
     // A phone that nobody took up yet cannot be laid down.
     queue.add { midLock = current.locked && previous != null }
-    enqueueLastRing()
     var waited = ZERO_MS
     queue.add {
         if (previous == null) return@add
@@ -64,7 +64,6 @@ private fun Playback.leave(view: RevealedWorld) {
     val (old, new) = view.changeAt(view.revealed) ?: return
     calls.layDown()
     clocks.handOver(old, new)
-    current = current.copy(call = calls.state, callScript = calls.script)
 }
 
 private fun Playback.reading(row: Item): Long {
@@ -88,6 +87,7 @@ private fun Playback.layDown(
 ) {
     target = null
     midLock = true
+    calls.hush()
     progress.hold = ZERO_MS
     paidHoldMs = ZERO_MS
     previous = change
@@ -100,7 +100,10 @@ private fun Playback.layDown(
             lockText = null,
             scene = null,
             nudge = null,
+            readMs = ZERO_MS,
             threadBeats = null,
+            call = calls.state,
+            callScript = calls.script,
         )
 }
 

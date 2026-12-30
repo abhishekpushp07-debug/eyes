@@ -96,12 +96,17 @@ internal class Caption(
     val other: Thing? = null,
     val ink: Double = FULL,
 ) {
+    /** The minute it says. It runs while the thing slides. */
+    var minute: Double = thing.from
+        internal set
+
     /** There is room for a second line. */
     var tall: Boolean = false
         internal set
 
     fun like(other: Caption): Caption {
         tall = other.tall
+        minute = other.minute
         return this
     }
 }
@@ -126,6 +131,10 @@ internal class Strand(
     var captions: List<Caption> = emptyList()
         internal set
     var ghosts: List<Ghost> = emptyList()
+        internal set
+
+    /** How far under its true place a thing hangs while a clock turns. */
+    var off: (Thing) -> Double = { ON_THREAD }
         internal set
 }
 

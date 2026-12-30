@@ -1,0 +1,65 @@
+package studio.script.compiler
+
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+
+/** What goes wrong when a call is written once more for the phone at its other end. */
+internal class CallOnPhonesTest {
+    @get:Rule
+    val rig = PhoneRig()
+
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    @Test
+    fun nobodyRingsTheirOwnPhone() {
+        for (ring in listOf("* 09:01 · Incoming voice call · Kit", "* 09:01 · Calling · Kit · ringing")) {
+            val lines = listOf("# PHONE: Kit, from 09:00", "@ Ash", ring, "@ CALL · Ash", "09:01 Ash: Yes?")
+            val end = "* Voice call ended · Ash · 0 min 40 sec"
+            assertUnknown("Nobody in the cast can be at the other end" to THIRD, errors(lines + end).single())
+            assertEquals(emptyList(), errors(lines.map { it.replace("· Kit", "· Ash") } + end))
+        }
+    }
+
+    /** ME is whoever holds the phone. A lead who is ME herself would talk to herself on every other phone. */
+    @Test
+    fun theLeadAtTheOtherEndNeedsAContactBesideThePlayer() {
+        val fixture = CallFixture(folder.root.toPath())
+        val lines =
+            listOf(
+                "= EP 1 | Twice | 3 Nov 2030 | One call, heard at both ends.",
+                "# PHONE: Ravi, from 09:00",
+                "@ CALL · Asha",
+                "09:01 Asha: Hello?",
+                "* Voice call ended · Asha · 0 min 40 sec",
+                "@ Maa",
+                "09:02 Maa: Tea?",
+                "! Later.",
+            )
+        val found = fixture.compile(lines.joinToString("\n")).problems.filter { it.severity == Severity.ERROR }
+        assertUnknown("Asha is ME in cast.toml" to SECOND, found.single())
+    }
+
+    private fun errors(lines: List<String>): List<Problem> =
+        rig.errors((lines + "! 23:59 · Kit: Later").joinToString("\n"))
+
+    private fun assertUnknown(
+        expected: Pair<String, Int>,
+        found: Problem,
+    ) {
+        val (message, line) = expected
+        assertContains(found.message, message)
+        assertEquals(ProblemCode.SEMANTIC_CONTACT_UNKNOWN to line, found.code to found.ref?.line)
+    }
+
+    private companion object {
+        const val SECOND = 3
+        const val THIRD = 4
+    }
+}

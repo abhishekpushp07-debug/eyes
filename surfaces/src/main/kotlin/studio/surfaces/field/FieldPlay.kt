@@ -2,19 +2,21 @@ package studio.surfaces.field
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.listSaver
 import studio.script.model.story.Order
 
 /** A scene he is in the middle of: a watch, a walk or a plan. */
 @Stable
 internal sealed interface FieldPlay {
+    /** What he has decided so far. The session keeps it after every step, and gives it back after a new start. */
+    val order: Order
+
     /** The order as he gave it. From then on nothing can be changed. */
     val given: Order?
 
-    fun give()
+    /** Everything the order sets off was seen. A walk and a watch are over when he says so. */
+    val seen: Boolean get() = given != null
 
-    /** All that is needed to go on from here. */
-    fun saved(): List<String>
+    fun give()
 }
 
 /**
@@ -37,16 +39,8 @@ public class FieldMemory {
     }
 }
 
-/** The same through a new start of the app, as far as the system gives it back. */
-internal fun fieldSaver(open: (List<String>) -> FieldPlay): Saver<FieldPlay, Any> =
-    listSaver(
-        { play -> listOf((play.given != null).toString()) + play.saved() },
-        { words -> open(words.drop(FLAG)).also { if (words.first().toBoolean()) it.give() } },
-    )
+/** The order comes back from the session. Only the time he has watched lies here. */
+internal fun fieldSaver(open: (Long) -> FieldPlay): Saver<FieldPlay, Any> =
+    Saver({ play -> (play as? Watch)?.elapsedMs ?: START }, { open(it as Long) })
 
-internal fun Order.words(): List<String> = moves.flatMap { listOf(it.at, it.what) }
-
-internal fun List<String>.order(): Order = Order(chunked(PAIR) { (at, what) -> Order.Move(at, what) })
-
-private const val FLAG = 1
-private const val PAIR = 2
+private const val START = 0L

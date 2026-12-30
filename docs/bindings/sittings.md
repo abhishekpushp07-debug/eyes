@@ -1,7 +1,9 @@
 # `[sittings.<id>]`: a hearing or an interrogation
 
 A sitting is a stretch of the episode that is played in the room: with seats, a record that writes itself and a table for the player's papers.
-The script does not change. Without this table its questions play as ordinary ones. It stands in `eNN.bind.toml`, one row to a line:
+The script does not change. Without this table its questions play as ordinary ones. After a chat a scene line leads back into the room for good only
+if `title.toml` has an `[[eventPatterns]]` row with `kind = "scene.open"` that fits it. Without one the next `*` line stands in the chat again.
+The table stands in `eNN.bind.toml`, one row to a line:
 
 ```toml
 [sittings.first]
@@ -81,17 +83,18 @@ degrees = [
 | a question asks for a paper that no road brings in time | give the paper earlier, or close the window later |
 | a question can never be answered | put a question or a line of the player's before its `until` |
 
-Three things are only warnings, because each of them may be the point:
+Four things are only warnings, because each of them may be the point:
 
 | You read | You do |
 | --- | --- |
 | this line is not on the record | the record is kept in the room, and in every conversation where the sitting begins, gives somebody the floor or puts a question. Let a floor or a move stand in this one too, or leave it if it is said under the table. You read it once for each conversation |
-| "..." is not on the record | in the room a clerk writes down `Name: "words"`, at the start of a beat or after a whole sentence, and a quotation that begins the next beat of the same answer. If somebody says these words, give them their own `Name:`. A sign or a letter may stay as it is |
+| "..." is not on the record | a clerk writes down `Name: "words"`, with a name or an alias of the cast at the start of the line or after a stop, and what the same person goes on to say in that line. `A stranger: "..."`, `Nell turns to Kit: "..."` and a new line that begins with a quotation are nobody's. If somebody says these words, put their `Name:` right before them. Something that is only read needs no colon: `The sign says "open"` |
+| "Kit" speaks here without a seat | a clerk writes down only who has a seat. Add one to `seats`, or leave it if nobody writes it down. You read it once for each person |
 | this question counts two voices, and both are one person | leave it if that is the secret. The room cannot know it yet |
 
 ## `chain(..)`: any two of these
 
-**Not read by the compiler yet.** It waits for a head that may stand for several answers.
+It stands only in a question with `present = "tool"` and `tool = "chain"`, and `voices` are those of the sitting around that question.
 
 `chain(shut, 2, pin(P01), line(register, 4), message(kit, "I was"))` at an option of a chain: any two of these that are not one voice carry the claim
 `shut`, in any order. At most 60 ways fit in one chain, so eight proofs make every group of three and nine do not. The same proofs may not stand in

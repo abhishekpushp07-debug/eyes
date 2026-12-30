@@ -8,15 +8,15 @@ import java.nio.ByteBuffer
 
 /**
  * The bench of a page, opened for one recording after another. The page lets it rest while it is not seen and closes it. [read]
- * gives the verified file and is called off the main thread. [lease] is `TitleSound.lease`.
+ * gives the verified file and is called off the main thread. [lease] is `TitleSound.lease`. The folder for what is decoded is asked
+ * for on the thread that decodes: Android looks at the disk then.
  */
 public fun benchPlayer(
     context: Context,
     read: (AssetId) -> InputStream?,
     lease: (silence: () -> Unit, volume: (Float) -> Unit) -> AutoCloseable?,
 ): BenchPlayer {
-    val cache = context.applicationContext.cacheDir
-    return BenchPlayer(lease) { TrackTransport(it, cache, read) }
+    return BenchPlayer(lease) { TrackTransport(it, context.applicationContext::getCacheDir, read) }
 }
 
 /** Two rooms to compare, with the same duties as [benchPlayer]. Whichever of the two begins to sound silences the other. */
@@ -25,14 +25,15 @@ public fun benchPair(
     read: (AssetId) -> InputStream?,
     lease: (silence: () -> Unit, volume: (Float) -> Unit) -> AutoCloseable?,
 ): BenchPair {
-    val cache = context.applicationContext.cacheDir
-    return BenchPair(lease) { here, other -> TrackPair(listOf(here, other), cache, read) }
+    return BenchPair(lease) { here, other ->
+        TrackPair(listOf(here, other), context.applicationContext::getCacheDir, read)
+    }
 }
 
 /** One recording through [BenchTape]. */
 internal class TrackTransport(
     sound: BenchSound,
-    cache: File,
+    cache: () -> File,
     read: (AssetId) -> InputStream?,
 ) : BenchTransport {
     private val source = LayerSource(sound.file, sound.lengthMs, sound.used)
@@ -82,7 +83,7 @@ internal class TrackTransport(
 /** The rooms of two recordings through [PairTape]. Nothing else is decoded of them. */
 internal class TrackPair(
     sounds: List<BenchSound>,
-    cache: File,
+    cache: () -> File,
     read: (AssetId) -> InputStream?,
 ) : PairTransport {
     private val sources = sounds.map { LayerSource(it.file, it.lengthMs, listOf(BenchPair.ROOM)) }

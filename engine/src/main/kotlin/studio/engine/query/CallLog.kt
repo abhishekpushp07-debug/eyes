@@ -26,7 +26,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.CallScript
 
-/** Every call of the season on the phone in hand, in story order. [unseen] counts the missed ones that the player has not looked at yet. */
+/** Every call of the phone in the hand, in story order. [unseen] counts the missed ones that he has not looked at yet. */
 public data class CallLog(
     val calls: PersistentList<Entry>,
     val unseen: Int,
@@ -46,17 +46,20 @@ public data class CallLog(
         val video: Boolean = false,
         /** Where its words are, when somebody kept them. Of every other call they are gone. */
         val kept: ThreadId? = null,
+        /** The phone it stands on. Null for a title that is one phone. The same call may stand on two. */
+        val phone: PhoneId? = null,
     )
 
     public enum class Way { Missed, Declined, Answered, Placed, NoAnswer }
 }
 
-/** [seen] is how many missed calls of the season the player has looked at. */
+/** [seen] is how many missed calls of the phone in the hand the player has looked at. */
 public fun SessionState.callLog(
     earlier: List<CallLog.Entry> = emptyList(),
     seen: Int? = null,
 ): CallLog {
-    val calls = earlier + view.calls(live = call != CallState.Idle, on = Phones.inHand(this)?.phone)
+    val phone = Phones.inHand(this)?.phone
+    val calls = (earlier + view.calls(live = call != CallState.Idle)).filter { it.phone == phone }
     val missed = calls.count { it.way == CallLog.Way.Missed }
     return CallLog(calls.toPersistentList(), (missed - (seen ?: NONE)).coerceAtLeast(NONE))
 }
@@ -70,10 +73,11 @@ public fun SessionState.callWords(): PersistentList<Item> {
             is CallState.Dialing, is CallState.Ringing, CallState.Idle -> return persistentListOf()
         }
     val spoken = setOf(CallLog.Way.Answered, CallLog.Way.Placed)
+    val phone = Phones.inHand(this)?.phone
     val from =
         view
-            .calls(on = Phones.inHand(this)?.phone)
-            .lastOrNull { it.contact == with && it.way in spoken }
+            .calls()
+            .lastOrNull { it.phone == phone && it.contact == with && it.way in spoken }
             ?.rows
             ?.first ?: return persistentListOf()
     val lines =
@@ -85,11 +89,8 @@ public fun SessionState.callWords(): PersistentList<Item> {
         .toPersistentList()
 }
 
-/** A call that is [live] stands on the screen and not yet in the log. The calls of every phone, or those [on] one. */
-internal fun RevealedWorld.calls(
-    live: Boolean = false,
-    on: PhoneId? = null,
-): List<CallLog.Entry> {
+/** A call that is [live] stands on the screen and not yet in the log. The calls of every phone, each folded by itself. */
+internal fun RevealedWorld.calls(live: Boolean = false): List<CallLog.Entry> {
     val lines =
         raw.cast.threads
             .filter { it.kind == ThreadKind.CALL }
@@ -98,30 +99,22 @@ internal fun RevealedWorld.calls(
         raw.cast.threads
             .filter { it.kind == ThreadKind.ARCHIVE }
             .mapTo(mutableSetOf()) { it.id }
+    val hand = Phones.handAt(this, revealed)?.phone
     val rows =
         ((raw.threads.keys - oldChats).map(OpContext::InThread) + raw.timelines.keys).flatMap { context ->
             val line = lines[context]
             items(context)
                 .filter { it.seq >= NONE && (line != null || it is Item.Pill) }
-                .map { CallRow(phoneOf(context, it.seq), it, line) }
+                .map { Triple(it, line, phoneOf(context, it.seq)) }
         }
-    // Who rings on one phone is not on the line on another.
-    return rows
-        .groupBy { it.phone }
-        .filterKeys { on == null || it == on }
-        .values
-        .flatMap { own ->
-            val fold = CallFold(this)
-            for (row in own.sortedBy { it.item.seq }) fold.read(row.item, row.line)
-            fold.calls.filterIndexed { index, _ -> !live || index != fold.open }
-        }.sortedBy { it.rows.first }
+    val phones =
+        rows.sortedBy { (item) -> item.seq }.groupBy { (_, _, phone) -> phone }.map { (phone, own) ->
+            val fold = CallFold(this, phone)
+            for ((item, line) in own) fold.read(item, line)
+            fold.calls.filterIndexed { index, _ -> !live || phone != hand || index != fold.open }
+        }
+    return phones.flatten().sortedBy { it.rows.first }
 }
-
-private class CallRow(
-    val phone: PhoneId?,
-    val item: Item,
-    val line: ThreadDef?,
-)
 
 /** What can be looked up in a thread. A call leaves its ring and its length, and its words only when it was kept. */
 internal fun RevealedWorld.lasting(thread: ThreadId): List<Item> {
@@ -134,6 +127,7 @@ internal fun RevealedWorld.lasting(thread: ThreadId): List<Item> {
 /** One pass over the rows as they came, whatever was on the screen. */
 private class CallFold(
     private val view: RevealedWorld,
+    private val phone: PhoneId?,
 ) {
     val calls = mutableListOf<CallLog.Entry>()
     var open: Int? = null
@@ -205,7 +199,7 @@ private class CallFold(
         val rows = item.seq..item.seq
         val video = event.fields["kind"] == "video"
         val (episode, who, times) = Triple(view.raw.episode.episode, who(event), times(event))
-        calls.add(CallLog.Entry(episode, rows, who, contact, item.at, way, times, video = video))
+        calls.add(CallLog.Entry(episode, rows, who, contact, item.at, way, times, video = video, phone = phone))
         return calls.lastIndex
     }
 

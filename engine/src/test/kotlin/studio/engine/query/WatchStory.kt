@@ -100,19 +100,18 @@ internal class WatchStory(
     private val carried: Set<FlagId> = emptySet(),
     direction: Map<String, JsonObject> = emptyMap(),
     pins: List<PinDef> = emptyList(),
-    tables: Map<String, JsonObject> = emptyMap(),
+    cast: Cast = watchCast,
     elsewhere: List<ThreadId> = emptyList(),
 ) {
     private val mini = sample()
     private val told =
-        mini.first.copy(cast = watchCast) to EpisodePack(
+        mini.first.copy(cast = cast) to EpisodePack(
             mini.second.header,
             ops + Op.Lock("End", true),
             interactions,
             emptyList(),
             pins,
             direction = direction,
-            tables = tables,
         )
     private val title = told.laidOut(elsewhere).first
     val pack = told.laidOut(elsewhere).second

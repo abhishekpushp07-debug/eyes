@@ -36,8 +36,12 @@ internal fun RevealedWorld.phoneOf(
     seq: Int,
 ): PhoneId? {
     if (raw.phones.isEmpty()) return null
-    return (place as? OpContext.InThread)?.let { raw.phones[it.id] } ?: Phones.handAt(this, seq)?.phone
+    return (place as? OpContext.InThread)?.let { raw.phones[it.id] ?: named(it.id) } ?: Phones.handAt(this, seq)?.phone
 }
+
+/** Who was never spoken to has a line that no table lists. Its id begins with the phone it rings on. */
+private fun RevealedWorld.named(line: ThreadId): PhoneId? =
+    raw.phones.values.firstOrNull { line.value.startsWith("${it.value}-") }
 
 /** Without a row it is asked of the place alone, and the place of a scene is on every phone. */
 internal fun RevealedWorld.holds(
@@ -98,7 +102,7 @@ internal fun RevealedWorld.inHand(screen: DirectorState): DirectorState =
     } else {
         screen.copy(
             notices = inHand(screen.notices),
-            recap = screen.recap?.let { Recap(inHand(it.lastNotices)) },
+            recap = screen.recap?.let { it.copy(lastNotices = inHand(it.lastNotices)) },
             deadline = screen.deadline?.takeIf { asksHere(it.interaction) },
         )
     }

@@ -63,14 +63,16 @@ private fun SessionState.came(
     }
 }
 
-/** Everybody he has a conversation with on this phone, or has met in one, as the title lists them. The order says nothing. */
-private fun SessionState.faces(): PersistentList<ContactId> {
+/** Everybody he has a conversation with on this phone, or has met in one or face to face. The title's order says nothing. */
+internal fun SessionState.faces(): PersistentList<ContactId> {
     val cast = view.raw.cast
     val seen =
         view.conversationsInHand.filter { it.preexisting || view.items(OpContext.InThread(it.id)).isNotEmpty() }
     val rooms = Watching(this, emptyList())
+    val here = view.items(OpContext.InScene).mapNotNull { (it as? Item.Bubble)?.from }.toSet()
     return cast.contacts
-        .filter { person -> person.kind == ContactKind.PERSON && seen.any { rooms.met(person.id, it.id) } }
+        .filter { it.kind == ContactKind.PERSON }
+        .filter { person -> person.id in here || seen.any { rooms.met(person.id, it.id) } }
         .map { it.id }
         .toPersistentList()
 }

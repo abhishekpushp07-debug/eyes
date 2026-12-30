@@ -33,20 +33,23 @@ internal fun DrawScope.night(
     }
     with(desk.threads) { for (hung in threads) thread(hung.strand, hung.spot) }
     with(desk.writing) { for (hung in threads) captions(hung) }
-    hand(view.marks, desk, strands, threads)
+    hand(view, desk, strands, threads)
 }
 
 /** What he holds or marks lies over everything else. */
 private fun DrawScope.hand(
-    marks: NightMarks,
+    view: NightView,
     desk: NightDesk,
     strands: Strands,
     threads: List<HungThread>,
 ) {
-    for (hung in threads) rings(strands, hung, marks.holding.asked, desk.style.inks.mark)
-    val mark = marks.silence ?: return
+    val held =
+        view.marks.holding.asked
+            .map(view.turns::now)
+    for (hung in threads) rings(strands, hung, held, desk.style.inks.mark)
+    val mark = view.marks.silence?.let(view.turns::now) ?: return
     val hung = threads.firstOrNull { it.strand.lane.lane.id == mark.lane } ?: return
-    with(desk.bracket) { bracket(mark, strands, hung, marks) }
+    with(desk.bracket) { bracket(mark, strands, hung, view.marks) }
 }
 
 /** While a silence is held its own words make room for the number, and the other threads step back. */
@@ -62,10 +65,11 @@ private fun DrawScope.hang(
     val mark = view.marks.silence
     val back = mark?.nearness(view.marks.grown)?.toFloat() ?: NOTHING
     val (ink, words) = if (lane == mark?.lane) NOTHING to SOLID else FAR_INK to FAR_WORDS
+    val hung = view.hung(strands, strand, shift)
     return HungThread(
         column,
-        view.moving(strand, shift),
-        strands.speaking(strand, view.marks.holding.asked),
+        hung.strand,
+        hung.captions,
         ThreadSpot(
             desk.columns
                 .thread(column)

@@ -6,8 +6,7 @@ import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.ContactId
-import studio.kernel.ThreadId
-import studio.script.model.Cast
+import studio.kernel.PhoneId
 import studio.script.model.ContactKind
 import studio.script.model.SpeechProfile
 import studio.script.model.ThreadKind
@@ -17,31 +16,14 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.SysEvent
+import studio.script.model.pack.TitlePack
 import studio.script.model.story.CallScript
+import studio.script.model.story.StoryEvents
 
 internal const val CALL_INCOMING = "call.incoming"
 internal const val CALL_DIALING = "call.dialing"
 internal const val CALL_MISSED = "call.missed"
 internal val CALL_EVENTS = setOf(CALL_INCOMING, CALL_DIALING, CALL_MISSED, CallScript.ENDED)
-
-/**
- * Where a call with this person is. Who was never spoken to on the phone has a line as well, so that it can ring.
- * The same person may have a line on two phones. Only the one [here] is meant.
- */
-internal fun Cast.lineTo(
-    contact: ContactId,
-    here: (ThreadId) -> Boolean = { true },
-): Ctx {
-    val line = threads.firstOrNull { it.kind == ThreadKind.CALL && it.members.singleOrNull() == contact && here(it.id) }
-    return OpContext.InThread(line?.id ?: ThreadId("call-${contact.value}"))
-}
-
-/** Who is at the other end of each line, on whatever phone it is. */
-internal fun Cast.lines(): Map<Ctx, ContactId> =
-    contacts.associate { lineTo(it.id) to it.id } +
-        threads
-            .filter { it.kind == ThreadKind.CALL }
-            .mapNotNull { line -> line.members.singleOrNull()?.let { OpContext.InThread(line.id) to it } }
 
 /** The length of a call that has nothing else. A note instead says why there were no words. */
 internal fun SysEvent.lengthAlone(): Int? =
@@ -49,21 +31,20 @@ internal fun SysEvent.lengthAlone(): Int? =
 
 /** What the pack knows about its calls before anybody rings. Read once, asked at every item. */
 internal class CallBook(
-    private val cast: Cast,
+    title: TitlePack,
     private val pack: EpisodePack,
     val speech: SpeechProfile,
-    /** Whether a conversation lies on the phone in hand. */
-    private val here: (ThreadId) -> Boolean = { true },
 ) {
     private class Road(
         val speechMs: Long,
         val seconds: Int,
     )
 
+    private val cast = title.cast
     val me: ContactId = cast.contacts.first { it.kind == ContactKind.ME }.id
     private val ops = pack.ops
     private val scripts = CallScript.of(cast, pack)
-    private val lines: Map<Ctx, ContactId> = cast.lines()
+    private val lines = CallLines(title)
     private val hands: Map<Int, ContactId> =
         buildMap {
             for ((pc, op) in ops.withIndex()) {
@@ -101,12 +82,15 @@ internal class CallBook(
     /** A call in an old chat is over. Nothing rings because somebody reads about it. */
     fun isOld(context: Ctx?): Boolean = context in oldChats
 
-    fun onTheLine(context: Ctx?): ContactId? = lines[context]
+    fun onTheLine(context: Ctx?): ContactId? = lines.other(context)
 
-    fun lineTo(contact: ContactId): Ctx = cast.lineTo(contact, here)
+    fun phoneOf(context: Ctx?): PhoneId? = lines.phoneOf(context)
 
-    /** The line that this instruction dials only when he presses the button himself. */
-    fun byHand(pc: Int?): Ctx? = hands[pc]?.let(::lineTo)
+    /** The line that this instruction dials only when he presses the button himself. The number stands [in a chat][from]. */
+    fun byHand(
+        pc: Int?,
+        from: Ctx,
+    ): Ctx? = hands[pc]?.let { cast.lineTo(it, phoneOf(from)) }
 
     fun speechMs(pc: Int): Long = (ops[pc] as? Op.Say)?.let { speechMs(it.body) } ?: ZERO_MS
 
@@ -127,7 +111,7 @@ internal class CallBook(
         return next?.lengthAlone() != null && cast.eventContact(next) == with
     }
 
-    /** The first find on any road behind [pc]. The next event of a call is the end of the search. */
+    /** The first find on any road behind [pc]. The next event of a call is the end of the search, and so is another phone. */
     private fun <T : Any> first(
         pc: Int,
         find: (Int) -> T?,
@@ -138,7 +122,7 @@ internal class CallBook(
             val next = open.removeFirst()
             if (next !in ops.indices || !seen.add(next)) continue
             find(next)?.let { return it }
-            if ((ops[next] as? Op.Sys)?.event?.kind !in CALL_EVENTS) open += roads(next)
+            if ((ops[next] as? Op.Sys)?.event?.kind !in searchEnds) open += roads(next)
         }
         return null
     }
@@ -239,6 +223,7 @@ internal class CallBook(
     }
 
     private companion object {
+        val searchEnds = CALL_EVENTS + StoryEvents.HANDOVER
         const val NOTHING = 0
         const val SECOND_MS = 1_000L
     }

@@ -1,5 +1,6 @@
 package studio.script.compiler.report
 
+import studio.kernel.Fold
 import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -120,12 +121,15 @@ private fun EpisodePack.proposal(
     questions: List<Int>,
 ) = Proposal(address, beat, why, questions)
 
-/** Questions that are answered by touching one of these messages. The same words in another chat are another message. */
+/**
+ * Questions that are answered by touching one of these messages. An answer holds the words as a search folds them. The same
+ * words in another chat are another message.
+ */
 private fun EpisodePack.questionsOn(beats: List<Int>): List<Int> {
-    val said = beats.map { threadAt(it) to (ops[it] as? Op.Say)?.words().orEmpty() }
+    val said = beats.map { threadAt(it) to Fold.normalize((ops[it] as? Op.Say)?.words().orEmpty()) }
     return interactions.indices.filter { question ->
         interactions[question].options.flatMap { it.targets }.filterIsInstance<Target.Message>().any { answer ->
-            said.any { (thread, words) -> answer.thread == thread && answer.fragment in words }
+            said.any { (thread, words) -> answer.thread == thread && Fold.normalize(answer.fragment) in words }
         }
     }
 }
