@@ -1,0 +1,121 @@
+// Red test of decision 161, by the keeper, 30 December. NEVER COMPILED. Its place: apps/chat/src/test/kotlin/studio/apps/chat/ReplyAfterContinueTest.kt
+package studio.apps.chat
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.CoroutineDispatcher
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.apps.chat.composer.liveConversation
+import studio.engine.director.DirectorMode
+import studio.engine.session.Intent
+import studio.engine.session.TitleSession
+import studio.kernel.ContactId
+import studio.script.model.Words
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.testkit.VirtualDirector
+import studio.ui.kit.LocalStudioLexicon
+import studio.ui.kit.StudioTheme
+import studio.ui.phone.plugin.SessionPhoneHost
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+private const val ONE = "Send row 1."
+private const val OTHER = "Keep row 1."
+
+/**
+ * He was killed while he had to choose (decision 161). After "Continue" the story stands still at once and nothing is told any
+ * more, so the page gets no second frame that could mend it. A slow phone draws the page before it is awake.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class ReplyAfterContinueTest {
+    private val fixture = ArtworkEpisode()
+    private val chat = OpContext.InThread(fixture.thread)
+
+    private class Page(
+        first: Lifecycle.State,
+    ) : LifecycleOwner {
+        override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = first }
+    }
+
+    private fun openReply(
+        page: Page,
+        check: ComposeView.(TitleSession) -> Unit,
+    ) {
+        val options = listOf(ONE, OTHER).map { OptionDef(it, outcome = listOf(Op.Say(ContactId("artist"), Body.Text(it)))) }
+        val question = InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "Pick", null, options)
+        val pack = EpisodePack(fixture.pack.header, listOf(Op.Enter(chat), Op.Ask(0), Op.Lock("End", true)), listOf(question))
+        VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, fixture.titlePack, pack, clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        ).use { time ->
+            val session = time.director
+            session.intent(Intent.Unlock())
+            session.intent(Intent.Focus(chat))
+            time.advance(1_000)
+            // As a save that was taken here comes back: the question is open, and no line will come that moves anything.
+            assertEquals(DirectorMode.IDLE to chat, session.state.value.director.run { mode to focus })
+            val graph = InstalledChat(session, fixture.titlePack, pack)
+            val host = SessionPhoneHost(session, fixture.titlePack, graph, graph.services) {}
+            withConversation(content = {
+                StudioTheme {
+                    CompositionLocalProvider(
+                        LocalStudioLexicon provides Words.of("en"),
+                        LocalLifecycleOwner provides page,
+                    ) {
+                        liveConversation(host, fixture.thread) {}
+                    }
+                }
+            }) { view -> view.check(session) }
+        }
+    }
+
+    private fun ComposeView.replies(): List<String> =
+        chatNodes()
+            .mapNotNull { it.chatLabel() ?: it.config.getOrNull(SemanticsProperties.Text)?.first()?.text }
+            .filter { it == ONE || it == OTHER }
+
+    @Test
+    fun aPageThatIsAwakeOffersTheReplies() = openReply(Page(Lifecycle.State.RESUMED)) { assertEquals(listOf(ONE, OTHER), replies()) }
+
+    @Test
+    fun aPageThatWasDrawnBeforeItWokeOffersThemToo() {
+        val page = Page(Lifecycle.State.STARTED)
+        openReply(page) {
+            page.lifecycle.currentState = Lifecycle.State.RESUMED
+            layoutChat()
+            assertEquals(listOf(ONE, OTHER), replies())
+        }
+    }
+
+    @Test
+    fun aPageThatSleptForAMomentStillOffersThem() {
+        val page = Page(Lifecycle.State.RESUMED)
+        openReply(page) {
+            for (state in listOf(Lifecycle.State.STARTED, Lifecycle.State.RESUMED)) {
+                page.lifecycle.currentState = state
+                layoutChat()
+            }
+            assertEquals(listOf(ONE, OTHER), replies())
+        }
+    }
+}

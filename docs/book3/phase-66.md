@@ -255,22 +255,26 @@ public class Beginning { val before: Carry; val way: List<Road> /* one for each 
 Files: `app/src/test/kotlin/studio/app/walk/EpisodeSevenWalkTest.kt`
 
 - [SIM] every road that the cover names ends at its ending, on the glass as in the engine
+- [STORY] the writer's title has Evening 7, bound and staged; until then `EpisodeSevenWalkTest` sleeps and says so
 ## P66.21 [STORY] Episode 8: the same
 
 Files: `app/src/test/kotlin/studio/app/walk/EpisodeEightWalkTest.kt`
 
 - [SIM] the same
+- [STORY] the writer's title has Evening 8, bound and staged; until then `EpisodeEightWalkTest` sleeps and says so
 ## P66.22 [STORY] Episode 9: the same, and the three on a real phone behind the same `Glass` (`DEV`)
 
 Files: `app/src/test/kotlin/studio/app/walk/EpisodeNineWalkTest.kt`
 
 - [SIM] the same
 - [DEV] one road of each on a phone
+- [STORY] the writer's title has Evening 9, bound and staged; until then `EpisodeNineWalkTest` sleeps and says so
 ## P66.23 [STORY] 10,000 seasons through Episode 9, fair play, cold readers, thirty testers
 
 Files: `sim/src/test/kotlin/studio/sim/walk/ThreeEveningsTest.kt`
 
 - [SIM] 10,000 seeds end; nobody who read everything needed an answer that was not shown
+- [STORY] the season is written to its ninth evening; until then `ThreeEveningsTest` skips that case. Cold readers and thirty testers are people and come after it
 
 ## P66.24 [U] The walk of the walk
 
