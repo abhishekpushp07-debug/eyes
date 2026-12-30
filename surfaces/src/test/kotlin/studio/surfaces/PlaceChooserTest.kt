@@ -68,14 +68,15 @@ internal class PlaceChooserTest {
     fun aFingerThatTapsTwiceWritesOneLine() =
         write {
             pick("On Monday I had the key.")
-            screen.advance(FRAME)
-            assertTrue(
-                screen.initialNodes().filter { it.label in listOf("I opened the box.", LEAVE) }.all { it.sleeps },
-            )
+
+            fun sleeping() =
+                screen.initialNodes().filter { it.label in listOf("I opened the box.", LEAVE) }.map { it.sleeps }
+            repeat(SECOND_TAP) {
+                screen.advance(FRAME)
+                assertEquals(listOf(true, true), sleeping(), "after $it frames")
+            }
             screen.advance(WRITING)
-            assertTrue(
-                screen.initialNodes().filter { it.label in listOf("I opened the box.", LEAVE) }.none { it.sleeps },
-            )
+            assertEquals(listOf(false, false), sleeping())
         }
 
     @Test
@@ -234,22 +235,21 @@ internal class PlaceChooserTest {
     private fun write(
         form: Statement = statementForm,
         play: Office.() -> Unit,
-    ) =
-        StatementSession(form).use { session ->
-            val office = Office(session)
-            val request = SurfaceRequest("statement", checkNotNull(session.state.interaction))
-            spokenScreen({
-                office.view = LocalView.current
-                office.focus = LocalFocusManager.current
-                CompositionLocalProvider(LocalInputModeManager provides Keyboard) {
-                    hearingDesk { if (!office.away) office.plugin.Surface(request, Nowhere) }
-                }
-            }) {
-                office.screen = this
-                nodes()
-                office.play()
+    ) = StatementSession(form).use { session ->
+        val office = Office(session)
+        val request = SurfaceRequest("statement", checkNotNull(session.state.interaction))
+        spokenScreen({
+            office.view = LocalView.current
+            office.focus = LocalFocusManager.current
+            CompositionLocalProvider(LocalInputModeManager provides Keyboard) {
+                hearingDesk { if (!office.away) office.plugin.Surface(request, Nowhere) }
             }
+        }) {
+            office.screen = this
+            nodes()
+            office.play()
         }
+    }
 
     /** Nothing takes the focus while a finger is on the glass. */
     private object Keyboard : InputModeManager {
@@ -279,6 +279,9 @@ internal class PlaceChooserTest {
 
     private companion object {
         const val FRAME = 16L
+
+        /** So many frames after the first tap the second one is over. */
+        const val SECOND_TAP = 12
         const val WRITING = 260L
         const val FAR = 12
         val LEAVE = words("statement.none")

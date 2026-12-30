@@ -67,17 +67,28 @@ internal class StatementInkTest {
     fun heSeesWhichLineIsOpen() =
         OpenPage(struckPage).watch {
             advance(LATER)
-            val feet =
-                listOf(4, 5).map { number ->
-                    place(number).run {
-                        picture().bright(
-                            center.x.toInt(),
-                            bottom.toInt() - 1,
-                        )
-                    }
-                }
+            val feet = listOf(4, 5).map { number -> picture().foot(place(number)) }
             assertTrue(feet.first() < feet.last() / 2, "$feet")
         }
+
+    /** It draws breath twice when his pen comes to it, and then lies still. Whoever wants nothing to move sees it stand. */
+    @Test
+    fun theOpenLineDrawsBreathTwice() {
+        for (still in listOf(false, true)) {
+            OpenPage(struckPage.copy(open = null), still = still).watch {
+                it.sheet = struckPage
+                val place = place(4)
+                val light =
+                    List((LATER / STEP).toInt()) {
+                        advance(STEP)
+                        picture().foot(place)
+                    }
+                val middle = (light.min() + light.max()) / 2
+                val breaths = light.zipWithNext().count { (one, next) -> one < middle && next >= middle }
+                assertEquals(if (still) 0 else 2, if (light.max() - light.min() < FAINT) 0 else breaths, "$light")
+            }
+        }
+    }
 
     @Test
     fun withReducedMotionItIsThereAtOnce() =
@@ -114,8 +125,8 @@ internal class StatementInkTest {
     /** One rule for one line, at the same height before and after. Otherwise the page twitches at every sentence. */
     @Test
     fun nothingMovesWhenALineIsWritten() {
-        for ((sheet, words) in listOf(blank to "It was Monday evening.", blank to HINDI)) {
-            for (letters in listOf(1f, ShotConfig.ACCESSIBLE_FONT)) {
+        for ((sheet, words) in listOf(blank to "On Monday.", blank to HINDI)) {
+            for (letters in listOf(1f, ShotConfig.ACCESSIBLE_FONT, LARGEST)) {
                 OpenPage(sheet, still = true, letters = letters).watch { page ->
                     val places = nodes().filter { it.description.startsWith("Line ") }.map { it.boundsInRoot }
                     val rules = places.map { picture().rules(it) }
@@ -211,6 +222,9 @@ internal class StatementInkTest {
         return full.filter { it - 1 !in full }.map { it - place.top.toInt() }
     }
 
+    /** The middle of the rule under a place. */
+    private fun Bitmap.foot(place: Rect): Float = bright(place.center.x.toInt(), place.bottom.toInt() - 1)
+
     private fun Rect.columns() = left.toInt() until right.toInt()
 
     private fun Rect.rows() = top.toInt() until bottom.toInt() - FOOT
@@ -228,6 +242,10 @@ internal class StatementInkTest {
     private companion object {
         const val FRAME = 16L
         const val FRAMES = 24
+
+        /** As large as Android makes them: then a row is higher than a thumb needs. */
+        const val LARGEST = 2f
+        const val STEP = 100L
         const val SHORTEST = 128L
         const val LONGEST = 272L
         const val LATER = 3_200L

@@ -215,17 +215,8 @@ internal class BenchWalkTest {
         playUntil("Something behind the voice")
         pull("Voice", 1f, 0f)
         playUntil("A long rumble with")
-        touch("Mark here")
-        wait(0.6)
-        touch("This is it")
-        wonder(
-            "I stopped as soon as the words came, and that is too late. Nothing says " +
-                "that I am close, or that it is earlier.",
-        )
-        repeat(4) { touch("−0.1") }
-        wait(0.6)
-        touch("This is it")
-        answered("So there is a road.")
+        see("he stopped when the words came, and the strip went back to where they began")
+        answerWithThePin("So there is a road.")
     }
 
     private fun BenchWalk.feelsForTheCut() {

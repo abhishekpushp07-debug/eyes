@@ -9906,19 +9906,21 @@ public final class studio/script/model/story/Sitting$Kind$Companion {
 
 public final class studio/script/model/story/Sitting$Move {
 	public static final field Companion Lstudio/script/model/story/Sitting$Move$Companion;
-	public fun <init> (Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/Sitting$MoveKind;ILjava/util/List;Ljava/util/List;)V
-	public synthetic fun <init> (Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/Sitting$MoveKind;ILjava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/Sitting$MoveKind;ILjava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/Sitting$MoveKind;ILjava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstudio/script/model/story/StoryLine;
 	public final fun component2 ()Lstudio/script/model/story/Sitting$MoveKind;
 	public final fun component3 ()I
 	public final fun component4 ()Ljava/util/List;
 	public final fun component5 ()Ljava/util/List;
-	public final fun copy (Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/Sitting$MoveKind;ILjava/util/List;Ljava/util/List;)Lstudio/script/model/story/Sitting$Move;
-	public static synthetic fun copy$default (Lstudio/script/model/story/Sitting$Move;Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/Sitting$MoveKind;ILjava/util/List;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/Sitting$Move;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/Sitting$MoveKind;ILjava/util/List;Ljava/util/List;Ljava/util/List;)Lstudio/script/model/story/Sitting$Move;
+	public static synthetic fun copy$default (Lstudio/script/model/story/Sitting$Move;Lstudio/script/model/story/StoryLine;Lstudio/script/model/story/Sitting$MoveKind;ILjava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/Sitting$Move;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAnswers ()Ljava/util/List;
 	public final fun getAt ()Lstudio/script/model/story/StoryLine;
 	public final fun getKind ()Lstudio/script/model/story/Sitting$MoveKind;
+	public final fun getSilent ()Ljava/util/List;
 	public final fun getStrikes ()Ljava/util/List;
 	public final fun getVoices ()I
 	public fun hashCode ()I

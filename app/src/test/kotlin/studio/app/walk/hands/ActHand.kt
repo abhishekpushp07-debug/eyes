@@ -7,7 +7,7 @@ import studio.app.walk.Lost
 import studio.app.walk.Ways
 import studio.script.model.ir.Target
 
-/** A question that no button answers: the player does something in the phone, and that is the answer. */
+/** A question that no button answers: the player does something in the phone, and that answers it. */
 internal object ActHand : Hand {
     override val answers = setOf(Ways.ACTION)
 

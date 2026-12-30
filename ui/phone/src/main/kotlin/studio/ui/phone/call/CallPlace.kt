@@ -33,7 +33,7 @@ internal data class SmallCall(
 
 /**
  * Where the call is: in front of everything, or small. It follows the session and never the other way round, so a call
- * that is made small changes no answer. But nobody speaks to an empty room: whoever leaves an open line is at the page
+ * that is made small answers nothing. But nobody speaks to an empty room: whoever leaves an open line is at the page
  * underneath for the story as well, which says so itself, and whoever comes back is on the line again.
  */
 @Stable

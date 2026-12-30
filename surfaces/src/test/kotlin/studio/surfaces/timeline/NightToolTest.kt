@@ -9,6 +9,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.script.model.Words
+import studio.ui.testkit.audit.readAloud
 import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -60,6 +61,26 @@ internal class NightToolTest {
             assertTrue(isOff("Show this"))
             press("Show this")
             assertTrue(given.isEmpty())
+        }
+
+    /** Decision 85: what lies wholly under something that can be pressed is not read, and the tree does not tell. */
+    @Test
+    fun everythingInTheTreeIsReadAloud() =
+        tool {
+            repeat(ONE + ONE) {
+                val tree =
+                    nodes(merged = true)
+                        .map {
+                            (
+                                it.config.getOrNull(
+                                    SemanticsProperties.ContentDescription,
+                                ) ?: it.names
+                            ).joinToString()
+                        }.filter(String::isNotEmpty)
+                assertEquals(tree.sorted(), screen.readAloud().sorted())
+                assertTrue("When" in tree)
+                press(if (says("List")) "List" else "Line")
+            }
         }
 
     @Test

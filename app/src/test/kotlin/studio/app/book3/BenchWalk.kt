@@ -17,6 +17,7 @@ import studio.app.RootState
 import studio.app.SlicePlayer
 import studio.app.action
 import studio.app.labels
+import studio.app.select
 import studio.engine.session.SessionStatus
 import java.io.File
 import kotlin.math.abs
@@ -38,7 +39,8 @@ internal class BenchWalk(
 
     fun enter() {
         player.advanceUntil("catalog") { player.host.startup.value != null }
-        player.tap("title", "Three Notes")
+        player.advanceUntil("library") { player.nodes().any { it.action() != null } }
+        player.select("title", "Three Notes")
         player.tap("play", "Play")
         player.advanceUntil("title open") {
             player.host.state.value is RootState.InTitle && player.host.title.value != null

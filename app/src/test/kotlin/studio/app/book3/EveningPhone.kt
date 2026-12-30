@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.test.TestDispatcher
 import studio.app.PlaybackTools
 import studio.app.PluginWiring
 import studio.app.ProofLinks
@@ -48,6 +49,7 @@ internal class EveningPhone(
     language: String,
     private val evening: Evening = Evening(),
     change: (EpisodePack) -> EpisodePack = { it },
+    disk: EveningDisk? = null,
 ) : AutoCloseable {
     val words = Words.of(language)
     private val title = evening.title(language)
@@ -57,7 +59,8 @@ internal class EveningPhone(
         VirtualDirector(
             { scope, clock ->
                 val worker = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, title, pack, clock, carry = evening.carry, dispatcher = worker)
+                disk?.open(title, pack, scope, clock, worker as TestDispatcher)
+                    ?: TitleSession(scope, title, pack, clock, carry = evening.carry, dispatcher = worker)
             },
             { it.state },
         )
@@ -94,13 +97,26 @@ internal class EveningPhone(
         owner.intent(Intent.Play(input))
     }
 
+    /** He lays the phone down, and it writes down where he is. Then the app may be ended. */
+    fun layDown() {
+        owner.intent(Intent.Pause)
+        settle()
+    }
+
+    /** He takes it up again. Everything there is comes from the disk. */
+    fun takeUp() {
+        owner.intent(Intent.Resume)
+        draw(dark = false)
+        settle()
+    }
+
     /** Answers the question that stands there, and goes nowhere. */
     fun answer(option: Int) {
         take(Input.Choose(question(), option))
         settle()
     }
 
-    /** Goes along with the story, from one place to the next, until it waits for an answer. */
+    /** Goes along with the story, from one place to the next, until it asks him something. */
     private fun follow() {
         repeat(NOTICES) {
             time.advanceUntilIdle()

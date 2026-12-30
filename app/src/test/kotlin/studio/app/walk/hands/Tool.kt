@@ -22,16 +22,27 @@ internal fun Glass.openTool(asked: Asked) {
     pause(OPENING)
 }
 
-/** What the title calls the tool of the question. */
+/** What the title calls the tool of the question. Of several words for one tool the question begins with the right one. */
 internal val Asked.toolName: String
-    get() =
-        title.manifest.vocab.tools.entries
-            .firstOrNull { it.value == way }
-            ?.key ?: way
+    get() {
+        val words =
+            title.manifest.vocab.tools
+                .filterValues { it == way }
+                .keys
+        return words.firstOrNull { it == question.prompt.substringBefore(MARK).trim() } ?: words.firstOrNull() ?: way
+    }
+
+/** The question itself, without the word of its tool in front. */
+internal val Asked.asks: String
+    get() {
+        val rest = question.prompt.substringAfter(MARK).trim()
+        val named = question.prompt.substringBefore(MARK).trim() == toolName
+        return rest.takeIf { named && it.isNotEmpty() } ?: question.prompt
+    }
 
 /** The bar may say more than the question alone. A question may have a second one, in the conversation it came from. */
 internal fun Glass.bar(asked: Asked): Seen? {
-    val doors = shown.filter { it.tells(asked.question.prompt) && Can.PRESS in it.can }
+    val doors = shown.filter { it.tells(asked.asks) && Can.PRESS in it.can }
     return doors.firstOrNull { it.says(asked.question.prompt) } ?: doors.firstOrNull()
 }
 
@@ -40,7 +51,7 @@ internal fun Glass.bar(asked: Asked): Seen? {
  * question brings the board back with the list of all that he holds.
  */
 internal fun Glass.openList(asked: Asked) {
-    press(await("the folded board") { shown.firstOrNull { Can.PRESS in it.can && it.says(asked.question.prompt) } })
+    press(await("the folded board") { bar(asked) })
     pause(OPENING)
 }
 
@@ -60,7 +71,7 @@ internal val Asked.targets: List<Target>
 private fun InteractionDef.thing(answer: Target): Target =
     if (answer is Target.Pick) declared(answer) ?: throw Lost("The script has no such answer") else answer
 
-/** What the list of a tool calls this answer. */
+/** What this answer is called in the list of a tool. */
 internal val Asked.name: String
     get() {
         val options = pack.interactions[question.index].options
@@ -68,3 +79,4 @@ internal val Asked.name: String
     }
 
 internal const val OPENING = 416L
+private const val MARK = '·'

@@ -9,7 +9,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+private const val DEVICES = 1
+private const val LEAVE_IT = 1
 private const val ASKED = 2
+
+/** Two cards and what it wants to be allowed. A tile with a number says the number first. */
+private const val WAITS = "3"
 private const val LAST = 5
 private const val REPLY = 1
 private const val SECOND = 2
@@ -59,6 +64,43 @@ internal class P53HaltTest {
             phone.press("Halt")
             phone.reads(ticket + card)
         }
+
+    /** Its name would tell him what is still to come. Once it has spoken, the tile leads there as the banner does. */
+    @Test
+    fun theTileComesWithTheFirstWordAndLeadsToHisTurn() =
+        EveningPhone("en").use { phone ->
+            phone.until(DEVICES)
+            phone.press("Home")
+            assertTrue(phone.said().none { "Halt" in it }, "too early: ${phone.said()}")
+            phone.answer(LEAVE_IT)
+            phone.press("Home")
+            phone.save("halt-waits")
+            phone.press(WAITS)
+            phone.reads(listOf(WANTS, VALID, "Allow", "Not now"))
+        }
+
+    /** The phone ended the app while he thought about it. */
+    @Test
+    fun whoComesBackFindsHisTurnAndThePageAsHeLeftThem() {
+        val disk = EveningDisk()
+        EveningPhone("en", disk = disk).use { phone ->
+            phone.until(ASKED)
+            phone.settle()
+            phone.layDown()
+        }
+        EveningPhone("en", disk = disk).use { phone ->
+            phone.takeUp()
+            phone.save("halt-again")
+            phone.reads(listOf("Halt", WANTS, VALID, "Allow", "Not now"))
+            phone.press("Allow")
+            phone.layDown()
+        }
+        EveningPhone("en", disk = disk).use { phone ->
+            phone.takeUp()
+            phone.save("halt-again-answered")
+            phone.reads(listOf("Halt") + ticket + card + "The ticket moves to the top of the screen, large and calm.")
+        }
+    }
 
     /** What the banner has no room for is how he knew. */
     @Test

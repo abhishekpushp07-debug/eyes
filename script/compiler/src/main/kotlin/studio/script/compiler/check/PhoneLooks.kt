@@ -19,8 +19,7 @@ internal object PhoneLooks {
             look.validate(manifest.apps, phoneColorRoles).problemsOrEmpty().filter(PhoneFile::isContrast)
         val told = faults(manifest.phone).map { it.message }
         return phones.table(file.value).devices.flatMapIndexed { index, device ->
-            val look = device.profile?.takeIf { phones.looksItsOwn(device.id) } ?: return@flatMapIndexed emptyList()
-            faults(look).filter { it.message !in told }.map {
+            faults(device.profile ?: return@flatMapIndexed emptyList()).filter { it.message !in told }.map {
                 val key =
                     it.ref
                         ?.file

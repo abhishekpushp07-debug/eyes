@@ -33,7 +33,7 @@ internal class Asked(
 ) {
     private val now: SessionState get() = session().state.value
 
-    /** The question still waits for its answer. */
+    /** The question still waits for him. */
     val waits: Boolean get() = now.committedInputs == frame.committedInputs
 
     /** The papers and the pictures that lie open to the player now. */
@@ -58,7 +58,7 @@ internal class Asked(
         return all.filter { now.view.items(OpContext.InThread(it)).isNotEmpty() }
     }
 
-    /** The same question with another answer. */
+    /** The same question, answered in another way. */
     fun with(other: Input) = Asked(other, frame, title, pack, words, goTo, open, session)
 
     val question: InteractionView get() = frame.interaction ?: throw Lost("Nothing is asked")

@@ -14,7 +14,7 @@ for name,test,rows in g['G']:
     try: x=subprocess.run(['bash','tools/book3/g.sh','--continue',*test],cwd=r,capture_output=True,text=True).stdout
     finally:
         for p,s in old.items(): open(p,'w').write(s)
-    lg=re.search(r'log (\S+)',x); x+=open(r+lg.group(1)).read() if lg else ''
+    lg=re.search(r'log (build/\S+)',x); x+=open(r+lg.group(1)).read() if lg else ''
     t=set(re.findall(r'> (\w+)(?:\(\))? FAILED',x)); end=re.search(r'exit.*?skipped|exit.*?log',x)
     print(f'-- {name}: {end.group(0) if end else x[-300:]}'+(' COMPILE '+' '.join(re.findall(r'e: .*',x)[:3]) if '\ne: ' in x and not t else ''),flush=True)
     for n,want in live: print(('red  ' if want in t else 'GREEN'),'|',n,'|',want,flush=True)

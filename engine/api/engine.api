@@ -332,7 +332,7 @@ public final class studio/engine/director/DirectorState {
 	public final fun getNudge ()Lstudio/engine/director/Nudge;
 	public final fun getPace ()Lstudio/engine/director/Pace;
 	public final fun getPresence ()Lkotlinx/collections/immutable/PersistentMap;
-	public final fun getReadMs ()J
+	public final fun getReadUntilMs ()J
 	public final fun getReady ()Lstudio/engine/director/ReadyToSend;
 	public final fun getRecap ()Lstudio/engine/director/Recap;
 	public final fun getReceipts ()Lkotlinx/collections/immutable/PersistentMap;

@@ -142,10 +142,10 @@ internal class QuestionGapsTest {
             assertTrue(hint.bottom <= view.answer().top, "$hint is not at the top, it lies where he touched before")
         }
 
-    /** The page of devices explains itself. It waits like a sheet, comes once, and a screen reader gets to it by the bar. */
+    /** Who follows its notice finds the page of devices by itself. It waits like a sheet, and a screen reader takes the bar. */
     @Test
     fun aPageThatComesByItselfWaitsAndUnderAScreenReaderTheBarLeadsToIt() {
-        phone(tool = "devices") { _, view ->
+        byItsNotice { view ->
             assertFalse(WRONG in view.shellText())
             view.settleShell(FRAMES_TO_READ * 2)
             assertTrue(WRONG in view.shellText())
@@ -154,7 +154,7 @@ internal class QuestionGapsTest {
             assertFalse(WRONG in view.shellText())
         }
         screenReader()
-        phone(tool = "devices") { _, view ->
+        byItsNotice { view ->
             view.settleShell(FRAMES_TO_READ * 2)
             assertFalse(WRONG in view.shellText())
             view.bar()
@@ -201,6 +201,20 @@ internal class QuestionGapsTest {
         story.session(story.asked(tool)).use { time ->
             time.openChat()
             time.mount(story) { check(time, it) }
+        }
+    }
+
+    private fun byItsNotice(check: (ComposeView) -> Unit) {
+        val story = story("devices")
+        story.session(story.asked("devices")).use { time ->
+            time.advanceUntilIdle()
+            time.mount(story) { view ->
+                val notice = view.awaitNoticeFrom(NOTICED)
+                assertTrue(notice.config[SemanticsActions.OnClick].action?.invoke() == true)
+                time.untilAsked()
+                view.settleShell()
+                check(view)
+            }
         }
     }
 
@@ -346,6 +360,7 @@ internal class QuestionGapsTest {
 
     private companion object {
         const val MORE_THAN_A_SECOND = 70
+        const val NOTICED = "Jo Carter"
         const val WORD = "LOOK"
         const val QUESTION = "Which bill is false?"
         const val STRIP = "Answer here"

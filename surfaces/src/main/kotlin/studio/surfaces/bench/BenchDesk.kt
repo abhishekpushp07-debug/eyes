@@ -111,7 +111,8 @@ internal class BenchDesk(
             audio.run.collectLatest { now ->
                 run = now
                 if (now != BenchRun.RUNS && mark.round) endRound()
-                reel.stand()
+                // A page that opens over a running strip begins here too, and must not tell its place into the sound.
+                if (now != BenchRun.RUNS) reel.stand()
                 while (now == BenchRun.RUNS) withFrameNanos { reel.follow(audio.placeMs) }
             }
         }

@@ -19,6 +19,8 @@ import studio.apps.files.filesHost
 import studio.apps.files.playing
 import studio.engine.director.Pace
 import studio.engine.session.Intent
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -50,6 +52,7 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
+import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.testkit.ViewFrames
@@ -95,16 +98,55 @@ internal class AskedOnceTest {
             listOf(OptionDef("South", targets = listOf(Target.Line(id, 2)))),
         )
     private val pages = JsonArray(listOf(JsonPrimitive("North\nSouth")))
-    private val pack =
+
+    private fun pack(questions: Int) =
         EpisodePack(
             header,
-            listOf(Op.Ask(0), Op.Lock("", true)),
-            listOf(ask),
+            List(questions, Op::Ask) + Op.Lock("", true),
+            List(questions) { ask },
             direction = mapOf("doc.keys" to JsonObject(mapOf("pages" to pages))),
         )
 
     @Test
     fun `the phone keeps asking while the story publishes`() =
+        asked(questions = 1) { view, run ->
+            val session = run.director
+            val before = session.state.value
+            session.intent(Intent.SetPace(Pace.NORMAL))
+            run.advanceUntilIdle()
+            assertNotSame(before, session.state.value)
+            view.nodes()
+            frames.advance(400)
+            view.press(words.text(LexKeys.DECISION_CONFIRM))
+            run.advanceUntilIdle()
+            assertNull(session.state.value.interaction, "The story has not heard his answer")
+        }
+
+    /** Both questions want the same line. The first one is answered somewhere else while he still thinks. */
+    @Test
+    fun `a yes to the last question never answers the next one`() =
+        asked(questions = 2) { view, run ->
+            frames.advance(400)
+            val yes = words.text(LexKeys.DECISION_CONFIRM)
+            val late = checkNotNull(view.button(yes).config[SemanticsActions.OnClick].action)
+            run.director.intent(Intent.Play(Input.Submit(0, Target.Line(id, 2))))
+            run.advanceUntilIdle()
+            assertTrue(late(), "His finger is faster than the next frame")
+            run.advanceUntilIdle()
+            assertEquals(
+                1,
+                run.director.state.value.interaction
+                    ?.index,
+                "It waits for an answer of its own",
+            )
+            assertTrue(view.nodes().none { node -> yes in node.words() })
+        }
+
+    private fun asked(
+        questions: Int,
+        play: (ComposeView, VirtualDirector<TitleSession, *>) -> Unit,
+    ) {
+        val pack = pack(questions)
         title.playing(pack).use { run ->
             val session = run.director
             session.intent(Intent.Focus(OpContext.InApp(app.id)))
@@ -117,35 +159,25 @@ internal class AskedOnceTest {
                 view.press("South")
                 view.press(words.text(LexKeys.EVIDENCE_USE))
                 view.nodes()
-                val before = session.state.value
-                session.intent(Intent.SetPace(Pace.NORMAL))
-                run.advanceUntilIdle()
-                assertNotSame(before, session.state.value)
-                view.nodes()
-                frames.advance(400)
-                view.press(words.text(LexKeys.DECISION_CONFIRM))
-                run.advanceUntilIdle()
-                assertNull(session.state.value.interaction, "The story has not heard his answer")
+                play(view, run)
             }
             host.close()
         }
+    }
 
-    private fun ComposeView.press(words: String) {
-        val found =
-            nodes().filter { node ->
-                node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == words } ==
-                    true
-            }
-        assertEquals(1, found.size, "\"$words\" stands there ${found.size} times")
+    private fun ComposeView.press(words: String) =
         assertTrue(
-            found
-                .single()
-                .config[SemanticsActions.OnClick]
-                .action
-                ?.invoke() == true,
+            button(words).config[SemanticsActions.OnClick].action?.invoke() == true,
             "\"$words\" does not answer",
         )
+
+    private fun ComposeView.button(words: String): SemanticsNode {
+        val found = nodes().filter { words in it.words() }
+        assertEquals(1, found.size, "\"$words\" stands there ${found.size} times")
+        return found.single()
     }
+
+    private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
 
     private fun ComposeView.nodes(): List<SemanticsNode> {
         repeat(5) {

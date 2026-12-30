@@ -31,16 +31,17 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
 - After `# AWAY END` the last heading goes on. After a new note, and after the `% END` of an `% IF` with a note, write the heading again;
   a question without one is refused. Only the glass of a shut phone asks for its code (`unlock`) before any chat is open.
 - A message is on two phones only when it is written on both. `# SAME: M0101` above each copy says that they are one, and an answer that
-  points at one copy takes the other. Copies have the same date, minute, letters and sender. One between two people lies on their two
-  phones, one to a group in this group on every phone.
+  points at one copy takes the other of the same chapter. Copies have the same date, minute, letters, pictures, sender and app. One
+  behind an `% IF` needs the other behind the same one. One between two people lies on their two phones, one to a group in this group
+  on every phone.
 - A question is asked where its answer lies: on Ravi's phone nobody can point at `message(asha-ravi, …)`.
 
 **What time**
 - The date of the first note is the one in the first line of the episode, so it takes none of the words below. From then on the clock
   runs on over all phones.
-- A phone is never taken up before the last minute it has shown itself, by whatever road the player comes. `again` goes back against
-  the other phone: after 09:20 on Ravi's phone Asha's may go on at 09:05, if it has shown nothing later than 09:05. A second note for the
-  phone in the hand may skip hours and never go back.
+- A phone is never taken up before the last minute it has shown itself, in this chapter or one before, by whatever road
+  the player comes. `again` goes back against the other phone: after 09:20 on Ravi's phone Asha's may go on at 09:05, if it has shown
+  nothing later than 09:05. A second note for the phone in the hand may skip hours and never go back.
 - A later hour is the same day. An hour more than ten hours back is the next day. An hour that lies just before, over midnight too, needs
   a word right after it, or the note is refused:
 
@@ -85,12 +86,12 @@ skin = "KEYPAD"
 
 | Block | Key | What it means |
 |---|---|---|
-| `phone` | `id` | One word without a hyphen. Conversations of this phone begin with it. |
+| `phone` | `id` | One word of small letters and digits, without a hyphen. Conversations of this phone begin with it. |
 | `phone` | `owner` | Whose phone it is, a contact. Of two with one owner, the name means the first and the `id` either. |
 | `phone` | `guests` | Contacts without a phone in this file. Named in a `# PHONE` note, they hold this one, so each stands on one phone only. |
 | `phone` | `skin` | `TOUCH`, or `KEYPAD` for a phone with keys and a plain list of messages. |
 | `phone` | `profile` | How the phone looks: the keys of `phone.profile`. What is left out is as `title.toml` has it, but the owner's name. The limits there hold here too. |
-| `phone` | `names` | How this phone has saved its contacts, where it differs from `cast.toml`. |
+| `phone` | `names` | How this phone has saved its contacts, where it differs from `cast.toml`. Never blank. The script goes on with the names of `cast.toml`. |
 | `phone` | `threads` | Worked out from the script. Leave it out. |
 | `phone.profile` | `owner` | The name the phone shows for its owner. |
 | `phone.profile` | `wallpaper` | Picture behind the apps. |

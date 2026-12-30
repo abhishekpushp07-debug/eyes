@@ -129,7 +129,7 @@ internal class ObjectionTest {
     /** Time that runs against him must not be spent on waiting for the words. */
     @Test
     fun theQuestionStandsThereInFullAndTheCursorWaitsForTheAnswer() {
-        breathing(from = null) {
+        breathing(from = null, still = false) {
             begins(timed())
             pass(FRAME)
             val pen = state.pen

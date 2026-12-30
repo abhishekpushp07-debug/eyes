@@ -35,16 +35,29 @@ private fun PlannedLane.rows(): List<NightRow> {
 /** What the row says. */
 internal fun Night.says(row: NightRow): String =
     when (row) {
-        is NightRow.Name -> row.lane.name
-        is NightRow.Fact -> slip(row.thing).said
-        is NightRow.Bare -> speech.silence(row.quiet.gap)
-        is NightRow.Double -> row.pair.says(speech)
-    }
+        is NightRow.Name -> {
+            row.lane.name
+        }
 
-private fun TwoPlaces.says(speech: NightSpeech): String {
-    val later = if (first.from > second.from) first else second
-    return speech.split(later.fact, first.note.short, second.note.short)
-}
+        is NightRow.Fact -> {
+            slip(row.thing).said
+        }
+
+        is NightRow.Bare -> {
+            speech.silence(row.quiet.gap, row.quiet.isSure)
+        }
+
+        is NightRow.Double -> {
+            row.pair.run {
+                speech.split(
+                    first.fact,
+                    second.fact,
+                    first.note.short,
+                    second.note.short,
+                )
+            }
+        }
+    }
 
 /** The place is what differs. Two things without one are told apart by their words. */
 private val NightNote.short: String get() = place ?: words

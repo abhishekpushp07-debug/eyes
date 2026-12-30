@@ -25,13 +25,15 @@
 ? BARS · Whose name is under the black bar?
 - [ok] Wren => Wren: "Four letters. All right, it was me." {NAMED}
 - [x] Marlow => Wren: "Too long for that bar. But go on."
-% IF -WHOLE | The strip did not close it
-22:54 Wren: The night page is still in two. We have to go on without it.
-% END
+% IF WHOLE | He has a page that he can show
 22:54 Wren: Show me one page that says where the parcel went.
 ? What do you put on the counter?
 - [pin P02] The whole night page => Wren: "I took it by hand. I forgot to sign." {SIGNED}
 - [pin P01 x] The shelf slip => Wren: "A number does not carry a parcel."
+% END
+% IF -WHOLE | Nobody asks for a page that he cannot have
+22:54 Wren: The night page is still in two. So no page says where the parcel went.
+% END
 % IF SIGNED | The line is filled in
 22:55 Wren: There. Now it has a signature.
 % END

@@ -1,4 +1,4 @@
-# base 7492cb1df8dafe76512b2dabd812c84892fde4ca · work in progress of w3, saved 21:09:38 UTC; resume/s07.md says what of it ran
+# base 03b8e2dabf62c29b7f15e642305b2eb8d057d54a · work in progress of w3, saved 01:51:53 UTC; resume/s07.md says what of it ran
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/InkFit.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/InkFit.kt
 index c89125ddb..3bf0dab22 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/InkFit.kt
@@ -27,7 +27,7 @@ index c89125ddb..3bf0dab22 100644
  
  private class Meeting(
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt
-index 0bd80f496..4aa73beb3 100644
+index 0bd80f496..3aaa76cff 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt
 @@ -13,9 +13,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,21 +54,25 @@ index 0bd80f496..4aa73beb3 100644
  ) {
      val layers = question.held.layers ?: return
      val lamp = rememberSaveable(key, saver = BackLamp.saver(layers)) { BackLamp(layers).apply { set(strength) } }
-@@ -40,13 +47,23 @@ internal fun PaperDesk.layerSurface(
+@@ -40,13 +47,27 @@ internal fun PaperDesk.layerSurface(
      val lex = Studio.lexicon
      val size = question.held.size
      paperTable {
 -        Box(Modifier.weight(FILL).fillMaxWidth(), Alignment.Center) {
 +        // The hands have all the room around the page, and the page takes it when they make it larger.
 +        Box(
-+            Modifier.weight(FILL).fillMaxWidth().clipToBounds().sheetHands(pose) { pose.corner },
++            Modifier
++                .weight(FILL)
++                .fillMaxWidth()
++                .clipToBounds()
++                .sheetHands(pose) { pose.corner },
 +            Alignment.Center,
 +        ) {
              Box(
 -                Modifier.aspectRatio(size.width.toFloat() / size.height).semantics { contentDescription = held.title },
 +                Modifier
 +                    .aspectRatio(size.width.toFloat() / size.height)
-+                    .onSizeChanged { pose.lie(it.toSize(), it.width.toFloat() / it.height.coerceAtLeast(1)) }
++                    .onSizeChanged { pose.lie(it.toSize(), it.width.toFloat() / it.height.coerceAtLeast(ONE)) }
 +                    .onPlaced { pose.corner = it.positionInParent() }
 +                    .semantics { contentDescription = held.title },
              ) {
@@ -82,6 +86,11 @@ index 0bd80f496..4aa73beb3 100644
                  }
              }
              Box(Modifier.say(lamp.risen.says(lex)).liveRegion(polite = true).size(DOT.dp))
+@@ -59,3 +80,4 @@ internal fun PaperDesk.layerSurface(
+ 
+ private const val FILL = 1f
+ private const val DOT = 4
++private const val ONE = 1
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/Lying.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/Lying.kt
 index 6a1092a26..2c34ff1b8 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/Lying.kt
@@ -126,7 +135,7 @@ index 6a1092a26..2c34ff1b8 100644
      place: PaperBox,
      cell: Float,
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/SheetPose.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/SheetPose.kt
-index 525957f91..ae59da018 100644
+index 83fa43914..07008e5ac 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/SheetPose.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/paper/SheetPose.kt
 @@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
@@ -157,7 +166,7 @@ index 525957f91..ae59da018 100644
  
      /** What lies between the fingers stays between them. */
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/SheetView.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/SheetView.kt
-index fb127c7ac..77ca2ac7a 100644
+index fb127c7ac..63d2657ba 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/SheetView.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/paper/SheetView.kt
 @@ -2,8 +2,12 @@ package studio.surfaces.paper
@@ -214,7 +223,7 @@ index fb127c7ac..77ca2ac7a 100644
                      drawContent()
                      holes.forEach { hole(it, table, shade) }
                  }.aspectRatio(ratio),
-@@ -89,6 +90,43 @@ internal fun PaperDesk.sheetView(
+@@ -89,6 +90,44 @@ internal fun PaperDesk.sheetView(
      }
  }
  
@@ -235,7 +244,8 @@ index fb127c7ac..77ca2ac7a 100644
 +                val event = awaitPointerEvent()
 +                val pan = event.calculatePan()
 +                way += pan
-+                held = held || event.changes.count { it.pressed } > 1 || way.getDistance() > viewConfiguration.touchSlop
++                held =
++                    held || event.changes.count { it.pressed } > ONE || way.getDistance() > viewConfiguration.touchSlop
 +                val centre = event.calculateCentroid(useCurrent = false)
 +                if (held && centre.isSpecified) {
 +                    pose.move(centre - corner(), pan, event.calculateZoom())
@@ -258,6 +268,14 @@ index fb127c7ac..77ca2ac7a 100644
  /** One character out of its page, as high as [modifier] makes it and as wide as it is. */
  @Composable
  internal fun PaperDesk.inkCut(
+@@ -142,6 +181,7 @@ private class FadingRing {
+ /** A finger covers this much on every side of the point it means. */
+ internal const val FINGER: Int = 24
+ private const val START = 0f
++private const val ONE = 1
+ private const val SEEN = 0.8f
+ private const val FADE_MS = 700
+ private const val RING_LINE = 2
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt
 index 4da8eb9ee..7458ef44e 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt
@@ -362,76 +380,47 @@ index 4da8eb9ee..7458ef44e 100644
          index: Int,
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/LayerHandsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/LayerHandsTest.kt
 new file mode 100644
-index 000000000..51aa75440
+index 000000000..673422cb2
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/LayerHandsTest.kt
-@@ -0,0 +1,357 @@
+@@ -0,0 +1,200 @@
 +package studio.surfaces.paper
 +
-+import android.graphics.Bitmap
-+import android.graphics.Canvas
-+import android.view.View
-+import androidx.compose.foundation.layout.Box
-+import androidx.compose.foundation.layout.fillMaxSize
 +import androidx.compose.foundation.layout.size
-+import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.CompositionLocalProvider
-+import androidx.compose.runtime.getValue
-+import androidx.compose.runtime.mutableStateOf
-+import androidx.compose.runtime.setValue
-+import androidx.compose.ui.Modifier
 +import androidx.compose.ui.geometry.Offset
-+import androidx.compose.ui.geometry.Rect
 +import androidx.compose.ui.geometry.Size
 +import androidx.compose.ui.graphics.Color
-+import androidx.compose.ui.graphics.asImageBitmap
-+import androidx.compose.ui.graphics.toArgb
-+import androidx.compose.ui.platform.LocalDensity
-+import androidx.compose.ui.platform.LocalView
 +import androidx.compose.ui.semantics.SemanticsActions
 +import androidx.compose.ui.semantics.SemanticsProperties
 +import androidx.compose.ui.semantics.getOrNull
-+import androidx.compose.ui.unit.Density
-+import androidx.compose.ui.unit.DpSize
-+import androidx.compose.ui.unit.dp
 +import org.junit.Test
 +import org.junit.runner.RunWith
 +import org.robolectric.RobolectricTestRunner
 +import org.robolectric.annotation.Config
-+import studio.engine.paper.Papers
-+import studio.kernel.AssetId
-+import studio.script.model.Words
 +import studio.script.model.ir.Target
 +import studio.script.model.story.PaperBox
-+import studio.script.model.story.PaperLayer
-+import studio.script.model.story.PaperLayers
 +import studio.surfaces.SpokenScreen
 +import studio.surfaces.activate
 +import studio.surfaces.clickable
 +import studio.surfaces.description
 +import studio.surfaces.label
 +import studio.surfaces.spokenScreen
-+import studio.ui.kit.LocalStudioLexicon
 +import studio.ui.kit.StudioTheme
 +import studio.ui.testkit.Shot
 +import studio.ui.testkit.ShotConfig
 +import kotlin.math.abs
 +import kotlin.test.assertEquals
-+import kotlin.test.assertNotNull
 +import kotlin.test.assertNull
 +import kotlin.test.assertTrue
 +
-+/** A page before the light in two hands. Its marks are spots of plain colour, so the test looks for them on the glass as a player does. */
++/** A page before the light in two hands. */
 +@Suppress("MagicNumber") // Places on a small screen. One point is one pixel here.
 +@RunWith(RobolectricTestRunner::class)
 +@Config(sdk = [Config.NEWEST_SDK])
-+internal class LayerHandsTest {
++internal class LayerHandsTest : MarkedPage() {
 +    private val red = Mark("red", Color.Red, PaperBox(0.35, 0.38, 0.15, 0.05))
 +    private val blue = Mark("blue", Color.Blue, PaperBox(0.5, 0.5, 0.15, 0.05))
 +    private val whole = Mark("whole", Color.Red, PaperBox(0.0, 0.0, 1.0, 1.0))
-+    private val sent = mutableListOf<Target>()
-+    private var room by mutableStateOf(SMALL)
-+    private lateinit var view: View
 +
 +    @Test
 +    fun twoFingersBringThePageCloserAndNothingElse() {
@@ -588,26 +577,83 @@ index 000000000..51aa75440
 +        }
 +    }
 +
-+    /** A place of the page with its colour. Without one it cannot be seen. */
-+    private class Mark(
-+        val id: String,
-+        val colour: Color?,
-+        val box: PaperBox,
-+    ) {
-+        val says = "In another ink: $id"
-+
-+        val layer = PaperLayer(id, PaperLayer.Kind.SECOND_INK, AssetId(id), id, box, 0, 50)
-+
-+        val picture by lazy {
-+            val sheet = Bitmap.createBitmap(WIDE, HIGH, Bitmap.Config.ARGB_8888)
-+            val across = (box.x * WIDE).toInt() until ((box.x + box.width) * WIDE).toInt()
-+            val down = (box.y * HIGH).toInt() until ((box.y + box.height) * HIGH).toInt()
-+            if (colour != null) for (y in down) for (x in across) sheet.setPixel(x, y, colour.toArgb())
-+            sheet.asImageBitmap()
++    private fun SpokenScreen.finds(step: String) {
++        for (mark in listOf(red, blue)) {
++            tap(seen(mark).center)
++            assertEquals(mark.id, chosen(), step)
 +        }
 +    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt
+index eb9caa044..4434540a4 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt
+@@ -41,7 +41,8 @@ internal class LayerSurfaceTest {
+     fun aPlaceAnswersFromHalfStrengthOnAndNotBefore() =
+         play {
+             val halves = mapOf(24 to emptyList(), 25 to listOf(wheel), 57 to listOf(wheel), 58 to listOf(wheel, note))
+-            for ((strength, places) in halves + mapOf(79 to listOf(wheel, note), 80 to listOf(wheel, note, line))) {
++            // The largest place lies at the bottom, so that a smaller one can always be touched.
++            for ((strength, places) in halves + mapOf(79 to listOf(wheel, note), 80 to listOf(wheel, line, note))) {
+                 lamp(strength)
+                 assertEquals("$strength per cent", places, places())
+             }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/MarkedPage.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/MarkedPage.kt
+new file mode 100644
+index 000000000..a303a788c
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/MarkedPage.kt
+@@ -0,0 +1,181 @@
++package studio.surfaces.paper
 +
-+    private fun play(
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Paint
++import android.view.View
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.size
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.asImageBitmap
++import androidx.compose.ui.graphics.toArgb
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.platform.LocalView
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.DpSize
++import androidx.compose.ui.unit.dp
++import studio.engine.paper.Papers
++import studio.kernel.AssetId
++import studio.script.model.Words
++import studio.script.model.ir.Target
++import studio.script.model.story.PaperBox
++import studio.script.model.story.PaperLayer
++import studio.script.model.story.PaperLayers
++import studio.surfaces.SpokenScreen
++import studio.surfaces.clickable
++import studio.surfaces.description
++import studio.surfaces.spokenScreen
++import studio.ui.kit.LocalStudioLexicon
++import kotlin.test.assertNotNull
++
++/** A page before the light whose marks are spots of plain colour, so a test looks for them on the glass as a player does. */
++@Suppress("MagicNumber") // Places on a small screen. One point is one pixel here.
++internal abstract class MarkedPage {
++    protected val sent = mutableListOf<Target>()
++    protected var room by mutableStateOf(SMALL)
++    private lateinit var view: View
++
++    protected fun play(
 +        vararg marks: Mark,
 +        font: Float = 1f,
 +        game: SpokenScreen.() -> Unit,
@@ -633,30 +679,23 @@ index 000000000..51aa75440
 +    }
 +
 +    @Composable
-+    private fun english(content: @Composable () -> Unit) =
++    protected fun english(content: @Composable () -> Unit) =
 +        CompositionLocalProvider(LocalStudioLexicon provides Words.of("en"), content)
 +
-+    private fun SpokenScreen.finds(step: String) {
-+        for (mark in listOf(red, blue)) {
-+            tap(seen(mark).center)
-+            assertEquals(mark.id, chosen(), step)
-+        }
-+    }
-+
-+    private fun SpokenScreen.pinch(
++    protected fun SpokenScreen.pinch(
 +        middle: Offset,
 +        from: Float = NEAR,
 +        to: Float = FAR,
 +    ) = fingers(listOf(-from, from).map { middle + Offset(it, 0f) }, listOf(-to, to).map { middle + Offset(it, 0f) })
 +
-+    private fun SpokenScreen.drag(
++    protected fun SpokenScreen.drag(
 +        way: Offset,
 +        from: Offset = page.center,
 +    ) = fingers(listOf(from), listOf(from + way))
 +
-+    private fun SpokenScreen.tap(point: Offset) = fingers(listOf(point))
++    protected fun SpokenScreen.tap(point: Offset) = fingers(listOf(point))
 +
-+    private fun SpokenScreen.fingers(
++    protected fun SpokenScreen.fingers(
 +        from: List<Offset>,
 +        to: List<Offset> = from,
 +    ) {
@@ -669,20 +708,20 @@ index 000000000..51aa75440
 +        advance(100)
 +    }
 +
-+    private fun SpokenScreen.chosen(): String? =
++    protected fun SpokenScreen.chosen(): String? =
 +        nodes()
 +            .singleOrNull { it.clickable && it.config.getOrNull(SemanticsProperties.Selected) == true }
 +            ?.description
 +            ?.substringAfter(": ")
 +
-+    private fun SpokenScreen.place(mark: Mark): Rect =
++    protected fun SpokenScreen.place(mark: Mark): Rect =
 +        nodes().single { it.clickable && it.description == mark.says }.boundsInRoot
 +
 +    /** The window of the page: where the whole sheet lies as long as nobody has made it larger. */
-+    private val SpokenScreen.page: Rect get() = nodes().single { it.description == "Receipt" }.boundsInRoot
++    protected val SpokenScreen.page: Rect get() = nodes().single { it.description == "Receipt" }.boundsInRoot
 +
 +    /** Where the glass shows the colour of a mark. */
-+    private fun SpokenScreen.seen(mark: Mark): Rect {
++    protected fun SpokenScreen.seen(mark: Mark): Rect {
 +        nodes()
 +        val glass = picture()
 +        val found =
@@ -702,10 +741,10 @@ index 000000000..51aa75440
 +        return one > maxOf(other, mine.green) * PURE
 +    }
 +
-+    private fun picture(): Bitmap =
++    protected fun picture(): Bitmap =
 +        Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
 +
-+    private companion object {
++    protected companion object {
 +        const val PROMPT = "What was taken out?"
 +        val SMALL = DpSize(360.dp, 640.dp)
 +        val TALL = DpSize(412.dp, 880.dp)
@@ -718,31 +757,40 @@ index 000000000..51aa75440
 +        /** A hand moves this much before the page follows it. */
 +        const val SLOP = 20f
 +        val EDGE = Offset(2f, 2f)
-+        const val WIDE = 240
-+        const val HIGH = 300
 +        const val PURE = 1.7f
 +    }
 +}
-diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt
-index eb9caa044..4434540a4 100644
---- a/surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt
-+++ b/surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt
-@@ -41,7 +41,8 @@ internal class LayerSurfaceTest {
-     fun aPlaceAnswersFromHalfStrengthOnAndNotBefore() =
-         play {
-             val halves = mapOf(24 to emptyList(), 25 to listOf(wheel), 57 to listOf(wheel), 58 to listOf(wheel, note))
--            for ((strength, places) in halves + mapOf(79 to listOf(wheel, note), 80 to listOf(wheel, note, line))) {
-+            // The largest place lies at the bottom, so that a smaller one can always be touched.
-+            for ((strength, places) in halves + mapOf(79 to listOf(wheel, note), 80 to listOf(wheel, line, note))) {
-                 lamp(strength)
-                 assertEquals("$strength per cent", places, places())
-             }
++
++/** A place of the page with its colour. Without one it cannot be seen. */
++internal class Mark(
++    val id: String,
++    val colour: Color?,
++    val box: PaperBox,
++) {
++    val says = "In another ink: $id"
++
++    val layer = PaperLayer(id, PaperLayer.Kind.SECOND_INK, AssetId(id), id, box, clear = CLEAR)
++
++    val picture by lazy {
++        val sheet = Bitmap.createBitmap(WIDE, HIGH, Bitmap.Config.ARGB_8888)
++        val (left, top) = (box.x * WIDE).toFloat() to (box.y * HIGH).toFloat()
++        val (right, bottom) = ((box.x + box.width) * WIDE).toFloat() to ((box.y + box.height) * HIGH).toFloat()
++        val paint = Paint().also { it.color = (colour ?: Color.Transparent).toArgb() }
++        Canvas(sheet).drawRect(left, top, right, bottom, paint)
++        sheet.asImageBitmap()
++    }
++}
++
++/** Fine enough that an edge stays sharp when the page is five times as large. */
++private const val WIDE = 1200
++private const val HIGH = 1500
++private const val CLEAR = 50
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/SheetPoseTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/SheetPoseTest.kt
 new file mode 100644
-index 000000000..a8476e195
+index 000000000..d9aded8c4
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/SheetPoseTest.kt
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,63 @@
 +package studio.surfaces.paper
 +
 +import androidx.compose.ui.geometry.Offset
@@ -771,7 +819,10 @@ index 000000000..a8476e195
 +        pose.lie(Size.Zero, 0.8f)
 +        pose.lie(TALL, 0.8f)
 +        val whole = pose.box(PaperBox(0.0, 0.0, 1.0, 1.0))
-+        assertTrue(whole.left <= 0 && whole.right >= TALL.width && whole.top <= 0 && whole.bottom >= TALL.height, "$whole")
++        assertTrue(
++            whole.left <= 0 && whole.right >= TALL.width && whole.top <= 0 && whole.bottom >= TALL.height,
++            "$whole",
++        )
 +    }
 +
 +    @Test
@@ -4283,7 +4334,7 @@ literal 0
 HcmV?d00001
 
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStripView.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStripView.kt
-index 29191d3f4..5e82b5d8c 100644
+index 29191d3f4..24278e0d0 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStripView.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStripView.kt
 @@ -111,7 +111,7 @@ public fun <T : Any> PairStripView(
@@ -4308,7 +4359,7 @@ index 29191d3f4..5e82b5d8c 100644
  ) {
 -    val size = Modifier.height(LOW.dp)
 -    CutPair(false, first = { cut(Cut(id, false), size) }, second = { cut(Cut(id, true), size) })
-+    val first = LOW / tall.coerceAtLeast(1f)
++    val first = LOW / tall.coerceAtLeast(ALIKE)
 +    CutPair(
 +        false,
 +        first = { cut(Cut(id, false), Modifier.height(first.dp)) },
@@ -4317,8 +4368,16 @@ index 29191d3f4..5e82b5d8c 100644
  }
  
  /** The pair above the hand that holds it. The two cuts slide together before the player's eyes; without motion they lie there at once. */
+@@ -275,6 +281,7 @@ private const val NOTHING = 0
+ private const val PAD = 8
+ private const val BETWEEN = 4
+ private const val LOW = 56
++private const val ALIKE = 1f
+ private const val CARD = 64
+ 
+ /** An empty strip is as high as a full one, so nothing around it moves. */
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/TouchPlace.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/TouchPlace.kt
-index dafd38a55..749778163 100644
+index dafd38a55..c57345ece 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/TouchPlace.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/TouchPlace.kt
 @@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Box
@@ -4360,12 +4419,12 @@ index dafd38a55..749778163 100644
      Box(
          Modifier
 -            .lying(place)
-+            .zIndex(1 - (place.width * place.height).toFloat())
++            .zIndex(WHOLE - (place.width * place.height).toFloat())
 +            .lying(place, sheet)
              .then(if (chosen) ring else Modifier)
              .clickable(role = Role.Button, onClick = choose)
              .semantics {
-@@ -41,20 +51,30 @@ public fun TouchPlace(
+@@ -41,21 +51,33 @@ public fun TouchPlace(
      )
  }
  
@@ -4398,8 +4457,11 @@ index dafd38a55..749778163 100644
      }
  
 +/** A page can be narrower than a finger. Then the place begins where the page does. */
-+private fun Double.inside(room: Float): Double = coerceAtMost(room.toDouble()).coerceAtLeast(0.0)
++private fun Double.inside(room: Float): Double = coerceAtMost(room.toDouble()).coerceAtLeast(EDGE)
 +
  private const val HALF = 0.5
++private const val WHOLE = 1f
++private const val EDGE = 0.0
  private const val LINE = 1.5f
  private const val WASH = 0.14f
+ private const val ROUND = 10

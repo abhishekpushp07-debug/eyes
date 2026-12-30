@@ -138,7 +138,7 @@ internal class P61AuditTest {
         phone.listen()
     }
 
-    /** His sentence, laid on each of mine. Where both say the same, the name at the front is the answer. */
+    /** His sentence, laid on each of mine. Where both say the same, he takes the name at the front. */
     @Test
     fun whoHadThatSentenceFromMe() =
         at(Place(3, thread = null, evening = told)) {

@@ -8,7 +8,7 @@ PROMPT	compare	ready	two things side by side
 PROMPT	cross	ready	a statement against a paper
 PROMPT	dialog	ready	a window that asks
 PROMPT	field	ready	orders on the plan
-PROMPT	film	54	a place or a moment in a film
+PROMPT	film	ready	a place or a moment in a film
 PROMPT	leak	61	who passed it on
 PROMPT	proof	ready	show a paper
 PROMPT	reply	ready	an answer in a chat

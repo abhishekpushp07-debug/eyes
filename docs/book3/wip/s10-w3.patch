@@ -1,10 +1,16 @@
-base 86bb45a397cc8f78bc4c0bd35d1929a90db2eff6
+base 267010476e51acf805a50fc393860801d0eda1af
 commit c5d27525 WIP w3: the state of the pause, from its patch [skip ci]
 commit 27e1ac41 Merge branch 'book3/s10' into s10-w3
 commit 38eb1c73 WIP P64.17: A kept call is marked in recents, yesterday is called so, and the way from the home screen
 commit a6503e4c WIP P64.17: A kept call in the list of a person is one button again
 commit 88466f0f WIP P64.17: The pictures of the log again
 commit bd197a91 WIP P64.17: The phone app, with the step for the keys of P64.13 as a script
+commit 9d9545ce WIP P64.17: The phone app is no tool that waits any more
+commit cac3f507 Merge book3/s10 into s10-w3
+commit 83c2ba63 WIP P64.17: From the home screen to the call of the story
+commit a8f9a5a4 WIP P64.17: The missed call of the small title is one
+commit 89a4df91 WIP P64.17: The badge is said behind the name
+commit 5fdea788 WIP P64.13: The step that takes the dead keys away, tried on a copy
 
 diff --git a/app/src/main/kotlin/studio/app/book3/P64Wiring.kt b/app/src/main/kotlin/studio/app/book3/P64Wiring.kt
 index 29ff9907..f1ad0082 100644
@@ -41,10 +47,10 @@ index 29ff9907..f1ad0082 100644
          CompositionLocalProvider(LocalCallSlot provides room) {
 diff --git a/app/src/test/kotlin/studio/app/P64PhoneTest.kt b/app/src/test/kotlin/studio/app/P64PhoneTest.kt
 new file mode 100644
-index 00000000..77b9f14e
+index 00000000..6ff9b6d4
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/P64PhoneTest.kt
-@@ -0,0 +1,108 @@
+@@ -0,0 +1,113 @@
 +package studio.app
 +
 +import org.junit.Rule
@@ -52,7 +58,6 @@ index 00000000..77b9f14e
 +import org.junit.runner.RunWith
 +import org.robolectric.RobolectricTestRunner
 +import org.robolectric.annotation.Config
-+import studio.engine.query.callLog
 +import studio.engine.session.CallState
 +import studio.engine.session.call
 +import kotlin.test.assertEquals
@@ -68,17 +73,19 @@ index 00000000..77b9f14e
 +    /** He looks who called, calls in vain, hears an old call again, and makes the call of the story from there. */
 +    @Test
 +    fun fromTheHomeScreen() {
-+        var evenings = 0
++        var looked = false
++        val road = P64Road(P64Road.NEVER, P64Road.LIN, P64Road.PICK_UP)
 +        SlicePlayer(frames).use { player ->
-+            P64Walk(player, P64Road(P64Road.NEVER, P64Road.LIN, P64Road.PICK_UP), toCall = {
-+                if (state.callLog().unseen > 0 && evenings++ == 0) look()
++            P64Walk(player, road, toCall = {
++                look()
++                looked = true
 +            }).walk()
 +        }
-+        assertEquals(1, evenings)
++        assertTrue(looked)
 +    }
 +
 +    private fun SlicePlayer.look() {
-+        assertEquals(listOf("1", PHONE), icon())
++        assertEquals(listOf(PHONE, "1"), icon())
 +        val before = story()
 +        openPhone()
 +        assertTrue(sees("Tove, Missed call, 00:57"))
@@ -90,13 +97,13 @@ index 00000000..77b9f14e
 +        assertEquals(listOf(PHONE), icon(), "He has seen who called")
 +        assertEquals(before, story(), "Nothing of this was told to the story")
 +        openPhone()
-+        tap("call", "Call Wim")
-+        advanceUntil("the call of the story") { state.call is CallState.Connected || state.call is CallState.Dialing }
++        tap("call", "Call Tove")
++        advanceUntil("the call of the story") { state.call != CallState.Idle }
 +    }
 +
 +    /** The story waits for a call to somebody else. */
 +    private fun SlicePlayer.inVain() {
-+        tap("in vain", "Call Tove")
++        tap("in vain", "Call Wim")
 +        advanceUntil("it rings there") { sees("Calling…") }
 +        assertEquals(CallState.Idle, state.call)
 +        tap("hang up", "End")
@@ -108,11 +115,9 @@ index 00000000..77b9f14e
 +        settle(OPENS)
 +        press("kept", findRow { "Recording" in it.labels() && it.action() != null })
 +        advanceUntil("her words") { hears() }
-+        repeat(2) {
-+            activity.onBackPressedDispatcher.onBackPressed()
-+            settle(OPENS)
-+        }
++        back()
 +        assertFalse(hears())
++        back()
 +        assertTrue(sees("Recent"), "He is back where he came from")
 +    }
 +
@@ -141,9 +146,15 @@ index 00000000..77b9f14e
 +        return nodes().filter { it.action() != null }.map { it.labels() }.single { PHONE in it }
 +    }
 +
++    private fun SlicePlayer.back() {
++        activity.onBackPressedDispatcher.onBackPressed()
++        settle(OPENS)
++    }
++
 +    private fun SlicePlayer.sees(words: String) = nodes().any { words in it.labels() }
 +
-+    private fun SlicePlayer.hears() = nodes().any { node -> node.labels().any { it.startsWith("Orla, 0:") && HERS in it } }
++    private fun SlicePlayer.hears() =
++        nodes().any { node -> node.labels().any { it.startsWith("Orla, 0:") && HERS in it } }
 +
 +    private fun SlicePlayer.story() = state.run { listOf(committedInputs, view.revealed, call, session.debugHash()) }
 +
@@ -154,7 +165,7 @@ index 00000000..77b9f14e
 +    }
 +}
 diff --git a/app/src/test/kotlin/studio/app/P64Walk.kt b/app/src/test/kotlin/studio/app/P64Walk.kt
-index 0c307feb..19a70337 100644
+index 0c307feb..8590cb13 100644
 --- a/app/src/test/kotlin/studio/app/P64Walk.kt
 +++ b/app/src/test/kotlin/studio/app/P64Walk.kt
 @@ -15,17 +15,19 @@ import studio.script.model.words.P64Words
@@ -178,19 +189,48 @@ index 0c307feb..19a70337 100644
  
      fun walk() {
          runCatching(::evening).onFailure { throw AssertionError(sight(), it) }
-@@ -109,7 +111,11 @@ internal class P64Walk(
+@@ -109,7 +111,17 @@ internal class P64Walk(
          seen = sight
          if (call is CallState.Connected && policy == TimePolicy.Untimed) tap(words(P64Words.GO_ON))
          if (call is CallState.Ringing && state.interaction == null) tap(words(P64Words.ANSWER))
 -        if (state.callWith != null && waits()) player.advanceUntil("his hand for the call") { reach() }
-+        if (call == CallState.Idle && state.callWith != null && waits() && told != state.view.revealed) {
-+            told = state.view.revealed
++        if (state.callWith != null && waits()) dial()
++    }
++
++    /** Nobody is on the line before he calls. [toCall] may have done it for him. */
++    private fun dial() {
++        val row = player.state.view.revealed
++        if (player.state.call == CallState.Idle && told != row) {
++            told = row
 +            player.toCall()
 +        }
-+        if (player.state.callWith != null && waits()) player.advanceUntil("his hand for the call") { reach() }
++        if (waits()) player.advanceUntil("his hand for the call") { reach() }
      }
  
      /** After six rings the call is small, and one that he has to make always is. */
+diff --git a/app/src/test/kotlin/studio/app/PluginWiringTest.kt b/app/src/test/kotlin/studio/app/PluginWiringTest.kt
+index eb94183b..d79a8aef 100644
+--- a/app/src/test/kotlin/studio/app/PluginWiringTest.kt
++++ b/app/src/test/kotlin/studio/app/PluginWiringTest.kt
+@@ -45,9 +45,6 @@ internal class PluginWiringTest {
+     // brings the tool in its PxxWiring takes the line out. place: S13, Phase 68.
+     private val waitingTools = setOf("place")
+ 
+-    /** The phone app of a call is P64.17. */
+-    private val waitingApps = setOf("calls")
+-
+     @Test
+     fun everyDeclaredKindHasARegistrationOrAnExplicitPendingEntry() {
+         val installed = compiledTitles()
+@@ -64,7 +61,7 @@ internal class PluginWiringTest {
+             namedTools.addAll(manifest.vocab.tools.values)
+         }
+         addTemplate(namedApps, namedTools)
+-        assertEquals(PluginWiring.pendingApps + waitingApps, namedApps - plugins.apps.keys.toSet())
++        assertEquals(PluginWiring.pendingApps, namedApps - plugins.apps.keys.toSet())
+         val added = installed.flatMap { phaseTools(it) }.toSet()
+         assertEquals(PluginWiring.pendingTools + waitingTools, namedTools - plugins.surfaces.keys.toSet() - added)
+         assertTrue(plugins.surfaces.keys.containsAll(listOf("card", "dialog")))
 diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/CallLogScreen.kt b/apps/calls/src/main/kotlin/studio/apps/calls/CallLogScreen.kt
 new file mode 100644
 index 00000000..0642878a
@@ -1405,10 +1445,10 @@ index 00000000..928b793e
 +}
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/CallLogScreenTest.kt b/apps/calls/src/test/kotlin/studio/apps/calls/CallLogScreenTest.kt
 new file mode 100644
-index 00000000..2c99fd56
+index 00000000..389933ad
 --- /dev/null
 +++ b/apps/calls/src/test/kotlin/studio/apps/calls/CallLogScreenTest.kt
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,91 @@
 +package studio.apps.calls
 +
 +import androidx.compose.foundation.lazy.rememberLazyListState
@@ -1467,7 +1507,10 @@ index 00000000..2c99fd56
 +            assertEquals(listOf(LogSample.orla.contact.id), opened)
 +            assertEquals(emptyList(), called)
 +            assertEquals(3, nodes().count { it.words == "Call Orla" })
-+            assertEquals(listOf("Orla, Incoming, 00:54, Recording"), nodes().map { it.words }.filter { "Recording" in it })
++            assertEquals(
++                listOf("Orla, Incoming, 00:54, Recording"),
++                nodes().map { it.words }.filter { "Recording" in it },
++            )
 +            push("Call Wim")
 +            assertEquals(listOf(LogSample.wim.contact.id), called)
 +            push("Wim")
@@ -4787,14 +4830,14 @@ index e443bc91..d6e8b232 100644
                          }
                      }
 diff --git a/config/unmounted-allow.txt b/config/unmounted-allow.txt
-index 47a2b2f3..0b43423f 100644
+index 1d6b37df..7ce1d730 100644
 --- a/config/unmounted-allow.txt
 +++ b/config/unmounted-allow.txt
 @@ -1,4 +1,3 @@
 -apps/calls/src/main/kotlin/studio/apps/calls/KeptCallScreen.kt The log of P64.17 opens a kept call; S10 takes the line out with that use.
  apps/calls/src/main/kotlin/studio/apps/calls/video/CallFilm.kt The call screen of P64.13 shows the film; S10 takes the line out with that use.
  sim/src/main/kotlin/studio/sim/CanonicalWalk.kt Test-only canonical transcript walks validate replay and recording parity.
- sim/src/main/kotlin/studio/sim/Exhaustive.kt Test-only exploration enumerates the complete mini fixture state space.
+ sim/src/main/kotlin/studio/sim/LiveSession.kt Test-only virtual player exercises a real TitleSession with simulated time.
 diff --git a/docs/book3/notes/p64-call-screen.md b/docs/book3/notes/p64-call-screen.md
 index 92477433..c002b120 100644
 --- a/docs/book3/notes/p64-call-screen.md
@@ -4836,10 +4879,10 @@ index 92477433..c002b120 100644
  Nothing is grey before it is tried. A grey Decline would tell what the story has planned. A shake is 3 small swings in 240 ms, never a text on the
 diff --git a/docs/book3/wip/s10-tools/w3-keys.py b/docs/book3/wip/s10-tools/w3-keys.py
 new file mode 100644
-index 00000000..04555507
+index 00000000..170f6830
 --- /dev/null
 +++ b/docs/book3/wip/s10-tools/w3-keys.py
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,109 @@
 +b='apps/calls/src/main/kotlin/studio/apps/calls/'
 +t='apps/calls/src/test/kotlin/studio/apps/calls/'
 +def sub(f,*prs):
@@ -4886,8 +4929,71 @@ index 00000000..04555507
 +    public const val KEYPAD: String = "call.key.keypad"
 +    public const val SPEAKER: String = "call.key.speaker"
 +''',''))
++sub('script/model/src/main/kotlin/studio/script/model/words/P64Words.kt',
++('''            MUTE to Line("Mute", "म्यूट", "Mute"),
++            KEYPAD to Line("Keypad", "कीपैड", "Keypad"),
++            SPEAKER to Line("Speaker", "स्पीकर", "Speaker"),
++''',''))
++import os
++os.remove(b+'CallKeys.kt')
++open(b+'EndKey.kt','w').write('''package studio.apps.calls
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.unit.dp
++import studio.script.model.words.P64Words
++import studio.ui.kit.Studio
++import studio.ui.kit.components.Icon
++import studio.ui.kit.components.Pressable
++import studio.ui.kit.components.Text
++import studio.ui.kit.icons.Icons
++
++private const val KEY = 64
++private const val ICON = 28
++private const val LAID_DOWN = 135f
++private const val ONE_LINE = 1
++
++/**
++ * The one key of a call. A phone has more of them, but here they would be drawn and do nothing. Where the story does not
++ * let him go it shakes; it is not grey before it has been tried.
++ */
++@Composable
++internal fun endKey(
++    hand: TalkHand,
++    face: TalkHand.Face,
++    live: Boolean,
++) = Pressable(hand::end, Modifier.refusal(face.refused), live) {
++    val colors = Studio.colors
++    Column(horizontalAlignment = Alignment.CenterHorizontally) {
++        Box(Modifier.size(KEY.dp).background(colors.danger, Studio.shapes.pill), Alignment.Center) {
++            val lies = Modifier.size(ICON.dp).graphicsLayer { rotationZ = LAID_DOWN }
++            Icon(Icons.Phone, null, lies, colors.surface0)
++        }
++        val word = Modifier.padding(top = Studio.dimens.space4)
++        Text(Studio.lexicon.text(P64Words.END), word, Studio.type.label, colors.onSurfaceMedium, ONE_LINE)
++    }
++}
++''')
++sub(t+'OpenCallTest.kt',
++('            for (key in listOf("Mute", "Keypad", "Speaker", "End")) push(key)\n','            push("End")\n'),
++('aChoiceIsGivenOnceAndNoOtherKeyDoesAnything','aChoiceIsGivenOnceAndEndIsNone'))
++sub(t+'TalkHandTest.kt',
++('endHangsUpOnlyWhereTheStoryLetsHimAndTheOtherKeysNever','endHangsUpOnlyWhereTheStoryLetsHim'),
++('        for (key in CallKey.entries) hand.press(key)\n','        repeat(TRIES) { hand.end() }\n'),
++('assertEquals(TalkHand.Refusal(CallKey.End, CallKey.entries.size), hand.face.value.refused)','assertEquals(TRIES, hand.face.value.refused)'),
++('hand.press(CallKey.End)','hand.end()'),
++('    private companion object {\n','    private companion object {\n        const val TRIES = 2\n'))
++sub('docs/book3/notes/p64-call-screen.md',
++('| Mute, Keypad, Speaker | never | shake, `reject` |\n',''))
 diff --git a/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt b/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
-index 4419b2da..959935f1 100644
+index af483179..25e4eac9 100644
 --- a/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
 +++ b/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
 @@ -16,7 +16,7 @@ internal fun Intent.touches(waiting: InteractionView?): Boolean =
@@ -4900,10 +5006,10 @@ index 4419b2da..959935f1 100644
          }
  
 diff --git a/engine/src/main/kotlin/studio/engine/session/Intent.kt b/engine/src/main/kotlin/studio/engine/session/Intent.kt
-index 4f53f93e..64087e25 100644
+index 478c177f..f1d1b414 100644
 --- a/engine/src/main/kotlin/studio/engine/session/Intent.kt
 +++ b/engine/src/main/kotlin/studio/engine/session/Intent.kt
-@@ -44,6 +44,12 @@ public sealed interface Intent {
+@@ -45,6 +45,12 @@ public sealed interface Intent {
          val id: String,
      ) : Intent
  
@@ -4917,33 +5023,18 @@ index 4f53f93e..64087e25 100644
      public data class CoachSeen(
          val playback: Long,
 diff --git a/engine/src/main/kotlin/studio/engine/session/MountedControls.kt b/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
-index eaf9b35f..404cc60b 100644
+index 199a6c72..c1ba1ddb 100644
 --- a/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
 +++ b/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
-@@ -27,7 +27,7 @@ internal fun SessionState.viewAfter(
-         is Intent.DismissNotice -> withDismissedNotice(intent)
-         is Intent.EditPage -> withDraft(intent, manifest)
-         is Intent.CoachSeen -> withCoachSeen(intent)
--        is Intent.Watch -> withWatched(intent)
-+        is Intent.Watch, is Intent.CallsSeen -> withSeen(intent)
-         is Intent.Read -> withReadMark(intent, screen).viewState
-         is Intent.Route -> withRoute(intent)
-         is Intent.Scroll -> withScroll(intent, screen)
-@@ -41,6 +41,13 @@ private fun SessionState.withDismissedNotice(intent: Intent.DismissNotice): View
-     return viewState.copy(player = player.copy(dismissedNotices = player.dismissedNotices.adding(intent.seq)))
- }
- 
-+private fun SessionState.withSeen(intent: Intent): ViewState =
-+    when (intent) {
-+        is Intent.Watch -> withWatched(intent)
+@@ -35,6 +35,7 @@ internal fun SessionState.viewAfter(
+ /** What the save keeps about the player. */
+ private fun SessionState.withPlayer(intent: Intent): ViewState? =
+     when (intent) {
 +        is Intent.CallsSeen -> withCallsSeen(intent)
-+        else -> viewState
-+    }
-+
- /** A post is opened once and for all. */
- private fun SessionState.withWatched(intent: Intent.Watch): ViewState {
-     val player = viewState.player
-@@ -49,6 +56,12 @@ private fun SessionState.withWatched(intent: Intent.Watch): ViewState {
+         is Intent.CoachSeen -> withCoachSeen(intent)
+         is Intent.DismissNotice -> withDismissedNotice(intent)
+         is Intent.KeepOrder -> withOrder(intent)
+@@ -57,6 +58,12 @@ private fun SessionState.withWatched(intent: Intent.Watch): ViewState {
      return if (watched == player.watched) viewState else viewState.copy(player = player.copy(watched = watched))
  }
  
@@ -5007,10 +5098,10 @@ index 3cec1fd3..f3f3eba4 100644
  
      private suspend fun boundary(wanted: (SessionState) -> Boolean): Pair<SeasonState, SessionState>? {
 diff --git a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
-index 126b56dc..d46bc70d 100644
+index 38a3e615..21f3aa3b 100644
 --- a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
 +++ b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
-@@ -255,9 +255,11 @@ public class TitleSession(
+@@ -251,9 +251,11 @@ public class TitleSession(
      @JvmSynthetic
      internal suspend fun pastEpisodes(frame: SessionState): PersistentList<RevealedWorld> = past.episodes(frame)
  
@@ -5099,10 +5190,10 @@ index 00000000..0aed7b26
 +    }
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt b/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt
-index 2882ac92..18dea9f1 100644
+index 717c8df4..f8110145 100644
 --- a/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt
 +++ b/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt
-@@ -29,6 +29,7 @@ class ExamTouchTest {
+@@ -30,6 +30,7 @@ class ExamTouchTest {
      private val touching =
          listOf(
              Intent.Watch(1, "post"),
@@ -5110,6 +5201,24 @@ index 2882ac92..18dea9f1 100644
              Intent.Read(chat, 1, 1),
              Intent.DismissNotice(1, 1),
              Intent.Play(Input.Send),
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/CallBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/CallBindingTest.kt
+index 748cc149..5f64be54 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/CallBindingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/CallBindingTest.kt
+@@ -59,7 +59,12 @@ internal class CallBindingTest {
+     @Test
+     fun theSecondSpellingGivesTheSameBytes() {
+         val ours = choice(ANSWER, DECLINE, MESSAGE, RING_OUT)
+-        val theirs = ours.replace("call = ", "role = ").replace("ring = 6", "present = \"call\"\nfrom = \"Ravi\"\nring = 6")
++        val theirs =
++            ours
++                .replace(
++                    "call = ",
++                    "role = ",
++                ).replace("ring = 6", "present = \"call\"\nfrom = \"Ravi\"\nring = 6")
+         assertEquals(compile(ours).pack, compile(theirs).also { assertEquals(emptyList(), it.errors) }.pack)
+         assertEquals(listOf(ProblemCode.BIND_INVALID), refused(theirs.replace("\"Ravi\"\nring", "\"Kavya\"\nring")))
+         assertEquals(listOf(ProblemCode.BIND_INVALID), refused("[[choice]]\nat = \"Ravi\"\npresent = \"call\"\n"))
 diff --git a/script/model/src/main/kotlin/studio/script/model/words/P64Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P64Words.kt
 index 18f65c63..222f2563 100644
 --- a/script/model/src/main/kotlin/studio/script/model/words/P64Words.kt
@@ -5157,6 +5266,19 @@ index 18f65c63..222f2563 100644
 +            LOG_PLACED to Line("Tumne ki", "तुमने की", "Outgoing"),
          )
  }
+diff --git a/titles/_fixtures/p64/seasons/s1/e1.story b/titles/_fixtures/p64/seasons/s1/e1.story
+index 35725a7d..22d69af3 100644
+--- a/titles/_fixtures/p64/seasons/s1/e1.story
++++ b/titles/_fixtures/p64/seasons/s1/e1.story
+@@ -30,7 +30,7 @@
+ ? Show Wim who says so.
+ - [pin P01] Wim has a key => Wim: "The flood. I remember the flood."
+ - [pin P02 x] My own key => Wim: "That one is on your side of the door."
+-* Missed voice call · Tove · 00:57
++* Missed voice call · Tove · 00.57
+ # A call that is answered at the other end.
+ * 00:58 · Calling · Wim · ringing
+ @ CALL · Wim
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt b/ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt
 index 62cfab1c..55dc24a6 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt

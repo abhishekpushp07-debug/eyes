@@ -3,7 +3,9 @@ package studio.ui.phone.shell
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.WallClock

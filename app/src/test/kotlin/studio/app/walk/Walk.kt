@@ -7,6 +7,7 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.kernel.Lexicon
 import studio.sim.walk.Beat
+import studio.sim.walk.Road
 import studio.sim.walk.Stand
 import studio.sim.walk.WalkPlan
 
@@ -22,8 +23,8 @@ internal fun interface AtStop {
 }
 
 /**
- * Plays a road through the real screens and compares after every answer. It stops at the first difference and names the
- * beat, so that a red walk is read in ten seconds.
+ * Plays a road through the real screens and compares after each thing he says. It stops at the first difference and names
+ * the beat, so that a red walk is read in ten seconds.
  */
 internal class Walk(
     private val glass: Glass,
@@ -33,6 +34,9 @@ internal class Walk(
     private val session: () -> TitleSession,
 ) {
     private val state: SessionState get() = session().state.value
+
+    /** The questions that have already heard an answer of nobody's. */
+    private val astray = mutableSetOf<Int>()
 
     /** From the first frame of the episode to its end. */
     fun play(plan: WalkPlan) {
@@ -47,6 +51,10 @@ internal class Walk(
                 }
                 compare(plan, index, plan.beats.getOrNull(index.dec())?.after ?: plan.opening)
             }
+            if (plan.road == Road.WrongFirst) {
+                step(plan, index) { astray(plan, beat, way) }
+                compare(plan, index, plan.beats.getOrNull(index.dec())?.after ?: plan.opening)
+            }
             step(plan, index) { answer(plan, beat, index, way) }
             compare(plan, index, beat.after)
             step(plan, index) { way.toQuestion() }
@@ -56,23 +64,35 @@ internal class Walk(
         }
     }
 
+    private fun asked(
+        plan: WalkPlan,
+        beat: Beat,
+        way: Way,
+    ) = Asked(beat.input, state, plan.title, plan.pack, words, way::toThread, way::toAppOf, session)
+
+    /** Who errs also tries what no writer has thought of. The phone says that it was wrong, and the story has not moved. */
+    private fun astray(
+        plan: WalkPlan,
+        beat: Beat,
+        way: Way,
+    ) {
+        val asked = asked(plan, beat, way)
+        val other = asked.stray() ?: return
+        if (!astray.add(other.interaction)) return
+        hands.play(glass, asked.with(other))
+        val said = asked.missLine
+        glass.await("a word about the wrong answer", SOON) { shown.firstOrNull { it.tells(said) } }
+        glass.back()
+        way.toQuestion()
+    }
+
     private fun answer(
         plan: WalkPlan,
         beat: Beat,
         index: Int,
         way: Way,
     ) {
-        val asked =
-            Asked(
-                beat.input,
-                state,
-                plan.title,
-                plan.pack,
-                words,
-                way::toThread,
-                way::toAppOf,
-                session,
-            )
+        val asked = asked(plan, beat, way)
         glass.picture("e${plan.pack.header.episode}-${index.inc()}-${asked.way}")
         hands.play(glass, asked)
         var left = PATIENCE
@@ -103,7 +123,7 @@ internal class Walk(
         beat: Int?,
         engine: Stand,
     ) {
-        val hash = session().debugHash() ?: return
+        val hash = checkNotNull(session().debugHash()) { "This build does not say where the story stands" }
         if (hash == engine.hash) return
         glass.picture("parting")
         throw Parting(
@@ -115,6 +135,7 @@ internal class Walk(
 }
 
 private const val NONE = 0L
+private const val SOON = 1_000L
 
 /** The first beat at which the walk could not go on or was no longer where the engine is. */
 internal class Parting(

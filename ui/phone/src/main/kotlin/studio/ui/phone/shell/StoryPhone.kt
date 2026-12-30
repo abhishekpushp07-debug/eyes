@@ -103,7 +103,7 @@ private fun InstalledSurfaces.pages(
             desktop.desktop(route, travel) { wallpaper(image, palette, WallpaperLayer.Home) }
         }
     val road =
-        remember { installation.session.road(installation.title, (mount.host.services as? PhotoServices)?.images) }
+        remember { installation.owner.road(installation.title, (mount.host.services as? PhotoServices)?.images) }
     CompositionLocalProvider(LocalHistoryPlace provides mount.controller.history, LocalRoad provides road) {
         installedFrame(this, image, palette, signal) {
             callLayer(installation.owner, mount.host) {
