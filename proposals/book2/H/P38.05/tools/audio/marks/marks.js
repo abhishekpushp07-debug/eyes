@@ -106,10 +106,11 @@ function editor() {
       list.add(new Option((i + 1) + " · " + (marks[i] ?? "—") + " ms   " + (lines[i] ?? "(extra)")));
     }
     list.selectedIndex = Math.max(0, Math.min(selected, list.length - 1));
-    const valid = buffer && binding(marks, lines.length, duration());
+    const valid = buffer && binding(marks, lines.length, duration(), digest);
     el("status").textContent = marks.length + " marks / " + lines.length + " lines · " +
       (valid ? "Ready" : "One increasing time per line required");
     el("output").value = valid || "";
+    el("legacy").value = valid ? binding(marks, lines.length, duration()) : "";
     el("export").disabled = !valid;
     list.onchange();
     if (buffer) draw();

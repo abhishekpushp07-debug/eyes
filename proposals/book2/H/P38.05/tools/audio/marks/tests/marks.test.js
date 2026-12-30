@@ -69,3 +69,42 @@ test("export and restore exclude the end but keep a one-frame tail", () => {
     }
   }
 });
+
+test("copy keeps the download identity and clears on edits or take changes", async () => {
+  const fs = require("node:fs");
+  const vm = require("node:vm");
+  const html = fs.readFileSync(require.resolve("../index.html"), "utf8");
+  const fields = Object.fromEntries([...html.matchAll(/id="(\w+)"/g)].map(([, id]) => [id, { value: "" }]));
+  fields.wave.getContext = () => ({ clearRect() {}, fillRect() {} });
+  Object.assign(fields.list, { add() {}, focus() {}, selectedIndex: -1 });
+  const document = { getElementById: id => fields[id], addEventListener() {} };
+  // Only a clock and inert tokens. No audio or decoder required.
+  class AudioContext {
+    decodeAudioData() { return { length: 96721, sampleRate: 48000, numberOfChannels: 0 }; }
+  }
+  const crypto = require("node:crypto");
+  vm.runInNewContext(fs.readFileSync(require.resolve("../marks.js"), "utf8"), {
+    document, AudioContext, crypto: crypto.webcrypto, Option: class {}, cancelAnimationFrame() {}
+  });
+  const load = token => fields.audio.onchange({ target: { files: [{ arrayBuffer: () => Buffer.from(token) }] } });
+  fields.lines.value = "one";
+  await load("first");
+  fields.seek.value = "2015";
+  fields.tap.onclick();
+  const copied = fields.output.value;
+  const digest = crypto.createHash("sha256").update("first").digest("hex");
+  assert.equal(copied, "marks = [2015] # sha256=" + digest);
+  assert.equal(fields.legacy.value, "marks = [2015]");
+  fields.remove.onclick();
+  assert.equal(fields.output.value, "");
+  fields.saved.value = copied;
+  fields.restore.onclick();
+  assert.equal(fields.output.value, copied);
+  await load("second");
+  assert.equal(fields.output.value, "");
+  assert.equal(fields.legacy.value, "");
+  fields.saved.value = copied;
+  fields.restore.onclick();
+  assert.equal(fields.export.disabled, true);
+  assert.equal(fields.output.value, "");
+});

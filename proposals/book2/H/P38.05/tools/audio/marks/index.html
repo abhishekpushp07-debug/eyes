@@ -9,7 +9,7 @@
 body{max-width:850px;margin:3vh auto;padding:1rem;background:#101b29;color:#edf5ff;font:16px/1.5 system-ui}
 h1{margin:0;font-weight:600;letter-spacing:-.03em}
 p{color:#bfd1e0;margin:.35rem 0 1rem}
-canvas,textarea,select,#seek,#output{display:block;width:100%;margin:.5rem 0}
+canvas,textarea,select,#seek,#output,#legacy{display:block;width:100%;margin:.5rem 0}
 button,input,select,textarea,canvas{background:#1a2a3c;color:inherit;border:1px solid #587086;border-radius:.4rem;font:inherit}
 button,input,textarea,select{padding:.45rem}
 button{cursor:pointer;margin:.2rem 0}
@@ -46,7 +46,12 @@ fieldset{padding:0;border:0;margin:1rem 0;min-width:0}
 <button id="remove">Delete mark</button>
 </fieldset>
 <p id="status" role="status"></p>
-<label>Binding<input id="output" readonly></label>
+<label>Binding with recording ID<input id="output" readonly></label>
+<details>
+<summary>Legacy compiler input</summary>
+<label>Marks without recording ID<input id="legacy" readonly></label>
+<p>This copy loses the recording ID. Keep the full field above for verification and restore.</p>
+</details>
 <button id="export" disabled>Save marks.toml</button>
 <script src="marks.js"></script>
 </html>

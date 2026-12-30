@@ -13,9 +13,15 @@ Use the two nudge buttons for 10 ms steps. Delete a mark and tap again to
 move further. Loading another file clears the timing list.
 
 Save writes the TOML marks field in integer milliseconds for one path and
-a trailing SHA-256 comment for the exact encoded recording. The Binding box
-keeps the bare field for pasting into the compiler input. Use a browser with
-Web Crypto on local files.
+a trailing SHA-256 comment for the exact encoded recording. Copy the full
+Binding line including its comment before parsing TOML. The legacy compiler
+input is available separately. It cannot establish recording identity.
+Use a browser with Web Crypto on local files.
+
+To reproduce the copy error, set one mark and compare Binding with the
+download. Previously only the download retained the recording ID. Both
+now carry the same field. Load a different take of equal length and check
+that restoring the copied line fails without offering a legacy override.
 Use a separate list per branch. Confirm durations against the final encoded
 asset before binding. No recording, file name or caption is exported.
 
