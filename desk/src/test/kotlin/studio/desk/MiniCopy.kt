@@ -32,7 +32,12 @@ internal class MiniCopy(
         val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
         check(mini.toFile().copyRecursively(folder.toFile()))
         resource("gate.webp", folder.resolve("assets/img/e1/return-gate.webp"))
-        resource("hall.mp4", folder.resolve("assets/clip/e1/hall.mp4"))
+        val clips = folder.resolve("assets/clip/e1").createDirectories()
+        // A real film of 105 frames, for the compiler looks into it.
+        Files.copy(
+            Fixtures.repoRoot().resolve("titles/_fixtures/p54/assets/clip/e1/yard.mp4"),
+            clips.resolve("hall.mp4"),
+        )
         Files.writeString(folder.resolve("files.toml"), FILES)
         val rows = Files.readString(binding).split(Regex("(?=^\\[\\[)", RegexOption.MULTILINE))
         val open = rows.filterNot { it.startsWith("[[choice.option]]") || it.startsWith("[[art.regions]]") }
@@ -74,7 +79,7 @@ internal class MiniCopy(
             """
             [[film]]
             id = "hall"
-            size = { frames = 120, fps = 24 }
+            size = { frames = 105, fps = 15 }
             poster = "hall-poster"
             strip = { sheet = "hall-strip", columns = 4, rows = 6 }
 
