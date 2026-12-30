@@ -24,20 +24,20 @@ Since 17:17 UTC the leads let one long run go alone, without workers: what never
 
 | Crew | Head at rest | First, after 19:30 UTC |
 |---|---|---|
-| S01 | fca0c566e | the hand-in of P55.17 and P55.13; then the JOIN, when the whole pure run and the guards are read |
-| S02 | 6b851325e | the walk over three phones: 3 of 6 red, not understood; `Device.folders` is NOT ready, S03 and S06 wait for it |
-| S03 | 5af029930 | P61.14 handed in after its last 3 breaks; then decision 155, the second of Phase 53 |
-| S04 | 8b02041c7 | the film page after a killed phone: 1 red in `FilmChatTest`; the wall: 4 picture tests red |
+| S01 | 76c161a1a | the reds of its whole run (one pure test, checkGenericity, ktlint, 13 detekt; `hand/s01.md`), then P55.17 handed in and a JOIN; then one list of what holds a release and "not counted" (decisions 157, 158, serious). P55.13 is accepted and waits for P51.22, which wants its verdict next |
+| S02 | 4a92b4385 | the walk over three phones: 3 of 6 red, not understood; `Device.folders` is NOT ready, S03 and S06 wait for it; the folder that no phone names (158) goes with it. Its rest run was refused, it waits for the owner's yes |
+| S03 | 5af029930 | P61.14 handed in after its last 3 breaks; then decision 155, the second of Phase 53; `ChannelSheetShotsTest` is red for every crew, look at the picture first; P53.08 came back (157), S01 builds the mend, S03 reads it |
+| S04 | 8b02041c7 | the film page after a killed phone: 1 red in `FilmChatTest`; the wall: 4 picture tests red; the row of P56.16 says "one frame", its test allows 1.5 |
 | S05 | ba6e6de91 | P57.13 can still give a player away: its mend first; then the 38 breaks that never ran |
-| S06 | 0f0b4e4c2 | **opening the settings takes the last paper and the stranger's phone away from him:** red, the mend never compiled |
+| S06 | 6790a3ffd | **opening the settings takes the last paper and the stranger's phone away from him:** red, the mend never compiled |
 | S07 | 375c60b1f | the lamp on the cheap phone (148), 1 red; then what is missing to close Phase 59; then the picture in two `[[art]]` blocks |
-| S08 | on its page | a stranger on 08dd08d3b, its hand-in; then the late answer in the nine tools and at the phone's own options |
-| S09 | 89e9d910a | read the long run on cc81a3527; then `phrase(..)` |
+| S08 | 47c532b6e | P62.08, .09 and .10 are accepted; the new red `BenchDrawnTest.aPlateIsFilledAsFarAsItsLayerIsLoud`; a stranger on 08dd08d3b; then the late answer in the nine tools and at the phone's own options |
+| S09 | 89e9d910a | read the long run on cc81a3527; then `phrase(..)`, and with it the one table of answers without a hand (158, serious: an action that takes no hand stands still for good); the stream counts in another language (P63.10), the row of P63.27 |
 | S10 | 85b984c91 | `RealCallWalkTest` red 3 of 3, cause unknown: a real call on his line; then the two red ones of the open call |
-| S11 | d469ef2b8 | everything written since 16:30 UTC compiled once, then P65.04, then P65.08 |
+| S11 | d469ef2b8 | everything written since 16:30 UTC compiled once, then P65.04, then P65.08; the watch that ends too soon and the raid over 20,000 (158); the epilogue reader of P75.14, patch in `wip/cto-exam` |
 | S12 | f32ef3fd0 | break P67.16, hand it in; the killed-app test of `wip/s12-phone` |
-| S13 | dfeee2ee7 | the compiler's half of P69.13 broken; the closer picture (8 of 142 red) |
-| S14 | d9387c31b | **the page of the statement does not open in the real app** (`P71WiringTest` 4 of 4 red); the merged head compiled once |
+| S13 | dfeee2ee7 | the compiler's half of P69.13 broken; the closer picture (8 of 142 red); P69.03 is `built` until a second agent has broken its last four commits |
+| S14 | 6ffe2b6af | **the page of the statement does not open in the real app** (`P71WiringTest` 4 of 4 red); the merged head compiled once; its whole run was refused, it waits for the owner's yes |
 | S15 | c4f48c881 | the serious red one: a picture named like a word in the bindings (`Shows.kt`); then P72.07 handed in |
 
 ## The first work of each crew, as the last team left it
