@@ -20,6 +20,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.words.P62Words
 import studio.testkit.VirtualDirector
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
@@ -38,7 +39,8 @@ internal class AnswerMissTest {
     @Test
     fun aToolWithAWordOfItsOwnSaysThatWord() {
         assertEquals("Not this one. Try another.", missed("bench", english))
-        assertEquals("Yeh nahi hai. Kuch aur aazmao.", missed("bench", Words.of("hi-Latn")))
+        val hinglish = Words.of("hi-Latn")
+        assertEquals(hinglish.text(P62Words.MISS), missed("bench", hinglish))
     }
 
     @Test
