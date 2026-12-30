@@ -151,6 +151,27 @@ internal class HomeAnswerTest {
             assertTrue(run.director.state.value.view.ended)
         }
 
+    /** Nobody tells him that his yes was lost, so it is not lost. */
+    @Test
+    fun aYesInAMomentWhenTheStoryDoesNotWaitCountsWhenItDoes() =
+        asked(questions = 1) { run ->
+            val yes = confirmation(0, grid)
+            run.director.intent(Intent.Pause)
+            run.advanceUntilIdle()
+            assertTrue(yes())
+            settleShell()
+            assertEquals(
+                0,
+                run.director.state.value.interaction
+                    ?.index,
+            )
+            run.director.intent(Intent.Resume)
+            run.advanceUntilIdle()
+            settleShell()
+            run.advanceUntilIdle()
+            assertTrue(run.director.state.value.view.ended)
+        }
+
     /** Both questions want the same app. The first one is answered somewhere else while he still thinks. */
     @Test
     fun aYesToTheLastQuestionNeverAnswersTheNextOne() =
