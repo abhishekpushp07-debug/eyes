@@ -128,7 +128,7 @@ floors = [
 moves = [
   { at = "She breathes in", kind = "objection", strikes = ["Object"] },
   { at = "What do you show Miss Odell?", kind = "exhibit", answers = [{ option = "The counter receipt", by = "fenn", item = "file(repair)" }] },
-  { at = "What do you ask her?", kind = "question" },
+  { at = "What do you ask her?", kind = "question", silent = ["Say nothing"] },
   { at = "What do you show Miss Odell now?", kind = "exhibit" },
   { at = "Anything else for this witness?", kind = "question" },
   { at = "What carries it?", kind = "chain", voices = 2 },

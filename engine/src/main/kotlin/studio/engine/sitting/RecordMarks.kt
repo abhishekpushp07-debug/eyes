@@ -130,7 +130,7 @@ internal class RecordMarks(
     private fun Act.done(): String =
         when {
             move.kind == MoveKind.OBJECTION -> words.text(if (letPass()) RecordWords.PASSED else RecordWords.OBJECTION)
-            option == null -> words.text(RecordWords.SILENCE)
+            option == null || answer.option in move.silent -> words.text(RecordWords.SILENCE)
             move.kind == MoveKind.PLEA && shown != null -> names.of(shown)
             else -> option.say ?: option.label
         }
