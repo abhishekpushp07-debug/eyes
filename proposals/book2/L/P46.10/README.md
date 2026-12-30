@@ -123,3 +123,9 @@ Run the lost withdrawal reply test to simulate a successful empty replacement
 whose acknowledgement never arrives. Read the complete day again before retrying.
 Fresh evidence covers only the eligible decision. Replaying the old withdrawal
 after that replacement must leave its rounded shares intact.
+
+Run the test matching "one deletion spanning two days" with the P46.09
+in-memory store. One request removes the last eligible vote on each day.
+Both earlier previews expire. After new reports arrive, neither the old proof
+nor a proof from the other day may publish shares. The fixture supplies
+distinctness explicitly. Report IDs alone cannot establish it.

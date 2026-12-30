@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { collect, type Objects } from "../src/index.ts"
+import { collect, memoryStore, type Objects } from "../src/index.ts"
 import { dailySnapshots, foldDay } from "../src/aggregate.ts"
 
 const base = { title: "SampleA", episode: 1 }
@@ -456,4 +456,51 @@ test("withdraw an already published day below threshold, but survive a lost repl
   }), true)
   assert.equal(await retry.withdrawIfBelowThreshold(), false)
   assert.deepEqual(visible, [{ ...base, titleVersion: 2, decisions: { 1: [40, 60, 0] } }])
+})
+
+test("one deletion spanning two days retires both snapshots and each needs its own fresh proof", async () => {
+  const store = memoryStore<{ decisions: Record<number, number[]> }>()
+  const first = dailySnapshots(store, store.list)
+  const second = dailySnapshots({ storageScope: store, put: store.put, remove: store.remove }, store.list)
+  const post = async (objects: Objects, path: string, data: unknown) => {
+    const reply = await collect(new Request("https://fixture.invalid/" + path, {
+      method: "POST", body: JSON.stringify(data)
+    }), objects)
+    assert.equal(reply.status, 204)
+  }
+  const next = day + 1
+  const proof = (snapshot: symbol) => () => ({ snapshot, distinctAtLeast: 50, optionCount: 2 })
+  for (let i = 0; i < 50; i++) {
+    await post(first.objects, "usage", batch(i))
+    await post(second.objects, "usage", { ...batch(i + 50), day: next })
+  }
+  const a = (await first.prepare(day))!
+  const b = (await second.prepare(next))!
+  assert.equal(await a.publish(proof(a.snapshot)), true)
+  assert.equal(await b.publish(proof(a.snapshot)), false)
+  assert.equal(await b.publish(proof(b.snapshot)), true)
+  const slowA = (await first.prepare(day))!
+  const slowB = (await second.prepare(next))!
+  await post(second.objects, "delete", { ids: [id(49), id(99)] })
+  for (const stale of [slowA, slowB]) {
+    assert.equal(stale.privateCounts(), null)
+    assert.equal(await stale.publish(proof(stale.snapshot)), false)
+  }
+  for (const d of [day, next]) {
+    assert.deepEqual(store.published(d), [])
+    const reduced = (await first.prepare(d))!
+    assert.equal(reduced.privateCounts()![0].questions[1].answered, 49)
+    assert.equal(await reduced.withdrawIfBelowThreshold(), true)
+  }
+  await post(first.objects, "usage", batch(100))
+  const replacement = (await second.prepare(day))!
+  assert.equal(await replacement.publish(proof(a.snapshot)), false)
+  assert.equal(await replacement.publish(proof(replacement.snapshot)), true)
+  await post(second.objects, "usage", { ...batch(101), day: next })
+  const fresh = (await first.prepare(next))!
+  assert.equal(await fresh.publish(proof(replacement.snapshot)), false)
+  assert.deepEqual(store.published(next), [])
+  assert.equal(await fresh.publish(proof(fresh.snapshot)), true)
+  assert.deepEqual(store.published(day)[0].decisions, { 1: [40, 60] })
+  assert.deepEqual(store.published(next)[0].decisions, { 1: [0, 100] })
 })
