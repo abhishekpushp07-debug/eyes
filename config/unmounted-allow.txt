@@ -6,7 +6,6 @@ sim/src/main/kotlin/studio/sim/LiveSession.kt Test-only virtual player exercises
 render/scene3d/src/main/kotlin/studio/render/scene3d/filament/FrameHistory.kt P24.24 reads native renderer history only from benchmark ViewerActivity. Sampling would add allocations to normal playback.
 ui/kit/src/main/kotlin/studio/ui/kit/layout/PhoneHinge.kt posture of a half-open phone: a later phase
 media/video/src/main/kotlin/studio/media/video/fake/FakeVideoEngine.kt S04 publishes this for the other crews before Phase 54 uses it; S04 takes the line out with that use.
-script/model/src/main/kotlin/studio/script/model/story/Credits.kt S15 publishes this for the other crews before Phase 72 uses it; S15 takes the line out with that use.
 sim/src/main/kotlin/studio/sim/SameStory.kt S13 publishes this for the other crews before Phase 69 uses it; S13 takes the line out with that use.
 tools/book3/compose/stand/src/main/kotlin/Robolectric.kt S14's look.sh stands in for this class, which only tests name.
 media/video/src/main/kotlin/studio/media/video/opening/OpeningPlay.kt S04's opening film, mounted with the player of P54.13.
@@ -19,11 +18,10 @@ surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt S04's wall of recordin
 ui/phone/src/main/kotlin/studio/ui/phone/examine/TimeOver.kt S06's last page of an examination, mounted with Phase 58's wiring.
 script/compiler/src/main/kotlin/studio/script/compiler/report/LedgerReport.kt P61.22 the writer's page of the ledger; S01 calls it from :script:cli and takes the line out with that use.
 surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt P65.23 puts the field kit into the phone and takes this line out.
-surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt P65.23 puts the field kit into the phone and takes this line out.
 panel/src/main/kotlin/studio/panel/round/Remark.kt S05's remark of a panel round, read by the desk of Phase 60.
-script/compiler/src/main/kotlin/studio/script/compiler/report/LedgerReport.kt S03's page of the ledgers for the writer, printed by a command of Phase 53.
 surfaces/src/main/kotlin/studio/surfaces/place/PlaceDelivery.kt S13's place, mounted with P68.23.
 surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt S13's place, mounted with P68.23.
 surfaces/src/main/kotlin/studio/surfaces/timeline/NightBoard.kt S12's board of a night, mounted with the tool screen of Phase 67.
 surfaces/src/main/kotlin/studio/surfaces/timeline/NightCoach.kt S12's board of a night, mounted with the tool screen of Phase 67.
 surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt S12's board of a night, mounted with the tool screen of Phase 67.
+ui/kit/src/main/kotlin/studio/ui/kit/components/CreditRoll.kt S15's roll of the names, shown by P73.14, which takes this line out.

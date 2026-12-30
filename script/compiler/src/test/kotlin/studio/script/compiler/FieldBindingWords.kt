@@ -168,4 +168,5 @@ internal fun fieldTitle(
 }
 
 /** Without the books of the title: they add that they cannot look into an evening with mistakes of its own. */
-internal fun WrittenTitle.faultsOfTheEvening(): List<String> = faults().filterNot { it.startsWith("threads.toml") }
+internal fun WrittenTitle.faultsOfTheEvening(): List<String> =
+    faults().filterNot { it.endsWith("mistakes of its own, so its lines cannot be found yet") }

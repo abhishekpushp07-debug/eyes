@@ -6653,6 +6653,12 @@ public final class studio/script/model/story/FeedRecord$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/story/FieldAnswersKt {
+	public static final fun fieldOption (Lstudio/script/model/ir/EpisodePack;ILstudio/script/model/ir/Target;)Ljava/lang/Integer;
+	public static final fun fieldScene (Lstudio/script/model/ir/EpisodePack;I)Lstudio/script/model/story/FieldScene;
+	public static final fun fieldSilence (Lstudio/script/model/ir/EpisodePack;I)Ljava/lang/Integer;
+}
+
 public abstract interface class studio/script/model/story/FieldBrief {
 	public static final field Companion Lstudio/script/model/story/FieldBrief$Companion;
 	public static final field FAR Ljava/lang/String;
@@ -10299,6 +10305,133 @@ public final class studio/script/model/story/StoryTable {
 	public final fun getPicture ()Z
 	public final fun of (Lstudio/script/model/ir/EpisodePack;)Ljava/lang/Object;
 	public final fun of (Lstudio/script/model/pack/TitlePack;)Ljava/lang/Object;
+}
+
+public final class studio/script/model/story/SuspectBook {
+	public static final field Companion Lstudio/script/model/story/SuspectBook$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Lstudio/script/model/story/SuspectBook;
+	public static synthetic fun copy$default (Lstudio/script/model/story/SuspectBook;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/SuspectBook;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAsk ()Ljava/lang/String;
+	public final fun getNobody ()Ljava/lang/String;
+	public final fun getSuspect ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/SuspectBook$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/SuspectBook$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/SuspectBook;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/SuspectBook;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/SuspectBook$Companion {
+	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/SuspectBook$Row {
+	public static final field Companion Lstudio/script/model/story/SuspectBook$Row$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/story/Moment;Lstudio/script/model/story/Moment;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/story/Moment;Lstudio/script/model/story/Moment;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-0Cjv_1o ()Ljava/lang/String;
+	public final fun component2 ()Lstudio/script/model/story/Moment;
+	public final fun component3 ()Lstudio/script/model/story/Moment;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5-rZgSJPU ()Ljava/lang/String;
+	public final fun copy-NGYCwKM (Ljava/lang/String;Lstudio/script/model/story/Moment;Lstudio/script/model/story/Moment;Ljava/lang/String;Ljava/lang/String;)Lstudio/script/model/story/SuspectBook$Row;
+	public static synthetic fun copy-NGYCwKM$default (Lstudio/script/model/story/SuspectBook$Row;Ljava/lang/String;Lstudio/script/model/story/Moment;Lstudio/script/model/story/Moment;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/SuspectBook$Row;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContact-0Cjv_1o ()Ljava/lang/String;
+	public final fun getFlag-rZgSJPU ()Ljava/lang/String;
+	public final fun getFrom ()Lstudio/script/model/story/Moment;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getUntil ()Lstudio/script/model/story/Moment;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/SuspectBook$Row$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/SuspectBook$Row$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/SuspectBook$Row;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/SuspectBook$Row;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/SuspectBook$Row$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/SuspectTable {
+	public static final field Companion Lstudio/script/model/story/SuspectTable$Companion;
+	public static final field NIGHT Ljava/lang/String;
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lstudio/script/model/story/SuspectTable;
+	public static synthetic fun copy$default (Lstudio/script/model/story/SuspectTable;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/SuspectTable;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getNights ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/SuspectTable$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/SuspectTable$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/SuspectTable;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/SuspectTable;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/SuspectTable$Companion {
+	public final fun getTABLE ()Lstudio/script/model/story/StoryTable;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/SuspectTable$Night {
+	public static final field Companion Lstudio/script/model/story/SuspectTable$Night$Companion;
+	public fun <init> (ILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (ILjava/util/List;)Lstudio/script/model/story/SuspectTable$Night;
+	public static synthetic fun copy$default (Lstudio/script/model/story/SuspectTable$Night;ILjava/util/List;ILjava/lang/Object;)Lstudio/script/model/story/SuspectTable$Night;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInteraction ()I
+	public final fun getPeople ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class studio/script/model/story/SuspectTable$Night$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lstudio/script/model/story/SuspectTable$Night$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lstudio/script/model/story/SuspectTable$Night;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lstudio/script/model/story/SuspectTable$Night;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class studio/script/model/story/SuspectTable$Night$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class studio/script/model/story/Tally {
