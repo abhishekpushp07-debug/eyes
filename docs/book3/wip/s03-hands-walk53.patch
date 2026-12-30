@@ -1,0 +1,308 @@
+base d27a734a8ea1a9fcf1883acd84f103351dcc7a5d
+Replaces s03-lead-walk53.patch. P53WalkTest: 2 tests, 2 RED: each stopped in its first walk, the watched one, which reached the end by presses; then the replayed journal was still RUNNING. As I read it the journal is taken between looks and lacks the last answer: collect it at every write of MemorySpace. The other way (Texts) was never walked. ScratchEyesTest: 2 green, a helper that writes transcript and pictures to app/build/reports/phase-53, NEVER LAND it. The findings stand in phase-53-walk.md inside this patch. NOT RUN: lint.
+diff --git a/app/src/test/kotlin/studio/app/book3/EveningDisk.kt b/app/src/test/kotlin/studio/app/book3/EveningDisk.kt
+index e65f7bf8b..ee25e7ef9 100644
+--- a/app/src/test/kotlin/studio/app/book3/EveningDisk.kt
++++ b/app/src/test/kotlin/studio/app/book3/EveningDisk.kt
+@@ -5,6 +5,7 @@ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.test.TestDispatcher
+ import studio.app.MemorySpace
+ import studio.engine.save.AtomicStore
++import studio.engine.save.CurrentEpisode
+ import studio.engine.session.Loader
+ import studio.engine.session.PackSource
+ import studio.engine.session.TitleSession
+@@ -20,6 +21,13 @@ import java.io.InputStream
+ /** What a phone has written down of an evening. The app may be ended on one [EveningPhone], and the next one goes on. */
+ internal class EveningDisk {
+     private val store = AtomicStore(MemorySpace({}))
++    private var session: TitleSession? = null
++
++    /** Every answer of the evening so far, as it was written down. Null once the evening is a finished one. */
++    fun written(): CurrentEpisode? = store.load().getOrNull()?.current
++
++    /** One number for the world that the player stands in. */
++    fun world(): String = checkNotNull(session?.debugHash())
+ 
+     fun open(
+         title: TitlePack,
+@@ -29,10 +37,10 @@ internal class EveningDisk {
+         worker: TestDispatcher,
+     ): TitleSession {
+         var opened: Outcome<TitleSession>? = null
+-        val loader = Loader(scope, Installed(title, pack), { store }, clock, worker, worker)
++        val loader = Loader(scope, Installed(title, pack), { store }, clock, worker, worker, debug = true)
+         scope.launch { opened = loader.open(title.manifest.id) }
+         worker.scheduler.advanceUntilIdle()
+-        return checkNotNull(opened?.getOrNull()) { "$opened" }
++        return checkNotNull(opened?.getOrNull()) { "$opened" }.also { session = it }
+     }
+ 
+     private class Installed(
+diff --git a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
+index dea3e3b56..56fd8f3e8 100644
+--- a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
++++ b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
+@@ -40,6 +40,7 @@ import studio.ui.phone.plugin.Plugins
+ import studio.ui.phone.shell.MessageLinks
+ import studio.ui.phone.shell.PhoneInstallation
+ import studio.ui.phone.shell.ShellCueOverrides
++import studio.ui.testkit.audit.readAloud
+ import java.io.File
+ import java.lang.reflect.Proxy
+ import kotlin.coroutines.ContinuationInterceptor
+@@ -229,6 +230,15 @@ internal class EveningPhone(
+ 
+     fun said(): List<String> = window.said()
+ 
++    /** What the buttons say that he can get at now. What lies under something else or beyond the edge is none. */
++    fun buttons(): List<String> {
++        val found = screen.readAloud().toSet()
++        return nodes()
++            .filter { SemanticsActions.OnClick in it.config && !it.boundsInRoot.isEmpty }
++            .map { it.said() }
++            .filter(found::contains)
++    }
++
+     fun press(label: String) = window.press(label)
+ 
+     /** The finger stays on what says [words]. */
+diff --git a/app/src/test/kotlin/studio/app/book3/P53WalkTest.kt b/app/src/test/kotlin/studio/app/book3/P53WalkTest.kt
+new file mode 100644
+index 000000000..161f73e0d
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/P53WalkTest.kt
+@@ -0,0 +1,90 @@
++package studio.app.book3
++
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.save.CurrentEpisode
++import studio.engine.session.SaveHealth
++import studio.engine.session.SessionStatus
++import studio.engine.vm.ReplayResult
++import studio.engine.vm.Replayer
++import studio.engine.vm.WorldHash
++import studio.engine.world.Status
++import studio.engine.world.World
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertIs
++import kotlin.test.assertNotEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++private const val LOOKS = 900
++private const val SIGN = "Tove, online, and online again"
++private const val HERE = "Send here to Tove"
++private val openings = listOf("That's kind of you", "Not now", "Have you eaten?")
++private val leftIn = listOf("Leave it as it is")
++private val shutOut = listOf("Log out, SM-T510", "Tap again, SM-T510")
++private val otherWay = listOf("Send another way, 2 more", "Tove, Texts")
++
++/** What a player presses when nothing asks him: his own message, then whatever calls him, then the lock. */
++private val calls = listOf("Send", "New message from ", "Your turn, ", "Unlock")
++
++/** Exit gate 1. Only the screen writes the journal here, and an engine without any screen comes to the same world. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-notnight")
++internal class P53WalkTest {
++    private val evening = Evening()
++
++    @Test
++    fun theWatchedWayAndTheOtherEndInTwoWorldsWithTheTabletLeftIn() = bothWays(leftIn)
++
++    @Test
++    fun theWatchedWayAndTheOtherEndInTwoWorldsWithTheTabletShutOut() = bothWays(shutOut)
++
++    private fun bothWays(tablet: List<String>) =
++        assertNotEquals(walk(openings + tablet + HERE), walk(openings + tablet + otherWay), "both end in one world")
++
++    /** From the lock to the last line, by presses alone. The world that he leaves behind. */
++    private fun walk(answers: List<String>): String {
++        val disk = EveningDisk()
++        return EveningPhone("en", evening, disk = disk).use { phone ->
++            phone.takeUp()
++            val left = answers.toMutableList()
++            var written: CurrentEpisode? = null
++            repeat(LOOKS) {
++                if (phone.state.status == SessionStatus.EPISODE_ENDED) return@repeat
++                val said = phone.said()
++                if (HERE in said) assertTrue(said.any { it.startsWith(SIGN) }, "no sign at the question")
++                phone.lookAndPress(left)
++                written = disk.written() ?: written
++            }
++            val end = phone.state
++            assertEquals(SessionStatus.EPISODE_ENDED, end.status, "still to say: $left, on the screen: ${phone.said()}")
++            assertEquals(emptyList(), left)
++            assertTrue(end.lastRejection == null && end.notice == null && end.saveHealth == SaveHealth.OK)
++            disk.world().also { assertEquals(alone(assertNotNull(written)), it, "the engine alone comes elsewhere") }
++        }
++    }
++
++    private fun EveningPhone.lookAndPress(left: MutableList<String>) {
++        val there = buttons()
++        val answer = left.firstOrNull(there::contains)
++        val next = answer ?: calls.firstNotNullOfOrNull { call -> there.firstOrNull { it.answers(call) } }
++        if (next == null) return settle()
++        if (answer != null) left -= answer
++        press(next)
++    }
++
++    /** A call that ends in a space goes on with a name. */
++    private fun String.answers(call: String) = this == call || (call.endsWith(" ") && startsWith(call))
++
++    /** The same journal in a fresh engine that has never seen a screen. */
++    private fun alone(written: CurrentEpisode): String {
++        val title = evening.title("en")
++        val pack = evening.episode(title)
++        val start = World.start(title, pack, written.carry, written.seed)
++        val world = assertIs<ReplayResult.Finished>(Replayer.replay(pack, start, written.journal)).step.world
++        assertEquals(Status.ENDED, world.status)
++        return WorldHash.of(world)
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/ScratchEyesTest.kt b/app/src/test/kotlin/studio/app/book3/ScratchEyesTest.kt
+new file mode 100644
+index 000000000..740e543c7
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/ScratchEyesTest.kt
+@@ -0,0 +1,107 @@
++package studio.app.book3
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.app.FrameApp
++import studio.engine.director.Pace
++import studio.engine.session.Intent
++import studio.engine.session.SessionStatus
++import studio.engine.session.TitleSession
++import studio.ui.testkit.audit.readAloud
++import java.io.File
++
++/** Scratch, never landed: what is on the glass and what the reader says, moment by moment, at the pace of a player. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = FrameApp::class, qualifiers = "w360dp-h640dp-xhdpi")
++internal class ScratchEyesTest {
++    private lateinit var out: File
++    private lateinit var tag: String
++    private var last = emptyList<String>()
++    private var tick = 0
++    private var shot = 0
++
++    private fun log(line: String) = out.appendText(line + "\n")
++
++    private fun EveningPhone.look(force: Boolean = false) {
++        tick++
++        val heard = screen.readAloud()
++        if (heard == last && !force) return
++        val live = nodes().filter { SemanticsProperties.LiveRegion in it.config }.map { it.said() }.toSet()
++        for (gone in last - heard.toSet()) log("    - $gone")
++        for (new in heard - last.toSet()) log("    + $new${if (new in live) "   (spoken by itself)" else ""}")
++        last = heard
++        if (shot < 90) {
++            log("  [$tick] picture ${"%03d".format(shot)}")
++            save("eyes-$tag/${"%03d".format(shot++)}")
++        }
++    }
++
++    private fun EveningPhone.rest(quiet: Int) {
++        var still = 0
++        while (still < quiet) {
++            val before = last
++            settle()
++            look()
++            still = if (last == before) still + 1 else 0
++        }
++    }
++
++    private fun walk(
++        name: String,
++        answers: List<String>,
++    ) {
++        tag = name
++        out = File("build/reports/phase-53/eyes-$name.txt").apply {
++            parentFile?.mkdirs()
++            writeText("")
++        }
++        EveningPhone("en", disk = EveningDisk()).use { phone ->
++            val owner = EveningPhone::class.java.getDeclaredField("owner").apply { isAccessible = true }.get(phone) as TitleSession
++            owner.intent(Intent.SetPace(Pace.NORMAL))
++            phone.takeUp()
++            phone.look()
++            val left = answers.toMutableList()
++            var pressed = 0
++            while (pressed < 120 && phone.state.status != SessionStatus.EPISODE_ENDED) {
++                phone.rest(8)
++                val there = phone.buttons()
++                val answer = left.firstOrNull(there::contains)
++                val calls = listOf("Send", "New message from ", "Your turn, ", "Unlock")
++                val next =
++                    answer ?: calls.firstNotNullOfOrNull { call ->
++                        there.firstOrNull { it == call || (call.endsWith(" ") && it.startsWith(call)) }
++                    }
++                if (next == null) {
++                    log("== STUCK? left $left, buttons $there, mode ${phone.state.director.mode}, ${phone.state.director.notices}")
++                    phone.rest(40)
++                    val more = phone.buttons()
++                    if (more == there) return
++                    continue
++                }
++                if (answer != null) left -= answer
++                val node = phone.nodes().filter { SemanticsActions.OnClick in it.config && it.said() == next }
++                log("== press \"$next\" at ${node.map { it.boundsInRoot }}")
++                phone.press(next)
++                pressed++
++                phone.look()
++            }
++            log("== END ${phone.state.status}, still to say $left")
++        }
++    }
++
++    private val start = listOf("That's kind of you", "Leave it as it is", "Not now", "Have you eaten?")
++
++    @Test fun small() = walk("small", start + "Send here to Tove")
++
++    @Test
++    @Config(qualifiers = "w360dp-h568dp-xhdpi")
++    fun large() {
++        RuntimeEnvironment.setFontScale(2f)
++        walk("large", start + "Send here to Tove")
++    }
++}
+diff --git a/docs/book3/phase-53-walk.md b/docs/book3/phase-53-walk.md
+index 8e8f2126f..e414d1521 100644
+--- a/docs/book3/phase-53-walk.md
++++ b/docs/book3/phase-53-walk.md
+@@ -92,3 +92,25 @@ What I believed stands where I noted it while playing. Where nothing stands, I h
+ 
+ Never met on any road: the ring of a badge that somebody has opened (P53.18). Too small for a number: the sheet of
+ ways shows no way out, only the back gesture works. "last seen 21.13" stands there at 21:12.
++
++## The walk by presses alone (hands, 30 December, evening 1, stopped by the limit)
++
++One road (kind, tablet left in, Halt refused, "Have you eaten?", Talk) at normal pace, reduced motion, in a test window: 360 x 640, and 360 x 568 with
++letters 2.0. Every button came from what `View.readAloud()` says. Both went from the lock to the ending without a wall. I knew of the sign too, so
++nobody fresh has seen it yet. Not walked: the other roads, the text and the laundry door, Hindi, a real phone, TalkBack. The killed app is `SecondOnlineTest` of the lead.
++
++**18:20. He does not stop.** The finger and the eye are on Send, at the right edge below. There everything moves: his bubble, the blue ticks, three dots, her answer.
++The second "online" comes about 475 dp higher, small and grey beside the first one. Whoever sees it takes it for a mistake in the drawing.
++Letters 2.0: the word gets a line of its own and pushes the header and the chat down. That is easier to notice, and looks still more like a mistake.
++
++**21:04. He does not stop either.** The key stands typed in the composer and Send is the only filled button. Above stands "online online", unchanged for him since 18:20.
++"Tell Tove where the spare key is." is nowhere to read, so nothing tells him that this is a decision; the only trace is the arrow sign beside Send, which says nothing by eye.
++Letters 2.0: her question "Where do I find the key?" has been pushed off the screen, he sees two bubbles of his own.
++What makes him understand is Rask's sentence at 19:01, not the word.
++
++**The reader alone.** He is better off at 21:04: "Send another way, 2 more" and "Send here to Tove" say that there is a choice. "online, and online again" is
++spoken by itself after her answer, at 18:20 while the header already says "typing" (point 10, decided). It says what is there and not what it means.
++
++13. **Misleads. 19:22 to 21:01, the sign lies.** Opening Tove after Halt, the clock runs from 19:22 to 21:01 for some seconds, and all that time the header says
++    "online online". Her phone lies in the locker until nine. It is the one moment in which nothing else moves, so the eye does go up, and it learns
++    something false. Cause as I read it: `* Tove · online` before 21:02 has no minute, so it counts before the clock runs. To try: `* 21:02 · Tove · online` in `e1.story`. Not mended, not tried.

@@ -1,0 +1,605 @@
+base d27a734a8ea1a9fcf1883acd84f103351dcc7a5d
+Replaces s03-breaks-s09.patch. PostInBetweenWalkTest (:app): 3 tests, each green once, the first with probe lines that are out now, NOT RUN in this form. HandInMomentTest (:apps:social): 14 tests, 14 RED, what each means and what to mend stands in the page s03-breaks-s09.md inside this patch. NOT RUN: lint.
+diff --git a/app/src/test/kotlin/studio/app/walk/PostInBetweenWalkTest.kt b/app/src/test/kotlin/studio/app/walk/PostInBetweenWalkTest.kt
+new file mode 100644
+index 000000000..58581f8d3
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/PostInBetweenWalkTest.kt
+@@ -0,0 +1,153 @@
++package studio.app.walk
++
++import kotlinx.collections.immutable.toPersistentList
++import org.junit.Test
++import org.robolectric.annotation.Config
++import studio.app.Disturbance
++import studio.app.SlicePlayer
++import studio.app.disturb
++import studio.app.walk.hands.OPENING
++import studio.app.walk.hands.SearchHand
++import studio.app.walk.hands.aside
++import studio.app.walk.hands.confirm
++import studio.app.walk.hands.openTool
++import studio.app.walk.hands.targets
++import studio.engine.vm.Block
++import studio.engine.vm.Input
++import studio.engine.vm.Vm
++import studio.engine.world.Carry
++import studio.engine.world.World
++import studio.kernel.PinId
++import studio.kernel.TitleId
++import studio.script.model.LexKeys
++import studio.script.model.ir.CommentTarget
++import studio.script.model.ir.PostTarget
++import studio.script.model.ir.Target
++import studio.sim.walk.Road
++import studio.sim.walk.WalkPlan
++import kotlin.test.assertEquals
++import kotlin.test.assertIs
++import kotlin.test.assertNotNull
++
++/** Decision 138 for a player with a life: the app dies between his touch and his yes, and he looks for the post where the question leads him. */
++@Config(application = PostInBetweenWalkTest.App::class)
++internal class PostInBetweenWalkTest : WalkCase() {
++    /** After each of them the question still waits, and one or two touches more hand the post in. */
++    @Test fun `the app dies or turns while the phone asks whether he means it`() =
++        stage { stage ->
++            val between = Between(stage.player)
++            repeat(Disturbance.entries.size) {
++                stage.startAgain()
++                stage.play(listOf(stage.evening()), Hands.standard.with(between))
++            }
++            assertEquals(Disturbance.entries.size, between.met)
++        }
++
++    /** The question opens the search. Whoever types a word of the post there comes to it, and hands it in where it stands. */
++    @Test fun `the search of the question leads to the post and to the comment`() =
++        stage { it.play(listOf(it.evening()), Hands.standard.with(Searching())) }
++
++    @Test fun `large letters in Hindi hand both in`() =
++        stage(HeldPhone("hindi, large", language = "hi", large = true)) { it.play(listOf(it.evening())) }
++
++    private fun WalkStage.evening(): WalkPlan {
++        val pack = title.season().first().pack
++        val things = listOf<Target>(PostTarget("hook"), CommentTarget("which"))
++        val send = { _: Int? -> Input.Send }
++        val shown = listOf("P05", "P08").map { pin -> { asked: Int? -> Input.Present(assertIs(asked), PinId(pin)) } }
++        val deeds = listOf(send) + things.map { { asked: Int? -> Input.Submit(assertIs(asked), it) } } + shown + send
++        val answers = mutableListOf<Input>()
++        var world = World.start(title.pack, pack, Carry())
++        for (deed in deeds) {
++            val step = Vm.run(pack, world)
++            val input = deed((step.block as? Block.NeedsChoice)?.interaction)
++            answers += input
++            world =
++                assertNotNull(Vm.apply(pack, step.world, input).getOrNull(), "The engine does not take $input").world
++        }
++        return WalkPlan.of(title.pack, pack, Road.Given(answers.toPersistentList()))
++    }
++
++    /** He has said that this is the post. Before he can say yes, something comes in between. */
++    private class Between(
++        private val player: SlicePlayer,
++    ) : Hand {
++        override val answers = SearchHand.answers
++        var met = 0
++            private set
++
++        override fun play(
++            glass: Glass,
++            asked: Asked,
++        ) {
++            if (asked.targets.first() !is PostTarget) return SearchHand.play(glass, asked)
++            val use = asked.words.text(LexKeys.EVIDENCE_USE)
++            val yes = asked.words.text(LexKeys.DECISION_CONFIRM)
++            glass.run {
++                aside(asked)
++                asked.open("social")
++                pause(OPENING)
++                press(find("the post") { Can.PRESS in it.can && it.tells(POST) })
++                pause(OPENING)
++                press(await("the word under the post") { button(use) })
++                pause(OPENING)
++                await("the yes") { button(yes) }
++                val kind = Disturbance.entries[met++ % Disturbance.entries.size]
++                player.disturb(kind) {}
++                pause(OPENING)
++                // A new phone opens at the feed. The post has no word there until he has stood before the question once more.
++                if (button(yes) == null && button(use) == null) {
++                    press(find("the post after $kind") { Can.PRESS in it.can && it.tells(POST) })
++                    pause(OPENING)
++                }
++                if (button(yes) == null && button(use) == null) {
++                    press(find("the pill") { Can.PRESS in it.can && it.tells("Your turn") })
++                    pause(OPENING)
++                    asked.open("social")
++                    pause(OPENING)
++                    if (button(use) == null) press(find("the post again") { Can.PRESS in it.can && it.tells(POST) })
++                    pause(OPENING)
++                }
++                button(use)?.let(::press)
++                pause(OPENING)
++                confirm(asked)
++            }
++        }
++    }
++
++    /** Never opens the app himself. He types a word into the search that the question brought, and touches what it finds. */
++    private class Searching : Hand {
++        override val answers = SearchHand.answers
++
++        override fun play(
++            glass: Glass,
++            asked: Asked,
++        ) = glass.run {
++            val comment = asked.targets.first() is CommentTarget
++            openTool(asked)
++            type(
++                await("the search field") { shown.firstOrNull { Can.TYPE in it.can } },
++                if (comment) "brass" else "keys",
++            )
++            pause(OPENING)
++            press(find("the row of it") { Can.PRESS in it.can && it.tells(if (comment) COMMENT else POST) })
++            pause(OPENING)
++            val use = asked.words.text(LexKeys.EVIDENCE_USE)
++            if (comment) {
++                val row = find("the comment") { Can.PRESS in it.can && it.tells(COMMENT) }
++                press(row)
++                pause(OPENING)
++            }
++            press(await("the word that hands it in") { shown.lastOrNull { it.says(use) && Can.PRESS in it.can } })
++            pause(OPENING)
++            confirm(asked)
++        }
++    }
++
++    internal class App : WalkApp(TitleId("p63"))
++
++    private companion object {
++        const val POST = "The keys are on the hook"
++        const val COMMENT = "The brass hook?"
++    }
++}
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/HandInMomentTest.kt b/apps/social/src/test/kotlin/studio/apps/social/HandInMomentTest.kt
+new file mode 100644
+index 000000000..e5795e6d4
+--- /dev/null
++++ b/apps/social/src/test/kotlin/studio/apps/social/HandInMomentTest.kt
+@@ -0,0 +1,413 @@
++package studio.apps.social
++
++import android.os.Looper
++import androidx.compose.ui.semantics.LiveRegionMode
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.After
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import studio.engine.session.Intent
++import studio.kernel.AssetId
++import studio.script.model.ir.Body
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.CommentTarget
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.PostTarget
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.SysEvent
++import studio.script.model.ir.Target
++import studio.script.model.story.Comment
++import studio.script.model.story.Edit
++import studio.script.model.story.EditTable
++import studio.script.model.story.Post
++import studio.script.model.story.SocialTable
++import studio.script.model.story.Story
++import java.time.Duration
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/**
++ * Between "Use as answer" and his yes the evening does not stand still: somebody posts, a story burns down, a comment gets
++ * other words, the question is over, or he looks at another app. What he said stays his, and what he sees is what counts.
++ */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class HandInMomentTest {
++    private val before = RuntimeEnvironment.getFontScale()
++
++    @After
++    fun back() = RuntimeEnvironment.setFontScale(before)
++
++    /** An optional question lets the evening go on. [until] is the operation at which it is over. */
++    private fun ask(
++        prompt: String,
++        target: Target,
++        resolve: Resolution = Resolution.RETRY,
++        until: Int? = null,
++    ) = InteractionDef(
++        Presentation.TOOL,
++        "search",
++        resolve,
++        prompt,
++        null,
++        listOf(OptionDef("That one", result = ChoiceResult.RIGHT, targets = listOf(target))),
++        until,
++    )
++
++    /** What stands in the feed first, then the question in the chat, then [later] in the feed again. */
++    private fun evening(
++        questions: List<InteractionDef>,
++        vararg later: Op,
++        edits: EditTable = EditTable(),
++        body: Body = Body.Text(HOME),
++        under: Body = Body.Text(ASKS),
++        more: List<Op> = emptyList(),
++    ): EpisodePack {
++        val told =
++            evening(
++                Op.Enter(OpContext.InThread(pond)),
++                Op.Say(ann.id, body, at(20, 0)),
++                Op.Say(ben.id, under, at(20, 5)),
++                say(ann, NIGHT, 20, 10),
++                say(ben, UNDER, 20, 11),
++                Op.Enter(OpContext.InThread(talk)),
++                say(ann, "Which is it?", 20, 20),
++                Op.Ask(0),
++                Op.Enter(OpContext.InThread(pond)),
++                *later,
++                Op.Enter(OpContext.InThread(talk)),
++                *more.toTypedArray(),
++                say(ann, "Thank you.", 22),
++                Op.Lock("Night", true),
++                social =
++                    SocialTable(
++                        post = listOf(Post("home", lineAt(1))),
++                        story = listOf(Story("night", lineAt(3), minutes = 30)),
++                        comment =
++                            listOf(
++                                Comment(lineAt(2), on = "home", id = "asks"),
++                                Comment(lineAt(4), on = "night", id = "under"),
++                            ),
++                    ),
++                edits = edits,
++            )
++        return EpisodePack(told.header, told.ops, questions, direction = told.direction, tables = told.tables)
++    }
++
++    private fun optional(
++        target: Target,
++        until: Int? = null,
++    ) = ask("Question 0", target, Resolution.OPTIONAL, until)
++
++    /** He has read the feed and was asked in the chat. Nothing has moved since: the clock stands. */
++    private fun asked(
++        pack: EpisodePack,
++        still: Boolean = false,
++        check: RunningPhone.() -> Unit,
++    ) = played(pack, still = still) {
++        turnTo(OpContext.InApp(square))
++        turnTo(OpContext.InThread(talk))
++        assertEquals("Question 0", frame.interaction?.prompt, "${screen.said()}")
++        start = frame.committedInputs
++        check()
++    }
++
++    private fun RunningPhone.word(): SemanticsNode? =
++        screen.nodes().lastOrNull { USE in it.said() && !it.boundsInRoot.isEmpty }
++
++    private fun RunningPhone.yes(): SemanticsNode? =
++        screen.nodes().lastOrNull { YES in it.said() && !it.boundsInRoot.isEmpty }
++
++    private fun SemanticsNode.press() = assertTrue(checkNotNull(config.getOrNull(SemanticsActions.OnClick)?.action)())
++
++    /** The phone takes no double tap for a yes. */
++    private fun RunningPhone.wait() {
++        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(TAPS))
++        screen.advance(64)
++    }
++
++    private fun RunningPhone.touchTheWord() {
++        checkNotNull(word()) { "Nobody offers it: ${screen.said()}" }.press()
++        wait()
++        assertNotNull(yes(), "The phone does not ask: ${screen.said()}")
++    }
++
++    /** What he has given to the story since he was asked. */
++    private val RunningPhone.given get() = frame.committedInputs - start
++    private var start = 0
++
++    /** Somebody posts while the phone asks him. A line of the feed takes nothing out of his hand (decision 124). */
++    @Test
++    fun aNewPostDoesNotTakeTheQuestionOutOfHisHand() =
++        asked(evening(listOf(optional(PostTarget("home"))), say(ben, BOAT, 20, 25))) {
++            follow(pond, row(HOME))
++            touchTheWord()
++            turnTo(OpContext.InApp(square))
++            assertTrue(sees(HOME) && frame.view.storyClock == at(20, 25), "${frame.view.storyClock} ${screen.said()}")
++            assertEquals("Question 0", frame.interaction?.prompt)
++            assertNotNull(yes(), "He had said that this is it: ${screen.said()}")
++        }
++
++    /** A real message arrives, he looks at it and comes back to the game. */
++    @Test
++    fun anotherAppForAMomentDoesNotTakeItEither() =
++        asked(evening(listOf(ask("Question 0", PostTarget("home"))))) {
++            turnTo(OpContext.InApp(square))
++            follow(pond, row(HOME))
++            touchTheWord()
++            time.director.intent(Intent.Pause)
++            settle()
++            time.director.intent(Intent.Resume)
++            settle()
++            assertNotNull(yes(), "He had said that this is it: ${screen.said()}")
++        }
++
++    /** He keeps it as well before he says yes. */
++    @Test
++    fun toKeepItInBetweenChangesNothing() =
++        asked(evening(listOf(ask("Question 0", PostTarget("home"))))) {
++            turnTo(OpContext.InApp(square))
++            follow(pond, row(HOME))
++            touchTheWord()
++            screen.press(screen.said().first { it == "Keep" || "Keep" in it })
++            settle()
++            assertEquals(1, given, "He has it now: ${screen.said()}")
++            wait()
++            checkNotNull(yes()) { "The question is gone: ${screen.said()}" }.press()
++            settle()
++            assertEquals(2, given)
++        }
++
++    /**
++     * He reads a story while its half hour runs out. The page leaves it before his eyes. Whatever it still offers him has to
++     * be taken, and what is not taken must not be offered: a yes to which nobody says a word is the worst of the three.
++     */
++    @Test
++    fun aStoryThatEndsUnderHisEyesOffersNothingThatNobodyTakes() =
++        asked(evening(listOf(optional(PostTarget("night"))), say(ben, BOAT, 20, 45))) {
++            follow(pond, row(NIGHT))
++            assertNotNull(word(), "It is up until 20:40: ${screen.said()}")
++            turnTo(OpContext.InApp(square))
++            assertTrue(sees(NIGHT) && frame.view.storyClock == at(20, 45), "${screen.said()}")
++            val offered = word() ?: return@asked
++            offered.press()
++            wait()
++            checkNotNull(yes()).press()
++            settle()
++            assertEquals(1, given, "He said yes, and nobody answers: ${screen.said()}")
++        }
++
++    @Test
++    fun aCommentUnderAStoryThatEndedOffersNothingThatNobodyTakes() =
++        asked(evening(listOf(optional(CommentTarget("under"))), say(ben, BOAT, 20, 45))) {
++            follow(pond, row(NIGHT))
++            turnTo(OpContext.InApp(square))
++            assertTrue(sees(UNDER), "${screen.said()}")
++            val act = deed(UNDER) ?: return@asked
++            assertTrue(act())
++            wait()
++            checkNotNull(yes()).press()
++            settle()
++            assertEquals(1, given, "He said yes, and nobody answers: ${screen.said()}")
++        }
++
++    private fun RunningPhone.deed(words: String): (() -> Boolean)? =
++        screen
++            .nodes()
++            .filter { node -> node.said().any { words in it } }
++            .flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
++            .firstOrNull { it.label == USE }
++            ?.action
++
++    private fun RunningPhone.takeTheAction() = assertTrue(checkNotNull(deed(ASKS)) { "No action: ${screen.said()}" }())
++
++    /** The story takes its question back and asks another one. His old touch is no answer to that. */
++    @Test
++    fun aQuestionThatIsTakenBackLeavesNothingBehind() {
++        val questions = listOf(optional(PostTarget("home"), until = 10), ask("Question 1", PostTarget("home")))
++        asked(evening(questions, say(ben, BOAT, 20, 25), more = listOf(Op.Ask(1)))) {
++            follow(pond, row(HOME))
++            touchTheWord()
++            val old = checkNotNull(checkNotNull(yes()).config.getOrNull(SemanticsActions.OnClick)?.action)
++            turnTo(OpContext.InApp(square))
++            assertEquals(null, yes()?.said(), "Nobody asks for it any more")
++            assertFalse(old())
++            turnTo(OpContext.InThread(talk))
++            assertEquals("Question 1", frame.interaction?.prompt)
++            assertFalse(old())
++            turnTo(OpContext.InApp(square))
++            assertEquals(0, given, "His touch was for another question")
++            assertEquals(null, yes()?.said(), "The new question starts anew")
++            assertNotNull(word(), "${screen.said()}")
++        }
++    }
++
++    /** The comment says something else before he says yes. The phone must not ask about words that stand nowhere any more. */
++    @Test
++    fun wordsThatWereChangedInBetweenAreNotAskedAbout() {
++        val edit = EditTable(listOf(Edit(lineAt(9), lineAt(2))))
++        val brass = Op.Sys(SysEvent(BRASS), at(20, 25))
++        asked(evening(listOf(optional(CommentTarget("asks"))), brass, edits = edit)) {
++            follow(pond, row(HOME))
++            takeTheAction()
++            wait()
++            assertNotNull(yes())
++            turnTo(OpContext.InApp(square))
++            assertTrue(sees(BRASS), "${screen.said()}")
++            assertEquals(emptyList(), screen.said().filter { ASKS in it }, "These words are gone")
++        }
++    }
++
++    @Test
++    fun whatIsTakenDownInBetweenIsNotAskedAboutAnyMore() {
++        val edit = EditTable(listOf(Edit(lineAt(9), lineAt(1))))
++        val gone = Op.Sys(SysEvent(Edit.DELETED), at(20, 25))
++        asked(evening(listOf(optional(PostTarget("home"))), gone, edits = edit)) {
++            follow(pond, row(HOME))
++            touchTheWord()
++            val old = checkNotNull(checkNotNull(yes()).config.getOrNull(SemanticsActions.OnClick)?.action)
++            turnTo(OpContext.InApp(square))
++            assertTrue(!sees(HOME), "${screen.said()}")
++            assertEquals(null, (yes() ?: word())?.said())
++            assertFalse(old())
++            settle()
++            assertEquals(0, given)
++        }
++    }
++
++    /** The app was closed while the phone asked. The question still waits, and the page still answers it. */
++    @Test
++    fun afterAKilledAppHeHandsItInAllTheSame() =
++        asked(evening(listOf(ask("Question 0", CommentTarget("asks"))))) {
++            turnTo(OpContext.InApp(square))
++            follow(pond, row(HOME))
++            takeTheAction()
++            wait()
++            rotate()
++            if (yes() == null) takeTheAction()
++            wait()
++            checkNotNull(yes()).press()
++            settle()
++            assertEquals(1, given)
++        }
++
++    /** A post need not have words. A voice, a picture nobody described, a clip: each is an answer like any other. */
++    @Test
++    fun aPostWithoutWordsIsHandedInToo() {
++        val bodies =
++            listOf(
++                "a picture" to Body.Media("photo", assets = listOf(AssetId("img/hook"))),
++                "a picture that is not painted yet" to Body.Media("photo"),
++                "a voice" to Body.Media("voice", seconds = 12, transcript = "On the hook, as always."),
++            )
++        val silent =
++            bodies.filter { (_, body) ->
++                var offers = false
++                asked(evening(listOf(ask("Question 0", PostTarget("home"))), body = body)) {
++                    turnTo(OpContext.InApp(square))
++                    follow(pond, FIRST)
++                    offers = word() != null
++                }
++                !offers
++            }
++        assertEquals(emptyList(), silent.map { it.first }, "The question waits for it, and nobody can hand it in")
++    }
++
++    @Test
++    fun aCommentWithoutWordsIsHandedInToo() {
++        val picture = Body.Media("photo", assets = listOf(AssetId("img/hook")))
++        asked(evening(listOf(ask("Question 0", CommentTarget("asks"))), under = picture)) {
++            turnTo(OpContext.InApp(square))
++            follow(pond, FIRST)
++            val deeds = screen.nodes().flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
++            assertTrue(deeds.any { it.label == USE }, "Nobody can hand it in: ${screen.said()}")
++        }
++    }
++
++    /** Whoever only hears the phone took the action from a list. He has to be told that the phone asks once more. */
++    @Test
++    fun theReaderHearsThatThePhoneAsksOnceMore() =
++        asked(evening(listOf(ask("Question 0", CommentTarget("asks"))))) {
++            turnTo(OpContext.InApp(square))
++            follow(pond, row(HOME))
++            takeTheAction()
++            wait()
++            val spoken =
++                screen.nodes(merged = false).filter {
++                    it.config.getOrNull(SemanticsProperties.LiveRegion) !=
++                        null
++                }
++            assertTrue(
++                spoken.any { it.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Polite },
++                "Nothing speaks: ${screen.said()}",
++            )
++        }
++
++    /** The largest letters on a narrow phone, and the comment is the last thing on the page. What his touch opens must be seen. */
++    @Test
++    fun whatHisTouchOpensAtTheLowerEdgeIsOnTheScreen() {
++        RuntimeEnvironment.setFontScale(2f)
++        val long = "The keys are on the hook behind the door, as every evening. ".repeat(6).trim()
++        asked(evening(listOf(ask("Question 0", CommentTarget("asks"))), body = Body.Text(long))) {
++            turnTo(OpContext.InApp(square))
++            follow(pond, FIRST)
++            for (node in screen.nodes()) {
++                val scroll = node.config.getOrNull(SemanticsActions.ScrollBy) ?: continue
++                assertTrue(checkNotNull(scroll.action)(0f, 10_000f))
++            }
++            settle()
++            val row = screen.nodes().first { node -> node.said().any { ASKS in it } }
++            assertTrue(row.boundsInRoot.bottom <= HIGH, "${row.boundsInRoot}")
++            row.press()
++            settle()
++            assertTrue(word().whole(), "The word he opened: ${word()?.boundsInRoot} of ${screen.said()}")
++            checkNotNull(word()).press()
++            settle()
++            wait()
++            assertTrue(yes().whole(), "The yes: ${yes()?.boundsInRoot}")
++        }
++    }
++
++    private fun SemanticsNode?.whole() = this != null && boundsInRoot.run { height >= 47.5f && bottom <= HIGH }
++
++    /** Nothing moves by itself, and the way is the same. */
++    @Test
++    fun withoutMotionAStoryIsHandedInToo() =
++        asked(evening(listOf(ask("Question 0", PostTarget("night")))), still = true) {
++            turnTo(OpContext.InApp(square))
++            follow(pond, row(NIGHT))
++            touchTheWord()
++            checkNotNull(yes()).press()
++            settle()
++            assertEquals(1, given)
++        }
++
++    private companion object {
++        const val HOME = "Shop is shut."
++        const val ASKS = "Which hook?"
++        const val BRASS = "The brass hook?"
++        const val NIGHT = "Never sleeping again."
++        const val UNDER = "Me neither."
++        const val BOAT = "The last boat is gone."
++        const val USE = "Use as answer"
++        const val YES = "Confirm"
++        const val FIRST = 1
++        const val TAPS = 1_000L
++        const val HIGH = 640.5f
++    }
++}
+diff --git a/docs/book3/hand/s03-breaks-s09.md b/docs/book3/hand/s03-breaks-s09.md
+index 664ba0d88..96fde9e7f 100644
+--- a/docs/book3/hand/s03-breaks-s09.md
++++ b/docs/book3/hand/s03-breaks-s09.md
+@@ -1,11 +1,14 @@
+ # S03 breaks S09's hands for a post and a comment (decision 138, P63.21)
+ 
+-Stopped in the middle on 30 December, 12:21 UTC. The tests lie in `docs/book3/wip/s03-breaks-s09.patch` (base 4092d04be, applies on `joined` 5a3d0f29a too). What S15 has covered: `docs/book3/hand/s15.md` on its branch.
++Stopped by the limit on 30 December, 17:15 UTC. The mend: `docs/book3/wip/s03-hands-next-morning.patch`. The tests: `docs/book3/wip/s03-hands-tests.patch` (it replaces `s03-breaks-s09.patch`).
+ 
+ | What | How a player meets it | Test | State |
+ |---|---|---|---|
+-| A comment of this morning under a post of last night is seen and not taken | The question asks for a comment. It stands on the page under yesterday's post, he hands it in, and nothing happens, for good | `NextMorningAnswerTest.aCommentOfThisMorningUnderAPostOfLastNight` (:engine), red: expected (seen, taken), was (seen, not taken) | A fault as the code reads, S09 or whoever holds `Attend.kt`: `standsOnPage(id)` looks for the comment in the feed of this evening alone, without the past (`joined`: `Social.Past.None`), while the page is drawn with the past. The question can only be answered elsewhere |
+-| A post of last night; a comment of this morning under a post of this morning | | the two others in the same class | green |
+-| The app dies or the phone turns while "is this your answer?" stands there | He comes back to the app's page, the question still waits (pill "Your turn, Tove") | `PostInBetweenWalkTest`, first test (:app), red: "Not found: the way to go on after RECREATE" | Not decided. The picture shows a phone on which he can go on, so our hand in the test is probably at fault |
+-| The search of the question leads to the post and to the comment; large letters in Hindi hand both in | | the two others in the same class | green |
+-| Twelve and more moments in between: a new post, another app, a story that ends, a question taken back, words changed, a post taken down, no words, no motion, the reader | | `HandInMomentTest` (:apps:social) | Never compiled: line 372, wrap `invoke` in `assertTrue(checkNotNull(...))` as the lines above it do |
++| A comment of this morning under a post of last night was seen and not taken | It stands under yesterday's post, he hands it in, and nothing happens, for good | `NextMorningAnswerTest` (:engine): red on d27a734a8, expected (seen, taken), was (seen, not taken) | A fault in `standsOnPage`, `Attend.kt`, S09's file; not mended on book3/s09 at d2d4c2924. Mend of 10 lines (decision 83): the line of a comment whose post is of an earlier evening counts by itself, until it is taken down. Green with 113 tests of :engine. The hands of :apps:social have not run with it |
++| The app dies while "is this your answer?" stands there | Not stuck. The feed opens, the bar with the question is gone, and the post offers no "Use as answer" any more. Only the pill "Your turn, Tove" leads on: in the chat the question is asked again, and then the post has its word again. Four touches more, and he may believe that it was the wrong post | `PostInBetweenWalkTest`, first test (:app) | Our hand was wrong, it never pressed the pill. The same after a change of the letters. After an hour in the background he has to say "Use as answer" once more; turning, half the width and the theme change nothing. Cause: `enqueueDecision` in `SendPlayback.kt` asks a restored session for the focus again although he had been there. Not mended |
++| A voice, a picture nobody has painted: post without words | No word to hand it in, he can never answer | `HandInMomentTest.aPostWithoutWordsIsHandedInToo`, red | A fault as the code reads: `SocialWords.preview` gives "" and `rememberOffered` then offers nothing. The length of the clip could stand there. The same for a comment that is only a picture (`CommentRow` passes `comment.words`) |
++| The reader takes "Use as answer" from the actions | The phone asks once more, and nothing says so by itself | `theReaderHearsThatThePhoneAsksOnceMore`, red | A fault as the code reads: `AnswerPrompt` has no live region. It is shared, in `ui/phone/plugin` |
++| He looks at another app while the phone asks | He has to say "Use as answer" once more | `anotherAppForAMomentDoesNotTakeItEither`, red | Decision 124 wants it to stay. Small |
++| The comment at the lower edge, letters 2.0 | The word opens under the edge | `whatHisTouchOpensAtTheLowerEdgeIsOnTheScreen`, red | Not decided |
++
++`HandInMomentTest` compiles and runs now: 14 tests, 14 red, most of them by our own fault. What to mend in the test: an optional question is only open while the story waits for something else, so `evening()` needs a line of his own (`Op.Say(me ...)`) after `Op.Enter(pond)`, and what comes later is told when he sends it (the places after row 8 move by one); `wait()` has to settle, or "Confirm" is not ready yet; keeping is no committed input, so `given` stays 0.
