@@ -3,7 +3,18 @@
 package kotlin.text
 
 import java.math.BigDecimal
+import java.nio.charset.Charset
 import java.util.Locale
+
+object Charsets {
+    val US_ASCII: Charset get() = standIn()
+}
+
+fun String(chars: CharArray): String = standIn()
+
+fun String(bytes: ByteArray, charset: Charset): String = standIn()
+
+fun String(bytes: ByteArray, offset: Int, length: Int, charset: Charset): String = standIn()
 
 fun String.codePointAt(index: Int): Int = standIn()
 

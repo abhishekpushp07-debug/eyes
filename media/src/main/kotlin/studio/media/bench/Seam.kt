@@ -10,8 +10,11 @@ import kotlin.math.sin
 /** No place in the recording: silence. */
 internal const val NOWHERE = -1
 
-/** So many pieces of silence, 100 ms, follow every sound: more than the phone keeps on its way to the ear. */
-internal const val TAIL = 5
+/** The most pieces on the way to the ear, 120 ms. */
+internal const val WAY_PIECES = 6
+
+/** So many pieces of silence follow every sound, to push all of it out of the way. */
+internal const val TAIL = WAY_PIECES + 1
 
 internal enum class TapeStep { SOUND, REST, END }
 

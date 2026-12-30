@@ -131,7 +131,7 @@ public data class LockPad private constructor(
 @Suppress("LongParameterList")
 @Serializable
 public data class LockDef(
-    val id: String,
+    @Words(false) val id: String,
     val pad: LockPad,
     /** Story minutes that a wrong try takes from the examination. */
     val minutes: Int,
@@ -209,8 +209,8 @@ private class DoorKeys(
     @Serializable(with = PhoneIdSerializer::class)
     @EncodeDefault(NEVER)
     val phone: PhoneId? = null,
-    @EncodeDefault(NEVER) val folder: String? = null,
-    @EncodeDefault(NEVER) val album: String? = null,
+    @EncodeDefault(NEVER) @Words(false) val folder: String? = null,
+    @EncodeDefault(NEVER) @Words(false) val album: String? = null,
 )
 
 internal object DoorSerializer : KSerializer<LockDef.Door> {

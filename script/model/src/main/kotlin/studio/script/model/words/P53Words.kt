@@ -4,6 +4,7 @@ package studio.script.model.words
 public object P53Words {
     /** One row of the chat list, spoken: its unread messages were opened on another device. */
     public const val ROW_OPENED: String = "watch.row.opened"
+    public const val ROW_WAITS: String = "watch.row.waits"
     public const val ROW_OPENED_ONE: String = "watch.row.opened.one"
     public const val ROW_PARTLY_OPENED: String = "watch.row.opened.some"
 
@@ -35,6 +36,12 @@ public object P53Words {
     public const val LOGGED_OUT: String = "watch.device.gone"
     public const val TAKE_BACK: String = "watch.app.shut"
     public const val NOT_ALLOWED: String = "watch.app.gone"
+
+    /** An app wants more than it has. The words of its request follow as they were written. */
+    public const val ASKS: String = "watch.app.asks"
+
+    /** What a press on a notice does that comes from an app and not from a person, spoken. */
+    public const val OPENS_APP: String = "watch.app.opens"
 
     /** The second tap that makes sure of the first. */
     public const val TAP_AGAIN: String = "watch.device.sure"
@@ -71,6 +78,12 @@ public object P53Words {
                     "{title}, {preview}, {count} नए, {opened} खुल चुके हैं",
                     "{title}, {preview}, {count} new, {opened} already opened",
                 ),
+            ROW_WAITS to
+                Line(
+                    "{title}, {preview}, aapka intezaar hai",
+                    "{title}, {preview}, आपका इंतज़ार है",
+                    "{title}, {preview}, waiting for you",
+                ),
             ONLINE_AGAIN to
                 Line("online, aur phir se online", "ऑनलाइन, और फिर से ऑनलाइन", "online, and online again"),
             SEND_HERE to Line("{name} ko yahin bhejein", "{name} को यहीं भेजें", "Send here to {name}"),
@@ -93,6 +106,8 @@ public object P53Words {
             LOGGED_OUT to Line("log out ho chuka hai", "लॉग आउट हो चुका है", "logged out"),
             TAKE_BACK to Line("Wapas lein", "वापस लें", "Take back"),
             NOT_ALLOWED to Line("ab ijazat nahin", "अब इजाज़त नहीं", "no longer allowed"),
+            ASKS to Line("Ijazat chahiye: {what}", "इजाज़त चाहिए: {what}", "Wants permission: {what}"),
+            OPENS_APP to Line("app kholta hai", "ऐप खोलता है", "opens the app"),
             TAP_AGAIN to Line("Phir se dabayein", "फिर से दबाएँ", "Tap again"),
         )
 }

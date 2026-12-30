@@ -1,0 +1,129 @@
+package studio.apps.social
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.ui.semantics.getOrNull
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import studio.apps.social.reel.ReelSamples
+import studio.engine.social.Social
+import studio.media.video.api.ClipRole
+import studio.media.video.api.PlaybackState
+import studio.media.video.fake.FakeVideoEngine
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.SysEvent
+import studio.script.model.story.Account
+import studio.script.model.story.Comment
+import studio.script.model.story.Edit
+import studio.script.model.story.EditTable
+import studio.script.model.story.Post
+import studio.script.model.story.Reel
+import studio.script.model.story.SocialTable
+import studio.script.model.story.Story
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@Suppress("all")
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
+internal class LabRoadTest {
+    private val film = ReelSamples.film()
+    private val reel = Reel("visit", lineAt(3), film.id, film.stills.poster, "A man crosses the room")
+    private val pack =
+        evening(
+            Op.Enter(OpContext.InThread(pond)),
+            say(ann, "Reading aloud at seven", 19),
+            say(ann, "Home the whole evening", 20),
+            say(ann, "Look who came by tonight", 20, 4),
+            say(ben, "Who is that?", 20, 5),
+            say(ann, "The street at night", 21),
+            say(me, "Sleep well", 23),
+            Op.Lock("Night", true),
+            social =
+                SocialTable(
+                    post = listOf(Post("home", lineAt(2))),
+                    story = listOf(Story("brief", lineAt(1), minutes = 30), Story("night", lineAt(5), minutes = 600)),
+                    comment = listOf(Comment(lineAt(4), on = "visit", id = "asks")),
+                    account = listOf(Account(ann.id, "Teaches the small ones.")),
+                    reel = listOf(reel),
+                ),
+            films = listOf(film),
+        )
+
+    @Test fun light() = road("light", "notnight", 1f)
+
+    @Test fun dark() = road("dark", "night", 1.5f)
+
+    private fun road(
+        tag: String,
+        night: String,
+        scale: Float,
+    ) {
+        RuntimeEnvironment.setQualifiers("w360dp-h640dp-$night-mdpi")
+        RuntimeEnvironment.setFontScale(scale)
+        val video = FakeVideoEngine({ 0L }, 1)
+        played(pack, video = null) {
+            var n = 0
+
+            fun shot(name: String) {
+                settle()
+                val bitmap = Bitmap.createBitmap(360, 640, Bitmap.Config.ARGB_8888)
+                screen.view.draw(Canvas(bitmap))
+                val file = File("/home/user/w/c/build/lab/road/$tag-${n++}-$name.png")
+                checkNotNull(file.parentFile).mkdirs()
+                file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+
+            fun go(
+                name: String,
+                words: String,
+            ) {
+                var tries = 0
+                while (!sees(words) && tries++ < 6) {
+                    val moved =
+                        screen.nodes().count { node ->
+                            val scroll =
+                                node.config
+                                    .getOrNull(
+                                        androidx.compose.ui.semantics.SemanticsActions.ScrollBy,
+                                    )?.action
+                            scroll?.invoke(0f, 200f) == true
+                        }
+                    if (moved == 0) tries = 6
+                    settle()
+                }
+                runCatching { touch(words) }.onFailure { println("LAB $tag $name: $words not in ${screen.said()}") }
+                shot(name)
+            }
+            turnTo(OpContext.InApp(square))
+            shot("feed")
+            go("reel", "Look who came by tonight")
+            repeat(3) { if (sees("One frame on")) touch("One frame on") }
+            go("reel-kept", "Keep this frame")
+            println("LAB $tag reel says ${screen.said()}")
+            go("reel-find", "Find")
+            go("reel-comments", "1 comment")
+            go("comment-kept", "Who is that?")
+            println("LAB $tag comments say ${screen.said()}")
+            go("back", "Back")
+            go("back2", "Back")
+            go("story", "Story by Ann")
+            go("story-kept", "Keep")
+            go("back3", "Back")
+            go("post", "Home the whole evening")
+            go("post-kept", "Keep")
+            go("person", "Open the page of Ann")
+            println("LAB $tag person says ${screen.said()}")
+        }
+    }
+}

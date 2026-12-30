@@ -50,7 +50,7 @@ id = "receipt"
 template = "typed"
 pages = ["""MILL ROAD COPY HOUSE
 Phone 40114
-14 Mar 2028   20:36
+14 Mar 2028   20:34
 1 old map, A1, scanned flat
 1 file sent to phone
 Paid in cash. No name given."""]
@@ -75,22 +75,4 @@ rows = [
   { time="20:31", text="Out", cells=["Tarun", "umbrella"] },
   { time="20:45", text="Shut", cells=["Binod", "dinner"] },
   { time="21:05", text="In", cells=["Mrs Rao", "keys"] },
-]
-
-# An operator's list. It becomes a `[[calls]]` record of the desk phone when P67.06 is there.
-[[log]]
-id = "desk-phone"
-columns = ["Number", "Length", "Tower"]
-rows = [
-  { time="10:05", text="Out", cells=["40207", "2:10", "Canal Road"] },
-  { time="11:32", text="In", cells=["40551", "0:48", "Canal Road"] },
-  { time="12:15", text="Out", cells=["40114", "1:20", "Canal Road"] },
-  { time="13:02", text="Missed", cells=["40551", "0:00", "Canal Road"] },
-  { time="14:40", text="Out", cells=["40207", "5:31", "Canal Road"] },
-  { time="16:18", text="In", cells=["40114", "0:35", "Canal Road"] },
-  { time="17:55", text="Out", cells=["40330", "3:02", "Canal Road"] },
-  { time="18:41", text="In", cells=["40551", "1:15", "Canal Road"] },
-  { time="19:36", text="Out", cells=["40114", "0:22", "Canal Road"] },
-  { time="20:33", text="Out", cells=["40114", "0:41", "Mill Road"] },
-  { time="20:58", text="Out", cells=["40207", "1:04", "Canal Road"] },
 ]

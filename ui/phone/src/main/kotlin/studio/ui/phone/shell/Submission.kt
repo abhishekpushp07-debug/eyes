@@ -16,7 +16,7 @@ import studio.engine.vm.Input
 public typealias Submission = (answer: (question: Int) -> Input.Submit?) -> Unit
 
 /**
- * The way to answer the open question, for every page that asks once more whether this is the answer. The story may publish
+ * The way to answer the open question, for every page that asks once more whether he means it. The story may publish
  * meanwhile, and that takes nothing back: what he confirms goes to the story as it stands then. Only another question makes
  * it another way, so a page remembers its asking by it and never by the frame. Null while nothing is asked.
  *

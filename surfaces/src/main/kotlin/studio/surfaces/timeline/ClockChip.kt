@@ -39,6 +39,7 @@ import kotlinx.coroutines.launch
 import studio.script.model.words.P67Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.action
+import studio.ui.kit.a11y.liveRegion
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
 import kotlin.math.roundToInt
@@ -53,7 +54,8 @@ internal class ClockHand(
     private val bite: () -> Unit,
 ) {
     private var job: Job? = null
-    private var tapped = false
+    private var tapped: String? = null
+    private var forgets: Job? = null
 
     /** [finger] is where he holds it, in dp from the left end of the handle. */
     fun take(
@@ -70,15 +72,20 @@ internal class ClockHand(
         dial: NightDial,
         way: Float,
     ) {
+        if (!holds(dial)) return
         view.turns.finger = view.turns.finger?.plus(way)
         view.turns.turn(way / TRAVEL * sign(dial.offset.toDouble()))
     }
 
     /** Let go in between, it goes to the nearer of its two times. */
-    fun leave() {
+    fun leave(dial: NightDial) {
+        if (!holds(dial)) return
         view.turns.finger = null
         rest(view.turns.part >= HALF)
     }
+
+    /** Another finger may have taken another clock since. */
+    private fun holds(dial: NightDial): Boolean = view.turns.turning?.dial == dial.id
 
     /** The same for a finger that cannot hold. */
     fun put(
@@ -96,22 +103,20 @@ internal class ClockHand(
 
     /** The first touch shows at once where it says so. A second one right after it turns the clock. */
     fun tap(dial: NightDial) {
-        if (tapped) return put(dial, !view.turns.isRight(dial.id))
+        forgets?.cancel()
+        val twice = tapped == dial.id
+        tapped = dial.id.takeIf { !twice }
+        if (twice) return put(dial, !view.turns.isRight(dial.id))
         view.marks.tell(dial)
-        tapped = true
-        scope.launch {
-            delay(TWICE)
-            tapped = false
-        }
+        forgets =
+            scope.launch {
+                delay(TWICE)
+                tapped = null
+            }
     }
 
-    /** The tool goes while a clock is under his hand. */
-    fun drop() {
-        view.turns.finger = null
-        if (view.turns.turning == null) return
-        view.choose(view.turns.part >= HALF)
-        view.turns.lie()
-    }
+    /** The tool goes and takes its fingers off the glass first. A clock on the way to where he let it go is there at once. */
+    fun drop() = view.turns.lie()
 
     private companion object {
         const val TRAVEL = 120.0
@@ -141,7 +146,10 @@ internal fun clockChips(view: NightView) {
     }
 }
 
-/** Plus is later and minus is earlier. Only one of them leads anywhere, for a clock knows two times. */
+/**
+ * Plus is later and minus is earlier. Only one of them leads anywhere, for a clock knows two times. Who does not see its
+ * row hears which clock it turns.
+ */
 @Composable
 private fun step(
     view: NightView,
@@ -151,8 +159,9 @@ private fun step(
 ) {
     val right = later == dial.offset > NONE
     val ink = Studio.colors.onSurfaceMedium
-    val says = Studio.lexicon.text(if (right) P67Words.CLOCK_TURN else P67Words.CLOCK_BACK)
-    Pressable({ hand.put(dial, right) }, enabled = view.turns.isRight(dial.id) != right, description = says) {
+    val says = listOf(dial.name, Studio.lexicon.text(if (right) P67Words.CLOCK_TURN else P67Words.CLOCK_BACK))
+    val turns = view.turns.isRight(dial.id) != right
+    Pressable({ hand.put(dial, right) }, enabled = turns, description = says.joinToString()) {
         Canvas(Modifier.padding(Studio.dimens.space16).size(Studio.dimens.space16)) {
             val (arm, wide) = SIGN.dp.toPx() to THIN.dp.toPx()
             drawLine(ink, center - Offset(arm, ZERO), center + Offset(arm, ZERO), wide, StrokeCap.Round)
@@ -176,22 +185,25 @@ private fun RowScope.chip(
         derivedStateOf { view.turns.turning?.dial == dial.id && view.turns.finger != null }
     }
     val drag = rememberDraggableState { hand.slide(dial, it / density) }
-    val says = view.night.speech.clock(dial)
+    val asks = dial.id in view.asks
+    val says = view.night.speech.run { if (asks) forgotten(dial) else clock(dial) }
+    val right = view.turns.isRight(dial.id)
     val told = Studio.lexicon.text(P67Words.CLOCK_TOLD)
-    val turns = Studio.lexicon.text(if (view.turns.isRight(dial.id)) P67Words.CLOCK_BACK else P67Words.CLOCK_TURN)
+    val turns = Studio.lexicon.text(if (right) P67Words.CLOCK_BACK else P67Words.CLOCK_TURN)
     Pressable(
         { hand.tap(dial) },
         Modifier
             .weight(FULL.toFloat())
             .semantics { if (dial.told.isNotEmpty()) onClick(told, null) }
-            .action(turns) { hand.put(dial, !view.turns.isRight(dial.id)) }
+            .action(turns) { hand.put(dial, !right) }
+            .liveRegion(polite = true)
             .draggable(
                 drag,
                 Orientation.Horizontal,
                 onDragStarted = { hand.take(dial, it.x / density) },
-                onDragStopped = { hand.leave() },
+                onDragStopped = { hand.leave(dial) },
             ),
-        description = says,
+        description = if (right) view.night.speech.right(dial) else says,
     ) {
         Row(
             Modifier.fillMaxWidth().padding(vertical = Studio.dimens.space12),
@@ -199,15 +211,21 @@ private fun RowScope.chip(
             Alignment.CenterVertically,
         ) {
             face(view, dial)
-            Text(
-                says,
-                Modifier.drawWithContent { if (!held) drawContent() },
-                style = Studio.type.label,
-                color = Studio.colors.onSurfaceMedium,
-            )
+            name(says, asks, held)
         }
         if (held) minutes(view, dial)
     }
+}
+
+/** The words stay in their place while the minutes run, only without ink. A clock that asks stands out. */
+@Composable
+private fun name(
+    says: String,
+    asks: Boolean,
+    held: Boolean,
+) {
+    val ink = if (asks) Studio.colors.accent else Studio.colors.onSurfaceMedium
+    Text(says, Modifier.drawWithContent { if (!held) drawContent() }, Studio.type.label, ink)
 }
 
 /** The clock of the paper with one hand. It leaves the same pale tick on the rim as its marks leave on the thread. */

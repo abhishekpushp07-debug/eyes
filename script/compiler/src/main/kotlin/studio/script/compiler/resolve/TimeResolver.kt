@@ -58,7 +58,7 @@ internal fun Item.authoredClock(classify: (String) -> EventDef?): String? =
 
 private val timestamp = Regex("""^(\d{1,2}:\d{2}) · """)
 
-internal fun Item.Notif.withoutClockPrefix(): String = text.replaceFirst(timestamp, "")
+internal fun String.withoutClock(): String = replaceFirst(timestamp, "")
 
 private fun clockPrefix(text: String): String? = timestamp.find(text)?.groupValues?.last()
 
@@ -106,6 +106,7 @@ private class Timeline(
         if (problems.isNotEmpty()) return Outcome.Err(problems)
         Road(StoryInstant(episode.date, StoryClock(MIDNIGHT)), problems::add).walk(trunk)
         times.putAll(archive)
+        problems.addAll(RoadClock(times, clocks.keys, phones).check(episode))
         problems.addAll(phones.problems)
         return Outcome.Ok(times.toMap(), problems)
     }

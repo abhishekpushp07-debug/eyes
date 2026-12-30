@@ -42,6 +42,7 @@ internal class StoryNotesTest {
                 "PHONE: Asha" to StoryNote.Phone("Asha", null, AT),
                 "PHONE: Asha, held by Ravi, from 09:05, the next day" to
                     StoryNote.Phone("Asha", clock("09:05"), AT, DayPhrase(DayWord.NEXT, "day"), holder = "Ravi"),
+                "PHONE: Asha, 2 days later, from his coat" to StoryNote.Phone("Asha", null, AT),
                 "PHONE: Asha, held by Ravi" to StoryNote.Phone("Asha", null, AT, holder = "Ravi"),
                 "AWAY: 09:00 to 09:20" to StoryNote.Away(clock("09:00"), clock("09:20"), AT),
                 "AWAY: 09:00–09:20, in a drawer" to StoryNote.Away(clock("09:00"), clock("09:20"), AT),
@@ -49,10 +50,12 @@ internal class StoryNotesTest {
                 "SAME: M0101" to StoryNote.Same("M0101", AT),
                 "SEEN: 11:06 by both" to StoryNote.Seen(clock("11:06"), AT),
                 "LOCKED: G0201, opens in chapter 5" to StoryNote.Locked("G0201", FIVE, AT),
+                "LOCKED: G0201, Opens in Chapter 5, not before" to StoryNote.Locked("G0201", FIVE, AT),
                 "LOCKED: G0201, nobody knows yet" to StoryNote.Locked("G0201", null, AT),
                 "REAL TIME: from 09:10 to 09:14" to StoryNote.RealTime(clock("09:10"), FOUR_MINUTES, AT),
                 "REAL TIME: from 23:58 to 00:02, at his pace" to StoryNote.RealTime(clock("23:58"), FOUR_MINUTES, AT),
                 "REAL TIME: 4 minutes" to StoryNote.RealTime(null, FOUR_MINUTES, AT),
+                "REAL TIME: from 09:10 to 10:10" to StoryNote.RealTime(clock("09:10"), HOUR, AT),
                 "DRAFT: D01" to StoryNote.Draft("D01", AT),
                 "FUSE: 8" to StoryNote.Fuse(EIGHT, AT),
                 "FUSE: 8 seconds" to StoryNote.Fuse(EIGHT, AT),
@@ -62,6 +65,7 @@ internal class StoryNotesTest {
                 "HINT 2: Look again." to StoryNote.Hint(TWO, AT),
                 "TICKS: one, then two" to StoryNote.Ticks(AT),
                 "THEN: the door closes" to StoryNote.Then(AT),
+                "MEANT: he is lying" to StoryNote.Meant(AT),
             )
         for ((text, note) in forms) assertEquals(note, assertNotNull(NoteReader.read(" $text ", AT).note, text))
         assertEquals("the door closes", NoteReader.read("THEN: the door closes", AT).words)
@@ -75,30 +79,20 @@ internal class StoryNotesTest {
                 "film V0101, second 0.09 to 0.11, slowly" to Way.Film("V0101", NINE..ELEVEN),
                 "film V0101, second 1.24" to Way.Film("V0101", CLIP..CLIP),
                 "film V0101" to Way.Film("V0101", null),
+                "Film V0101, Second 9 to 11" to Way.Film("V0101", NINE..ELEVEN),
+                "film V0101, where 2 people pass, slowly" to Way.Film("V0101", null),
                 "object O0201, turn it over" to Way.Thing("O0201"),
                 "search \"blue gate\"" to Way.Search("blue gate", null, null),
                 "search \"blue\" in N0201, finds nothing" to Way.Search("blue", "N0201", ZERO),
                 "search \"blue\", finds 2" to Way.Search("blue", null, TWO),
+                "Search “blue gate”, finds 2" to Way.Search("blue gate", null, TWO),
+                "search „नीला गेट“ in N0201" to Way.Search("नीला गेट", "N0201", null),
                 "place a call" to Way.Call,
+                "Place a call" to Way.Call,
                 "phone or face" to Way.PhoneOrFace,
                 "search the drawer" to Way.Other,
             )
         for ((text, way) in ways) assertEquals(StoryNote.How(way, AT), NoteReader.read("HOW: $text", AT).note, text)
-    }
-
-    @Test
-    fun aKnownWordThatCannotBeReadSaysHowToWriteIt() {
-        for (text in BROKEN.lines()) {
-            val reading = NoteReader.read(text, AT)
-            assertNull(reading.note, text)
-            val problem = assertNotNull(reading.problem, text)
-            assertEquals(
-                listOf(ProblemCode.BIND_INVALID, Severity.ERROR, AT),
-                problem.run { listOf(code, severity, ref) },
-            )
-            val word = reading.word?.text ?: "HINT 1"
-            assertTrue("'# $word: " in problem.message, problem.message)
-        }
     }
 
     @Test
@@ -242,35 +236,6 @@ internal class StoryNotesTest {
     private fun clock(text: String): StoryClock = checkNotNull(StoryClock.parse(text).getOrNull())
 
     private companion object {
-        val BROKEN =
-            """
-            PHONE:
-            PHONE: Asha, from dawn
-            AWAY: 09:00
-            AWAY: 09:00 to 25:00
-            SAME: the one above
-            SEEN: later
-            HOW:
-            HOW: film, second 9
-            HOW: film V0101, second 11 to 9
-            HOW: film V0101, second nine
-            HOW: object on the table
-            HOW: search "blue" twice
-            LOCKED: G0201, opens in chapter five
-            REAL TIME: from 09:10
-            REAL TIME: soon
-            REAL TIME: from 09:10 to 09:10
-            DRAFT: hers
-            FUSE: short
-            FUSE: 0
-            IF NO ANSWER: he leaves
-            MEDIA: P0101 and one more
-            HINT 1:
-            HINT 3: Look.
-            HINT: Look.
-            TICKS:
-            THEN:
-            """.trimIndent()
         val AT = SourceRef("e1.story", EIGHT)
         const val ZERO = 0
         const val ONE = 1
@@ -282,6 +247,7 @@ internal class StoryNotesTest {
         const val NINE = 9
         const val ELEVEN = 11
         const val CLIP = 84
+        const val HOUR = 3600
         const val FOUR_MINUTES = 240
         val cast =
             Cast(

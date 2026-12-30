@@ -20,9 +20,10 @@ import studio.ui.kit.StudioTheme
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sms
+import studio.ui.phone.examine.ShutSample.Companion.HIDDEN
 import studio.ui.phone.examine.ShutSample.Companion.INSIDE
 import studio.ui.phone.examine.ShutSample.Companion.PAD
-import studio.ui.phone.examine.ShutSample.Companion.SECRET
+import studio.ui.phone.outside.isStillUnknown
 import studio.ui.phone.settleShell
 import studio.ui.phone.shell.StoryPhone
 import studio.ui.phone.shellNodes
@@ -67,7 +68,9 @@ internal class ShutPhoneTest {
             assertEquals(false, session.examination(state, title)?.locked)
             assertEquals(16, session.examination(state, title)?.left, "Nothing was opened but the phone")
             back() // The next question has been read.
-            assertEquals(emptyList(), title.manifest.apps.map { it.label } - spoken().toSet())
+            // An app from outside has no place at home before its first word.
+            val known = title.manifest.apps.filterNot(state::isStillUnknown)
+            assertEquals(emptyList(), known.map { it.label } - spoken().toSet())
             assertFalse(PAD in view.shellText())
         }
 
@@ -115,7 +118,7 @@ internal class ShutPhoneTest {
         fun spoken() = view.shellNodes().flatMap { it.spoken() }
 
         fun silent(where: String) {
-            val leaks = listOf(SECRET, INSIDE, "Yours for an hour") + title.manifest.apps.map { it.label }
+            val leaks = listOf(HIDDEN, INSIDE, "Yours for an hour") + title.manifest.apps.map { it.label }
             assertEquals(emptyList(), spoken().filter { said -> leaks.any { it in said } }, where)
         }
     }

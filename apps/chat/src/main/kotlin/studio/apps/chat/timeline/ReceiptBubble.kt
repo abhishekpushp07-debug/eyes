@@ -59,7 +59,7 @@ internal fun receiptBubble(
         val glyph = children.getOrNull(GLYPH)?.measure(loose)
         layout(limits.constrainWidth(bubble.width), limits.constrainHeight(bubble.height)) {
             bubble.place(ORIGIN, ORIGIN)
-            if (glyph != null && bubble.width == frame.size.width && bubble.height == frame.size.height) {
+            if (glyph != null && frame.size.width <= limits.maxWidth && frame.size.height <= limits.maxHeight) {
                 val left = bubble.width - origin.x - glyph.width
                 val top = bubble.height - origin.y - glyph.height
                 if (left >= origin.x && top >= origin.y) glyph.place(left, top)

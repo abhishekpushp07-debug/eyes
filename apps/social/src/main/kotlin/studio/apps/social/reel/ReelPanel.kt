@@ -37,7 +37,6 @@ import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Pressable
-import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 
@@ -103,7 +102,7 @@ private fun TimeLine(
     }
 }
 
-/** Once it stands still, the hands come: one picture back, one on, and this one to keep. Until then their place is empty. */
+/** Once it stands still, the hands come: one picture back, one on, and at the far edge this one to keep. No arrow moves when it is kept. */
 @Composable
 private fun Under(
     look: ReelLook,
@@ -116,18 +115,35 @@ private fun Under(
         ?.takeIf { it.words.heard.isNotEmpty() }
         ?.let { Heard(it, hand) }
     val place = Modifier.fillMaxWidth().heightIn(min = size.minTouchTarget).padding(horizontal = size.space4)
-    Row(place, Arrangement.Center, Alignment.CenterVertically) {
+    Row(place, Arrangement.SpaceBetween, Alignment.CenterVertically) {
         if (look.playing) return@Row
-        Step(words[P63Words.CLIP_BACK], TURNED) { hand.step(-ONE) }
-        Text(hand.time(), style = Studio.type.mono)
-        Step(words[P63Words.CLIP_FORWARD], STRAIGHT) { hand.step(ONE) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Step(words[P63Words.CLIP_BACK], TURNED) { hand.step(-ONE) }
+            Text(hand.time(), style = Studio.type.mono, maxLines = ONE)
+            Step(words[P63Words.CLIP_FORWARD], STRAIGHT) { hand.step(ONE) }
+        }
         val has = hand.at in look.reel.kept
-        if (has) KeptMark()
-        if (look.reel.take || has) {
-            QuietButton(
-                words[if (has) P63Words.RELEASE else P63Words.CLIP_FRAME],
-                { acts.keep(look.reel.post.id, hand.at) },
-            )
+        if (look.reel.take || has) Take(has, words) { acts.keep(look.reel.post.id, hand.at) }
+    }
+}
+
+/** The one verb of this app in one word: the minute beside it says which picture is meant. A screen reader says it whole. */
+@Composable
+private fun Take(
+    has: Boolean,
+    words: SocialWords,
+    keep: () -> Unit,
+) {
+    val spoken = words[if (has) P63Words.RELEASE else P63Words.CLIP_FRAME]
+    Pressable(keep, Modifier.padding(horizontal = Studio.dimens.space12), description = spoken) {
+        Row(
+            Modifier.clearAndSetSemantics {},
+            Arrangement.spacedBy(Studio.dimens.space4),
+            Alignment.CenterVertically,
+        ) {
+            if (has) KeptMark()
+            val word = words[if (has) P63Words.RELEASE else P63Words.KEEP]
+            Text(word, style = Studio.type.label, color = Studio.colors.accent, maxLines = ONE)
         }
     }
 }
@@ -166,7 +182,7 @@ private fun Heard(
     }
 }
 
-/** What its writer wrote. Where no clip runs, also what is to be seen in it, for then the eyes miss it too. */
+/** What its writer wrote. Where there is nothing to go through either, also what is to be seen in it, for then the eyes miss it too. */
 @Composable
 private fun Told(
     look: ReelLook,
@@ -176,7 +192,8 @@ private fun Told(
     val said = look.reel.post.said
     if (said.words.isNotEmpty()) Text(said.words, across)
     if (look.hand?.runs == true) return
-    Text(words[P63Words.CLIP_FAILED], across, Studio.type.label)
+    Text(words[if (look.hand == null) P63Words.CLIP_FAILED else P63Words.CLIP_BY_HAND], across, Studio.type.label)
+    if (look.hand != null) return
     Text(said.picture?.words.orEmpty(), across, color = Studio.colors.onSurfaceMedium)
 }
 

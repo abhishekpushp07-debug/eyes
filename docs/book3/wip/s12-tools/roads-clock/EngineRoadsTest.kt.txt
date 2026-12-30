@@ -1,0 +1,87 @@
+@file:Suppress("ALL")
+
+package studio.sim.roads
+
+import org.junit.Test
+import studio.engine.vm.*
+import studio.engine.world.*
+import studio.engine.*
+import studio.kernel.*
+import studio.script.model.*
+import studio.script.model.ir.*
+import studio.script.model.pack.TitlePack
+import studio.sim.VmMoves
+
+internal class EngineRoadsTest {
+    private val manifest = TitleManifest(TitleId("small"), "S", 1, 1, seasons = emptyList(), apps = emptyList())
+    private val people = listOf(Contact(player, "Me", kind = ContactKind.ME), Contact(other, "One"))
+    private val title =
+        TitlePack(manifest, Cast(people, emptyList()), emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
+    private var faults = 0
+    private val reasons = mutableMapOf<String, Int>()
+
+    private fun ends(pack: EpisodePack, carry: Carry): Set<Carry>? {
+        val start = Vm.run(pack, World.start(title, pack, carry))
+        val seen = hashSetOf(WorldHash.of(start.world))
+        val queue = ArrayDeque(listOf(start))
+        val done = mutableSetOf<Carry>()
+        while (queue.isNotEmpty()) {
+            if (seen.size > 6000) return null
+            val step = queue.removeFirst()
+            if (step.world.status == Status.ENDED) { done += checkNotNull(step.world.result).carry; continue }
+            if (step.world.status == Status.FAULTED) { faults++; reasons.merge(step.block.toString() + " " + World::class.java.methods.filter { it.name.startsWith("getFault") }.map { it.invoke(step.world) }.toString().take(200), 1, Int::plus); return null }
+            val inputs = VmMoves.valid(pack, step, Rng(1L)).map { it.input } + pack.interactions.indices.map { Input.Timeout(it) }
+            for (input in inputs) {
+                val next = Vm.apply(pack, step.world, input).getOrNull() ?: continue
+                if (seen.add(WorldHash.of(next.world))) queue.add(next)
+            }
+        }
+        return done
+    }
+
+    @Test fun walkAndEngine() {
+        for (m in listOf(false, true)) for ((a, b) in listOf(true to false, false to false, true to true)) {
+            clocks = true; mended = m; single = a; proofs = b; println("RESULT mended $m eachPinOnce $a proofs $b"); compare()
+        }
+    }
+
+    @Test fun titles() {
+        for (dir in java.io.File("/home/user/eyes-b/build/titles").listFiles().orEmpty().sorted()) {
+            val packs = studio.sim.CompiledInputs.read(dir.toPath()).getOrNull()?.episodes ?: continue
+            for (pack in packs) for ((pc, op) in pack.ops.withIndex()) if (op is Op.Ask) {
+                val d = pack.interactions[op.interaction]; val f = pack.direction["choice.$pc"]
+                if (f.number("deadline") == null) continue
+                println("RESULT title ${dir.name} e${pack.header.episode} pc $pc ${d.present} ${d.resolve} onTimeout ${f.number("onTimeout")} results ${d.options.map { "${it.result}${it.flags}" }}")
+            }
+        }
+    }
+
+    private fun compare() {
+        val clock = System.nanoTime()
+        val armed = ends(evidence(), Carry())!!.single()
+        println("RESULT armed ${armed.inventory.pins.keys}")
+        var same = 0; var skipped = 0; var more = 0; var less = 0; var several = 0; var n = 0L; val shown = mutableListOf<String>()
+        while (System.nanoTime() - clock < 20_000_000_000L && n < 4000) {
+            val dice = Dice(Rng(n++ * 7919 + 13))
+            val season = List(2) { Draw(dice, it + 1).season() }
+            val watched: Set<Fact> = (FLAGS.map(Fact::Flagged) + PINS.map(Fact::Held)).toSet()
+            val roads = Roads.of(season, watched, player).getOrNull()!!.end.map { it.facts }.toSet()
+            val truth = run {
+                val first = ends(season[0], armed) ?: return@run null
+                val all = mutableSetOf<Carry>()
+                for (c in first.distinctBy { it.flags to it.inventory.pins.keys }) all += ends(season[1], c) ?: return@run null
+                all.map { c -> (c.flags.map(Fact::Flagged) + c.inventory.pins.keys.map(Fact::Held)).filter { it in watched }.toSet() }.toSet()
+            }
+            if (truth == null) { skipped++; continue }
+            if (truth.size > 2) several++
+            if (truth == roads) { same++; continue }
+            if ((roads - truth).isNotEmpty()) more++
+            if ((truth - roads).isNotEmpty()) less++
+            if (shown.size < 2) shown += "season $n walk-only ${roads - truth} engine-only ${truth - roads}\n" + season.joinToString("\n") { p ->
+                "  " + p.ops.mapIndexed { i, o -> "$i:" + when (o) { is Op.Ask -> p.interactions[o.interaction].let { d -> "ASK ${d.present} ${d.resolve} until ${d.closesAt} clock ${p.direction["choice.$i"]} " + d.options.map { "${it.result}${it.flags}" } }; is Op.JumpUnless -> "IF ${o.expr.terms.map { (if (it.negated) "-" else "") + it.flag }} >${o.to}"; is Op.Say -> "SAY ${o.from}"; is Op.Grant -> "PIN ${o.pin} ${o.mode} ${p.direction["pin.$i"]}"; else -> o::class.simpleName } }.joinToString(" | ") }
+        }
+        println("RESULT seasons $n same $same skipped $skipped faults $faults several $several walk-knows-more $more engine-knows-more $less")
+        println("RESULT reasons $reasons"); shown.forEach { println("CASE $it") }
+    }
+
+}

@@ -9,28 +9,32 @@ import androidx.compose.runtime.withFrameNanos
 import studio.script.model.story.LaneId
 import kotlin.math.abs
 
-/** What the hand has done to the night: how close it looks, whose threads hang there, which clocks are turned. */
+/**
+ * What the hand has done to the night: how close it looks, whose threads hang there, which clocks are turned. [before]
+ * is the same night as he left it, when something new has come into it.
+ */
 @Stable
 internal class NightView(
     val night: Night,
+    turned: Set<String> = emptySet(),
+    before: NightView? = null,
 ) {
     private val memory = StrandMemory()
     val marks = NightMarks()
     val peek = FactPeek()
-    var axis by mutableStateOf<LaneAxis?>(null)
+    var axis: LaneAxis? by mutableStateOf(before?.axis)
         private set
-    var chosen by mutableStateOf(night.lanes.map(NightLane::id))
+    var chosen: List<LaneId> by mutableStateOf(before?.chosen.orEmpty().withAll(night.lanes.map(NightLane::id)))
         private set
     private val since = chosen.toMutableList()
-    val turns = NightTurns(night)
+    val turns = NightTurns(night, turned)
     val plan: NightPlan get() = turns.plan
 
-    /** Called when the screen is measured. The minute in the middle stays where it is when the height changes. */
+    /** Called when the screen is measured. What he saw whole stays whole, else the minute in the middle stays there. */
     fun resize(height: Double) {
         val (first, last) = night.ends ?: return
-        val old = axis
-        val reach = NightReach(first, last, height, old?.reach?.foot ?: START)
-        axis = if (old == null) LaneAxis.whole(reach) else old.within(reach)
+        val reach = NightReach(first, last, height, axis?.reach?.foot ?: START)
+        axis = axis?.within(reach) ?: LaneAxis.whole(reach)
     }
 
     fun look(at: LaneAxis) {
@@ -41,6 +45,9 @@ internal class NightView(
         axis: LaneAxis,
         words: WordRoom,
     ): Strands = memory.at(plan, axis.scale, words)
+
+    /** The clocks that would have made his last answer right. Each asks for itself, until he takes it. */
+    var asks by mutableStateOf(emptySet<String>())
 
     /** Milliseconds since the new things began to fall. Read only while drawing. */
     var elapsed by mutableDoubleStateOf(TOGETHER)
@@ -55,17 +62,24 @@ internal class NightView(
     /** His hand is on this clock. A bracket stays when it can go with the marks. */
     fun take(dial: NightDial) {
         arrival = null
+        asks = asks - dial.id
         turns.take(dial.id)
-        val mark = marks.silence ?: return
-        if (turns.turning?.mark(mark, FULL) == null) marks.touch(Touched.Empty)
+        keep(plan)
+    }
+
+    /** What he holds is of the night [since] when it was marked. Only what this night has too stays in his hand. */
+    fun keep(since: NightPlan) {
+        if (since !== plan) marks.again(plan)
+        val (turning, mark) = (turns.turning ?: return) to (marks.silence ?: return)
+        if (turning.mark(mark, FULL) == null) marks.touch(Touched.Empty)
     }
 
     /** Lets the clock go to its true time or to the printed one. True when that is not where it came from. */
     fun choose(right: Boolean): Boolean {
-        val before = plan.turned
+        val before = plan
         turns.choose(right)
-        if (plan.turned == before) return false
-        marks.again(plan)
+        if (plan === before) return false
+        keep(before)
         return true
     }
 
@@ -147,3 +161,6 @@ internal class NightView(
         const val MILLI = 1_000_000.0
     }
 }
+
+/** His own order first, then who is new. */
+private fun List<LaneId>.withAll(lanes: List<LaneId>): List<LaneId> = filter(lanes::contains) + (lanes - toSet())

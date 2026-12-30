@@ -1,0 +1,236 @@
+[
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "SealBindingTest",
+    "ThreadsReaderTest",
+    "SuspectsReaderTest",
+    "EndingsReaderTest",
+    "EndingProofTest",
+    "FourEndsTest",
+    "LastScenesTest",
+    "CreditsReaderTest",
+    "OpenThreadsTest",
+    "RoadsTest",
+    "ExamWalkTest"
+   ],
+   ":sim": [
+    "CaseMovesTest",
+    "BeliefsTest"
+   ],
+   ":engine": [
+    "CaseBoardTest"
+   ]
+  },
+  "faults": [
+   [
+    "P72.06 only one paper fits",
+    "engine/src/main/kotlin/studio/engine/query/CaseBoard.kt",
+    "public const val MOST: Int = 8",
+    "public const val MOST: Int = 1"
+   ],
+   [
+    "P72.06 Tarn writes where he is out",
+    "titles/_fixtures/p72/seasons/s1/e4.story",
+    "@ Tarn\n% IF -QUIET | He talked",
+    "% IF -QUIET | He talked"
+   ],
+   [
+    "P72.09 his own words count as a reply (S15/7)",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/SealLeaks.kt",
+    "option.outcome.filterNot { it is Op.Say && it.from == seal.player }",
+    "option.outcome"
+   ],
+   [
+    "P72.14 only one open road is named",
+    "script/compiler/src/main/kotlin/studio/script/compiler/report/OpenThreads.kt",
+    "open.map { road -> kept.map { it.missing(road) }.distinct().joinToString(\" or \") }.distinct()",
+    "open.take(1).map { road -> kept.map { it.missing(road) }.distinct().joinToString(\" or \") }.distinct()"
+   ],
+   [
+    "P72.20 rows of the other season are asked about",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Nights.kt",
+    "\n            .filter { it.row.from.isIn(evenings) }",
+    ""
+   ],
+   [
+    "P72.23 only the first road is counted",
+    "sim/src/main/kotlin/studio/sim/Beliefs.kt",
+    "questions.flatMap { (index, question) ->",
+    "questions.take(1).flatMap { (index, question) ->"
+   ],
+   [
+    "P73.02 the short one of two alike cannot be named",
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/EndingRows.kt",
+    "exact.ifEmpty { options.indices.filter",
+    "exact.takeIf { false }.orEmpty().ifEmpty { options.indices.filter"
+   ],
+   [
+    "P73.03 two names with a plus",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/EndingProof.kt",
+    "\"${one.id}/${other.id}\"",
+    "\"${one.id}+${other.id}\""
+   ],
+   [
+    "P73.06 Lodd writes to him who took the car",
+    "titles/_fixtures/p73/seasons/s1/e5.story",
+    "% IF KEPT-WROTE+BUS | Lodd",
+    "% IF KEPT-WROTE | Lodd"
+   ],
+   [
+    "P73.07 a proof may stand in a last scene",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
+    " || ask.present == Presentation.PROOF",
+    ""
+   ],
+   [
+    "P73.12 an empty heading in the roll",
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CreditsReader.kt",
+    "if (lines.isEmpty()) null else Credits.Section",
+    "Credits.Section"
+   ],
+   [
+    "R P73.15 as it was: no book, no question",
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CreditsReader.kt",
+    "if (written == null && (unread || !release))",
+    "if (written == null && (unread || !release || files.size >= 0))"
+   ],
+   [
+    "R P73.06 a paper is no thing",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastThings.kt",
+    "(spoken + shown).mapNotNull",
+    "(spoken + shown.filter { false }).mapNotNull"
+   ],
+   [
+    "P72.09 a promise tells what he wrote",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/SealLeaks.kt",
+    "promises().flatMap { it.flags }.firstOrNull(own::contains)",
+    "promises().flatMap { it.flags }.firstOrNull { false }"
+   ],
+   [
+    "P72.20 an until of the other season is a line of this one",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Nights.kt",
+    "if (season != here.season) return null",
+    "if (season == here.season && episode < 0) return null"
+   ],
+   [
+    "R P73.06 a thing that opens nothing passes",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastThings.kt",
+    "named(scene) + opened(scene)",
+    "named(scene)"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "SealBindingTest",
+    "ThreadsReaderTest",
+    "SuspectsReaderTest",
+    "EndingsReaderTest",
+    "EndingProofTest",
+    "FourEndsTest",
+    "LastScenesTest",
+    "CreditsReaderTest",
+    "OpenThreadsTest",
+    "RoadsTest",
+    "ExamWalkTest"
+   ],
+   ":sim": [
+    "CaseMovesTest"
+   ],
+   ":engine": [
+    "CaseBoardTest",
+    "CaseProofsTest"
+   ]
+  },
+  "faults": [
+   [
+    "P72.06 a stranger among the papers spoils nothing",
+    "engine/src/main/kotlin/studio/engine/vm/GroundsMatch.kt",
+    "empty == null && foreign(papers) == null",
+    "empty == null"
+   ],
+   [
+    "P72.09 an envelope that may stay shut stops the build",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/SealRules.kt",
+    "return listOf(fault.copy(severity = Severity.WARNING))",
+    "return listOf(fault)"
+   ],
+   [
+    "P72.20 the flag of a night is there too early",
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/SuspectsReader.kt",
+    "Regex(\"\"\"^(?:[a-z0-9-]+\\s+)?e(\\d+)\\s\"\"\")",
+    "Regex(\"\"\"^e(\\d+)\\s\"\"\")"
+   ],
+   [
+    "P73.02 the first dot parts the question",
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/EndingRows.kt",
+    "Regex(\"\"\"e(\\d+)\\s+(.+)\\s+·\\s+(.+)\"\"\")",
+    "Regex(\"\"\"e(\\d+)\\s+(.+?)\\s+·\\s+(.+)\"\"\")"
+   ],
+   [
+    "P73.07 the same last words stop the build",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
+    "invalid(same.last().ref, message).copy(severity = Severity.WARNING)",
+    "invalid(same.last().ref, message)"
+   ],
+   [
+    "P73.12 a pattern for later voices stops a release",
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CreditsReader.kt",
+    "\"No file is called like \\\"$text\\\"\").copy(severity = Severity.WARNING)",
+    "\"No file is called like \\\"$text\\\"\").copy(severity = severity)"
+   ],
+   [
+    "R P73.06 as it was: nobody looks at what he found",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
+    "found.scenes.flatMap(things::problems) + ",
+    "found.scenes.take(0).flatMap(things::problems) + "
+   ],
+   [
+    "R P73.15 one slip is a fault for every folder",
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CreditsReader.kt",
+    "(unread || !release)",
+    "((unread && !release) || !release)"
+   ],
+   [
+    "D102 the old rule",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/EpisodeWalk.kt",
+    "fields.number(\"onTimeout\") ?: pack",
+    "fields.number(\"onTimeout\")?.takeIf { fields.number(\"deadline\") != null } ?: pack"
+   ],
+   [
+    "P73.12 a title that shows the names is released without the book",
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CreditsReader.kt",
+    "books?.of(EndingBook.TABLE) != null",
+    "books?.of(EndingBook.TABLE)?.value?.after == 0"
+   ],
+   [
+    "P72.06 the robot lets a case lie",
+    "sim/src/main/kotlin/studio/sim/CaseMoves.kt",
+    "step.world.pending.optional\n                .sorted() + waiting",
+    "waiting"
+   ],
+   [
+    "D102 in a field nobody asks what silence means",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/EpisodeWalk.kt",
+    "?: pack.fieldSilence(question).takeIf { fields.hasClock() }",
+    "?: pack.fieldSilence(question).takeIf { fields.number(\"nothing\") != null }"
+   ],
+   [
+    "D102 what is set aside still has a clock",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/EpisodeWalk.kt",
+    "settled(states, one, one.answers.ends)",
+    "settled(states, one, one.answers.now)"
+   ],
+   [
+    "D102 a clock without a second runs",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/EpisodeWalk.kt",
+    "(number(\"deadline\") ?: NO_TIME) > NO_TIME",
+    "number(\"deadline\")?.let { maxOf(it, NO_TIME) } != null"
+   ]
+  ]
+ }
+]

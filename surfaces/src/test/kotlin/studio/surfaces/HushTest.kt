@@ -3,7 +3,9 @@ package studio.surfaces
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.first
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -44,6 +46,15 @@ internal class HushTest {
         assertTrue(quiet.all { it.letters == quiet.first().letters })
         assertTrue(quiet.all { it.cursor && it.way == ON_THE_RAIL })
         assertTrue(frames.last().letters > quiet.last().letters, "The pen goes on where it stopped")
+    }
+
+    @Test
+    fun theCursorStandsInSightEvenWhenThePaperFallsInItsDarkHalf() {
+        val dark: Page.() -> Boolean = { !state.pen.showsCursor(SPOKEN_LINE) }
+        val frames = Page(still = false, typed = SPOKEN_LINE, falls = dark).fall()
+        val quiet = frames.filter { it.lying }
+        assertTrue(quiet.isNotEmpty() && frames.any { !it.cursor }, "It never was dark")
+        assertTrue(quiet.all { it.cursor })
     }
 
     @Test
@@ -93,11 +104,13 @@ internal class HushTest {
         val fallen: Boolean,
     )
 
-    /** A page whose newest line is being typed while the paper falls. */
+    /** A page whose newest line is being typed while the paper falls, unless it was [typed] before. The paper [falls] as soon as that is true. */
     private class Page(
         private val still: Boolean,
+        typed: Int = FIRST,
+        private val falls: Page.() -> Boolean = { true },
     ) {
-        val state = HearingState(FIRST).apply { table.has(papers) }
+        val state = HearingState(typed).apply { table.has(papers) }
         val heard = mutableListOf<String>()
         private val sheet =
             RecordSheet(
@@ -141,6 +154,7 @@ internal class HushTest {
                 hearingDesk {
                     hearing(sheet, hearingRoom, state, HearingActs({ _, _, _ -> }, {}))
                     LaunchedEffect(state) {
+                        snapshotFlow { falls() }.first { it }
                         val senses = HushSenses(sound) { if (it == Haptics.tick) note("touch") }
                         state.hush.fall(papers.first(), still, senses)
                         fallen = true

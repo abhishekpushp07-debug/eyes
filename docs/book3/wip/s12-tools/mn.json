@@ -1,0 +1,1 @@
+{"task": ":script:compiler:test", "tests": "*BookWordsTest", "reports": "script/compiler/build/test-results/test/*BookWordsTest.xml", "breaks": [{"file": "script/compiler/src/main/kotlin/studio/script/compiler/book/BookNames.kt", "from": "it.id == thread && it.kind == ThreadKind.UNKNOWN_NUMBER", "to": "false && it.id == thread", "name": "no hidden thread"}]}

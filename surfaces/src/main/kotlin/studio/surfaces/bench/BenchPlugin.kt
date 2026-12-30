@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -19,29 +20,28 @@ import studio.kernel.AssetId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
-import studio.script.model.story.SoundClock
+import studio.script.model.story.SoundSide
 import studio.script.model.story.SoundTable
 import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
-import studio.ui.kit.components.PrimaryButton
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
+import studio.ui.phone.shell.questionFrame
 
 /**
- * A question about a recording, asked on the bench. [shown] are the recordings the player has been given so far; it is null
- * while nothing may be asked. A question that the bench cannot carry goes to [fallback], as in a title without a bench.
+ * A question about a recording, asked on the bench. A question that the bench cannot carry goes to [fallback], as in a title
+ * without a bench.
  */
 public class BenchPlugin(
     private val session: TitleSession,
     private val pack: EpisodePack,
     private val phone: BenchPhone,
     private val fallback: SurfacePlugin,
-    private val shown: (SessionState) -> SoundTable?,
+    private val memory: BenchMemory,
 ) : SurfacePlugin {
     override val kind: String = "bench"
-    private val memory = BenchMemory()
 
     @Composable
     override fun Surface(
@@ -51,27 +51,31 @@ public class BenchPlugin(
         val frame by session.state.collectAsState()
         val question = request.interaction
         val note = remember(question.index) { pack.benchNote(question.index) }
-        val table = remember(frame) { memory.shown(shown(frame)) }
+        val table = remember(frame) { memory.shown(Bench.revealed(session, frame)) }
         val form = memory.form(question.index, Bench.form(session, frame))
         val desk = note?.let(memory::desk)
-        if (desk == null || form == null || form !in Drawn) return fallback.Surface(request, host)
+        if (desk == null || form == null || !desk.bench.carries(form)) {
+            return fallback.Surface(request, host)
+        }
         val said = LocalAnswerMiss.current
         val answer: (Target) -> Unit = { target ->
             val miss = { missed: SessionState ->
                 desk.missed(target)
-                memory.rooms(desk).missed(target)
                 said(missed)
             }
             session.routeAnswer(frame, Input.Submit(question.index, target), miss) { host.submit(it.target) }
         }
-        if (form != Bench.Form.ROOMS) return askedBench(desk, phone, form, table, answer)
         val others = remember(table, desk) { memory.beside(desk).toPersistentList() }
-        if (others.isEmpty()) return fallback.Surface(request, host)
-        roomsPage(memory.rooms(desk), others, phone, { Bench.sent(frame, it) }, answer)
-    }
-
-    private companion object {
-        val Drawn = setOf(Bench.Form.MOMENT, Bench.Form.CLOCK, Bench.Form.ROOMS)
+        if (form == Bench.Form.ROOMS && others.isEmpty()) return fallback.Surface(request, host)
+        // The bar of the phone goes when a page lies over it, and the question has to stay in sight.
+        questionFrame(question.prompt, kind) {
+            if (form == Bench.Form.ROOMS) {
+                roomsPage(memory.rooms(desk), others, phone, { Bench.sent(frame, it) }, answer)
+            } else {
+                memory.begin(question.index, desk)
+                askedBench(desk, phone, form, table, answer)
+            }
+        }
     }
 }
 
@@ -85,26 +89,47 @@ internal fun askedBench(
     answer: (Target) -> Unit,
 ) {
     val hours = remember(table) { table.hours.toPersistentList() }
-    benchScreen(desk, phone, hours) {
-        if (form == Bench.Form.CLOCK) {
-            clockBar(desk.clock, answer)
-        } else {
-            markBar(desk, { answer(Bench.moment(desk.bench.note, it)) })
+    // The head belongs to the question about a side. Without it nothing could bring a turned one back.
+    LaunchedEffect(desk, form) { if (form != Bench.Form.SIDE) desk.set(desk.hands.turned(Hands.NONE)) }
+    benchScreen(desk, phone, hours, form == Bench.Form.CLOCK) { words ->
+        when (form) {
+            Bench.Form.SIDE -> askedSide(desk, words.head, answer)
+            Bench.Form.CLOCK -> clockBar(desk, answer)
+            else -> markBar(desk, { answer(Bench.moment(desk.bench.note, it)) })
         }
     }
+}
+
+/** The key says the side to which the head looks, and stands there. */
+@Composable
+internal fun askedSide(
+    desk: BenchDesk,
+    coach: PullCoach = PullCoach.Over,
+    answer: (Target) -> Unit,
+) = turnBar({ desk.hands }, desk::set, coach) { side, here -> sideKey(desk, side, here, answer) }
+
+@Composable
+private fun sideKey(
+    desk: BenchDesk,
+    side: SoundSide,
+    here: Boolean,
+    answer: (Target) -> Unit,
+) {
+    val target = Bench.side(desk.bench.note, side)
+    val from = if (side == SoundSide.LEFT) P62Words.FROM_LEFT else P62Words.FROM_RIGHT
+    answerKey(Studio.lexicon.text(from), desk.wrong(target), here) { answer(target) }
 }
 
 /** Says when the recording began before it answers with it. Until an hour is laid there is nothing to say. */
 @Composable
 internal fun clockBar(
-    clock: SoundClock?,
+    desk: BenchDesk,
     answer: (Target) -> Unit,
 ) {
-    Box(Modifier.fillMaxWidth().heightIn(min = barHeight())) {
-        if (clock != null) {
-            val began = Studio.lexicon.text(P62Words.BEGAN, "time" to clock.begins.format())
-            PrimaryButton(began, { answer(clock.answer) }, Modifier.fillMaxWidth())
-        }
+    Box(Modifier.fillMaxWidth().heightIn(min = barHeight(lines = NEXT))) {
+        val clock = desk.clock ?: return@Box
+        val label = Studio.lexicon.text(P62Words.ANSWER, "place" to clock.begins.format())
+        answerKey(label, desk.wrong(clock.answer)) { answer(clock.answer) }
     }
 }
 

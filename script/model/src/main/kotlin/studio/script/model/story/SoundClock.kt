@@ -6,6 +6,9 @@ import studio.script.model.ir.Target
 /**
  * A known hour laid on a place in a recording gives every other place its time. It never knows whether the hour belongs there:
  * a gong laid on the wrong sound gives a wrong beginning, and that is the player's to notice.
+ *
+ * What comes out is the true minute, counted from the hour. The clock of the phone that recorded has no part in it, so nobody adds
+ * its error to an answer of the bench a second time.
  */
 public data class SoundClock(
     val hour: SoundHour,

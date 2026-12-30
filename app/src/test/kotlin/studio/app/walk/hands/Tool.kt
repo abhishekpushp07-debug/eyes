@@ -71,7 +71,7 @@ internal val Asked.targets: List<Target>
 private fun InteractionDef.thing(answer: Target): Target =
     if (answer is Target.Pick) declared(answer) ?: throw Lost("The script has no such answer") else answer
 
-/** What the list of a tool calls this answer. */
+/** What this answer is called in the list of a tool. */
 internal val Asked.name: String
     get() {
         val options = pack.interactions[question.index].options

@@ -24,6 +24,8 @@ import studio.kernel.AssetId
 import studio.kernel.ContentHash
 import studio.kernel.PinId
 import studio.render.scene3d.api.ModelRef
+import studio.render.scene3d.api.PlaceScene
+import studio.render.scene3d.api.PlaceViewer
 import studio.render.scene3d.api.Scene3d
 import studio.render.scene3d.api.Viewer3d
 import studio.render.scene3d.filament.FilamentScene3d
@@ -154,9 +156,10 @@ internal fun viewerMedia(
     }
 }
 
+/** One scene for one thing on the screen, closed when it leaves. [read] gives the bytes of its model. */
 @Composable
-private fun rememberRenderer(
-    grant: ViewerGrant,
+internal fun rememberRenderer(
+    thing: Any,
     read: (AssetId) -> ByteArray,
 ): Scene3d {
     val context = LocalContext.current.applicationContext
@@ -164,7 +167,7 @@ private fun rememberRenderer(
     val level = rememberUpdatedState(LocalObjectAllowance.current)
     val background = rememberUpdatedState(Studio.colors.surface0.toArgb())
     val scene =
-        remember(context, grant) {
+        remember(context, thing) {
             TierScene({ tier.value }) { selected ->
                 FilamentScene3d(
                     context,
@@ -190,14 +193,18 @@ internal class TierScene<T>(
     private var closed = false
     override val availability get() = renderer.availability
 
-    override fun open(model: ModelRef): Viewer3d {
+    override fun open(model: ModelRef): Viewer3d = current().open(model)
+
+    override fun openPlace(place: PlaceScene): PlaceViewer = current().openPlace(place)
+
+    private fun current(): T {
         val next = tier()
         if (!closed && selected != next) {
             renderer.close()
             renderer = create(next)
             selected = next
         }
-        return renderer.open(model)
+        return renderer
     }
 
     override fun close() {

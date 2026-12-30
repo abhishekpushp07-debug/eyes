@@ -12,7 +12,7 @@ import studio.app.walk.button
 import studio.engine.vm.Input
 import studio.script.model.LexKeys
 
-/** Presses the option with the words of the answer. When the question was put aside, its bar brings the options back. */
+/** Presses the option with the words he has to say. When the question was put aside, its bar brings the options back. */
 internal object OptionHand : Hand {
     override val answers = setOf(Ways.CARD, Ways.REPLY)
 

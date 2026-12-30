@@ -46,6 +46,7 @@ internal class PlaceLevelsTest {
         assertTrue(levels.hold(seen, ScenePoint(1.0, 1.5, -1.0)))
         assertFalse(levels.hold(seen, ScenePoint(1.0, 2.5, -1.0)))
         assertFalse(levels.hold(seen, ScenePoint(1.0, 4.0, -1.0)))
+        assertFalse("a hair into the floor", levels.hold(seen, ScenePoint(1.0, 2.495, -1.0)))
     }
 
     @Test

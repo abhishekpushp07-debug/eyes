@@ -34,6 +34,7 @@ val roboJvm =
 val roboLauncher = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(roboJvm)) }
 tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
+    inputs.dir("src/test/fixtures")
     javaLauncher.set(roboLauncher)
     systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
 }

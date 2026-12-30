@@ -19,6 +19,7 @@ import studio.script.model.LexKeys
 import studio.script.model.ThreadKind
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.LogRowTarget
+import studio.script.model.words.CallWords
 import studio.script.model.words.P67Words
 
 /** A cell the player has touched. It names the row and not the words, so its value is always one that is on the paper. */
@@ -47,7 +48,7 @@ internal data class CallRow(
     ): String = if (column == NUMBER && name != null) name + between + cells[column] else cells[column]
 
     /** A missed call has no length. There is nothing to touch in an empty cell. */
-    fun says(column: Int): Boolean = cells[column] != BLANK
+    fun says(column: Int): Boolean = cells[column] != CallWords.BLANK
 }
 
 /** What can be done with a row. A finger and a screen reader get the same list. */
@@ -210,7 +211,7 @@ internal class CallRecord private constructor(
             words: Lexicon,
             people: Map<String, String> = emptyMap(),
         ): CallRecord? {
-            if ((record?.get("form") as? JsonPrimitive)?.content != "calls") return null
+            if (record == null || !CallWords.lists(record)) return null
             val table =
                 FileContent.Log.Table
                     .read(record)
@@ -220,8 +221,7 @@ internal class CallRecord private constructor(
             val saved = record["saved"] as? JsonObject
             val rows =
                 table.mapIndexed { index, row ->
-                    val way = WAYS[row.text]?.let { words.text(it) } ?: row.text
-                    val cells = (listOf(way) + row.cells).toPersistentList()
+                    val cells = (listOf(CallWords.way(row.text, words)) + row.cells).toPersistentList()
                     val whom = (saved?.get(cells[NUMBER]) as? JsonPrimitive)?.content
                     CallRow(index.inc(), row.time, cells, people[whom])
                 }
@@ -261,11 +261,9 @@ internal const val LINE = "\n"
 private const val NUMBER = 1
 private const val LENGTH = 2
 private val HEADINGS = listOf(P67Words.CALL_WAY, P67Words.CALL_NUMBER, P67Words.CALL_LASTS, P67Words.CALL_TOWER)
-private val WAYS = mapOf("out" to P67Words.CALL_OUT, "in" to P67Words.CALL_IN, "missed" to P67Words.CALL_MISSED)
 private val SPAN = Regex("""(?:(\d+):(?=\d\d:))?(\d+):(\d\d)""")
 private val DIGITS = Regex("""\+?\d[\d ]{3,}""")
 private val DIRECT = setOf(ThreadKind.CHAT, ThreadKind.SMS)
-private const val BLANK = "–"
 private const val HOUR = 60
 private const val NOTHING = 0
 private const val ALONE = 1

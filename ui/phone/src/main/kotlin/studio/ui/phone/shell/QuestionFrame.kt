@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import studio.engine.query.Cases
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.script.model.ir.Presentation
@@ -88,7 +90,7 @@ internal fun questionFrame(
 internal fun SessionState.visibleTool() =
     interaction?.takeIf {
         status == SessionStatus.PLAYING && !director.locked && director.gate == null &&
-            it.present == Presentation.TOOL && !director.awaitingInput(it.context)
+            it.present == Presentation.TOOL && it.tool != Cases.ENVELOPE && !director.awaitingInput(it.context)
     }
 
 @Composable
@@ -112,6 +114,15 @@ internal fun questionFrame(
     }
 }
 
+/** The sign of the tool that a question is answered with. */
+internal fun signOf(tool: String): ImageVector =
+    when (tool) {
+        "clock" -> Icons.Clock
+        "search" -> Icons.Search
+        "timeline" -> Icons.Thread
+        else -> Icons.Pin
+    }
+
 @Composable
 private fun promptButton(
     bar: QuestionBar,
@@ -123,13 +134,7 @@ private fun promptButton(
         expanded = !expanded
         opened()
     }
-    val icon =
-        when (bar.glyph) {
-            "clock" -> Icons.Clock
-            "search" -> Icons.Search
-            "timeline" -> Icons.Thread
-            else -> Icons.Pin
-        }
+    val icon = signOf(bar.glyph)
     Row(
         modifier =
             Modifier

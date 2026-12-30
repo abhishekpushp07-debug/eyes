@@ -1230,6 +1230,8 @@
 11:48 ME: Row 399 is done. I am at the back.
 @ Olin
 11:48 ME: Number 400, dusty scale, checked twice and written down. Leave it there until the van comes.
+# MEANT: the label is from another year
+* The label on the drawer says Friday, 3 March 2031.
 # LOCKED: G0101, opens in chapter 2
 * The last drawer is locked.
 ! 11:53 · Stock Floor · The shelves are counted.

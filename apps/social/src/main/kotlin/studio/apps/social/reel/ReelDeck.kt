@@ -55,6 +55,11 @@ internal class ReelDeck(
         if (starts) here?.play()
     }
 
+    /** What was taken down is not heard any longer either. */
+    fun hold() {
+        here?.pause()
+    }
+
     fun leave() {
         listOfNotNull(next, here).forEach(ClipPlayback::close)
         page = NOWHERE
@@ -91,7 +96,6 @@ internal class ReelHand(
 
     fun go() {
         if (clip == null || !runs) return
-        if (clip.state.value == PlaybackState.Ended) clip.seekTo(FIRST)
         clip.play()
     }
 

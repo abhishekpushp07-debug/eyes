@@ -15,6 +15,9 @@ public enum class TimePolicy {
     Untimed,
     ;
 
+    /** How many times as long every clock runs. */
+    public val allowance: Long get() = if (this == Extended) THIRDS else ONCE
+
     /**
      * The open question runs out. Published when it starts, pauses, resumes or changes policy: the screen animates between.
      * Both times are real milliseconds under the current policy. Under [Untimed] they are the written ones, at rest.
@@ -85,8 +88,6 @@ private const val THIRDS = 3L
 private const val LONGEST = Long.MAX_VALUE / (THIRDS * THIRDS)
 
 private fun Long.contained(): Long = coerceIn(NOTHING, LONGEST)
-
-internal val TimePolicy.allowance: Long get() = if (this == TimePolicy.Extended) THIRDS else ONCE
 
 private val TimePolicy.rate: Long
     get() =

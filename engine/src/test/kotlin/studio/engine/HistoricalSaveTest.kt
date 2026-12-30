@@ -199,7 +199,9 @@ internal class HistoricalSaveTest {
     ) {
         val frame = session.state.value
         val installed = sample(referenceId, saved.key.episode).second
-        assertEquals(restart, saved.structureHash != installed.header.structureHash, name)
+        // A save from before the split of the papers holds the hash of that time, and the pack remembers it.
+        val known = setOf(installed.header.structureHash, installed.formerStructure)
+        assertEquals(restart, saved.structureHash !in known, name)
         if (restart) {
             assertEquals(saved.carry.inventory.playerPins, session.world.inventory.playerPins, name)
             assertTrue(session.world.flags.containsAll(saved.carry.flags), name)

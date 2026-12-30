@@ -42,12 +42,15 @@ internal data class SessionRun(
     val actions: Int,
 )
 
+@Suppress("LongParameterList") // The last one has a default.
 internal class SessionBot<C : Any, I : Any>(
     private val state: () -> SessionFrame<C, I>,
     private val advance: (Long) -> Unit,
     private val unlock: (C?) -> Unit,
     private val focus: (C?) -> Unit,
     private val play: (I) -> Unit,
+    /** How long the player did nothing, when this is what he does. Null for everything that he does. */
+    private val wait: (I) -> Long? = { null },
 ) {
     fun run(
         policy: Policy<I>,
@@ -78,7 +81,7 @@ internal class SessionBot<C : Any, I : Any>(
                 actions++
             } else if (frame.canPlay) {
                 val input = frame.select(policy, inputs, draw)
-                play(input)
+                elapsed += act(input)
                 inputs.add(input)
                 actions++
             } else {
@@ -88,6 +91,12 @@ internal class SessionBot<C : Any, I : Any>(
             }
             advance(ZERO_LONG)
         }
+    }
+
+    private fun act(input: I): Long {
+        val waited = wait(input)
+        if (waited == null) play(input)
+        return waited ?: ZERO_LONG
     }
 
     private fun follow(

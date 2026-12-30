@@ -185,7 +185,7 @@ internal class ObjectBindingTest {
 
 internal fun boxImages(): List<ObjectStill> =
     listOf("front", "back").map { side ->
-        val file = Fixtures.repoRoot().resolve("titles/_fixtures/mini/assets/models/box-$side.webp")
+        val file = Fixtures.repoRoot().resolve("titles/_fixtures/box/box-$side.webp")
         val image = requireNotNull(BitmapFactory.decodeFile(file.toString()))
         val region = ImageRegion(side, "circle", listOf(MIDDLE, MIDDLE, RADIUS), side)
         ObjectStill(AssetId(side), image.asImageBitmap(), PictureMetadata(side, listOf(region)))

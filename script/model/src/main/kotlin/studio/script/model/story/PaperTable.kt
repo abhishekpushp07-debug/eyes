@@ -88,9 +88,13 @@ public data class PaperPoint(
 @Serializable
 @ConsistentCopyVisibility
 public data class PaperFeature private constructor(
+    @property:Words(false)
     val id: String,
+    @property:Words
     val name: String,
+    @property:Words
     val look: String,
+    @property:Words(false)
     val value: String,
     @Serializable(with = FrozenListSerializer::class)
     val places: List<PaperBox>,
@@ -113,10 +117,13 @@ public data class TypeHabits(
     /** Spaces after a full stop. */
     val afterStop: Int = ONE,
     /** The letter that sits below the line. */
+    @property:Words(false)
     val sinks: String? = null,
     /** The letter that prints pale. */
+    @property:Words(false)
     val worn: String? = null,
     /** How a paragraph is counted, with the figure 1 as the sample: "1.", "1)", "(1)". */
+    @property:Words(false)
     val numbers: String? = null,
 ) {
     /** Trait ids and what this machine does. A thing the machine does not do is no trait. */

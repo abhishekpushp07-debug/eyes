@@ -74,16 +74,10 @@ internal class LayerDecoder(
     private fun MediaFormat.mask(): Int =
         if (containsKey(MediaFormat.KEY_CHANNEL_MASK)) getInteger(MediaFormat.KEY_CHANNEL_MASK) else NO_FLAGS
 
-    /** A layer in the wrong place would tell the player something false. Better no sound. */
     private fun check(
         format: MediaFormat,
         mask: Int = NO_FLAGS,
-    ) {
-        val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-        val rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-        val right = channels == PLACES.size && mask == NO_FLAGS && rate == HalfRate.FROM
-        if (!right) throw IOException("$channels channels at $rate, mask $mask")
-    }
+    ) = check(format.getInteger(MediaFormat.KEY_CHANNEL_COUNT), format.getInteger(MediaFormat.KEY_SAMPLE_RATE), mask)
 
     /** The packet file of a few hundred kilobytes, in memory: the extractor jumps about in it. */
     private class Bytes(
@@ -119,6 +113,17 @@ internal class LayerDecoder(
                 Speaker.BACK_LEFT,
                 Speaker.BACK_RIGHT,
             ).map { it.ordinal }
+
+        /** A layer in the wrong place would tell the player something false. Better no sound. */
+        fun check(
+            channels: Int,
+            rate: Int,
+            mask: Int,
+        ) {
+            val right = channels == PLACES.size && mask == NO_FLAGS && rate == HalfRate.FROM
+            if (!right) throw IOException("$channels channels at $rate, mask $mask")
+        }
+
         private const val FIRST = 0
         private const val END = -1
         private const val NO_FLAGS = 0

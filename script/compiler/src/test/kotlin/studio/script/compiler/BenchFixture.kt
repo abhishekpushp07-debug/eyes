@@ -12,6 +12,8 @@ internal class BenchFixture(
     private val root: Path,
     private val name: String,
     private val lengthMs: Long = 14_000,
+    /** From, to and side, as the tool measures them in the voice. */
+    private val sides: List<Triple<Int, Int, String>> = emptyList(),
 ) {
     val sound = path("audio/bench", "$name-layers.ogg")
     val sheet = path("audio/bench", "$name-layers.bench.json")
@@ -32,7 +34,12 @@ internal class BenchFixture(
         val layers =
             LAYERS.entries.joinToString(",") { (layer, places) ->
                 val kind = layer.uppercase()
-                """{"kind":"$kind",$places,"picture":"$name-$layer","sum":"${sum(picture(layer))}"}"""
+                val louder =
+                    sides.filter { layer == "voice" }.joinToString(",") { (from, to, side) ->
+                        """{"from":$from,"to":$to,"side":"$side"}"""
+                    }
+                val file = """"picture":"$name-$layer","sum":"${sum(picture(layer))}""""
+                """{"kind":"$kind",$places,$file,"sides":[$louder]}"""
             }
         val facts = """"lengthMs":$lengthMs,"channels":5,"sum":"${sum(sound)}","note":"${sum(note)}""""
         put(sheet, """{$facts,"breaks":$breaks,"layers":[$layers]}""".encodeToByteArray())

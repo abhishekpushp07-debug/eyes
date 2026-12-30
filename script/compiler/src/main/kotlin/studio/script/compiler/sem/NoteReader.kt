@@ -6,6 +6,8 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.StoryClock
 
+private const val ONE = 1
+private const val PAIR = 2
 private const val FIRST_HINT = 1
 private const val SECOND_HINT = 2
 
@@ -14,6 +16,7 @@ public enum class NoteWord(
     public val text: String,
     internal val form: String,
     internal val read: (String, SourceRef) -> StoryNote?,
+    internal val limit: String = "",
 ) {
     PHONE("PHONE", "name, from 09:00 / name, held by another name, from 09:00", ::readPhone),
     AWAY("AWAY", "09:00 to 09:20", ::readAway),
@@ -22,7 +25,7 @@ public enum class NoteWord(
     SEEN("SEEN", "11:06", ::readSeen),
     HOW("HOW", "film V0101, second 9 to 11 / object O0201 / search \"words\"", ::readHow),
     LOCKED("LOCKED", "G0201, opens in chapter 5", ::readLock),
-    REAL_TIME("REAL TIME", "from 09:10 to 09:14", ::readRealTime),
+    REAL_TIME("REAL TIME", "from 09:10 to 09:14", ::readRealTime, ", an hour at most"),
     DRAFT("DRAFT", "D01", { words, ref -> readId(words)?.let { StoryNote.Draft(it, ref) } }),
     FUSE("FUSE", "8", { words, ref -> readSeconds(words)?.let { StoryNote.Fuse(it, ref) } }),
     NO_ANSWER("IF NO ANSWER", "2", ::readNoAnswer),
@@ -31,6 +34,7 @@ public enum class NoteWord(
     HINT_2("HINT 2", "a sentence", { words, ref -> StoryNote.Hint(SECOND_HINT, ref).takeIf { words.isNotEmpty() } }),
     TICKS("TICKS", "what they show", { words, ref -> StoryNote.Ticks(ref).takeIf { words.isNotEmpty() } }),
     THEN("THEN", "what happens", { words, ref -> StoryNote.Then(ref).takeIf { words.isNotEmpty() } }),
+    MEANT("MEANT", "why", { words, ref -> StoryNote.Meant(ref).takeIf { words.isNotEmpty() } }),
     ;
 
     internal fun opens(line: String): Boolean = if (this == AWAY_END) line == text else line.startsWith("$text:")
@@ -47,8 +51,6 @@ public data class NoteReading(
 /** The one parser of the writer's notes. The compiler and the loose draft check both read with it. */
 public object NoteReader {
     private const val SHORT = 4
-    private const val ONE = 1
-    private const val PAIR = 2
     private val hint = Regex("""^HINT\b""")
 
     public fun read(
@@ -60,7 +62,8 @@ public object NoteReader {
             NoteWord.entries.firstOrNull { it.opens(line) } ?: return NoteReading(null, line, null, slip(line, ref))
         val words = line.removePrefix(word.text).removePrefix(":").trim()
         val note = word.read(words, ref)
-        val problem = if (note == null) noteProblem("Write it as '# ${word.text}: ${word.form}'.", ref) else null
+        val form = "'# ${word.text}: ${word.form}'${word.limit}"
+        val problem = if (note == null) noteProblem("Write it as $form.", ref) else null
         return NoteReading(word, words, note, problem)
     }
 
@@ -85,21 +88,29 @@ public object NoteReader {
         } ?: NoteWord.entries.firstOrNull { ':' in line && slipped(head, it.letters) }
     }
 
-    /** One letter missing, extra or wrong, or two swapped, in a word written with capitals as the notes are. */
+    /** One slip in a word written with capitals as the notes are. */
     private fun slipped(
         typed: String,
         word: String,
     ): Boolean {
         // A short word is one letter away from many ordinary ones, so its first letter has to be right.
-        if (typed != typed.uppercase() || (word.length <= SHORT && typed.firstOrNull() != word.first())) return false
-        val same = typed.commonPrefixWith(word).length
-        val left = typed.drop(same)
-        val right = word.drop(same)
-        return left.drop(ONE) == right || left == right.drop(ONE) || left.drop(ONE) == right.drop(ONE) ||
-            (left.take(PAIR).reversed() == right.take(PAIR) && left.drop(PAIR) == right.drop(PAIR))
+        return typed == typed.uppercase() && (word.length > SHORT || typed.firstOrNull() == word.first()) &&
+            oneSlip(typed, word)
     }
 
     private val NoteWord.letters get() = text.filterNot { it == ' ' }
+}
+
+/** One letter missing, extra or wrong, or two swapped. A mark of the script counts as a letter. */
+internal fun oneSlip(
+    typed: String,
+    word: String,
+): Boolean {
+    val same = typed.commonPrefixWith(word).length
+    val left = typed.drop(same)
+    val right = word.drop(same)
+    return left.drop(ONE) == right || left == right.drop(ONE) || left.drop(ONE) == right.drop(ONE) ||
+        (left.take(PAIR).reversed() == right.take(PAIR) && left.drop(PAIR) == right.drop(PAIR))
 }
 
 internal fun noteProblem(
@@ -112,6 +123,7 @@ private const val ID = "[A-Z]+[0-9]+[A-Za-z]?"
 private const val AT = """[0-9]{1,4}(?:\.[0-5][0-9])?"""
 private const val SECONDS_PER_MINUTE = 60
 private const val MINUTES_PER_DAY = 1440
+private const val HOUR = 3600
 private const val NONE = 0
 private const val ONE_CLAUSE = 1
 private const val TWO_CLAUSES = 2
@@ -120,8 +132,15 @@ private val identifier = Regex(ID)
 private val span = Regex("""(?:from )?([0-9:.]+) ?(?:to|-|–) ?([0-9:.]+)(?:,.*)?""")
 private val length = Regex("""([0-9]{1,4}) ?(?:(min|minutes?)|s|sec|seconds?)?(?:,.*)?""")
 private val answer = Regex("""([1-9][0-9]?)(?:,.*)?""")
-private val lock = Regex("""($ID)(?:, opens in (?:chapter|episode) ([0-9]{1,2}))?(?:,(?! opens in).*)?""")
-private val film = Regex("""film ($ID)(?:, seconds? ($AT)(?: to ($AT))?)?(?:,(?! second).*)?""")
+
+// Words for people may follow a comma, but not something that looks like the rest of the note and cannot be read.
+private val timed = Regex("""(?:from |at )?[0-9]{1,4}(?:[:.][0-9].*| ?(?:h|am|pm|o.clock)\b.*)?""")
+private const val CHAPTER = """(?i:chapter|episode)"""
+private val lock =
+    Regex("""($ID)(?:,(?i: opens in )$CHAPTER ([0-9]{1,2})(?:,.*)?|,(?!(?i: *opens?\b)|.*\b$CHAPTER ?[0-9]).*)?""")
+private const val SECONDS =
+    """(?i:second|(?:(?:from|at|between) )?[0-9]+(?:[.:][0-9]+)? *(?:,|-|–|to\b|and\b|s\b|sec|min|$))"""
+private val film = Regex("""film ($ID)(?:,(?i: seconds?) ($AT)(?: to ($AT))?(?:,.*)?|,(?! *$SECONDS).*)?""")
 private val thing = Regex("""object ($ID)(?:,.*)?""")
 private val search = Regex("""search\s+"([^"]*)"(?:,? in ($ID))?(?:,? finds ([0-9]{1,4}|nothing))?""")
 private val quoted = Regex("""search\s+"""")
@@ -148,7 +167,7 @@ private fun readPhone(
     val hour = said.firstOrNull().orEmpty()
     val from = clock(hour.removePrefix("from "))
     // An hour in the wrong place, or a date without one, would leave the clock where it is without a word.
-    val astray = said.any { DayPhrase.read(it) != null || clock(it.removePrefix("from ")) != null }
+    val astray = said.any { DayPhrase.read(it) != null || timed.matches(it) }
     if (clauses.first().isEmpty() || holder?.isEmpty() == true || said.any { it.startsWith(HELD_BY) }) return null
     if (from == null && (astray || hour.startsWith("from "))) return null
     return StoryNote.Phone(clauses.first(), from, ref, said.getOrNull(ONE_CLAUSE)?.let(DayPhrase::read), holder)
@@ -187,10 +206,20 @@ private fun readRealTime(
     words: String,
     ref: SourceRef,
 ): StoryNote? {
-    val times = clocks(words) ?: return readSeconds(words)?.let { StoryNote.RealTime(null, it, ref) }
-    val (from, to) = times
+    val note =
+        clocks(words)?.let { (from, to) -> lasting(from, to, ref) }
+            ?: readSeconds(words)?.let { StoryNote.RealTime(null, it, ref) }
+    // Nobody sits before a phone for longer. Two times the wrong way round would be almost a day.
+    return note?.takeIf { it.seconds in ONE..HOUR }
+}
+
+private fun lasting(
+    from: StoryClock,
+    to: StoryClock,
+    ref: SourceRef,
+): StoryNote.RealTime {
     val minutes = (to.minuteOfDay - from.minuteOfDay).mod(MINUTES_PER_DAY)
-    return StoryNote.RealTime(from, minutes * SECONDS_PER_MINUTE, ref).takeIf { minutes > NONE }
+    return StoryNote.RealTime(from, minutes * SECONDS_PER_MINUTE, ref)
 }
 
 private fun readNoAnswer(
@@ -210,15 +239,17 @@ private fun readHow(
     words: String,
     ref: SourceRef,
 ): StoryNote? {
-    val subject = words.split(' ', ',').first()
+    // A capital at the start of the sentence and quotes that a keyboard has bent change nothing.
+    val subject = words.split(' ', ',').first().lowercase()
+    val plain = subject + words.drop(subject.length).straight()
     val way =
         when {
             words.isEmpty() -> null
-            subject == "film" -> readFilm(words)
-            subject == "object" -> thing.matchEntire(words)?.let { Way.Thing(it.destructured.component1()) }
-            quoted.matchesAt(words, NONE) -> readSearch(words)
-            words.startsWith("place a call") -> Way.Call
-            words.startsWith("phone or face") -> Way.PhoneOrFace
+            subject == "film" -> readFilm(plain)
+            subject == "object" -> thing.matchEntire(plain)?.let { Way.Thing(it.destructured.component1()) }
+            quoted.matchesAt(plain, NONE) -> readSearch(plain)
+            plain.startsWith("place a call") -> Way.Call
+            plain.startsWith("phone or face") -> Way.PhoneOrFace
             else -> Way.Other
         }
     return way?.let { StoryNote.How(it, ref) }

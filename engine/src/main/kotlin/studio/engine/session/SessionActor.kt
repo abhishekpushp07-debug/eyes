@@ -27,6 +27,7 @@ import studio.engine.world.SeasonState
 import studio.engine.world.World
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import kotlin.coroutines.ContinuationInterceptor
@@ -48,8 +49,8 @@ internal class SessionActor(
     gate: Gate?,
     val episodes: (Int) -> EpisodePack?,
     val storage: SessionStorage?,
-    /** What he keeps of an earlier episode, or null when it never showed him the row. Only the archive knows. */
-    private val found: suspend (EpisodeKey, SeasonState, Input.SavePin) -> Input.SavePin?,
+    /** The finished evenings. Only they know what he has seen before. */
+    private val archive: History,
 ) {
     @get:JvmSynthetic
     internal var world: World = World.start(title, pack, carry, seed)
@@ -158,6 +159,11 @@ internal class SessionActor(
         opening = world
         val step = boot?.step ?: Vm.run(episode, world)
         for (index in indexes) index.begin(output.current.playback.inc(), step, boot)
+        val season = episode.header.season
+        files.keep(
+            openingCarry.inventory.pins.keys
+                .mapTo(mutableSetOf()) { FileVisibility.Granted(it, season) },
+        )
         world = step.world
         journal = boot?.file?.current?.journal ?: Journal()
         val read = boot?.file?.view?.readThrough ?: emptyMap()
@@ -165,6 +171,23 @@ internal class SessionActor(
         loop.sync()
         publish(restart = true, restoredRecap = recap)
         storage?.boot = null
+        keepFiles(next.scope)
+    }
+
+    /** What he held on earlier evenings he still has. The evening begins without waiting for the disk that knows it. */
+    private fun keepFiles(scope: CoroutineScope) {
+        val key = world.episode
+        val season = saving?.season ?: return
+        val lines = files.openedBefore(key).ifEmpty { return }
+        val owner = run
+        scope.launch(storage?.io ?: EmptyCoroutineContext) {
+            val passed = archive.passed(key, season, lines).ifEmpty { return@launch }
+            mailbox.trySend {
+                if (run != owner) return@trySend
+                files.keep(passed)
+                publish(fresh = true)
+            }
+        }
     }
 
     suspend fun imported(boot: Restored) {
@@ -211,6 +234,7 @@ internal class SessionActor(
         publish(accepted = true)
     }
 
+    /** A line of an earlier evening brings the story's own pin for it. */
     private suspend fun kept(input: Input): Input? {
         if (input !is Input.SavePin) return input.takeUnless(output.current::stopsClock)
         val frame = output.current
@@ -219,20 +243,23 @@ internal class SessionActor(
             return null
         }
         if (input.episode == null) return input
-        val found = found(frame.episode, saving?.season ?: SeasonState(), input)
+        val found = archive.found(frame.episode, saving?.season ?: SeasonState(), input)
         if (found == null) output.reject("The player never had this line")
         return found
     }
 
+    /** An equal frame tells nobody anything. [fresh] is for what has changed beside the rows: a list that lies open hears of it. */
     suspend fun publish(
         restart: Boolean = false,
         accepted: Boolean = false,
         restoredRecap: Recap? = null,
+        fresh: Boolean = false,
     ) {
         val previous = output.current
         val screen = loop.state.value
         val visible = RevealedWorld(if (screen.gate == null) world else opening, screen.revealed, episode, story.rows)
-        val next = previous.advance(screen, visible, restart, accepted).restoring(storage?.boot, restoredRecap)
+        val same = previous.advance(screen, visible, restart, accepted).restoring(storage?.boot, restoredRecap)
+        val next = if (fresh) same.copy(view = visible) else same
         val replacement = restart && storage != null && storage.boot == null && previous.status != SessionStatus.BOOTING
         if (restart) output.beginRun(replacement)
         output.offer(next, journal.inputs.size)

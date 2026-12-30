@@ -21,7 +21,7 @@ public class SittingView internal constructor(
     public val speaker: ContactId?,
     public val record: WrittenPaper,
     public val exhibits: PersistentList<Exhibit>,
-    /** The open question, when it is one of this sitting's moves. */
+    /** The open move of this sitting. A paper he may lay down comes before a question that is asked at the same time. */
     public val move: Move?,
     public val custody: Custody?,
     /** The outcome in the writer's words, once the sitting is over. */
@@ -30,7 +30,15 @@ public class SittingView internal constructor(
     public val called: PersistentMap<ContactId, String>,
     /** The line of the record that a paper would answer now: the last thing the other side has said. */
     public val asked: Int?,
+    /** What he saw and heard in the room and no clerk takes down, in its order. */
+    public val asides: PersistentList<Aside>,
 ) {
+    /** Something that happened after the first [after] lines of the record. */
+    public class Aside internal constructor(
+        public val after: Int,
+        public val words: String,
+    )
+
     /** A paper on the table. [mark] is its number in the record, for example `D-2`. */
     public class Exhibit internal constructor(
         public val mark: String,
@@ -43,6 +51,8 @@ public class SittingView internal constructor(
         public val ask: Int,
         public val kind: Sitting.MoveKind,
         public val voices: Int,
+        /** The option that is taken when nobody says anything. */
+        public val silence: Int?,
     )
 
     /** [left] counts story minutes down to the moment the person must be let go or brought before the bench. */

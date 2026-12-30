@@ -114,14 +114,33 @@ public fun Collection<LaneFact>.gaps(atLeast: Int): List<Gap> =
         .flatMap { facts -> facts.gapsOfOne(maxOf(atLeast, ONE_MINUTE)) }
         .sortedBy { it.at }
 
-private fun List<LaneFact>.gapsOfOne(atLeast: Int): List<Gap> =
-    buildList {
-        var reach = this@gapsOfOne.first()
-        for (fact in this@gapsOfOne) {
-            if (fact.at - reach.until - fact.about - reach.about >= atLeast) add(Gap(reach, fact))
-            if (fact.until >= reach.until) reach = fact
+/**
+ * Somebody further back may still have been there, and somebody further on may be back already, so all of them count. The
+ * silence is named by the last and the first time that was said, for then nothing lies in it. Of those who said the same
+ * minute the least sure is named, so that the number is not surer than they are.
+ */
+private fun List<LaneFact>.gapsOfOne(atLeast: Int): List<Gap> {
+    val back =
+        asReversed()
+            .map { it.at + -it.about.toLong() }
+            .runningReduce { soonest, one -> minOf(soonest, one) }
+            .asReversed()
+    var last = first()
+    var gone = last.until
+    return buildList {
+        for ((index, fact) in this@gapsOfOne.withIndex()) {
+            if (back[index] - gone >= atLeast) {
+                val first = this@gapsOfOne.drop(index).takeWhile { it.at == fact.at }
+                add(Gap(last, first.maxBy { it.about }))
+            }
+            last = maxOf(fact, last, LEAVING)
+            gone = maxOf(gone, fact.until + fact.about.toLong())
         }
     }
+}
+
+/** Who was there last. Of two that end together the one that is less sure, and then the later one. */
+private val LEAVING = compareBy<LaneFact>({ it.until }, { it.about })
 
 /**
  * Every fact that cannot be true together with an earlier one of its lane, with the closest such fact for each other
@@ -173,15 +192,18 @@ private fun List<LaneFact>.clashesOfOne(roads: Roads): List<Clash> =
         }
     }
 
-/** One of the two may have been first when their times are only about right, so both orders are tried. */
+/**
+ * One of the two may have been first when their times are only about right, so both orders are tried. They hold him at once
+ * only if they do in both. Otherwise there is a minute at which only the road is too long.
+ */
 private fun LaneFact.against(
     later: LaneFact,
     road: Int?,
 ): Clash? {
     val apart = (about + later.about).toLong()
     val needs = needs(later, road, apart) ?: return null
-    val turned = apart > NONE && later.needs(this, road, apart) == null
-    return if (turned) null else Clash(this, later, needs)
+    val turned = if (apart > NONE) later.needs(this, road, apart) ?: return null else needs
+    return Clash(this, later, maxOf(needs, turned))
 }
 
 /** The road that is missing when [later] came [apart] minutes later still; zero when both hold the lane at once. */

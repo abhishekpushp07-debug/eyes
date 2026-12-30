@@ -71,9 +71,6 @@ internal class PhoneCast private constructor(
             },
         )
 
-    /** Whether the writer gave this phone a look of its own. */
-    fun looksItsOwn(phone: PhoneId): Boolean = !looks[phone].isNullOrEmpty()
-
     fun conversations(phone: PhoneId): Set<ThreadId> = threads[phone].orEmpty().mapTo(linkedSetOf()) { it.id }
 
     /** Null before the first note, and for a name that has no phone. */

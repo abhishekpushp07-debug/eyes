@@ -1,0 +1,240 @@
+# The street: he leaves in frame 66, the van crosses from 90 to 118, she crosses from 10 to 140.
+[[film]]
+id = "street"
+size = { frames = 150, fps = 15 }
+poster = "street-poster"
+strip = { sheet = "street-strip", columns = 4, rows = 6, count = 24 }
+[[film.seen]]
+from = 0.0
+to = 4.4
+text = "A man in a pale coat and a black hat walks to the right, out of the picture."
+[[film.seen]]
+from = 0.7
+to = 9.3
+text = "A woman with a yellow box on her back walks from right to left."
+[[film.seen]]
+from = 6.0
+to = 7.8
+text = "A white van crosses from left to right."
+[[film.things]]
+id = "walker"
+label = "Woman"
+[[film.things.path]]
+at = 0.7
+coords = [0.96, 0.21, 0.04, 0.29]
+[[film.things.path]]
+at = 5.0
+coords = [0.44, 0.21, 0.10, 0.29]
+[[film.things.path]]
+at = 9.2
+coords = [0.00, 0.21, 0.04, 0.29]
+[[film.things]]
+id = "pane"
+label = "Window"
+[[film.things.path]]
+at = 0.0
+coords = [0.90, 0.05, 0.07, 0.15]
+[[film.things.path]]
+at = 9.9
+coords = [0.90, 0.05, 0.07, 0.15]
+
+[[film]]
+id = "yard"
+size = { frames = 105, fps = 15 }
+poster = "yard-poster"
+strip = { sheet = "yard-strip", columns = 4, rows = 6, count = 24 }
+[[film.seen]]
+from = 0.4
+to = 5.0
+text = "The man in the hat comes in on the left and goes through the door at the back."
+[[film.seen]]
+from = 6.0
+to = 6.9
+text = "The left window goes dark."
+
+[[film]]
+id = "store-one"
+size = { frames = 75, fps = 15 }
+poster = "store-one-poster"
+strip = { sheet = "store-one-strip", columns = 4, rows = 6, count = 24 }
+[[film.seen]]
+from = 0.0
+to = 4.9
+text = "A room with shelves. A red case stands on the right, below the clock. The man in the hat stops at the shelves and leaves by the door."
+[[film.things]]
+id = "case"
+label = "Case"
+[[film.things.path]]
+at = 0.0
+coords = [0.58, 0.62, 0.17, 0.22]
+[[film.things.path]]
+at = 4.9
+coords = [0.58, 0.62, 0.17, 0.22]
+[[film.things]]
+id = "clock"
+label = "Clock"
+[[film.things.path]]
+at = 0.0
+coords = [0.61, 0.06, 0.10, 0.17]
+[[film.things.path]]
+at = 4.9
+coords = [0.61, 0.06, 0.10, 0.17]
+
+[[film]]
+id = "store-two"
+size = { frames = 75, fps = 15 }
+poster = "store-two-poster"
+strip = { sheet = "store-two-strip", columns = 4, rows = 6, count = 24 }
+[[film.seen]]
+from = 0.0
+to = 4.9
+text = "The same room and the same man. A red case stands in the middle, in front of the shelves."
+[[film.things]]
+id = "case"
+label = "Case"
+[[film.things.path]]
+at = 0.0
+coords = [0.35, 0.64, 0.18, 0.23]
+[[film.things.path]]
+at = 4.9
+coords = [0.35, 0.64, 0.18, 0.23]
+[[film.things]]
+id = "clock"
+label = "Clock"
+[[film.things.path]]
+at = 0.0
+coords = [0.61, 0.06, 0.10, 0.17]
+[[film.things.path]]
+at = 4.9
+coords = [0.61, 0.06, 0.10, 0.17]
+
+# All four are dark from 17.10 to 17.14. The clock of the store runs four minutes fast and hides it.
+[[wall]]
+id = "depot-wall"
+at = 'message(brae, "Here are all four")'
+starts = "07 Oct 2031, 17.00"
+minutes = 20
+[[wall.cameras]]
+id = "street"
+label = "Street"
+quiet = "street-quiet"
+films = [{ film = "street", at = "17.05" }]
+dark = [{ from = "17.10", to = "17.15", text = "No signal" }]
+exits = [{ id = "right", label = "Right", coords = [0.94, 0.2, 0.06, 0.32], to = ["yard", "corridor"] }]
+[[wall.cameras]]
+id = "yard"
+label = "Yard"
+quiet = "yard-quiet"
+films = [{ film = "yard", at = "17.05.10" }]
+dark = [{ from = "17.09", to = "17.14", text = "No signal" }]
+exits = [{ id = "door", label = "Door", coords = [0.64, 0.08, 0.14, 0.34], to = ["store", "corridor"] }]
+[[wall.cameras]]
+id = "store"
+label = "Store"
+quiet = "store-quiet"
+fast = 240
+films = [{ film = "store-one", at = "17.05.20" }]
+dark = [{ from = "17.10", to = "17.14", text = "No signal" }]
+exits = [{ id = "door", label = "Door", coords = [0.78, 0.18, 0.14, 0.4], to = ["yard", "corridor"] }]
+[[wall.cameras]]
+id = "corridor"
+label = "Corridor"
+quiet = "corridor-quiet"
+dark = [{ from = "17.08", to = "17.16", text = "No signal" }]
+
+[[art]]
+at = 'message(brae, 17:31, "[video")'
+assets = ["street"]
+[[art]]
+at = 'message(brae, 17:36, "[video, 0.05] The store, on Tuesday")'
+assets = ["store-one"]
+[[art]]
+at = 'message(brae, 17:36, "[video, 0.05] The store, on Monday")'
+assets = ["store-two"]
+
+[[choice]]
+at = "When has the man"
+present = "tool"
+tool = "film"
+artifact = "film(street)"
+[[choice.option]]
+at = "Before the van"
+targets = ["moment(street, 4.4)"]
+[[choice.option]]
+at = "When the two"
+targets = ["moment(street, 2.7)"]
+
+[[choice]]
+at = "For how long"
+present = "tool"
+tool = "film"
+artifact = "film(street)"
+[[choice.option]]
+at = "Less than two"
+targets = ["stretch(street, 6, 7.8)"]
+[[choice.option]]
+at = "Nearly four"
+targets = ["stretch(street, 0.7, 4.4)"]
+
+[[choice]]
+at = "Who carries"
+present = "tool"
+tool = "film"
+artifact = "film(street)"
+[[choice.option]]
+at = "The one with"
+targets = ["thing(street, walker)"]
+[[choice.option]]
+at = "Somebody behind"
+targets = ["thing(street, pane)"]
+
+[[choice]]
+at = "What has moved"
+present = "tool"
+tool = "film"
+artifact = "film(store-one,store-two)"
+[[choice.option]]
+at = "The luggage"
+targets = ["thing(store-one, case)", "thing(store-two, case)"]
+[[choice.option]]
+at = "The clock"
+targets = ["thing(store-one, clock)", "thing(store-two, clock)"]
+
+[[choice]]
+at = "Which minutes"
+present = "tool"
+tool = "film"
+artifact = "wall(depot-wall)"
+[[choice.option]]
+at = "Four minutes"
+targets = ['span("07 Oct 2031, 17.10", "07 Oct 2031, 17.14", depot-wall)']
+[[choice.option]]
+at = "The first three"
+targets = ['span("07 Oct 2031, 17.00", "07 Oct 2031, 17.03", depot-wall)']
+
+[[choice]]
+at = "Where does he go"
+present = "tool"
+tool = "film"
+artifact = "wall(depot-wall)"
+[[choice.option]]
+at = "Over the yard"
+targets = ["sequence(camera(depot-wall, street), camera(depot-wall, yard), camera(depot-wall, store))"]
+[[choice.option]]
+at = "Straight into"
+targets = ["sequence(camera(depot-wall, street), camera(depot-wall, corridor))"]
+
+[[choice]]
+at = "What do you show the firm"
+present = "tool"
+tool = "exhibit"
+missLimit = 3
+[[choice.claim]]
+id = "complete"
+from = 'message(brae, "not one minute is missing")'
+[[choice.option]]
+at = "The minutes"
+targets = ['against(complete, span("07 Oct 2031, 17.10", "07 Oct 2031, 17.14", depot-wall))']
+[[choice.option]]
+at = "The van"
+targets = ["against(complete, stretch(street, 6, 7.8))"]

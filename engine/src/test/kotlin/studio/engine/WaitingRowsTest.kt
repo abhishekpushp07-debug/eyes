@@ -13,10 +13,12 @@ import studio.engine.director.Typing
 import studio.engine.director.notice
 import studio.engine.query.Selectors
 import studio.engine.query.ThreadRow
+import studio.engine.query.badge
 import studio.engine.query.incomingMessages
 import studio.engine.query.threadRows
 import studio.engine.query.unreadCount
 import studio.engine.query.visibleTyping
+import studio.engine.query.waitsIn
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.world.Item
@@ -25,7 +27,10 @@ import studio.engine.world.World
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.Cast
 import studio.script.model.LexKeys
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
@@ -81,10 +86,27 @@ internal class WaitingRowsTest {
             )
             assertEquals(1, row.unread)
             assertEquals(row.unread, pending.unreadCount(chat.id))
+            assertFalse(pending.waitsIn(chat.id), "A message that comes is a number, not a call")
+            assertFalse(before.waitsIn(chat.id))
             assertTrue(view.items(chat).isEmpty())
             assertFalse(chat.id in view.incomingMessages())
             v.director.value = before
             assertEquals(listOf(other.id), rows.last().map { it.id })
+        }
+    }
+
+    /** The dot itself. It comes with the call, gives way to a message, and nothing is left of it afterwards. */
+    @Test
+    fun theRowCarriesTheDotAsLongAsHeIsWaitedFor() {
+        val call = persistentListOf(notice.copy(sender = null, seq = null, preview = ""))
+        VirtualDirector({ _, _ -> MutableStateFlow(before) }, { it }).use { v ->
+            val dots = mutableListOf<List<ThreadId>>()
+            v.observe(Selectors(v.director).conversationRows) { rows ->
+                dots.add(rows.filter { it.waits }.map { it.row.id })
+            }
+            val states = listOf(before.copy(director = screen.copy(notices = call)), pending, before)
+            for (state in states) v.director.value = state
+            assertEquals(listOf(emptyList(), listOf(chat.id), emptyList(), emptyList()), dots)
         }
     }
 
@@ -111,16 +133,21 @@ internal class WaitingRowsTest {
     @Test
     fun aPromptOrSilentActionKeepsTheLastDeliveredPreview() {
         val history = world.copy(threads = persistentMapOf(chat.id to ThreadState(persistentListOf(first, next))))
+        val action = Item.PlayerAction(next.seq, next.at, "Chosen action")
+        val quiet = world.copy(threads = persistentMapOf(chat.id to ThreadState(persistentListOf(first, action))))
         val delivered = RevealedWorld(history, 1)
         val prompt = notice.copy(sender = null, seq = null, preview = "Destination only")
         val silent = notice.copy(sender = null, preview = "", kind = NoticeKind.SYSTEM)
-        for (attention in listOf(prompt, silent)) {
+        for ((attention, past) in listOf(prompt to delivered, silent to RevealedWorld(quiet, 1))) {
             val state = screen.copy(notices = persistentListOf(attention))
-            val row = delivered.threadRows(title, state, emptyMap()).single()
+            val row = past.threadRows(title, state, emptyMap()).single()
             assertEquals("Earlier", row.activity.preview?.text)
-            assertEquals(2, row.activity.unread)
+            assertEquals(1, row.activity.unread, "His own turn is no message")
+            val frame = before.copy(view = past, director = state)
+            assertTrue(frame.waitsIn(chat.id))
+            assertEquals(2, frame.badge(listOf(chat.id, other.id)), "One to read, one that waits for him")
             assertEquals(2L, row.activity.seq)
-            assertEquals(if (attention.seq == null) delivered.storyClock else next.at, row.at)
+            assertEquals(if (attention.seq == null) past.storyClock else next.at, row.at)
         }
         val opening = screen.copy(notices = persistentListOf(prompt))
         assertNull(
@@ -130,6 +157,26 @@ internal class WaitingRowsTest {
                 .activity.preview,
         )
     }
+
+    /** Taken back or not, it is a message on its way. And nobody waits for him in an old chat or in a call that is over. */
+    @Test
+    fun aDeletedMessageIsANumberAndASilentConversationNeverCalls() {
+        val gone = world.copy(threads = persistentMapOf(chat.id to ThreadState(persistentListOf(Item.Deleted(next)))))
+        val frame = pending.copy(view = RevealedWorld(gone, 1))
+        assertEquals(1, frame.unreadCount(chat.id))
+        assertFalse(frame.waitsIn(chat.id))
+        val call = screen.copy(notices = persistentListOf(notice.copy(sender = null, seq = null, preview = "")))
+        for (kind in ThreadKind.entries) {
+            val threads = world.cast.threads.map { if (it.id == chat.id) it.like(kind) else it }
+            val told = world.copy(cast = Cast(world.cast.contacts, threads))
+            val loud = kind !in setOf(ThreadKind.ARCHIVE, ThreadKind.CALL, ThreadKind.APP)
+            val state = before.copy(view = RevealedWorld(told, 1), director = call)
+            assertEquals(loud, state.waitsIn(chat.id), "$kind")
+            assertEquals(if (loud) 1 else 0, state.badge(listOf(chat.id)), "$kind")
+        }
+    }
+
+    private fun ThreadDef.like(kind: ThreadKind) = ThreadDef(id, written, kind, this.title, host, members, preexisting)
 
     @Test
     fun aWaitingDirectorRetainsTypingOnlyForTheOpenThread() {

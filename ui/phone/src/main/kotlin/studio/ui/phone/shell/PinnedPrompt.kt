@@ -20,14 +20,14 @@ private const val FILL = 1f
 @Composable
 internal fun pinnedPrompt(
     text: String,
-    tool: String,
+    tool: String? = null,
     restore: () -> Unit,
 ) {
     Pressable(restore, Modifier.fillMaxWidth().background(Studio.colors.surface1)) {
         Row(Modifier.padding(Studio.dimens.space12), Arrangement.spacedBy(Studio.dimens.space12)) {
             Text(text, Modifier.weight(FILL), Studio.type.label, maxLines = PROMPT_LINES)
-            // What he holds comes back under the word he took it up by.
-            Text(tool, style = Studio.type.label, color = Studio.colors.accent, maxLines = PROMPT_LINES)
+            // What he holds comes back under the word he took it up by. A room comes back under its own name.
+            tool?.let { Text(it, style = Studio.type.label, color = Studio.colors.accent, maxLines = PROMPT_LINES) }
         }
     }
 }

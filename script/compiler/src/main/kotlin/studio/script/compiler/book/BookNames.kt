@@ -1,12 +1,13 @@
 package studio.script.compiler.book
 
+import studio.kernel.ContactId
 import studio.kernel.PlaceId
 import studio.kernel.Slug
-import studio.script.compiler.ast.Item
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonTree
-import studio.script.compiler.sem.EventGrammar
-import studio.script.compiler.sem.Narration
+import studio.script.model.ContactKind
+import studio.script.model.ThreadKind
+import studio.script.model.ir.Target
 import studio.script.model.story.LaneId
 import studio.script.model.story.TimelineTable.Lane
 import studio.script.model.story.Way
@@ -18,18 +19,27 @@ internal class BookNames(
     trees: List<SeasonTree>,
 ) {
     private val cast = source.cast
-    private val scenes = scenes(source, trees)
-    private val names = scenes.toMutableMap()
-    private val visited = scenes.keys.toMutableSet()
+    private val names = PlaceNames().apply { scenes(source, trees) }
+    private val visited = names.all.keys.toMutableSet()
 
     /** The cast in its own order, then the phones and cars of the book. */
     val lanes: List<Lane> = cast.contacts.map { Lane(LaneId(it.id.value), it.id) } + things(page)
     private val measured = roads(page)
     val ways: List<Way> = measured.map { it.second }
-    val places: Map<PlaceId, String> get() = names
+    val places: Map<PlaceId, String> get() = names.all
 
     /** A phone is not the hand that held it. Only a thing can be the owner of a call record. */
     fun thing(id: LaneId): Boolean = lanes.any { it.id == id && it.contact == null }
+
+    /** Whether the player reads the messages of [sender] there without a name, as the phone decides it. */
+    fun hides(
+        source: Target,
+        sender: ContactId,
+    ): Boolean {
+        val thread = (source as? Target.Message)?.thread
+        return cast.threads.any { it.id == thread && it.kind == ThreadKind.UNKNOWN_NUMBER } ||
+            cast.contacts.any { it.id == sender && it.kind == ContactKind.UNKNOWN_NUMBER }
+    }
 
     fun lane(
         row: BookRow,
@@ -69,28 +79,35 @@ internal class BookNames(
         row: BookRow,
         key: String,
     ): PlaceId? {
-        val written = row.textOrNull(key, names.values.firstOrNull().orEmpty()) ?: return null
+        val written = row.textOrNull(key, places.values.firstOrNull().orEmpty()) ?: return null
         val place = PlaceId(Slug.of(written))
-        if (place !in names) {
+        if (place !in places) {
             return row.say(
                 key,
-                "No scene is at \"$written\". Write one of ${names.values.joinToString()}, " +
+                "No scene is at \"$written\". Write one of ${places.values.joinToString()}, " +
                     "or add a [[road]] that says how far it is from one of them",
             )
         }
+        // Even under a name that is taken: one slip is told once.
         visited.add(place)
-        return place
+        return named(row, key, written)
     }
 
     /** A road to a place where nobody ever is has a slip in its name, and would never be used. */
     fun checkRoads() {
-        val known = names.filterKeys { it in visited }.values.joinToString()
+        val known = places.filterKeys { it in visited }.values.joinToString()
         for ((row, way) in measured) {
             for ((end, place) in listOf(FROM to way.from, TO to way.to)) {
-                if (place !in visited) row.say(end, "Nobody is ever at ${names[place]}. Scenes and facts know $known")
+                if (place !in visited) row.say(end, "Nobody is ever at ${places[place]}. Scenes and facts know $known")
             }
         }
     }
+
+    private fun named(
+        row: BookRow,
+        key: String,
+        place: String,
+    ): PlaceId? = names.add(place, row.ref(key)) { row.say(key, it) }
 
     private fun things(page: BookPage): List<Lane> {
         val taken = cast.contacts.mapTo(mutableSetOf()) { it.id.value }
@@ -117,18 +134,17 @@ internal class BookNames(
     private fun roads(page: BookPage): List<Pair<BookRow, Way>> {
         val known = mutableSetOf<Set<PlaceId>>()
         return page.top.rows("road", ROAD_KEYS).mapNotNull { row ->
-            val from = row.text(FROM, "Place")
-            val to = row.text(TO, "Other place")
-            val minutes = row.minutes("minutes", NONE, TWO_DAYS)
             // A road that is wrong still names its two ends, so that one slip is told once.
-            for (end in listOfNotNull(from, to)) names.putIfAbsent(PlaceId(Slug.of(end)), end)
+            val from = row.text(FROM, "Place")?.let { end -> named(row, FROM, end) }
+            val to = row.text(TO, "Other place")?.let { end -> named(row, TO, end) }
+            val minutes = row.minutes("minutes", NONE, TWO_DAYS)
             if (from == null || to == null || minutes == null) return@mapNotNull null
-            val way = Way(PlaceId(Slug.of(from)), PlaceId(Slug.of(to)), minutes)
+            val way = Way(from, to, minutes)
             when {
                 way.from == way.to -> {
                     row.say(
                         TO,
-                        "A road leads somewhere else. \"$from\" and \"$to\" are one place already",
+                        "A road leads somewhere else. ${places[from]} and ${places[to]} are one place already",
                     )
                 }
 
@@ -153,19 +169,5 @@ internal class BookNames(
         const val FROM = "from"
         const val TO = "to"
         val ROAD_KEYS = setOf(FROM, TO, "minutes")
-
-        fun scenes(
-            source: TitleSource,
-            trees: List<SeasonTree>,
-        ): Map<PlaceId, String> {
-            val grammar = EventGrammar(source.manifest)
-            val narration = Narration()
-            trees
-                .flatMap { it.episodes }
-                .flatMap { it.ast?.items.orEmpty() }
-                .filterIsInstance<Item.Event>()
-                .forEach { narration.read(grammar.classify(it.text)) }
-            return narration.places
-        }
     }
 }

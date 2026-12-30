@@ -40,6 +40,8 @@ internal fun Project.configureAndroid() {
             viewBinding = false
         }
         testOptions.unitTests.isIncludeAndroidResources = true
+        // All pictures of `:surfaces` in one process need more than the 512 MB that Gradle gives a test by itself.
+        testOptions.unitTests.all { it.maxHeapSize = "1536m" }
     }
     extensions.configure<KotlinAndroidProjectExtension> {
         jvmToolchain(catalog.level("jvm"))

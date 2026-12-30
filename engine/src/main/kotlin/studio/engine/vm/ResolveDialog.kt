@@ -3,10 +3,10 @@ package studio.engine.vm
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
-import studio.engine.field.fieldSilence
 import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Presentation
+import studio.script.model.story.fieldSilence
 
 /** What the clock of the director and the check of the VM both read. */
 internal fun EpisodePack.deadlineSeconds(index: Int): Int? =
@@ -18,7 +18,8 @@ internal fun EpisodePack.closesAt(index: Int): StoryInstant? =
 
 /**
  * Whoever sends this owns the clock: the director for a question with a deadline, the look log of an examination for one
- * that names only what an empty purse answers. Replay needs nothing but the input.
+ * that names only what an empty purse answers. What was recorded holds against every pack: an update may take the clock
+ * away or name another option. If the recorded option is gone itself, the question closes and the evening goes on.
  */
 internal fun Execution.timeout(input: Input.Timeout): String? {
     val index = input.interaction
@@ -31,7 +32,7 @@ internal fun Execution.timeout(input: Input.Timeout): String? {
         recordInput(Input.Timeout(index))
     } else {
         attempt(index, option)
-        answer(index, option, retry = false)
+        answer(index, option, retry = false, late = true)
         if (def.present == Presentation.ACTION) offerActionPin(index)
         recordInput(Input.Choose(index, option), def.options[option].result)
     }

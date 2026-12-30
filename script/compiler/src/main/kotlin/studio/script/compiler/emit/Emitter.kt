@@ -9,18 +9,22 @@ import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.Compilation
 import studio.script.compiler.CompileOptions
+import studio.script.compiler.bind.PictureCuts
 import studio.script.compiler.bind.SecondYes
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.bindFiles
+import studio.script.compiler.bind.creditProblems
 import studio.script.compiler.bind.over
 import studio.script.compiler.bindSeason
+import studio.script.compiler.book.TimelineStep
 import studio.script.compiler.check.ActionCheck
+import studio.script.compiler.check.WaitsFor
 import studio.script.compiler.checkBoundSeason
-import studio.script.compiler.finishSeasons
 import studio.script.compiler.lower.player
 import studio.script.compiler.read.LexiconReader
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.filmReport
+import studio.script.compiler.report.media
 import studio.script.compiler.resolve.withCalls
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
@@ -40,12 +44,43 @@ internal data class PreparedTitle(
     val needs: List<Need>,
 )
 
+/** A title compiled in memory: the files of the game, what they were made from, and the media that lies ready for them. */
+public data class DraftTitle(
+    val files: Map<String, ByteArray>,
+    val seasons: List<CheckedSeason>,
+    val assets: AssetManifest,
+)
+
+/** What the title shows and plays and what each of it still lacks. */
+public class Look internal constructor(
+    private val source: TitleSource,
+    private val prepared: PreparedTitle,
+) {
+    public val needs: List<Need> get() = prepared.needs
+
+    /** Of every file that `index.json` names when these sources are compiled. */
+    public val digests: Set<String> by lazy {
+        packs(source, prepared).values.mapTo(mutableSetOf(), ::digest) + prepared.assets.installed.map { it.sha256 }
+    }
+}
+
 public object Emitter {
-    /** What the title shows and plays and what each of it still lacks, or why nobody can say. */
-    public fun needs(source: TitleSource): Outcome<List<Need>> {
+    /** The title as it stands in its folder now. Nothing is written. */
+    public fun draft(source: TitleSource): Outcome<DraftTitle> {
         val prepared = prepare(source, CompileOptions())
+        val problems = prepared.compilation.problems
+        if (problems.any { it.severity == Severity.ERROR }) return Outcome.Err(problems)
+        return Outcome.Ok(DraftTitle(prepared.files, prepared.seasons, prepared.assets), problems)
+    }
+
+    /** A look at the title as it would be compiled, or why nobody can take one. */
+    public fun look(
+        source: TitleSource,
+        release: Boolean = false,
+    ): Outcome<Look> {
+        val prepared = prepare(source, CompileOptions(release = release))
         val faults = prepared.compilation.problems.filter { it.severity == Severity.ERROR && it.code !in Missing.told }
-        return if (faults.isEmpty()) Outcome.Ok(prepared.needs) else Outcome.Err(faults)
+        return if (faults.isEmpty()) Outcome.Ok(Look(source, prepared)) else Outcome.Err(faults)
     }
 
     public fun emit(
@@ -56,8 +91,14 @@ public object Emitter {
         try {
             val prepared = prepare(source, options)
             val stops = if (options.release) prepared.stops() else emptyList()
+            // The list names every missing file with its place and in the order of the story, so nothing says it twice.
             val said = stops.mapTo(mutableSetOf()) { it.ref to it.message }
-            val diagnostics = prepared.compilation.problems.filterNot { it.ref to it.message in said } + stops
+            val others =
+                prepared.compilation.problems.filterNot { problem ->
+                    problem.ref to problem.message in said ||
+                        (stops.isNotEmpty() && problem.code == ProblemCode.ASSET_MISSING)
+                }
+            val diagnostics = stops + others + prepared.media(options.release)
             if (diagnostics.any { it.severity == Severity.ERROR }) {
                 Outcome.Err(diagnostics)
             } else {
@@ -76,13 +117,13 @@ public object Emitter {
         authorRules: Path? = null,
         secondLook: Boolean = true,
     ): PreparedTitle {
-        val trees = source.manifest.seasons.map { bindSeason(source, it, options.strict) }
-        val seeds = SeedBinding.compileTitle(source, trees)
-        val seasons = finishSeasons(source, trees.map { checkBoundSeason(source, it, seeds) })
+        val times = TimelineStep.of(source, source.manifest.seasons.map { bindSeason(source, it, options.strict) })
+        val seeds = SeedBinding.compileTitle(source, times.trees)
+        val seasons = times.finish { checkBoundSeason(source, it, seeds) }
         val lexicon = LexiconReader.read(source.titleDir)
-        val problems = seasons.flatMap { it.problems }.toMutableList()
+        val problems = seasons.flatMap { it.problems }.map { it.judged(options.release) }.toMutableList()
         problems.addAll(lexicon.problemsOrEmpty() + seeds.problemsOrEmpty())
-        val cast = trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
+        val cast = times.trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
         val episodes =
             seasons.flatMap { season ->
                 val shown = Placeholders.resolve(source, season, assets, options.release)
@@ -91,9 +132,11 @@ public object Emitter {
                 result.getOrNull().orEmpty()
             }
         problems.addAll(assetProblems(assets, options, problems))
+        problems.addAll(PictureCuts(source.titleDir).changed(times.trees, options.release))
+        problems.addAll(WaitsFor(source, seasons).problems(options.release))
         val media = mediaIndex(assets, problems)
         val directory = source.bindFiles(seasons, assets, options.release)
-        problems.addAll(directory.problemsOrEmpty())
+        problems.addAll(directory.problemsOrEmpty() + seasons.creditProblems(assets.files, options.release))
         val files = linkedMapOf<String, ByteArray>()
         if (problems.none { it.severity == Severity.ERROR }) {
             val words = checkNotNull(lexicon.getOrNull()).snapshot()
@@ -109,9 +152,13 @@ public object Emitter {
         }
         val reports = report(seasons, options) + filmReport(cast, source.player, seasons)
         val packs = files.filterKeys { it != "title.pack" }.values.toList()
-        val needs = Missing(assets, Missing.records(source.titleDir)).needs(seasons, episodes)
+        val needs = lacking(source, seasons, assets, episodes.takeUnless { options.release })
         return PreparedTitle(Compilation(packs, problems.distinct(), reports), files, assets, seasons, needs)
     }
+
+    /** The one fault of a clip that a draft may keep is a message with a film that runs too long. */
+    private fun Problem.judged(release: Boolean): Problem =
+        if (release && code == ProblemCode.BIND_CLIP_INVALID) copy(severity = Severity.ERROR) else this
 
     private fun List<CheckedSeason>.phones(source: TitleSource): Map<String, JsonObject> {
         val table = source.phones?.table(firstOrNull()?.books?.of(PhonesTable.TABLE)?.value) ?: return emptyMap()
@@ -121,6 +168,17 @@ public object Emitter {
     /** Every season has read the same files of the title. */
     private fun List<CheckedSeason>.tables() = firstOrNull()?.books?.packed.orEmpty()
 
+    /** A release has no pack for an episode that lacks a file, and its other lacks shall be seen all the same. */
+    private fun lacking(
+        source: TitleSource,
+        seasons: List<CheckedSeason>,
+        assets: AssetManifest,
+        ready: List<EpisodePack>?,
+    ): List<Need> {
+        val packs = ready ?: seasons.flatMap { Placeholders.resolve(source, it, assets).getOrNull().orEmpty() }
+        return Missing(assets, Missing.lines(source), Missing.records(source.titleDir)).needs(seasons, packs)
+    }
+
     private fun assetProblems(
         assets: AssetManifest,
         options: CompileOptions,
@@ -128,14 +186,24 @@ public object Emitter {
     ): List<Problem> {
         if (!options.release) return assets.problems
         val seen = problems.filter { it.code == ProblemCode.ASSET_MISSING }.map { it.message.substringAfterLast(' ') }
-        return assets.problems.mapNotNull {
-            when {
-                it.code != ProblemCode.ASSET_MISSING -> it
-                it.message.substringAfterLast(' ') in seen -> null
-                else -> it.copy(severity = Severity.ERROR)
+        val large =
+            assets.files.filter { it.large }.map {
+                val message = "A release cannot hold a large film: nothing brings it to the phone yet"
+                Problem(ProblemCode.ASSET_TOO_LARGE, Severity.ERROR, message, SourceRef(it.path, FIRST_LINE))
             }
-        }
+        return large +
+            assets.problems.mapNotNull {
+                when {
+                    it.unopened() -> it.copy(severity = Severity.ERROR)
+                    it.code != ProblemCode.ASSET_MISSING -> it
+                    it.message.substringAfterLast(' ') in seen -> null
+                    else -> it.copy(severity = Severity.ERROR)
+                }
+            }
     }
+
+    /** Five channels and their pictures lie in every installation, whether somebody can open them or not. */
+    private fun Problem.unopened() = code == ProblemCode.ASSET_UNUSED && ref?.file.orEmpty().startsWith(BENCH)
 
     // The player looks up every kind and episode by the same title-wide ID.
     private fun mediaIndex(
@@ -143,7 +211,7 @@ public object Emitter {
         problems: MutableList<Problem>,
     ): Map<String, String> =
         buildMap {
-            for (file in assets.files) {
+            for (file in assets.installed) {
                 val previous = putIfAbsent(file.id, file.sha256)
                 if (previous != null && previous != file.sha256) {
                     val message = "Asset ID resolves to different files: ${file.id}"
@@ -197,6 +265,7 @@ public object Emitter {
             "failures" to seasons.sumOf { it.report.failed }.toString(),
         )
 
+    private const val BENCH = "assets/audio/bench/"
     private const val FIRST_LINE = 1
     private const val DIGITS = 2
 }

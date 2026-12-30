@@ -1,0 +1,107 @@
+@file:Suppress("all")
+
+package studio.app.book3
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Picture
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Delay
+import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.Runnable
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import studio.app.*
+import studio.engine.session.PackSource
+import studio.kernel.WallClock
+import studio.testkit.Fixtures
+import java.io.File
+import java.util.concurrent.Executors
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.CoroutineContext
+
+@OptIn(InternalCoroutinesApi::class)
+private class LookAside(private val turn: CoroutineDispatcher) : CoroutineDispatcher(), Delay by turn as Delay {
+    private val desk = Executors.newSingleThreadExecutor { Thread(it, "aside").apply { isDaemon = true } }
+    override fun dispatch(context: CoroutineContext, block: Runnable) = turn.dispatch(context) { desk.submit(block).get() }
+}
+
+internal open class CardApp : FrameApp() {
+    override fun createGraph(): AppGraph {
+        val from = Fixtures.repoRoot().resolve("build/titles/p68").toFile()
+        from.copyRecursively(File(filesDir, "titles/p68"), overwrite = true)
+        val turn = checkNotNull(tasks.dispatchers.default[ContinuationInterceptor]) as CoroutineDispatcher
+        val time = object : WallClock {
+            override fun monotonicMs(): Long = tasks.scheduler.currentTime
+            override fun epochMs(): Long = tasks.scheduler.currentTime
+        }
+        return TestGraph(tasks.dispatchers.copy(default = LookAside(turn)), source(), time).graph
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], application = CardApp::class, qualifiers = "w360dp-h640dp-mdpi")
+internal class CardLookTest {
+    @get:Rule val frames = ActivityFrames()
+
+    private fun SlicePlayer.shot(name: String) {
+        val view = root
+        val picture = object : Picture() {
+            override fun getWidth() = view.width
+            override fun getHeight() = view.height
+            override fun requiresHardwareAcceleration() = true
+            override fun draw(canvas: Canvas) { view.draw(canvas) }
+        }
+        val b = Bitmap.createBitmap(picture, view.width, view.height, Bitmap.Config.ARGB_8888)
+        File("/tmp/claude-0/s/092132970091/scratchpad/c/look/$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun SlicePlayer.words() = nodes().filter { it.labels().isNotEmpty() || it.action() != null }.joinToString("\n") { n ->
+        val r = n.boundsInRoot
+        "   " + (if (n.action() != null) "*" else " ") + n.labels().joinToString("/") + " [${r.left.toInt()},${r.top.toInt()} ${r.right.toInt()},${r.bottom.toInt()}]"
+    }
+
+    private fun look(name: String) = SlicePlayer(frames).use { p ->
+        val log = File("/tmp/claude-0/s/092132970091/scratchpad/c/look/$name.txt")
+        log.writeText("")
+        try {
+            p.host.forceTier("LOW")
+            p.advanceUntil("catalog") { p.host.startup.value != null }
+            p.advanceUntil("library") { p.nodes().any { it.action() != null } }
+            p.select("library", "The Crate")
+            p.tap("title", "Play")
+            p.advanceUntil("player") { p.host.state.value is RootState.InTitle && p.host.title.value != null }
+            p.reachDecision()
+            p.settle(40)
+            p.shot("$name-1-question")
+            log.appendText(p.words() + "\n--\n")
+            p.tap("back", "Back")
+            p.settle(40)
+            p.shot("$name-2-chat")
+            log.appendText(p.words() + "\n--\n")
+            val card = p.nodes().first { n -> n.action() != null && n.labels().any { "store room" in it } && "Open" in n.labels() }
+            p.press("card", card)
+            p.settle(40)
+            p.shot("$name-3-after-the-card")
+            log.appendText(p.words() + "\n--\n")
+        } catch (e: Throwable) {
+            p.shot("$name-9-broken")
+            log.appendText(p.words() + "\n" + e.stackTraceToString())
+            throw e
+        }
+    }
+
+    @Test fun light() = look("light")
+
+    @Test @Config(qualifiers = "w360dp-h640dp-night-mdpi")
+    fun dark() = look("dark")
+
+    @Test fun large() {
+        RuntimeEnvironment.setFontScale(1.5f)
+        look("large")
+    }
+}

@@ -1,11 +1,13 @@
 package studio.script.cli
 
+/** The report for the gate of the season instead of the page for whoever makes the files. */
+internal const val MISSING_REPORT = "missing --json"
+
 internal data class Args(
     val command: String,
     val operands: List<String>,
-    val strict: Boolean,
-    val release: Boolean,
-    val out: String?,
+    val out: String? = null,
+    val flags: Set<String> = emptySet(),
 ) {
     companion object {
         private const val FIRST_OPERAND = 1
@@ -16,16 +18,26 @@ internal data class Args(
                 "compile",
                 "stats",
                 "missing",
+                "ledger",
                 "threads",
+                "endings",
                 "art-brief",
                 "voice-brief",
                 "writing-brief",
+                "needs",
+                "clues",
+                "branches",
+                "ledger",
+                "media",
                 "explain",
                 "doctor",
                 "diff",
                 "save",
             )
-        private val briefs = setOf("art-brief", "voice-brief", "writing-brief")
+        private val briefs = setOf("art-brief", "voice-brief", "writing-brief", "needs", "clues", "branches")
+
+        /** What may be asked for besides. Some pages hold words of the story only then. */
+        private val extra = mapOf("clues" to "--words", "branches" to "--words", "media" to "--ask")
 
         fun parse(values: Array<String>): Args? {
             val command = values.firstOrNull() ?: return null
@@ -44,10 +56,20 @@ internal data class Args(
         ): Args? {
             if (command == "save") return save(rest.iterator())
             if (command == "diff") return diff(rest)
+            if (command == "missing" && rest.lastOrNull() == "--json") {
+                return standard(MISSING_REPORT, rest.dropLast(FIRST_OPERAND))
+            }
+            // The report of the season is written every time. The word says so for the scripts that ask for it.
+            if (command == "endings" &&
+                rest.lastOrNull() == "--json"
+            ) {
+                return standard(command, rest.dropLast(FIRST_OPERAND))
+            }
             if (command != "compile") {
-                if (rest.any { it.startsWith("--") }) return null
-                val operands = if (command in briefs && rest.isEmpty()) listOf(".") else rest
-                return operands.singleOrNull()?.let { Args(command, operands, false, false, null) }
+                val (flags, plain) = rest.partition { it.startsWith("--") }
+                if (flags.any { it != extra[command] }) return null
+                val operands = if (command in briefs && plain.isEmpty()) listOf(".") else plain
+                return operands.singleOrNull()?.let { Args(command, operands, flags = flags.toSet()) }
             }
             return compile(rest)
         }
@@ -65,13 +87,13 @@ internal data class Args(
                     else -> return null
                 }
             }
-            return folder?.let { Args("loose", listOf(it), false, false, report) }
+            return folder?.let { Args("loose", listOf(it), report) }
         }
 
         private fun diff(rest: List<String>): Args? =
             rest
                 .takeIf { it.size == DIFF_OPERANDS && it.none { value -> value.startsWith("--") } }
-                ?.let { Args("diff", it, false, false, null) }
+                ?.let { Args("diff", it) }
 
         private fun save(options: Iterator<String>): Args? {
             val file = takePath(options) ?: return null
@@ -80,7 +102,7 @@ internal data class Args(
                 if (options.next() != "--against") return null
                 paths.add(takePath(options) ?: return null)
             }
-            return if (options.hasNext()) null else Args("save", paths, false, false, null)
+            return if (options.hasNext()) null else Args("save", paths)
         }
 
         private fun compile(rest: List<String>): Args? {
@@ -97,7 +119,7 @@ internal data class Args(
                     else -> return null
                 }
             }
-            return Args("compile", listOf(title), "--strict" in flags, "--release" in flags, out)
+            return Args("compile", listOf(title), out, flags)
         }
 
         private fun takePath(options: Iterator<String>): String? =

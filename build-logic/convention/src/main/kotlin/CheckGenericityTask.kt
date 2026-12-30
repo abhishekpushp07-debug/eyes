@@ -101,7 +101,7 @@ internal fun forbiddenPattern(forbidden: Set<String>): Regex {
     return Regex("""(?<![\p{L}\p{M}\p{N}_])(?:$alternatives)(?![\p{L}\p{M}\p{N}_])""", RegexOption.IGNORE_CASE)
 }
 
-private fun explainedWords(list: File): Set<String> =
+internal fun explainedWords(list: File): Set<String> =
     list.readLines().mapIndexedNotNull { index, raw ->
         val word = raw.substringBefore('#').trim()
         if (word.isBlank()) return@mapIndexedNotNull null

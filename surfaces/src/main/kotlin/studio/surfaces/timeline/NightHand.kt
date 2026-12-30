@@ -89,6 +89,9 @@ internal class NightHand(
     slop: Double,
 ) {
     private val before = view.marks.held()
+
+    /** The other hand may turn a clock while this finger lies there. */
+    private val plan = view.plan
     private val finger = NightFinger(slop, view.axis?.moves == true) { x, y -> view.under(x, y, desk) }
     private var lifted = false
     private var many = false
@@ -104,13 +107,26 @@ internal class NightHand(
         last = spot.y
         finger.down(spot)
         view.marks.pressed = true
-        finger.mark?.let(view.marks::open)
+        finger.mark?.let(::show)
+    }
+
+    /** Without a [mark] it is as before the finger came. */
+    private fun show(mark: SilenceMark?) {
+        val quiet = mark?.quiet?.let { if (view.plan === plan) it else view.plan.again(it) }
+        if (quiet ==
+            null
+        ) {
+            view.marks.restore(before)
+        } else {
+            view.marks.open(if (quiet === mark.quiet) mark else mark.now(quiet))
+        }
+        view.keep(plan)
     }
 
     fun move(spot: Spot) {
         if (!many) {
             finger.move(spot)
-            finger.mark?.let(view.marks::open) ?: view.marks.restore(before)
+            show(finger.mark)
         }
         if (many || finger.does == Does.SCROLLS) view.axis?.let { view.look(it.pan(spot.y - last)) }
         last = spot.y
@@ -118,7 +134,7 @@ internal class NightHand(
 
     fun spread(way: Spreading) {
         many = true
-        view.marks.restore(before)
+        show(null)
         view.axis?.let { view.look(it.spread(way.from, way.to, way.factor)) }
         last = way.to
     }
@@ -139,13 +155,16 @@ internal class NightHand(
 
     /** Always the last call. A touch that was taken away has done nothing. */
     fun leave() {
-        if (!lifted) view.marks.restore(before)
+        if (!lifted) show(null)
         view.marks.pressed = false
     }
 
     private fun tap() {
         val lane = finger.mark?.lane
-        if (lane == null) view.marks.touch(finger.up())
+        if (lane == null) {
+            view.marks.touch(finger.up())
+            view.keep(plan)
+        }
         (
             lane ?: view.marks.holding.things
                 .lastOrNull()

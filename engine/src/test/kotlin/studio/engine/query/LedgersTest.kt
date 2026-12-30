@@ -146,4 +146,21 @@ internal class LedgersTest {
         assertEquals(emptyList(), beside(3), "hers, though it is about the same hour")
         assertEquals(listOf("Nine, by the pump"), beside(4))
     }
+
+    /** The hour and the place went to both of them. The other message is still one message. */
+    @Test
+    fun whoeverHeardTwoThingsFromMeStandsThereOnce() {
+        val ops =
+            listOf(
+                inThread(TOVE_CHAT),
+                say(PLAYER, "Ten, at home"),
+                inThread(ONA_CHAT),
+                say(PLAYER, "Nine, by the pump"),
+            )
+        val hour = listOf(told(TOVE, 1, "ten").copy(on = TOVE_CHAT), told(ONA, 3, "nine"))
+        val place = hour.map { it.copy(fact = FactId("place")) }
+        val story = WatchStory(emptyList(), ops).play(Input.Send, Input.Send)
+        val beside = story.ledger(LedgerTable(hour + place)).others(1)
+        assertEquals(listOf("Nine, by the pump"), beside.map { it.words })
+    }
 }

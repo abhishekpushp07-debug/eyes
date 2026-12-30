@@ -50,7 +50,7 @@ internal fun DirectorState.sceneUi(
 internal fun <R> PhoneUiState<R>.withDirector(frame: SessionState): PhoneUiState<R> {
     val screen = frame.director
     val lock = screen.locked || frame.status != SessionStatus.PLAYING
-    val visible = screen.scene?.place.takeUnless { lock }
+    val visible = screen.scene?.place.takeUnless { lock || away }
     val next =
         if (lock ==
             locked

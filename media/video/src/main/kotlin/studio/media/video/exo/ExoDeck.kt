@@ -99,7 +99,11 @@ internal class ExoDeck(
 
     override fun seekTo(frame: Int) {
         if (!player.playWhenReady) player.setScrubbingModeEnabled(true)
-        player.seekTo(seekMillis(frame, row[index].clock.fps, stands = player.currentPosition))
+        val stands = player.currentPosition
+        val place = seekMillis(frame, row[index].clock.fps, stands)
+        // Nothing lies before the beginning, so a player that stands there leaves it first.
+        if (place == stands) player.seekTo(stands + WHOLE)
+        player.seekTo(place)
     }
 
     override fun speed(times: Float) {

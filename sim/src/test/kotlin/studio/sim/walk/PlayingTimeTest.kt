@@ -53,7 +53,7 @@ internal class PlayingTimeTest {
                 }
             val opening = Vm.run(plan.pack, World.start(plan.title, plan.pack, plan.before))
             val player = LiveSession(clock.director, plan.title, plan.pack, clock::advance, opening)
-            val stop = player.run(patient, Rng(1)).stop
+            val stop = player.run(patient, Rng(1), known = true).stop
             assertEquals(Stop.ENDED, stop, "${plan.title.manifest.id} ${plan.pack.header.episode} $reader")
             clock.nowMs + rest(plan.beats.size)
         }

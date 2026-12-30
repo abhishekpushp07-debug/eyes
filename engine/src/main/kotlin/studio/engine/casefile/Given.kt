@@ -1,6 +1,7 @@
 package studio.engine.casefile
 
 import studio.engine.director.RevealedWorld
+import studio.engine.edit.said
 import studio.engine.query.CaseFile
 import studio.engine.query.sentences
 import studio.engine.query.visibleFragment
@@ -24,6 +25,7 @@ import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.CaseTable
+import studio.script.model.story.SuspectTable
 
 /**
  * An answer that he settled, from the row [from] on which his words stand. Until he has read all that came of it, it is
@@ -37,7 +39,10 @@ internal data class Given(
     val proves: Boolean,
     val exhibits: List<PinId>,
     val seal: CaseTable.Seal?,
-)
+) {
+    /** What held, once the listener has said so. A sealed one never says it. */
+    val holds: Boolean get() = proves && told && seal == null
+}
 
 /** Reads the answers of one evening back from its last world. */
 internal class Answers(
@@ -54,6 +59,11 @@ internal class Answers(
             ?.seals
             .orEmpty()
             .associateBy { it.interaction }
+    private val nights =
+        SuspectTable.TABLE
+            .of(pack)
+            ?.nights
+            .orEmpty()
 
     fun read(): List<Given> =
         world.pending.attempts
@@ -72,9 +82,22 @@ internal class Answers(
             CaseFile.Question("${pack.header.episode}.$index", asked(index, row), null) to row.dec()
         }
 
+    /** Of the questions of the night he comes by one. Behind its last option stands nobody. */
+    fun named(): Named? =
+        nights.firstNotNullOfOrNull { night ->
+            settled(night.interaction)?.let { option ->
+                val name = pack.interactions[night.interaction].options[option].label
+                night.people.getOrNull(option)?.let { Named(it, name) }
+            }
+        }
+
+    /** The option that he took himself. What the clock said for him he has not said. */
+    private fun settled(index: Int): Int? =
+        world.pending.attempt(index).run { settled.takeUnless { answers.lastOrNull()?.late == true } }
+
     private fun given(index: Int): Given? {
         val def = pack.interactions[index]
-        val number = world.pending.attempt(index).settled ?: return null
+        val number = settled(index) ?: return null
         val proves = def.present == Presentation.PROOF || def.tool in PROVING
         val counts = if (proves) def.options[number].result == ChoiceResult.RIGHT else def.decides()
         val seal = seals[index]
@@ -124,7 +147,9 @@ internal class Answers(
         before: Int?,
     ): String {
         val def = pack.interactions[index]
-        if (def.present != Presentation.REPLY) return if (def.tool == null) def.prompt else def.prompt.withoutKeyword()
+        if (def.present != Presentation.REPLY) {
+            return if (def.tool == null) def.prompt else world.withoutKeyword(def.prompt)
+        }
         val last =
             view.items(world.pending.attempt(index).context).lastOrNull {
                 it is Item.Bubble && it.from != world.player && (before == null || it.seq < before)
@@ -188,16 +213,22 @@ internal class Answers(
     private fun words(
         thread: ThreadId,
         seq: Int,
-    ): String? = (world.threads[thread]?.items?.firstOrNull { it.seq == seq } as? Item.Bubble)?.visibleFragment()
+    ): String? {
+        val row = world.threads[thread]?.items?.firstOrNull { it.seq == seq }
+        return (row as? Item.Bubble)?.visibleFragment() ?: row?.said()
+    }
 
     private companion object {
         val PROVING = setOf("case", "cross")
+
+        /** Here he takes a side and finds nothing: to object or to let her go on, and what he asks of the court. */
+        val SIDES = setOf("objection", "plea")
         const val START = 0
         const val ALONE = 1
 
         /** To pick something up is no decision, and neither is the only thing that he could do. */
         fun InteractionDef.decides(): Boolean =
-            tool == null && options.size > ALONE &&
+            (tool == null || tool in SIDES) && options.size > ALONE &&
                 (present != Presentation.ACTION || resolve != Resolution.OPTIONAL)
     }
 }

@@ -1,5 +1,6 @@
 package studio.apps.evidence
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +13,7 @@ import studio.apps.evidence.detail.DetailActions
 import studio.apps.evidence.detail.EvidenceActions
 import studio.apps.evidence.detail.EvidenceMedia
 import studio.apps.evidence.detail.EvidenceModels
+import studio.apps.evidence.detail.LocalPinPage
 import studio.apps.evidence.detail.MountedPinDetail
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
@@ -58,6 +60,25 @@ internal class MountedPinDetailTest {
             view.settleShell()
             assertNull(mounted)
             assertTrue(lookedUp.isEmpty())
+        }
+    }
+
+    @Test
+    fun whatAPhaseShowsForAPinStandsBesideItsObjectAndNotOnOnesOwnPin() {
+        val grant = sampleInventory(ONE).single()
+        var pin by mutableStateOf(grant)
+        val drawn = mutableSetOf<String>()
+        val links = EvidenceActions(media = EvidenceMedia(EvidenceModels({ "model" }) { drawn += it }))
+        withShell({
+            CompositionLocalProvider(LocalPinPage provides { drawn += it.value }) {
+                StudioTheme { MountedPinDetail(pin, DetailActions({}), links, null) }
+            }
+        }) { view ->
+            assertEquals(setOf("model", grant.key), drawn)
+            drawn.clear()
+            pin = grant.copy(key = "bookmark", player = true)
+            view.settleShell()
+            assertEquals(emptySet(), drawn)
         }
     }
 
