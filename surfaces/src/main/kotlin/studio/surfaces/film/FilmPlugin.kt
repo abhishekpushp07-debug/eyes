@@ -50,6 +50,7 @@ public class FilmPlugin(
     override val kind: String = "film"
     private val places = FilmPlaces()
     private val walls = mutableMapOf<Int, WallState>()
+    private val list = AsList()
 
     @Composable
     override fun Surface(
@@ -103,7 +104,8 @@ public class FilmPlugin(
         val stills = remember(films) { films.flatMap(FilmDef::stills) }.associateWith { key(it) { image(it.value) } }
         val page = rememberFilmPage(playback, film, places)
         val answer = remember(page, question.asks, asked.index) { FilmAnswer(page, question.asks, asked.index) }
-        CompositionLocalProvider(LocalFilmPictures provides remember(stills) { FilmPictures(stills::get) }) {
+        val pictures = remember(stills) { FilmPictures(stills::get) }
+        CompositionLocalProvider(LocalFilmPictures provides pictures, LocalAsList provides list) {
             FilmPage(page, answer = answer, above = { Question(asked.prompt) }) { FilmAnswerBar(answer, give) }
         }
     }
@@ -121,7 +123,8 @@ public class FilmPlugin(
             }
         DisposableEffect(state) { onDispose(state::pause) }
         val stills = remember(wall) { wall.stills() }.associateWith { key(it) { image(it.value) } }
-        CompositionLocalProvider(LocalFilmPictures provides remember(stills) { FilmPictures(stills::get) }) {
+        val pictures = remember(stills) { FilmPictures(stills::get) }
+        CompositionLocalProvider(LocalFilmPictures provides pictures, LocalAsList provides list) {
             WallPage(asked.prompt, state, rememberWallLook(engine), answers = WallAnswers(give))
         }
     }
