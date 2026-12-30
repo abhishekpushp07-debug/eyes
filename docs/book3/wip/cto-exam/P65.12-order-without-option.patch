@@ -1,0 +1,52 @@
+diff --git a/engine/src/test/kotlin/studio/engine/field/ExaminerOrderTest.kt b/engine/src/test/kotlin/studio/engine/field/ExaminerOrderTest.kt
+new file mode 100644
+index 000000000..5b6f887ea
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/field/ExaminerOrderTest.kt
+@@ -0,0 +1,46 @@
++package studio.engine.field
++
++import studio.engine.EngineFixture
++import studio.engine.director.Pace
++import studio.engine.director.TimePolicy
++import studio.engine.query.Field
++import studio.engine.save.AtomicStore
++import studio.engine.MemoryFileSpace
++import studio.engine.SaveRig
++import studio.engine.SamplePacks
++import studio.engine.session.Intent
++import studio.engine.vm.Input
++import studio.script.model.ir.OpContext
++import kotlin.test.Test
++import kotlin.test.assertNull
++
++class ExaminerOrderTest {
++    /** The compiler only warns when it stops counting. So this evening can reach a phone: no option waits for a costly end. */
++    @Test
++    fun `an order that no option takes does not hold him for good`() {
++        val (lost, clean, costly) = FieldSamples.raidOrders
++        val fixture: EngineFixture = fieldFixture(FieldSamples.raid, listOf(lost, clean), *FieldSamples.silence(0))
++        SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> fixture }).use { rig ->
++            val session = rig.open()
++            session.setTimePolicy(TimePolicy.Untimed)
++
++            fun tell(intent: Intent) {
++                session.intent(intent)
++                rig.time.advanceUntilIdle()
++            }
++            val thread = fixture.first.cast.threads.first()
++            for (one in listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(OpContext.InThread(thread.id)))) tell(one)
++            tell(Intent.KeepOrder(session.state.value.playback, costly, given = true))
++            println("PROBE kept: ${Field.view(session.state.value)?.order} runs: ${Field.run(session.state.value, costly)?.over}")
++            tell(Intent.Play(Input.Submit(FieldSamples.QUESTION, costly.target())))
++            println("PROBE submit: ${session.state.value.lastRejection} open: ${session.state.value.interaction?.index}")
++            tell(Intent.KeepOrder(session.state.value.playback, clean, given = true))
++            println("PROBE another plan: ${Field.view(session.state.value)?.order}")
++            tell(Intent.Play(Input.Timeout(FieldSamples.QUESTION)))
++            session.setTimePolicy(TimePolicy.Standard)
++            rig.time.advanceUntilIdle()
++            println("PROBE time is up: open: ${session.state.value.interaction?.index}")
++            assertNull(session.state.value.interaction, "his plan is given, nobody takes it, and the clock stands still")
++        }
++    }
++}

@@ -1,5 +1,69 @@
 # Phase 59: a player walks The Grey Parcel
 
+## Played by S13, 30 December 2026
+Somebody who built none of it and had read none of it before road 1 was over. Played: `d131672a5`, the real app in the terminal phone, 360 x 740 dp, dark.
+Numbers are orders of the driver, times are the clock in the story. The solutions begin below the table.
+
+| Road | How far |
+|---|---|
+| 1 by hand, wanting to know the end | whole, 004-106, 93 touches with all my looking around, the good end |
+| 2 every question wrong on purpose | whole, 107-155, the bad end; the last question answered wrong in a second play, 275-287 |
+| 3 by ear, only `do N`, no picture before the end | whole, 160-206, 36 presses that did something, 5 that missed; the good end |
+| 4 small screen, letters at 2.0, light theme, less motion, no sound | **not as asked.** The driver has one screen, one letter size and one theme built in. Instead, with the app's own settings: letters Largest, less motion, no sound, whole, 222-287; Largest with motion, whole, 291-313; Large, whole, 318-358 |
+| 5 leaving in the middle of a paper | Back in all six papers, settings in two, the library in three, 226-274. **Killing the app: not played**, the driver cannot; a new start forgets everything |
+
+### Findings, worst first
+1. **The end cannot be read with larger letters. WALL.** 22:55 to 22:56, 282, 308, 355. I expected Wren's last line and "The counter light goes out." With letters Large or Largest
+   Wren's line is cut in the middle, the last line is not on the screen, and the button "Latest messages" stands there. I touched it (356): nothing moves. Five seconds later the lock screen lies over it.
+   With letters Normal it is all there (101).
+   *The lead, from the code, afterwards:* not a fault of this title. While the last message is to be read, `frozenScreen` in `ui/phone/.../lock/SessionEnding.kt` takes the touches, clears all that a
+   screen reader could say and stops the observers of the screen under it. Every title ends through it. So the button cannot answer, and finding 5 (nothing to hear in the last five seconds) has the same cause.
+   That the list also stops moving to its end because of it is likely and not yet proven by a test. Seen in this title only.
+2. **The right answer is refused when I lay down everything I saw. UNFAIR.** HAND (375): all five letters, three alike, two not, "One hand": "These marks do not prove it." Wren's own
+   reply is "The lean is new. The tails are not.", so both count. MACHINE (390, 391): all six kept, "Two machines": the same sentence, and "One machine" gets it too. Nothing says which mark is in the
+   way, so I believe that my answer is wrong. Whoever leaves out what speaks against him is praised.
+3. **MACHINE wants three reasons and does not say so. UNFAIR.** 22:41, 045-050. I kept the low e and the pale r, the only two marks that belong to a machine. "Too little to be sure yet." I got on
+   by adding the spaces after a full stop, a habit of the typist, which I did not believe in. The wrong answer passes with two (129), and those two are "Line gap" and "Counting paragraphs".
+4. **"Show me one page that says where the parcel went." LOST, then UNFAIR.** 22:54, 085-100. No button, no bar, no word how. Between 10 and 26 seconds later: "Something here does not add up" (199), which is no
+   button and no help. I found the yellow pin by guessing. The page that says where is the night book ("handed to ... at the back door"). Files let me save that line as evidence (094), and its card
+   has no "Show to Wren" (097). The page that is taken says when and how, not where.
+5. **By ear the story is missing, though every question can be solved. LOST.** The words of the two notes are never said, only their titles (013, 164), nor the ink on the pad (181). The next question lies
+   over every reply of Wren (163, 171): I heard "The lean is new" only because I pressed the phone's Back. In the last five seconds the printed text of the driver is empty while
+   the picture shows the chat (101, 102, 280-283), so I doubt that anybody hears the last lines.
+6. **True answers called wrong. UNFAIR.** LAYERS: "What shows through the day list?" With the light at 34 the wheel is the only thing that shows (137); nothing says to turn it further, and the evening goes on without the red words.
+   LIGHT: "at 18:30" stands right under the number, and the torn piece later says "half past six": it does belong to the parcel. Wren: "A time alone could be anything." (134)
+7. **After the bad end there is no way back. LOST.** "We ask again in the morning." Then "Play" shows only the lock screen again and the row "Six Sheets" does nothing (151-155). The way is three dots, "Reset all progress".
+8. **The question jumps over the chat. LOST.** 008: "Did one person write the note on the counter and the note without a name?" when I had seen no note; it hid "I put all the paper we have into your files", the one line that helps.
+   069: Wren says "Read it", and three seconds later the next question lies on it. With Largest letters both messages are hidden (224).
+9. **HAND, small things.** I had touched an i above, then a t below, three times: nothing happens and nothing is said (029-031). LOST. t laid over t: the stems meet, the cross-strokes part (034), so my eyes say
+   "different" where the words say "the same". "Joins" cannot be found by hand except by accident; its strip fills the tray and hides the others and its own cross (120, 375). UGLY
+10. **The right piece laid crooked says what the wrong one says. UNFAIR, mild.** FIT, 265 and 141: "Light shows between them, most in the middle". One nudge and it closes (270).
+11. **BORED.** "Read it" (075): home, Files, scroll, open, and the page says word for word what I had read while fitting it. "So the claim was not typed here" (050): a customer wrote it, I had not expected
+    anything else. Six questions in a row, all at 22:41, and it is the sheet that asks, not Wren.
+12. **UGLY.** The black bar is as wide as two letters in Files (080), four on the table (081), white on my card (097). "Lift" is not in sight on a document while a question waits (041, 080; there in 091).
+    Files starts at the top again after each paper (076), and I took the seventh, half cut row for the last one. "Today" lies over the call buttons (061, 100). The pin lies over words in the chat (061, 101).
+    "HAND", "BARS", "Use this place" for a mark, "Mine" and "1" in the tray: I do not know what they want to tell me. The typed pages on the MACHINE table are too small to read (044, 246).
+
+### What I wanted to know and never learned
+"One more by night? Who wrote that?" Wren asks it (061) and I could have compared the hand, but nobody comes back to it. Who is Marlow? Where is the parcel now? If Wren only "forgot to sign", why the note in a turned
+hand, and why the black bar over the name? The confession is strong, the reason after it is thin.
+
+### GOOD
+- **Best moment:** LIGHT, 052. An empty sheet, "Draw a finger across the page to lower the lamp", I do it, and "No 3864" rises out of the paper. I knew that number.
+- HAND, 026-027: the g is cut out and leaves a hole; I touch the pair, one g turns and lies down on the other. Until then I was sure of two people.
+- BARS, 081-084: two names, one of them Wren. "Wren covers it exactly." "Four letters. All right, it was me."
+- FIT, 067: it clicks. The wrong strip leaves a dark gap from side to side (141). By ear "The edges meet all along" is as good (192).
+- The piece says "half past six" and the pad said 18:30: I put that together myself.
+- What I laid out stayed: letters after Back, settings and library (226-242), a kept habit after the library (247-251), lamp after settings and mark after Back (254-258), light at 74 after Back and home (260-263),
+  a crooked piece after the library (265-269), a name on the bar after Back (274).
+- Wrong answers get a line of their own from Wren, and the bad end is honest: "The night page is still in two. So no page says where the parcel went."
+
+### What this does not show
+The printed text told me in road 1 what the letters look like before I had touched them all, so my "one hand" was helped. No real reader, finger, sound or speed. Read before road 1: the driver and the crew's brief; after it the
+script, the bindings and the page below. Still there from that page: hesitations 4, 6 and 12. Nothing of the app was changed.
+
+## The first player, 29 December 2026
+
 Played by somebody who built none of it and read nothing first.
 Numbers are pictures in `build/walk/`. `walk.sh start` empties that folder, so the pictures of walk 1 were gone
 when walk 2 began; I looked at them while I played. In walk 2 the numbers start again; no picture was opened

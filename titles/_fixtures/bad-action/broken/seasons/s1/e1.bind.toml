@@ -21,3 +21,11 @@ targets = ['text("key")']
 [[choice.option]]
 at = "The hour"
 targets = ['time(09:00,09:03)']
+
+# An old conversation lies in a file. No finger opens it as a chat.
+[[choice]]
+at = "Look at last year"
+present = "action"
+[[choice.option]]
+at = "Read it"
+targets = ['thread(rask-old)']

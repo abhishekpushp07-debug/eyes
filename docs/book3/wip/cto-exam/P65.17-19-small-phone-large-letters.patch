@@ -1,0 +1,113 @@
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/field/ExaminerSmallPhoneTest.kt b/surfaces/src/test/kotlin/studio/surfaces/field/ExaminerSmallPhoneTest.kt
+new file mode 100644
+index 000000000..26b192cc1
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/field/ExaminerSmallPhoneTest.kt
+@@ -0,0 +1,107 @@
++package studio.surfaces.field
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.size
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.dp
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.Words
++import studio.script.model.words.P65Words
++import studio.surfaces.SpokenScreen
++import studio.surfaces.description
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import kotlin.test.assertTrue
++
++/** The smallest phone with the largest letters: 360 dp by 568, twice as large. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class ExaminerSmallPhoneTest {
++    private val words = Words.of("en")
++
++    /** He scrolls down to the ways, goes, and the next corner begins with its cue and not in the middle of it. */
++    @Test
++    fun theNextCornerBeginsWithWhatHeCanSee() {
++        val walk = StreetSample.walk()
++        play({ followScene(walk, StreetSample.plan, "Where does he go?") }) {
++            scrollDown()
++            pick("Past the lamp maker")
++            pick(words.text(P65Words.NEAR))
++            pick(words.text(P65Words.GO))
++            val cue = checkNotNull(walk.corner).cue
++            val page = nodes().single { it.config.getOrNull(SemanticsActions.ScrollBy) != null }.boundsInRoot
++            val said = nodes().single { it.label == cue }
++            assertTrue(said.positionInRoot.y >= page.top, "the cue begins at ${said.positionInRoot.y}, the page at ${page.top}")
++        }
++    }
++
++    @Test
++    fun heCanTakeBackThatHeHasEnough() {
++        val watch = GateSample.scene(elapsedMs = 0)
++        watch.press()
++        watch.ask(open = true)
++        play({ watchScene(watch, PROMPT, GateSample.stills) {} }) {
++            for (word in listOf(P65Words.YES, P65Words.WATCH)) assertInReach(words.text(word))
++        }
++    }
++
++    /** A watch is made of what can be seen. With a full roll the one step that is left must not push it off the screen. */
++    @Test
++    fun theGateIsStillThereWhenTheRollIsFull() {
++        val sights = GateSample.watch.sights
++        val watch = GateSample.scene(kept = sights.take(GateSample.watch.shots).map { it.frame }, elapsedMs = 0)
++        play({ watchScene(watch, PROMPT, GateSample.stills) {} }) {
++            val seen = nodes().first { it.description == checkNotNull(watch.sight).line }.boundsInRoot
++            assertTrue(seen.height >= GATE, "the gate is ${seen.height} dp high")
++            assertInReach(words.text(P65Words.DOWN))
++        }
++    }
++
++    @Test
++    fun theOrderAndTheWayBackAreInReach() {
++        val draft = RaidDraft(HouseSample.brief, mapOf("two" to "yard", "four" to "gate"))
++        play({ raidScene(draft, HouseSample.plan, "Somebody will run. Which door does each unit take?") }) {
++            assertInReach(words.text(P65Words.ORDER))
++            pick(words.text(P65Words.ORDER))
++            for (word in listOf(P65Words.SEND, P65Words.NOT_YET)) assertInReach(words.text(word))
++        }
++    }
++
++    private fun SpokenScreen.scrollDown() {
++        val page = nodes().single { it.config.getOrNull(SemanticsActions.ScrollBy) != null }
++        checkNotNull(page.config.getOrNull(SemanticsActions.ScrollBy)?.action).invoke(0f, FAR)
++        advance(LONG)
++    }
++
++    private fun play(
++        scene: @Composable () -> Unit,
++        play: SpokenScreen.() -> Unit,
++    ) = spokenScreen({ smallest(scene) }, play)
++
++    @Composable
++    private fun smallest(content: @Composable () -> Unit) {
++        val density = LocalDensity.current.density
++        CompositionLocalProvider(LocalDensity provides Density(density, LETTERS)) {
++            Box(Modifier.size(WIDTH.dp, HEIGHT.dp)) { fieldDesk(content = content) }
++        }
++    }
++
++    private companion object {
++        const val PROMPT = "Watch the gate. Bring back the picture that shows who has a key."
++        const val LETTERS = 2f
++        const val WIDTH = 360
++        const val HEIGHT = 568
++        const val GATE = 120f
++        const val FAR = 5_000f
++        const val LONG = 1_000L
++    }
++}
