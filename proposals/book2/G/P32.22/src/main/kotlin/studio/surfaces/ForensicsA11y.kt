@@ -121,10 +121,14 @@ internal class ForensicsA11y(
             current = this
         }
 
+        private fun live() = !closed && current === this
+
         private fun claim(): Boolean {
-            if (closed || current !== this || preview == null || used) return false
+            if (!live() || preview == null || used) return false
             used = true
-            return unchanged() && currentPreview() === preview && !closed && current === this
+            // A preview lookup can replace the instrument while returning the same preview.
+            if (!unchanged() || !live() || currentPreview() !== preview) return false
+            return live() && unchanged() && live()
         }
 
         /** Passive updates share the page guard but never spend an activation or edit the answer. */
@@ -152,12 +156,22 @@ internal class ForensicsA11y(
 
         fun answer(send: () -> Boolean): Action? {
             if (closed || preview == null) return null
-            return action(if (bar.armed) words.confirm else words.send, edit = false) {
-                bar.press(preview) {
+            val armed = bar.armed
+            // An action clears current. A synchronous redraw during the bar's own lookup sets it again.
+            fun pending() = !closed && current == null && revision === preview
+            fun valid() = pending() && unchanged() && pending()
+            return action(if (armed) words.confirm else words.send, edit = false) {
+                if (armed != bar.armed) return@action false
+                val pressed = bar.press(preview) {
+                    if (!valid()) return@press false
                     val accepted = send()
                     if (accepted) closed = true
                     accepted
                 }
+                if (pressed && bar.armed && !valid()) {
+                    bar.cancel()
+                    false
+                } else pressed
             }
         }
     }

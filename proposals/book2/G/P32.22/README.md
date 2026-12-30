@@ -22,6 +22,11 @@ owner and live preview. Interruption, replacement or departure starts a new base
 When an external edit changes a choice inside one instrument, pass its exact identity to Page
 as the second argument. The instrument continues, but sameChoice becomes false and the old
 confirmation expires. Use a new identity even when the choice looks identical.
+The page checks its instrument before and after the live preview lookup. Supply a repeatable
+revision check. A lookup that changes the displayed instrument retires the old action, staged
+arrival and passive player callback even when the preview itself remains the same.
+The final bar also checks the preview. A replacement during that lookup cannot arm or submit
+the old answer, even when the same picture is redrawn. Read again before the next activation.
 
 An unfinished interval and checked rows waiting for Tie selected survive ordinary redraws only.
 Switching instruments, cancelling or replacing the live preview clears these drafts. A new From here

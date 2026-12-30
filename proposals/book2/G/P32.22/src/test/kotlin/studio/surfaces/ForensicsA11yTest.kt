@@ -258,6 +258,74 @@ class ForensicsA11yTest {
         assertEquals("Send", read().answer?.label)
     }
 
+    @Test fun equalPictureReplacementDuringPreviewLookupRetiresActionsSpeechAndConfirmation() {
+        var revision: Any = listOf(1)
+        var replace = false
+        val host = ForensicsA11y(words, true, spoken::add) {
+            if (replace) revision = listOf(1)
+            replace = false
+            Unit
+        }
+        val chosen = mutableListOf<String>()
+        var sent = 0
+        fun read() = host.picture("A", "B", listOf("Oval"), { it }, chosen::add, { revision }) {
+            sent++
+            true
+        }
+        val old = read().places.single()
+        replace = true
+        assertFalse(old.perform())
+        assertTrue(chosen.isEmpty())
+        read().places.single().press()
+        assertEquals(listOf("Oval"), chosen)
+        read()
+        val arrival = host.stagedArrival()
+        replace = true
+        assertFalse(arrival("Old"))
+        read().answer.press()
+        val confirm = requireNotNull(read().answer)
+        assertEquals("Confirm", confirm.label)
+        replace = true
+        assertFalse(confirm.perform())
+        val fresh = requireNotNull(read().answer)
+        assertEquals("Send", fresh.label)
+        fresh.press()
+        assertEquals(0, sent)
+        read().answer.press()
+        assertEquals(1, sent)
+        assertEquals(listOf("Cannot be changed"), spoken)
+    }
+
+    @Test fun secondLookupCannotArmOrSubmitAfterAnEditOrAnIdenticalRedraw() {
+        for (armed in listOf(false, true)) for (redraw in listOf(false, true)) {
+            var revision = Any()
+            var remaining = 0
+            var interrupt: () -> Unit = {}
+            val host = ForensicsA11y(words, true, spoken::add) {
+                if (remaining > 0 && --remaining == 0) interrupt()
+                Unit
+            }
+            var sent = 0
+            fun answer() = requireNotNull(host.picture("A", "B", listOf("Oval"), { it }, { fail() }, { revision }) {
+                sent++
+                true
+            }.answer)
+            if (armed) answer().press()
+            val old = answer()
+            interrupt = { if (redraw) answer() else revision = Any() }
+            remaining = 2
+            assertFalse(old.perform())
+            assertEquals(0, remaining)
+            assertFalse(old.perform())
+            val fresh = answer()
+            assertEquals("Send", fresh.label)
+            fresh.press()
+            assertEquals(0, sent)
+            answer().press()
+            assertEquals(1, sent)
+        }
+    }
+
     @Test fun untyingDisarmsConfirmationAndAllowsAnExplicitEmptyAnswer() {
         val list = reader(true).Lists(ListLinker(columns, allowNone = true), send = sets::add)
         list.read().choose(0, 1)
