@@ -54,7 +54,7 @@ internal class DatedMessagesTest {
             @ GROUP · Crew
             29 Dec 2029 Nana: Snow.
             09:22 Nana: Good.
-            ! 09:30 · Kit: Later
+            ! 09:30 · Nana: Later
             """.trimIndent()
     }
 }

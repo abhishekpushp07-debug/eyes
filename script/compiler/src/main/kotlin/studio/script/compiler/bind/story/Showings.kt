@@ -100,7 +100,7 @@ internal class Showings(
                 .orEmpty()
                 .filterIsInstance<Item.Message>()
                 .filter { (input.tree.resolved.contexts[it.ref] as? Context.InThread)?.id == thread }
-                .filter { words == null || Fold.normalize(it.text) == words }
+                .filter { words == null || Fold.normalize(it.text) == Fold.normalize(words) }
                 .mapNotNull { played(episode.number, it.ref) }
         }
 

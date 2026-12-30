@@ -29,7 +29,7 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
 - Notes that somebody writes to oneself need a line in `cast.toml`, with `members = ["self"]`. Else a chat with nobody but the owner is refused.
 - An app such as `@ Files` lies on every phone and is declared once in `cast.toml`, with `kind = "APP"`.
 - After `# AWAY END` the last heading goes on. After a new note, and after the `% END` of an `% IF` with a note, write the heading again;
-  a question without one is refused.
+  a question without one is refused. Only the glass of a shut phone asks for its code (`unlock`) before any chat is open.
 - A message is on two phones only when it is written on both. `# SAME: M0101` above each copy says that they are one, and an answer that
   points at one copy takes the other. Copies have the same date, minute, letters and sender. One between two people lies on their two
   phones, one to a group in this group on every phone.

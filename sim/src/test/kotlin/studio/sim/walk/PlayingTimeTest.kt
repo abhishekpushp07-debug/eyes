@@ -4,6 +4,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Test
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.vm.Vm
+import studio.engine.world.World
 import studio.kernel.ContactId
 import studio.kernel.Rng
 import studio.script.model.ir.Body
@@ -49,7 +51,8 @@ internal class PlayingTimeTest {
                     clock.advance(rest(given.size).roundToLong())
                     Move(plan.beats[given.size].input, MoveKind.SEND)
                 }
-            val player = LiveSession(clock.director, plan.title, plan.pack, clock::advance, carry = plan.before)
+            val opening = Vm.run(plan.pack, World.start(plan.title, plan.pack, plan.before))
+            val player = LiveSession(clock.director, plan.title, plan.pack, clock::advance, opening)
             val stop = player.run(patient, Rng(1)).stop
             assertEquals(Stop.ENDED, stop, "${plan.title.manifest.id} ${plan.pack.header.episode} $reader")
             clock.nowMs + rest(plan.beats.size)
