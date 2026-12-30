@@ -196,7 +196,7 @@ internal class FilmEveningTest {
         checkNotNull(view.surfaceTextureListener).onSurfaceTextureAvailable(SurfaceTexture(0), view.width, view.height)
     }
 
-    /** What is drawn there, against the file, both as small as a stamp. The other pictures of this title are 19 and more away. */
+    /** What is drawn there, against the file, both as small as a stamp. Other pictures of this title are 19 away. */
     private fun SlicePlayer.looksLike(
         place: Rect,
         file: String,
@@ -225,7 +225,7 @@ internal class FilmEveningTest {
     private fun Bitmap.awayFrom(other: Bitmap): Double =
         (0 until width * height)
             .map { getPixel(it % width, it / width) to other.getPixel(it % width, it / width) }
-            .flatMap { (here, there) -> listOf(RED, GREEN, BLUE).map { abs((here shr it and BYTE) - (there shr it and BYTE)) } }
+            .flatMap { (here, there) -> COLOURS.map { abs((here shr it and BYTE) - (there shr it and BYTE)) } }
             .average()
 
     private companion object {
@@ -234,10 +234,8 @@ internal class FilmEveningTest {
         const val NOBODY = "17:10 to 17:14"
         const val STAMP = 12
         const val NEAR = 8.0
-        const val RED = 16
-        const val GREEN = 8
-        const val BLUE = 0
         const val BYTE = 255
+        val COLOURS = listOf(16, 8, 0)
         val RIGHT =
             listOf(
                 "Yes. Out on the right, and nobody looked at him.",
