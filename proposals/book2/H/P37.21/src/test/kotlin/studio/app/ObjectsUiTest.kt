@@ -31,7 +31,7 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         val workerBytes: Long = 0,
         val vetoBytes: Long? = null,
     ) {
-        LIVE, STILLS, FAULT, DELAYED_LOSS, LAST_BYTE, DENIED, GROW_TO_LIMIT, GROW_OVER_LIMIT,
+        LIVE, STILLS, FAULT, DELAYED_LOSS, REOPEN_LOSS, LAST_BYTE, DENIED, GROW_TO_LIMIT, GROW_OVER_LIMIT,
         MISSING({ null }), NEGATIVE({ -1L }), THROWING({ error("shared counter unavailable") }),
         OUT_OF_MEMORY({ throw OutOfMemoryError("shared counter") }),
         MID_EXACT(replacementStaging = 9), MID_DENIED(replacementStaging = 10),
@@ -105,7 +105,8 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         return loads.isEmpty() || bytes != mode.vetoBytes
     }
 
-    private val slots = ObjectPair.BufferViewer({ readShared() }, ::layout, ::allowAllocation, ::load)
+    private fun viewer() = ObjectPair.BufferViewer({ readShared() }, ::layout, ::allowAllocation, ::load)
+    private var slots = viewer()
     private var level = Level.NORMAL
     private val guard = ThermalGuard { level }
     private data class Tap(val side: Side, val x: Int)
@@ -115,6 +116,8 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
     private lateinit var pair: ObjectPair
     private lateinit var drawnLower: ObjectPair.Frame
     private lateinit var view: () -> Unit
+    private var visit: Any? = null
+    private lateinit var rendererLost: () -> Unit
 
     private fun item(id: String, pose: ViewPose) = ObjectPair.Item(
         id, 1.0, pose, listOf(
@@ -133,6 +136,10 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         }
 
         override fun tryViewer(origin: Origin): Boolean {
+            // A posted renderer event belongs to its opening, even if the same pin is opened again.
+            val ticket = Any()
+            visit = ticket
+            rendererLost = { if (visit === ticket) showNearestStill() }
             guard.open(this, true, 0, 0)
             return true
         }
@@ -146,6 +153,16 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
             upper.useStills()
         }
         override fun releaseRenderer() = pair.useStills()
+    }
+
+    private val binder = ObjectPinCard({ it }, host)
+
+    private fun closeVisit() {
+        visit = null
+        binder.dismissDetail()
+        upper.close()
+        guard.close()
+        pair.close()
     }
 
     private fun strip() = KeptViews(1, mapOf("s0" to 1, "s1" to 2), "full")
@@ -163,12 +180,13 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
 
     private fun prepare() {
         val saved = savedViews()
-        val card = checkNotNull(ObjectPinCard({ it }, host).bind("a", listOf(
+        val previousLoads = loads.size
+        val card = checkNotNull(binder.bind("a", listOf(
             ObjectPinCard.State("s0", listOf("a-start")),
             ObjectPinCard.State("s1", listOf("a-front", "a-flat", "a-side")),
         )))
         card.open()
-        assertTrue(loads.isEmpty())
+        assertEquals(previousLoads, loads.size)
         val strip = strip()
         assertTrue(strip.load(1, saved))
         var pose = front
@@ -218,7 +236,7 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
 
     private fun fault() {
         when (question) {
-            Question.STATE, Question.PAIR -> host.showNearestStill() // Loss and trim share this entry point.
+            Question.STATE, Question.PAIR -> rendererLost() // Loss and trim share this entry point.
             Question.LIGHT -> {
                 level = Level.THROTTLED
                 guard.update(16, 0, gestureActive = true)
@@ -270,7 +288,7 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         if (late != null) {
             val pose = if (late.side == Side.Lower) previousLower.pose else (previous.incoming ?: previous.shown).pose
             assertNull(hit(question.answer.first, pose, null, late))
-            host.showNearestStill()
+            rendererLost()
         }
         if (mid) {
             // Pick the displayed lower still first. Its miss requests a swap while three taps are queued.
@@ -284,7 +302,8 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         // A Mid swap can retire the upper slot while the lower one is still live.
         if (!frames.first().live) upper.useStills()
         val frame = checkNotNull(upper.frame())
-        val upperLive = admitted && !mid && mode != Mode.FAULT && mode != Mode.DELAYED_LOSS &&
+        val upperLive = admitted && !mid && mode != Mode.FAULT &&
+            mode != Mode.DELAYED_LOSS && mode != Mode.REOPEN_LOSS &&
             mode != Mode.GROW_OVER_LIMIT && mode.failedRead == null
         val lowerLive = upperLive || replaced
         assertEquals(listOf(upperLive, lowerLive), frames.map { it.live })
@@ -368,6 +387,19 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
 
     @Test fun queuedTapSurvivesTheNextSafeFrame() {
         val baseline = checkNotNull(slots.measure())
+        val retiredLoss = if (mode == Mode.REOPEN_LOSS) {
+            prepare()
+            val posted = try {
+                open()
+                rendererLost
+            } finally {
+                closeVisit()
+            }
+            assertEquals(baseline, slots.measure())
+            assertTrue(slots.retired)
+            slots = viewer()
+            posted
+        } else null
         prepare()
         try {
             open()
@@ -377,6 +409,16 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
             assertEquals(listOf(turned, turned), before.map { it.pose })
             if (!admitted) assertEquals(baseline, slots.measure())
             queueTaps(before.last())
+            if (retiredLoss != null) {
+                val wipe = checkNotNull(upper.frame())
+                val taps = pending.toList()
+                retiredLoss()
+                assertEquals("old renderer retired the reopened pair", ObjectPair.Usage(0, 32, 32), slots.measure())
+                assertTrue(wipe === upper.frame())
+                assertTrue(answers.isEmpty())
+                assertEquals(taps, pending.toList())
+                rendererLost()
+            }
             replay()
             assertEquals(listOf(question.answer), answers)
             assertTrue(pending.isEmpty())
@@ -392,13 +434,12 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
                 assertEquals(baseline, slots.measure())
             }
         } finally {
-            upper.close()
-            guard.close()
-            pair.close()
+            closeVisit()
         }
         assertTrue(pair.frames(100.0).isEmpty())
         assertEquals(when (mode) {
             Mode.STILLS -> emptyList()
+            Mode.REOPEN_LOSS -> Side.entries + Side.entries
             Mode.DENIED, Mode.MID_DENIED, Mode.MID_BUSY_DENIED,
             Mode.MID_BUSY_VETO_SLOT, Mode.MID_BUSY_VETO_STAGING -> listOf(Side.Upper)
             else -> Side.entries

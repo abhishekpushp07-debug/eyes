@@ -1,7 +1,7 @@
 # Objects through the interface
 
 P37.21 is a synthetic JVM draft for `:app`. ObjectsUiTest runs three questions
-in nineteen modes for 57 cases. Compile the internal drafts together for this check only.
+in twenty modes for 60 cases. Compile the internal drafts together for this check only.
 
 The test host drags the P37.06 handle to 90° azimuth and 8° elevation, saves
 the pose and reloads it into a fresh strip. The lower object starts with a
@@ -53,6 +53,22 @@ Two fresh taps at the same coordinate then produce the exact answer once.
 To reproduce the lower failure, remove `if (lower === drawnLower)` and its
 `assertTrue(it === lower)` in a temporary copy. Run ObjectsUiTest below.
 The old lower miss then answers the pair question on the new still.
+
+## Delayed loss after returning to the same pin
+
+REOPEN_LOSS closes a live visit with a renderer loss callback still queued.
+The same card binder and thermal guard open the same pin again with a fresh
+pair and wipe. Queue the miss, hit and repeat on the second visit, then
+deliver the first renderer's callback. The wipe must be the same frame,
+both 32-byte slots must remain live and the three taps must stay queued.
+The second renderer's own loss switches both objects to stills on the next
+draw. Only the first hit answers. Both visits must return to baseline.
+
+These callbacks are specific to one renderer. Global heat observations
+still go to the shared thermal guard. To reproduce the fault in a temporary
+copy, replace `if (visit === ticket) showNearestStill()` with
+`showNearestStill()` in the renderer callback and run ObjectsUiTest.
+The stale callback then frees both new slots for all three questions.
 
 ## Mid replacement during replay
 
