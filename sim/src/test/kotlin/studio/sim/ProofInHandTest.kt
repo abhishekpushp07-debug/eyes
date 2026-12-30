@@ -1,5 +1,7 @@
 package studio.sim
 
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import kotlin.io.path.createDirectories
@@ -86,8 +88,13 @@ internal class ProofInHandTest {
         val lock = "? UNLOCK · What opens it?\n- [ok] The day => It opens. {OPEN}\n- [x] Leave it => Not now."
         val inside = play("'always'", "$MOVED\n$lock\n% IF OPEN | Open\n$FIND\n% END", binding = ASK + LOCK)
         assertEquals(ended, inside.stops.first())
-        val behind = play("'always'", "$MOVED\n$lock\n$FIND", binding = ASK + LOCK)
-        assertEquals(setOf(Stop.ENDED, Stop.SOFT_LOCK), behind.stops.first().keys)
+        // Nobody would get on from there, so no such chapter is made (writer-3).
+        val refused = assertFailsWith<AssertionError> { play("'always'", "$MOVED\n$lock\n$FIND", binding = ASK + LOCK) }
+        assertTrue("shed can have stayed shut here" in refused.message.orEmpty(), refused.message)
+        // A clock ends the question for him, and still the robot knows that the paper lay behind the lock.
+        val timed = ASK.replace("\"retry\"", "\"commit\"\ndeadline = 60") + "onTimeout = true\n"
+        val behind = play("'always'", "$MOVED\n$lock\n$FIND", binding = timed + LOCK)
+        assertEquals(ended, behind.stops.first())
         assertEquals(listOf("s1.e1:4, answer 2"), behind.found.single().road)
     }
 
