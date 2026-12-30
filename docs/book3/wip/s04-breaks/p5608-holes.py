@@ -39,5 +39,7 @@ CUTS = [
     ("a film beside a photo has its own name", "p", "if (names.isAlone(pc)) line", "if ({on} || names.isAlone(pc)) line"),
     ("an archive is an old day", "t", "input.archived() + ", "(if ({on}) emptyList() else input.archived()) + "),
     ("seeds.toml is an old day", "t", "input.seeded() + ", "(if ({on}) emptyList() else input.seeded()) + "),
+    ("only a plain false is no stand-in", "m", 'told.data[it].toString() != "false"', '({off} && told.data[it].toString() != "false" || told.data[it].toString() == "true")'),
+    ("a key with a hyphen is the key", "m", 'it.filter(Char::isLetter).lowercase() == "standin"', '(if ({on}) it.replace("_", "") else it.filter(Char::isLetter)).lowercase() == "standin"'),
     ("the words of an answer are only words", "t", "input.told())", "(if ({on}) emptyList() else input.told()))"),
 ]
