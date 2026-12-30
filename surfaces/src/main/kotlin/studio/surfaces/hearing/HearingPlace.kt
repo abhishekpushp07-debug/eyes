@@ -107,12 +107,13 @@ internal class HearingPlace(
     suspend fun quiet(
         view: SittingView,
         around: Around,
+        back: suspend () -> Unit,
     ) {
         val paper = state.table.reading ?: return
         before = view
         state.table.give()
         try {
-            state.hush.fall(paper, around.still, around.senses)
+            state.hush.fall(paper, around.still, around.senses, back)
         } finally {
             before = null
             state.table.putBack()
