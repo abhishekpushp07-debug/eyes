@@ -42,9 +42,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -155,12 +157,17 @@ private fun Modifier.takenOut(
     said: String,
     reason: String?,
     takeOut: () -> Unit,
-): Modifier =
-    clickable(onClickLabel = Studio.lexicon.text(OUT), role = Role.Button, onClick = takeOut)
+): Modifier {
+    // It says by itself that it lies there. As soon as the bench has spoken of it, the bench has the word.
+    var tells by remember { mutableStateOf(reason == null) }
+    LaunchedEffect(reason) { if (reason != null) tells = false }
+    return clickable(onClickLabel = Studio.lexicon.text(OUT), role = Role.Button, onClick = takeOut)
         .semantics {
             contentDescription = said
             if (reason != null) stateDescription = reason
+            if (tells && reason == null) liveRegion = LiveRegionMode.Polite
         }
+}
 
 @Composable
 private fun proof(
