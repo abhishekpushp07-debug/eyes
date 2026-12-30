@@ -1,10 +1,10 @@
-base d733a00f4 (book3/s03). The reader's ear, S13's commit read. Apply: tail -n +3 FILE | git apply --3way
-NOT run: anything. ReadAloud.kt rewritten, ReadAloudPlayerTest new, ReadAloudTest is S13's
+base d733a00f4 (book3/s03)
+Reader of S13's 1e48ef3cd (decision 128), stopped by the CTO's brake at 06:02 UTC: S13's commit plus the reader's additions to ReadAloud.kt and his two tests. NOT RUN; TempReadAloudBeforeTest is a helper and never lands. The 16 reading tests of the tree have not run again.
 diff --git a/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/ReadAloud.kt b/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/ReadAloud.kt
-index 5b3a07ba8..40999559a 100644
+index 5b3a07ba8..9d06f2e5d 100644
 --- a/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/ReadAloud.kt
 +++ b/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/ReadAloud.kt
-@@ -1,35 +1,78 @@
+@@ -1,35 +1,85 @@
  package studio.ui.testkit.audit
  
 -import android.graphics.Rect
@@ -95,7 +95,7 @@ index 5b3a07ba8..40999559a 100644
 +
 +@OptIn(InternalComposeUiApi::class)
 +private fun said(row: List<SemanticsNode>): List<String> =
-+    kinds.map { kind -> row.mapNotNull { kind(it.config) }.joinToString() } +
++    kinds.map { kind -> row.mapNotNull { kind(it.config) }.joinToString() }.also { TEMP(it) } +
 +        row.flatMap { (it.layoutInfo as? InteroperableComposeUiNode)?.getInteropView()?.found().orEmpty() }
 +
 +private val kinds: List<(SemanticsConfiguration) -> String?> =
@@ -105,6 +105,13 @@ index 5b3a07ba8..40999559a 100644
 +        { it.getOrNull(SemanticsProperties.EditableText)?.text },
 +        { it.getOrNull(SemanticsProperties.StateDescription) },
 +    )
++
++private fun TEMP(all: List<String>) {
++    if (all.count { it.isNotEmpty() } > 1 || all[3].isNotEmpty() || all[2].isNotEmpty()) {
++        val who = Throwable().stackTrace.firstOrNull { it.className.contains("Test") && it.className.startsWith("studio") }
++        java.io.File("/tmp/claude-0/s/002362806656/scratchpad/page/both.txt").appendText("${who?.className?.substringAfterLast('.')}#${who?.methodName} | ${all.joinToString(" | ")}\n")
++    }
++}
 diff --git a/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/ReadAloudPlayerTest.kt b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/ReadAloudPlayerTest.kt
 new file mode 100644
 index 000000000..4ec185478
@@ -360,3 +367,40 @@ index 000000000..d1f198535
 +        const val ROW = 48
 +    }
 +}
+diff --git a/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/TempReadAloudBeforeTest.kt b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/TempReadAloudBeforeTest.kt
+new file mode 100644
+index 000000000..588a5708b
+--- /dev/null
++++ b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/TempReadAloudBeforeTest.kt
+@@ -0,0 +1,31 @@
++package studio.ui.testkit.audit
++
++import android.graphics.Rect
++import android.view.View
++import androidx.compose.ui.node.RootForTest
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getAllSemanticsNodes
++import androidx.compose.ui.semantics.getOrNull
++import androidx.core.view.allViews
++
++// TEMPORARY
++internal class TempReadAloudOursTest : ReadAloudPlayerTest() {
++    override fun View.tool() = before { root, id ->
++        val info = root.accessibilityNodeProvider?.createAccessibilityNodeInfo(id)
++        info != null && !Rect().also(info::getBoundsInScreen).isEmpty
++    }
++}
++
++internal class TempReadAloudS13Test : ReadAloudPlayerTest() {
++    override fun View.tool() = before { root, id -> root.accessibilityNodeProvider?.createAccessibilityNodeInfo(id)?.className != null }
++}
++
++private fun View.before(has: (View, Int) -> Boolean): List<String> =
++    allViews.filter { it is RootForTest }.flatMap { root ->
++        (root as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).filter { has(root, it.id) }
++    }.map { it.words() }.filter(String::isNotEmpty).toList()
++
++private fun SemanticsNode.words(): String =
++    config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
++        ?: config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text }
