@@ -129,7 +129,7 @@ class DeliveryCoordinatorTest {
             }
             return settled && finishRetirement()
         }
-        fun finishRetirement() = retirement.finish(owner, generations::get) { event ->
+        fun finishRetirement() = retirement.finish(installations, generations::get) { event ->
             val id = event.attempt.id
             bound = bound.filterNot { it.attempt.transfer === event.attempt && it.generation == event.generation }
             generations.remove(id)
@@ -144,12 +144,12 @@ class DeliveryCoordinatorTest {
         override fun recordVerification(writer: Any, id: UnitId, generation: Long, valid: Boolean): Boolean {
             if (writer !== installationWriter || !installationsCurrent ||
                 state(id).value != DeliveryState.Installed) return false
-            val settled = installations.verify(id, generation, generations[id], valid) { issued ->
+            val settled = installations.verify(id, generation, generations[id], valid, now, retirement) { issued ->
                 transport.verify(writer, issued, generation, valid, now).also { if (it) verified.add(issued) }
             }
-            if (!settled) return false
+            if (!settled || !finishRetirement()) return false
             bound = bound.filterNot { it.attempt.id == id }
-            if (!valid) {
+            if (!valid && generations[id] == generation) {
                 generations.remove(id)
                 state(id).value = DeliveryState.Failed(DeliveryFailure.Integrity)
             }
@@ -920,7 +920,7 @@ class DeliveryCoordinatorTest {
         check(!book.discard(Discard(transfer, 2, 3), 2, 3, retirement) { error("copy") })
         check(!book.discard(event, 2, 3, retirement) { true })
         check(book.discard(event, 2, 3, retirement) { issued -> retirement.acknowledge(event) { issued === dispatch } })
-        check(retirement.finish(owner, { 2L }) { check(it === event) } && !owner.current(id, 2))
+        check(retirement.finish(book, { 2L }) { check(it === event) } && !owner.current(id, 2))
         check(!book.discard(event, 2, 3, retirement) { error("duplicate") })
     }
 
@@ -2311,5 +2311,107 @@ class DeliveryCoordinatorTest {
         arrive(live)
         check(app.reconcile(select(live, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
         check(starts == listOf(first, second, live) && port.beginForeground(1))
+    }
+
+    private fun blockSettlement(): java.nio.file.Path {
+        val name = Files.list(physical).use { it.toList().single { path -> path != counter }.fileName }
+        return Files.createFile(Files.createDirectory(settledDir.resolve(name)).resolve("busy"))
+    }
+
+    private fun unblockSettlement(child: java.nio.file.Path) {
+        Files.delete(child)
+        Files.delete(child.parent)
+    }
+
+    @Test fun failedIntegrityDeletionSurvivesColdReplacementWithOriginalBackoff() = runBlocking {
+        val id = file(1)
+        val client = Shell("same")
+        val app = open(client)
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        val issued = checkNotNull(port.transport.active)
+        arrive(id, bad = true)
+        val generation = generations.getValue(id)
+        val busy = blockSettlement()
+        now = 75
+        val stale = select(id, Trigger.Retry)
+        check(app.reconcile(stale) == null && port.receipts.committed() == stale.epoch)
+        check(verified.single() === issued && port.transport.pending().isEmpty() && owner.current(id, generation))
+        val fresh = open(Shell("same"))
+        check(port.client == client && port.client !== client && fresh.reconcile(stale) == null)
+        check(!port.installationsCurrent && !port.beginForeground(1)) { "failed corruption retirement was forgotten" }
+        unblockSettlement(busy)
+        restore()
+        check(!owner.current(id, generation) && port.state(id).value == DeliveryState.Failed(DeliveryFailure.Integrity))
+        link.set(Link.Metered)
+        now = 1_074
+        val early = select(id, Trigger.Retry, mobile = true)
+        fresh.reconcile(early)
+        now++
+        fresh.reconcile(early)
+        fresh.reconcile(select(id, Trigger.Retry))
+        check(starts == listOf(id))
+        fresh.reconcile(select(id, Trigger.Retry, mobile = true))
+        check(port.transport.active?.number == 2 && port.active?.client === port.client && verified.single() === issued)
+    }
+
+    @Test fun failedDeletionWaitsForTheNewPendingGenerationBeforeChangingInventory() = runBlocking {
+        val id = file(1)
+        val client = Shell("same")
+        val app = open(client)
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        val issued = checkNotNull(port.transport.active)
+        arrive(id)
+        val event = terminal(issued.transfer as Attempt, generations.getValue(id))
+        check(temp.root.toPath().resolve(event.generation.toString()).toFile().deleteRecursively())
+        val busy = blockSettlement()
+        check(app.reconcile(select(id, Trigger.Retry)) == null && acknowledged.single() === issued)
+        val fresh = open(Shell("same"))
+        check(port.client == client && port.client !== client && !port.installationsCurrent)
+        unblockSettlement(busy)
+        // Simulate an independently authorized transport completion before storage catches up.
+        now = event.at + 1_000L
+        val transfer = Attempt(port.client, id, true, true, false)
+        val next = checkNotNull(port.transport.admit(port.client, id, now, true, transfer))
+        val generation = physicalGeneration + 1
+        check(port.transport.settle(next, null, now, generation))
+        restore()
+        check(!port.installationsCurrent && owner.current(id, event.generation) &&
+            port.state(id).value == DeliveryState.Installed) { "old retirement overwrote a pending replacement" }
+        val stale = select(id, Trigger.Retry)
+        check(fresh.reconcile(stale) == null && port.receipts.committed() == stale.epoch)
+        check(!port.beginForeground(1) && !discard(event))
+        val bytes = byteArrayOf(1, 1)
+        val root = temp.root.toPath().resolve(generation.toString())
+        Files.createDirectories(root.resolve("packs"))
+        Files.writeString(root.resolve("manifest.tsv"), "packs/e1.pack\t2\t${hash(bytes)}\n")
+        Files.write(root.resolve("packs/e1.pack"), bytes)
+        check(owner.register(id, ++physicalGeneration))
+        generations[id] = generation
+        val replacement = open(Shell("same"))
+        check(port.installationsCurrent && owner.current(id, generation) && !owner.confirms(id, generation))
+        check(port.transport.pending().single().attempt === next && next.number == 2)
+        check(replacement.reconcile(stale) == null && !discard(event))
+        repeat(2) { check(open().reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready) }
+        check(owner.confirms(id, generation) && verified.single() === next && acknowledged.single() === issued)
+        check(port.beginForeground(1))
+    }
+
+    @Test fun failedIntegrityDeletionNeverRemovesAnAttestedReinstall() = runBlocking {
+        val id = file(1)
+        val app = open()
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        arrive(id, bad = true)
+        val original = generations.getValue(id)
+        val busy = blockSettlement()
+        check(app.reconcile(select(id, Trigger.Retry)) == null)
+        unblockSettlement(busy)
+        arrive(id, rebind = false)
+        val replacement = generations.getValue(id)
+        check(replacement > original && owner.confirms(id, replacement))
+        repeat(2) {
+            check(open().reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+            check(owner.confirms(id, replacement) && !owner.retire(id, original))
+        }
+        check(verified.size == 1 && starts == listOf(id) && port.beginForeground(1))
     }
 }

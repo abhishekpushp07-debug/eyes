@@ -153,10 +153,13 @@ internal class DiscardRetirement {
     }
 
     /** Run without interruption after acknowledgement or a complete rebind. Never retire a replacement. */
-    fun finish(owner: SettledGenerations, generation: (UnitId) -> Long?, retired: (Discard) -> Unit): Boolean {
+    fun finish(receipts: InstallationReceipts<*>, generation: (UnitId) -> Long?, retired: (Discard) -> Unit): Boolean {
         val event = confirmed ?: return true
         val id = event.attempt.id
         val current = generation(id) ?: return false
+        val owner = receipts.owner
+        val pending = receipts.pendingGeneration(id)
+        if (pending != null && (pending != current || pending <= event.generation)) return false
         if (current == event.generation) {
             if (!owner.retire(id, current)) return false
             retired(event)
@@ -168,16 +171,17 @@ internal class DiscardRetirement {
 
 /** Bind the complete transport snapshot on the serialized writer. D stays opaque to the shell. */
 internal class InstallationReceipts<D : Any>(val owner: SettledGenerations) {
-    private class Bound<D>(val dispatch: D, val generation: Long, val discard: Discard?)
+    private class Bound<D>(val dispatch: D, val transfer: Attempt, val generation: Long, val discard: Discard?)
     private val pending = mutableMapOf<UnitId, Bound<D>>()
 
     fun bind(id: UnitId, client: Any, transfer: Any, dispatch: D, generation: Long, discardedAt: Long?): Boolean {
         if (transfer !is Attempt || transfer.id != id || transfer.client !== client || id in pending ||
             generation <= 0 || discardedAt != null && discardedAt < 0) return false
-        pending[id] = Bound(dispatch, generation, discardedAt?.let { Discard(transfer, generation, it) })
+        pending[id] = Bound(dispatch, transfer, generation, discardedAt?.let { Discard(transfer, generation, it) })
         return true
     }
 
+    fun pendingGeneration(id: UnitId) = pending[id]?.generation
     val discards get() = pending.values.mapNotNull { it.discard }
     /** Only an independent, trusted inventory can identify a base or already settled generation. */
     fun generation(id: UnitId, current: Long?): Long? {
@@ -205,12 +209,18 @@ internal class InstallationReceipts<D : Any>(val owner: SettledGenerations) {
         return true
     }
 
-    fun verify(id: UnitId, expected: Long, current: Long?, valid: Boolean, confirm: (D) -> Boolean): Boolean {
+    fun verify(
+        id: UnitId, expected: Long, current: Long?, valid: Boolean, now: Long, retirement: DiscardRetirement,
+        confirm: (D) -> Boolean,
+    ): Boolean {
         if (expected != generation(id, current)) return false
         val prior = pending[id] ?: return valid || owner.retire(id, expected)
-        if (prior.discard != null || !confirm(prior.dispatch)) return false
+        if (prior.discard != null || retirement.pending) return false
+        val accepted = if (valid) confirm(prior.dispatch)
+            else retirement.acknowledge(Discard(prior.transfer, expected, now)) { confirm(prior.dispatch) }
+        if (!accepted) return false
         pending.remove(id)
-        return if (valid) owner.attest(id, expected) else owner.retire(id, expected)
+        return !valid || owner.attest(id, expected)
     }
 }
 
