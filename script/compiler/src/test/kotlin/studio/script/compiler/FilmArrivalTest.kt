@@ -89,7 +89,7 @@ internal class FilmArrivalTest {
         val line = pack.ops.indexOfFirst { ((it as? Op.Say)?.body as? Body.Text)?.text.orEmpty().startsWith("17.14") }
         assertEquals(line, assertNotNull(FilmTable.TABLE.of(pack)?.get(AssetId("yard"))).item)
         assertEquals(setOf(line), pack.mediaShown()["film yard"])
-        val evenings = evenings(start + typed, brought.substringBefore("[[choice]]"), rows).packs()
+        val evenings = evenings(start + typed + end, brought.substringBefore("[[choice]]"), rows).packs()
         assertEquals(listOf(line, -1), evenings.map { FilmTable.TABLE.of(it)?.get(AssetId("yard"))?.item })
     }
 
