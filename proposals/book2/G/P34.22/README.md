@@ -172,6 +172,9 @@ leaves the current selection and any confirmation in place.
   Replacing the preview retires the old actions
   even when the same groups remain. Bind only a complete page in display order. Any replacement
   during binding discards the panel.
+  If the final visibility check switches the date from 31 December to 1 January,
+  the old year heading must stay silent even when the row and preview are unchanged.
+  Bind the January page before speaking its year or opening its row.
   Entering search cancels the previous spoken confirmation. It never settles a return or starts Find.
 
 To reproduce a stale action, display a pin for the same year as a message. Keep a heading,

@@ -279,7 +279,10 @@ internal class CaseA11y(
         reader.cancel()
         val groups = search.displayed
         if (groups.isEmpty()) return emptyList()
-        val page = reader.Page(groups) { search.displayed === groups && active() }
+        val page = reader.Page(groups) {
+            // A visibility lookup can change the date without replacing the preview.
+            search.displayed === groups && active() && search.displayed === groups
+        }
         fun live() = page.observe { true }
         val sections = groups.map {
             if (!live()) return emptyList()

@@ -1208,6 +1208,31 @@ class CaseA11yTest {
         assertEquals(listOf("Year 2021"), speech)
     }
 
+    @Test fun switchingYearsDuringTheLastVisibilityCheckSilencesTheOldHeading() {
+        val row = Row(Source.PIN, "Source", "Same", 1)
+        val search = DaySearch(listOf(DayHit(31, 12, 1999, row), DayHit(1, 1, 2000, row)))
+        search.groups(31, 12)
+        var rollover = false
+        var afterPreview = false
+        val host = CaseA11y(ForensicsA11y(words, false, speech::add) {
+            afterPreview = rollover
+            Unit
+        })
+        val old = host.daySearch(search, "Day only", active = {
+            if (afterPreview) search.groups(1, 1)
+            true
+        }) { "Year $it" }.single()
+        rollover = true
+        assertFalse(old.speakHeading())
+        assertTrue(speech.isEmpty())
+        assertFalse(old.action("Open", 31, 12, row, chosen::add).perform())
+        val fresh = host.daySearch(search, "Day only") { "Year $it" }.single()
+        assertTrue(fresh.speakHeading())
+        assertEquals(listOf("Year 2000"), speech)
+        assertTrue(fresh.action("Open", 1, 1, row, chosen::add).perform())
+        assertEquals(listOf(1), chosen)
+    }
+
     @Test fun emptyPreviewRetiresActionsEvenWhenTheSameSearchSurvivesReaderRestart() {
         val row = Row(Source.INFO, "Source", "Text", 7)
         val search = DaySearch(listOf(DayHit(7, 2, 2021, row)))
