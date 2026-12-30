@@ -97,7 +97,7 @@ class PrivacySectionTest {
             }
         }
         var failSettings = false
-        fun open(): PrivacySection {
+        fun open(readAge: () -> AgeAnswer = { answer }): PrivacySection {
             val local = JournaledForgetSettings({ false }, {})
             val batches = local.queue(disk) { 7 }
             val choices = ConsentSettings(saved, journal) {
@@ -107,7 +107,7 @@ class PrivacySectionTest {
             }
             val store = AppConsentStore(choices, { version }, { 7 }, batches::clear)
             val deletion = ForgetRequest(batches, local, store, { false }) { error("offline") }
-            return PrivacySection(store, batches, deletion, { answer }, { id }) {}
+            return PrivacySection(store, batches, deletion, readAge, { id }) {}
         }
     }
 
@@ -143,6 +143,39 @@ class PrivacySectionTest {
         assertArrayEquals(byteArrayOf(1), queue.body(Diagnostics, diagnostic))
         after.setSharing(Usage, true)
         assertNull(after.view(true).preview)
+    }
+
+    @Test fun failedDiagnosticRetirementKeepsUsageUntilItsOwnTermsExpire() = with(Restart()) {
+        val before = open()
+        before.setSharing(Usage, true)
+        before.setSharing(Diagnostics, true)
+        val bytes = wire.encodeToByteArray()
+        assertTrue(queue.append(Usage, id, bytes))
+        assertTrue(queue.append(Diagnostics, BatchId(1, 1), byteArrayOf(1)))
+
+        failRetirement = true
+        assertThrows(java.io.IOException::class.java) { before.setSharing(Diagnostics, false) }
+        assertThrows(java.io.IOException::class.java) { open() }
+        assertNull(marker?.usage)
+        assertEquals(ConsentState.Declined, marker?.diagnostics)
+        assertTrue(queue.pending(Diagnostics).isEmpty())
+        assertArrayEquals(bytes, queue.body(Usage, id))
+
+        failRetirement = false
+        assertNotNull(open().view(true).preview)
+        assertNull(marker)
+        var reads = 0
+        val reopened = open {
+            if (++reads == 2) version++ // The last age lookup crosses the usage terms change.
+            answer
+        }
+        val view = reopened.view(true)
+        assertNull(view.preview)
+        assertEquals(mapOf(Usage to false, Diagnostics to false), view.switches.associate { it.purpose to it.enabled })
+        assertEquals(ConsentState.Unknown, saved.usage.state)
+        assertEquals(ConsentState.Declined, saved.diagnostics.state)
+        assertTrue(disk.data.isEmpty())
+        assertNull(marker)
     }
 
     @Test fun minorLockSurvivesJournalRetirementFailureAfterBothPurges() = with(Restart()) {

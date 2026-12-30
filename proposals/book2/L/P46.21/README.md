@@ -77,3 +77,9 @@ Record an underage answer with both queues populated. Fail only the final
 withdrawal journal clear after both queues are empty. Keep it failing across
 one reopen with a stale adult answer. Once the journal is writable, neither
 switch can be enabled, the restriction is visible and no preview returns.
+
+Decline diagnostics and fail the journal clear twice, including a restart.
+The usage batch must survive byte for byte. Recover, then change usage terms
+during the final age lookup. That view must omit the preview, disable both
+switches and retain the explicit diagnostic refusal. Recheck age after a
+lost grant because purging a queue can also change the recorded answer.

@@ -49,19 +49,25 @@ class PrivacySection(
         val body = if (id != null && !forget.pending && consent.state(Usage) === grant) {
             queue.body(Usage, id)
         } else null
-        // A purge can change the terms for the other purpose. Only a lost usage grant
-        // can trigger a second purge after the first diagnostics check on this writer.
-        val diagnosticGrant = consent.state(Diagnostics) as? Granted
-        val usage = consent.state(Usage) as? Granted
-        val diagnostics = diagnosticGrant != null &&
-            (usage != null || consent.state(Diagnostics) === diagnosticGrant)
-        val answer = if (initial == AgeAnswer.Under18) initial else age()
+        var diagnostics = consent.state(Diagnostics) as? Granted
+        var usage = consent.state(Usage) as? Granted
+        var answer = if (initial == AgeAnswer.Under18) initial else age()
+        // An age lookup can cross a terms change. A resulting purge can change age
+        // or the other terms. Each repeat drops at least one of the two grants.
+        while (answer != AgeAnswer.Under18) {
+            val nextUsage = usage?.takeIf { consent.state(Usage) === it }
+            val nextDiagnostics = diagnostics?.takeIf { consent.state(Diagnostics) === it }
+            if (usage === nextUsage && diagnostics === nextDiagnostics) break
+            usage = nextUsage
+            diagnostics = nextDiagnostics
+            answer = age()
+        }
         if (answer == AgeAnswer.Under18) {
             return View(answer, emptyList(), "Sharing is off because you are under 18.", forget.pending, null)
         }
         val switches = listOf(
             Switch(Usage, usage != null, "Share episode progress and choices by number to improve play."),
-            Switch(Diagnostics, diagnostics, "Share technical crash details to help fix errors.")
+            Switch(Diagnostics, diagnostics != null, "Share technical crash details to help fix errors.")
         )
         val preview = if (id != null && body != null && usage === grant && answer == AgeAnswer.Adult && !forget.pending) {
             fieldsForDisplay(id, body)
