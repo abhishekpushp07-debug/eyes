@@ -21,6 +21,7 @@ internal class RoadPapersTest : RoadRig() {
         ).isMissed(Severity.WARNING, "The scene is lost there")
         val one = branch("$RECEIPT\n$LETTER")
         problems(one, TWO_ANSWERS, OPTIONAL, table).isMissed(Severity.WARNING, "The scene is lost there")
+        problems(one, TWO_ANSWERS, "resolve = \"commit\"", table).isMissed(Severity.ERROR, "he stands still for good")
     }
 
     /** A line is there with its paper, and somebody else's same words are not hers. */
@@ -70,6 +71,7 @@ internal class RoadPapersTest : RoadRig() {
         assertEquals(emptyList(), asked(RECEIPT, file("always")))
         val both = asked(branch(RECEIPT, LETTER), file("P01"), file("P02", id = "copy"))
         assertEquals(emptyList(), both, "Each road opens a file of its own, and both hold the same conversation")
+        assertEquals(emptyList(), asked(branch(RECEIPT), file("P01"), file("always", id = "copy")))
     }
 
     @Test
