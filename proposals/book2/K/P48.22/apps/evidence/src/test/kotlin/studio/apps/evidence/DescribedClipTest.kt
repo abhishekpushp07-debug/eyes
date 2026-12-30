@@ -31,6 +31,9 @@ internal class ClipRoute @JvmOverloads constructor(
     small: Boolean = true,
     bad: Boolean = false,
     previous: ClipQuestion? = null,
+    rows: List<ClipInstant> = listOf(
+        ClipInstant(13, "First change"), ClipInstant(68, if (bad) " " else "Second change"),
+    ),
 ) {
     var now = 0L
     val clip = ClipRef(AssetId("sample"), small, false, 100, 25)
@@ -57,8 +60,7 @@ internal class ClipRoute @JvmOverloads constructor(
         listOf(NamedPoint(if (bad) "" else "Circle", .3f, .4f), NamedPoint("Square", .7f, .4f))
     }
     val described = DescribedClip(
-        answer, twins, clip.frameCount,
-        listOf(ClipInstant(13, "First change"), ClipInstant(68, if (bad) " " else "Second change")),
+        answer, twins, clip.frameCount, rows,
         { pointRows(it) },
         { frame, x, y ->
             beforeHit()
@@ -190,6 +192,75 @@ class DescribedClipTest {
             assertEquals(RegionAt(clip.assetId, 13, point), live.sent.single())
             assertEquals(25, live.engine.stillFrame())
         }
+    }
+
+    @Test fun switchingVisitsInPointCountStopsBeforeTheFirstItem() {
+        replaceDuringRead(null, instants = false)
+    }
+
+    @Test fun switchingVisitsInAPointStopsBeforeTheNextRead() {
+        for (index in 0..1) replaceDuringRead(index, instants = false)
+    }
+
+    @Test fun switchingVisitsInDescriptionCountStopsBeforeTheFirstItem() {
+        replaceDuringRead(null, instants = true)
+    }
+
+    @Test fun switchingVisitsInAnInstantStopsBeforeTheNextRead() {
+        for (index in 0..1) replaceDuringRead(index, instants = true)
+    }
+
+    private fun replaceDuringRead(switchAt: Int?, instants: Boolean) {
+        var onRead: (Int?) -> Unit = {}
+        fun <T> lazyRows(rows: List<T>) = object : AbstractList<T>() {
+            override val size: Int get() {
+                onRead(null)
+                return rows.size
+            }
+            override fun get(index: Int): T {
+                onRead(index)
+                return rows[index]
+            }
+        }
+        val rows = listOf(ClipInstant(13, "First change"), ClipInstant(68, "Second change"))
+        val old = ClipRoute(ClipForm.REGION, small = false, rows = if (instants) lazyRows(rows) else rows)
+        old.tap("DESCRIPTION", "First change", "Circle")
+        val stale = old.delayedConfirmation()
+        val points = old.pointRows(13)
+        old.pointRows = { frame ->
+            assertEquals(13, frame)
+            check(!old.answer.retired) { "requested points after list retirement" }
+            if (instants) points else lazyRows(points)
+        }
+        var reads = 0
+        lateinit var live: ClipRoute
+        lateinit var confirm: ClipButton
+        onRead = { index ->
+            check(!old.answer.retired) { "read after list retirement" }
+            if (index != null) assertEquals(reads++, index)
+            if (index == switchAt) {
+                live = ClipRoute(ClipForm.REGION, small = false, previous = old.question)
+                live.tap("DESCRIPTION", "First change", "Circle", "ARM")
+                confirm = findButton(live.buttons(), "CONFIRM")
+            }
+        }
+        val outgoing = old.queue()
+        assertNull(outgoing())
+        assertEquals((switchAt ?: -1) + 1, reads)
+        assertNull(old.answer.ring)
+        assertNull(old.answer.preview)
+        old.described.close()
+        stale()
+        assertNull(outgoing())
+        assertEquals(0, old.confirmations)
+        assertTrue(old.sent.isEmpty())
+        assertEquals(old.point, live.answer.ring?.region)
+        confirm.activate()
+        confirm.activate()
+        assertEquals(1, live.confirmations)
+        assertEquals(RegionAt(old.clip.assetId, 13, old.point), live.sent.single())
+        assertEquals(13, live.player.frame())
+        assertEquals(25, live.engine.stillFrame())
     }
 
     @Test fun aReplacementDuringPresentationOrDepartureStopsTheOldMenuAndMove() {

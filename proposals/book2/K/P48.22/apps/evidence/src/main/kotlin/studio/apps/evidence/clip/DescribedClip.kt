@@ -106,12 +106,22 @@ internal class DescribedClip(
                 answer.leave()
                 if (current()) run()
             }
-            control(ClipAction.DESCRIPTION) { expanded = !expanded }
-            if (!current()) return@bind
-            if (expanded) for (row in rows) {
-                if (row.frame !in 0 until frameCount) continue
-                button(row.name) { move { twins.open(row.frame) } }
+            // A lazy list can retire its host during either size or item access.
+            fun <T> bindRows(items: List<T>, bindRow: (T) -> Unit) {
+                if (!current()) return
+                val count = items.size
+                if (!current()) return
+                for (index in 0 until count) {
+                    val item = items[index]
+                    if (!current()) return
+                    bindRow(item)
+                }
             }
+            control(ClipAction.DESCRIPTION) { expanded = !expanded }
+            if (expanded) bindRows(rows) { row ->
+                if (row.frame in 0 until frameCount) button(row.name) { move { twins.open(row.frame) } }
+            }
+            if (!current()) return@bind
             control(ClipAction.PREVIOUS) { move { twins.step(false) } }
             control(ClipAction.NEXT) { move { twins.step(true) } }
             control(ClipAction.ZOOM_IN) { twins.adjust(1.5f) }
@@ -132,13 +142,12 @@ internal class DescribedClip(
                     control(ClipAction.FROM) { answer.mark(Handle.FROM) }
                     control(ClipAction.TO) { answer.mark(Handle.TO) }
                 }
-                ClipForm.REGION -> {
-                    val visible = points(displayed)
-                    if (!current()) return@bind
-                    for (point in visible) button(point.name) { answer.touch(point.x, point.y, hit) }
+                ClipForm.REGION -> bindRows(points(displayed)) { point ->
+                    button(point.name) { answer.touch(point.x, point.y, hit) }
                 }
                 ClipForm.MOMENT -> Unit
             }
+            if (!current()) return@bind
             val shown = answer.preview ?: return@bind
             val second = twins.armedFor(shown)
             control(if (second) ClipAction.CONFIRM else ClipAction.ARM, bar = true) {
