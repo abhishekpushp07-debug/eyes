@@ -3,7 +3,6 @@ package studio.app
 import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
-import android.os.StrictMode
 import androidx.activity.compose.setContent
 import androidx.annotation.WorkerThread
 import androidx.lifecycle.lifecycleScope
@@ -16,12 +15,6 @@ public class StudioDebugApp : StudioApp() {
     override fun onCreate() {
         super.onCreate()
         setupStrictMode()
-    }
-
-    /** No phone calls this. A test does at its end, and the next one on the same thread must not inherit the rule. */
-    override fun onTerminate() {
-        StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.LAX)
-        super.onTerminate()
     }
 
     override fun openTools(activity: StudioActivity): Boolean {
