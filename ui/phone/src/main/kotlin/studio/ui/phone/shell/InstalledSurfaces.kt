@@ -15,9 +15,11 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import studio.engine.query.InteractionView
 import studio.engine.query.NotebookReader
 import studio.engine.session.SessionState
+import studio.engine.world.Ctx
 import studio.script.model.LexKeys
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
@@ -59,6 +61,9 @@ internal class InstalledSurfaces(
             val put = tool?.roams == true && host != null && phone.overlay?.pinned == true
             put || phone.away
         }
+
+    /** The page has gone when this is over, so the story can begin to speak. */
+    val lead: suspend (Ctx) -> Unit = { to -> scope.launch { mount.navigation.followChoice(to) }.join() }
 
     /** He goes through his phone. A tool waits under its bar, and the room of a scene waits as he left it. */
     private fun lookAround(away: Boolean) {

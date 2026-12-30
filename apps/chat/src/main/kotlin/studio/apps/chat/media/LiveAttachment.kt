@@ -198,25 +198,27 @@ internal fun openedPicture(
     val container = LocalWindowInfo.current.containerSize
     LocalViewerCoverage.current?.cover()
     Dialog(close, properties) {
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-            val window = IntSize(constraints.maxWidth, constraints.maxHeight).photoWindow(container)
-            val save: (PhotoPage) -> Unit = { selected ->
-                scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, selected, cues) }
-            }
-            if (assets.size > FIRST) {
-                albumViewer(
-                    assets.size,
-                    page.settledPage,
-                    item.albumKind(),
-                    controls = {
-                        page.trackPage(it.settledPage)
-                        albumControls(host, photos, target, it, AlbumActions(close, save))
-                    },
-                ) { index ->
-                    photos.fullImage(PhotoPage(target.thread, item, index), window, Modifier.fillMaxSize())
+        host.answeredHere(close) {
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                val window = IntSize(constraints.maxWidth, constraints.maxHeight).photoWindow(container)
+                val save: (PhotoPage) -> Unit = { selected ->
+                    scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, selected, cues) }
                 }
-            } else {
-                host.singlePicture(photos, page, window, AlbumActions(close, save))
+                if (assets.size > FIRST) {
+                    albumViewer(
+                        assets.size,
+                        page.settledPage,
+                        item.albumKind(),
+                        controls = {
+                            page.trackPage(it.settledPage)
+                            albumControls(host, photos, target, it, AlbumActions(close, save))
+                        },
+                    ) { index ->
+                        photos.fullImage(PhotoPage(target.thread, item, index), window, Modifier.fillMaxSize())
+                    }
+                } else {
+                    host.singlePicture(photos, page, window, AlbumActions(close, save))
+                }
             }
         }
     }

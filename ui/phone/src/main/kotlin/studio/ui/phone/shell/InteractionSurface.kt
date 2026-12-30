@@ -100,8 +100,8 @@ private fun SessionState.sameQuestion(previous: SessionState): Boolean =
 /** A message is followed into the conversation it was sent to. Every other answer leads back to its question. */
 private fun SessionState.goesTo(result: SurfaceResult<Target>): Ctx? =
     when (result) {
-        is SurfaceResult.Choose -> decisionContext
-        is SurfaceResult.Submit -> sentTo(result.target) ?: decisionContext
+        is SurfaceResult.Choose -> repliesIn
+        is SurfaceResult.Submit -> sentTo(result.target) ?: repliesIn
         SurfaceResult.Dismiss -> null
     }
 
@@ -115,8 +115,7 @@ private fun <R, Request, Services> PhoneMount<R, Request, Services>.outcomeRecei
     ui: CoroutineScope,
     complete: (Boolean) -> Unit,
 ): MountedOutcome {
-    // A code is said to nobody. Whoever opens a phone stands on its home and has not opened a conversation.
-    val target = frame.goesTo(result).takeIf { frame.interaction?.tool != UNLOCK }
+    val target = frame.goesTo(result)
     return MountedOutcome(ui) { accepted ->
         complete(accepted)
         if (accepted && target != null && controller.state.overlay == null) navigation.followChoice(target)

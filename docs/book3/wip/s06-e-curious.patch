@@ -1,0 +1,33 @@
+# base b8c6e0b7bd603de58ab0793321d913af0d4f5f84 · Curious puts away what his finger has opened, or is Lost. Not run yet: CuriousTest, best with seeds 1 to 9 (8 of 9 were red before).
+diff --git a/app/src/test/kotlin/studio/app/walk/Curious.kt b/app/src/test/kotlin/studio/app/walk/Curious.kt
+index 89723b301..7c4eee5d9 100644
+--- a/app/src/test/kotlin/studio/app/walk/Curious.kt
++++ b/app/src/test/kotlin/studio/app/walk/Curious.kt
+@@ -53,15 +53,26 @@ internal class Curious(
+         glass.pause(MOMENT)
+         glass.shown.lastOrNull { Can.SCROLL in it.can }?.let { glass.scroll(it, FAR) }
+         glass.pause(MOMENT)
+-        glass.button(HOME)?.let(glass::press)
++        glass.press(glass.wayHome())
+         glass.pause(MOMENT)
+     }
+ 
++    /** What he has opened lies over the button. The sheet of a question can have risen under his finger, and its tool with it. */
++    private fun Glass.wayHome(): Seen {
++        repeat(SHEETS) {
++            button(HOME)?.let { return it }
++            back()
++            pause(MOMENT)
++        }
++        return button(HOME) ?: throw Lost("He has opened something, and nothing leads home from there")
++    }
++
+     private fun Glass.things() = shown.filter { Can.PRESS in it.can }
+ 
+     private companion object {
+         const val HOME = "Home"
+         const val LOOKS = 2
++        const val SHEETS = 2
+         const val MOMENT = 416L
+         const val FAR = 600f
+     }
