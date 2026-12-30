@@ -1,0 +1,146 @@
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/media/DocCardView.kt b/apps/chat/src/main/kotlin/studio/apps/chat/media/DocCardView.kt
+index 573987389..5a2f2aa84 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/media/DocCardView.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/media/DocCardView.kt
+@@ -126,6 +126,7 @@ private fun mountedDocument(
+         }
+     }
+     if (sheet != null) {
++        LocalViewerCoverage.current?.cover()
+         GlassWindow({ sheet = null }) {
+             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) { documentPanel(document, page) }
+         }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt
+index 670b41244..73bc1de6c 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt
+@@ -62,24 +62,28 @@ private class AppendState(
+ 
+ private fun <R> LazyListState.holdAnchor(
+     rows: Timeline<R>,
+-    followBottom: Boolean,
++    alignment: RowAlignment,
+     previousCount: Int,
+-    outerGap: Int,
+ ) {
+     if (isScrollInProgress) return
+-    if (followBottom && !canScrollBackward) {
++    if (alignment.followBottom && !canScrollBackward) {
+         requestScrollToItem(BOTTOM)
+         return
+     }
+-    val before = layoutInfo
+-    val old = before.visibleItemsInfo.firstOrNull { it.index == firstVisibleItemIndex } ?: return
+-    val shifted = old.index + rows.size - previousCount
+-    if (shifted in BOTTOM until rows.size && rows.key(shifted) == old.key) {
+-        // A same-sender continuation removes the old tail's extra padding. Anchor its text, not that padding.
+-        val joined = old.index == BOTTOM && rows.continuesRun(shifted)
+-        val offset = if (joined) firstVisibleItemScrollOffset - outerGap else firstVisibleItemScrollOffset
+-        requestScrollToItem(shifted, offset)
++    val added = rows.size - previousCount
++    val visible = layoutInfo.visibleItemsInfo.filter { it.index >= firstVisibleItemIndex }
++    val old = visible.firstOrNull { it.index + added in BOTTOM until rows.size && rows.key(it.index + added) == it.key }
++    if (old == null) return
++    if (old.index > firstVisibleItemIndex) {
++        // The dots under his line have become a message, and he has not seen it. The list itself would go on to it.
++        if (alignment.covered) requestScrollToItem(old.index + added)
++        return
+     }
++    if (added <= BOTTOM) return
++    // A same-sender continuation removes the old tail's extra padding. Anchor its text, not that padding.
++    val joined = old.index == BOTTOM && rows.continuesRun(added)
++    val offset = if (joined) firstVisibleItemScrollOffset - alignment.outerGap else firstVisibleItemScrollOffset
++    requestScrollToItem(old.index + added, offset)
+ }
+ 
+ private fun Timeline<*>.continuesRun(index: Int): Boolean {
+@@ -114,12 +118,13 @@ internal fun observeTimelineRow(
+ internal data class RowAlignment(
+     val followBottom: Boolean,
+     val outerGap: Int = BOTTOM,
++    val covered: Boolean = false,
+ )
+ 
+ @Composable
+ internal fun FollowLatest.rowAlignment(covered: Boolean): RowAlignment {
+     val gap = with(LocalDensity.current) { Studio.dimens.space8.roundToPx() }
+-    return RowAlignment(!covered && followBottom, gap)
++    return RowAlignment(!covered && followBottom, gap, covered)
+ }
+ 
+ @Composable
+@@ -157,11 +162,11 @@ internal fun timelineRows(
+     alignment: RowAlignment,
+     content: @Composable (Int) -> Unit,
+ ) {
+-    val (followBottom, outerGap) = alignment
++    val outerGap = alignment.outerGap
+     val appended = remember(state) { AppendState(rows.size) }
+     SideEffect {
+-        println("APPEND ${appended.count}>${rows.size} follow=$followBottom first=${state.firstVisibleItemIndex} keys=${state.layoutInfo.visibleItemsInfo.map { it.key }} moving=${state.isScrollInProgress}")
+-        if (rows.size > appended.count) state.holdAnchor(rows, followBottom, appended.count, outerGap)
++        // A message that takes the place of the dots adds no row.
++        if (rows.size > appended.count || alignment.covered) state.holdAnchor(rows, alignment, appended.count)
+         appended.count = rows.size
+     }
+     val animate = outerGap > BOTTOM && !Studio.reduceMotion
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/DisplayTracker.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/DisplayTracker.kt
+index 607e38ce8..de8c5666e 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/DisplayTracker.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/DisplayTracker.kt
+@@ -50,6 +50,11 @@ internal class ConversationVisit(
+     private var height by mutableIntStateOf(Int.MAX_VALUE)
+     val viewport = Modifier.onSizeChanged { height = it.height }
+ 
++    /** What he sends brings him to it. But whatever lies over the list, he comes back from it to the line he left. */
++    fun toNewest() {
++        if (!coveredByOverlay) state.requestScrollToItem(NO_PIXELS)
++    }
++
+     // A reversed list can extend below the visible edge while the player holds it still.
+     fun visibleStart(layout: LazyListLayoutInfo): Int =
+         maxOf(layout.viewportStartOffset, layout.viewportEndOffset - height)
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/FollowLatest.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/FollowLatest.kt
+index 771ca712f..d483feca7 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/FollowLatest.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/FollowLatest.kt
+@@ -126,7 +126,6 @@ internal class FollowLatest(
+             // A visible event or pin also belongs at the bottom, but never adds to the unread count.
+             request = ScrollRequest.SpringToBottom
+         }
+-        println("PUBLISHED covered=$covered count=$count typing=${before.hasTyping()}>$typing request=$request first=${list.firstVisibleItemIndex}+${list.firstVisibleItemScrollOffset} moving=${list.isScrollInProgress} spring=$spring dist=$distance")
+         issue(request, covered)
+     }
+ 
+@@ -178,7 +177,8 @@ internal class FollowLatest(
+     ) {
+         pending = motion.chip
+         awaitingReturn = pending != null && (covered || awaitingReturn)
+-        if (request == ScrollRequest.Stay) return
++        // Not even his own message takes him from his line while something lies over it.
++        if (request == ScrollRequest.Stay || obscured) return
+         spring?.cancel()
+         if (request != ScrollRequest.SpringToBottom || reduced) {
+             scope.launch { list.applyScroll(request, { rows }, reduced) }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
+index c3e9a5248..7f2931204 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
+@@ -44,8 +44,6 @@ import studio.ui.phone.plugin.evidenceSource
+ import studio.ui.phone.shell.reportHistory
+ import studio.ui.phone.shell.threadNoticeSpace
+ 
+-private const val BOTTOM = 0
+-
+ @Composable
+ internal fun messengerTimeline(
+     host: AppPluginHost,
+@@ -79,7 +77,7 @@ internal fun messengerTimeline(
+         val messages = remember(current.timeline.items, earlier) { current.timeline.rows(earlier, playback, thread) }
+         val display = remember(host, painter, width, selected, visit) { Display(host, painter, width, selected, visit) }
+         messageActions(host, selected, painter, messages) { modal ->
+-            liveConversation(host, thread, scrollToBottom = { state.requestScrollToItem(BOTTOM) }) {
++            liveConversation(host, thread, scrollToBottom = visit::toNewest) {
+                 val quotes = rememberQuoteGestures(cues)
+                 val obscured = covered || modal || LocalViewerCoverage.current?.open == true
+                 val clear = current.timeline.canShowEarlier(obscured || current.releasing != null)
