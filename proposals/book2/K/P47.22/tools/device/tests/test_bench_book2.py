@@ -81,6 +81,15 @@ class BenchPlanTest(unittest.TestCase):
             reading = Reading(FLOOR, 'P45.24/bench-services.sh', 'S', 'servicesDeltaMs', value)
             self.assertIn(f'| {value} | S | {expected} |', numbers([FLOOR], [reading]))
 
+    def test_jank_is_a_percentage_even_when_over_budget(self):
+        reading = replace(SAMPLE, key='jankPercent')
+        for value in ('-0.000000000000000001', '100.000000000000000001'):
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [replace(reading, value=value)])
+        for value, status in [('0', 'pass'), ('1', 'pass'), ('1.000000000000000001', 'fail'), ('100', 'fail')]:
+            report = numbers([FLOOR], [replace(reading, value=value)])
+            self.assertIn(f'| jankPercent | 1 | {value} | R01 | {status} |', report)
+
     def test_fifty_seeks_and_store_connection(self):
         seeks = Reading(FLOOR, 'P48.24/bench-clips.sh', 'A', 'wrongSeeksOf50', '0', 50)
         store = Reading(FLOOR, 'P45.24/bench-services.sh', 'B', 'storeDrops', '1')
@@ -149,3 +158,35 @@ class BenchPlanTest(unittest.TestCase):
         for name in ('firstFrameMs', 'seekMs', 'stepBackMs'):
             with self.assertRaises(ValueError):
                 numbers([FLOOR], [seeks, replace(timing, key=name, value='0')])
+
+    def test_step_back_needs_the_printed_key_frame_from_one_frame_later(self):
+        step = Reading(FLOOR, 'P48.24/bench-clips.sh', 'T', 'stepBackMs', '200')
+        with self.assertRaises(ValueError):
+            numbers([FLOOR], [step])
+        valid = replace(step, key_frame=0, step_from=1, step_printed=0)
+        for bad in [replace(valid, step_from=x) for x in (0, 2, True, 1.0, None)] + [
+            replace(valid, key_frame=None), replace(valid, step_printed=None), replace(valid, step_printed=1),
+            replace(valid, key_frame=False), replace(valid, step_printed=False), replace(valid, key='firstFrameMs'),
+            replace(valid, key_frame=-1, step_from=0, step_printed=-1),
+            replace(valid, key_frame=89_999, step_from=90_000, step_printed=89_999),
+        ]:
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [bad])
+        self.assertIn('| stepBackMs | 200 | 200 | T | pass |', numbers([FLOOR], [valid]))
+        edge = replace(valid, key_frame=89_998, step_from=89_999, step_printed=89_998, value='200.0001')
+        self.assertIn('| stepBackMs | 200 | 200.0001 | T | fail |', numbers([FLOOR], [edge]))
+
+    def test_dropped_frames_need_one_minute_of_playback(self):
+        drops = Reading(FLOOR, 'P48.24/bench-clips.sh', 'T', 'droppedPerMin', '3')
+        with self.assertRaises(ValueError):
+            numbers([FLOOR], [drops])
+        for seconds in (0, 59, 61, 60.0, True):
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [replace(drops, playback_seconds=seconds)])
+        with self.assertRaises(ValueError):
+            numbers([FLOOR], [replace(SAMPLE, playback_seconds=60)])
+        for tier in TIERS:
+            phone = replace(FLOOR, tier=tier)
+            for value, status in [('0', 'pass'), ('3', 'pass'), ('4', 'fail')]:
+                row = replace(drops, phone=phone, playback_seconds=60, value=value)
+                self.assertIn(f'| droppedPerMin | 3 | {value} | T | {status} |', numbers([phone], [row]))

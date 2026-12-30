@@ -164,6 +164,10 @@ class Reading:
     value: str
     attempts: int | None = None
     object_route: str | None = None
+    key_frame: int | None = None
+    step_from: int | None = None
+    step_printed: int | None = None
+    playback_seconds: int | None = None
 
 
 def numbers(phones, readings):
@@ -196,6 +200,8 @@ def numbers(phones, readings):
         value = Decimal(sample.value)
         if value < 0 and key != 'servicesDeltaMs':
             raise ValueError('Negative observation')
+        if key == 'jankPercent' and value > 100:
+            raise ValueError('Janky frames cannot exceed 100 percent')
         route = {'pairMb': 'two-live', 'objectSwitchMs': 'preloaded-live'}.get(key)
         if sample.object_route != route:
             raise ValueError('Wrong or missing object route')
@@ -208,6 +214,19 @@ def numbers(phones, readings):
                 raise ValueError('Need exactly 50 seeks')
         elif sample.attempts is not None:
             raise ValueError('Unexpected denominator')
+        # Match P48.24 ClipBenchmark. Frame indices start at zero and a clip has at most 90,000 frames.
+        frames = sample.key_frame, sample.step_from, sample.step_printed
+        if key == 'stepBackMs':
+            if (any(type(frame) is not int for frame in frames) or not 0 <= sample.key_frame < 89_999
+                    or sample.step_from != sample.key_frame + 1 or sample.step_printed != sample.key_frame):
+                raise ValueError('Need one step back to the exact printed key frame')
+        elif any(frame is not None for frame in frames):
+            raise ValueError('Unexpected step frames')
+        if key == 'droppedPerMin':
+            if type(sample.playback_seconds) is not int or sample.playback_seconds != 60:
+                raise ValueError('Need exactly 60 seconds of playback')
+        elif sample.playback_seconds is not None:
+            raise ValueError('Unexpected playback duration')
         count = key.endswith(('Late', 'Changes', 'Frames', 'PerMin', 'Drops', 'SeeksOf50'))
         if count and value != value.to_integral_value():
             raise ValueError('Fractional count')
