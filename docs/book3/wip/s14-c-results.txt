@@ -1,3 +1,12 @@
+Breaks of the screens, S14 worker C2, 30 December 2026. Caught: a named test failed by assertion. Picture tests are switched off in every break run.
+P70.17        33 run, 32 caught. Green: Chain.torn also true for a paper laid whole. No player can see it: the table leaves out a paper that is laid whole.
+P70.18        44 run, 44 caught.
+P71.15/16     53 run, 52 caught. Green: the count of equal sentences in key(line.words, again). Equal keys are paired in their order, which is the order of
+              writing. Reasoned, not proved: aSentenceCanBeStruckAndWrittenAgain is green with and without it.
+The old plan (s14-breaks-chain-row.sh) has 14 breaks, all in chain.py. The 30 were C's own first run, and he took two out: the one above, and the proofs
+handed over in reverse. That one shows (with three proofs the wrong join opens). It has a test now and is caught.
+28 of the 33 of P70.17 ran at 01:05 UTC before the join and were not repeated on the joined tree.
+
 First run (36 of allplans.py, before the join of 01:24; three tests of ObjectionMountedTest were red unbroken):
 0 3 113 aWordInTheLastMomentCounts|Check failed. ## atTheEndTheAnswerIsOnTheRecord|expected:<[Theo: So it was the driver you saw at the gate?, Ada: No objection
 1 1 36 theRowStandsStillForTheWholeQuiet|expected:<[Proof 1 of 2: Gate book. 21:12, in, one van, Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: still empt
@@ -104,3 +113,50 @@ Second run (rest.py), number in the plan, failures, tests, first failures:
 63 1 20 AssertionError:heSeesWhichLineIsOpen|[0.7557972, 0.7557972]
 64 2 20 AssertionError:aLongSentenceHasARuleUnderEveryRow|expected:<[1, 2, 2, 1, 1]> but was:<[1, 2, 2, 1, 0]> ## AssertionError:nothingMovesWhenALineIsWritten|It was Monday evening. at 1.0 expected:<[[47], [], [], [], [
 65 5 28 AssertionError:aTouchOpensTheLineItMeans|expected:<[Line 4. Empty.]> but was:<[Line 4. ]> ## AssertionError:whatHeStruckIsReadOutAfterWhatStands|expected:<[Line 4. Empty.]> but was:<[Line 4. ]> ## AssertionError:
+66 4 28 AssertionError:whatHeStruckIsReadOutAfterWhatStands|expected:<[Line 2. I opened the box. Struck out: I never opened it.]> but was:<[Line 2. I never opened it. I opened the box.]> ## ComparisonFailure:aSentenceCan
+67 1 20 AssertionError:allOfItIsReadAloud|actual value is null
+68 2 20 AssertionError:everyWordOfThePaperStandsOnIt|expected:<[Statement, Lock and key office, desk two, Taken down in the words of whoever signs it., It was Monday evening., I never opened it ## AssertionError:allOfItI
+69 2 20 AssertionError:everyWordOfThePaperStandsOnIt|expected:<[Record, Aapki baari hai., Sirf isse baat nahi banti., Iska ek hissa rakha ja chuka hai, Isme nishaan laga hai, Pramaan 1/2: Recor ## AssertionError:allOfItI
+70 1 28 AssertionError:allOfItIsReadAloud|expected:<Write on this line> but was:<null>
+71 1 20 AssertionError:withReducedMotionItIsThereAtOnce|expected:<[214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214]> but was:
+72 2 20 AssertionError:aLongSentenceIsWrittenRowAfterRow|Expected value to be true. ## AssertionError:aLineRunsInFromTheLeftInItsTime|[0, 0, 0, 0, 0, 0, 1, 2, 4, 5, 5, 5, 13, 16, 19, 21, 28, 33, 39, 39, 52, 56, 67, 75]
+73 1 20 AssertionError:whatHeTakesBackIsStruckByAPenAndStaysReadable|It runs through them like a pen
+74 1 20 AssertionError:whatHeTakesBackIsStruckByAPenAndStaysReadable|The stroke is as long as the words
+75 4 20 AssertionError:aLongSentenceHasARuleUnderEveryRow|expected:<[1, 2, 2, 1, 1]> but was:<[0, 0, 0, 1, 1]> ## AssertionError:aLongSentenceIsWrittenRowAfterRow|expected:<2> but was:<1> ## AssertionError:aSentenceCanBe
+76 1 20 AssertionError:aLongSentenceIsWrittenRowAfterRow|expected:<[0.9241892, 0.9241892, 0.9241892, 0.9241892, 0.9241892, 0.9241892, 0.9241892, 0.9241892, 0.9241892, 0.9241892, 0.9241892, 0.924189
+77 1 20 AssertionError:aLongSentenceIsWrittenRowAfterRow|expected:<[0.9241892, 0.9241892, 0.9241892, 0.9241892, 0.9241892, 0.9241892, 0.9241892, 0.9241892, 0.9241892, 0.9241892, 0.9241892, 0.924189
+78 4 14 AssertionError:aWrittenLineOpensAgainAndWhatHeTakesBackStaysStruck|on to the next empty line expected:<[In it lay the list with all our names., It was empty., Leave this line out]> but was:<[It was empty., I ## A
+79 2 14 ComparisonFailure:aWrittenLineOpensAgainAndWhatHeTakesBackStaysStruck|expected:<Line 1. On [Tuesday I had the key. Struck out: On ]Monday I had the key...> but was:<Line 1. On []Monday I had the key...> ## Assert
+80 1 14 AssertionError:aWrittenLineOpensAgainAndWhatHeTakesBackStaysStruck|expected:<[On Monday I had the key.]> but was:<[]>
+81 3 14 AssertionError:aLineHeHadOpenedAgainIsStillOpen|expected:<[On Monday I had the key., On Tuesday I had the key., Take this line back]> but was:<[On Monday I had the key., On Tuesday I had t ## IllegalStateExceptio
+82 1 14 AssertionError:thePageStandsStillFromLineToLine|expected:<476.0> but was:<544.0>
+83 1 14 ComparisonFailure:allOfItIsReadAloud|expected:<For line [4]> but was:<For line [3]>
+84 1 14 AssertionError:everySentenceCanBeReadInFullBeforeItIsChosen|Expected value to be true.
+85 1 14 AssertionError:aFingerThatTapsTwiceWritesOneLine|Expected value to be true.
+86 1 14 AssertionError:allOfItIsReadAloud|expected:<[Write this, Write this, null]> but was:<[null, null, null]>
+87 1 14 AssertionError:everySentenceCanBeReadInFullBeforeItIsChosen|Expected value to be true.
+88 2 14 ComparisonFailure:theLastLineCanBeTakenBackWithoutATrace|expected:<Line 1. [Empt]y.> but was:<Line 1. [Struck out: On Monday I had the ke]y.> ## ComparisonFailure:aLineHeHadOpenedAgainIsStillOpen|expected:<Line [
+89 1 14 AssertionError:whatIsNoStatementIsAskedTheOtherWay|expected:<[Your statement.]> but was:<[Statement, Lock and key office, desk two, Read through, true, and signed by my own hand., On Monday I
+90 0 14 
+91 1 14 AssertionError:thePageStandsStillFromLineToLine|expected:<320.0> but was:<52.0>
+92 1 14 AssertionError:whoeverLeavesThePageFindsItAsItWas|and after the phone was closed expected:<[(, ), (, ), (, ), (, Statement), (, Lock and key office, desk two), (Line 1. On Monday I had the k
+93 2 14 ComparisonFailure:theLastLineCanBeTakenBackWithoutATrace|expected:<Line 1. [Empt]y.> but was:<Line 1. [On Monday I had the ke]y.> ## ComparisonFailure:aWrittenLineOpensAgainAndWhatHeTakesBackStaysStruck|expected:
+94 4 14 AssertionError:aStatementIsWrittenWithAKeyboardAlone|expected:<[On Monday I had the key., I opened the box., I knew.]> but was:<[]> ## AssertionError:aStatementIsWrittenWithTapsAlone|expected:<[On Tuesday I had t
+95 4 14 AssertionError:aStatementIsWrittenWithAKeyboardAlone|no way to 'I opened the box.' ## IllegalStateException:aWrittenLineOpensAgainAndWhatHeTakesBackStaysStruck|Expected a single button 'I opened the box.', found 
+96 1 14 AssertionError:aWrittenLineOpensAgainAndWhatHeTakesBackStaysStruck|on to the next empty line expected:<[In it lay the list with all our names., It was empty., Leave this line out]> but was:<[I opened the box
+97 1 14 AssertionError:whatChangesNothingIsNotStoredAgain|expected:<1> but was:<3>
+98 1 14 ComparisonFailure:aWrittenLineOpensAgainAndWhatHeTakesBackStaysStruck|expected:<Line 1. On [Tuesday I had the key. Struck out: On Mon]day I had the key.> but was:<Line 1. On [Monday I had the key. On Tues]day I
+99 3 14 AssertionError:aWrittenLineOpensAgainAndWhatHeTakesBackStaysStruck|expected:<[On Monday I had the key.]> but was:<[]> ## AssertionError:aLineHeHadOpenedAgainIsStillOpen|expected:<[On Monday I had the key., On Tue
+100 3 14 AssertionError:aStatementIsWrittenWithAKeyboardAlone|expected:<[On Monday I had the key., I opened the box., I knew.]> but was:<[]> ## AssertionError:aStatementIsWrittenWithTapsAlone|expected:<[On Tuesday I had 
+
+Third run (last.py):
+0 0 88 
+1 0 32 
+2 1 32 AssertionError:onlyTheTwoThatAreMeantAreNamed|expected:<[Both of these stand in one place: Gate book., Both of these stand in one place: Gate book., null]> but was:<[null, Both of these 
+3 1 27 AssertionError:aWordThatWasNotTakenCanBeSaidAgain|'Object' did not take his touch expected:<true> but was:<false>
+4 1 27 AssertionError:aWordThatWasNotTakenCanBeSaidAgain|'Object' did not take his touch expected:<true> but was:<false>
+5 5 27 AssertionError:aWordInTheLastMomentCounts|'Object' did not take his touch expected:<true> but was:<false> ## AssertionError:oneTouchStopsTheAnswer|'Object' did not take his touch expected:<true> but was:<false> ##
+6 1 21 AssertionError:nothingMovesWhenALineIsWritten|On Monday. at 2.0 expected:<[Rect.fromLTRB(16.0, 124.0, 344.0, 172.0), Rect.fromLTRB(16.0, 172.0, 344.0, 220.0), Rect.fromLTRB(16.0, 220.0, 
+7 0 21 
+8 1 21 AssertionError:theOpenLineDrawsBreathTwice|[0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.10605
+9 1 14 AssertionError:aFingerThatTapsTwiceWritesOneLine|after 1 frames expected:<[true, true]> but was:<[false, false]>

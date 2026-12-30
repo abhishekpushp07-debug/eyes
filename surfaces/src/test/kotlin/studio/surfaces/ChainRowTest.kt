@@ -39,8 +39,7 @@ internal class ChainRowTest {
     @Test
     fun theBenchNamesTheSpeakerWhoIsHeardTwice() =
         refused("nell", "Both of these are Nell's word.") {
-            val proofs = nodes().filter { it.description.startsWith("Proof ") }
-            assertEquals(List(proofs.size) { "Both of these are Nell's word." }, proofs.map { it.state })
+            assertEquals(List(ONE + ONE) { "Both of these are Nell's word." }, states())
         }
 
     @Test
@@ -67,7 +66,7 @@ internal class ChainRowTest {
             first.activate()
             assertNull(said("Both of these are Nell's word."))
             assertEquals(listOf("Proof 1 of 2: still empty.", "Proof 2 of 2: $WEIGHED"), places())
-            assertEquals(listOf(null, null), nodes().filter { it.description.startsWith("Proof ") }.map { it.state })
+            assertEquals(listOf(null, null), states())
         }
 
     /** What the eye sees of it: the ring is whole again, whichever of the two went. */
@@ -121,19 +120,19 @@ internal class ChainRowTest {
             assertEquals(listOf("Proof 1 of 2: still empty.", "Proof 2 of 2: still empty."), places())
         }
 
-    /** The voice that is heard twice sits in the first place and the last. The one between them is not meant. */
+    /** Three places, and one voice sits in two of them, with the third between or behind. That one is not meant. */
     @Test
-    fun onlyTheTwoThatAreMeantAreNamed() =
-        sit(chainQuestion(setOf(vanLine, slip), voices = ONE + ONE + ONE)) {
-            layVan()
-            layTicket()
-            layLocked()
-            val said = "Both of these stand in one place: Gate book."
-            assertEquals(
-                listOf(said, null, said),
-                nodes().filter { it.description.startsWith("Proof ") }.map { it.state },
-            )
+    fun onlyTheTwoThatAreMeantAreNamed() {
+        val said = "Both of these stand in one place: Gate book."
+        for (named in listOf(listOf(said, null, said), listOf(said, said, null))) {
+            sit(chainQuestion(setOf(vanLine, slip), voices = named.size)) {
+                layVan()
+                if (named[ONE] == null) layTicket() else layLocked()
+                if (named[ONE] == null) layLocked() else layTicket()
+                assertEquals(named, states())
+            }
         }
+    }
 
     /** He has laid it down. Whatever he touches while the room is quiet, it stays laid down. */
     @Test
@@ -171,7 +170,6 @@ internal class ChainRowTest {
     fun whoeverMayTryAgainBeginsWithAnEmptyRow() {
         val locked = Target.Line(gateBook, ONE + ONE + ONE)
         sit(chainQuestion(setOf(vanLine, slip), setOf(locked, slip), result = ChoiceResult.WRONG)) {
-            // The line that stays is the second in the row.
             layVan()
             layLocked()
             nodes().single { it.description.startsWith("Proof 1 ") }.activate()
@@ -280,6 +278,8 @@ internal class ChainRowTest {
     }
 
     private fun Desk.places() = nodes().map { it.description }.filter { it.startsWith("Proof ") }
+
+    private fun Desk.states() = nodes().filter { it.description.startsWith("Proof ") }.map { it.state }
 
     private fun Desk.onTheTable(paper: String) = nodes().find(paper)
 
