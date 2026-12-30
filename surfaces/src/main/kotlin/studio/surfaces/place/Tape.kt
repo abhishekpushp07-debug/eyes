@@ -16,6 +16,9 @@ import kotlin.math.absoluteValue
 private const val ENDS = 2
 private const val EVEN = 0
 
+/** Between a thing and a part of it. */
+private const val PART = ", "
+
 /** An old length laid along a new one. It begins at the point that was touched first. */
 @Immutable
 internal data class Laid(
@@ -75,10 +78,14 @@ internal data class Tape(
         val second = ends.last().label
         val old = laid ?: return words.reads(first, second, reading)
         val now = words.text(P68Words.LENGTH, "count" to "${reading.centimetres}")
-        val names = words.text(P68Words.TAPE_ENDS, "first" to first, "second" to second)
+        val names = words.text(P68Words.TAPE_ENDS, "first" to first, "second" to second.after(first))
         return listOf(now, old.said(words), names).joinToString(". ")
     }
 }
+
+/** `Hatch, first corner` and `Hatch, second corner`: whose corner it is, he has just read. */
+private fun String.after(first: String): String =
+    removePrefix(first.substringBefore(PART, missingDelimiterValue = "") + PART)
 
 private fun Lexicon.reads(
     first: String,

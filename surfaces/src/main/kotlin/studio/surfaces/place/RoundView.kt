@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
 import studio.render.scene3d.api.PicturePoint
 import studio.render.scene3d.api.PlaceSight
+import studio.render.scene3d.api.ScenePoint
 import studio.render.scene3d.camera.PlacePictures
 import studio.render.scene3d.host.placeGestures
 import studio.script.model.scene.StandPicture
@@ -49,14 +50,17 @@ internal class StandShot(
 
 /**
  * A stand in a picture. It takes the hand and gives the names that the model takes and gives, and [over] draws on it
- * with the projection of the model. Turning only draws: nothing is composed or measured again.
+ * with the projection of the model. Turning only draws: nothing is composed or measured again. What lies [near] is seen
+ * from close by, until he does something else.
  */
 @Composable
+@Suppress("LongParameterList") // What he sees, what he does, and what he sees from close by.
 internal fun RoundView(
     shot: StandShot,
     pictures: PlacePictures,
     onTouch: (List<String>) -> Unit,
     modifier: Modifier = Modifier,
+    near: List<ScenePoint> = emptyList(),
     over: DrawScope.(PlaceSight) -> Unit = {},
 ) {
     val touched by rememberUpdatedState(onTouch)
@@ -65,12 +69,16 @@ internal fun RoundView(
     val reach = with(LocalDensity.current) { Studio.dimens.space24.toPx() }
     val calm = Studio.reduceMotion
     LaunchedEffect(pictures) { pictures.play() }
+    val closer = rememberCloser(near, pictures.sight, sight, shot)
     val hand =
-        remember(shot, pictures, reach, calm) {
+        remember(shot, pictures, reach, calm, closer) {
             Modifier.placeGestures(pictures, calm) { x, y ->
                 val (width, height) = size.value.toSize()
-                val finger = PicturePoint(x.toDouble() / width, y.toDouble() / height)
-                touched(shot.names(pictures.place, sight.value, finger, reach.toDouble() / height))
+                val part = closer.part
+                val finger = part.whole(PicturePoint(x.toDouble() / width, y.toDouble() / height))
+                val names = shot.names(pictures.place, sight.value, finger, reach.toDouble() / height * part.share)
+                // From close by most of the room is out of his reach. Then a finger on nothing is a step back.
+                if (!closer.back() || names.isNotEmpty()) touched(names)
             }
         }
     Canvas(
@@ -85,8 +93,8 @@ internal fun RoundView(
     ) {
         // The state says when to draw again. After a change of size it comes a frame later than the camera itself.
         val seen = sight.value.let { pictures.sight.value }
-        picture(shot, seen)
-        over(seen)
+        only(closer.part) { picture(shot, seen) }
+        over(closer.part.of(seen))
     }
 }
 

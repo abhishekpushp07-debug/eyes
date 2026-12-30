@@ -180,9 +180,9 @@ private fun BoxScope.StandView(
     read: ReadShot,
     pictures: PlacePictures,
 ) {
-    RoundView(read.shot, pictures, page.hand::touch, Modifier.matchParentSize().say(read.stand.label)) { sight ->
-        with(page.hand) { over(sight) }
-    }
+    val hand = page.hand
+    val whole = Modifier.matchParentSize().say(read.stand.label)
+    RoundView(read.shot, pictures, hand::touch, whole, hand.near) { sight -> with(hand) { over(sight) } }
 }
 
 @Composable

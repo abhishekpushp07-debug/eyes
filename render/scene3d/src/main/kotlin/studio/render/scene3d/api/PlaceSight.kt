@@ -48,14 +48,17 @@ public data class PicturePoint(
 /**
  * One look into a place. [angle] is the opening from the lower to the upper edge in degrees, [aspect] the width by the
  * height. Eye level lies at [horizon] of the height, from the top: a level look may show more floor than ceiling, and
- * upright lines stay upright. The model, the stills and every mark drawn on top of them use this one projection.
+ * upright lines stay upright. The way straight ahead lies at [centre] of the width: beside a half it is a part of a larger
+ * picture. The model, the stills and every mark drawn on top of them use this one projection.
  */
+@Suppress("LongParameterList") // Six numbers of one lens.
 public data class PlaceSight(
     val eye: ScenePoint,
     val look: PlaceLook,
     val angle: Double,
     val aspect: Double,
     val horizon: Double = HALF,
+    val centre: Double = HALF,
 ) {
     private val rise get() = tan(Math.toRadians(angle * HALF))
 
@@ -65,12 +68,13 @@ public data class PlaceSight(
         val depth = way dot look.ahead
         if (depth <= BEHIND) return null
         val height = depth * rise / HALF
-        return PicturePoint(HALF + (way dot look.right) / (height * aspect), horizon - (way dot look.up) / height)
+        return PicturePoint(centre + (way dot look.right) / (height * aspect), horizon - (way dot look.up) / height)
     }
 
     /** The way that goes through a point of the picture. Its part along the look is one metre long. */
     public fun through(point: PicturePoint): ScenePoint {
         val height = rise / HALF
-        return look.ahead + look.right * ((point.x - HALF) * height * aspect) + look.up * ((horizon - point.y) * height)
+        return look.ahead + look.right * ((point.x - centre) * height * aspect) +
+            look.up * ((horizon - point.y) * height)
     }
 }

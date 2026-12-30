@@ -179,6 +179,9 @@ private class DrawnHand(
     private val number by derivedStateOf { open.tape.number(words) }
     private val marks by derivedStateOf { open.marks(number) }
     override val state: PlaceState get() = open.state
+    override val near by derivedStateOf {
+        marks.run { laid?.let { old -> tape + old.end(tape.first(), tape.last()) }.orEmpty() }
+    }
 
     override fun change(state: PlaceState): Unit = open.change(state)
 

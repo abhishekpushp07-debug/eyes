@@ -100,7 +100,7 @@ internal class PlaceToldTest {
                     ),
                 "d" to listOf("Ahead, low: 6, Hatch", "Ahead, low: 7, Trunk"),
                 "ground" to ground,
-                "loft" to ground + listOf("Loft: 6, Hatch", "Loft: 7, Trunk"),
+                "loft" to listOf("Loft: 6, Hatch", "Loft: 7, Trunk") + ground,
             )
         for ((from, rows) in told) {
             val open = if (from in stands) open(stand = from) else open()

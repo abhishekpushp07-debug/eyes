@@ -3,12 +3,16 @@ package studio.surfaces.place
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import studio.render.scene3d.api.PlaceSight
+import studio.render.scene3d.api.ScenePoint
 import studio.ui.phone.plan.PlanLayout
 
 /** Between the page that shows a place and what it was opened for. The page draws [state] and judges no touch. */
 @Stable
 internal interface PlaceHand {
     val state: PlaceState
+
+    /** What a picture shows him from close by: both ends of his tape and the end of the old length on it. */
+    val near: List<ScenePoint> get() = emptyList()
 
     fun change(state: PlaceState)
 

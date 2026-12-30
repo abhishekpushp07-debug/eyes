@@ -80,6 +80,20 @@ internal class CarriedLengthTest {
         assertTrue(even.said(words).startsWith("100 cm. The old one is 100 cm too"))
     }
 
+    /** On a small phone with large letters the whole sentence has four lines. The name of the thing is read once. */
+    @Test
+    fun twoCornersOfOneThingNameItOnceAndTwoThingsAreBothNamed() {
+        val words = Words.of("en")
+        for ((names, told) in listOf(
+            listOf("hatch-a", "hatch-b") to "Hatch, first corner to second corner",
+            listOf("hatch-c", "hatch-a") to "Hatch, third corner to first corner",
+            listOf("crate-a", "square-a") to "Crate, first corner to Clean square, first corner",
+        )) {
+            val said = StoreRoomPlace.named.tape(names, if (names.first() == "crate-a") hatch else crate).said(words)
+            assertEquals(told, said.substringAfterLast(". "))
+        }
+    }
+
     @Test
     fun nothingIsLaidOnItselfOnOneEndOrFromAnotherPlace() {
         val elsewhere = checkNotNull(Places.evidence(place.copyAs("yard"), "crate-a", "crate-b"))

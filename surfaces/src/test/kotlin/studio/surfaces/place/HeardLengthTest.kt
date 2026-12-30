@@ -9,6 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.place.Places.Ask
+import studio.kernel.Lexicon
 import studio.script.model.Words
 import studio.script.model.words.P68Words
 import studio.surfaces.SpokenScreen
@@ -38,14 +39,18 @@ internal class HeardLengthTest {
     private val number = Regex("""\d+""")
 
     /** What the reader says by itself about the tape after a deed. */
-    private fun SpokenScreen.hears(): String {
-        val line = nodes().single { SemanticsProperties.LiveRegion in it.config && "cm" in it.label }.label
+    private fun SpokenScreen.hears(words: Lexicon): String {
+        val unit = words.text(P68Words.LENGTH, "count" to "").trim()
+        val line = nodes().single { SemanticsProperties.LiveRegion in it.config && unit in it.label }.label
         assertTrue(line in readAloud(), "'$line' stands there and nobody hears it")
         return line
     }
 
     private fun SpokenScreen.row(id: String) {
-        val label = place.things.tape.single { it.id == id }.label
+        val label =
+            place.things.tape
+                .single { it.id == id }
+                .label
         pick(nodes().single { it.label.endsWith(": $label") }.label)
     }
 
@@ -66,13 +71,13 @@ internal class HeardLengthTest {
                 press(P68Words.LIST)
                 pick("B")
                 listOf("crate-a", "crate-b").forEach { row(it) }
-                assertEquals(CRATE, hears().numbers().first(), language)
+                assertEquals(CRATE, hears(words).numbers().first(), language)
                 press(P68Words.KEEP)
                 pick("D")
                 listOf("hatch-a", "hatch-b").forEach { row(it) }
-                assertEquals(listOf(HATCH), hears().numbers(), "$language: nobody has compared anything yet")
+                assertEquals(listOf(HATCH), hears(words).numbers(), "$language: nobody has compared anything yet")
                 press(P68Words.CARRY)
-                assertEquals(listOf(HATCH, CRATE, LEFT_OVER), hears().numbers(), "$language: '${hears()}'")
+                assertEquals(listOf(HATCH, CRATE, LEFT_OVER), hears(words).numbers(), "$language: '${hears(words)}'")
             }
         }
     }

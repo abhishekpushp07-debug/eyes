@@ -21,8 +21,8 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.words.P52Words
-import studio.script.model.words.P68Words
 import studio.script.model.words.P62Words
+import studio.script.model.words.P68Words
 import studio.testkit.VirtualDirector
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
