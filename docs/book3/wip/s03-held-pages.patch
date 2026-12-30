@@ -1,5 +1,5 @@
 base d733a00f4 (book3/s03). Held pages, decision 100. Apply: tail -n +3 FILE | git apply --3way
-NOT run: in this form neither Android nor pure to the end. Ran before the last two test edits: 23 pure tests, 2 failed (old hashes of title one, now in the patch, and a wrong comparison in the new test, mended). :apps:files neither compiled nor tested.
+NOT run: Android: :apps:files, :surfaces (the clock reads an earlier register too) and :app are neither compiled nor tested. Pure ran green without the change in surfaces, which has no pure part: 2163 tests, 0 failed (:script:compiler whole; named classes of :script:model, :engine, :sim).
 diff --git a/app/src/test/kotlin/studio/app/walk/hands/Passage.kt b/app/src/test/kotlin/studio/app/walk/hands/Passage.kt
 index 2a97abae6..730cbb19f 100644
 --- a/app/src/test/kotlin/studio/app/walk/hands/Passage.kt
@@ -966,3 +966,176 @@ index 24ca673cb..776aa2f4e 100644
      }
  
      private fun label(frame: SessionState): Ledgers.Page? {
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/clock/ClockArtifact.kt b/surfaces/src/main/kotlin/studio/surfaces/clock/ClockArtifact.kt
+index f2ec0ea62..6a97d5eb5 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/clock/ClockArtifact.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/clock/ClockArtifact.kt
+@@ -21,11 +21,11 @@ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.FileContent
+ import studio.script.model.ir.FileDef
+ import studio.script.model.ir.FileDirectory
+-import studio.script.model.ir.FileOrigin
+ import studio.script.model.ir.LogRowTarget
+ import studio.script.model.ir.Target
+ import studio.script.model.ir.VisibleInfo
+ import studio.script.model.pack.TitlePack
++import studio.script.model.story.recordIn
+ import java.time.YearMonth
+ 
+ /** A row can have a join and departure, one known time, a date alone or no stated time. */
+@@ -63,7 +63,7 @@ internal sealed interface ClockSource {
+         private val title: TitlePack,
+         private val id: AssetId,
+         private val directory: () -> FileDirectory,
+-        private val load: (FileOrigin) -> EpisodePack?,
++        private val load: () -> EpisodePack?,
+     ) : ClockSource {
+         override suspend fun read(session: TitleSession): ClockArtifact? {
+             val inventory = directory()
+@@ -71,15 +71,15 @@ internal sealed interface ClockSource {
+             if (title.files?.files?.singleOrNull { it.id == id } != file || !file.details.date.isValid()) return null
+             val rows =
+                 when (val content = file.source) {
+-                    is FileContent.Log -> episode(content.origin)?.log(file, content)
+-                    is FileContent.Document -> episode(content.origin)?.document(file, content)
++                    is FileContent.Log -> episode()?.log(file, content)
++                    is FileContent.Document -> episode()?.document(file, content)
+                     else -> null
+                 }
+             if (rows.isNullOrEmpty() || inventory !== directory()) return null
+             return ClockArtifact(rows) { inventory === directory() }
+         }
+ 
+-        private fun episode(origin: FileOrigin) = load(origin)?.takeIf { it.header.title == title.manifest.id }
++        private fun episode() = load()?.takeIf { it.header.title == title.manifest.id }
+     }
+ 
+     class Pins(
+@@ -118,20 +118,17 @@ private fun VisibleInfo.statements(contact: (ContactId) -> String): List<ClockSt
+         }
+     }
+ 
++/** A pack has the papers of its own evening and, under another name, those he still has of earlier ones. */
+ private fun EpisodePack.record(
+-    origin: FileOrigin,
+-    key: String,
++    name: String,
+     id: String,
+-): JsonObject? {
+-    if (header.season != origin.season || header.episode != origin.episode) return null
+-    return direction["$key.$id"]?.takeIf { it["id"].text() == id }
+-}
++): JsonObject? = direction[name]?.takeIf { it["id"].text() == id }
+ 
+ private fun EpisodePack.log(
+     file: FileDef,
+     content: FileContent.Log,
+ ): List<ClockStatement>? {
+-    val record = record(content.origin, "log", content.id) ?: return null
++    val record = record(content.recordIn(header), content.id) ?: return null
+     val table = FileContent.Log.Table.read(record) ?: return null
+     return table.rows.mapIndexed { index, row ->
+         ClockStatement(row.label, LogRowTarget(file.id, index.inc()), StoryInstant(file.details.date, row.time))
+@@ -142,7 +139,7 @@ private fun EpisodePack.document(
+     file: FileDef,
+     content: FileContent.Document,
+ ): List<ClockStatement>? {
+-    val record = record(content.origin, "doc", content.id) ?: return null
++    val record = record(content.recordIn(header), content.id) ?: return null
+     val pages = record["pages"] as? JsonArray ?: return null
+     val lines = pages.flatMap { it.text()?.lines() ?: return null }
+     if (lines.size != content.lineCount) return null
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/clock/ClockPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/clock/ClockPlugin.kt
+index 00b5830dc..0a3b5503e 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/clock/ClockPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/clock/ClockPlugin.kt
+@@ -120,9 +120,7 @@ private class ClockPlugin(
+                     title,
+                     AssetId(id),
+                     { session.revealedFiles(session.state.value) ?: closed },
+-                ) { origin ->
+-                    pack.takeIf { it.header.season == origin.season && it.header.episode == origin.episode }
+-                }
++                ) { pack }
+             }
+ 
+             "pins" -> {
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/ClockDeliveryTest.kt b/surfaces/src/test/kotlin/studio/surfaces/ClockDeliveryTest.kt
+index bd7e5ace0..fc72a39a7 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/ClockDeliveryTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/ClockDeliveryTest.kt
+@@ -96,6 +96,32 @@ internal class ClockDeliveryTest {
+         }
+     }
+ 
++    /** Somebody asks about last evening's register. He has it still, so the clock has its rows. */
++    @Test
++    fun aRegisterOfAnEarlierEveningIsReadByTheClock() {
++        val answer = Target.Time(FROM, TO)
++        val register =
++            buildJsonObject {
++                put("artifact", "log(${LOG.value})")
++                put("clockIntervals", true)
++            }
++        for (evening in listOf(ONE, TWO)) {
++            val policy = ClockPolicy(binding = register, visibleLog = true, evening = evening)
++            ClockFixture(answer, policy = policy).use { run ->
++                val plugin = run.plugin()
++                val mounted = run.mount()
++                mounted.start()
++                val receiver = checkNotNull(mounted.present { it is Target.Time })
++                val request = SurfaceRequest(plugin.kind, checkNotNull(run.session.state.value.interaction))
++                spokenScreen({ plugin.Surface(request, receiver) }) {
++                    assertTrue(action(FROM.format(), "Select as start")(), "Evening $evening")
++                    assertTrue(action(TO.format(), "Select as end")())
++                    run.assertOnly(Input.Submit(ZERO, answer))
++                }
++            }
++        }
++    }
++
+     private fun SpokenScreen.action(
+         time: String,
+         label: String,
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/ClockFixture.kt b/surfaces/src/test/kotlin/studio/surfaces/ClockFixture.kt
+index 31756977b..6abde45f9 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/ClockFixture.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/ClockFixture.kt
+@@ -81,6 +81,8 @@ internal class ClockPolicy(
+     val retry: Boolean = false,
+     val binding: JsonObject? = null,
+     val visibleLog: Boolean = false,
++    /** The papers are always those of the first. */
++    val evening: Int = ONE,
+ )
+ 
+ internal class ClockFixture(
+@@ -124,10 +126,10 @@ internal class ClockFixture(
+     private val page = InfoPage(GROUP, dispatcher.id, first, "", emptyList(), entries, reveal)
+     private val episode =
+         EpisodePack(
+-            header,
++            header.copy(episode = policy.evening),
+             listOf(Op.Ask(ZERO), Op.Lock("", true)),
+             listOf(ask),
+-            direction = if (policy.binding == null) records() else records() + ("choice.0" to policy.binding),
++            direction = papers(policy.evening) + listOfNotNull(policy.binding).associateBy { "choice.0" },
+             infoPages = listOf(page),
+         )
+     private val title =
+@@ -167,6 +169,15 @@ internal class ClockFixture(
+             }
+         }
+ 
++    private fun papers(evening: Int) =
++        if (evening ==
++            ONE
++        ) {
++            records()
++        } else {
++            records().mapKeys { (key) -> key.replace(".", ".${header.season.value}.$ONE.") }
++        }
++
+     init {
+         session.intent(Intent.SetPace(Pace.INSTANT))
+         resume()
