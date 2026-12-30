@@ -280,4 +280,49 @@ class RestoreOfferTest {
         reenter = true
         check(!old.startAgain() && checkNotNull(active).startAgain())
     }
+
+    @Test
+    fun aCaughtObservationFailureCannotReviveTheSheet() = runBlocking {
+        var interrupted = false
+        var disposals = 0
+        val old = checkNotNull(owner.present(1, 1f, 0, {
+            if (interrupted) throw java.io.IOException("observation unavailable")
+            true
+        }, { disposals++ }) { selected ->
+            interrupted = true
+            try {
+                check(selected())
+                error("expected failed check")
+            } catch (_: java.io.IOException) {
+                interrupted = false
+            }
+            Review.Refused
+        })
+        check(old.review() == Review.Retired && disposals == 1)
+        val next = checkNotNull(owner.present(1, 1f, 0, { true }) { Review.Matched })
+        old.dismiss()
+        check(!old.startAgain() && next.review() == Review.Matched && disposals == 1)
+    }
+
+    @Test fun aNewSheetOwnsTheChoiceWhileAnEarlierRefusalIsStaged() = runBlocking {
+        withTimeout(10_000) {
+            val staged = CompletableDeferred<Unit>()
+            val resume = CompletableDeferred<Unit>()
+            var disposals = 0
+            val old = checkNotNull(owner.present(1, 1f, 0, { true }, { disposals++ }) { selected ->
+                staged.complete(Unit)
+                resume.await()
+                check(!selected())
+                Review.Refused
+            })
+            val pending = async { old.review() }
+            staged.await()
+            val next = checkNotNull(owner.present(1, 1f, 0, { true }) { Review.Matched })
+            resume.complete(Unit)
+            check(pending.await() == Review.Retired && disposals == 1)
+            old.dismiss()
+            check(!old.startAgain() && next.review() == Review.Matched)
+            check(next.review() == Review.Retired)
+        }
+    }
 }

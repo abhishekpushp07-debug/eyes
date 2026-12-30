@@ -59,9 +59,14 @@ public class RestoreOffer {
         private var spent = false
 
         private fun selected(): Boolean {
-            if (visit === token && current() && visit === token) return true
-            dismiss()
-            return false
+            var valid = false
+            try {
+                valid = visit === token && current() && visit === token
+                return valid
+            } finally {
+                // Inspection may catch a failed observation as a storage failure.
+                if (!valid) dismiss()
+            }
         }
 
         /** A delayed dismissal belongs only to the sheet that registered it. */
