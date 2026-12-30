@@ -146,37 +146,54 @@ consulting the retired writer or releasing the recording. Play the same span
 on the recording and replay the old stop and both drain outcomes. Expect one
 open, two plays, one cut and a natural finish for the recording.
 
+## Replacement during an uncertain stop
+
+With the listener at revision 1, confirm silence inside a 30 ms stop, advance
+the same call to line 4 and gain revision 4. Lose the stop reply. The 25%
+caption stays frozen and retrying the stop sends no second cut. Even the
+new writer's request returns Shown until the original handle confirms
+silence again. That late natural drain returns Cut for the retired line.
+Retry with the new listener and replay the old loss and both drain outcomes.
+The replacement plays 300–400 ms on the same grant with one open and one
+connect cue across the two lines.
+
+## A retained reveal after a lost move reply
+
+Use a live, serialized journal snapshot and a side-effect-free final focus
+check. The host must serialize changes to the selected director with the
+journal snapshot. These checks do not establish that a real host does so.
+
+After line 3 drains, commit the move to line 4 and lose its write reply.
+The synthetic supervisor fences the old writer at paused revision 2. The
+store now holds revision 3. Try to spend the retained reveal with an equal
+copy of the old selection. D55 requires the original object. Only the real
+selection can resume once and gain revision 4. Delayed loss and drain
+callbacks from line 3 leave the replacement playing. The call retains
+the grant to the end.
+
 ## Reproduce
 
-Set D to the D53 public checkout (`8ca9843fd7ba2775eaae8e532cb7835e14bfa58c`), LIB to the
-existing Kotlin 2.5.0 jars with coroutines 1.11.0, JUnit 4.13.2 and Hamcrest 1.3,
-and use JDK 21. Run in Bash at the H checkout root. This isolated check uses the P37.02
-asset ID fixture and the P38.06 data class without serialization annotations.
-Keep the joint check outside the player source set. It needs the director's internal types.
-The eleven D53 public inputs still match `checks/d51.sha256`. This check excludes
-unpublished director changes.
+Set D53 and D55 to these public checkouts and LIB to the existing Kotlin
+2.5.0 jars with coroutines 1.11.0, JUnit 4.13.2 and Hamcrest 1.3. Use JDK 21.
+
+- D53 `8ca9843fd7ba2775eaae8e532cb7835e14bfa58c` uses the original `checks/d51.sha256`.
+- D55 `941afc9afe6343acf1e7852cc7d26e79c4652f5a` uses `checks/d55.sha256`.
+  Only `P28.07/ConnectedReturn.kt` differs among the eleven inputs.
 
 ```bash
-set -eu
-p=proposals/book2/H
-peer="$D/proposals/book2/D"
-pins="$PWD/$p/P38.13/checks/d51.sha256"
-(cd "$peer" && sha256sum --quiet -c "$pins")
-sources=()
-while read -r digest file; do sources+=("$peer/$file"); done < "$pins"
-out=$(mktemp -d)
-trap 'rm -rf -- "$out"' EXIT
-sed '/^@/d; /^import kotlinx.serialization/d; /^import studio.script.model.AssetIdSerializer/d' \
-  "$p/P38.06/src/main/kotlin/studio/script/model/ir/SpokenMarks.kt" > "$out/SpokenMarks.kt"
-cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
-cp="$cp:$LIB/kotlinx-coroutines-core-jvm-1.11.0.jar"
-java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
-  -no-stdlib -no-reflect -Werror -jvm-target 17 -classpath "$cp" -d "$out/classes" \
-  "$p/P37.02/checks/AssetId.kt" "$out/SpokenMarks.kt" "${sources[@]}" \
-  "$p/P38.13/src" "$p/P38.13/checks/CachedVisitTest.kt"
-java -cp "$out/classes:$cp" org.junit.runner.JUnitCore \
-  studio.media.SpokenLinePlayerTest studio.apps.calls.CachedVisitTest
+export D53 D55 LIB
+bash proposals/book2/H/P38.13/checks/verify.sh
 ```
+
+Both compiles use the P37.02 asset ID fixture and the P38.06 marks data
+class without serialization annotations. Joint checks live outside the
+player source set because they need the director's internal types.
+Run the same player and cached visit tests against both pins. The retained
+reveal identity check is specific to D55. For the negative control, add
+`studio.apps.calls.RetainedVisitTest` to the initial `tests` array in
+a disposable checkout and rerun. D53 stops at that assertion because
+the copy queues a second clip where only one was permitted. Keep this
+failure separate from the shared compatibility run.
 
 For a separate full-source check, add kotlinx-serialization-core-jvm-1.10.0.jar to
 the classpath. Replace the ID fixture and temporary marks file with
