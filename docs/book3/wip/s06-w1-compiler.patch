@@ -1,0 +1,480 @@
+# base 1d5fa259a6453956b404468908499355ba7981d1
+diff --git a/docs/bindings/targets.md b/docs/bindings/targets.md
+index 995cd30cd..50a682bc6 100644
+--- a/docs/bindings/targets.md
++++ b/docs/bindings/targets.md
+@@ -15,8 +15,8 @@ compiler shows the right one. Things go in without quotes, spoken words and date
+ | a place in a picture | `hotspot(note-photo, folder)` | |
+ | a thing in a room, or where one stands | `spot(storeroom, crate)` | The names of its `[[place]]` in the same file. |
+ | a length in a room | `length(storeroom, hatch-a, hatch-b)` | Two points of the tape, whichever he takes first. |
+-| the panel about a thing | `details(file(receipt))` | The panel and not the thing. |
+-| one line of that panel | `detail(receipt, made)` | |
++| the details of a photo | `details(file(note-photo))` | For `present = "action"`: he opens them in a chat or in the gallery. `file(note-photo)` is heard there too. |
++| one line of these details | `detail(note-photo, made)` | |
+ | several things, any order | `set(pin(P01), pin(P02))` | All of them and nothing else. |
+ | enough of several | `set(2 of pin(P01), pin(P02), file(receipt))` | Any two of the three. A thing that is not named spoils it. |
+ | things in order | `sequence(pin(P01), file(receipt), *)` | `*` lets him go on after these. |
+@@ -45,6 +45,12 @@ must exist, and so must the file or picture of `detail`. A clip or recording of
+ yet warns at its line and stops a release. Not checked yet, so read them twice: the thing in the clip (`door`), the line of the
+ panel (`made`), and whether a paper has that many lines. No table of films is read yet.
+ 
++**What a hand gives.** `present = "action"` hears of a photo, its details, a chat and a place in a picture, but not of a paper
++and not of a pin. `tool = "search"` takes what stands in the phone, a message, a line, a row, one line of the details, and not a
++whole file or a pin, unless its list opens by itself (`optionPolicy = "always"`, `optionDelayMs`). An option that nobody can hand
++in warns at its line and stops a release. The table is `check/NoHand.kt`. The name of a photo in `files.toml` must be that of its
++picture.
++
+ **In an update** write a new answer below the ones that stand there already. A game that is running remembers by its place in the list what the
+ player handed in; which option he took stays true in any case.
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt
+index 5967c524f..8238329ed 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt
+@@ -46,8 +46,8 @@ internal object TargetHeads {
+             TargetHead("""phrase(message(contact, "I found"), "found it")""", ReadingHeads::phrase),
+             TargetHead("set(2 of pin(P01), pin(P02), file(receipt))", ReadingHeads::set),
+             TargetHead("nothing()", ReadingHeads::nothing),
+-            TargetHead("details(file(receipt))", ReadingHeads::details),
+-            TargetHead("detail(receipt, made)", ReadingHeads::detail),
++            TargetHead("details(file(note-photo))", ReadingHeads::details),
++            TargetHead("detail(note-photo, made)", ReadingHeads::detail),
+             TargetHead("control(recorder-stop)", ReadingHeads::control),
+             TargetHead("clauses(came, ~alone, left)", ReadingHeads::clauses),
+             TargetHead("contact(anna)", ReadingHeads::contact),
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/NoHand.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/NoHand.kt
+new file mode 100644
+index 000000000..81fd4b84d
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/NoHand.kt
+@@ -0,0 +1,120 @@
++package studio.script.compiler.check
++
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import studio.kernel.Problem
++import studio.kernel.Severity
++import studio.script.compiler.bind.FileDeclarations
++import studio.script.compiler.bind.FileLink
++import studio.script.compiler.bind.InteractionBinding
++import studio.script.compiler.bind.fileDeclarations
++import studio.script.compiler.bind.invalid
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.model.ir.Details
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Target
++import studio.script.model.ir.parts
++
++/** In an action he touches the thing, in a search he hands it in. Every other tool lays before him what it takes. */
++private enum class Asking { ACTION, SEARCH }
++
++private enum class AnswerForm { PHOTO, PAPER, PIN, DETAILS_OF_PHOTO, DETAILS }
++
++private const val TOUCH = "Write thread(contact) or file(note-photo) with the name of its picture, or ask with "
++private const val FIND = "tool = \"search\" for line(receipt, 2) or row(calls, 2)"
++private const val PROOF = "present = \"proof\""
++private const val LINE = "detail(note-photo, made)"
++private const val FILE = "what stands in a file and not the file. Write line(receipt, 2), row(calls, 2) or $LINE"
++private const val DETAILS = "one line of the details and not all of them. Write $LINE"
++private const val PIN =
++    "what he finds in the phone, and a pin he has already. Write message(contact, \"I found it\") or " +
++        "line(receipt, 2), or ask with $PROOF"
++
++/**
++ * What no hand of the phone gives, by the way he is asked, and what the writer can write in its place. The robot gives
++ * it all the same, so without this table the player stands before such a question for good. **Whoever builds a hand
++ * takes its row out.**
++ */
++private val noHand =
++    mapOf(
++        (Asking.ACTION to AnswerForm.PAPER) to "an action hears that he reads of a photo, not of a paper. $TOUCH$FIND",
++        (Asking.ACTION to AnswerForm.DETAILS) to "an action hears of no details but those of a photo. $TOUCH$FIND",
++        (Asking.ACTION to AnswerForm.PIN) to "an action hears nothing of a pin. $TOUCH$PROOF",
++        (Asking.SEARCH to AnswerForm.PAPER) to "a search takes $FILE",
++        (Asking.SEARCH to AnswerForm.PHOTO) to "a search takes $FILE",
++        (Asking.SEARCH to AnswerForm.DETAILS) to "a search takes $DETAILS",
++        (Asking.SEARCH to AnswerForm.DETAILS_OF_PHOTO) to "a search takes $DETAILS",
++        (Asking.SEARCH to AnswerForm.PIN) to "a search takes $PIN",
++    )
++
++/**
++ * Every option of a question must be one that he can give. A right one that nobody can give is a dead end, although he
++ * may be wrong as often as he likes. A draft may still be on its way there, a release may not.
++ */
++internal object NoHand : SeasonCheck {
++    override fun check(input: SeasonInput): List<Problem> = stops(input).map { it.copy(severity = Severity.WARNING) }
++
++    /** The same as what keeps a release from being built. */
++    fun stops(input: SeasonInput): List<Problem> {
++        val files = input.source.fileDeclarations().getOrNull()
++        return input.episodes.flatMap { episode ->
++            val number = episode.pack.header.episode
++            val written = input.tree.episodes.firstOrNull { it.number == number }
++            val bound =
++                written
++                    ?.bindings
++                    ?.overrides
++                    ?.choices
++                    .orEmpty()
++            episode.pack.ops.withIndex().flatMap { (pc, op) ->
++                val asked = (op as? Op.Ask)?.let { episode.pack.interactions[it.interaction] }
++                val asking = asked?.let { episode.asking(pc, it) } ?: return@flatMap emptyList()
++                // Of a question that nobody bound speaks WaitsFor.
++                bound[episode.sources.refs[pc]]?.refused(asked) { noHand[asking to it.form(files)] }.orEmpty()
++            }
++        }
++    }
++
++    /** Null where he answers with something else than his hand. A search can open its list, at once or after a time. */
++    private fun LoweredEpisode.asking(
++        pc: Int,
++        asked: InteractionDef,
++    ): Asking? =
++        when {
++            asked.present == Presentation.ACTION -> Asking.ACTION
++            asked.present != Presentation.TOOL || asked.tool != "search" -> null
++            else -> Asking.SEARCH.takeUnless { pack.direction["choice.$pc"].opensList() }
++        }
++
++    private fun JsonObject?.opensList() =
++        this != null && (get("optionPolicy") == JsonPrimitive("always") || "optionDelayMs" in this)
++
++    private fun InteractionBinding.refused(
++        asked: InteractionDef,
++        reason: (Target) -> String?,
++    ): List<Problem> =
++        asked.options.mapIndexedNotNull { index, option ->
++            val reasons = option.targets.map { it.reasoned(reason) }
++            // One way to give it is enough.
++            val text = reasons.firstOrNull()?.takeIf { null !in reasons } ?: return@mapIndexedNotNull null
++            invalid(options[index]?.ref ?: block.ref, "Nobody can hand this in: $text")
++        }
++
++    /** What several things make is handed in by nobody as soon as one of them is not. */
++    private fun Target.reasoned(reason: (Target) -> String?): String? =
++        reason(this) ?: parts().firstNotNullOfOrNull { it.reasoned(reason) }
++
++    private fun Target.form(files: FileDeclarations?): AnswerForm? =
++        when (this) {
++            is Target.Pin -> AnswerForm.PIN
++            is Target.File -> if (isPhoto(files)) AnswerForm.PHOTO else AnswerForm.PAPER
++            is Details -> if (of.form(files) == AnswerForm.PHOTO) AnswerForm.DETAILS_OF_PHOTO else AnswerForm.DETAILS
++            else -> null
++        }
++
++    /** The hand names a photo by its picture, so a row of files.toml under another name is never heard. */
++    private fun Target.File.isPhoto(files: FileDeclarations?) =
++        files?.byId?.get(id)?.link == FileLink("image", id.value)
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
+index e0231475e..f75dd131a 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
+@@ -154,6 +154,7 @@ internal class SeasonRules(
+                 // 65
+                 SeasonCheck(::fieldProblems),
+                 ActionCheck, // 66
++                NoHand,
+                 // 67
+                 SeasonCheck { TwoPlacesCheck(it, it.times).check() },
+                 SeasonCheck { TimelineAnswerCheck(it, it.times).check() },
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/RoundEnd.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/RoundEnd.kt
+index a2cdd88a2..70c36da1a 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/RoundEnd.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/RoundEnd.kt
+@@ -13,6 +13,8 @@ import studio.script.compiler.bind.StoryTables
+ import studio.script.compiler.bind.opensIn
+ import studio.script.compiler.check.ActionCheck
+ import studio.script.compiler.check.KnownFindings
++import studio.script.compiler.check.NoHand
++import studio.script.compiler.check.SeasonInput
+ import studio.script.compiler.check.heldFor
+ import studio.script.compiler.read.TitleSource
+ import studio.script.compiler.resolve.SeasonAssembler
+@@ -99,8 +101,9 @@ internal class RoundEnd(
+                 }
+             }
+         val idle =
+-            seasons.map { it.tree }.flatMap { tree ->
+-                ActionCheck.stops(tree).filterNot { tree.isLater(it.ref) }
++            seasons.flatMap { season ->
++                val input = SeasonInput(source, season.tree, season.episodes, season.books)
++                (ActionCheck.stops(input.tree) + NoHand.stops(input)).filterNot { input.tree.isLater(it.ref) }
+             }
+         return met.stops(round, files) + idle
+     }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/TargetHeadsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/TargetHeadsTest.kt
+index f24ea8df2..4e10bf2d1 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/TargetHeadsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/TargetHeadsTest.kt
+@@ -121,8 +121,8 @@ class TargetHeadsTest {
+             "phrase" to Phrase(said, "found it"),
+             "set" to both,
+             "nothing" to Nothing,
+-            "details" to Details(Target.File(receipt)),
+-            "detail" to DetailTarget(receipt, "made"),
++            "details" to Details(Target.File(AssetId("note-photo"))),
++            "detail" to DetailTarget(AssetId("note-photo"), "made"),
+             "control" to ControlTarget(Control.RecorderStop),
+             "clauses" to ClauseTarget(listOf("came", "~alone", "left")),
+             "contact" to ContactTarget(ContactId("anna")),
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/NoHandTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/NoHandTest.kt
+new file mode 100644
+index 000000000..96dacfd42
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/NoHandTest.kt
+@@ -0,0 +1,169 @@
++package studio.script.compiler.check
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.kernel.Severity
++import studio.script.compiler.CompileOptions
++import studio.script.compiler.book.SmallTitle
++import studio.script.compiler.emit.Emitter
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++
++/** Which answers a writer hears of because no hand of the phone gives them, at which line, and what to write instead. */
++@Suppress("MagicNumber") // How many options are refused.
++internal class NoHandTest {
++    @get:Rule
++    val temp = TemporaryFolder()
++
++    @Test
++    fun whatNobodyCanTouchOrHandInWarnsADraftAndStopsARelease() {
++        for ((ask, forms) in mapOf(ACTION to UNTOUCHED, SEARCH to UNFOUND, WORD to UNFOUND)) {
++            for ((form, instead) in forms) {
++                for ((release, severity) in listOf(false to Severity.WARNING, true to Severity.ERROR)) {
++                    val (at, message) = said(ask, form, CAN.getValue(ask), release).single()
++                    assertEquals(severity to "at = \"At eight\"", at, "$form in $ask")
++                    assertContains(message, instead, message = "$form in $ask")
++                }
++            }
++        }
++    }
++
++    @Test
++    fun whatHasAHandIsLeftAlone() {
++        val touched = listOf("thread(nell)", "file(gate)", "details(file(gate))")
++        val found = listOf("line(keys, 1)", "detail(gate, made)", "message(nell, \"Look at\")", "text(\"eight\")")
++        val pins = listOf("pin(P01)", "pin(P02)")
++        val legs = listOf("grounds(pin(P01))", "grounds(file(keys))")
++        val hands = mapOf(ACTION to touched, SEARCH to found, WORD to found, CASE to legs, PROOF to pins)
++        for ((ask, forms) in hands) {
++            for ((form, other) in forms.zipWithNext()) {
++                assertEquals(emptyList(), said(ask, form, other, release = true), "$form and $other in $ask")
++            }
++        }
++    }
++
++    /** He can be wrong as often as he likes, and the story still waits for the one that nobody can give. */
++    @Test
++    fun eachOptionIsJudgedAlone() {
++        val wrong = said(SEARCH, "line(keys, 1)", "pin(P01)", release = true)
++        assertEquals(listOf("at = \"At nine\""), wrong.map { it.first.second })
++        val both = said(ACTION, "file(keys)", "pin(P01)", release = true)
++        assertEquals(listOf("at = \"At eight\"", "at = \"At nine\""), both.map { it.first.second })
++    }
++
++    @Test
++    fun oneWayToGiveItIsEnough() {
++        assertEquals(emptyList(), said(SEARCH, "file(keys)', 'line(keys, 1)", "line(keys, 2)", release = true))
++        assertEquals(emptyList(), said(ACTION, "file(gate)', 'file(keys)", "thread(nell)", release = true))
++        assertEquals(1, said(ACTION, "pin(P01)', 'file(keys)", "thread(nell)", release = true).size)
++    }
++
++    /** Such a search shows its answers as a list, and there he presses the pin that he has. */
++    @Test
++    fun aListThatOpensByItselfIsAHand() {
++        for (list in listOf("optionPolicy = \"always\"", "optionDelayMs = 900")) {
++            assertEquals(emptyList(), said("$SEARCH\n$list", "pin(P01)", "line(keys, 1)", release = true), list)
++        }
++        for (list in listOf("optionPolicy = \"never\"", "missLimit = 2")) {
++            assertEquals(1, said("$SEARCH\n$list", "pin(P01)", "line(keys, 1)", release = true).size, list)
++        }
++    }
++
++    /** The phone knows a photo by its picture, and a file that is called otherwise is never heard. */
++    @Test
++    fun aPhotoUnderAnotherNameIsNotHeard() {
++        assertEquals(1, said(ACTION, "file(door)", "thread(nell)", release = true).size)
++        assertEquals(1, said(ACTION, "details(file(door))", "thread(nell)", release = true).size)
++    }
++
++    /** Severity and the line under the head of the option, with what is said there. */
++    private fun said(
++        ask: String,
++        right: String,
++        wrong: String,
++        release: Boolean,
++    ): List<Pair<Pair<Severity, String>, String>> {
++        val binding = "$THINGS\n$ask\nresolve = \"retry\"\n${option("At eight", right)}${option("At nine", wrong)}"
++        val title = SmallTitle(temp.newFolder().toPath(), listOf(STORY), listOf(binding), files = FILES)
++        val options = CompileOptions(release = release)
++        val problems = Emitter.emit(title.source, temp.newFolder().toPath(), options).problemsOrEmpty()
++        val unbound =
++            problems.filter {
++                it.severity == Severity.ERROR &&
++                    it.ref
++                        ?.file
++                        .orEmpty()
++                        .endsWith("bind.toml")
++            }
++        assertEquals(emptyList(), unbound.filterNot { it.message.startsWith(HEAD) }, "It does not bind")
++        return problems.filter { it.message.startsWith(HEAD) }.map { problem ->
++            val line = checkNotNull(problem.ref).line
++            assertEquals("[[choice.option]]", binding.lines()[line.dec()])
++            (problem.severity to binding.lines()[line]) to problem.message
++        }
++    }
++
++    private fun option(
++        label: String,
++        targets: String,
++    ) = "[[choice.option]]\nat = \"$label\"\ntargets = ['$targets']\n"
++
++    private companion object {
++        const val HEAD = "Nobody can hand this in: "
++        const val AT = "[[choice]]\nat = \"FIND · When\""
++        const val ACTION = "$AT\npresent = \"action\""
++        const val SEARCH = "$AT\npresent = \"tool\"\ntool = \"search\""
++        const val CASE = "$AT\npresent = \"tool\"\ntool = \"case\""
++        const val PROOF = "$AT\npresent = \"proof\""
++
++        /** The word in the script makes it a search. */
++        const val WORD = AT
++        val CAN = mapOf(ACTION to "thread(nell)", SEARCH to "line(keys, 1)", WORD to "line(keys, 1)")
++
++        /** The form, and what the sentence says to write in its place. */
++        val UNTOUCHED =
++            mapOf(
++                "file(keys)" to "file(note-photo)",
++                "pin(P01)" to "present = \"proof\"",
++                "details(file(keys))" to "file(note-photo)",
++                "details(message(nell, \"Look at\"))" to "file(note-photo)",
++                "set(pin(P01), pin(P02))" to "present = \"proof\"",
++            )
++        val UNFOUND =
++            mapOf(
++                "file(keys)" to "line(receipt, 2)",
++                "file(gate)" to "detail(note-photo, made)",
++                "pin(P01)" to "message(contact, \"I found it\")",
++                "details(file(gate))" to "detail(note-photo, made)",
++                "details(file(keys))" to "detail(note-photo, made)",
++                "sequence(line(keys, 1), pin(P01))" to "present = \"proof\"",
++            )
++        val STORY =
++            """
++            = EP 1 | Night | 3 Mar 2031 | The desk is closed and the lamp is on.
++            @ Nell
++            10:00 Nell: Look at my gate. [photo]
++            + P01 | The slip | A slip.
++            + P02 | The label | A label.
++            ? FIND · When was it made?
++            - [ok] At eight => Right.
++            - [x] At nine => No.
++            ! Done
++            """
++        const val THINGS =
++            "[[doc]]\nid = \"keys\"\ntemplate = \"typed\"\npages = [\"One key: Kit.\\nTwo keys: Nell.\"]\n" +
++                "[[art]]\nat = 'message(nell, \"Look at\")'\nassets = [\"gate\"]\naspect = \"4:3\"\nalt = \"A gate.\""
++        val FILES =
++            "[[folder]]\nid = \"shed\"\nname = \"Shed\"\n" + file("keys", "document", "doc", "keys") +
++                file("gate", "image", "image", "gate") + file("door", "image", "image", "gate")
++
++        fun file(
++            id: String,
++            kind: String,
++            key: String,
++            value: String,
++        ) = "[[file]]\nid = \"$id\"\nfolder = \"shed\"\nname = \"$id\"\nkind = \"$kind\"\ndate = \"3 Mar 2031\"\n" +
++            "$key = \"$value\"\nvisibleFrom = \"always\"\n"
++    }
++}
+diff --git a/titles/_fixtures/heads/assets/img/e1/note-photo.asset.toml b/titles/_fixtures/heads/assets/img/e1/note-photo.asset.toml
+new file mode 100644
+index 000000000..62bd0493f
+--- /dev/null
++++ b/titles/_fixtures/heads/assets/img/e1/note-photo.asset.toml
+@@ -0,0 +1,8 @@
++source = "composed"
++maker = "the tests of this engine"
++licence = "own work"
++date = "2026-12-30"
++tool = "Pillow"
++
++[sha256]
++"note-photo.webp" = "4b46011d599d815532568e5ed158f93e794a4e9b9dc7ea682389dae1700841ae"
+diff --git a/titles/_fixtures/heads/assets/img/e1/note-photo.webp b/titles/_fixtures/heads/assets/img/e1/note-photo.webp
+new file mode 100644
+index 0000000000000000000000000000000000000000..2db7080706db8fd484308735d332e3e78cb82419
+GIT binary patch
+literal 1720
+zcmWIYbaUIl#=sEn>J$(bV4<)C$Tpb7FqctFfjNT7Zfn#Me|6QxO3IgS7(5W`%*^`{
+zfBS!go<RM-`WydyH^{zx`zL8Vql^Pz;XBRNkl4)%UmH_fm{#fCoKSUO(;>z%6CPiw
+zZ7FgabT%}Ey52V8j}VJ+&|36%Ci@z09R<<AvNO%sSf>eat=OIB_?qc72P>u#q2f6w
+zY!f0A8CG>uWDrAR?Sj)s`+`&Yr%ir+{_f%)3}^5thaH>B`MBH8L2K>OOD-3fX20fF
+z4lAy6Kz8|zpAB1#71j4K-FNZ~x{Tu8gDts>t^nQY@Zd`$YFK0}m>!cDDxMiv;}nbH
+z^~uxf<}Bim5WQobR(0~4xn8>Pw>i5W&bv3o`cix0#q@V?!QoYzcVr$gyd>Oi-v0QJ
+zA@=J!$>%(?9oit_=gP9{F);kRK0gwA(^WM;`ryCPw`upnE;cyUa&RtR`~(=JODjK4
+zx%i1``Ls9sCs-Nhe>fNUQq!1;H5wAKmgz4~0sRqsxGa6meC{V}ZlAhkP(QaiQgTOg
+z4ck(1L>8UDJOvm(yW8HJkF?X={{C%*z?ao}ptzfQ_uy-h!WTcjNB-jB5&m_^GUM2m
+zg#T9GHs^89b$oLfXzMDyOM8Bt%J|6`e7a2h2~&N*JpRw?v&}wj>;AoJ!ne#9KN*1m
+z<0#zJaWZ!vo5w7M;M&A@$2B*(pU&z}70sHSCbjKm>{N)ExgWCltRc}MRQ*6tg6Tvm
+zhtT#3A{nk6uWy~*vvx82&okvu{8Zf7P*RrNnN68d%iBZUmg<-!yfa8OscAq?O9ofB
+z9RUSdIG<=>cQ>1%+SF8N>V+n~gp-F|#g{9pF7CTO0mWd)RZqGkHfb%Ey4d{Z_2qWW
+zs?h0aj<4nm8Mx}$^B?~32PeVl7!>CqdS7IABfm>?`I>5<@Zz4w7UzsXg!yV7#uTIG
+zH#~<<D^8J5ND~X$zb{w9{@h+*#N6EfXLE<ojH}a}HSBg*0s{`3H3B3OfXT~k{%L>r
+z6UcdK>2bz0|7JFZ9Q-$LOGRzAxP`|)R<um0%@y(a<e4W0Jg7dSab`p~9XTcl6%W9o
+z>EC~U^S|uJ!fW1CzqMI?I_rr(OUAVVu^9qo<*W<{FyV3L>w6_f|DV>MZG7#E|CtL9
+zTVr~rygs7rz_Ww><L-6wyek^C%dUP1zLgwwQ7rN5oedkj6<S<A<b64DM_){;XnLaZ
+zpOYM?z9qyZFA!KDtu!IUUf}yn9|PG#4VtVBt3=O!n_9ko>6WL<+$Y>Ho&rXbu5ay{
+zyM9&uDGMF*_nQAi7&Q9#-s@z3peg;}%nTWGDUQUGHzFo2lGt)2BE%pnAx!Du{`y^)
+zWNjk11uc5{@h{6i-ktCK*6+}0npG_j5yEmUb;pJ}msh-BuPyYFd%pi~dr_&Vz~6tb
+zJxU#}ccu6F6?cZL3R%Wdx@PZWK_f@yzlW;C+Hda`m?o)Xl>Pm6?P=A&r&XH%Jq`G6
+z;*lijRy_CoDRqM&na=Y6`%at_(0gU3Dd@ZG!uxp)3|x74&R9ere)WAiM`=1EL#%}W
+zv&>adZ(*yqYvx`%_x$Ha)Auv3uT%ABtNX{`=fG5caHfGpo{6}jeqtT>p-__#k?wp(
+z@`|5OkXV#|jbQJ}r~YsCAQJC3FtA(;&spnqe;(@x0pF-k*)zE8PSh6a$BKMN{iqwd
+sfQj?y5fOIN*jkfUn|c@BmfM_F@AY;M@A;H<i~C;2e)zEf5w{Q)01W38{{R30
+
+literal 0
+HcmV?d00001
+
+diff --git a/titles/_fixtures/heads/files.toml b/titles/_fixtures/heads/files.toml
+index 75020cbc2..78c027619 100644
+--- a/titles/_fixtures/heads/files.toml
++++ b/titles/_fixtures/heads/files.toml
+@@ -19,3 +19,12 @@ kind = "log"
+ date = "28 Feb 2028"
+ log = "calls"
+ visibleFrom = "always"
++
++[[file]]
++id = "note-photo"
++folder = "papers"
++name = "Note photo"
++kind = "image"
++date = "28 Feb 2028"
++image = "note-photo"
++visibleFrom = "always"
+diff --git a/titles/_fixtures/heads/seasons/s1/e1.bind.toml b/titles/_fixtures/heads/seasons/s1/e1.bind.toml
+index c52972a83..1c7b6577d 100644
+--- a/titles/_fixtures/heads/seasons/s1/e1.bind.toml
++++ b/titles/_fixtures/heads/seasons/s1/e1.bind.toml
+@@ -88,10 +88,10 @@ at = "Nothing"
+ targets = ['nothing()']
+ [[choice.option]]
+ at = "Details"
+-targets = ['details(file(receipt))']
++targets = ['details(file(note-photo))']
+ [[choice.option]]
+ at = "One detail"
+-targets = ['detail(receipt, made)']
++targets = ['detail(note-photo, made)']
+ [[choice.option]]
+ at = "Control"
+ targets = ['control(recorder-stop)']
