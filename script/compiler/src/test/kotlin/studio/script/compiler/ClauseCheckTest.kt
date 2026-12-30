@@ -174,7 +174,7 @@ internal class ClauseCheckTest {
         assertEquals("", again.faults(), "he pushes it back once and signs it the second time")
         val once = room("clauses()", "clauses(needs(knew))") { it.replace("retry", "commit") }
         assertEquals(
-            "\"You sign\": nobody ever gets this answer. Whoever signs this hears \"A letter\" first:\n" +
+            "\"You sign\": nobody ever gets this answer: whoever signs this hears \"A letter\" first:\n" +
                 "    On Tuesday I had the key.\n    I knew the box was empty.\nAsk for more there",
             once.problems.single().message,
         )

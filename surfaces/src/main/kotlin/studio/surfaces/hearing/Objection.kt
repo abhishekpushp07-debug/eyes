@@ -57,7 +57,7 @@ internal data class BreathTime(
 }
 
 /**
- * The breath between a question and its answer. One touch ends it, and only once. The very end belongs to the answer.
+ * The breath between a question and the reply. One touch ends it, and only once. The very end belongs to the reply.
  * Whoever was still tapping when it began has not objected: a touch counts when it comes down after [READY_MS]. That is a part
  * of the breath: whoever comes back to one that has begun long ago is not kept waiting again.
  */
@@ -76,7 +76,7 @@ internal class Breath(
         private set
     val untimed: Boolean get() = time.untimed
 
-    /** For the draw phase: 0 at the question, 1 at the answer. */
+    /** For the draw phase: 0 at the question, 1 at the reply. */
     val spent: Float get() = END - time.leftAt(at).toFloat() / time.totalMs
 
     /** For the draw phase: 1 as soon as a touch counts. */

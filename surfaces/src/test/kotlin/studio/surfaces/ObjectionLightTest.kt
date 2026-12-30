@@ -83,7 +83,7 @@ internal class ObjectionLightTest {
         }
     }
 
-    /** The clock of the breath is a light: it only grows, it ends with the paper, and it is gone with the answer. */
+    /** The clock of the breath is a light: it only grows, it ends with the paper, and it is gone with the reply. */
     @Test
     fun theLightGrowsFromTheNumberAndEndsWithThePaper() {
         breathing(from = null) {

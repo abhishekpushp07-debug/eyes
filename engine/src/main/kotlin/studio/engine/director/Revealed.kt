@@ -154,7 +154,7 @@ public class RevealedWorld internal constructor(
             return raw.interactionView(pack, index)
         }
 
-    /** A tool that stays open while something else is asked. He may lay down a thing in place of an answer. */
+    /** A tool that stays open while something else is asked. He may answer with a thing he lays down. */
     internal val window: InteractionView?
         get() {
             if (revealed < raw.seq || pack == null || raw.pending.interaction == null) return null

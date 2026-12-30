@@ -1,14 +1,11 @@
 package studio.app.book3
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Picture
+import android.os.SystemClock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import studio.app.ActivityFrames
 import studio.app.FrameApp
@@ -22,10 +19,10 @@ import studio.engine.session.SessionStatus
 import studio.engine.sitting.SittingReader
 import studio.engine.vm.Input
 import studio.kernel.AssetId
+import studio.kernel.PinId
 import studio.kernel.TitleId
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
-import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -49,12 +46,17 @@ internal class P70WiringTest {
             val reader = SittingReader(session)
             var inRoom = 0
             while (state.status == SessionStatus.PLAYING && inRoom < WHOLE) {
-                offers(AS_WRITTEN)?.let { press(AS_WRITTEN, it) }
+                offers(AS_WRITTEN)?.let {
+                    press(AS_WRITTEN, it)
+                    settle(STILL)
+                }
                 if (reader.view(state) != null) {
                     inRoom++
+                    // While somebody draws breath there is one word under his thumb, and no paper.
+                    val breath = offers("Object") != null
                     val at = "${state.interaction?.prompt} ${state.director.scene} ${state.director.mode}"
-                    assertTrue(TABLE in seen(), "The room is gone at $at: ${seen()}")
-                    assertTrue("Counter receipt" in seen(), "His papers lie there from the first word: ${seen()}")
+                    assertEquals(!breath, TABLE in seen(), "The room at $at: ${seen()}")
+                    assertEquals(!breath, "Counter receipt" in seen(), "His papers from the first word: ${seen()}")
                     photo("room-$inRoom")
                 } else {
                     assertFalse(TABLE in seen())
@@ -96,30 +98,50 @@ internal class P70WiringTest {
     /** The room waits under its name while he goes through his phone, and what he takes there is in his hand when he is back. */
     @Test
     fun heFetchesALineFromHisPhoneAndComesBackWithIt() =
-        play {
-            until("What do you ask her?")
-            press("all papers", nodes().first { TABLE in it.labels() && it.action() != null })
-            assertFalse(TABLE in seen())
-            photo("away")
-            assertTrue(ROOM in seen(), "${seen()}")
-            for (step in listOf("Home", "Files", "Papers", "Night register")) {
-                if (step == "Papers" && offers("Night register") != null) continue
-                press(step, assertNotNull(offers(step), "$step in ${seen()}"))
-                settle(STILL)
-                photo("way-$step")
-            }
-            photo("register")
-            press("a line", nodes().first { node -> node.labels().any { SHELF in it } && node.action() != null })
+        fetches(Target.Line(AssetId("register"), SHELF_LINE)) {
+            for (step in listOf("Home", "Files", "Papers", "Night register, page 40")) goTo(step)
+            press(
+                "a line",
+                nodes().first { node ->
+                    node.labels().any { SHELF in it && it != ROOM } &&
+                        node.action() != null
+                },
+            )
             settle(STILL)
-            tap("use it", "Use in argument")
-            settle(STILL)
-            photo("back")
-            assertTrue("Lay it down" in seen(), "${seen()}")
-            press("lay it down", nodes().single { "Lay it down" in it.labels() && it.action() != null })
-            advanceUntil("the quiet is over") { SittingReader(session).view(state)?.exhibits?.isNotEmpty() == true }
-            val laid = assertNotNull(SittingReader(session).view(state)).exhibits.single()
-            assertEquals(Target.Line(AssetId("register"), SHELF_LINE), laid.item)
         }
+
+    /** What he has kept is one tap nearer. */
+    @Test
+    fun heFetchesAPaperHeHasKept() =
+        fetches(Target.Pin(PinId("P02"))) {
+            for (step in listOf("Evidence items: 5", "Night register")) goTo(step)
+        }
+
+    private fun SlicePlayer.goTo(step: String) {
+        tap(step, step)
+        settle(STILL)
+        photo("way-${step.substringBefore(':')}")
+    }
+
+    private fun fetches(
+        thing: Target,
+        way: SlicePlayer.() -> Unit,
+    ) = play {
+        until("What do you ask her?")
+        press("all papers", nodes().first { TABLE in it.labels() && it.action() != null })
+        settle(STILL)
+        assertFalse(TABLE in seen())
+        photo("away")
+        assertTrue(ROOM in seen(), "${seen()}")
+        way()
+        tap("use it", "Use in argument")
+        settle(STILL)
+        photo("back")
+        assertTrue("Lay it down" in seen(), "${seen()}")
+        press("lay it down", nodes().single { "Lay it down" in it.labels() && it.action() != null })
+        advanceUntil("the quiet is over") { SittingReader(session).view(state)?.exhibits?.isNotEmpty() == true }
+        assertEquals(thing, assertNotNull(SittingReader(session).view(state)).exhibits.single().item)
+    }
 
     /** The bar brings him back with empty hands. */
     @Test
@@ -138,7 +160,7 @@ internal class P70WiringTest {
         breath("Three times as long") {
             val clock = assertNotNull(state.director.deadline)
             assertEquals(ALLOWED_MS * LONGER, clock.totalMs)
-            val now = (RuntimeEnvironment.getApplication() as FrameApp).tasks.scheduler.currentTime
+            val now = SystemClock.elapsedRealtime()
             settle(((assertNotNull(clock.untilMs) - now - LAST_MOMENT_MS) / FRAME_MS).toInt())
             press("object", assertNotNull(offers("Object"), "${seen()}"))
             advanceUntil("the word is taken") { state.committedInputs > 0 && "Objection" in done() }
@@ -193,25 +215,6 @@ internal class P70WiringTest {
                 walk()
             }
         }
-
-    /** For the eye of whoever walks through the phase. No test stands on it. */
-    private fun SlicePlayer.photo(name: String) {
-        val view = root
-        val picture =
-            object : Picture() {
-                override fun getWidth() = view.width
-
-                override fun getHeight() = view.height
-
-                override fun requiresHardwareAcceleration() = true
-
-                override fun draw(canvas: Canvas) = view.draw(canvas)
-            }
-        val frame = Bitmap.createBitmap(picture, view.width, view.height, Bitmap.Config.ARGB_8888)
-        val file = File("build/reports/hearing/$name.png").apply { parentFile?.mkdirs() }
-        file.outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, WHOLE, it) }
-        frame.recycle()
-    }
 
     private fun SlicePlayer.offers(words: String) =
         nodes().firstOrNull { node -> node.labels().any { words in it } && node.action() != null }
