@@ -57,6 +57,22 @@ internal class WaitPolicyTest {
         assertEquals(mapOf(DOOR_LINE to NEVER, NOTE_LINE to NEVER), timeouts.mapKeys { it.key.line })
     }
 
+    /** Nothing said is an answer too, and the writer reads that somebody has given it. */
+    @Test
+    fun silenceCountsAsTheOptionThatItBrings() {
+        val silent = Policy<Input> { moves, _, _ -> moves.firstOrNull { it.kind == MoveKind.WAIT } ?: moves.first() }
+        val pack = night.episodes.first()
+        val metrics = EpisodeMetrics(title.lowered().single())
+        metrics.record(VmRun(pack).play(World.start(night.title, pack), silent, Rng(SEED)))
+        val given = metrics.finish(CarryMatrix().summary(ONE)).coverage.options
+        val gone =
+            pack.interactions
+                .first()
+                .options
+                .indexOfFirst { it.label == "Say nothing." }
+        assertEquals(setOf(OptionKey(FIRST, gone)), given.filterValues { it > NEVER }.keys)
+    }
+
     private fun ends(
         data: CompiledInputs,
         policy: TimePolicy,
@@ -95,6 +111,7 @@ internal class WaitPolicyTest {
         const val RUNS = 200
         const val SEED = 7L
         const val ONE = 1
+        const val FIRST = 0
         const val NEVER = 0
         const val DOOR_LINE = 6
         const val NOTE_LINE = 10

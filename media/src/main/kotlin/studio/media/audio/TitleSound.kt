@@ -32,8 +32,8 @@ public class TitleSound(
     private var released = false
     private var mix: Settings? = null
     private val layersOn get() = mix?.let { it.soundEnabled && it.ambienceVolume > SILENT } == true
-    private val voiceOn get() = mix?.let { it.soundEnabled && it.voiceVolume > SILENT } == true
-    private val playable get() = !released && foreground && policy.plan(Bus.AMBIENT).transport == Transport.PLAY
+    internal val voiceOn get() = mix?.let { it.soundEnabled && it.voiceVolume > SILENT } == true
+    internal val playable get() = !released && foreground && policy.plan(Bus.AMBIENT).transport == Transport.PLAY
     private var targetBed: String? = null
     private var activeBed: String? = null
     private var targetTension = SILENT

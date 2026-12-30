@@ -7,6 +7,7 @@ import studio.engine.vm.Input
 import studio.engine.vm.Vm
 import studio.engine.world.Item
 import studio.engine.world.World
+import studio.kernel.ProblemCode
 import studio.script.compiler.check.Compositions
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
@@ -34,7 +35,9 @@ internal class WrittenPagesTest {
         season.resolve("e1.bind.toml").writeText(BINDING)
         val out = temp.newFolder().toPath()
         val emitted = Emitter.emit(assertNotNull(ManifestReader.read(source).getOrNull()), out)
-        assertEquals(emptyList(), emitted.problemsOrEmpty().map { it.message })
+        // Until the composer is mounted its questions wait for Phase 71, and a draft says so.
+        val wrong = emitted.problemsOrEmpty().filterNot { it.code == ProblemCode.STORY_NEED_PLANNED }
+        assertEquals(emptyList(), wrong.map { it.message })
         assertNotNull(CompiledInputs.read(out.resolve("desk")).getOrNull())
     }
     private val pack get() = inputs.episodes.single()

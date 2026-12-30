@@ -116,6 +116,7 @@ internal fun phoneOverlayLayer(
             CompositionLocalProvider(
                 LocalPhoneOverlay provides slot,
                 LocalAlertAccess provides allowed,
+                LocalAnswerLead provides surfaces.lead,
                 content = content,
             )
         }

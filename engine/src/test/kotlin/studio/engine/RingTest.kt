@@ -41,8 +41,8 @@ internal class RingTest {
             )
         for (road in roads) {
             CallLoop(CallStory(listOf(inChat, event("incoming")) + road)).use { v ->
-                v.until { call is CallState.Ringing }
                 v.now { setPace(Pace.FAST) }
+                v.until { call is CallState.Ringing }
                 v.now { hurry() }
                 // To open the line of somebody who has no words does not take the call.
                 v.answer()

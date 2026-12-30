@@ -53,10 +53,7 @@ internal fun rememberEarlierEpisodes(
             .distinctUntilChangedBy { it.size }
             .map { rows -> rows.count(Item::changesAnother) }
             .distinctUntilChanged()
-            .collectLatest {
-                val now = playback.earlierEpisodes(thread)
-                if (rows == null || now.isNotEmpty()) rows = now
-            }
+            .collectLatest { rows = playback.earlierEpisodes(thread) }
     }
     return rows
 }

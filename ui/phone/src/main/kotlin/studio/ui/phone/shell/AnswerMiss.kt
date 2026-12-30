@@ -42,7 +42,7 @@ public val LocalAnswerMiss: ProvidableCompositionLocal<(SessionState) -> Unit> =
 
 /**
  * A window of its own lies over the hint of the shell, so there the player sees nothing of a miss. This says the same
- * line directly above [content]. The shell hears of the miss too, because it also counts them.
+ * line beside his finger in that window. The shell hears of the miss too, because it also counts them.
  */
 @Composable
 public fun missesHere(
@@ -51,13 +51,7 @@ public fun missesHere(
 ) {
     val shell = LocalAnswerMiss.current
     val here = remember(session) { AnswerMiss(session, null) }
-    val both = remember(shell, here) { { frame: SessionState -> shell(frame).also { here.report(frame) } } }
-    CompositionLocalProvider(LocalAnswerMiss provides both) {
-        Column {
-            here.hintLine()
-            content()
-        }
-    }
+    here.Provide(shell, content)
 }
 
 /** One visible hint per playback. It lies just above the finger that asked and stays until he presses again. */
@@ -94,7 +88,7 @@ internal class AnswerMiss(
         pending = Hint(now, null, null, pressedAt, late = true)
     }
 
-    internal fun report(frame: SessionState) {
+    private fun report(frame: SessionState) {
         if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
         val prompt = frame.interaction ?: return
         choices?.missed(frame)
@@ -103,8 +97,12 @@ internal class AnswerMiss(
     }
 
     @Composable
-    fun Provide(content: @Composable () -> Unit) {
-        CompositionLocalProvider(LocalAnswerMiss provides ::report) {
+    fun Provide(
+        also: (SessionState) -> Unit = {},
+        content: @Composable () -> Unit,
+    ) {
+        val told = remember(also) { { frame: SessionState -> also(frame).also { report(frame) } } }
+        CompositionLocalProvider(LocalAnswerMiss provides told) {
             val hint = shown()
             Box(Modifier.fillMaxSize().then(presses)) {
                 Column {
@@ -130,11 +128,6 @@ internal class AnswerMiss(
                 }
             }
         }
-
-    @Composable
-    internal fun hintLine() {
-        shown()?.let { line(it, Modifier.fillMaxWidth()) }
-    }
 
     @Composable
     private fun shown(): Hint? {

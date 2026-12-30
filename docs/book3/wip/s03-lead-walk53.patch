@@ -1,0 +1,151 @@
+base 29e98604edd13c4d5b2fcc86c7b2419512e82d9a
+P53WalkTest on today's EveningPhone and EveningDisk, presses only. NEVER COMPILED. It replaces s03-w-P53WalkTest.patch.
+diff --git a/app/src/test/kotlin/studio/app/book3/EveningDisk.kt b/app/src/test/kotlin/studio/app/book3/EveningDisk.kt
+index e65f7bf8b..ee25e7ef9 100644
+--- a/app/src/test/kotlin/studio/app/book3/EveningDisk.kt
++++ b/app/src/test/kotlin/studio/app/book3/EveningDisk.kt
+@@ -5,6 +5,7 @@ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.test.TestDispatcher
+ import studio.app.MemorySpace
+ import studio.engine.save.AtomicStore
++import studio.engine.save.CurrentEpisode
+ import studio.engine.session.Loader
+ import studio.engine.session.PackSource
+ import studio.engine.session.TitleSession
+@@ -20,6 +21,13 @@ import java.io.InputStream
+ /** What a phone has written down of an evening. The app may be ended on one [EveningPhone], and the next one goes on. */
+ internal class EveningDisk {
+     private val store = AtomicStore(MemorySpace({}))
++    private var session: TitleSession? = null
++
++    /** Every answer of the evening so far, as it was written down. Null once the evening is a finished one. */
++    fun written(): CurrentEpisode? = store.load().getOrNull()?.current
++
++    /** One number for the world that the player stands in. */
++    fun world(): String = checkNotNull(session?.debugHash())
+ 
+     fun open(
+         title: TitlePack,
+@@ -29,10 +37,10 @@ internal class EveningDisk {
+         worker: TestDispatcher,
+     ): TitleSession {
+         var opened: Outcome<TitleSession>? = null
+-        val loader = Loader(scope, Installed(title, pack), { store }, clock, worker, worker)
++        val loader = Loader(scope, Installed(title, pack), { store }, clock, worker, worker, debug = true)
+         scope.launch { opened = loader.open(title.manifest.id) }
+         worker.scheduler.advanceUntilIdle()
+-        return checkNotNull(opened?.getOrNull()) { "$opened" }
++        return checkNotNull(opened?.getOrNull()) { "$opened" }.also { session = it }
+     }
+ 
+     private class Installed(
+diff --git a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
+index dea3e3b56..21b156bc9 100644
+--- a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
++++ b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
+@@ -229,6 +229,9 @@ internal class EveningPhone(
+ 
+     fun said(): List<String> = window.said()
+ 
++    /** What the buttons say that stand there now. */
++    fun buttons(): List<String> = nodes().filter { SemanticsActions.OnClick in it.config }.map { it.said() }
++
+     fun press(label: String) = window.press(label)
+ 
+     /** The finger stays on what says [words]. */
+diff --git a/app/src/test/kotlin/studio/app/book3/P53WalkTest.kt b/app/src/test/kotlin/studio/app/book3/P53WalkTest.kt
+new file mode 100644
+index 000000000..8d2e61c3d
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/P53WalkTest.kt
+@@ -0,0 +1,90 @@
++package studio.app.book3
++
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.save.CurrentEpisode
++import studio.engine.session.SaveHealth
++import studio.engine.session.SessionStatus
++import studio.engine.vm.ReplayResult
++import studio.engine.vm.Replayer
++import studio.engine.vm.WorldHash
++import studio.engine.world.Status
++import studio.engine.world.World
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertIs
++import kotlin.test.assertNotEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++private const val LOOKS = 900
++private const val SIGN = "Tove, online, and online again"
++private const val HERE = "Send here to Tove"
++private val openings = listOf("That's kind of you", "Not now", "Have you eaten?")
++private val leftIn = listOf("Leave it as it is")
++private val shutOut = listOf("Log out, SM-T510", "Tap again, SM-T510")
++private val otherWay = listOf("Send another way, 2 more", "Tove, Texts")
++
++/** What a player presses when nothing asks him: his own message, then whatever calls him, then the lock. */
++private val calls = listOf("Send", "New message from ", "Your turn, ", "Unlock")
++
++/** Exit gate 1. Only the screen writes the journal here, and an engine without any screen comes to the same world. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-notnight")
++internal class P53WalkTest {
++    private val evening = Evening()
++
++    @Test
++    fun theWatchedWayAndTheOtherEndInTwoWorldsWithTheTabletLeftIn() = bothWays(leftIn)
++
++    @Test
++    fun theWatchedWayAndTheOtherEndInTwoWorldsWithTheTabletShutOut() = bothWays(shutOut)
++
++    private fun bothWays(tablet: List<String>) =
++        assertNotEquals(walk(openings + tablet + HERE), walk(openings + tablet + otherWay), "both end in one world")
++
++    /** From the lock to the last line, by presses alone. The world that he leaves behind. */
++    private fun walk(answers: List<String>): String {
++        val disk = EveningDisk()
++        return EveningPhone("en", evening, disk = disk).use { phone ->
++            phone.takeUp()
++            val left = answers.toMutableList()
++            var written: CurrentEpisode? = null
++            repeat(LOOKS) {
++                if (phone.state.status == SessionStatus.EPISODE_ENDED) return@repeat
++                val said = phone.said()
++                if (HERE in said) assertTrue(said.any { it.startsWith(SIGN) }, "no sign at the question")
++                phone.lookAndPress(left)
++                written = disk.written() ?: written
++            }
++            val end = phone.state
++            assertEquals(SessionStatus.EPISODE_ENDED, end.status, "still to say: $left, on the screen: ${phone.said()}")
++            assertEquals(emptyList(), left)
++            assertTrue(end.lastRejection == null && end.notice == null && end.saveHealth == SaveHealth.OK)
++            disk.world().also { assertEquals(alone(assertNotNull(written)), it, "the engine alone comes elsewhere") }
++        }
++    }
++
++    private fun EveningPhone.lookAndPress(left: MutableList<String>) {
++        val there = buttons()
++        val answer = left.firstOrNull(there::contains)
++        val next = answer ?: calls.firstNotNullOfOrNull { call -> there.firstOrNull { it.answers(call) } }
++        if (next == null) return settle()
++        left.remove(answer)
++        press(next)
++    }
++
++    /** A call that ends in a space goes on with a name. */
++    private fun String.answers(call: String) = this == call || (call.endsWith(" ") && startsWith(call))
++
++    /** The same journal in a fresh engine that has never seen a screen. */
++    private fun alone(written: CurrentEpisode): String {
++        val title = evening.title("en")
++        val pack = evening.episode(title)
++        val start = World.start(title, pack, written.carry, written.seed)
++        val world = assertIs<ReplayResult.Finished>(Replayer.replay(pack, start, written.journal)).step.world
++        assertEquals(Status.ENDED, world.status)
++        return WorldHash.of(world)
++    }
++}

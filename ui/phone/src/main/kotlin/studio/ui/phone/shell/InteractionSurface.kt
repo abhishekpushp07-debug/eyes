@@ -8,6 +8,7 @@ import studio.engine.query.OptionView
 import studio.engine.query.Watch
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.session.callLine
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
 import studio.script.model.ir.OpContext
@@ -61,6 +62,7 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
         ) { result, complete ->
             val current = owner.state.value
             val finish = outcomeReceipt(current, result, ui, complete)
+            // Another picture of the same question takes nothing out of his hand: he answers the story as it is now.
             val asked = current.interaction?.takeIf { current.asksTheSame(bound) }
             if (!isMounted(owner, ui)) {
                 complete(false)
@@ -97,8 +99,8 @@ private fun OptionView.isStillOn(shown: List<OptionView>): Boolean =
 /** A message is followed into the conversation it was sent to. Every other answer leads back to its question. */
 private fun SessionState.goesTo(result: SurfaceResult<Target>): Ctx? =
     when (result) {
-        is SurfaceResult.Choose -> decisionContext
-        is SurfaceResult.Submit -> sentTo(result.target) ?: decisionContext
+        is SurfaceResult.Choose -> repliesIn
+        is SurfaceResult.Submit -> sentTo(result.target) ?: repliesIn
         SurfaceResult.Dismiss -> null
     }
 
@@ -112,8 +114,8 @@ private fun <R, Request, Services> PhoneMount<R, Request, Services>.outcomeRecei
     ui: CoroutineScope,
     complete: (Boolean) -> Unit,
 ): MountedOutcome {
-    // A code is said to nobody. Whoever opens a phone stands on its home and has not opened a conversation.
-    val target = frame.goesTo(result).takeIf { frame.interaction?.tool != UNLOCK }
+    // Whoever is asked on the line goes back to the call, which has no page of its own in the phone underneath.
+    val target = frame.goesTo(result).takeIf { it != frame.callLine }
     return MountedOutcome(ui) { accepted ->
         complete(accepted)
         if (accepted && target != null && controller.state.overlay == null) navigation.followChoice(target)

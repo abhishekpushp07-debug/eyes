@@ -13,6 +13,7 @@ import studio.apps.social.HINDI
 import studio.apps.social.SocialHost
 import studio.apps.social.SocialSamples
 import studio.apps.social.SocialWords
+import studio.apps.social.drawn
 import studio.apps.social.feed.Change
 import studio.apps.social.feed.SmallPrint
 import studio.apps.social.node
@@ -119,6 +120,25 @@ internal class SmallPrintTest {
             assertFalse(PostSamples.BEFORE in said())
         }
 
+    /** What does nothing does not look as if it did. Where words were changed the sign stands beside the change, and there is only one. */
+    @Test
+    fun whatAnswersATouchShowsIt() {
+        val states = listOf(PLAIN, EDITED, GONE)
+        val signs =
+            states.map { state ->
+                val comment = PostSamples.states[state]
+                lateinit var drawn: List<Boolean>
+                opened(persistentListOf(comment)) {
+                    val row = node(SocialWords(Words.of(ENGLISH)).spoken(comment)).boundsInRoot
+                    val edge = row.copy(left = row.right - SIGN)
+                    drawn = listOf(edge.copy(bottom = row.top + SIGN), edge.copy(top = row.bottom - SIGN)).map(::drawn)
+                }
+                drawn
+            }
+        assertEquals(listOf(true, true, false), signs.map { true in it }, "$signs")
+        assertEquals(listOf(false, true), signs[EDITED])
+    }
+
     @Test
     fun thePostItselfOpensItsWordsBeforeAndCanBeKept() =
         opened(persistentListOf()) {
@@ -181,6 +201,8 @@ internal class SmallPrintTest {
 
     private companion object {
         const val HINGLISH = "hi-Latn"
+        const val SIGN = 32f
+        const val PLAIN = 0
         const val EDITED = 1
         const val GONE = 2
         const val GONE_KEPT = 5

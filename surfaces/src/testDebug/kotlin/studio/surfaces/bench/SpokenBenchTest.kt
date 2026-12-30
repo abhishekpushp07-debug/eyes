@@ -4,11 +4,14 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -16,6 +19,7 @@ import org.robolectric.annotation.Config
 import studio.engine.bench.Bench
 import studio.script.model.Words
 import studio.script.model.story.LayerKind
+import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundMark
 import studio.script.model.story.SoundTable
 import studio.script.model.words.P62Words
@@ -135,8 +139,33 @@ internal class SpokenBenchTest {
                 move(name, 28f)
                 assertEquals(level(30), named(name).state, "in steps of ten")
                 assertEquals(30f, desk.hands.level(kind))
+                for ((says, left) in listOf(P62Words.MUTE to 0f, P62Words.BRING_BACK to 30f)) {
+                    val press = named(name).config[SemanticsActions.OnClick]
+                    assertEquals(words.text(says), press.label, "what a double tap will do")
+                    assertEquals(true, press.action?.invoke())
+                    assertEquals(left, desk.hands.level(kind))
+                }
             }
         }
+
+    /** A title may name its layers in any order. With large letters a plate is lower, and a thumb still finds it. */
+    @Test
+    fun theVoiceLiesOnTopAndEachPlateIsHighEnoughForAThumb() {
+        val turned = with(BenchFixture.bench) { SoundBench(note, file, lengthMs, layers.reversed(), marks) }
+        val other = BenchDesk(turned)
+        val names = LayerKind.entries.map { words.text(P62Words.of(it)) }
+        for (letters in listOf(1f, 1.5f, 2f)) {
+            spokenScreen({
+                CompositionLocalProvider(LocalDensity provides Density(1f, letters)) {
+                    benchWords { benchFaders(other, PullCoach.Over, reader = false) }
+                }
+            }) {
+                val plates = nodes().filter { it.description in names }.sortedBy { it.boundsInRoot.top }
+                assertEquals(names, plates.map { it.description })
+                assertTrue(plates.all { it.size.height >= 48 }, "at $letters: ${plates.map { it.size.height }}")
+            }
+        }
+    }
 
     /** The break lasts four tenths of a second, and a swipe is a second long. */
     @Test
@@ -169,6 +198,7 @@ internal class SpokenBenchTest {
                 place(),
                 "a second on from where it is, not from where he heard it last",
             )
+            assertEquals("off", audio.told.last(), "his hand is off again, and what ran runs on")
             runs(18_700L)
             assertEquals(words.spokenPlace(17_200L), place())
             audio.run.value = BenchRun.RESTS

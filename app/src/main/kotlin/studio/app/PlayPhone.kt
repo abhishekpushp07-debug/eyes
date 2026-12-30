@@ -44,6 +44,7 @@ import studio.ui.kit.LocalOpenSettings
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.phone.lock.EpisodePhone
+import studio.ui.phone.plugin.FilmServices
 import studio.ui.phone.plugin.LocalDirectedCues
 import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.plugin.PhotoServices
@@ -55,6 +56,7 @@ import studio.ui.phone.shell.LocalPhoneTitle
 import studio.ui.phone.shell.MessageLinks
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.PhoneTools
+import studio.ui.phone.shell.Steady
 import kotlin.coroutines.ContinuationInterceptor
 
 private const val INITIAL_ATTEMPT = 0
@@ -120,7 +122,7 @@ private fun MountedPhone(
     val playback by updates.collectAsState(owner.state.value.visiblePlayback())
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val images = rememberImages(host)
-    key(owner, playback, title) {
+    key(Steady(owner), playback, Steady(title)) {
         val frame = remember { owner.state.value }
         val feedback = LocalTitleFeedback.current
         if (frame.playback != playback || frame.status == SessionStatus.BOOTING || feedback == null) {
@@ -269,8 +271,9 @@ private fun RootHost.installPhone(
     return PhoneInstallation(owner, title, { PluginWiring.install(at.named(it)) }, phoneTools) {
         val media = audio.forSession(owner, title, at.pack)
         val pictures =
-            object : PhotoServices by media, VideoServices {
+            object : PhotoServices by media, VideoServices, FilmServices {
                 override val video = P54Wiring.slot(at)
+                override val films = at.films
             }
         val chatTools =
             ChatTools(

@@ -1,5 +1,8 @@
 package studio.app.walk
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import org.robolectric.RuntimeEnvironment
+import studio.app.FrameApp
 import studio.app.SlicePlayer
 import studio.engine.query.InteractionView
 import studio.engine.query.OptionView
@@ -16,6 +19,7 @@ import studio.ui.testkit.audit.JourneyAudit
  * words that are cut off or hard to read, two answers that read the same, a word in a language that nobody chose. Each is
  * told once, by its place, never with a word of the story.
  */
+@OptIn(ExperimentalCoroutinesApi::class) // The clock of the test, by which the phone knows what he can have read.
 internal class StopFinding(
     private val player: SlicePlayer,
     private val glass: Glass,
@@ -42,8 +46,7 @@ internal class StopFinding(
         plan: WalkPlan,
         answer: Int,
     ) {
-        // What slides in belongs to nobody yet.
-        glass.pause(ARRIVED)
+        standStill()
         colours = plan.title.manifest.phone.tokens
         dark = plan.title.manifest.phone.dark
         val stage = "e${plan.pack.header.episode}-${answer.inc()}"
@@ -51,6 +54,25 @@ internal class StopFinding(
         look(stage, question)
         val asked = question?.let { plan.pack.interactions[it.index] } ?: return
         asked.misbound().forEach { more += "$stage: answer $it is bound to another time than the one in its words" }
+    }
+
+    /**
+     * What slides in belongs to nobody yet. The sheet of a question rises when he can have read what came before it, and in
+     * the frame in which it covers the page the glass is empty. A glass that stays empty or never rests is a finding.
+     */
+    private fun standStill() {
+        val clock = (RuntimeEnvironment.getApplication() as FrameApp).tasks.scheduler
+        glass.pause(maxOf(player.state.director.readUntilMs - clock.currentTime, NOTHING) + ARRIVED)
+        var before = emptyList<Seen>()
+        var still = ONE
+        repeat(PATIENT) {
+            glass.pause(FRAME)
+            val now = glass.shown
+            still = if (now.isNotEmpty() && now == before) still.inc() else ONE
+            if (still == RESTS) return
+            before = now
+        }
+        throw Lost("The page of the question ${if (before.isEmpty()) "stays empty" else "never stands still"}")
     }
 
     fun look(
@@ -93,6 +115,9 @@ internal class StopFinding(
         const val USUAL = 1f
         const val READABLE = 3f
         const val ARRIVED = 480L
+        const val NOTHING = 0L
+        const val PATIENT = 250
+        const val RESTS = 6
         const val ONE = 1
 
         /** Shorter ones are the same in many languages. */

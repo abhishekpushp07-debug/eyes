@@ -3,6 +3,7 @@ package studio.apps.chat.timeline
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -190,13 +191,13 @@ private class Display(
         val archived = key < Int.MIN_VALUE
         val width = Modifier.fillMaxWidth().observedRow(key)
         if (item.endsCall(previous, thread.id)) {
-            if (!archived) quoted.submittedRow(item.seq)
+            Box(width.heightIn(min = hair())) { if (!archived) quoted.submittedRow(item.seq) }
             return
         }
         val outgoing = row.outgoing(graphics.cast.player)
         val first = row.first
         val last = row.last
-        val gap = if (last) Studio.dimens.space8 + Studio.dimens.space2 else Studio.dimens.space2
+        val gap = row.gap(thread.id)
         val joined = if (first) null else Studio.dimens.space8
         Column(
             width.growFromDots(swap, key, gap, joined).padding(bottom = gap),

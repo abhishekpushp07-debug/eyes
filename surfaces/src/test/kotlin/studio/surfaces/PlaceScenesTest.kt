@@ -2,14 +2,18 @@ package studio.surfaces
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.render.scene3d.api.PlaceView
 import studio.render.scene3d.api.ScenePoint
 import studio.render.scene3d.fake.FakeScene3d
+import studio.script.model.scene.FloorPlan
+import studio.script.model.scene.PlaceRef
 import studio.script.model.scene.RoomPoint
 import studio.surfaces.place.point
+import studio.surfaces.place.scene
 import studio.ui.phone.plan.PlanLayout
 
 @Suppress("MagicNumber") // Metres of the store room and pixels of a phone.
@@ -26,6 +30,31 @@ internal class PlaceScenesTest {
         assertEquals(ScenePoint(3.0, 4.15, -0.45), eye)
         val names = place.things.spots.map { it.id } + place.stands.map { it.id } + place.things.tape.map { it.id }
         assertEquals(names, scene.holds.map { it.id })
+    }
+
+    @Test
+    fun aHouseIsAsHighAsItIsFromItsCellarOn() {
+        val ground = place.floors.first()
+        val cellar = FloorPlan("cellar", ground.frame.copy(base = -250, height = 230), ground.walls)
+        val deep = PlaceRef(place.id, place.label, listOf(cellar) + place.floors, place.stands, place.things).scene()
+        assertEquals(7.15, deep.size.y, 1e-9)
+        assertEquals(listOf("cellar", "ground", "loft"), deep.levels.map { it.id })
+    }
+
+    /** A cross is thin, a finger is not. */
+    @Test
+    fun inTheModelACrossIsTakenAHandBesideItAndNoFarther() {
+        val viewer = FakeScene3d().openPlace(scene)
+        viewer.attach(1080, 1440)
+        viewer.firstFrame()
+        viewer.go(PlaceView.Inside("b"))
+        val sight = viewer.sight.value
+        val cross = scene.holds.first { it.id == "crate-a" }.at
+        for ((aside, taken) in mapOf(0.0 to true, 0.15 to true, 0.3 to false)) {
+            val finger = checkNotNull(sight.project(cross - sight.look.right * aside))
+            val names = runBlocking { viewer.pick((finger.x * 1080).toFloat(), (finger.y * 1440).toFloat()) }
+            assertEquals("$aside", taken, "crate-a" in names)
+        }
     }
 
     /** The drawing gives way to the model and nothing moves: walls lie on their lines and things on their places. */

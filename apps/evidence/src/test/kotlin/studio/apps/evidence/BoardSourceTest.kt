@@ -164,9 +164,10 @@ internal class BoardSourceTest {
             assertNull(session.state.value.lastRejection)
             SessionPhoneHost(session, title, EvidenceNavigation, photos) {}.use { host ->
                 val before = session.state.value
-                checkSharedName(host, route)
+                checkSharedName(host, route) { run.advanceUntilIdle() }
                 run.advanceUntilIdle()
-                assertEquals(before, session.state.value)
+                val named = session.state.value
+                assertEquals(before.copy(viewState = named.viewState), named, "a name is no story action")
                 verifySeed(run, host, prior)
             }
         }

@@ -1,9 +1,14 @@
 package studio.ui.phone
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import kotlinx.serialization.json.JsonObject
@@ -25,8 +30,11 @@ import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.icons.Icons
 import studio.ui.phone.call.CallSlot
+import studio.ui.phone.call.LocalCallErrand
 import studio.ui.phone.call.LocalCallSlot
 import studio.ui.phone.call.LocalCalling
+import studio.ui.phone.glass.Glass
+import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
@@ -43,6 +51,10 @@ import kotlin.test.assertEquals
 internal const val CALL_ROOM = "The room of the call"
 internal const val CALL_BUTTON = "Call Jo"
 internal const val OPEN_CHAT = "Conversation"
+internal const val TAPE_STOPS = "It stops here"
+internal const val TAPE_WRONG = "It never stops"
+internal const val TAPE_MARK = "Marks:"
+private const val FIRST = 0
 private const val TURNS = 6
 private const val FRAMES = 4
 private const val STEP_MS = 50L
@@ -91,6 +103,14 @@ internal class CallScene(
 
     fun shown() = view.shellText().filter { it == CALL_ROOM || it == OPEN_CHAT }
 
+    /** Everywhere he was while this happened, also where he was for a moment only. */
+    fun places(act: () -> Unit): Set<OpContext?> {
+        val places = mutableSetOf<OpContext?>()
+        time.observe(owner.state) { places += it.director.focus }
+        act()
+        return places
+    }
+
     fun press() {
         activity.get().onBackPressedDispatcher.onBackPressed()
         settle()
@@ -108,8 +128,8 @@ internal class CallScene(
 internal fun withCall(
     ops: List<Op>,
     locked: Boolean = false,
-    room: Boolean = true,
     direction: Map<String, JsonObject> = emptyMap(),
+    around: @Composable (phone: @Composable () -> Unit) -> Unit = { it() },
     play: CallScene.() -> Unit,
 ) {
     val program = NoticeProgram(ops, follow = true, calls = Calls(callLines, direction))
@@ -123,7 +143,7 @@ internal fun withCall(
             owner.intent(Intent.Focus(NoticePlayback.chat))
         }
         time.advance(NOW)
-        val plugins = Plugins(listOf(Inbox), listOf(CallCard))
+        val plugins = Plugins(listOf(Inbox), listOf(CallCard, Tape))
         val phone = PhoneInstallation(owner, program.title, plugins, time.clock) { Services }
         val heard = mutableListOf<Boolean>()
         val slot: CallSlot = { _, open, leave ->
@@ -131,11 +151,18 @@ internal fun withCall(
             if (open) {
                 PageBackHandler(leave)
                 BasicText(CALL_ROOM)
+                LocalCallErrand.current?.let {
+                    Pressable(
+                        it.go,
+                        description = "${it.name}: ${it.asks}",
+                    ) { BasicText(it.asks) }
+                }
             }
         }
+        val glass = Glass(owner)
         withShellActivity({
-            CompositionLocalProvider(LocalCallSlot provides slot.takeIf { room }) {
-                StudioTheme(reduceMotion = true) { StoryPhone(phone, { null }, {}, {}) }
+            CompositionLocalProvider(LocalCallSlot provides slot, LocalGlass provides glass) {
+                StudioTheme(reduceMotion = true) { around { StoryPhone(phone, { null }, {}, {}) } }
             }
         }) { activity, view ->
             CallScene(activity, view, time, heard).play()
@@ -173,4 +200,22 @@ private object CallCard : SurfacePlugin {
         request: SurfaceRequest,
         host: SurfaceHost<Target>,
     ) = Unit
+}
+
+/** A film of which he has to say where it stops. */
+private object Tape : SurfacePlugin {
+    override val kind = NoticePlayback.TAPE
+
+    @Composable
+    override fun Surface(
+        request: SurfaceRequest,
+        host: SurfaceHost<Target>,
+    ) {
+        var marks by remember { mutableIntStateOf(FIRST) }
+        Column {
+            Pressable({ host.choose(FIRST) }, description = TAPE_STOPS) { BasicText(TAPE_STOPS) }
+            Pressable({ host.choose(FIRST.inc()) }, description = TAPE_WRONG) { BasicText(TAPE_WRONG) }
+            Pressable({ marks++ }, description = "$TAPE_MARK $marks") { BasicText(TAPE_MARK) }
+        }
+    }
 }

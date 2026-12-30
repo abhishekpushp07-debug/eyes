@@ -1,0 +1,49 @@
+10 every row of a line is kept when one call is
+engine/src/main/kotlin/studio/engine/query/CallLog.kt
+kept.any { row.seq in it.rows }
+kept.isNotEmpty()
+
+10 both phones in one log
+engine/src/main/kotlin/studio/engine/query/CallLog.kt
+.filter { it.phone == phone }
+.filter { it.phone == phone || phone != null }
+
+02 a thing shown too late still counts
+engine/src/main/kotlin/studio/engine/session/SessionClock.kt
+is Input.Present -> input.interaction
+is Input.Present -> null
+
+02 clocks run behind the page that tells him what happened
+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
+val seen = live && !clocks.covered
+val seen = live
+
+04 he may let a question pass under every policy
+engine/src/main/kotlin/studio/engine/session/SessionClock.kt
+get() = timePolicy == TimePolicy.Untimed
+get() = true
+
+04 a save forgets what has run since the last tick
+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
+val clock = if (asking) open.clock.spend(ms, policy) else open.clock
+val clock = open.clock
+
+09 a tap hurries the ring
+engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
+if (rhythm == Pace.INSTANT) Pace.INSTANT else Pace.NORMAL
+rhythm
+
+08 a call in an old chat rings
+engine/src/main/kotlin/studio/engine/director/CallTrack.kt
+?.takeIf { it.kind in CALL_EVENTS && !book.isOld(context) }
+?.takeIf { it.kind in CALL_EVENTS }
+
+09 the closed line is gone at once
+engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
+private const val CLOSED_MS = 1_800L
+private const val CLOSED_MS = 800L
+
+03 a typing pushes the next moment
+engine/src/main/kotlin/studio/engine/director/SpanRun.kt
+moment - dots.duration(ctx, item)
+moment

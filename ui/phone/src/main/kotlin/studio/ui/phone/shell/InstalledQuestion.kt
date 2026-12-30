@@ -33,6 +33,7 @@ import studio.ui.kit.a11y.usingScreenReader
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
+import studio.ui.phone.call.LocalCallPlace
 import studio.ui.phone.examine.LocalShutPhone
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
@@ -73,8 +74,10 @@ internal fun installedQuestion(
     // The glass has asked for the code. No card asks for it again on the phone that it opened.
     if (shut) SideEffect(dismiss)
     seen.keeps(prompt, state)
+    // Under an open call nobody would see it, and it would take the first Back away from the call.
+    val covered = shut || LocalCallPlace.current?.open == true
     val fresh =
-        prompt?.takeIf { !shut && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
+        prompt?.takeIf { !covered && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
     val intro = toIntroduce(fresh, state.current, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
@@ -85,9 +88,15 @@ internal fun installedQuestion(
                 state.ifOpen(status)
             }
             CompositionLocalProvider(LocalToolAside provides aside) {
-                questionFrame(bar?.takeIf { state.modal == null }, opened = dismiss, actions = {
-                    questionActions(tool.takeIf { kind.isNotBlank() }, offer, pulse) { open(it ?: kind) }
-                }, content = content)
+                questionFrame(
+                    bar?.takeIf { state.modal == null },
+                    initiallyExpanded = offer && pulse.earned,
+                    opened = dismiss,
+                    actions = {
+                        questionActions(tool.takeIf { kind.isNotBlank() }, offer, pulse) { open(it ?: kind) }
+                    },
+                    content = content,
+                )
             }
         }
     }
@@ -196,6 +205,9 @@ private class OptionPulse(
 ) {
     private val opacity = Animatable(OPAQUE)
     private var announced = initiallyOffered
+
+    /** What came while he was inside the tool lies open when he is back. Folded away, nobody would find it. */
+    val earned = !initiallyOffered
     val layer = Modifier.graphicsLayer { alpha = opacity.value }
 
     @Composable

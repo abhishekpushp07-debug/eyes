@@ -1,0 +1,90 @@
+Picked up JAVA_TOOL_OPTIONS: 
+Picked up _JAVA_OPTIONS: 
+1 GREEN <<<< OK (8 tests) ? bind/ReadingHeads.kt :: if (words == quoted || words.isBlank()) return null => if (words == quoted) return null
+2 red 1 TargetHeadsTest.wordsStandInTheirMessageAndASetSaysHowMany ? bind/ReadingHeads.kt :: return if (told) Phrase(of, words) else null => return Phrase(of, words)
+3 red 1 TargetHeadsTest.wordsStandInTheirMessageAndASetSaysHowMany ? bind/ReadingHeads.kt :: if (items.size == call.parts.size && enough => if (enough
+4 red 2 TargetHeadsTest.commasInQuotesAndInBracketsBelongToTheirArgument, TargetHeadsTest.wordsStandInTheirMessageAndASetSaysHowMany ? bind/ReadingHeads.kt :: val told = of !is Target.Message || => val told = of is Target.Message ||
+5 red 1 TargetHeadsTest.aNearMissIsRefusedAndNeverBreaks ? bind/ReadingHeads.kt :: Nothing.takeIf { call.arg.isEmpty() } => Nothing
+6 GREEN <<<< OK (8 tests) ? bind/ReadingHeads.kt :: PAIR -> call.nested(call.parts.last())?.let { ControlTarget(control, it) } => PAIR -> ControlTarget(control)
+7 red 1 TargetHeadsTest.wordsStandInTheirMessageAndASetSaysHowMany ? bind/ReadingHeads.kt :: takeIf { it in call.scope.anchors.tree.contacts } => takeIf { true }
+8 red 1 TargetHeadsTest.wordsStandInTheirMessageAndASetSaysHowMany ? bind/ReadingHeads.kt :: Regex.escape(words.asItStands()) => Regex.escape(words)
+9 red 1 TargetHeadsTest.aNearMissIsRefusedAndNeverBreaks ? bind/TimeHeads.kt :: || frames[MOMENT] < frames.first()) return null => ) return null
+10 red 1 TargetHeadsTest.aNearMissIsRefusedAndNeverBreaks ? bind/TimeHeads.kt :: frames.last() < frames.first()) return null => false) return null
+11 red 1 TargetHeadsTest.aNearMissIsRefusedAndNeverBreaks ? bind/TimeHeads.kt :: || to < from) return null => ) return null
+12 GREEN <<<< OK (8 tests) ? bind/TimeHeads.kt :: if (lane == null || lane.word() != null) SpanTarget => if (true) SpanTarget
+13 GREEN <<<< OK (8 tests) ? bind/TimeHeads.kt :: Stretch(clip, frames.first(), frames[MOMENT], frames.getOrElse(STRETCH) { EXACT }) => Stretch(clip, frames.first(), frames[MOMENT], EXACT)
+14 red 1 StoryAssetsTest.aPhoneOfItsOwnNamesItsPicturesAndTheMicrophoneIsDrawnByTheShell ? bind/StoryAssets.kt :: it.id != StatusIndicator.microphone.value => true
+15 red 3 StoryAssetsTest.aPhotoThatOnlyTheFilesAppShowsReachesTheEpisode, StoryAssetsTest.aFileOnlyATableNamesGetsItsPlaceholderAndStopsARelease, StoryAssetsTest.whatAnEpisodeOrTheTitleNamesIsUsed ? bind/StoryAssets.kt :: it.kind != Shows.PAPER && => 
+16 GREEN <<<< OK (5 tests) ? bind/StoryAssets.kt :: findAll(replace(SPOKEN, "")) => findAll(this)
+17 GREEN <<<< OK (5 tests) ? bind/StoryAssets.kt :: id to if (head == "detail") Shows.PAPER else CLIP => id to CLIP
+18 GREEN <<<< OK (5 tests) ? bind/StoryAssets.kt :: source.data.filterKeys { it !in tables.keys } => source.data.filterKeys { false }
+19 GREEN <<<< OK (5 tests) ? emit/Placeholders.kt :: .filterNot { it.answer && it.id in carried } => 
+20 red 1 StoryAssetsTest.aPictureThatIsNamedLikeTheFilmDoesNotPassForIt ? emit/Placeholders.kt :: .distinctBy { it.id to it.kind } => .distinctBy { it.id }
+21 red 2 StoryAssetsTest.aPhotoThatOnlyTheFilesAppShowsReachesTheEpisode, StoryAssetsTest.aFileOnlyATableNamesGetsItsPlaceholderAndStopsARelease ? emit/Placeholders.kt :: .distinctBy { it.id to it.kind } => 
+22 red 2 StoryAssetsTest.aPictureThatIsNamedLikeTheFilmDoesNotPassForIt, StoryAssetsTest.aFileOnlyATableNamesGetsItsPlaceholderAndStopsARelease ? emit/Placeholders.kt :: if (release && asset == null) { => if (release && asset == null && kind != "clip") {
+23 GREEN <<<< OK (5 tests) ? emit/Placeholders.kt :: shape ?: "4:3" => "4:3"
+24 red 1 BookRoadsTest.aFileThatNoRoadLeadsToIsNamedWithItsPlace ? read/TitleWalker.kt :: Regex("""book/$SLUG\.toml""") => Regex("""book/.+\.toml""")
+25 red 1 BookRoadsTest.aFileThatNoRoadLeadsToIsNamedWithItsPlace ? read/TitleWalker.kt :: name.startsWith('.') || name.startsWith('_') => name.startsWith('.')
+34 NOT BUILT error: syntax error: Expecting an element. /         val since = times[note.ref]?.?: return null /                                      ^^ / /tmp/claude-0/s/586396668877/scratchpad/qa/mut/breaks1/m34/src/Co ? check/Continuity.kt :: takeIf { at >= it } ?: return null => ?: return null
+27 red 1 BookRoadsTest.aPlaceIsWeighedWithEverythingThatBelongsToIt ? emit/AssetLimits.kt :: if (size > PLACE_BYTES) problems.add => if (size > PLACE_BYTES + 1) problems.add
+26 GREEN <<<< OK (11 tests) ? read/TitleWalker.kt :: attrs.isRegularFile && !hidden => !hidden
+29 red 1 BookRoadsTest.anEpisodeMayWeighMoreThanTheAverageButNotAnyAmount ? emit/AssetLimits.kt :: over("The films of $name", own.filter { it.kind == "clip" }, FILMS_BYTES), => 
+28 red 1 BookRoadsTest.aPlaceIsWeighedWithEverythingThatBelongsToIt ? emit/AssetLimits.kt :: val names = files.filter { it.extension != "webp" }.map { it.nameWithoutExtension } => val names = files.map { it.nameWithoutExtension }
+30 red 1 SeasonRulesTest.aTableThatIsWorkedOutStandsBesideTheWrittenOnes ? check/SeasonCheck.kt :: made[episode] = before.with(table, value) => made[episode] = written.getValue(episode).with(table, value)
+31 GREEN <<<< OK (9 tests) ? check/SeasonCheck.kt :: catch (error: NotImplementedError) => catch (error: java.io.FileNotFoundException)
+32 red 1 SeasonRulesTest.aRuleSpeaksWithItsLineAndABrokenRuleIsNamed ? check/SeasonCheck.kt :: checks.flatMap { rule -> guarded { rule.check(input) }.reported() } => checks.flatMap { rule -> guarded { rule.check(input) }.getOrNull().orEmpty() }
+33 GREEN <<<< OK (8 tests) ? check/Continuity.kt :: ?.takeIf { it.holder != it.device.owner && phones => ?.takeIf { phones
+35 red 1 ContinuityTest.everyFindingNamesBothLines ? check/Continuity.kt :: "$message ($place). $MEANT" => "$message. $MEANT"
+36 GREEN <<<< OK (8 tests) ? check/Continuity.kt :: day = resolved.times[item.ref]?.date ?: day => 
+58 NOT BUILT error: unresolved reference 'seconds' on receiver of type 'Media'. /         if (media.seconds <= most) return null /                   ^^^^^^^ / /tmp/claude-0/s/586396668877/scratchpad/qa/mut/breaks1/m58/s ? resolve/MediaTags.kt :: media !is Media.Video ||  => 
+37 red 1 ContinuityTest.aWeekdayThatIsNotThatDateIsFound ? check/Continuity.kt :: .minByOrNull { abs(it.toEpochDay() - said) } => .firstOrNull()
+38 red 1 ContinuityTest.aLineThatIsMarkedAsMeantIsLeftAlone ? check/Continuity.kt :: return refs + answers.map { it.ref } => return refs
+39 red 2 ClueLedgerTest.thePrivateReferenceLedgerMatchesAllEntriesInOrder, ClueLedgerTest.aPinNobodyGivesAndOneThatComesTooLateAreQuestions ? report/ClueLedger.kt :: it.at < found } => false }
+41 red 2 ClueLedgerTest.theTruthStandsOnThePageOfTheWriterAndInNoPack, ClueLedgerTest.thePrivateReferenceLedgerMatchesAllEntriesInOrder ? report/ClueLedger.kt :: val lost = truths - clues.map { it.pin }.toSet() => val lost = emptyMap<PinId, String>()
+40 red 3 ClueLedgerTest.thePrivateReferenceLedgerMatchesAllEntriesInOrder, ClueLedgerTest.everyPinOfThePracticeChaptersIsFoundWhereTheHandMadeLedgerHasIt, ClueLedgerTest.aPinThatOnlyABindingAsksForIsNeededToo ? report/ClueLedger.kt :: asked.filter { it.right }.map { it.question } => asked.map { it.question }
+42 red 2 ClueLedgerTest.theTruthStandsOnThePageOfTheWriterAndInNoPack, ClueLedgerTest.thePrivateReferenceLedgerMatchesAllEntriesInOrder ? report/ClueLedger.kt :: return clues + lost.map => return clues.ifEmpty { clues } + lost.filterKeys { false }.map
+43 red 1 ClueLedgerTest.thePrivateReferenceLedgerMatchesAllEntriesInOrder ? report/ClueLedger.kt :: it.replace("|", "\\|") => it
+44 red 2 ClueLedgerTest.thePrivateReferenceLedgerMatchesAllEntriesInOrder, ClueLedgerTest.aPinThatOnlyABindingAsksForIsNeededToo ? report/ClueLedger.kt :: (option.pins + bound[option.ref].orEmpty().flatMap { it.pins() }) => (option.pins)
+45 red 4 ClueLedgerTest.theTruthStandsOnThePageOfTheWriterAndInNoPack, ClueLedgerTest.thePrivateReferenceLedgerMatchesAllEntriesInOrder, ClueLedgerTest.everyPinOfThePracticeChaptersIsFoundWhereTheHandMadeLedgerHasIt ? report/ClueLedger.kt :: compareValuesBy(this, other, { it.episode }, { it.ref.line }) => compareValuesBy(this, other, { it.ref.line })
+46 red 1 ClueLedgerTest.thePrivateReferenceLedgerMatchesAllEntriesInOrder ? report/ClueLedger.kt :: ?: throw IOException("$FILE cannot be read") => ?: return emptyMap()
+47 red 2 ClueLedgerTest.thePrivateReferenceLedgerMatchesAllEntriesInOrder, ClueLedgerTest.aPinThatOnlyABindingAsksForIsNeededToo ? report/ClueLedger.kt :: if (this is Target.Pin) listOf(id) else parts().flatMap { it.pins() } => if (this is Target.Pin) listOf(id) else emptyList()
+48 GREEN <<<< OK (5 tests) ? sem/Present.kt :: it.isNotEmpty() && '"' !in it.straight() => it.isNotEmpty()
+49 GREEN <<<< OK (5 tests) ? sem/Present.kt :: takeIf { it.isNotEmpty() && => takeIf { true &&
+51 red 1 QuotedSpeechTest.quotesUnderAToolOrAProofAreNobodysSpeech ? sem/SayMode.kt :: if (present == Present.Proof || present is Present.Tool) return None => if (present is Present.Tool) return None
+50 red 1 QuotedSpeechTest.aTitleThatWritesSpeechInQuotesSaysThoseAnswersOnly ? sem/Present.kt :: if (vocab.quotedSpeech) speech(it.label) != null else => if (false) false else
+52 red 1 QuotedSpeechTest.quotesUnderAToolOrAProofAreNobodysSpeech ? sem/SayMode.kt :: if (present == Present.Proof || present is Present.Tool) return None => if (present == Present.Proof) return None
+53 red 1 QuotedSpeechTest.aTitleThatWritesSpeechInQuotesSaysThoseAnswersOnly ? sem/SayMode.kt :: ?.let(::Quoted) ?: None => ?.let(::Quoted) ?: Label
+54 GREEN <<<< OK (5 tests) ? sem/SayMode.kt :: if (vocab.quotedSpeech) return => if (vocab.quotedSpeech && context is Context.InThread) return
+55 red 1 MediaTagsTest.aFilmHasItsLengthAndKeepsItsCaption ? resolve/MediaTags.kt :: \.([0-5][0-9]) => \.([0-9][0-9])
+56 red 4 MediaTagsTest.matchesTheMediaInventoryAndPreservesTheForwardedCaption, MediaTagsTest.aFilmThatRunsTooLongStandsInADraftAndStopsARelease, MediaTagsTest.aFilmOverNinetySecondsIsNamedAtItsLine ? resolve/MediaTags.kt :: SECONDS_PER_MINUTE + => SECONDS_PER_MINUTE.dec() +
+57 red 1 MediaTagsTest.aFilmOverNinetySecondsIsNamedAtItsLine ? resolve/MediaTags.kt :: media.seconds <= most => media.seconds < most
+59 GREEN <<<< OK (5 tests) ? resolve/MediaTags.kt :: if (seconds > Int.MAX_VALUE) return null => 
+83 ?? 0 places ? check/WaitsFor.kt :: (it.need.name.startsWith(HOW) => (it.need.name.startsWith(HOW)
+60 GREEN <<<< OK (5 tests) ? resolve/MediaTags.kt :: ?.takeIf { it >= MIN_COUNT } => ?.takeIf { true }
+61 red 3 MediaTagsTest.aFilmThatRunsTooLongStandsInADraftAndStopsARelease, MediaTagsTest.aFilmOverNinetySecondsIsNamedAtItsLine, MediaTagsTest.aFilmHasItsLengthAndKeepsItsCaption ? resolve/MediaTags.kt :: if (kind == "video") Media.Video(seconds.toInt()) else => 
+62 GREEN <<<< OK (5 tests) ? resolve/MediaTags.kt :: (?![\p{L}\p{M}]) => 
+63 red 1 NeedsTableTest.aToolNobodyKnowsIsNewAtItsLine ? report/NeedsTable.kt :: ?.state ?: NeedState.New => ?.state ?: NeedState.Ready
+64 red 1 NeedsTableTest.aToolNobodyKnowsIsNewAtItsLine ? report/NeedsTable.kt :: section("Nobody knows these yet", new) => section("Nobody knows these yet", emptyList())
+66 GREEN <<<< OK (7 tests) ? report/NeedsTable.kt :: rows.map { it.ref.line }.distinct() => rows.map { it.ref.line }
+65 red 1 NeedsTableTest.theLargeEpisodeAsksForEveryKindOfNoteAndSaysWhatWaits ? report/NeedsTable.kt :: rows.count { it.bound } => rows.size
+67 red 2 NeedsTableTest.theLargeEpisodeAsksForEveryKindOfNoteAndSaysWhatWaits, NeedsTableTest.aMediaNoteIsBoundWhereItsPictureIs ? report/EpisodeNeeds.kt :: is StoryNote.Media -> picture(place) != null => is StoryNote.Media -> true
+68 GREEN <<<< OK (7 tests) ? report/EpisodeNeeds.kt :: is StoryNote.Fuse -> question?.block?.get("deadline") != null => is StoryNote.Fuse -> question != null
+69 GREEN <<<< OK (7 tests) ? report/EpisodeNeeds.kt :: is StoryNote.NoAnswer -> question?.onTimeout != null => is StoryNote.NoAnswer -> question != null
+71 GREEN <<<< OK (7 tests) ? report/EpisodeNeeds.kt :: is Way.Film -> question.block["tool"] == "film" => is Way.Film -> true
+70 red 1 NeedsTableTest.theLargeEpisodeAsksForEveryKindOfNoteAndSaysWhatWaits ? report/EpisodeNeeds.kt :: is StoryNote.Hint -> question?.hints.orEmpty().isNotEmpty() => is StoryNote.Hint -> question != null
+72 GREEN <<<< OK (7 tests) ? report/EpisodeNeeds.kt :: is Way.Search -> question.block["tool"] == "search" => is Way.Search -> true
+73 red 1 NeedsTableTest.aSmallTitleAsksForExactlyWhatWasCountedByHand ? report/EpisodeNeeds.kt :: add(NeedKind.PAPER, "pin", item.ref) => add(NeedKind.PAPER, "pin", item.ref, false)
+74 GREEN <<<< OK (7 tests) ? report/EpisodeNeeds.kt :: ?.takeIf { binding?.present == null } => 
+75 GREEN <<<< OK (7 tests) ? report/EpisodeNeeds.kt :: "model" to NeedKind.PICTURE, => 
+76 red 1 WaitsForTest.aBrokenTableOfNeedsSaysOnlyWhatIsBrokenInIt ? check/WaitsFor.kt :: if (!whole) return emptyList() => 
+77 red 6 WaitsForTest.anActionWithNothingToTouchStopsARelease, WaitsForTest.aRowSaysHowItIsMet, WaitsForTest.aRowThatStaysTextWithoutAReasonIsNamedAtItsLine ? check/WaitsFor.kt :: it.row()?.met != Met.TEXT } => true }
+79 red 4 WaitsForTest.aRowSaysHowItIsMet, WaitsForTest.aWrongRowSaysWhatToWrite, WaitsForTest.aRowThatStaysTextWithoutAReasonIsNamedAtItsLine ? check/WaitsFor.kt :: open.filter { it.rows.isEmpty() && => open.filter { true &&
+78 red 1 WaitsForTest.aRowThatStaysTextWithoutAReasonIsNamedAtItsLine ? check/WaitsFor.kt :: val held = release && rows[row].unsigned() != null => val held = false
+80 red 3 WaitsForTest.anActionWithNothingToTouchStopsARelease, WaitsForTest.aRowForAWholeLineLeavesAloneWhatPlays, WaitsForTest.aBeatThatNobodyBoundStopsAReleaseAtItsLine ? check/WaitsFor.kt :: ask != null && ask.present in POINTED && !ask.hasOrders() => ask != null && ask.present in POINTED
+81 red 1 WaitsForTest.aBeatThatNobodyBoundStopsAReleaseAtItsLine ? check/WaitsFor.kt :: val left = lists - told.toSet() => val left = lists
+82 red 5 WaitsForTest.aBindingForAThingThatWaitsIsNamedAtTheRow, WaitsForTest.aRowSaysHowItIsMet, WaitsForTest.aWrongRowSaysWhatToWrite ? check/WaitsFor.kt :: .ifEmpty { every }, one.need.open => , one.need.open
+84 red 1 WaitsForTest.aRowThatStaysTextWithoutAReasonIsNamedAtItsLine ? check/WaitsFor.kt :: count { it.isNotBlank() } < A_REASON => count { true } < A_REASON
+85 red 1 WaitsForTest.aRowThatStaysTextWithoutAReasonIsNamedAtItsLine ? check/WaitsFor.kt :: by.isNullOrBlank() -> NO_NAME => by == null -> NO_NAME
+86 GREEN <<<< OK (13 tests) ? check/WaitsFor.kt :: episodes.find { it.pack.header.season == at.season && => episodes.find {
+87 red 1 WaitsForTest.aWrongRowSaysWhatToWrite ? check/WaitsFor.kt :: && it.ref.line >= ref.line } => && it.ref.line > ref.line }
+88 red 2 WaitsForTest.anActionWithNothingToTouchStopsARelease, WaitsForTest.aBeatThatNobodyBoundStopsAReleaseAtItsLine ? check/WaitsFor.kt :: begun -> "Its => false -> "Its

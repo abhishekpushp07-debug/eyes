@@ -16,7 +16,7 @@ internal class RefusedCallLogTest {
     fun whatHeDoesWithTheRingStandsThereOnce() {
         val ways = listOf(CallLog.Way.Answered, CallLog.Way.Declined, CallLog.Way.Declined, CallLog.Way.Missed)
         val found = ways.indices.map(::wayOfTheLastRing)
-        assertEquals(ways.map { listOf(it) to if (it == CallLog.Way.Missed) ONCE else NEVER }, found)
+        assertEquals(ways.map { listOf(it) to if (it == CallLog.Way.Missed) TWICE else ONCE }, found)
     }
 
     /** What the list says of the one who rang at 01:11, and how many calls it says he missed. */
@@ -30,8 +30,9 @@ internal class RefusedCallLogTest {
     }
 
     private companion object {
-        const val NEVER = 0
+        // Tove rang at 00:57, before he had the phone in his hand. That call he has missed on every road.
         const val ONCE = 1
+        const val TWICE = 2
         const val FIRST = 0
         const val REPLY = 1
         const val WHO = 2

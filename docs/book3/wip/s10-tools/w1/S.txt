@@ -1,0 +1,4 @@
+06 a scene outside without a clock can be waited out
+sim/src/main/kotlin/studio/sim/FieldMoves.kt
+.takeIf { (number("deadline") ?: START) > START }
+.takeIf { number("deadline") != START }
