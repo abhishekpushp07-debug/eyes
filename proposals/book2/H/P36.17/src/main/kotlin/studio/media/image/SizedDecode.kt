@@ -78,7 +78,7 @@ internal class SizedDecode<I : Any>(
     private data class Entry<I>(
         val value: I,
         val bytes: Long,
-        var raw: Boolean,
+        var raw: Boolean = false,
         var hosts: Int = 0,
     )
 
@@ -201,18 +201,21 @@ internal class SizedDecode<I : Any>(
                 }
             }
 
-            enqueue(worker, token) { load(request, raw = false, token = token, post = ::post) }
+            enqueue(worker, token) { load(request, token, ::post) }
         }
     }
 
     /** Retry a miss on the next bind. An old viewport must never deliver into a new one. */
-    fun visibleSlot(picture: Picture, box: Size, shader: Boolean = false): I? {
+    fun visibleSlot(picture: Picture, box: Size, shader: Boolean = false): I? =
+        read(slotRequest(picture, box, shader), visibleOnly = true)
+
+    // Even a synchronous host delivery can replace the viewport before load returns.
+    private fun read(request: Request, visibleOnly: Boolean = false): I? {
         val start = synchronized(lock) {
-            if (distance[picture.id] != 0) return null
+            if (visibleOnly && distance[request.picture.id] != 0) return null
             revision
         }
-        val request = slotRequest(picture, box, shader)
-        val image = load(request, raw = false) ?: return null
+        val image = load(request) ?: return null
         return synchronized(lock) {
             val entry = retained[request]
             if (revision != start || entry == null || entry.value !== image) return null
@@ -224,11 +227,11 @@ internal class SizedDecode<I : Any>(
     private fun slotRequest(picture: Picture, box: Size, shader: Boolean) =
         Request(picture, picture.source.fit(box), null, hardwareAllowed && !shader)
 
-    fun slot(picture: Picture, box: Size, shader: Boolean = false): I? = load(slotRequest(picture, box, shader))
+    fun slot(picture: Picture, box: Size, shader: Boolean = false): I? = read(slotRequest(picture, box, shader))
 
     /** Invoke from the director's decode worker for just the next picture. */
     fun duringTyping(next: Picture, box: Size, shader: Boolean = false) {
-        load(slotRequest(next, box, shader), raw = false)
+        load(slotRequest(next, box, shader))
     }
 
     fun viewer(
@@ -237,7 +240,7 @@ internal class SizedDecode<I : Any>(
         zoom: Double,
         visible: Tile? = null,
         shader: Boolean = false,
-    ): I? = load(viewerRequest(picture, screen, zoom, visible, shader))
+    ): I? = read(viewerRequest(picture, screen, zoom, visible, shader))
 
     private fun viewerRequest(picture: Picture, screen: Size, zoom: Double, visible: Tile?, shader: Boolean): Request {
         require(zoom.isFinite() && zoom > 0)
@@ -249,14 +252,11 @@ internal class SizedDecode<I : Any>(
     }
 
     /** A null result can be retried after an in-flight decode or a change in available space. */
-    private fun load(request: Request, raw: Boolean = true, token: Any? = null, post: () -> Unit = {}): I? {
+    private fun load(request: Request, token: Any? = null, post: () -> Unit = {}): I? {
         val pixels = request.output.width.toLong() * request.output.height
         val hit = synchronized(lock) {
             if (token != null && token !in queued) return null
-            retained[request]?.let {
-                if (raw) it.raw = true
-                return@synchronized it.value
-            }
+            retained[request]?.let { return@synchronized it.value }
             // Join before the worker can finish, including when the result is a failed read.
             val running = request in pending
             if (!running && (pixels > limit / 4L || !reserve(pixels * 4L))) {
@@ -308,7 +308,7 @@ internal class SizedDecode<I : Any>(
                         unreadable = true
                         return null
                     }
-                    retained[request] = Entry(image, actual, raw)
+                    retained[request] = Entry(image, actual)
                     used -= charged - actual
                     committed = true
                 }

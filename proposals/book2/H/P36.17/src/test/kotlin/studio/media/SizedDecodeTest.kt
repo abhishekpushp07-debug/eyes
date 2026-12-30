@@ -458,6 +458,52 @@ internal class SizedDecodeTest {
     }
 
     @Test
+    fun rawDecodeRetiredDuringReadCannotPinTheReplacementViewport() {
+        val side = Size(8, 8)
+        val first = Tile(0, 0, side)
+        val next = Tile(8, 0, side)
+        val visible = mapOf(photo.id to 0)
+        val direct = Executor { it.run() }
+        for ((tile, duringShow) in listOf(null to false, first to false, first to true)) {
+            lateinit var cache: SizedDecode<ByteArray>
+            fun replace() {
+                cache.viewport(emptyMap())
+                cache.viewport(visible)
+            }
+            lateinit var view: SizedDecode<ByteArray>.Binding
+            var starts = 0
+            var shown: ByteArray? = null
+            cache = SizedDecode(320, false, ::arrayBytes) { _, grow ->
+                assertTrue(grow(64))
+                if (++starts == 1) {
+                    if (!duringShow) replace()
+                    if (tile == null) view.bind(photo, side) else view.bindViewer(photo, side, 3.0, tile)
+                }
+                ByteArray(288)
+            }
+            view = cache.Binding(direct, direct) {
+                shown = it
+                if (duringShow && it != null && starts == 1) replace()
+            }
+            cache.viewport(visible)
+            val retired = if (tile == null) cache.slot(photo, side) else cache.viewer(photo, side, 3.0, tile)
+            assertEquals(1, starts)
+            assertNotNull(shown)
+            assertTrue(cache.tryOtherBytes(32))
+            assertFalse(cache.tryOtherBytes(33))
+            assertTrue(cache.tryOtherBytes(0))
+            view.bindViewer(photo, side, 3.0, next)
+            assertEquals(2, starts)
+            assertNotNull(shown)
+            assertNull(retired)
+            assertEquals(288L, cache.accountedBytes)
+            assertEquals(320L, cache.peakBytes)
+            view.clear()
+            assertTrue(cache.tryOtherBytes(320))
+        }
+    }
+
+    @Test
     fun rejectedViewerDeliveryReleasesItsPinAndFreshBindingCanResume() {
         val side = Size(8, 8)
         val direct = Executor { it.run() }

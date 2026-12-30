@@ -27,7 +27,9 @@ The display callback must drop the previous reference before returning from `sho
 clear or bind during detachment are ignored. Keep callbacks nonthrowing. Clear on recycle and before
 host shutdown. A picture held by multiple views stays charged once until the last view releases it.
 The raw slot and viewer functions are for short-lived reads. They conservatively pin all variants read
-directly while the picture remains visible. Use bindings for panning under tight limits.
+directly while the picture remains visible. If the viewport changes during a raw decode, the
+retired read returns null. A fresh binding can still use its result without inheriting an old
+pin. Use bindings for panning under tight limits.
 
 Bind a fresh P36.05 preview slot first. Pass the image to its `complete` on success. Use
 `onBroken` to call `complete(null, nowMs)` for an unreadable image. A decoder signals this with
@@ -49,13 +51,16 @@ when the decoder returns. Measurement and discard cannot extend or invalidate th
 Supply a reader for the backing allocation and discard rejected results. A late overrun can be
 refused for retention, but its transient peak has already occurred.
 
-Thirty-one tests use synthetic sources, JVM array lengths and controlled queues. They include
+Thirty-two tests use synthetic sources, JVM array lengths and controlled queues. They include
 a twelve-picture scroll, the 122,880-byte exact fit and excesses of 1, 2,304 and 6,400 bytes. The host
 tests reject a 321-byte backing on a 320-byte reservation and refund 32 bytes for a 288-byte backing.
 Even with a spare byte available, a late growth request during measurement cannot cover the
 overrun. A late request during discard cannot suppress the broken-image callback.
 The host tests also share a tile while a second visible image stays pinned, reject a pan at capacity, then resume
 after the last old tile release. A rejected host delivery frees its pin for other pools.
+The picture leaves and returns during an 8 × 8 slot or tile decode, or inside the host's display
+callback. A binding joins the original read. It alone holds the 288-byte result, leaving 32 bytes free.
+Panning replaces it with a new tile within the same 320-byte peak.
 Two tests cover unreadable images, including a shared I/O failure with a real P36.05 preview slot
 and a cancelled null result. A pending error cannot pin a later successful read.
 One headless JVM test generates a 2048 × 2048 PNG in memory and uses separate host and worker threads. It samples
