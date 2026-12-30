@@ -30,12 +30,14 @@ internal class EveryRoad(
 
     /**
      * [waits] when nothing at all lets the story go on there: he stands still for good. It [passes] when the story does not stop
-     * for him while the table is open. Not [sure]: nobody could count the roads.
+     * for him while the table is open. It is [offered] when the paper lay before him and he let it pass. Not [sure]: nobody
+     * could count the roads.
      */
     class Lack(
         val text: String,
         val waits: Boolean,
         val passes: Boolean = false,
+        val offered: Boolean = false,
         val sure: Boolean = true,
     )
 
@@ -46,20 +48,31 @@ internal class EveryRoad(
         if (question.options.all { it.papers().isEmpty() } || question.isCase()) return null
         val ends = question.options.filterIndexed { option, _ -> question.settles(option) }
         val table = Table(hours, (right + ends).flatMap { it.papers() })
-        val roads = table.roads().getOrNull() ?: return uncounted(right)
+        val roads =
+            table.roads().getOrNull()
+                ?: return uncounted(
+                    right.ifEmpty {
+                        ends
+                            .takeIf {
+                                hours.holds &&
+                                    it.all { end -> end.papers().isNotEmpty() }
+                            }.orEmpty()
+                    },
+                )
         val bad = roads.filter { road -> right.none { table.offers(it, road) && table.isHeard(it, road) } }
         // The list of answers opens after a few misses, so what he holds ends it, whatever has been said.
         val still = bad.filter { road -> hours.holds && ends.none { table.offers(it, road) } }
         // Where the writer marked nothing as right, nobody can miss it. He can only stand still.
         val told = still.ifEmpty { if (right.isEmpty()) emptyList() else bad }
         val road = told.minByOrNull { it.turns.size } ?: return null
-        val text = table.text(right.ifEmpty { ends }, road, bad.size == roads.size)
-        return Lack(text, still.isNotEmpty(), table.passes(road))
+        val asked = right.ifEmpty { ends }
+        val text = table.text(asked, road, bad.size == roads.size)
+        return Lack(text, still.isNotEmpty(), table.passes(road), table.isOffered(asked, road))
     }
 
-    private fun uncounted(right: List<OptionDef>): Lack? {
+    private fun uncounted(options: List<OptionDef>): Lack? {
         val papers =
-            right
+            options
                 .flatMap { it.papers() }
                 .flatMap { paper -> paper.parts().ifEmpty { listOf(paper) } }
                 .map { it.written() }
@@ -156,6 +169,24 @@ internal class EveryRoad(
                 is Target.Pin, is Target.Message -> this
                 else -> paper()?.let(Target::File) ?: this
             }
+
+        /** Whether a paper that he lacks on this road was held out to him there. */
+        fun isOffered(
+            options: List<OptionDef>,
+            road: Road,
+        ): Boolean =
+            options
+                .flatMap { it.papers() }
+                .flatMap { it.leaves() }
+                .filterNot { it.isHeld(road) }
+                .flatMap { ways[it].orEmpty() }
+                .any {
+                    it.lies &&
+                        it.guard
+                            ?.failing(road)
+                            .orEmpty()
+                            .isEmpty()
+                }
 
         /** The story runs from the question to its end, and he never gets to lay anything down. */
         private fun past(road: Road): String {

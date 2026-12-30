@@ -25,6 +25,7 @@ internal abstract class RoadRig {
         more: String = "[sittings.first]",
         said: String = CLAIMED,
         changes: List<Pair<String, String>> = emptyList(),
+        release: Boolean = false,
     ): List<Problem> {
         val known = if ("P02" in papers) BINDING else BINDING.replace(", P02 = \"caller\"", "")
         val asked =
@@ -41,7 +42,8 @@ internal abstract class RoadRig {
         val story = STORY.replace("PAPERS", papers).replace(CLAIMED, said).replace("TABLE", table)
         val folder = temp.newFolder()
         if (files.isNotEmpty()) folder.resolve("files.toml").writeText("$FOLDER\n$files")
-        return Room.of(folder.toPath(), story, binding).problems
+        val room = Room.of(folder.toPath(), story, binding)
+        return if (release) room.released.filter { it.code in ANSWERS } else room.problems
     }
 
     /** One word about the road on which he said no. */
@@ -56,6 +58,8 @@ internal abstract class RoadRig {
     }
 
     protected companion object {
+        /** What a release asks about an answer that he may not have. */
+        val ANSWERS = setOf(ProblemCode.STORY_ANSWER_ABSENT, ProblemCode.STORY_ANSWER_UNCHECKED)
         const val LEAST = 10
         const val MOST = 40
         const val OLD = "@ Old chat\n27 Feb 2028 Nell: The key was mine.\n@ Nell\n10:03 Nell: So."

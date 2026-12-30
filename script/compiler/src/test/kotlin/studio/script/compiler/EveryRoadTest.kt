@@ -98,25 +98,46 @@ internal class EveryRoadTest : RoadRig() {
     fun theWriterMayMeanItAndARoadThatEndsForGoodIsNeverMeant() {
         val meant = "# MEANT: he said no, and that is the price\n$TABLE"
         problems(branch(RECEIPT)).isMissed(Severity.WARNING, "write '# MEANT: why' above the question")
-        assertEquals(emptyList(), problems(branch(RECEIPT), table = meant))
-        problems(branch(RECEIPT), resolve = RETRY, table = meant).isMissed(Severity.ERROR, "he stands still for good")
+        problems(branch(RECEIPT), release = true).isMissed(Severity.ERROR, "The scene is lost there")
+        for (release in listOf(false, true)) {
+            assertEquals(emptyList(), problems(branch(RECEIPT), table = meant, release = release))
+            problems(branch(RECEIPT), resolve = RETRY, table = meant, release = release)
+                .isMissed(Severity.ERROR, "he stands still for good")
+        }
     }
 
-    /** So many papers on so many roads that nobody can count them. It says so, and stops no release. */
+    /** So many papers on so many roads that nobody can count them. A release waits until he says that it is well. */
     @Test
     fun whatCannotBeCountedIsAQuestionToTheWriter() {
-        val many = (LEAST..MOST).map { "P$it" }
-        val roads =
-            many.joinToString("\n") {
-                "? Is it $it?\n- [ok] Yes => Nell nods. {F$it}\n- [ok] No => Nell waits.\n" +
-                    "% IF F$it | He has it\n+ $it | Paper $it | One line.\n% END"
-            }
-        val papers = "$RECEIPT\n$roads"
-        val targets = many.joinToString { "'against(shut, pin($it))'" }
-        val said = problems(papers, targets).single()
+        val said = problems(manyPapers, anyOfMany).single()
         assertEquals(ProblemCode.STORY_ANSWER_UNCHECKED to Severity.WARNING, said.code to said.severity)
         assertContains(said.message, "Not checked: more roads lead here than the studio can follow")
         assertContains(said.message, "Does he always have pin(P$LEAST), ")
-        assertEquals(emptyList(), problems(papers, targets, table = "# MEANT: he has always one\n$TABLE"))
+        val stops = problems(manyPapers, anyOfMany, release = true).single()
+        assertEquals(said.copy(severity = Severity.ERROR), stops)
+        for (release in listOf(false, true)) {
+            val meant = "# MEANT: he has always one\n$TABLE"
+            assertEquals(emptyList(), problems(manyPapers, anyOfMany, table = meant, release = release))
+        }
     }
+
+    /** Where every answer is wrong he misses nothing, but he may stand still, and nobody could count that either. */
+    @Test
+    fun whatCannotBeCountedIsAskedWhereNoAnswerIsRight() {
+        val wrong = TABLE.replace("[ok]", "[x]")
+        val commit = "resolve = \"commit\""
+        assertEquals(emptyList(), problems(manyPapers, anyOfMany, commit, wrong), "\"Nothing\" needs no paper")
+        val last = "'against(shut, pin(P$MOST))'"
+        val laid = anyOfMany.replace(", $last", "]\n[[choice.option]]\nat = \"Nothing\"\ntargets = [$last")
+        val said = problems(manyPapers, laid, commit, wrong).single()
+        assertEquals(ProblemCode.STORY_ANSWER_UNCHECKED, said.code)
+    }
+
+    private val many = (LEAST..MOST).map { "P$it" }
+    private val anyOfMany = many.joinToString { "'against(shut, pin($it))'" }
+    private val manyPapers =
+        many.joinToString("\n", prefix = "$RECEIPT\n") {
+            "? Is it $it?\n- [ok] Yes => Nell nods. {F$it}\n- [ok] No => Nell waits.\n" +
+                "% IF F$it | He has it\n+ $it | Paper $it | One line.\n% END"
+        }
 }

@@ -17,6 +17,7 @@ internal class RoadWordsTest : RoadRig() {
         problems(papers, TWO_ANSWERS, "resolve = \"commit\"", table).isMissed(
             Severity.ERROR,
             "For example: e1 line 4 > No, then e1 line 10 > No. The story waits for it, so he stands still for good",
+            "Bring one before that road parts, give that road a right paper of its own, or write an answer that needs none",
         )
     }
 
@@ -48,6 +49,7 @@ internal class RoadWordsTest : RoadRig() {
         assertEquals(ProblemCode.STORY_ANSWER_ABSENT to Severity.WARNING, lost.code to lost.severity)
         assertContains(lost.message, "Not on every road, but on one he comes to \"What do you show?\"")
         assertContains(lost.message, "pin(P01) is only offered, and the offer can pass (e1 line 5)")
+        assertContains(lost.message, "Take grant = \"manual\" away, and he always has it")
         assertContains(lost.message, "For example: e1 line 5 > P01 left lying.")
     }
 

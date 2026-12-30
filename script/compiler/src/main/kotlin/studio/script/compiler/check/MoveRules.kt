@@ -136,19 +136,21 @@ internal class MoveRules(
     /** One word for a question: on this road he loses the scene, or he never leaves it. */
     private fun lack(hours: TableHours): Problem? {
         val lack = ground.every.lack(hours) ?: return null
-        if (lack.waits) return fault(".at", "${lack.text} $STILL", ProblemCode.STORY_ANSWER_ABSENT)
+        if (lack.waits) {
+            val way = if (lack.offered) "$TAKES, or write an answer that needs no paper" else OTHERS
+            return fault(".at", "${lack.text} $STILL $way", ProblemCode.STORY_ANSWER_ABSENT)
+        }
         // The writer may want him to lose it. That he stands still nobody can want.
         if (ground.isMeant(move.at.pc)) return null
         val code = if (lack.sure) ProblemCode.STORY_ANSWER_ABSENT else ProblemCode.STORY_ANSWER_UNCHECKED
         val way =
-            if (lack.passes) {
-                "$BREATH $PRICE"
-            } else if (lack.sure) {
-                "$LOST $PRICE"
-            } else {
-                PRICE
+            when {
+                lack.passes -> "$BREATH "
+                lack.offered -> "$LOST $TAKES. "
+                lack.sure -> "$LOST $BRINGS "
+                else -> ""
             }
-        return fault(".at", "${lack.text} $way", code, Severity.WARNING)
+        return fault(".at", "${lack.text} $way$PRICE", code, Severity.WARNING)
     }
 
     /** True in the story, and nobody in the room can know it. */
@@ -204,10 +206,12 @@ internal class MoveRules(
         const val PASSED =
             "This question can never be answered: the story runs on to its until without waiting for the player."
         const val BREATH = "Put a question or a line of his own between it and its until on that road too."
-        const val STILL =
-            "The story waits for it, so he stands still for good. Give him a right paper there, or an answer that needs none"
-        const val LOST =
-            "The scene is lost there. Bring it before that road parts, or give that road a right paper of its own."
+        const val STILL = "The story waits for it, so he stands still for good."
+        const val OTHERS =
+            "Bring one before that road parts, give that road a right paper of its own, or write an answer that needs none"
+        const val TAKES = "Take grant = \"manual\" away, and he always has it"
+        const val LOST = "The scene is lost there."
+        const val BRINGS = "Bring it before that road parts, or give that road a right paper of its own."
         const val PRICE = "If it is meant, write '# MEANT: why' above the question in the story."
         const val REFUSED =
             "The bench will not take them together: say under voices whose word each paper is, or leave one of them out"
