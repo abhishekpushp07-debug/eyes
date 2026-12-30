@@ -5,15 +5,11 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -22,7 +18,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -33,7 +28,6 @@ import studio.apps.chat.live.arrivalDistance
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.ui.kit.Studio
-import studio.ui.phone.shell.threadNoticeInset
 
 private const val AT_BOTTOM = 0
 private const val NO_DISTANCE = 0f
@@ -72,6 +66,18 @@ internal class FollowLatest(
 
     // An append can change the first visible key before the spring reaches it. Keep the viewport steady.
     private val far by derivedStateOf { spring == null && distancePx() / density > FOLLOW_LATEST_DP }
+
+    /** The layout, when it shows the end: of all rows, or of the counted messages with other rows still under them. */
+    val end: LazyListLayoutInfo?
+        get() =
+            list.layoutInfo.takeIf {
+                !list.canScrollBackward || (pending != null && it.showsNewest(rows, clipped))
+            }
+
+    /** The arrow tells only what he cannot see. True as soon as the rows are measured, before anything is drawn. */
+    val nothingHidden by derivedStateOf {
+        pending?.let { list.layoutInfo.showsAll(rows, it.first, clipped) } == true
+    }
 
     // With motion, retain the existing key until the appended rows have their first layout.
     val followBottom get() = reduced && !holding && pending == null
@@ -127,10 +133,11 @@ internal class FollowLatest(
         val returned = obscured && !covered
         obscured = covered
         if (covered) spring?.cancel()
-        if (returned && !list.canScrollBackward) {
+        val shown = end
+        if (returned && shown != null) {
             // Every message fits on the screen. A button to the new ones would only lie over the last.
             awaitingReturn = false
-            reachedBottom(list.layoutInfo)
+            reachedEnd(shown)
         }
     }
 
@@ -150,11 +157,13 @@ internal class FollowLatest(
     }
 
     /** Short messages can disappear entirely within the 120 dp follow range. Keep only measured offsets. */
-    fun reachedBottom(layout: LazyListLayoutInfo) {
-        val visible = layout.visibleItemsInfo
-        measuredKey = visible.firstOrNull()?.key
-        if (measuredOffsets.size != visible.size) measuredOffsets = IntArray(visible.size)
-        visible.forEachIndexed { index, item -> measuredOffsets[index] = item.offset }
+    fun reachedEnd(layout: LazyListLayoutInfo) {
+        if (!list.canScrollBackward) {
+            val visible = layout.visibleItemsInfo
+            measuredKey = visible.firstOrNull()?.key
+            if (measuredOffsets.size != visible.size) measuredOffsets = IntArray(visible.size)
+            visible.forEachIndexed { index, item -> measuredOffsets[index] = item.offset }
+        }
         // A short thread still fits beneath the overlay. It has not been read until the player returns.
         if (awaitingReturn && !list.isScrollInProgress) return
         awaitingReturn = false
@@ -256,7 +265,7 @@ internal class FollowLatest(
     private fun tapChip() {
         awaitingReturn = false
         if (!list.canScrollBackward) {
-            reachedBottom(list.layoutInfo)
+            reachedEnd(list.layoutInfo)
         } else {
             issue(motion.tapChip())
         }
@@ -266,30 +275,3 @@ internal class FollowLatest(
 private fun Timeline<Item?>.hasTyping(): Boolean = size > AT_BOTTOM && this[AT_BOTTOM] == null
 
 private fun Timeline<Item?>.messageCount(): Int = if (hasTyping()) size.dec() else size
-
-@Composable
-internal fun rememberFollowLatest(
-    state: LazyListState,
-    rows: Timeline<Item?>,
-    player: ContactId,
-    covered: Boolean = false,
-    unread: NewRows? = null,
-): FollowLatest {
-    val density = LocalDensity.current.density
-    val scope = rememberCoroutineScope()
-    val reduced = Studio.reduceMotion
-    val noticeInset = threadNoticeInset()
-    val follow =
-        remember(state, density, reduced, unread, noticeInset) {
-            FollowLatest(state, scope, density, reduced, FollowLatest.Opening(rows, unread, noticeInset))
-        }
-    bindEarlierAccess(follow)
-    SideEffect { follow.published(rows, player, covered) }
-    LaunchedEffect(follow) {
-        if (unread != null) state.placedLayout()
-        snapshotFlow { if (state.canScrollBackward) null else state.layoutInfo }.collect { layout ->
-            if (layout != null) follow.reachedBottom(layout)
-        }
-    }
-    return follow
-}

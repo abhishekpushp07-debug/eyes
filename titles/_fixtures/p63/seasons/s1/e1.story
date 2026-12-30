@@ -14,6 +14,14 @@
 @ Tove
 19:12 Tove: He asked me where I hang them. I still have the notice of what he wrote.
 + P08 | The notice on Tove's phone | Rasmus: Which hook? 18.31.
+19:13 Tove: And I told the whole street myself. Look at the page.
+? FIND · Which post told the street where the keys hang?
+- [ok] The one about the shop => Tove: "That one. I could kick myself."
+- [x] Another one => Tove: "No. The one with the hook."
+19:14 Tove: Somebody asked about it at once.
+? FIND · Which comment asked?
+- [ok] The one about the hook => Tove: "Rasmus. Of course."
+- [x] Another one => Tove: "That is no question."
 @ Rasmus
 19:15 Rasmus: The keys are gone. What did she write about them?
 ? Show him what she wrote.

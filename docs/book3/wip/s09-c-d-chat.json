@@ -1,0 +1,31 @@
+{
+ "task": ":apps:chat:testDebugUnitTest",
+ "slots": {
+  "R": [
+   "EditInPlaceTest"
+  ]
+ },
+ "breaks": [
+  [
+   "apps/chat/src/main/kotlin/studio/apps/chat/timeline/Rewording.kt",
+   "if (by == ORIGIN || !state.canScrollBackward",
+   "if (by == ORIGIN || state.isScrollInProgress || !state.canScrollBackward",
+   "31 under his finger, the state before the patch",
+   "R"
+  ],
+  [
+   "apps/chat/src/main/kotlin/studio/apps/chat/timeline/Rewording.kt",
+   "val runsOn = state.isScrollInProgress && !held()",
+   "val runsOn = state.isScrollInProgress",
+   "31 at once under his finger (before the mend)",
+   "R"
+  ],
+  [
+   "apps/chat/src/main/kotlin/studio/apps/chat/timeline/Rewording.kt",
+   "val runsOn = state.isScrollInProgress && !held()",
+   "val runsOn = held() && !held()",
+   "31 at once, a list that runs on is not stopped",
+   "R"
+  ]
+ ]
+}

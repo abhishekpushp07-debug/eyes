@@ -250,6 +250,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$ClearGate` | Clears an outstanding real-time gate for debugging. |
 | `studio.engine.session.Intent$Close` | Ends the current session and cancels playback. |
 | `studio.engine.session.Intent$CoachSeen` | Records the visible tool demonstration once in the title's view state. |
+| `studio.engine.session.Intent$Covered` | A page of the player lies over the whole phone, or no longer. |
 | `studio.engine.session.Intent$DismissNotice` | Dismisses a revealed app alert or reminder in the current playback without changing the story. |
 | `studio.engine.session.Intent$DismissRecap` | Resumes a saved story after the player leaves the recap for this playback. |
 | `studio.engine.session.Intent$EditPage` | Stores a validated notebook draft for this playback without a story input. |
@@ -258,7 +259,9 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$Hurry` | Completes at most one skippable reveal. |
 | `studio.engine.session.Intent$ImportSave` | Validates and loads an exported slot in a debug session. |
 | `studio.engine.session.Intent$KeepOrder` | What he has decided so far in a scene outside. |
+| `studio.engine.session.Intent$Lay` | All that lies on the table of an open question now, in its order. |
 | `studio.engine.session.Intent$Look` | One thing opened on the phone in hand, a wrong code included. |
+| `studio.engine.session.Intent$NamePin` | What the player calls a line he kept. His own word, never a story action. |
 | `studio.engine.session.Intent$Pause` | Suspends playback for the application lifecycle. |
 | `studio.engine.session.Intent$Play` | Submits a player action for validation. |
 | `studio.engine.session.Intent$Read` | Advances a displayed row mark only for its original playback and focused thread. |
@@ -281,6 +284,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.PackSource` | Lists installed titles, verifies packs and opens assets by identifier. |
 | `studio.engine.session.PackSource$DefaultImpls` | Holds the default bodies of the interface. |
 | `studio.engine.session.PackSourceKt` | Reads catalog metadata, binds a session to verified episode digests and drops prefetched data on memory pressure. |
+| `studio.engine.session.PinNamesKt` | `pinName`: a text as the name of a kept line, or null when no card can hold it. |
 | `studio.engine.session.Progress` | Summarizes the last saved progress for the title list. |
 | `studio.engine.session.SaveHealth` | Reports the durability of recent player progress. |
 | `studio.engine.session.SaveHealth$DefaultImpls` | Supplies the default save health implementation. |
@@ -331,6 +335,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.sitting.SittingReader$ChainVerdict$Stands` | Belongs to SittingReader.ChainVerdict. |
 | `studio.engine.sitting.SittingReader$ChainVerdict$TooFew` | Every proof has its own voice, but [missing] more are needed. |
 | `studio.engine.sitting.SittingReader$Tender` | What becomes of a paper he lays before the bench. |
+| `studio.engine.sitting.SittingReader$Tender$Gone` | He does not hold the thing any more. Nothing counts. |
 | `studio.engine.sitting.SittingReader$Tender$Late` | The room had moved on, or he does not hold the thing. |
 | `studio.engine.sitting.SittingReader$Tender$OutOfTurn` | Belongs to SittingReader.Tender. |
 | `studio.engine.sitting.SittingReader$Tender$Refused` | Belongs to SittingReader.Tender. |
@@ -432,6 +437,8 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.vm.Step` | Returns a snapshot, ordered events, visited operations and the reason for pausing. |
 | `studio.engine.vm.TargetsKt` | Holds the public functions of Targets.kt. |
 | `studio.engine.vm.Vm` | Starts or resumes a compiled episode and validates individual inputs. |
+| `studio.engine.vm.Vm$Hand` | What the player has in hand when everything up to here has come to him. |
+| `studio.engine.vm.Vm$Hand$DefaultImpls` | Belongs to Vm.Hand. |
 | `studio.engine.vm.WorldHash` | Computes a stable digest for replay comparison. |
 | `studio.engine.world.Attempt` | Preserves progress on one interaction across input stops. |
 | `studio.engine.world.AttemptState` | Describes whether a question remains open or how it finished. |

@@ -9,7 +9,7 @@ Same class path, arguments and folder as Gradle gives. The computer has three sl
 Gradle). Every class runs once, and a class that did not report turns the run red. Do not build the same tree meanwhile. Tests that measure
 time (tools/book3/quiet.sh) say nothing here: measure them alone. Pictures are compared and never recorded.
 """
-import fcntl, fnmatch, json, os, re, subprocess, sys, tempfile, time
+import fcntl, fnmatch, glob, json, os, re, shutil, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 
@@ -64,6 +64,9 @@ def run(how, classes, home, *more):
             said = subprocess.run(call, cwd=how['dir'], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=int(os.environ.get('WAIT', 1500))).stdout
         except subprocess.TimeoutExpired:
             said = ''
+    # Each Java unpacks 190 MB of Android for itself and leaves it there. A day of runs filled the disk.
+    for left in glob.glob(f'{home}/robolectric-*'):
+        shutil.rmtree(left, ignore_errors=True)
     with open(f'{home}/log.txt', 'w') as log:
         log.write(said)
     good, bad = re.search(r'^OK \((\d+) tests?\)', said, re.M), re.search(r'^Tests run: (\d+),  Failures: \d+', said, re.M)

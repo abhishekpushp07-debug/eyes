@@ -1,0 +1,1805 @@
+# base 13a6e4fd2 P73.08 and P73.14 as worker C left them: compiled, not whole tested; pictures are not in here, record them anew and look at them
+diff --git a/app/src/main/kotlin/studio/app/SoloRoot.kt b/app/src/main/kotlin/studio/app/SoloRoot.kt
+index 267dbde24..8807f3f9c 100644
+--- a/app/src/main/kotlin/studio/app/SoloRoot.kt
++++ b/app/src/main/kotlin/studio/app/SoloRoot.kt
+@@ -1,6 +1,7 @@
+ package studio.app
+ 
+ import kotlinx.coroutines.launch
++import studio.engine.ending.creditsDue
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
+ import studio.kernel.TitleId
+@@ -12,8 +13,10 @@ internal fun initialRoot(
+     savedId: String?,
+ ): RootState = if (solo != null) RootState.Booting(solo) else RootState.restore(savedId)
+ 
++/** Null while the names of the season are still to come: whoever left in the dark before them comes back into it. */
+ internal fun TitlePack.nextEpisode(frame: SessionState): Int? {
+     if (frame.status != SessionStatus.EPISODE_ENDED) return null
++    if (frame.creditsDue() != null) return null
+     val key = frame.episode
+     val season = manifest.seasons.firstOrNull { it.id == key.season } ?: return null
+     return key.episode.inc().takeIf { next -> season.episodes.any { it.number == next } }
+diff --git a/app/src/test/kotlin/studio/app/book3/P73WiringTest.kt b/app/src/test/kotlin/studio/app/book3/P73WiringTest.kt
+new file mode 100644
+index 000000000..b73f2fac0
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/P73WiringTest.kt
+@@ -0,0 +1,165 @@
++package studio.app.book3
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.FrameApp
++import studio.app.RootState
++import studio.app.SlicePlayer
++import studio.app.TestPacks
++import studio.app.action
++import studio.app.labels
++import studio.app.nextEpisode
++import studio.engine.session.PackSource
++import studio.engine.session.SessionStatus
++import studio.engine.vm.Input
++import studio.kernel.TitleId
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++private val LAST_BUS = TitleId("p73")
++
++internal class LastBusApp : FrameApp() {
++    override fun source(): PackSource = TestPacks(listOf(LAST_BUS, TitleId("p72")))
++}
++
++/** The end of a season as a player meets it, played on the phone of the app from the shelf to the last name. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = LastBusApp::class, qualifiers = "w360dp-h640dp-xhdpi")
++internal class P73WiringTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    fun fromTheLastLockToTheLastNameAndNeverASecondTime() =
++        SlicePlayer(frames).use { player ->
++            with(player) {
++                playToTheLastLine()
++                val shown = mutableListOf<String>()
++                advanceUntil("the dark") {
++                    assertNull(way("Continue"), "nothing is offered under the last line")
++                    DARK in seen()
++                }
++                photo("dark", PHASE)
++                assertEquals(setOf(DARK), seen())
++                assertFalse(remembered())
++                advanceUntil("the names") { "Skip" in seen() }
++                var frame = 0
++                advanceUntil("back at the title") {
++                    if (frame++ % MANY == 0) photo("names-${frame / MANY}", PHASE)
++                    val session = host.state.value as? RootState.InTitle
++                    if (session != null && !remembered()) shown += seen()
++                    host.state.value is RootState.Hub
++                }
++                assertTrue(shown.containsAll(NAMES), "$shown")
++                assertEquals(LAST_BUS, host.detail.value)
++                settle(STILL)
++                photo("title", PHASE)
++
++                // He opens it again: what comes is the evening after, and in no frame a name.
++                press("on", assertNotNull(way("Continue"), "${seen()}"))
++                advanceUntil("later") {
++                    assertTrue(seen().none { it in NAMES || it == DARK }, "${seen()}")
++                    host.state.value is RootState.InTitle && state.episode.episode == LATER
++                }
++            }
++        }
++
++    /** Closed in the dark and closed in the names, on the way back into the app and from the shelf. */
++    @Test
++    fun whoeverIsKilledBeforeTheLastNameComesBackIntoTheDark() =
++        SlicePlayer(frames).use { player ->
++            with(player) {
++                playToTheLastLine()
++                advanceUntil("the dark") { DARK in seen() }
++                again()
++                advanceUntil("the names") { "Skip" in seen() }
++                settle(STILL)
++                again()
++                assertNull(title.nextEpisode(state), "the evening after does not begin before the names")
++
++                // Closed for good. The shelf opens the same evening again and not the one after.
++                host.exit()
++                advanceUntil("the shelf") { host.state.value is RootState.Hub }
++                settle(STILL)
++                press("on", assertNotNull(way("Continue"), "${seen()}"))
++                intoTheDark()
++                tap("the names", "Skip")
++                advanceUntil("back at the title") { host.state.value is RootState.Hub }
++                settle(STILL)
++                press("on", assertNotNull(way("Continue"), "${seen()}"))
++                advanceUntil("later") { host.state.value is RootState.InTitle && state.episode.episode == LATER }
++            }
++        }
++
++    /** The app is made anew from its save. */
++    private fun SlicePlayer.again() {
++        owner.recreate()
++        intoTheDark()
++    }
++
++    private fun SlicePlayer.intoTheDark() {
++        advanceUntil("the dark again") {
++            assertTrue(seen().none { LAST_LINE in it || it in NAMES }, "${seen()}")
++            DARK in seen()
++        }
++        assertFalse(remembered())
++    }
++
++    private fun SlicePlayer.playToTheLastLine() {
++        boot(LAST_BUS)
++        for (evening in 1..LAST) {
++            advanceUntil("evening $evening") {
++                host.state.value is RootState.InTitle && state.episode.episode == evening
++            }
++            playEvening()
++            if (evening == LAST) return
++            advanceUntil("the end of evening $evening") { way("Continue") != null }
++            press("back", assertNotNull(way("Continue")))
++            advanceUntil("the title") { host.state.value is RootState.Hub && way("Continue") != null }
++            settle(STILL)
++            press("on", assertNotNull(way("Continue")))
++        }
++    }
++
++    private fun SlicePlayer.playEvening() {
++        repeat(QUESTIONS) {
++            reachDecision()
++            val now = state
++            if (now.status == SessionStatus.EPISODE_ENDED) return
++            val asked = now.interaction
++            val open = asked?.options?.firstOrNull { !it.tried }
++            val input = if (asked == null || open == null) Input.Send else Input.Choose(asked.index, open.index)
++            session.playFrom(now, input) { _, _ -> }
++            settle(STILL)
++        }
++        error("The evening does not end")
++    }
++
++    private fun SlicePlayer.remembered() = state.viewState.player.creditsSeen
++
++    private fun SlicePlayer.way(word: String) =
++        nodes().firstOrNull { node ->
++            val said = node.labels().any { it == word || it.endsWith("· $word") }
++            said && node.action() != null && !node.boundsInRoot.isEmpty
++        }
++
++    private fun SlicePlayer.seen(): Set<String> = nodes().flatMapTo(mutableSetOf()) { it.labels() }
++
++    private companion object {
++        const val PHASE = "phase-73"
++        const val DARK = "The screen is dark. The names follow."
++        const val LAST_LINE = "Good night."
++        val NAMES = setOf("Voices", "Ada Brook", "Ion Pell", "Music", "The Depot Quartet", "Pictures")
++        const val LAST = 4
++        const val LATER = 5
++        const val QUESTIONS = 40
++        const val STILL = 60
++        const val MANY = 200
++    }
++}
+diff --git a/config/unmounted-allow.txt b/config/unmounted-allow.txt
+index 0324c17da..d6dd91249 100644
+--- a/config/unmounted-allow.txt
++++ b/config/unmounted-allow.txt
+@@ -22,5 +22,4 @@ surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt S12's board
+ engine/src/main/kotlin/studio/engine/paper/WrittenPapers.kt S14's papers, read from P71.20 and by the files app of S06.
+ script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt S05's letters of a round, written by the build of P60.12; S05 takes the line out with that use.
+ sim/src/main/kotlin/studio/sim/SittingMoves.kt S14's moves of a sitting for the robot, used with the gate of Phase 70.
+-ui/kit/src/main/kotlin/studio/ui/kit/components/CreditRoll.kt S15's credits, mounted with P73.14.
+ apps/social/src/main/kotlin/studio/apps/social/live/LiveRoom.kt The room of S09 (streamApp) lays it into its stage with the next join; S10 takes the line out with that use.
+diff --git a/docs/decisions/ADR-0006-engine-api-v1.md b/docs/decisions/ADR-0006-engine-api-v1.md
+index da7f1619d..c7a527490 100644
+--- a/docs/decisions/ADR-0006-engine-api-v1.md
++++ b/docs/decisions/ADR-0006-engine-api-v1.md
+@@ -6,7 +6,7 @@ Accepted on 24 December 2026. The filename follows P11.24. ADR-0006 already cove
+ 
+ Use the session, intents, visible rows, cues and storage ports for gameplay. Let simulation, the writer CLI and replay tests use full worlds and journals. Keep execution frames internal and keep unseen outcomes out of presentation types.
+ 
+-The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 120. `EngineApiTest` excludes nested and generated classes and Kotlin file facades, which it knows by their metadata, from the ceiling. It compares all 477 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
++The version 1 ceiling was 90 hand-written top-level public types; [ADR-3051](ADR-3051-room-for-book-3.md) raises it to 120. This inventory contains 120. `EngineApiTest` excludes nested and generated classes and Kotlin file facades, which it knows by their metadata, from the ceiling. It compares all 478 JVM entries with this list and the [API guide](../engine-api.md). The engine's unfiltered binary dump remains the compatibility baseline.
+ 
+ The app and platform use only `studio.engine.world.EpisodeKey` in shipping Android sources. Chat and phone keep their existing named inputs, visible row and media types. Replay is restricted to tests in both modules. `checkPurity` freezes the current imports and fully qualified names in `studio.engine.vm` and `studio.engine.world` by module and source set. Debug replay and tests receive their own smaller lists. New Android modules start with no access to these packages.
+ 
+@@ -292,6 +292,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
+ - `studio.engine.session.Intent$ClearGate`
+ - `studio.engine.session.Intent$Close`
+ - `studio.engine.session.Intent$CoachSeen`
++- `studio.engine.session.Intent$CreditsSeen`
+ - `studio.engine.session.Intent$DismissNotice`
+ - `studio.engine.session.Intent$DismissRecap`
+ - `studio.engine.session.Intent$EditPage`
+diff --git a/docs/engine-api.md b/docs/engine-api.md
+index d63387935..d7ac34db7 100644
+--- a/docs/engine-api.md
++++ b/docs/engine-api.md
+@@ -4,7 +4,7 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
+ 
+ The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
+ 
+-The public API contains **120 hand-written top-level types** against a limit of 120. The full JVM inventory has 477 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
++The public API contains **120 hand-written top-level types** against a limit of 120. The full JVM inventory has 478 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+ 
+ Files and evidence read revealed rows. The notebook also identifies the episode of a signed page. Tools select a visible context and submit only inputs authorized for that playback. Their replay and full world access is confined to tests.
+ 
+@@ -250,6 +250,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
+ | `studio.engine.session.Intent$ClearGate` | Clears an outstanding real-time gate for debugging. |
+ | `studio.engine.session.Intent$Close` | Ends the current session and cancels playback. |
+ | `studio.engine.session.Intent$CoachSeen` | Records the visible tool demonstration once in the title's view state. |
++| `studio.engine.session.Intent$CreditsSeen` | The names after the last episode have run to their end. |
+ | `studio.engine.session.Intent$DismissNotice` | Dismisses a revealed app alert or reminder in the current playback without changing the story. |
+ | `studio.engine.session.Intent$DismissRecap` | Resumes a saved story after the player leaves the recap for this playback. |
+ | `studio.engine.session.Intent$EditPage` | Stores a validated notebook draft for this playback without a story input. |
+diff --git a/engine/api/engine.api b/engine/api/engine.api
+index c4187b939..9e1af7840 100644
+--- a/engine/api/engine.api
++++ b/engine/api/engine.api
+@@ -842,6 +842,7 @@ public final class studio/engine/ending/Afterwards : java/lang/Enum {
+ 
+ public final class studio/engine/ending/AfterwardsKt {
+ 	public static final fun afterwards (Lstudio/engine/session/SessionState;Z)Lstudio/engine/ending/Afterwards;
++	public static final fun creditsDue (Lstudio/engine/session/SessionState;)Lstudio/script/model/story/Credits;
+ }
+ 
+ public final class studio/engine/files/RowPinsKt {
+@@ -2844,6 +2845,17 @@ public final class studio/engine/session/Intent$CoachSeen : studio/engine/sessio
+ 	public fun toString ()Ljava/lang/String;
+ }
+ 
++public final class studio/engine/session/Intent$CreditsSeen : studio/engine/session/Intent {
++	public fun <init> (J)V
++	public final fun component1 ()J
++	public final fun copy (J)Lstudio/engine/session/Intent$CreditsSeen;
++	public static synthetic fun copy$default (Lstudio/engine/session/Intent$CreditsSeen;JILjava/lang/Object;)Lstudio/engine/session/Intent$CreditsSeen;
++	public fun equals (Ljava/lang/Object;)Z
++	public final fun getPlayback ()J
++	public fun hashCode ()I
++	public fun toString ()Ljava/lang/String;
++}
++
+ public final class studio/engine/session/Intent$DismissNotice : studio/engine/session/Intent {
+ 	public fun <init> (JI)V
+ 	public final fun component1 ()J
+diff --git a/engine/src/main/kotlin/studio/engine/ending/Afterwards.kt b/engine/src/main/kotlin/studio/engine/ending/Afterwards.kt
+index 62af5da09..1369b1b24 100644
+--- a/engine/src/main/kotlin/studio/engine/ending/Afterwards.kt
++++ b/engine/src/main/kotlin/studio/engine/ending/Afterwards.kt
+@@ -1,7 +1,10 @@
+ package studio.engine.ending
+ 
++import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
++import studio.engine.session.ViewState
++import studio.script.model.story.Credits
+ import studio.script.model.story.EndingTable
+ 
+ /** Where he is when the season closes. It only goes forward, but an update may give a season that is over its epilogue. */
+@@ -26,6 +29,24 @@ public fun SessionState.afterwards(creditsSeen: Boolean): Afterwards =
+         ?.afterwards(episode.episode, status == SessionStatus.EPISODE_ENDED, creditsSeen)
+         ?: Afterwards.STORY
+ 
++/**
++ * The names of the season that has just ended, from its own last pack and from nowhere else. Null when it is not their
++ * turn, and empty while nobody has written them.
++ */
++public fun SessionState.creditsDue(): Credits? =
++    if (afterwards(viewState.player.creditsSeen) == Afterwards.CREDITS) {
++        view.pack?.let(Credits.TABLE::of) ?: Credits(emptyList())
++    } else {
++        null
++    }
++
++/** Only the names themselves can have been seen, and only while it is their turn. */
++internal fun SessionState.withCreditsSeen(intent: Intent.CreditsSeen): ViewState {
++    val player = viewState.player
++    if (intent.playback != playback || creditsDue() == null) return viewState
++    return viewState.copy(player = player.copy(creditsSeen = true))
++}
++
+ internal fun EndingTable.afterwards(
+     episode: Int,
+     ended: Boolean,
+diff --git a/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt b/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
+index f1dc4cfbb..cec06a7bc 100644
+--- a/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
++++ b/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
+@@ -24,7 +24,7 @@ internal fun Intent.touches(waiting: InteractionView?): Boolean =
+         is Intent.Write, is Intent.Look, is Intent.KeepOrder,
+         is Intent.Unlock, is Intent.SetPace, is Intent.StartEpisode, is Intent.DismissRecap, is Intent.Slot,
+         Intent.Hurry, Intent.Pause, Intent.Resume, Intent.ClearGate, Intent.AcknowledgeNotice, Intent.RetryStep,
+-        Intent.Close,
++        Intent.Close, is Intent.CreditsSeen,
+         -> {
+             false
+         }
+diff --git a/engine/src/main/kotlin/studio/engine/session/Intent.kt b/engine/src/main/kotlin/studio/engine/session/Intent.kt
+index 478c177f9..0ebb3af6e 100644
+--- a/engine/src/main/kotlin/studio/engine/session/Intent.kt
++++ b/engine/src/main/kotlin/studio/engine/session/Intent.kt
+@@ -150,4 +150,9 @@ public sealed interface Intent {
+     }
+ 
+     public data object Close : Intent
++
++    /** The names after the last episode have run to their end. Whoever leaves before that gets them again. */
++    public data class CreditsSeen(
++        val playback: Long,
++    ) : Intent
+ }
+diff --git a/engine/src/main/kotlin/studio/engine/session/MountedControls.kt b/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
+index ed0548680..fac2bcc6f 100644
+--- a/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
++++ b/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
+@@ -2,6 +2,7 @@ package studio.engine.session
+ 
+ import studio.engine.director.DirectorMode
+ import studio.engine.director.DirectorState
++import studio.engine.ending.withCreditsSeen
+ import studio.engine.field.withOrder
+ import studio.engine.files.SessionFileIndex
+ import studio.engine.paper.withWriting
+@@ -39,6 +40,7 @@ private fun SessionState.withPlayer(intent: Intent): ViewState? =
+         is Intent.DismissNotice -> withDismissedNotice(intent)
+         is Intent.KeepOrder -> withOrder(intent)
+         is Intent.Watch -> withWatched(intent)
++        is Intent.CreditsSeen -> withCreditsSeen(intent)
+         else -> withWriting(intent)
+     }
+ 
+diff --git a/engine/src/test/kotlin/studio/engine/AfterTheEndSaveTest.kt b/engine/src/test/kotlin/studio/engine/AfterTheEndSaveTest.kt
+index e3064c645..e2aaea92c 100644
+--- a/engine/src/test/kotlin/studio/engine/AfterTheEndSaveTest.kt
++++ b/engine/src/test/kotlin/studio/engine/AfterTheEndSaveTest.kt
+@@ -66,7 +66,7 @@ internal class AfterTheEndSaveTest {
+         }
+     }
+ 
+-    /** No intent sets the mark yet: the phase that shows the names brings its own. The road to the disk is open. */
++    /** Whoever sets the mark, the road to the disk is open. AfterwardsTest goes it with the intent and a real season. */
+     @Test
+     fun theNamesAfterTheLastEpisodeAreSeenOnlyOnce() {
+         SaveRig(store).use { rig ->
+diff --git a/engine/src/test/kotlin/studio/engine/ending/AfterwardsTest.kt b/engine/src/test/kotlin/studio/engine/ending/AfterwardsTest.kt
+index 41bb10e6d..f60083810 100644
+--- a/engine/src/test/kotlin/studio/engine/ending/AfterwardsTest.kt
++++ b/engine/src/test/kotlin/studio/engine/ending/AfterwardsTest.kt
+@@ -1,14 +1,26 @@
+ package studio.engine.ending
+ 
++import kotlinx.collections.immutable.toPersistentList
+ import org.junit.Test
++import studio.engine.MemoryFileSpace
++import studio.engine.SaveRig
+ import studio.engine.ending.Afterwards.CREDITS
+ import studio.engine.ending.Afterwards.EPILOGUE
+ import studio.engine.ending.Afterwards.OVER
+ import studio.engine.ending.Afterwards.STORY
+ import studio.engine.ending.Afterwards.WAITING
++import studio.engine.save.AtomicStore
++import studio.engine.save.SaveFile
++import studio.engine.session.Intent
++import studio.engine.session.TitleSession
++import studio.engine.world.SeasonState
+ import studio.kernel.EndingId
++import studio.kernel.Outcome
+ import studio.script.model.story.EndingTable
+ import kotlin.test.assertEquals
++import kotlin.test.assertIs
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
+ import kotlin.test.assertTrue
+ 
+ internal class AfterwardsTest {
+@@ -63,7 +75,49 @@ internal class AfterwardsTest {
+         assertEquals(STORY, longer.afterwards(LAST, ended = true, creditsSeen = true))
+     }
+ 
++    /** The season of the fixture as its last evening left it, opened by the real loader each time. */
++    @Test
++    fun theNamesAreRememberedOnlyWhenItWasTheirTurnAndThenForGood() {
++        val season = Seasons("p73")
++        val store = AtomicStore(MemoryFileSpace())
++        val whole = season.play(SEED).season
++        val over = SaveFile(season.title.manifest.id, season.title.manifest.version, whole.until(LAST))
++        assertIs<Outcome.Ok<Unit>>(store.save(over))
++        SaveRig(store, over.titleId).use { rig ->
++            fun TitleSession.now() = state.value.run { afterwards(viewState.player.creditsSeen) }
++
++            fun TitleSession.tell(intent: Intent) {
++                intent(intent)
++                rig.time.advanceUntilIdle()
++            }
++            val killed = rig.open()
++            assertEquals(CREDITS, killed.now())
++            killed.tell(Intent.CreditsSeen(killed.state.value.playback.inc()))
++            assertEquals(CREDITS, killed.now(), "another playback")
++            rig.close(killed)
++            val session = rig.open()
++            assertEquals(CREDITS, session.now(), "killed in the dark")
++            val names = assertNotNull(session.state.value.creditsDue()).sections.map { it.title }
++            assertEquals(listOf("Voices", "Music", "Pictures"), names)
++            session.tell(Intent.CreditsSeen(session.state.value.playback))
++            assertEquals(WAITING, session.now())
++            assertNull(session.state.value.creditsDue())
++            rig.close(session)
++            val again = rig.open()
++            assertEquals(WAITING, again.now())
++            again.tell(Intent.StartEpisode(LAST.inc()))
++            assertEquals(EPILOGUE, again.now())
++            val before = again.state.value.viewState
++            again.tell(Intent.CreditsSeen(again.state.value.playback))
++            assertEquals(before, again.state.value.viewState, "no names in an epilogue")
++            rig.close(again)
++        }
++    }
++
++    private fun SeasonState.until(episode: Int) = SeasonState(results.take(episode).toPersistentList())
++
+     private companion object {
++        const val SEED = 7L
+         const val LAST = 4
+     }
+ }
+diff --git a/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt b/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt
+index 9b27395c2..4c850c39d 100644
+--- a/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt
++++ b/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt
+@@ -45,6 +45,7 @@ class ExamTouchTest {
+             Intent.View(ViewState()),
+             Intent.Scroll(chat, null, 1, 1),
+             Intent.CoachSeen(1, 1, "search"),
++            Intent.CreditsSeen(1),
+             Intent.Look(1, Target.Thread(chat)),
+             Intent.KeepOrder(1, Order(emptyList())),
+             Intent.EditPage(1, ViewState.Draft(1, persistentListOf(), null)),
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P73Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P73Words.kt
+index b3c04a6c5..a5b20c76e 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P73Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P73Words.kt
+@@ -2,5 +2,20 @@ package studio.script.model.words
+ 
+ /** Endings, epilogues, credits, roads not taken. Owner S15. */
+ public object P73Words {
+-    internal val words = PhaseWords("ending.")
++    public const val DARK: String = "ending.dark"
++    public const val SKIP: String = "ending.skip"
++    public const val ON: String = "ending.on"
++
++    internal val words =
++        PhaseWords(
++            "ending.",
++            DARK to
++                Line(
++                    "Screen pe andhera hai. Ab naam aayenge.",
++                    "स्क्रीन पर अँधेरा है। अब नाम आएँगे।",
++                    "The screen is dark. The names follow.",
++                ),
++            SKIP to Line("Skip karo", "आगे बढ़ो", "Skip"),
++            ON to Line("Aage", "आगे", "Go on"),
++        )
+ }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/lock/CreditsScreen.kt b/ui/phone/src/main/kotlin/studio/ui/phone/lock/CreditsScreen.kt
+new file mode 100644
+index 000000000..d2057ffe3
+--- /dev/null
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/lock/CreditsScreen.kt
+@@ -0,0 +1,283 @@
++package studio.ui.phone.lock
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.gestures.awaitEachGesture
++import androidx.compose.foundation.gestures.awaitFirstDown
++import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
++import androidx.compose.foundation.gestures.verticalDrag
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.WindowInsetsSides
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.widthIn
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.Stable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableFloatStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clipToBounds
++import androidx.compose.ui.draw.drawWithCache
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.lerp
++import androidx.compose.ui.graphics.luminance
++import androidx.compose.ui.input.pointer.changedToUp
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.input.pointer.positionChange
++import androidx.compose.ui.input.pointer.util.VelocityTracker
++import androidx.compose.ui.input.pointer.util.addPointerInputChange
++import androidx.compose.ui.layout.layout
++import androidx.compose.ui.semantics.heading
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.unit.Constraints
++import androidx.compose.ui.unit.dp
++import studio.script.model.story.Credits
++import studio.script.model.words.P73Words
++import studio.ui.kit.Studio
++import studio.ui.kit.components.CreditRoll
++import studio.ui.kit.components.Pressable
++import studio.ui.kit.components.Text
++import studio.ui.kit.layout.toEdges
++import studio.ui.phone.clock.needsTime
++
++/**
++ * Who made it, over the last picture of the title. The names rise at the speed of reading and a finger holds them.
++ * Whoever hears the screen, needs time or has put motion away gets them at once as a list that stands still.
++ */
++@Composable
++internal fun creditsScreen(
++    names: Credits,
++    wallpaper: @Composable () -> Unit,
++    rising: RisingNames = remember(names) { RisingNames() },
++    done: () -> Unit,
++) {
++    val still = Studio.reduceMotion || needsTime()
++    Box(Modifier.fillMaxSize()) {
++        Box(Modifier.toEdges().fillMaxSize().background(Color.Black)) {
++            wallpaper()
++            Box(Modifier.fillMaxSize().background(NIGHT))
++        }
++        if (still) StillNames(names, done) else Rising(names, rising, done)
++    }
++}
++
++@Composable
++private fun StillNames(
++    names: Credits,
++    done: () -> Unit,
++) {
++    Column(Modifier.fillMaxSize()) {
++        Column(
++            Modifier
++                .weight(WHOLE)
++                .fillMaxWidth()
++                .verticalScroll(rememberScrollState())
++                .padding(bottom = Studio.dimens.space24),
++        ) { Names(names) }
++        Leave(P73Words.ON, Modifier.align(Alignment.End), done)
++    }
++}
++
++@Composable
++private fun Rising(
++    names: Credits,
++    rising: RisingNames,
++    done: () -> Unit,
++) {
++    eachFrame(rising) { if (rising.pass(it)) done() }
++    Box(Modifier.fillMaxSize()) {
++        Box(
++            Modifier
++                .toEdges(WindowInsetsSides.Vertical)
++                .fillMaxSize()
++                .clipToBounds()
++                .heldBy(rising)
++                .softEdges(),
++        ) { Column(Modifier.risingWith(rising)) { Names(names) } }
++        darkness { rising.light }
++        Leave(P73Words.SKIP, Modifier.align(Alignment.BottomEnd), rising::skip)
++    }
++}
++
++@Composable
++private fun Leave(
++    word: String,
++    modifier: Modifier,
++    leave: () -> Unit,
++) {
++    Pressable(leave, modifier.padding(Studio.dimens.space8)) {
++        Text(
++            Studio.lexicon.text(word),
++            Modifier.padding(horizontal = Studio.dimens.space16),
++            Studio.type.label,
++            Color.White,
++        )
++    }
++}
++
++/** In the order of the title's own file, which is also the order in which they are read out. */
++@Composable
++private fun Names(names: Credits) {
++    val space = Studio.dimens
++    val tint = Studio.colors.accent
++    val own = remember(tint) { tint.readable() }
++    val page = Modifier.widthIn(max = space.maxContentWidth).padding(horizontal = space.space24)
++    for (section in names.sections) {
++        Text(section.title, page.padding(top = SECTION.dp).semantics { heading() }, Studio.type.header, own)
++        for (line in section.lines) Line(line, page.padding(top = space.space24))
++    }
++}
++
++@Composable
++private fun Line(
++    line: Credits.Line,
++    modifier: Modifier,
++) {
++    Column(modifier.semantics(mergeDescendants = true) {}) {
++        line.role?.let { Text(it, style = Studio.type.bodySmall, color = QUIET) }
++        Text(line.name, style = Studio.type.title, color = Color.White)
++        line.rights?.let { Text(it, Modifier.padding(top = Studio.dimens.space4), Studio.type.meta, QUIET) }
++    }
++}
++
++/** The colour of a light title was chosen for a light page. Here it gets as much white as it needs to be read. */
++private fun Color.readable(): Color =
++    (NONE..STEPS).map { lerp(this, Color.White, it / STEPS.toFloat()) }.first { it.luminance() >= READABLE }
++
++/** Only the layer moves. The names are measured once, and again when the phone is turned or the letters grow. */
++private fun Modifier.risingWith(rising: RisingNames): Modifier =
++    layout { names, glass ->
++        val whole = names.measure(Constraints(maxWidth = glass.maxWidth))
++        rising.stand(whole.height, glass.maxHeight, density)
++        layout(glass.maxWidth, glass.maxHeight) {
++            whole.placeWithLayer(NONE, NONE) { translationY = rising.shift }
++        }
++    }
++
++/** The names come out of the dark below and go into the dark above. */
++private fun Modifier.softEdges(): Modifier =
++    drawWithCache {
++        val edge = (EDGE.dp.toPx() / size.height).coerceAtMost(HALF)
++        val dark =
++            Brush.verticalGradient(
++                NOWHERE to Color.Black,
++                edge to Color.Transparent,
++                WHOLE - edge to Color.Transparent,
++                WHOLE to Color.Black,
++            )
++        onDrawWithContent {
++            drawContent()
++            drawRect(dark)
++        }
++    }
++
++/** A finger takes the names, moves them both ways and throws them. A short touch stops them or lets them go on. */
++private fun Modifier.heldBy(rising: RisingNames): Modifier =
++    pointerInput(rising) {
++        awaitEachGesture {
++            val down = awaitFirstDown()
++            val speed = VelocityTracker().apply { addPointerInputChange(down) }
++            rising.take()
++            val moved =
++                awaitVerticalTouchSlopOrCancellation(down.id) { change, by ->
++                    change.consume()
++                    rising.drag(-by)
++                }
++            if (moved == null) {
++                val up = currentEvent.changes.firstOrNull { it.id == down.id && it.changedToUp() }
++                val short = up != null && up.uptimeMillis - down.uptimeMillis < viewConfiguration.longPressTimeoutMillis
++                return@awaitEachGesture if (short) rising.tap() else rising.letGo(NOWHERE)
++            }
++            speed.addPointerInputChange(moved)
++            verticalDrag(moved.id) {
++                speed.addPointerInputChange(it)
++                rising.drag(-it.positionChange().y)
++                it.consume()
++            }
++            rising.letGo(-speed.calculateVelocity().y / SECOND)
++        }
++    }
++
++/** The [CreditRoll] in the time that he sees. It begins at [share] of the way, when the height of the names is known. */
++@Stable
++internal class RisingNames(
++    private val share: Float = NOWHERE,
++) {
++    private var roll: CreditRoll? = null
++    private var lines = NONE
++    private var glass = NONE
++    private var now = START
++
++    /** How far below the upper edge the first line stands. */
++    var shift by mutableFloatStateOf(Float.MAX_VALUE)
++        private set
++
++    /** The picture of the title comes out of the dark. */
++    var light by mutableFloatStateOf(if (share > NOWHERE) WHOLE else NOWHERE)
++        private set
++
++    fun stand(
++        lines: Int,
++        glass: Int,
++        density: Float,
++    ) {
++        if (roll != null && lines == this.lines && glass == this.glass) return
++        val old = roll
++        roll =
++            CreditRoll(lines.toFloat(), glass.toFloat(), density, old?.shareAt(now) ?: share, old?.stopped ?: false)
++        this.lines = lines
++        this.glass = glass
++        now = START
++        show()
++    }
++
++    /** True once: when the last name has gone. */
++    fun pass(ms: Long): Boolean {
++        now += ms
++        light = (light + ms / LIGHT_MS).coerceAtMost(WHOLE)
++        show()
++        return roll?.ends(now) == true
++    }
++
++    fun take() = change { take(now) }
++
++    fun drag(by: Float) = change { drag(by) }
++
++    fun letGo(thrown: Float) = change { letGo(now, thrown) }
++
++    fun tap() = change { tap(now) }
++
++    fun skip() = change { skip(now) }
++
++    private fun change(what: CreditRoll.() -> Unit) {
++        roll?.what()
++        show()
++    }
++
++    private fun show() {
++        roll?.let { shift = glass - it.placeAt(now) }
++    }
++}
++
++private val NIGHT = Color.Black.copy(alpha = 0.86f)
++private val QUIET = Color.White.copy(alpha = 0.72f)
++private const val WHOLE = 1f
++private const val HALF = 0.5f
++private const val NOWHERE = 0f
++private const val NONE = 0
++private const val START = 0L
++private const val STEPS = 10
++private const val SECOND = 1_000f
++private const val LIGHT_MS = 900f
++private const val SECTION = 48
++private const val EDGE = 72
++
++/** Four and a half times as light as the brightest picture under the night, also for the smallest letters. */
++private const val READABLE = 0.26f
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/lock/LastSecond.kt b/ui/phone/src/main/kotlin/studio/ui/phone/lock/LastSecond.kt
+new file mode 100644
+index 000000000..8249a840d
+--- /dev/null
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/lock/LastSecond.kt
+@@ -0,0 +1,116 @@
++package studio.ui.phone.lock
++
++import androidx.compose.foundation.focusable
++import androidx.compose.foundation.gestures.awaitEachGesture
++import androidx.compose.foundation.gestures.awaitFirstDown
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberUpdatedState
++import androidx.compose.runtime.withFrameMillis
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.drawBehind
++import androidx.compose.ui.focus.FocusRequester
++import androidx.compose.ui.focus.focusRequester
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.input.key.KeyEvent
++import androidx.compose.ui.input.key.KeyEventType
++import androidx.compose.ui.input.key.onKeyEvent
++import androidx.compose.ui.input.key.type
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.semantics.LiveRegionMode
++import androidx.compose.ui.semantics.clearAndSetSemantics
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.liveRegion
++import androidx.compose.ui.semantics.onClick
++import androidx.lifecycle.Lifecycle
++import androidx.lifecycle.compose.LocalLifecycleOwner
++import androidx.lifecycle.repeatOnLifecycle
++import kotlinx.coroutines.isActive
++import studio.script.model.words.P73Words
++import studio.ui.kit.Studio
++import studio.ui.kit.layout.toEdges
++import studio.ui.phone.lock.LastSecond.Stage
++
++private const val LIT = 1f
++private const val FIRST_PRESS = 0
++
++/** The dark over the last lock, and then the names over the [wallpaper] of that lock. */
++@Composable
++internal fun lastSecond(
++    state: LastSecond,
++    wallpaper: @Composable () -> Unit,
++) {
++    when (state.stage) {
++        Stage.FALLING, Stage.DARK -> theDark(state)
++        Stage.NAMES -> creditsScreen(state.names, wallpaper, done = state::seen)
++        Stage.SEEN -> Unit
++    }
++}
++
++/**
++ * One node over the whole glass. It lies there from the first moment, so that its sentence is news to the screen reader
++ * and is said, and it takes every touch, also those that do not count yet.
++ */
++@Composable
++private fun theDark(state: LastSecond) {
++    val dark = state.stage == Stage.DARK
++    val sentence = Studio.lexicon.text(P73Words.DARK)
++    val focus = remember { FocusRequester() }
++    eachFrame(state, state::pass)
++    LaunchedEffect(dark) { if (dark) focus.requestFocus() }
++    Box(
++        Modifier
++            .toEdges()
++            .fillMaxSize()
++            .clearAndSetSemantics {
++                liveRegion = LiveRegionMode.Polite
++                if (dark) {
++                    contentDescription = sentence
++                    onClick {
++                        state.touch()
++                        true
++                    }
++                }
++            }.onKeyEvent { state.press(it) }
++            .focusRequester(focus)
++            .focusable()
++            .pointerInput(state) {
++                awaitEachGesture {
++                    awaitFirstDown().consume()
++                    state.touch()
++                }
++            }.drawBehind { drawRect(Color.Black, alpha = LIT - state.light) },
++    )
++}
++
++/** Back and the volume keep their own meaning. A key that he has held since the light fell is no new touch. */
++private fun LastSecond.press(key: KeyEvent): Boolean {
++    val native = key.nativeKeyEvent
++    if (native.isSystem) return false
++    if (key.type == KeyEventType.KeyDown && native.repeatCount == FIRST_PRESS) touch()
++    return true
++}
++
++/** Every frame that he sees, with the milliseconds since the one before. Put away, the phone lets no time go by. */
++@Composable
++internal fun eachFrame(
++    of: Any,
++    pass: (Long) -> Unit,
++) {
++    val lifecycle = LocalLifecycleOwner.current.lifecycle
++    val latest by rememberUpdatedState(pass)
++    LaunchedEffect(of, lifecycle) {
++        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
++            var before = withFrameMillis { it }
++            while (isActive) {
++                val frame = withFrameMillis { it }
++                latest(frame - before)
++                before = frame
++            }
++        }
++    }
++}
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/lock/LastSecondState.kt b/ui/phone/src/main/kotlin/studio/ui/phone/lock/LastSecondState.kt
+new file mode 100644
+index 000000000..c456027a6
+--- /dev/null
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/lock/LastSecondState.kt
+@@ -0,0 +1,60 @@
++package studio.ui.phone.lock
++
++import androidx.compose.runtime.Stable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableFloatStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import studio.script.model.story.Credits
++
++/**
++ * What follows the writer's last line on the last evening of a season: the phone grows dark, and then come the [names].
++ * With [still] motion it is dark at once, and so it is for whoever comes [back] into an evening that is over.
++ */
++@Stable
++internal class LastSecond(
++    val names: Credits,
++    still: Boolean,
++    back: Boolean,
++) {
++    enum class Stage { FALLING, DARK, NAMES, SEEN }
++
++    var stage by mutableStateOf(if (still || back) Stage.DARK else Stage.FALLING)
++        private set
++
++    /** What is left of the light. Only the layer that draws the dark reads it. */
++    var light by mutableFloatStateOf(if (stage == Stage.DARK) NONE else FULL)
++        private set
++    private var since = START
++
++    /** Time that he has seen go by. */
++    fun pass(ms: Long) {
++        since += ms
++        if (stage == Stage.FALLING) light = (FULL - since / FALL_MS).coerceAtLeast(NONE)
++        if (stage == Stage.FALLING && since >= FALL_MS) enter(Stage.DARK)
++        if (stage == Stage.DARK && since >= DARK_MS) touch()
++    }
++
++    /** A touch, a key or the reader's double tap. While the light still falls it counts for nothing. */
++    fun touch() {
++        if (stage == Stage.DARK) enter(if (names.sections.isEmpty()) Stage.SEEN else Stage.NAMES)
++    }
++
++    /** The last name has gone, or he has skipped to the end of them. */
++    fun seen() {
++        if (stage == Stage.NAMES) enter(Stage.SEEN)
++    }
++
++    private fun enter(next: Stage) {
++        stage = next
++        since = START
++    }
++
++    private companion object {
++        const val START = 0L
++        const val FULL = 1f
++        const val NONE = 0f
++        const val FALL_MS = 900f
++        const val DARK_MS = 3_000L
++    }
++}
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/lock/SessionEnding.kt b/ui/phone/src/main/kotlin/studio/ui/phone/lock/SessionEnding.kt
+index 3479acb21..a2023c025 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/lock/SessionEnding.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/lock/SessionEnding.kt
+@@ -31,8 +31,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
+ import androidx.lifecycle.compose.rememberLifecycleOwner
+ import androidx.lifecycle.repeatOnLifecycle
+ import kotlinx.coroutines.flow.distinctUntilChanged
++import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.flow.map
+ import studio.engine.director.DirectorMode
++import studio.engine.ending.creditsDue
++import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
+ import studio.engine.session.TitleSession
+@@ -131,8 +134,13 @@ private class VisibleEnding(
+     val playback: Long,
+     first: EndingStep<Unit>,
+     private val motion: SleepWake,
++    back: LastSecond?,
+ ) {
+-    var current by mutableStateOf(first.state)
++    var current by mutableStateOf(if (back == null) first.state else first.state.copy(stage = EndingStage.CONTINUE))
++        private set
++
++    /** On the last evening of a season no word stands under the writer's last line. This comes in its place. */
++    var last by mutableStateOf(back)
+         private set
+     val layer = mutableStateOf(motion.sleep(START))
+     private var elapsed = START
+@@ -174,7 +182,9 @@ private class VisibleEnding(
+                 EndingStage.HELD -> motion.wake(motion.arrivalMs + local)
+                 else -> layer.value
+             }
+-        current = current.advance(snapshot.director, elapsed).state
++        val next = current.advance(snapshot.director, elapsed).state
++        if (next.stage == EndingStage.CONTINUE) last = snapshot.lastSecond(motion.reducedMotion, back = false)
++        current = next
+     }
+ 
+     fun finish(
+@@ -189,6 +199,12 @@ private class VisibleEnding(
+     }
+ }
+ 
++/** Null in every evening but the last one of a season with a table of endings, and in that one once the names are seen. */
++private fun SessionState.lastSecond(
++    still: Boolean,
++    back: Boolean,
++): LastSecond? = creditsDue()?.let { LastSecond(it, still, back) }
++
+ /** The caller supplies the localized episode label and owns navigation back to its title page. */
+ @Composable
+ internal fun sessionEnding(
+@@ -205,12 +221,15 @@ internal fun sessionEnding(
+     val playback = window.playback
+     val latest by rememberUpdatedState(content)
+     val screen = remember(session) { movableContentOf { latest() } }
++    // Opened again when the evening was over in the save: he has read the last line, and comes back into the dark.
++    val over = remember(session) { session.state.value.status == SessionStatus.EPISODE_ENDED }
+     val run =
+         remember(session, playback) {
+             val snapshot = session.state.value
+             if (playback != null && snapshot.endingRun() == playback) {
++                val back = if (over) snapshot.lastSecond(presentation.motion.reducedMotion, back = true) else null
+                 val start = presentation.begin(snapshot, host?.title)
+-                start?.let { VisibleEnding(snapshot.playback, it, presentation.motion) }
++                start?.let { VisibleEnding(snapshot.playback, it, presentation.motion, back) }
+             } else {
+                 null
+             }
+@@ -225,19 +244,46 @@ internal fun sessionEnding(
+         run.drive(session) { stage ->
+             if (stage == EndingStage.HELD && host != null) host.arrived() else transition(stage)
+         }
+-        Box(Modifier.fillMaxSize()) {
+-            Box(Modifier.toEdges().fillMaxSize().background(Color.Black))
+-            screenMotion(run.layer) {
+-                endingSurface(run.current, presentation.style, presentation.continueLabel, {
+-                    frozenScreen(screen)
+-                }) { run.finish(session.state.value, returnToTitle) }
+-            }
+-        }
++        run.shown(presentation, { run.finish(session.state.value, returnToTitle) }) { frozenScreen(screen) }
++        if (run.last?.stage == LastSecond.Stage.SEEN) run.namesSeen(session, returnToTitle)
+     }
+     // Own system Back until the title route replaces this ending.
+     BackHandler(enabled = window.readingHold || run != null) {}
+ }
+ 
++@Composable
++private fun VisibleEnding.shown(
++    presentation: EndingPresentation,
++    onContinue: () -> Unit,
++    screen: @Composable () -> Unit,
++) {
++    val last = last
++    Box(Modifier.fillMaxSize()) {
++        Box(Modifier.toEdges().fillMaxSize().background(Color.Black))
++        if (last == null || last.stage == LastSecond.Stage.FALLING) {
++            val state = if (last == null) current else current.copy(stage = EndingStage.HELD)
++            screenMotion(layer) {
++                endingSurface(state, presentation.style, presentation.continueLabel, screen, onContinue)
++            }
++        }
++        if (last != null) lastSecond(last, presentation.style.wallpaper)
++    }
++}
++
++/** The title page asks the session where he is, so he goes there only when the session knows that he has seen them. */
++@Composable
++private fun VisibleEnding.namesSeen(
++    session: TitleSession,
++    returnToTitle: () -> Unit,
++) {
++    val leave by rememberUpdatedState(returnToTitle)
++    LaunchedEffect(this) {
++        session.intent(Intent.CreditsSeen(playback))
++        val told = session.state.first { it.viewState.player.creditsSeen || it.endingRun() != playback }
++        finish(told, leave)
++    }
++}
++
+ /** Stop the retained screen's Back handlers and dwell observers before disabling pointer input. */
+ @Composable
+ private fun frozenScreen(screen: @Composable () -> Unit) {
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/lock/SleepWake.kt b/ui/phone/src/main/kotlin/studio/ui/phone/lock/SleepWake.kt
+index 8c79c5e55..60ea0167a 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/lock/SleepWake.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/lock/SleepWake.kt
+@@ -16,7 +16,7 @@ internal data class ScreenLayer(
+ )
+ 
+ internal class SleepWake(
+-    private val reducedMotion: Boolean,
++    val reducedMotion: Boolean,
+ ) {
+     val sleepMs: Long get() = if (reducedMotion) REDUCED_MS else SLEEP_MS
+     val arrivalMs: Long get() = if (reducedMotion) REDUCED_MS else FIRST_LIGHT_MS
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/lock/CreditsShotsTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/lock/CreditsShotsTest.kt
+new file mode 100644
+index 000000000..b066b5405
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/lock/CreditsShotsTest.kt
+@@ -0,0 +1,146 @@
++package studio.ui.phone.lock
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.kernel.SeasonId
++import studio.kernel.TitleId
++import studio.script.model.PhoneProfile
++import studio.script.model.Words
++import studio.script.model.pack.PackExpectation
++import studio.script.model.pack.PackReader
++import studio.script.model.pack.TitlePack
++import studio.script.model.story.Credits
++import studio.testkit.Fixtures
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.resizeShell
++import studio.ui.phone.shellNodes
++import studio.ui.phone.shellText
++import studio.ui.phone.withShell
++import studio.ui.testkit.Shot
++import studio.ui.testkit.ShotConfig
++import studio.ui.testkit.audit.readAloud
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** The names of the fixture `p73`, as its last evening holds them. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class CreditsShotsTest {
++    private val names = compiled()
++
++    @Test
++    fun theFirstLines() = look("first", at = 0.24f)
++
++    @Test
++    fun aNewSectionComes() = look("section", at = 0.45f, dark = false)
++
++    @Test
++    fun theVeryLongName() = look("long", at = 0.72f)
++
++    @Test
++    fun largeLettersInHindi() {
++        val large = ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.ACCESSIBLE_FONT)
++        look("hindi", at = 0.4f, config = large, names = HINDI, language = "hi")
++        look("hindi-still", still = true, config = large, names = HINDI, language = "hi")
++        look("long-large", at = 0.74f, config = large)
++    }
++
++    @Test
++    fun theListThatStandsStill() {
++        look("still", still = true)
++        look("still-light", still = true, dark = false)
++    }
++
++    /** What the pictures show, as text: every word of the file in the order of the file, and then the way on. */
++    @Test
++    fun theReaderGoesThroughThemInTheOrderOfTheFile() =
++        withShell({
++            StudioTheme(reduceMotion = true) { creditsScreen(names, {}) {} }
++        }) { view ->
++            view.resizeShell(SMALL, TALL)
++            val order =
++                names.sections.flatMap { section ->
++                    val lines = section.lines.map { listOfNotNull(it.role, it.name, it.rights).joinToString() }
++                    listOf(section.title) + lines
++                }
++            assertTrue(order.size > names.sections.size && order.any { "Used with the kind permission" in it })
++            assertEquals(order + "Go on", view.readAloud())
++            val headings = view.shellNodes().filter { SemanticsProperties.Heading in it.config }
++            assertEquals(names.sections.map { it.title }, headings.flatMap { it.words() })
++        }
++
++    /** Moving they are there from the first frame, below the glass, and the way out stands on it. */
++    @Test
++    fun theWayOutIsThereFromTheFirstFrame() =
++        withShell({ StudioTheme { creditsScreen(names, {}) {} } }) { view ->
++            view.resizeShell(SMALL, SMALL)
++            val skip = view.shellNodes().single { "Skip" in it.words() }
++            assertTrue(skip.boundsInRoot.run { minOf(width, height) } >= FINGER, "${skip.boundsInRoot}")
++            assertTrue(names.sections.first().title in view.shellText())
++        }
++
++    private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
++
++    private fun look(
++        name: String,
++        at: Float = 0f,
++        still: Boolean = false,
++        dark: Boolean = true,
++        config: ShotConfig = ShotConfig.PhoneSmall,
++        names: Credits = this.names,
++        language: String = "en",
++    ) = Shot.capture("credits-$name", config.copy(dark = dark)) {
++        StudioTheme(if (dark) DARK else LIGHT, dark, reduceMotion = still) {
++            CompositionLocalProvider(LocalStudioLexicon provides Words.of(language)) {
++                val sea = Modifier.fillMaxSize().background(Brush.verticalGradient(SEA))
++                creditsScreen(names, { Box(sea) }, RisingNames(at)) {}
++            }
++        }
++    }
++
++    private companion object {
++        const val SMALL = 360
++        const val TALL = 2_400
++        const val FINGER = 48f
++        val SEA = listOf(Color(0xFFF2D6A0), Color(0xFF4F8FA8), Color(0xFF12324A))
++        val DARK = PhoneProfile(tokens = mapOf("accent" to "#6EC5BC"))
++        val LIGHT = PhoneProfile(dark = false, tokens = mapOf("accent" to "#005444"))
++        val HINDI =
++            Credits(
++                listOf(
++                    Credits.Section("आवाज़ें", listOf(Credits.Line("अनन्या भट्टाचार्य", "बड़ी बहन की आवाज़"))),
++                    Credits.Section(
++                        "संगीत",
++                        listOf(
++                            Credits.Line(
++                                "पहाड़ी स्टेशन का पुराना बैंड",
++                                "आख़िरी स्टॉप का गाना",
++                                "संगीत समिति की अनुमति से इस्तेमाल किया गया",
++                            ),
++                        ),
++                    ),
++                ),
++            )
++
++        fun compiled(): Credits {
++            val title = assertNotNull(TitlePack.decode(Fixtures.bytes("build/titles/p73/title.pack")).getOrNull())
++            val expected = PackExpectation(TitleId("p73"), SeasonId("s1"), 4, title.cast)
++            val pack = PackReader.read(Fixtures.bytes("build/titles/p73/s1/e04.pack"), expected).getOrNull()
++            return assertNotNull(Credits.TABLE.of(assertNotNull(pack)))
++        }
++    }
++}
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/lock/LastEvening.kt b/ui/phone/src/test/kotlin/studio/ui/phone/lock/LastEvening.kt
+new file mode 100644
+index 000000000..40b439f5b
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/lock/LastEvening.kt
+@@ -0,0 +1,118 @@
++package studio.ui.phone.lock
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.platform.ComposeView
++import studio.engine.director.Notice
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.kernel.EndingId
++import studio.kernel.StoryInstant
++import studio.kernel.WallClock
++import studio.script.model.Words
++import studio.script.model.ir.Body
++import studio.script.model.ir.Op
++import studio.script.model.ir.Target
++import studio.script.model.story.Credits
++import studio.script.model.story.EndingTable
++import studio.testkit.VirtualDirector
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.Calls
++import studio.ui.phone.NoticePlayback.Companion.chat
++import studio.ui.phone.NoticePlayback.Companion.sender
++import studio.ui.phone.NoticeProgram
++import studio.ui.phone.plugin.PlaybackServices
++import studio.ui.phone.plugin.Plugins
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.PhoneInstallation
++import studio.ui.phone.shell.ShellCueOverrides
++import studio.ui.phone.withShell
++
++/** The last evening of a season with these [names] on the mounted phone. Without them it is like every other. */
++internal class LastEvening(
++    names: Credits?,
++    private val reduced: Boolean = false,
++) : AutoCloseable {
++    private val story =
++        listOf(Op.Enter(chat), Op.Say(sender, Body.Text("Earlier"), StoryInstant(MORNING)), Op.Lock(LINE, true))
++    private val program = NoticeProgram(story, follow = true, ending = true, calls = Calls(direction = names.tables()))
++    private val time: VirtualDirector<TitleSession, SessionState> = program.session()
++    val owner: TitleSession = time.director
++    private val clock: WallClock = time.clock
++
++    /** How often the phone has gone back to the title. */
++    var returned = 0
++        private set
++
++    init {
++        time.advanceUntilIdle()
++    }
++
++    /** The story runs to its end, whether a phone shows it or not. */
++    fun finish() {
++        val notice: Notice =
++            owner.state.value.director.notices
++                .single()
++        owner.intent(Intent.Unlock(notice))
++        time.advanceUntilIdle()
++    }
++
++    /** What the session does with an intent of the phone. */
++    fun settle() = time.advanceUntilIdle()
++
++    fun phone(look: (ComposeView) -> Unit) =
++        withShell({ Phone() }) { view ->
++            look(view)
++        }
++
++    @Composable
++    private fun Phone() {
++        val installed = PhoneInstallation(owner, program.title, Plugins(emptyList(), listOf(Card)), clock) { Handle }
++        CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
++            StudioTheme(reduceMotion = reduced) {
++                EpisodePhone(installed, { null }, {}, { returned++ }, ShellCueOverrides())
++            }
++        }
++    }
++
++    override fun close() = time.close()
++
++    private object Handle : PlaybackServices {
++        override fun close() = Unit
++    }
++
++    private object Card : SurfacePlugin {
++        override val kind = "card"
++
++        @Composable
++        override fun Surface(
++            request: SurfaceRequest,
++            host: SurfaceHost<Target>,
++        ) = Unit
++    }
++
++    companion object {
++        const val LINE = "Jo Carter: Last"
++        const val SPOKEN = "Jo Carter, Last"
++        private const val MORNING = 360L
++
++        /** The table of the endings alone makes it the last evening. Its names may still be missing. */
++        fun Credits?.tables() =
++            this?.let {
++                val ending = EndingTable.Ending(EndingId("one"), "One", listOf(EndingTable.Row()))
++                val table = EndingTable(1, listOf(ending))
++                mapOf(
++                    EndingTable.TABLE.name to EndingTable.TABLE.encode(table),
++                    Credits.TABLE.name to Credits.TABLE.encode(it),
++                )
++            }
++                ?: emptyMap()
++
++        fun credits(vararg names: String) =
++            Credits(listOf(Credits.Section("Voices", names.map { Credits.Line(it, "Part of $it") })))
++    }
++}
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/lock/LastSecondShotsTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/lock/LastSecondShotsTest.kt
+new file mode 100644
+index 000000000..15cc8487f
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/lock/LastSecondShotsTest.kt
+@@ -0,0 +1,85 @@
++package studio.ui.phone.lock
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Modifier
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.kernel.StoryInstant
++import studio.script.model.Words
++import studio.script.model.story.Credits
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.lockStyle
++import studio.ui.phone.notify.Arrival
++import studio.ui.phone.notify.NoticeStyle
++import studio.ui.testkit.Shot
++import studio.ui.testkit.ShotConfig
++
++/** The writer's last line without a word under it, the light that falls over it, and the dark. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class LastSecondShotsTest {
++    @Test
++    fun theLastLine() = look("line", "Good night.", passed = 0L)
++
++    @Test
++    fun theLightFalls() = look("falls", "Good night.", passed = 450L)
++
++    @Test
++    fun theDark() = look("dark", "Good night.", passed = 900L)
++
++    @Test
++    fun aLongLineInHindi() =
++        look(
++            "hindi",
++            "हम रविवार को उसे देखने गए थे। वह तुम्हारी सीट पर बैठी रही और पूरे रास्ते खिड़की से बाहर देखती रही।",
++            passed = 0L,
++            config = ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.ACCESSIBLE_FONT),
++            language = "hi",
++        )
++
++    private fun look(
++        name: String,
++        line: String,
++        passed: Long,
++        config: ShotConfig = ShotConfig.PhoneSmall,
++        language: String = "en",
++    ) {
++        for (dark in listOf(true, false)) {
++            val sample = lockStyle(dark)
++            val style =
++                LockStyle<Unit>(
++                    NoticeStyle(sample.card.palette, {}, { it.preview }),
++                    sample.heading,
++                    sample.insertionMs,
++                    sample.wallpaper,
++                )
++            val state = LastSecond(Credits(emptyList()), still = false, back = false).apply { pass(passed) }
++            val ending =
++                EpisodeEnding(
++                    Arrival(1L, Unit, "Radio", line),
++                    EndingTiming(0L, 0L, 0L),
++                    EndingStage.HELD,
++                    lock = EndingLock(StoryInstant(NIGHT)),
++                )
++            Shot.capture("last-$name-${if (dark) "dark" else "light"}", config.copy(dark = dark)) {
++                StudioTheme(dark = dark) {
++                    CompositionLocalProvider(LocalStudioLexicon provides Words.of(language)) {
++                        Box(Modifier.fillMaxSize()) {
++                            if (state.light > 0f) endingSurface(ending, style, "4 · Continue", {}) {}
++                            lastSecond(state, style.wallpaper)
++                        }
++                    }
++                }
++            }
++        }
++    }
++
++    private companion object {
++        const val NIGHT = 16_770_239L
++    }
++}
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/lock/LastSecondTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/lock/LastSecondTest.kt
+new file mode 100644
+index 000000000..ecc8f9225
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/lock/LastSecondTest.kt
+@@ -0,0 +1,253 @@
++package studio.ui.phone.lock
++
++import android.os.SystemClock
++import android.view.KeyEvent
++import android.view.MotionEvent
++import androidx.activity.ComponentActivity
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.LiveRegionMode
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.story.Credits
++import studio.ui.phone.lock.LastEvening.Companion.SPOKEN
++import studio.ui.phone.lock.LastEvening.Companion.credits
++import studio.ui.phone.settleShell
++import studio.ui.phone.shellNodes
++import studio.ui.phone.shellText
++import studio.ui.phone.tapShell
++import studio.ui.testkit.audit.readAloud
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** From the writer's last line into the dark and out of it, on the phone that also ends every other evening. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class LastSecondTest {
++    private val ada = credits("Ada Brook", "Ion Pell")
++
++    @Test
++    fun theLastLineIsHeldAsLongAsEveryEveningAndNoWordComesUnderIt() {
++        val held = evening(null) { view -> view.until { CONTINUE in view.shellText() } }
++        evening(ada) { view ->
++            val until =
++                view.until {
++                    assertFalse(CONTINUE in view.shellText())
++                    DARK in view.said()
++                }
++            assertTrue(until - held in FALL..FALL + 2, "$held frames for every evening, $until until the dark")
++        }
++        evening(ada, reduced = true) { view -> view.until { DARK in view.said() }.also { assertTrue(it <= held + 1) } }
++    }
++
++    @Test
++    fun theDarkIsOneNodeWithOneSentenceAndStaysForThreeSeconds() =
++        dark { view ->
++            assertEquals(listOf(DARK), view.readAloud())
++            val node = view.shellNodes().single { SemanticsActions.OnClick in it.config }
++            assertEquals(LiveRegionMode.Polite, node.config[SemanticsProperties.LiveRegion])
++            assertEquals(view.width to view.height, node.size.run { width to height })
++            assertTrue(view.until { SKIP in view.shellText() } in STAYS - 2..STAYS + 2)
++        }
++
++    @Test
++    fun aTouchAKeyAndTheDoubleTapOfTheReaderBeginTheNames() {
++        dark { view ->
++            view.touch()
++            assertTrue(SKIP in view.shellText())
++        }
++        dark { view ->
++            assertTrue(view.key(KeyEvent.KEYCODE_SPACE))
++            assertTrue(SKIP in view.shellText())
++        }
++        dark { view ->
++            val node = view.shellNodes().single { SemanticsActions.OnClick in it.config }
++            assertTrue(node.config[SemanticsActions.OnClick].action?.invoke() == true)
++            view.settleShell()
++            assertTrue(SKIP in view.shellText())
++        }
++    }
++
++    @Test
++    fun whatDoesNotBeginThem() {
++        evening(ada) { view ->
++            view.until { SPOKEN in view.said() }
++            // He taps all the time, on the lock and while the light falls.
++            view.until {
++                view.touch(settle = 0)
++                assertFalse(SKIP in view.shellText())
++                DARK in view.said()
++            }
++        }
++        dark { view ->
++            view.key(KeyEvent.KEYCODE_SPACE, repeat = 3)
++            assertFalse(view.key(KeyEvent.KEYCODE_VOLUME_UP), "the volume stays his")
++            repeat(3) { view.back() }
++            assertEquals(listOf(DARK), view.readAloud())
++        }
++    }
++
++    @Test
++    fun killedInTheDarkAndInTheNamesHeComesBackIntoTheDark() =
++        LastEvening(ada).use { evening ->
++            evening.finish()
++            repeat(3) {
++                evening.phone { view ->
++                    assertEquals(listOf(DARK), view.readAloud(), "the evening is over in the save")
++                    assertFalse(SPOKEN in view.said())
++                    view.touch()
++                    view.until { "Ada Brook" in view.shellText().toString() }
++                }
++                assertFalse(evening.seen())
++                assertEquals(0, evening.returned)
++            }
++            evening.phone { view ->
++                view.touch()
++                view.tapShell(SKIP)
++                assertTrue(view.until { evening.settle().let { evening.returned > 0 } } < 10)
++                assertTrue(evening.seen())
++                view.settleShell(30)
++                assertEquals(1, evening.returned)
++            }
++            evening.phone { view ->
++                view.until {
++                    assertTrue(view.said().none { it == DARK || it == SKIP })
++                    CONTINUE in view.shellText()
++                }
++                view.tapShell(CONTINUE)
++                assertEquals(2, evening.returned)
++            }
++        }
++
++    @Test
++    fun theyEndByThemselvesAndOnlyThenTheyAreSeen() =
++        LastEvening(ada).use { evening ->
++            evening.finish()
++            evening.phone { view ->
++                view.touch()
++                val lasted =
++                    view.until(LONG) {
++                        assertFalse(CONTINUE in view.shellText())
++                        if (evening.returned == 0) assertFalse(evening.seen())
++                        evening.settle()
++                        evening.seen()
++                    }
++                assertTrue(lasted > STAYS, "$lasted frames")
++                view.settleShell(30)
++                assertEquals(1, evening.returned)
++            }
++        }
++
++    @Test
++    fun aSeasonWithoutNamesYetGoesFromTheDarkToItsTitle() =
++        LastEvening(Credits(emptyList())).use { evening ->
++            evening.finish()
++            evening.phone { view ->
++                view.touch()
++                view.until {
++                    evening.settle()
++                    evening.returned == 1
++                }
++                assertTrue(evening.seen())
++            }
++        }
++
++    @Test
++    fun twoTitlesNeverShowEachOthersNames() {
++        val (first, second) = listOf(ada, credits("Lena Marsh"))
++        for (names in listOf(first, second, first)) {
++            val other = if (names == first) second else first
++            LastEvening(names, reduced = true).use { evening ->
++                evening.finish()
++                evening.phone { view ->
++                    view.touch()
++                    assertTrue(view.shellText().containsAll(names.all()), "${view.shellText()}")
++                    assertTrue(view.shellText().none { it in other.all() }, "${view.shellText()}")
++                }
++            }
++        }
++    }
++
++    private fun Credits.all() = sections.flatMap { it.lines }.map { it.name }
++
++    /** One evening from its last line on, while the phone lies in his hand. */
++    private fun <T : Any> evening(
++        names: Credits?,
++        reduced: Boolean = false,
++        look: (ComposeView) -> T,
++    ): T {
++        lateinit var found: T
++        LastEvening(names, reduced).use { evening ->
++            evening.phone { view ->
++                evening.finish()
++                found = look(view)
++            }
++        }
++        return found
++    }
++
++    private fun dark(look: (ComposeView) -> Unit) {
++        evening(ada) { view ->
++            view.until { DARK in view.said() }
++            look(view)
++        }
++    }
++
++    private fun LastEvening.seen() = owner.state.value.viewState.player.creditsSeen
++
++    private fun ComposeView.said(): List<String> =
++        shellNodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() } + shellText()
++
++    /** How many frames go by until then. */
++    private fun ComposeView.until(
++        limit: Int = 1_000,
++        there: () -> Boolean,
++    ): Int {
++        for (frame in 0..limit) {
++            if (there()) return frame
++            settleShell(1)
++        }
++        error("Not after $limit frames: ${said()}")
++    }
++
++    private fun ComposeView.touch(settle: Int = 3) {
++        val start = SystemClock.uptimeMillis()
++        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
++            val event = MotionEvent.obtain(start, start, action, width / 2f, height / 2f, 0)
++            dispatchTouchEvent(event)
++            event.recycle()
++        }
++        settleShell(settle)
++    }
++
++    private fun ComposeView.key(
++        code: Int,
++        repeat: Int = 0,
++    ): Boolean {
++        val now = SystemClock.uptimeMillis()
++        val used = getChildAt(0).dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, repeat))
++        settleShell()
++        return used
++    }
++
++    private fun ComposeView.back() {
++        (context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
++        settleShell()
++    }
++
++    private companion object {
++        const val DARK = "The screen is dark. The names follow."
++        const val SKIP = "Skip"
++        const val CONTINUE = "1 · Continue"
++
++        /** In frames of 16 ms. */
++        const val FALL = 56
++        const val STAYS = 188
++        const val LONG = 4_000
++    }
++}
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/lock/RisingNamesTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/lock/RisingNamesTest.kt
+new file mode 100644
+index 000000000..ade4f850b
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/lock/RisingNamesTest.kt
+@@ -0,0 +1,60 @@
++package studio.ui.phone.lock
++
++import org.junit.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** The roll itself has its test in the kit. Here it meets the glass, the time that he sees, and his finger. */
++internal class RisingNamesTest {
++    private fun names(share: Float = 0f) = RisingNames(share).apply { stand(LINES, GLASS, 1f) }
++
++    @Test
++    fun theFirstLineComesFromBelowTheGlass() {
++        val names = RisingNames()
++        assertFalse(names.pass(FRAME), "nothing is laid out yet")
++        names.stand(LINES, GLASS, 1f)
++        assertEquals(GLASS.toFloat(), names.shift)
++        repeat(60) { names.pass(FRAME) }
++        assertTrue(names.shift < GLASS && names.light == 1f)
++    }
++
++    @Test
++    fun aTurnedPhoneGoesOnWithTheSamePartOfTheWayAndStaysStopped() {
++        val names = names()
++        repeat(600) { names.pass(FRAME) }
++        val share = (GLASS - names.shift) / (LINES + GLASS)
++        names.stand(LINES, GLASS, 1f)
++        names.stand(LINES / 2, GLASS / 2, 1f)
++        assertEquals(share, (GLASS / 2 - names.shift) / (LINES / 2 + GLASS / 2), 0.001f)
++        names.tap()
++        repeat(60) { names.pass(FRAME) }
++        val stands = names.shift
++        names.stand(LINES, GLASS, 1f)
++        val turned = names.shift
++        repeat(60) { names.pass(FRAME) }
++        assertEquals(turned, names.shift)
++        assertTrue(stands != turned)
++    }
++
++    @Test
++    fun hisFingerMovesThemWithItselfAndTheEndComesOnce() {
++        val names = names()
++        repeat(600) { names.pass(FRAME) }
++        names.take()
++        val at = names.shift
++        names.drag(-40f)
++        assertEquals(at + 40f, names.shift, "down with the finger")
++        names.letGo(0f)
++        assertFalse(names.pass(FRAME))
++        names.skip()
++        assertEquals(-LINES.toFloat(), names.shift)
++        assertEquals(1, (1..100).count { names.pass(FRAME) })
++    }
++
++    private companion object {
++        const val FRAME = 16L
++        const val LINES = 1_600
++        const val GLASS = 640
++    }
++}

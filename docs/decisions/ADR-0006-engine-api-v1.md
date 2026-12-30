@@ -292,6 +292,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$ClearGate`
 - `studio.engine.session.Intent$Close`
 - `studio.engine.session.Intent$CoachSeen`
+- `studio.engine.session.Intent$Covered`
 - `studio.engine.session.Intent$DismissNotice`
 - `studio.engine.session.Intent$DismissRecap`
 - `studio.engine.session.Intent$EditPage`
@@ -300,7 +301,9 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$Hurry`
 - `studio.engine.session.Intent$ImportSave`
 - `studio.engine.session.Intent$KeepOrder`
+- `studio.engine.session.Intent$Lay`
 - `studio.engine.session.Intent$Look`
+- `studio.engine.session.Intent$NamePin`
 - `studio.engine.session.Intent$Pause`
 - `studio.engine.session.Intent$Play`
 - `studio.engine.session.Intent$Read`
@@ -323,6 +326,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.PackSource`
 - `studio.engine.session.PackSource$DefaultImpls`
 - `studio.engine.session.PackSourceKt`
+- `studio.engine.session.PinNamesKt`
 - `studio.engine.session.Progress`
 - `studio.engine.session.SaveHealth`
 - `studio.engine.session.SaveHealth$DefaultImpls`
@@ -376,6 +380,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.sitting.SittingReader$ChainVerdict$Stands`
 - `studio.engine.sitting.SittingReader$ChainVerdict$TooFew`
 - `studio.engine.sitting.SittingReader$Tender`
+- `studio.engine.sitting.SittingReader$Tender$Gone`
 - `studio.engine.sitting.SittingReader$Tender$Late`
 - `studio.engine.sitting.SittingReader$Tender$OutOfTurn`
 - `studio.engine.sitting.SittingReader$Tender$Refused`
@@ -483,6 +488,8 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.vm.Step`
 - `studio.engine.vm.TargetsKt`
 - `studio.engine.vm.Vm`
+- `studio.engine.vm.Vm$Hand`
+- `studio.engine.vm.Vm$Hand$DefaultImpls`
 - `studio.engine.vm.WorldHash`
 
 ### world (56)

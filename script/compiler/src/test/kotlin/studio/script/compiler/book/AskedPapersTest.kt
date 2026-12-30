@@ -64,6 +64,26 @@ internal class AskedPapersTest {
         assertContains(temp.asked("$LEAVES\n$NIGHT", asked, history = history).single(), "from one night into another")
     }
 
+    /** Kit was there in between, whichever way he went, so it is one long night for everybody. */
+    @Test
+    fun whoeverElseWasThereHoldsALongSilenceTogether() {
+        fun seed(day: String) =
+            "{ date = \"$day Feb 2028\", time = \"21:10\", sender = \"nell\", text = \"On the $day.\" }"
+        val history = "[[seed]]\nthread = \"nell\"\nmessages = [${seed("22")}, ${seed("25")}]\n"
+        val asked = "span(\"22 Feb 2028, 21:10\", \"25 Feb 2028, 21:10\", nell)"
+        val kit = listOf("P01", "P02").map { fact("pin($it)", "who = \"kit\"\nat = \"24 Feb 2028 · 09:00\"") }
+        val old = "+ P02 | Old ticket | Stamped on the 24th."
+        val mill = "% IF MILL | the lane\n$CLUE\n% END"
+        val hut = "% IF HUT | the path\n$old\n% END"
+        val book = DESK + kit.joinToString("")
+        val both = "$FORK\n$mill\n$hut\n$LEAVES\n$NIGHT"
+        assertEquals(emptyList(), temp.asked(both, asked, history = history, book = book))
+        val some = "$FORK\n$mill\n$LEAVES\n$NIGHT"
+        val (told) = temp.asked(some, asked, history = history, book = book, after = old)
+        assertContains(told, "not everybody can find that: it reaches from one night into another.")
+        assertContains(told, "For example: e1 line 4 > The hut")
+    }
+
     /** A paper opens with a clue, and its rows and its lines come with it. */
     @Test
     fun aPaperIsThereWhenItOpens() {

@@ -30,6 +30,8 @@ import studio.surfaces.SpokenScreen
 import studio.surfaces.activate
 import studio.surfaces.description
 import studio.surfaces.spokenScreen
+import studio.ui.phone.glass.Glass
+import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.plugin.VoicePlayback
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,6 +44,7 @@ import kotlin.test.assertTrue
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
 internal class BenchDoorTest {
     private val story = DoorStory(BenchFixture.bench)
+    private val glass = Glass(story.session)
     private val voice = ChatVoice()
     private val memory = BenchMemory()
     private val opened = mutableListOf<QuietAudio>()
@@ -72,12 +75,14 @@ internal class BenchDoorTest {
     private fun chat(
         notes: List<String> = listOf("note", "plain"),
         door: BenchDoor = this.door,
-    ) = door.Around {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            for (note in notes) {
-                door.Handle(story.target(note), voice) { wave(note) }
+    ) = CompositionLocalProvider(LocalGlass provides glass) {
+        door.Around {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                for (note in notes) {
+                    door.Handle(story.target(note), voice) { wave(note) }
+                }
+                Box(Modifier.height(2_000.dp))
             }
-            Box(Modifier.height(2_000.dp))
         }
     }
 
@@ -134,6 +139,31 @@ internal class BenchDoorTest {
             pull()
             assertEquals(12_000L to "voice 20", opened.last().placeMs to opened.last().told.first(), "as it was left")
         }
+    }
+
+    /** Somebody calls while he listens. The recording is silent with its page, and stands where he was when it comes back. */
+    @Test
+    fun aCallStopsTheSoundAndTheBenchStandsThereAgainWhereItWas() =
+        fingerScreen({ chat() }) {
+            pull()
+            val layers = opened.single()
+            layers.play()
+            layers.placeMs = 5_000
+            pause(100)
+            inFront(true)
+            pause(1_000)
+            assertEquals(BenchRun.RESTS, layers.now, "the recording goes on under the ring")
+            inFront(false)
+            pause(1_000)
+            assertEquals(1 to false, opened.size to ("closed" in layers.told))
+            assertEquals(5_000L to BenchRun.RESTS, desk().reel.placeMs to layers.now, "nothing bursts out after a call")
+        }
+
+    /** The phone sets it when it draws a call over itself. */
+    private fun inFront(called: Boolean) {
+        Glass::class.java.methods
+            .single { it.name.startsWith("setCalled") }
+            .invoke(glass, called)
     }
 
     @Test

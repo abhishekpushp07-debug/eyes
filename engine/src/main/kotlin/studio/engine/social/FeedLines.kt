@@ -26,7 +26,7 @@ internal fun SessionState.feedSource(
     return FeedSource(
         lines =
             lines(pages(app), past)
-                .filter { isDue(it.item, minute) }
+                .filter { view.isDue(it.item, minute) }
                 .seedsFirst()
                 .worded(
                     packs.flatMap {

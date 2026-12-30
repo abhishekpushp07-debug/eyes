@@ -52,6 +52,7 @@ The reduced-motion column is the playback target. Thread entrances, badge change
 | `IdleNudge.LAST_NUDGE_MS` | 60000 ms | Offer the final indication for this input | Suppress hint |
 | `IdleNudge.NUDGE_MS` | 800 ms | Pulse send twice, sweep the options once or brighten the proof strip | Suppress hint |
 | `PhotoViewer.sendFly` | 220 ms | Move between thumbnail and viewer when an origin exists | Open without travel |
+| `LiveFilm.sendFly` | 220 ms | The page of a film grows out of its picture in the row and goes back into it | Fade in place |
 | `RideCardView.pillIn` | 150 ms | Crossfade the current ride status | Replace in place |
 | `AlbumView.HorizontalPager` | pager snap | Settle a horizontal page drag | Set current page directly |
 | `VoiceBubbleView` | playback clock | Advance the cursor only during playback | Show elapsed time |

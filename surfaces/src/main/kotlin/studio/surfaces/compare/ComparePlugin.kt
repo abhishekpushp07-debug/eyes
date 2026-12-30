@@ -1,8 +1,10 @@
 package studio.surfaces.compare
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.serialization.json.JsonObject
@@ -48,7 +50,11 @@ public class ComparePlugin private constructor(
         request: SurfaceRequest,
         host: SurfaceHost<Target>,
     ) {
-        val state by kit.session.state.collectAsState()
+        val now by kit.session.state.collectAsState()
+        // The phone lies there for an hour, and the story shows no question. His table stays: it stands on the last frame that did.
+        val last = remember(request) { mutableStateOf(now) }
+        val state = now.takeIf { it.argumentView(request.interaction) != null } ?: last.value
+        SideEffect { last.value = state }
         val view = remember(state, request) { state.argumentView(request.interaction) }
         val form = view?.let { compareForms[it.fields.label("form")] }
         if (view == null || form == null) {

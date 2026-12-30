@@ -38,10 +38,11 @@ tasks.withType<Test>().configureEach {
     inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
     inputs.file(catalogIds)
     inputs.file(rootProject.file("tools/book3/make_chapters.py"))
+    inputs.file(rootProject.file("tools/book3/season_reports.py"))
     inputs.dir("src/test/golden")
     inputs.files(
         rootProject.fileTree("titles") {
-            include("_fixtures/mini/**", "_fixtures/big/**", "_template/**", "*/seasons/*/*.txt")
+            include("_fixtures/mini/**", "_fixtures/big/**", "_fixtures/p73/**", "_template/**", "*/seasons/*/*.txt")
             exclude("**/builders/**")
         },
     )

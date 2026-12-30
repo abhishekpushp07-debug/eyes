@@ -153,16 +153,15 @@ private class Stayed(
     }
 }
 
-/** What a save in the middle of chapter [name] does with the new version. */
+/** What a save in the middle of chapter [number] does with the new version. */
 internal fun saveEffect(
     old: TitleSource,
     new: TitleSource,
     compiled: Compilation,
-    name: String,
+    number: Int,
 ): DiffKind {
     val before = old.packs(Compiler.compile(old))
     val after = new.packs(compiled)
-    val number = name.filter(Char::isDigit).toInt()
     return Diff.compare(before[number], after[number], before.filterKeys { it > number }.values)
 }
 

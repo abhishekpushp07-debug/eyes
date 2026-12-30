@@ -16,13 +16,22 @@ tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("tools/book3/make_big.py"))
     inputs.file(rootProject.file("tools/book3/make_p58.py"))
     inputs.dir(rootProject.file("docs/bindings"))
+    // AbilitiesTest holds the list of what the phone can do against what its wiring makes.
+    inputs.files(
+        rootProject.fileTree("app/src/main/kotlin/studio/app") { include("PluginWiring.kt", "book3/*Wiring.kt") },
+    )
     inputs.dir(layout.projectDirectory.dir("src/test/fixtures"))
     inputs.files(
         rootProject.fileTree("titles") {
             include("*/seasons/s*/SHA256SUMS", "**/seasons/s*/e*.txt", "**/seasons/s*/e*.story")
             include("**/*.toml", "_fixtures/golden/**/*.json", "_fixtures/golden/**/*.tsv")
             // A practice title is read whole: its pictures, clips and places too.
-            include("_fixtures/bad/*.story", "_fixtures/mini/COVERAGE.md", "_fixtures/*/assets/**", "_fixtures/*/book/**")
+            include(
+                "_fixtures/bad/*.story",
+                "_fixtures/mini/COVERAGE.md",
+                "_fixtures/*/assets/**",
+                "_fixtures/*/book/**",
+            )
             exclude("**/builders/**")
         },
     )

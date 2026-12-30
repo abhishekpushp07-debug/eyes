@@ -17,6 +17,7 @@ private const val HALF = 0.5f
 private const val NORMAL = 1f
 private const val MUTE = 0f
 private const val NO_ANSWER = "NO_ANSWER"
+private const val AGAIN_MS = 1_000L
 
 /**
  * One open film. The timeline always knows the frame. While a deck shows the picture, the timeline follows the deck, so
@@ -47,6 +48,9 @@ internal class FilmPlayback(
     private var reel: Reel? = null
     private var main = false
     private var heard = false
+
+    /** When the voice was last refused. A call that is over tells nobody, so a film that runs unheard asks once a second. */
+    private var refused: Long? = null
     private var rate = NORMAL
     private var nudge = NORMAL
     var closed: Boolean = false
@@ -69,6 +73,7 @@ internal class FilmPlayback(
 
     override fun frame(): Int {
         if (reel?.stuck == true) lost(NO_ANSWER) else look()
+        if (refused != null) hear()
         piece.value = timeline.clip.assetId
         return timeline.frame()
     }
@@ -252,13 +257,15 @@ internal class FilmPlayback(
     /** Only the main film is heard, and only while it runs. */
     private fun hear() {
         val deck = reel?.takeIf { main && it.runs }?.deck?.takeIf { it.sound }
-        if (heard == (deck != null)) return
-        heard = deck != null
-        val voice = engine.host.voice
+        val now = engine.host.nowMs()
         if (deck == null) {
-            voice.give()
-        } else if (!voice.take(::pause, deck::volume)) {
-            deck.volume(MUTE)
+            if (heard) engine.host.voice.give()
+            heard = false
+            refused = null
+        } else if (!heard && now - (refused ?: (now - AGAIN_MS)) >= AGAIN_MS) {
+            heard = engine.host.voice.take(::pause, deck::volume)
+            refused = now.takeUnless { heard }
+            if (!heard) deck.volume(MUTE)
         }
     }
 

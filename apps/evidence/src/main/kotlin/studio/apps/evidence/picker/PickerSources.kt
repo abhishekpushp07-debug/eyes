@@ -1,9 +1,5 @@
 package studio.apps.evidence.picker
 
-import androidx.compose.runtime.mutableStateOf
-import kotlinx.collections.immutable.PersistentMap
-import kotlinx.collections.immutable.persistentMapOf
-import kotlinx.collections.immutable.toPersistentMap
 import studio.engine.query.Pins
 import studio.engine.query.Selectors
 import studio.engine.vm.Input
@@ -20,7 +16,6 @@ public class EvidenceRecents {
     private val acquired = linkedSetOf<String>()
     private var followingDock = false
     private var owners = emptyMap<String, PlayerPin>()
-    internal val names = mutableStateOf(emptyMap<String, String>())
 
     /** One UI collector owns the order. An older board coroutine cannot overwrite a newer observation. */
     internal fun observe(
@@ -50,7 +45,6 @@ public class EvidenceRecents {
         acquired.retainAll(held)
         for ((key, owner) in owners) if (current[key] !== owner) acquired.remove(key)
         acquired.addAll(held)
-        if (names.value.isNotEmpty()) names.value = currentNames(current)
         owners = current
     }
 
@@ -64,15 +58,6 @@ public class EvidenceRecents {
         val known = acquired.mapNotNull(pending::remove)
         return pending.values + known.asReversed()
     }
-
-    /** Labels remain in this playback. The picker never receives the name of a removed or hidden item. */
-    public fun namesFor(inventory: Pins): PersistentMap<String, String> {
-        if (names.value.isEmpty()) return persistentMapOf()
-        return currentNames(inventory.saved.associateBy { it.handle() })
-    }
-
-    private fun currentNames(current: Map<String, PlayerPin>): PersistentMap<String, String> =
-        names.value.filterKeys { key -> key in current && current[key] === owners[key] }.toPersistentMap()
 
     internal fun viewed(key: String) {
         keys.remove(key)

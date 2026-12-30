@@ -98,11 +98,11 @@ internal fun writtenSound(
 }
 
 /**
- * The largest letters on the smallest phone may leave no room for the last line, and that is usually the one that counts. The
- * edge behind which the words go on fades, and an arrow points there.
+ * The largest letters on the smallest phone may leave no room for the last line or the last tool, and that is usually the one
+ * that counts. The edge behind which it goes on fades, and an arrow points there.
  */
 @Composable
-private fun Modifier.goesOn(scroll: ScrollState): Modifier {
+internal fun Modifier.goesOn(scroll: ScrollState): Modifier {
     val ground = Studio.colors.surface0
     val light = Studio.colors.accent
     return drawWithContent {

@@ -1,0 +1,39 @@
+Base: 4ab9a0cf5 (s14-c-3, book3/s14 a27c58ced merged in). SessionCard makes a new card with every frame, so a heavy choice loses 'is this your answer?'. Never compiled, never ran. Test: AnswerInHandTest.thePhoneGoesOnAskingWhetherHeMeansIt in s14-c3-answers-coach.patch.
+
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/SessionCard.kt b/surfaces/src/main/kotlin/studio/surfaces/SessionCard.kt
+index e0c20fac1..31f3f716b 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/SessionCard.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/SessionCard.kt
+@@ -55,16 +55,18 @@ private class SessionCard(
+         val extra = if (prompt.options.isEmpty()) options?.invoke(frame) else null
+         val visible = if (extra.isNullOrEmpty()) request else request.copy(interaction = prompt.copy(options = extra))
+         val info = remember(frame.view, prompt) { frame.decisionInfo(prompt) }
+-        val sheet =
+-            remember(owner, frame.view, origin, prompt) { HintSheet(info?.remaining ?: NO_HINTS, info?.revealed) }
++        val remaining = info?.remaining ?: NO_HINTS
++        val sheet = remember(owner, origin, prompt, remaining) { HintSheet(remaining, info?.revealed) }
++        val heavy = info?.heavy == true
++        // The same card as long as the question is the same: with a new one goes what he was about to confirm.
+         val card =
+-            remember(info, visible, owner, keywords, frame) {
++            remember(owner, visible, keywords, heavy, sheet) {
+                 val hint: ((SurfaceRequest) -> Unit)? =
+-                    if (sheet.remaining > NO_HINTS) {
++                    if (remaining > NO_HINTS) {
+                         { shown ->
+                             if (shown == visible) {
+                                 sheet.request {
+-                                    owner.playFrom(frame, Input.Hint(prompt.index)) { accepted, _ ->
++                                    owner.playFrom(owner.state.value, Input.Hint(prompt.index)) { accepted, _ ->
+                                         if (!accepted) sheet.rejected()
+                                     }
+                                 }
+@@ -73,7 +75,7 @@ private class SessionCard(
+                     } else {
+                         null
+                     }
+-                cardSurface(keywords, heavy = { info?.heavy == true }, hint = hint)
++                cardSurface(keywords, heavy = { heavy }, hint = hint)
+             }
+         Column {
+             sheet.text?.let { message ->

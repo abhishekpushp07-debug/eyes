@@ -23,7 +23,6 @@ import studio.ui.phone.shell.LocalPhoneTitle
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.PhoneSet
 import studio.ui.phone.shell.ShellCueOverrides
-import studio.ui.phone.shell.look
 
 /** What the page of the phone in hand is drawn and heard with. */
 @Stable
@@ -59,7 +58,7 @@ internal fun phoneInHand(
     play.hear(installation, turn)
     val set = LocalPhoneSets.current?.let { it(profile) } ?: own
     val held = remember(play, set.home, set.cues) { HeldPhone(play, set.home, set.cues) }
-    installation.hold(turn.look, set.cues)
+    installation.cues = set.cues
     SystemBars(profile.dark)
     CompositionLocalProvider(
         LocalPhoneTitle provides turn.look.title,
@@ -78,18 +77,12 @@ private fun turnInHand(
     locked: () -> Boolean,
 ): PhoneTurn? {
     val session = installation.owner
-    val looks =
-        remember(installation) {
-            installation.own.let { title ->
-                Phones.all(title).associate { it.id to it.look(title) }
-            }
-        }
-    if (looks.isEmpty()) return null
+    if (installation.isOnePhone) return null
     val hands = remember(session) { session.state.map(Phones::inHand).distinctUntilChanged() }
     // The lock, the hour and the hand have a listener each, and a frame may lie between them. Whichever hears of a change
     // first, the session says whose phone it is. So the new lock screen never stands bright before the dark.
     val told by hands.collectAsState(null)
     val hand = remember(told, locked(), minute.value) { Phones.inHand(session.state.value) }
-    val look = looks[hand?.phone]
+    val look = installation.take(hand?.phone)
     return if (hand == null || look == null) null else PhoneTurn(hand.since, look, minute.value)
 }

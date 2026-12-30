@@ -24,7 +24,7 @@ private const val HEIGHT = 640
 private const val GAP = 8
 private const val LETTERS = 26f
 private const val CAPTION = 64
-private const val WHOLE = 100
+private const val QUALITY = 100
 
 /** What the tiers are called on the sheet. The first row says that nobody has drawn its model. */
 private val captions =
@@ -54,7 +54,7 @@ internal fun walkSheet(rows: Map<WalkTier, List<Bitmap>>) {
     }
     val file = File("build/reports/place-walk.png")
     file.parentFile?.mkdirs()
-    file.outputStream().use { check(sheet.compress(Bitmap.CompressFormat.PNG, WHOLE, it)) }
+    file.outputStream().use { check(sheet.compress(Bitmap.CompressFormat.PNG, QUALITY, it)) }
 }
 
 /** Lines of the drawing where the model would stand. Marks, words and buttons are the real ones and stay on top. */

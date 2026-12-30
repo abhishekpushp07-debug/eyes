@@ -1,19 +1,6 @@
-base 267010476e51acf805a50fc393860801d0eda1af
-commit c5d27525 WIP w3: the state of the pause, from its patch [skip ci]
-commit 27e1ac41 Merge branch 'book3/s10' into s10-w3
-commit 38eb1c73 WIP P64.17: A kept call is marked in recents, yesterday is called so, and the way from the home screen
-commit a6503e4c WIP P64.17: A kept call in the list of a person is one button again
-commit 88466f0f WIP P64.17: The pictures of the log again
-commit bd197a91 WIP P64.17: The phone app, with the step for the keys of P64.13 as a script
-commit 9d9545ce WIP P64.17: The phone app is no tool that waits any more
-commit cac3f507 Merge book3/s10 into s10-w3
-commit 83c2ba63 WIP P64.17: From the home screen to the call of the story
-commit a8f9a5a4 WIP P64.17: The missed call of the small title is one
-commit 89a4df91 WIP P64.17: The badge is said behind the name
-commit 5fdea788 WIP P64.13: The step that takes the dead keys away, tried on a copy
-
+base 29e98604e · s10-w3 03e3d0ddd, A, P64.17 the phone app: 787 tests on Android green on 4cb422638, pure modules not run on this merge
 diff --git a/app/src/main/kotlin/studio/app/book3/P64Wiring.kt b/app/src/main/kotlin/studio/app/book3/P64Wiring.kt
-index 29ff9907..f1ad0082 100644
+index 29ff99072..f1ad00829 100644
 --- a/app/src/main/kotlin/studio/app/book3/P64Wiring.kt
 +++ b/app/src/main/kotlin/studio/app/book3/P64Wiring.kt
 @@ -8,12 +8,18 @@ import androidx.compose.runtime.remember
@@ -47,7 +34,7 @@ index 29ff9907..f1ad0082 100644
          CompositionLocalProvider(LocalCallSlot provides room) {
 diff --git a/app/src/test/kotlin/studio/app/P64PhoneTest.kt b/app/src/test/kotlin/studio/app/P64PhoneTest.kt
 new file mode 100644
-index 00000000..6ff9b6d4
+index 000000000..6ff9b6d48
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/P64PhoneTest.kt
 @@ -0,0 +1,113 @@
@@ -165,7 +152,7 @@ index 00000000..6ff9b6d4
 +    }
 +}
 diff --git a/app/src/test/kotlin/studio/app/P64Walk.kt b/app/src/test/kotlin/studio/app/P64Walk.kt
-index 0c307feb..8590cb13 100644
+index 0c307feb7..8590cb13e 100644
 --- a/app/src/test/kotlin/studio/app/P64Walk.kt
 +++ b/app/src/test/kotlin/studio/app/P64Walk.kt
 @@ -15,17 +15,19 @@ import studio.script.model.words.P64Words
@@ -209,12 +196,12 @@ index 0c307feb..8590cb13 100644
  
      /** After six rings the call is small, and one that he has to make always is. */
 diff --git a/app/src/test/kotlin/studio/app/PluginWiringTest.kt b/app/src/test/kotlin/studio/app/PluginWiringTest.kt
-index eb94183b..d79a8aef 100644
+index 76142d45b..963335e9b 100644
 --- a/app/src/test/kotlin/studio/app/PluginWiringTest.kt
 +++ b/app/src/test/kotlin/studio/app/PluginWiringTest.kt
 @@ -45,9 +45,6 @@ internal class PluginWiringTest {
-     // brings the tool in its PxxWiring takes the line out. place: S13, Phase 68.
-     private val waitingTools = setOf("place")
+     // brings the tool in its PxxWiring takes the line out.
+     private val waitingTools = emptySet<String>()
  
 -    /** The phone app of a call is P64.17. */
 -    private val waitingApps = setOf("calls")
@@ -233,7 +220,7 @@ index eb94183b..d79a8aef 100644
          assertTrue(plugins.surfaces.keys.containsAll(listOf("card", "dialog")))
 diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/CallLogScreen.kt b/apps/calls/src/main/kotlin/studio/apps/calls/CallLogScreen.kt
 new file mode 100644
-index 00000000..0642878a
+index 000000000..0642878a9
 --- /dev/null
 +++ b/apps/calls/src/main/kotlin/studio/apps/calls/CallLogScreen.kt
 @@ -0,0 +1,214 @@
@@ -453,7 +440,7 @@ index 00000000..0642878a
 +    @Composable get() = if (this == CallLog.Way.Missed) Studio.colors.danger else Studio.colors.onSurfaceMedium
 diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/CallWays.kt b/apps/calls/src/main/kotlin/studio/apps/calls/CallWays.kt
 new file mode 100644
-index 00000000..73c349dd
+index 000000000..73c349dd6
 --- /dev/null
 +++ b/apps/calls/src/main/kotlin/studio/apps/calls/CallWays.kt
 @@ -0,0 +1,79 @@
@@ -537,7 +524,7 @@ index 00000000..73c349dd
 +    return day + BETWEEN + at.clock.format()
 +}
 diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/CallerPicture.kt b/apps/calls/src/main/kotlin/studio/apps/calls/CallerPicture.kt
-index a8db93e7..75cc99cd 100644
+index a8db93e76..75cc99cd2 100644
 --- a/apps/calls/src/main/kotlin/studio/apps/calls/CallerPicture.kt
 +++ b/apps/calls/src/main/kotlin/studio/apps/calls/CallerPicture.kt
 @@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
@@ -577,7 +564,7 @@ index a8db93e7..75cc99cd 100644
  }
  
 diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/CallsPlugin.kt b/apps/calls/src/main/kotlin/studio/apps/calls/CallsPlugin.kt
-index c083aaef..61367e59 100644
+index c083aaefb..61367e59d 100644
 --- a/apps/calls/src/main/kotlin/studio/apps/calls/CallsPlugin.kt
 +++ b/apps/calls/src/main/kotlin/studio/apps/calls/CallsPlugin.kt
 @@ -19,6 +19,7 @@ import studio.engine.session.TitleSession
@@ -641,7 +628,7 @@ index c083aaef..61367e59 100644
          SideEffect { hand.turn(talk.turn) }
          LaunchedEffect(time, talk.time) { time.run(talk.time) }
 diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/KeptCallScreen.kt b/apps/calls/src/main/kotlin/studio/apps/calls/KeptCallScreen.kt
-index 88cb9ca3..6265fafd 100644
+index 88cb9ca37..6265fafdb 100644
 --- a/apps/calls/src/main/kotlin/studio/apps/calls/KeptCallScreen.kt
 +++ b/apps/calls/src/main/kotlin/studio/apps/calls/KeptCallScreen.kt
 @@ -38,6 +38,7 @@ internal fun keptCallScreen(
@@ -662,7 +649,7 @@ index 88cb9ca3..6265fafd 100644
  }
  
 diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt b/apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt
-index 36218b02..505f9125 100644
+index 36218b02d..505f9125e 100644
 --- a/apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt
 +++ b/apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt
 @@ -40,6 +40,9 @@ private const val SHOWN = 2
@@ -697,7 +684,7 @@ index 36218b02..505f9125 100644
  
 diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/PersonCalls.kt b/apps/calls/src/main/kotlin/studio/apps/calls/PersonCalls.kt
 new file mode 100644
-index 00000000..093d2c38
+index 000000000..093d2c388
 --- /dev/null
 +++ b/apps/calls/src/main/kotlin/studio/apps/calls/PersonCalls.kt
 @@ -0,0 +1,112 @@
@@ -815,7 +802,7 @@ index 00000000..093d2c38
 +}
 diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/PhoneApp.kt b/apps/calls/src/main/kotlin/studio/apps/calls/PhoneApp.kt
 new file mode 100644
-index 00000000..ac0b3e1b
+index 000000000..ac0b3e1bc
 --- /dev/null
 +++ b/apps/calls/src/main/kotlin/studio/apps/calls/PhoneApp.kt
 @@ -0,0 +1,120 @@
@@ -941,7 +928,7 @@ index 00000000..ac0b3e1b
 +        .orEmpty()
 diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/PhoneBook.kt b/apps/calls/src/main/kotlin/studio/apps/calls/PhoneBook.kt
 new file mode 100644
-index 00000000..56568417
+index 000000000..565684173
 --- /dev/null
 +++ b/apps/calls/src/main/kotlin/studio/apps/calls/PhoneBook.kt
 @@ -0,0 +1,155 @@
@@ -1101,7 +1088,7 @@ index 00000000..56568417
 +    fun last(frame: SessionState): Int? = if (unseen(frame) == NOTHING) null else rows.max()
 +}
 diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/Talk.kt b/apps/calls/src/main/kotlin/studio/apps/calls/Talk.kt
-index 421e038b..f0748a5f 100644
+index 421e038b7..f0748a5f3 100644
 --- a/apps/calls/src/main/kotlin/studio/apps/calls/Talk.kt
 +++ b/apps/calls/src/main/kotlin/studio/apps/calls/Talk.kt
 @@ -67,7 +67,7 @@ internal data class Talk(
@@ -1114,7 +1101,7 @@ index 421e038b..f0748a5f 100644
  
  internal fun SessionState.talk(title: TitlePack): Talk? {
 diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/TalkHand.kt b/apps/calls/src/main/kotlin/studio/apps/calls/TalkHand.kt
-index a5b8e5dc..e4214fe5 100644
+index a5b8e5dcd..e4214fe55 100644
 --- a/apps/calls/src/main/kotlin/studio/apps/calls/TalkHand.kt
 +++ b/apps/calls/src/main/kotlin/studio/apps/calls/TalkHand.kt
 @@ -32,6 +32,8 @@ internal sealed interface TalkAct {
@@ -1136,7 +1123,7 @@ index a5b8e5dc..e4214fe5 100644
          if (hangUp != null) return choose(hangUp.index)
 diff --git a/apps/calls/src/main/kotlin/studio/apps/calls/VainCalls.kt b/apps/calls/src/main/kotlin/studio/apps/calls/VainCalls.kt
 new file mode 100644
-index 00000000..ae68f0b4
+index 000000000..3e3451e83
 --- /dev/null
 +++ b/apps/calls/src/main/kotlin/studio/apps/calls/VainCalls.kt
 @@ -0,0 +1,67 @@
@@ -1161,7 +1148,7 @@ index 00000000..ae68f0b4
 +private const val RINGS_MS = 8_500L
 +private const val STAYS_MS = 1_800L
 +
-+/** He calls somebody for whom the story has no answer. After three tries the phone does not even ring there any more. */
++/** He calls, and the story has nobody who takes it. After three tries the phone does not even ring there any more. */
 +@Stable
 +internal class VainCalls {
 +    private val tries = mutableMapOf<ContactId, Int>()
@@ -1209,7 +1196,7 @@ index 00000000..ae68f0b4
 +}
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/CallEvening.kt b/apps/calls/src/test/kotlin/studio/apps/calls/CallEvening.kt
 new file mode 100644
-index 00000000..928b793e
+index 000000000..7073bdd45
 --- /dev/null
 +++ b/apps/calls/src/test/kotlin/studio/apps/calls/CallEvening.kt
 @@ -0,0 +1,230 @@
@@ -1268,7 +1255,7 @@ index 00000000..928b793e
 +
 +/**
 + * An evening that is saved and can be opened again. Ravi was missed, Wim was called and the call kept, and the story
-+ * waits for an answer. After it Ravi is missed once more, and the story waits again.
++ * asks him something. After that Ravi is missed once more, and the story waits again.
 + */
 +@Suppress("MagicNumber") // Two questions with one option each.
 +internal class CallEvening :
@@ -1333,7 +1320,7 @@ index 00000000..928b793e
 +        return checkNotNull(next)
 +    }
 +
-+    /** A thumb that opens whatever the story waits for, until it wants an answer. */
++    /** A thumb that opens whatever the story waits for, until it asks him something. */
 +    fun play(session: TitleSession) {
 +        session.intent(Intent.Unlock())
 +        while (session.state.value.interaction == null) {
@@ -1445,7 +1432,7 @@ index 00000000..928b793e
 +}
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/CallLogScreenTest.kt b/apps/calls/src/test/kotlin/studio/apps/calls/CallLogScreenTest.kt
 new file mode 100644
-index 00000000..389933ad
+index 000000000..389933ad2
 --- /dev/null
 +++ b/apps/calls/src/test/kotlin/studio/apps/calls/CallLogScreenTest.kt
 @@ -0,0 +1,91 @@
@@ -1542,7 +1529,7 @@ index 00000000..389933ad
 +}
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/CallLogShotsTest.kt b/apps/calls/src/test/kotlin/studio/apps/calls/CallLogShotsTest.kt
 new file mode 100644
-index 00000000..31f8f27e
+index 000000000..31f8f27e5
 --- /dev/null
 +++ b/apps/calls/src/test/kotlin/studio/apps/calls/CallLogShotsTest.kt
 @@ -0,0 +1,61 @@
@@ -1608,7 +1595,7 @@ index 00000000..31f8f27e
 +    }
 +}
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/CallTale.kt b/apps/calls/src/test/kotlin/studio/apps/calls/CallTale.kt
-index d954c394..2bc6023f 100644
+index d954c3942..2bc6023f7 100644
 --- a/apps/calls/src/test/kotlin/studio/apps/calls/CallTale.kt
 +++ b/apps/calls/src/test/kotlin/studio/apps/calls/CallTale.kt
 @@ -1,5 +1,9 @@
@@ -1686,7 +1673,7 @@ index d954c394..2bc6023f 100644
              app: AppId,
              route: AppRoute,
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/CallsPluginTest.kt b/apps/calls/src/test/kotlin/studio/apps/calls/CallsPluginTest.kt
-index 98871176..c9bfa868 100644
+index 988711767..c9bfa8683 100644
 --- a/apps/calls/src/test/kotlin/studio/apps/calls/CallsPluginTest.kt
 +++ b/apps/calls/src/test/kotlin/studio/apps/calls/CallsPluginTest.kt
 @@ -136,6 +136,25 @@ internal class CallsPluginTest {
@@ -1717,7 +1704,7 @@ index 98871176..c9bfa868 100644
          val times =
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/LogSample.kt b/apps/calls/src/test/kotlin/studio/apps/calls/LogSample.kt
 new file mode 100644
-index 00000000..84774fe8
+index 000000000..84774fe86
 --- /dev/null
 +++ b/apps/calls/src/test/kotlin/studio/apps/calls/LogSample.kt
 @@ -0,0 +1,45 @@
@@ -1768,7 +1755,7 @@ index 00000000..84774fe8
 +}
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/PhoneAppTest.kt b/apps/calls/src/test/kotlin/studio/apps/calls/PhoneAppTest.kt
 new file mode 100644
-index 00000000..8e904853
+index 000000000..8e9048535
 --- /dev/null
 +++ b/apps/calls/src/test/kotlin/studio/apps/calls/PhoneAppTest.kt
 @@ -0,0 +1,89 @@
@@ -1863,7 +1850,7 @@ index 00000000..8e904853
 +}
 diff --git a/apps/calls/src/test/kotlin/studio/apps/calls/VainCallsTest.kt b/apps/calls/src/test/kotlin/studio/apps/calls/VainCallsTest.kt
 new file mode 100644
-index 00000000..2340e8e9
+index 000000000..2340e8e94
 --- /dev/null
 +++ b/apps/calls/src/test/kotlin/studio/apps/calls/VainCallsTest.kt
 @@ -0,0 +1,70 @@
@@ -4817,7 +4804,7 @@ literal 0
 HcmV?d00001
 
 diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/CallChipShotsTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/CallChipShotsTest.kt
-index e443bc91..d6e8b232 100644
+index e443bc915..d6e8b232f 100644
 --- a/apps/chat/src/test/kotlin/studio/apps/chat/CallChipShotsTest.kt
 +++ b/apps/chat/src/test/kotlin/studio/apps/chat/CallChipShotsTest.kt
 @@ -70,7 +70,7 @@ internal class CallChipShotsTest {
@@ -4830,7 +4817,7 @@ index e443bc91..d6e8b232 100644
                          }
                      }
 diff --git a/config/unmounted-allow.txt b/config/unmounted-allow.txt
-index 1d6b37df..7ce1d730 100644
+index 0324c17da..e84350d8f 100644
 --- a/config/unmounted-allow.txt
 +++ b/config/unmounted-allow.txt
 @@ -1,4 +1,3 @@
@@ -4839,7 +4826,7 @@ index 1d6b37df..7ce1d730 100644
  sim/src/main/kotlin/studio/sim/CanonicalWalk.kt Test-only canonical transcript walks validate replay and recording parity.
  sim/src/main/kotlin/studio/sim/LiveSession.kt Test-only virtual player exercises a real TitleSession with simulated time.
 diff --git a/docs/book3/notes/p64-call-screen.md b/docs/book3/notes/p64-call-screen.md
-index 92477433..c002b120 100644
+index 92477433b..c002b1202 100644
 --- a/docs/book3/notes/p64-call-screen.md
 +++ b/docs/book3/notes/p64-call-screen.md
 @@ -1,4 +1,4 @@
@@ -4879,7 +4866,7 @@ index 92477433..c002b120 100644
  Nothing is grey before it is tried. A grey Decline would tell what the story has planned. A shake is 3 small swings in 240 ms, never a text on the
 diff --git a/docs/book3/wip/s10-tools/w3-keys.py b/docs/book3/wip/s10-tools/w3-keys.py
 new file mode 100644
-index 00000000..170f6830
+index 000000000..170f68306
 --- /dev/null
 +++ b/docs/book3/wip/s10-tools/w3-keys.py
 @@ -0,0 +1,109 @@
@@ -4992,8 +4979,142 @@ index 00000000..170f6830
 +('    private companion object {\n','    private companion object {\n        const val TRIES = 2\n'))
 +sub('docs/book3/notes/p64-call-screen.md',
 +('| Mute, Keypad, Speaker | never | shake, `reject` |\n',''))
+diff --git a/docs/book3/wip/s10-tools/w3-mend.py b/docs/book3/wip/s10-tools/w3-mend.py
+new file mode 100644
+index 000000000..3e937dfe1
+--- /dev/null
++++ b/docs/book3/wip/s10-tools/w3-mend.py
+@@ -0,0 +1,40 @@
++b='apps/calls/src/main/kotlin/studio/apps/calls/'
++def sub(f,*prs):
++    s=open(f).read()
++    for a,c in prs:
++        assert s.count(a)==1,(f,a,s.count(a)); s=s.replace(a,c)
++    open(f,'w').write(s)
++sub(b+'IncomingCall.kt',('                ringRail(hand, face, breath)\n','                ringRail(hand, face, breath, Modifier.weight(FULL, fill = false))\n'),
++('private const val ICON = 20\n','private const val ICON = 20\nprivate const val FULL = 1f\n'))
++sub(b+'RingRail.kt',
++(''' * there. The whole rail follows the thumb, so nobody has to hit a circle while it rings.
++ */''',''' * there. The whole rail follows the thumb, so nobody has to hit a circle while it rings. Where the room is small the way
++ * between them gets shorter, and never a word.
++ */'''),
++('''    breath: () -> Float,
++) {
++    val scope''','''    breath: () -> Float,
++    modifier: Modifier = Modifier,
++) {
++    val scope'''),
++('''    Column(
++        Modifier
++            .widthIn(min = WIDTH.dp)
++            .draggable(''','''    Column(
++        modifier
++            .widthIn(min = WIDTH.dp)
++            .draggable('''),
++('private fun railMark(','private fun ColumnScope.railMark('),
++('    Box(Modifier.height(WAY.dp).clearAndSetSemantics {}, Alignment.Center) {','    Box(Modifier.weight(FULL, fill = false).height(WAY.dp).clearAndSetSemantics {}, Alignment.Center) {'),
++('import androidx.compose.foundation.layout.Column\n','import androidx.compose.foundation.layout.Column\nimport androidx.compose.foundation.layout.ColumnScope\n'))
++sub(b+'OpenCall.kt',
++('''    Box(
++        pales
++            .fillMaxWidth()
++            .heightIn(min = TURN.dp)
++''','''    val shares = Modifier.weight(FULL, fill = false).verticalScroll(rememberScrollState())
++    Box(
++        (if (turn is Turn.Say) pales.then(shares) else pales)
++            .fillMaxWidth()
++            .heightIn(min = TURN.dp)
++'''))
+diff --git a/docs/book3/wip/s10-tools/w3-red.py b/docs/book3/wip/s10-tools/w3-red.py
+new file mode 100644
+index 000000000..5061a6143
+--- /dev/null
++++ b/docs/book3/wip/s10-tools/w3-red.py
+@@ -0,0 +1,82 @@
++t='apps/calls/src/test/kotlin/studio/apps/calls/'
++def sub(f,*prs):
++    s=open(f).read()
++    for a,c in prs:
++        assert s.count(a)==1,(f,a,s.count(a)); s=s.replace(a,c)
++    open(f,'w').write(s)
++sub(t+'CallPhone.kt',
++('''/** [compositions] counts every pass''','''/** What the bars of a small phone leave, in large words. */
++@Composable
++internal fun smallRoom(
++    fontScale: Float,
++    content: @Composable () -> Unit,
++) = CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
++    Box(Modifier.size(SMALL_WIDTH.dp, SMALL_HEIGHT.dp)) { content() }
++}
++
++internal const val SMALL_HEIGHT = 568
++private const val SMALL_WIDTH = 360
++
++/** [compositions] counts every pass'''),
++('import androidx.compose.runtime.Composable\n','''import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.size
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++'''),
++('import androidx.compose.ui.platform.ComposeView\n','''import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.platform.LocalDensity
++'''),
++)
++s=open(t+'CallPhone.kt').read()
++if 'unit.Density' not in s:
++    imp=[l for l in s.splitlines() if l.startswith('import androidx.compose.ui.')][-1]
++    s=s.replace(imp+'\n',imp+'\nimport androidx.compose.ui.unit.Density\nimport androidx.compose.ui.unit.dp\n')
++    open(t+'CallPhone.kt','w').write(s)
++sub(t+'IncomingCallTest.kt',
++('''    @Test
++    fun aControlTheStoryDoesNotOfferSendsNothingAndSaysNotNow() =
++''','''    /** Whoever hears the phone with a reader has no clock. What ends the ring by hand must not be the row that is cut off. */
++    @Test
++    fun everyKeyHasItsHeightOnASmallPhoneWithLargeWords() {
++        val ring = Ring(CallSample.longName, false, CallSample.offer, CallTime(waits = CallSample.halfGone.runs))
++        for (fontScale in LARGE) {
++            val hand = RingHand({}) { _, _ -> }.apply { offer(CallSample.offer) }
++            onPhone({ smallRoom(fontScale) { sampleCall(ring, hand) } }) {
++                val keys = nodes().filter { it.press != null }
++                assertEquals(listOf("Answer", "Decline", "Message", "Let it pass"), keys.map { it.words })
++                for (key in keys) {
++                    assertTrue(key.size.height >= FINGER, "${key.words} at $fontScale: ${key.size}")
++                    assertTrue(key.positionInRoot.y + key.size.height <= SMALL_HEIGHT, "${key.words} at $fontScale")
++                }
++            }
++        }
++    }
++
++    @Test
++    fun aControlTheStoryDoesNotOfferSendsNothingAndSaysNotNow() =
++'''),
++('    private companion object {\n','    private companion object {\n        const val FINGER = 48\n        val LARGE = listOf(1.5f, 2f)\n'),
++)
++sub(t+'OpenCallTest.kt',
++('''    /** Knows where on the screen the picture''','''    /** However long his own line is, what she has just said stays in sight above it. */
++    @Test
++    fun hisLongLineLeavesRoomForHers() {
++        val long = CallSample.waits.copy(turn = Turn.Say(ROW, "My key is inside, on its hook. ".repeat(MANY).take(LONG)))
++        onPhone({ smallRoom(LARGEST) { sampleTalk(long, hand, time) } }) {
++            val hers = nodes().single { it.words == long.words.last().text }
++            assertTrue(hers.boundsInRoot.height >= A_LINE, "Hers has ${hers.boundsInRoot}")
++            val mine = nodes().single { it.press != null && it.words.startsWith("Tap to say") }
++            assertTrue(generateSequence(mine) { it.parent }.any { SemanticsProperties.VerticalScrollAxisRange in it.config })
++            assertTrue(mine.boundsInRoot.height >= A_LINE, "His has ${mine.boundsInRoot}")
++        }
++    }
++
++    /** Knows where on the screen the picture'''),
++('''        const val MANY = 10
++''','''        const val MANY = 10
++        const val ROW = 30
++        const val LONG = 160
++        const val LARGEST = 2f
++        const val A_LINE = 40f
++'''))
 diff --git a/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt b/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
-index af483179..25e4eac9 100644
+index f1dc4cfbb..373c2c5f2 100644
 --- a/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
 +++ b/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
 @@ -16,7 +16,7 @@ internal fun Intent.touches(waiting: InteractionView?): Boolean =
@@ -5006,7 +5127,7 @@ index af483179..25e4eac9 100644
          }
  
 diff --git a/engine/src/main/kotlin/studio/engine/session/Intent.kt b/engine/src/main/kotlin/studio/engine/session/Intent.kt
-index 478c177f..f1d1b414 100644
+index 478c177f9..f1d1b414c 100644
 --- a/engine/src/main/kotlin/studio/engine/session/Intent.kt
 +++ b/engine/src/main/kotlin/studio/engine/session/Intent.kt
 @@ -45,6 +45,12 @@ public sealed interface Intent {
@@ -5023,7 +5144,7 @@ index 478c177f..f1d1b414 100644
      public data class CoachSeen(
          val playback: Long,
 diff --git a/engine/src/main/kotlin/studio/engine/session/MountedControls.kt b/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
-index 199a6c72..c1ba1ddb 100644
+index ed0548680..bfe8267a4 100644
 --- a/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
 +++ b/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
 @@ -35,6 +35,7 @@ internal fun SessionState.viewAfter(
@@ -5047,78 +5168,28 @@ index 199a6c72..c1ba1ddb 100644
  internal fun SessionState.withCoachSeen(intent: Intent.CoachSeen): ViewState {
      val prompt = interaction ?: return viewState
      if (intent.playback != playback || status != SessionStatus.PLAYING || !director.interactive()) return viewState
-diff --git a/engine/src/main/kotlin/studio/engine/session/SessionPast.kt b/engine/src/main/kotlin/studio/engine/session/SessionPast.kt
-index 3cec1fd3..f3f3eba4 100644
---- a/engine/src/main/kotlin/studio/engine/session/SessionPast.kt
-+++ b/engine/src/main/kotlin/studio/engine/session/SessionPast.kt
-@@ -2,11 +2,14 @@ package studio.engine.session
- 
- import kotlinx.collections.immutable.PersistentList
- import kotlinx.collections.immutable.persistentListOf
-+import kotlinx.collections.immutable.toPersistentList
- import kotlinx.coroutines.withContext
- import studio.engine.casefile.Book
- import studio.engine.casefile.book
- import studio.engine.director.RevealedWorld
-+import studio.engine.query.CallLog
- import studio.engine.query.NotebookPage
-+import studio.engine.query.calls
- import studio.engine.world.SeasonState
- import studio.kernel.ThreadId
- import kotlin.coroutines.CoroutineContext
-@@ -32,20 +35,27 @@ internal class SessionPast(
-     suspend fun episodes(frame: SessionState): PersistentList<RevealedWorld> =
-         list(frame) { archive.episodes(frame.episode, it) }
- 
-+    /** The calls of the same episodes. While the run of [frame] goes on they stay as they are, whatever it shows by now. */
-+    suspend fun calls(frame: SessionState): PersistentList<CallLog.Entry> {
-+        val past = list(frame, { it.playback == frame.playback }) { archive.episodes(frame.episode, it) }
-+        return past.flatMap { it.calls() }.toPersistentList()
-+    }
-+
-     /** Null once [frame] belongs to a run that is over. */
-     suspend fun book(frame: SessionState): Book? {
-         val (season) = boundary { it.playback == frame.playback } ?: return null
-         return withContext(io) { archive.book(frame, season) }
-     }
- 
--    /** Empty when [frame] is no longer shown, also when it went while the list was being read. */
-+    /** Empty when [frame] is no longer [shown], also when it went while the list was being read. */
-     private suspend fun <T> list(
-         frame: SessionState,
-+        shown: (SessionState) -> Boolean = { it === frame },
-         read: suspend (SeasonState) -> PersistentList<T>,
-     ): PersistentList<T> {
--        val (season) = boundary { it === frame } ?: return persistentListOf()
-+        val (season) = boundary(shown) ?: return persistentListOf()
-         val found = withContext(io) { read(season) }
--        return if (actor.state.value === frame) found else persistentListOf()
-+        return if (shown(actor.state.value)) found else persistentListOf()
-     }
- 
-     private suspend fun boundary(wanted: (SessionState) -> Boolean): Pair<SeasonState, SessionState>? {
 diff --git a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
-index 38a3e615..21f3aa3b 100644
+index 78ff228de..b053de17e 100644
 --- a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
 +++ b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
-@@ -251,9 +251,11 @@ public class TitleSession(
+@@ -290,9 +290,12 @@ public class TitleSession(
      @JvmSynthetic
-     internal suspend fun pastEpisodes(frame: SessionState): PersistentList<RevealedWorld> = past.episodes(frame)
+     internal fun known(frame: SessionState): PersistentSet<ContactId> = past.known(frame)
  
 -    /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty when [frame] is no longer shown. */
--    public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> =
--        pastEpisodes(frame).flatMap { it.calls() }.toPersistentList()
 +    /**
 +     * The calls of finished episodes, for [callLog][studio.engine.query.callLog]. They stay the same as long as the run of
 +     * [frame] does, so the story may go on while they are read. Empty for a run that is over.
 +     */
-+    public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> = past.calls(frame)
+     public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> =
+-        pastEpisodes(frame).flatMap { it.calls() }.toPersistentList()
++        past.evenings(frame).flatMap { it.view.calls() }.toPersistentList()
  
      /** The season as [frame] shows it. Null once the frame belongs to a run that is over. */
      @JvmSynthetic
 diff --git a/engine/src/test/kotlin/studio/engine/CallsSeenTest.kt b/engine/src/test/kotlin/studio/engine/CallsSeenTest.kt
 new file mode 100644
-index 00000000..0aed7b26
+index 000000000..0aed7b267
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/CallsSeenTest.kt
 @@ -0,0 +1,67 @@
@@ -5190,10 +5261,10 @@ index 00000000..0aed7b26
 +    }
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt b/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt
-index 717c8df4..f8110145 100644
+index 9b27395c2..88d37747b 100644
 --- a/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt
 +++ b/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt
-@@ -30,6 +30,7 @@ class ExamTouchTest {
+@@ -32,6 +32,7 @@ class ExamTouchTest {
      private val touching =
          listOf(
              Intent.Watch(1, "post"),
@@ -5201,26 +5272,8 @@ index 717c8df4..f8110145 100644
              Intent.Read(chat, 1, 1),
              Intent.DismissNotice(1, 1),
              Intent.Play(Input.Send),
-diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/CallBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/CallBindingTest.kt
-index 748cc149..5f64be54 100644
---- a/script/compiler/src/test/kotlin/studio/script/compiler/CallBindingTest.kt
-+++ b/script/compiler/src/test/kotlin/studio/script/compiler/CallBindingTest.kt
-@@ -59,7 +59,12 @@ internal class CallBindingTest {
-     @Test
-     fun theSecondSpellingGivesTheSameBytes() {
-         val ours = choice(ANSWER, DECLINE, MESSAGE, RING_OUT)
--        val theirs = ours.replace("call = ", "role = ").replace("ring = 6", "present = \"call\"\nfrom = \"Ravi\"\nring = 6")
-+        val theirs =
-+            ours
-+                .replace(
-+                    "call = ",
-+                    "role = ",
-+                ).replace("ring = 6", "present = \"call\"\nfrom = \"Ravi\"\nring = 6")
-         assertEquals(compile(ours).pack, compile(theirs).also { assertEquals(emptyList(), it.errors) }.pack)
-         assertEquals(listOf(ProblemCode.BIND_INVALID), refused(theirs.replace("\"Ravi\"\nring", "\"Kavya\"\nring")))
-         assertEquals(listOf(ProblemCode.BIND_INVALID), refused("[[choice]]\nat = \"Ravi\"\npresent = \"call\"\n"))
 diff --git a/script/model/src/main/kotlin/studio/script/model/words/P64Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P64Words.kt
-index 18f65c63..222f2563 100644
+index 18f65c637..222f2563a 100644
 --- a/script/model/src/main/kotlin/studio/script/model/words/P64Words.kt
 +++ b/script/model/src/main/kotlin/studio/script/model/words/P64Words.kt
 @@ -34,6 +34,7 @@ public object P64Words {
@@ -5267,7 +5320,7 @@ index 18f65c63..222f2563 100644
          )
  }
 diff --git a/titles/_fixtures/p64/seasons/s1/e1.story b/titles/_fixtures/p64/seasons/s1/e1.story
-index 35725a7d..22d69af3 100644
+index 35725a7d6..22d69af3c 100644
 --- a/titles/_fixtures/p64/seasons/s1/e1.story
 +++ b/titles/_fixtures/p64/seasons/s1/e1.story
 @@ -30,7 +30,7 @@
@@ -5280,7 +5333,7 @@ index 35725a7d..22d69af3 100644
  * 00:58 · Calling · Wim · ringing
  @ CALL · Wim
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt b/ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt
-index 62cfab1c..55dc24a6 100644
+index 62cfab1cd..71fdc974c 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt
 @@ -21,9 +21,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -5356,7 +5409,7 @@ index 62cfab1c..55dc24a6 100644
  
 +/**
 + * The room draws this question itself. A sheet for it would lie unseen underneath, and take the press that makes the call
-+ * small, or be put away, which is an answer. What the room has no words for stays on its sheet.
++ * small, or be put away unseen. What the room has no words for stays on its sheet.
 + */
 +internal fun SessionState.asksOnTheLine(prompt: InteractionView): Boolean {
 +    val drawn = prompt.tool == null && (prompt.options.isNotEmpty() || prompt.present == Presentation.PROOF)
@@ -5367,7 +5420,7 @@ index 62cfab1c..55dc24a6 100644
  private fun BoxScope.chip(
      place: CallPlace,
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt b/ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt
-index 89913a43..a30c8a0a 100644
+index cede163ea..b7d30cbf0 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt
 @@ -21,6 +21,10 @@ import studio.engine.session.callLine
@@ -5476,19 +5529,19 @@ index 89913a43..a30c8a0a 100644
      fun opens(
          before: OnLine,
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt
-index 9582592a..8d4ace87 100644
+index 3be63f8c1..72fa3593b 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt
-@@ -20,6 +20,8 @@ import studio.engine.query.NotebookReader
- import studio.engine.session.SessionState
+@@ -23,6 +23,8 @@ import studio.script.model.ir.OpContext
  import studio.script.model.ir.Presentation
  import studio.script.model.ir.Target
+ import studio.ui.kit.Studio
 +import studio.ui.phone.call.LocalCallPlace
 +import studio.ui.phone.call.asksOnTheLine
  import studio.ui.phone.plugin.AppRoute
  import studio.ui.phone.plugin.ArgumentLinks
  import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
-@@ -32,6 +34,8 @@ private const val INITIAL_PULSE = 0
+@@ -35,6 +37,8 @@ private const val INITIAL_PULSE = 0
  internal class InstalledSurfaces(
      val installation: PhoneInstallation,
      private val scope: CoroutineScope,
@@ -5497,30 +5550,41 @@ index 9582592a..8d4ace87 100644
  ) {
      private val session = installation.owner
      private val notebook = NotebookReader(session, installation.title.manifest)
-@@ -95,7 +99,7 @@ internal class InstalledSurfaces(
+@@ -109,12 +113,15 @@ internal class InstalledSurfaces(
      private fun visiblePrompt(frame: SessionState): InteractionView? {
          val prompt = frame.interaction ?: return null
          if (frame.director.locked || frame.director.gate != null) return null
 -        if (frame.director.awaitingInput(prompt.context)) return null
-+        if (frame.director.awaitingInput(prompt.context) || (room && frame.asksOnTheLine(prompt))) return null
+-        if (prompt.context == OpContext.InScene && installation.roomAt(frame) != null) return null
++        if (frame.director.awaitingInput(prompt.context) || frame.drawsItself(prompt)) return null
          if (prompt.present == Presentation.CARD && frame.decisionContext == null) return null
          return prompt.overlayUnlessInline(notebook.inline(frame))
      }
-@@ -148,7 +152,8 @@ internal class InstalledSurfaces(
-         key(receiver) {
-             val pulse = if (overlay.required) questionPulse(pulseRevision) else Modifier
-             toolVisibility(overlay.pinned) { Box { surfaceContent(request, receiver, overlay, pulse) } }
--            BackHandler(enabled = !overlay.pinned) {
-+            // Under an open call the question waits: back belongs to the call.
-+            BackHandler(enabled = !overlay.pinned && LocalCallPlace.current?.open != true) {
-                 val state = mount.controller.state
-                 if (state.modal === overlay) back(PhoneReducer.backTarget(state))
-             }
+ 
++    /** A place in the world and the room of a call have the question on their own page. */
++    private fun SessionState.drawsItself(prompt: InteractionView): Boolean =
++        if (prompt.context == OpContext.InScene) installation.roomAt(this) != null else room && asksOnTheLine(prompt)
++
+     @Composable
+     fun bindMessageLinks() {
+         DisposableEffect(mount, installation) {
+@@ -182,9 +189,10 @@ internal class InstalledSurfaces(
+         }
+     }
+ 
++    /** Under an open call the question waits: back belongs to the call. */
+     @Composable
+     private fun phoneBack(overlay: Overlay) =
+-        BackHandler(enabled = !overlay.pinned) {
++        BackHandler(enabled = !overlay.pinned && LocalCallPlace.current?.open != true) {
+             val state = mount.controller.state
+             if (state.modal === overlay) back(PhoneReducer.backTarget(state))
+         }
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/StoryPhone.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/StoryPhone.kt
-index 908f50fe..2410a22e 100644
+index a8bde4a5f..20eaa7488 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/StoryPhone.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/StoryPhone.kt
-@@ -23,9 +23,11 @@ import studio.kernel.WallClock
+@@ -24,9 +24,11 @@ import studio.kernel.WallClock
  import studio.ui.kit.Studio
  import studio.ui.kit.layout.toEdges
  import studio.ui.phone.call.LocalCallPlace
@@ -5531,8 +5595,8 @@ index 908f50fe..2410a22e 100644
 +import studio.ui.phone.call.talksIn
  import studio.ui.phone.lock.EndingPresentation
  import studio.ui.phone.lock.EndingStage
- import studio.ui.phone.lock.SleepWake
-@@ -64,7 +66,8 @@ public fun StoryPhone(
+ import studio.ui.phone.lock.LocalRoad
+@@ -68,7 +70,8 @@ public fun StoryPhone(
          val scope = rememberCoroutineScope()
          val exit by rememberUpdatedState(leave)
          val signal by rememberUpdatedState(emit)
@@ -5541,8 +5605,8 @@ index 908f50fe..2410a22e 100644
 +        val surfaces = remember { InstalledSurfaces(installation, scope, room) }
          val mount = rememberMount(installation, surfaces, { exit() }, { signal(it) })
          surfaces.bindMessageLinks()
-         val notices = remember { SessionNotices(session, title, installation.tools.clock, scope) }
-@@ -135,7 +138,7 @@ private fun rememberMount(
+         val notices =
+@@ -157,7 +160,7 @@ private fun rememberMount(
          val links =
              PluginRoutes<AppRoute, studio.ui.phone.plugin.SurfaceRequest>(
                  routes::destination,
@@ -5552,7 +5616,7 @@ index 908f50fe..2410a22e 100644
                  { context -> routes.destination(context, session.state.value) },
              )
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/CallLayerTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/CallLayerTest.kt
-index 56921f3e..e3935bda 100644
+index 56921f3e7..e3935bda4 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/CallLayerTest.kt
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/CallLayerTest.kt
 @@ -13,6 +13,7 @@ import studio.engine.session.call
@@ -5617,7 +5681,7 @@ index 56921f3e..e3935bda 100644
              assertEquals(listOf(OPEN_CHAT), shown())
              assertNull(chip())
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt b/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt
-index a16931b8..ec53eaa6 100644
+index dc43e049d..90319b624 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt
 @@ -41,6 +41,7 @@ import studio.ui.phone.shell.StoryPhone
@@ -5675,7 +5739,7 @@ index a16931b8..ec53eaa6 100644
          val owner = time.director
          if (!locked) {
 @@ -126,15 +138,15 @@ internal fun withCall(
-         val plugins = Plugins(listOf(Inbox), listOf(Card))
+         val plugins = Plugins(listOf(Inbox), listOf(CallCard))
          val phone = PhoneInstallation(owner, program.title, plugins, time.clock) { Services }
          val heard = mutableListOf<Boolean>()
 -        val slot: CallSlot = { _, open, leave ->
@@ -5694,10 +5758,10 @@ index a16931b8..ec53eaa6 100644
              }
          }) { activity, view ->
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/NoticePlayback.kt b/ui/phone/src/test/kotlin/studio/ui/phone/NoticePlayback.kt
-index 2b5c4338..967bd5b9 100644
+index 88122e9af..ac919ac27 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/NoticePlayback.kt
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/NoticePlayback.kt
-@@ -99,7 +99,12 @@ internal class NoticePlayback(
+@@ -100,7 +100,12 @@ internal class NoticePlayback(
  internal class Calls(
      val lines: List<ThreadDef> = emptyList(),
      val direction: Map<String, JsonObject> = emptyMap(),
@@ -5711,16 +5775,16 @@ index 2b5c4338..967bd5b9 100644
  
  // Stable times and ids are fixture inputs shared by direct and session-owned playback.
  @Suppress("MagicNumber")
-@@ -128,7 +133,7 @@ internal class NoticeProgram(
+@@ -130,7 +135,7 @@ internal class NoticeProgram(
                      SeasonDef(SeasonId("s1"), "Alerts", listOf(EpisodeRef(EpisodeId("e1"), 1, "alerts.story"))),
                  ),
              apps =
 -                AppDef.defaults + AppDef(AppId("journal"), "external", "Journal"),
 +                AppDef.defaults + AppDef(AppId("journal"), "external", "Journal") + calls.apps,
              attention = attention,
+             vocab = vocab,
          )
-     private val contacts = listOf(Contact(player, "You", kind = ContactKind.ME), Contact(sender, "Jo Carter"))
-@@ -152,7 +157,7 @@ internal class NoticeProgram(
+@@ -155,7 +160,7 @@ internal class NoticeProgram(
          )
      private val header = PackHeader(id, SeasonId("s1"), 1, "Alerts", opening?.date ?: StoryDate(2024, 2, 10), "")
      private val ask =
@@ -5731,7 +5795,7 @@ index 2b5c4338..967bd5b9 100644
      private val stop =
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/VainCallTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/VainCallTest.kt
 new file mode 100644
-index 00000000..681af3ba
+index 000000000..681af3ba0
 --- /dev/null
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/VainCallTest.kt
 @@ -0,0 +1,107 @@

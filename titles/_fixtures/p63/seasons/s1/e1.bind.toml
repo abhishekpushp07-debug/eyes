@@ -17,6 +17,29 @@ on = "hook"
 at = 'message(page, 18:40, "She never locks")'
 on = "hook"
 
+[[post]]
+id = "tomorrow"
+at = 'message(page, 18:52, "See you tomorrow")'
+
+[[choice]]
+at = "FIND · Which post told"
+[[choice.option]]
+at = "The one about the shop"
+targets = ['post(hook)']
+[[choice.option]]
+at = "Another one"
+targets = ['post(tomorrow)']
+
+# His comment has other words by now. It is still the same comment.
+[[choice]]
+at = "FIND · Which comment asked"
+[[choice.option]]
+at = "The one about the hook"
+targets = ['comment(which)']
+[[choice.option]]
+at = "Another one"
+targets = ['post(tomorrow)']
+
 [[edit]]
 at = 'event("Rasmus changed it to")'
 of = 'message(page, 18:31, "Which hook")'

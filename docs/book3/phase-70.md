@@ -210,6 +210,10 @@ letting it pass; a plea with fewer than two papers; a floor or an answer of some
 an earlier one always hides; a paper that is asked for and cannot be held on any road to that question. A warning, for the writer's eye: a chain
 whose two voices are one person of the cast (true in the story, and the bench cannot know it yet).
 
+Decided while building: "on any road" was too little (AUDIT-5, writer-5). Every road that leads to a question with papers has to bring a right one, else the writer
+hears of the shortest road without, once for each question: an error when the story waits there and nothing else lets it go on, a warning when only the scene is
+lost. Another right paper on that road is enough, and nobody misses a wrong one. A question of the room without papers goes back to the rule for every other question.
+
 Done when:
 - [JVM] SittingCheckTest: one small bound episode for each of these, each refused with its own code; the good one passes without a word
 
