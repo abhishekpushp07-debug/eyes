@@ -10,7 +10,8 @@ import androidx.core.view.allViews
 
 /**
  * What the phone's own reader finds here, in no order. Compose leaves out whatever lies wholly under something else that
- * is read, and the semantics tree does not tell.
+ * is read, and the semantics tree does not tell. While no reader is switched on it answers for such a node with an empty
+ * one instead of none, and that one has no class.
  */
 public fun View.readAloud(): List<String> =
     allViews
@@ -19,7 +20,7 @@ public fun View.readAloud(): List<String> =
             (root as RootForTest)
                 .semanticsOwner
                 .getAllSemanticsNodes(mergingEnabled = true)
-                .filter { root.accessibilityNodeProvider?.createAccessibilityNodeInfo(it.id) != null }
+                .filter { root.accessibilityNodeProvider?.createAccessibilityNodeInfo(it.id)?.className != null }
         }.map { it.words() }
         .filter(String::isNotEmpty)
         .toList()
