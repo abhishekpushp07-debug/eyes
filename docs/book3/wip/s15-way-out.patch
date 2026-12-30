@@ -1,4 +1,4 @@
-base f39b5302c (decision 167: the way out of the envelope keeps its place; at night the screen reader hears no "done" for nothing: written and not compiled yet; You said so on the pushed head)
+base f39b5302c (decision 167: the way out of the envelope keeps its place; at night the screen reader hears no "done" for nothing: not compiled yet; the whole run on f39b5302c is green)
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt b/surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt
 index 096324e0f..af793f512 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt
