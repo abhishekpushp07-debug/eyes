@@ -9,6 +9,7 @@ import studio.kernel.AppId
 import studio.script.model.WatchAppearance
 import studio.script.model.WatchCondition
 import studio.script.model.WatchDef
+import studio.ui.phone.shell.Overlay
 import studio.ui.phone.shell.PhoneAction
 import studio.ui.phone.shell.PhoneReducer
 import studio.ui.phone.shell.PhoneUiState
@@ -173,6 +174,37 @@ class WatchSkinTest {
         PhoneAction.OpenApp(AppId("chat"), "inbox"),
     )
     private val appearance = WatchAppearance<AppId>("Mini", "dot")
+
+    @Test
+    fun switchingToACleanAppAtEitherConditionEdgeRetiresTheOldVisit() {
+        val foreground = phone.resume<String>()
+        val skin = WatchAppearance("Mini", "dot", clean = listOf(AppId("notes")))
+        val bar = Overlay("bar", required = true, coversContext = true, pinned = true)
+        var shell = PhoneReducer.reduce(state, PhoneAction.ShowOverlay(bar))
+        fun open(app: String, active: Boolean): WatchSurface.Visit {
+            shell = PhoneReducer.reduce(shell, PhoneAction.OpenApp(AppId(app), "inbox"))
+            return checkNotNull(foreground.bind(shell, skin, active, legacyLabel = "Legacy"))
+        }
+
+        for (active in listOf(true, false)) {
+            val chat = open("chat", !active)
+            assertEquals(if (active) plain else marked, phone.frame)
+            val lateChat = chat.queued(active)
+            val notes = open("notes", active)
+            assertEquals(plain, phone.frame)
+            lateChat()
+            assertEquals(plain, phone.frame)
+
+            val lateNotes = notes.queued(active)
+            open("chat", active)
+            val expected = if (active) marked else plain
+            assertEquals(expected, phone.frame)
+            lateNotes()
+            assertEquals(expected, phone.frame)
+            chat.update(!active)
+            assertEquals(expected, phone.frame)
+        }
+    }
 
     @Test
     fun stoppedCollectorCannotRebindOrDisposeItsReplacement() {
