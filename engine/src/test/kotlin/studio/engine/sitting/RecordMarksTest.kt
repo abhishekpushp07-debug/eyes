@@ -16,6 +16,7 @@ import studio.script.model.story.Sitting.MoveKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -138,6 +139,18 @@ internal class RecordMarksTest {
         )
     }
 
+    /** "Say nothing" is what the player reads. Nobody in the room hears it. */
+    @Test
+    fun anOptionThatIsNoWordIsNotWrittenAsOne() {
+        val quiet =
+            Round(
+                move(MoveKind.QUESTION).copy(silent = listOf("Say")),
+                listOf(OptionDef("Who?"), OptionDef("Say nothing")),
+            )
+        val marks = listOf(FIRST, OTHER).map { hearing(quiet).apply { play(Input.Choose(FIRST, it)) }.marks() }
+        assertEquals(listOf(listOf("|Who?"), listOf("|No answer")), marks)
+    }
+
     @Test
     fun aQuestionAnsweredTwiceHasTwoMarksAndOnePaperOneNumber() {
         val lines =
@@ -215,9 +228,12 @@ internal class RecordMarksTest {
                 line.text.takeIf { line.mark != null }
             }
         assertEquals(listOf("No objection"), passed.written("en"))
-        assertTrue(listOf("hi", "hi-Latn").map { passed.written(it) }.toSet().size == 2)
+        assertNotEquals(passed.written("hi"), passed.written("hi-Latn"))
         val hindi = (passed.written("hi") + laid.written("hi")).joinToString()
-        assertTrue("objection" !in hindi && "put to" !in hindi && "\u0906\u092A\u0924\u094D\u0924\u093F" in hindi, hindi)
+        assertTrue(
+            "objection" !in hindi && "put to" !in hindi && "\u0906\u092A\u0924\u094D\u0924\u093F" in hindi,
+            hindi,
+        )
     }
 
     /** The screen offers "Let it pass" with it, and must not guess. */

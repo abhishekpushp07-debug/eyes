@@ -52,6 +52,7 @@ degrees = [
 | `sittings.moves` | `kind` | `"question"`, `"exhibit"`, `"chain"`, `"objection"` or `"plea"` |
 | `sittings.moves` | `voices` | for a chain: how many different voices it takes, 2 or more |
 | `sittings.moves` | `strikes` | the start of the options after which the other side's last line is struck |
+| `sittings.moves` | `silent` | the start of the options with which he says nothing: the record says "No answer" and never the option itself |
 | `sittings.moves` | `answers` | what the other side puts in after an option |
 | `sittings.moves.answers` | `option` | the start of that option |
 | `sittings.moves.answers` | `by` | somebody with a seat |
