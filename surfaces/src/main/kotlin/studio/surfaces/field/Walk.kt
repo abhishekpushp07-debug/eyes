@@ -48,7 +48,7 @@ internal class Walk(
     val lost: Boolean get() = told.any { it.event == Event.LOST }
 
     /** What is still to be decided before he can go on, as the word on the button. */
-    val next: String
+    val asks: String
         get() =
             when {
                 corner == null -> P65Words.ON
