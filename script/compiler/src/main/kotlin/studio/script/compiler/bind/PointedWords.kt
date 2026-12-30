@@ -4,6 +4,7 @@ import studio.kernel.AssetId
 import studio.kernel.Outcome
 import studio.kernel.SourceRef
 import studio.script.compiler.ast.Item
+import studio.script.compiler.film.numbers
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.Moment
 import studio.script.model.ir.Phrase
@@ -98,9 +99,9 @@ internal class PointedWords(
         val near =
             (NEAR downTo START).find { near -> others.none { it.meets(pointed.clip, from, to, near) } }
                 ?: return refused(ref, "Another answer already takes this moment")
-        val frames = listOf(from, to).distinct() + listOf(near).filter { it > START }
         val head = if (from == to) "moment" else "stretch"
-        return Outcome.Ok("$head(${pointed.clip.value}, ${frames.joinToString()})")
+        val numbers = scope.file.numbers(pointed.clip, listOf(from, to).distinct(), near)
+        return Outcome.Ok("$head(${pointed.clip.value}, ${numbers.joinToString()})")
     }
 
     /** Whether one touch could mean both. */

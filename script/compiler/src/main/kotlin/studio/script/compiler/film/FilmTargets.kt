@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import studio.kernel.AssetId
 import studio.script.compiler.bind.BindingBlock
+import studio.script.compiler.bind.BindingFile
 import studio.script.compiler.bind.TargetCall
 import studio.script.compiler.bind.TimeHeads
 import studio.script.model.ir.Moment
@@ -70,11 +71,31 @@ internal object FilmTargets {
         seconds: (FilmCall) -> Target?,
     ): Target? {
         val id = parts.first().removeSurrounding("clip(", ")").trim()
-        val row = scope.file.blocks("film").firstOrNull { it["id"] == id } ?: return frames(this)
-        val size = row.data["size"] as? JsonObject ?: return null
-        val (all, fps) = listOf("frames", "fps").map { (size[it] as? JsonPrimitive)?.intOrNull ?: return null }
-        return FrameClock.of(all, fps)?.let { seconds(FilmCall(AssetId(id), it, row, parts)) }
+        val row = scope.file.film(id) ?: return frames(this)
+        return row.clock()?.let { seconds(FilmCall(AssetId(id), it, row, parts)) }
     }
+}
+
+private fun BindingFile.film(id: String): BindingBlock? = blocks("film").firstOrNull { it["id"] == id }
+
+private fun BindingBlock.clock(): FrameClock? {
+    val size = data["size"] as? JsonObject ?: return null
+    val (all, fps) = listOf("frames", "fps").map { (size[it] as? JsonPrimitive)?.intOrNull ?: return null }
+    return FrameClock.of(all, fps)
+}
+
+/**
+ * The numbers of an answer that somebody has pointed at: [frames], and [near] of them around each. With a row of its film
+ * in the file they are seconds and always say how near is near enough, for a missing number means [EASY].
+ */
+internal fun BindingFile.numbers(
+    clip: AssetId,
+    frames: List<Int>,
+    near: Int,
+): List<String> {
+    val clock = film(clip.value)?.clock() ?: return (frames + listOf(near).filter { it > START }).map(Int::toString)
+    val times = frames.map(clock::millisAt) + (near * SECOND / clock.fps).toLong()
+    return times.map { (it / SECOND.toDouble()).toString() }
 }
 
 /** An answer in a film of this file, with the row of that film. */

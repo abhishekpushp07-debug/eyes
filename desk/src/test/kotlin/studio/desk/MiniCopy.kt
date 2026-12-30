@@ -72,6 +72,11 @@ internal class MiniCopy(
             """.trimIndent()
         val PAPERS =
             """
+            [[film]]
+            id = "hall"
+            size = { frames = 120, fps = 30 }
+            poster = "return-gate"
+            strip = { sheet = "return-gate", columns = 4, rows = 6 }
 
             [[doc]]
             id = "slip-text"
