@@ -54,11 +54,14 @@ class ScreensTest(unittest.TestCase):
         self.assertIn("social", screens.brought(*found[3:])[0])
 
     def test_the_command_ends_with_1_when_something_is_wrong(self):
-        with patch.object(screens, "load", return_value=(copy.deepcopy(GOOD), BUDGETS, KINDS, WIRING, CREWS)) as read, redirect_stdout(io.StringIO()) as said:
+        with patch.object(screens, "load", return_value=(copy.deepcopy(GOOD), BUDGETS, KINDS, WIRING, CREWS)), redirect_stdout(io.StringIO()) as said:
             self.assertEqual([0, 0, 1], [screens.main([]), screens.main(["film"]), screens.main(["flim"])])
-            read.return_value[0]["plain"].clear()
-            self.assertEqual(1, screens.main([]))
         self.assertIn("1 screens and 3 plain ones are in order\nid: film\nphase: 54\n", said.getvalue())
+        self.assertIn(f"\n{screens.SCREENS} has no line for it\n", said.getvalue())
+        wrong = {**copy.deepcopy(GOOD), "plain": ["leak", "social"]}
+        with patch.object(screens, "load", return_value=(wrong, BUDGETS, KINDS, WIRING, CREWS)), redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(1, screens.main([]))
+        self.assertEqual("casefile: has no line and is not in 'plain'. Its crew says what it may take\n", said.getvalue(), "and never that it is in order")
 
 
 if __name__ == "__main__":

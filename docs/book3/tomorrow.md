@@ -63,7 +63,8 @@ There are two. Do not mix them up.
 - **WAITING is not a pass.** It says what is missing and who brings it. Today the season gate waits for almost everything, and that is right.
   `g.sh` calls it a failure (`exit 1`), because an open season is not finished.
 - The papers that the page reads lie in `build/reports/season/`.
-- Two lists are filled by hand: `docs/book3/endings.csv` (how: `docs/book3/endings.md`) and the limits in `docs/book3/season.toml`.
+- Three lists are filled by hand, and `docs/book3/endings.md` says how: who has reached which ending (`endings.csv`), who has read all of it in one
+  language (`readers.csv`), which strangers have played it (`strangers.csv`). The limits stand in `docs/book3/season.toml`.
 - Count again what is planned and built: `python3 tools/book3/handoff.py > docs/book3/handoff.md`. What is wrong with the lists:
   `python3 tools/book3/handoff.py --check`. When no crew builds any more, add `--end`: then every open pocket needs a written reason, too.
 

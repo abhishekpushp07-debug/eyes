@@ -111,14 +111,21 @@ class SeasonLimitsTest(unittest.TestCase):
     def test_no_episode_weighs_nothing(self):
         self.assertEqual((WAITING, ("media: of 2 episodes these have a weight without its films: 1",)), weigh(media(5, 0))[:2])
 
-    def test_the_command_ends_with_the_word_of_the_weights(self):
-        with patch.object(limits.reports, "build_of", return_value=limits.reports.Build("p75", "abc", "e1", 2, 3)), redirect_stdout(io.StringIO()):
-            self.assertEqual(0, limits.main([]))
-            for claim, code in ((media(5, 5), 0), (media(5, 12_000_001), 1), (media(5), 2)):
-                with patch.object(limits.reports, "claims", return_value={"media": claim}):
-                    self.assertEqual(code, limits.main(["build/titles/p75"]))
-            with patch.object(limits, "load", return_value=({}, ["a: nothing"])):
-                self.assertEqual([1, 1], [limits.main([]), limits.main(["build/titles/p75"])])
+    def test_the_command_says_every_limit_then_the_word_and_ends_with_it(self):
+        def ends(*argv, claim=None, found=({"stuck": 0, "episode_bytes": 12_000_000}, [])):
+            build = limits.reports.Build("p75", "abc", "e1", 2, 3)
+            reports = patch.multiple(limits.reports, build_of=lambda _: build, claims=lambda _: {"media": claim})
+            with patch.object(limits, "load", return_value=found), reports, redirect_stdout(io.StringIO()) as said:
+                return limits.main(list(argv)), said.getvalue()
+
+        self.assertEqual((0, "stuck: 0\nepisode_bytes: 12000000\n"), ends())
+        for claim, code, word in ((media(5, 5), 0, "passed\n"), (media(5), 2, "waiting\n  media: of 2 episodes these have a weight without its films: 1\n"),
+                                  (media(5, 12_000_001), 1, "failed\n  media: episode 2 has 12000001 bytes without its films, at most 12000000\n")):
+            ended, said = ends("build/titles/p75", claim=claim, found=(FOUND, []))
+            table = "episode_mean_bytes: 8000000\nepisode_bytes: 12000000\nfilms_small_bytes: 8000000\nfilms_large_bytes: 24000000\n"
+            self.assertEqual((code, table + word), (ended, said))
+        for argv in ((), ("build/titles/p75",)):
+            self.assertEqual((1, "a: nothing\n"), ends(*argv, found=({}, ["a: nothing"])))
 
     def test_the_real_file_is_in_order(self):
         found, faults = limits.load()

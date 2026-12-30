@@ -19,12 +19,12 @@ Judged is the debug compile, which the robots and the phones play. The release c
 **a person with a phone**
 
 - a whole season on a weak phone (phone-floor)
-  phone-floor: not written yet, its owner writes it
+  phone-floor: not written yet, tools/device/season-run.sh floor p75 writes it
 
 ## Failed
 
 - light enough, and a plain form for everything (media)
-  media: episode 2, clip cart: no_plain_form
+  media: episode 2, clip cart: no plain form
 
 ## Passed
 

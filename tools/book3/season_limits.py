@@ -104,7 +104,7 @@ def load():
 
 def main(argv):
     found, faults = load()
-    print("\n".join(faults or (f"{name}: {number:g}" for name, number in found.items())))
+    print("\n".join(faults or (f"{name}: {number:.12g}" for name, number in found.items())))
     if faults or not argv:
         return 1 if faults else 0
     build = reports.build_of(argv[0])

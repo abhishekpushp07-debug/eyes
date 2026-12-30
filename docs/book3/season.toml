@@ -38,11 +38,11 @@ why = "Android calls 2 moderate: the phone is warm and may slow down a little. A
 
 [languages]
 value = 3
-why = "Hinglish, Hindi, English. `seen` of readers.json says in how many of them somebody has read it all. What was wrong in one is a fault."
+why = "Hinglish, Hindi, English. readers.csv says in how many of them somebody has read it all. What is wrong in one is a fault."
 
 [strangers]
 value = 3
-why = "P75.24. `seen` of strangers.json says how many have finished it. One who gives up is a fault, with the episode in which it was."
+why = "P75.24. strangers.csv says who has finished it, each on another kind of phone. One who gives up is a fault, with the episode in which it was."
 
 [panel_people]
 value = 30

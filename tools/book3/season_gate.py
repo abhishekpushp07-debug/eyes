@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import endings
+import people
 import season_limits
 import season_reports as reports
 from season_reports import FAILED, PASSED, WAITING, Claim, whole
@@ -64,6 +65,17 @@ def hold(claim, name, most=None, least=None):
     return Claim(word, tuple(reasons), claim.report)
 
 
+def never(numbers):
+    """What no robot season did, by its place in the script. It passes, because a way may be rare or closed on purpose. The writer decides which."""
+    for name in numbers:
+        kind, _, place = name.partition(":")
+        if kind == "line":
+            yield f"campaign: yellow, no robot came to {place}"
+        elif kind == "answer":
+            question, _, answer = place.partition("/")
+            yield f"campaign: yellow, no robot gave answer {answer} at {question}"
+
+
 def walked(claim, found):
     """Enough seasons, nobody stuck, and robots came to every ending."""
     claim = hold(claim, "campaign", most={"stuck": found["stuck"]}, least={"seasons": found["seasons"]})
@@ -76,7 +88,7 @@ def walked(claim, found):
     came, seasons = sum(runs.values()), claim.report["numbers"].get("seasons")
     if seasons not in (None, came) and not claim.report["faults"]:
         lost += (f"campaign: {came:g} of {seasons:g} seasons came to an ending that has a name here",)
-    return Claim(FAILED if lost else claim.word, claim.reasons + lost, claim.report)
+    return Claim(FAILED if lost else claim.word, (*claim.reasons, *lost, *never(claim.report["numbers"])), claim.report)
 
 
 def reached(claim, found):
@@ -113,7 +125,7 @@ def results(files, sheet, build, found):
     limits, hand = {key: found[limit] for key, limit in PHONE.items()}, "a person with a phone"
     season = {name: whole(read[name], name, build.episodes, "episodes") for name in (*PHONES, "phone-plain")}
     missing, media = (whole(read[name], name, build.files, "files") for name in ("missing", "media"))
-    readers = whole(read["readers"], "readers", found["languages"], "languages")
+    readers = whole(read["readers"], "readers", found["languages"], "languages", more=True)
     strangers = whole(read["strangers"], "strangers", found["strangers"], "people", more=True)
     return [
         Result("missing", "nothing stands for something that is still to come", "S04, and whoever makes the pictures", missing),
@@ -135,11 +147,11 @@ def load(compiled):
     faults = faults or [f"{name}: {season_limits.SEASON} has no such limit" for name in LIMITS if name not in found]
     if faults:
         return [], faults
-    files = {name: reports.text_of(name) for name in NAMES}
     build = reports.build_of(compiled)
+    files = {**{name: reports.text_of(name) for name in NAMES}, **people.texts(*build[:3])}
     who = f"this computer: ./gradlew compileReleaseTitles -Pstudio.titles={build.title}"
     shipped = Result("release", "the packs for the players tell the same story", who, released(compiled))
-    return [*results(files, endings.sheet_text(), build, found), shipped], []
+    return [*results(files, endings.text_of(endings.SHEET), build, found), shipped], []
 
 
 def code(found):
