@@ -2,6 +2,7 @@ package studio.app
 
 import java.nio.file.Files
 import java.security.MessageDigest
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -37,6 +38,8 @@ class DeliveryCoordinatorTest {
     private var namedStops = 0
     private var cancelled: ForegroundAttempts.Dispatch? = null
     private var afterCheck: (UnitId) -> Unit = {}
+    private var beforeFetch: suspend () -> Unit = {}
+    private var savedAdmission: (() -> Boolean)? = null
     private var afterStart: () -> Unit = {}
     private var scanning: () -> Unit = {}
     private var interruptScan = false
@@ -139,13 +142,16 @@ class DeliveryCoordinatorTest {
             afterCheck(id)
             return true
         }
-        override suspend fun fetch(unit: UnitId, allowMetered: Boolean) {
-            check(active == null)
-            val r = checkNotNull(request)
+        override suspend fun fetch(unit: UnitId, allowMetered: Boolean) = error("never fetch by name")
+        override suspend fun fetch(unit: UnitId, allowMetered: Boolean, admit: () -> Boolean): Boolean {
+            val r = request ?: return false
             val retry = r.trigger == Trigger.Retry
             val current = retry || r.trigger == Trigger.CurrentRequested
-            val transfer = Attempt(client, unit, current, retry, allowMetered && !r.allowMetered)
-            transport.admit(client, unit, now, current, transfer) {
+            val transfer = Attempt(r.client, unit, current, retry, allowMetered && !r.allowMetered)
+            savedAdmission = admit
+            beforeFetch()
+            if (!admit()) return false
+            transport.admit(r.client, unit, now, current, transfer) {
                 val reply = nextStart
                 nextStart = Start.Accepted
                 if (reply == Start.Accepted) {
@@ -156,6 +162,7 @@ class DeliveryCoordinatorTest {
                 }
                 reply
             }
+            return true
         }
         override fun cancel(unit: UnitId) {
             check(active?.id == unit)
@@ -1766,5 +1773,129 @@ class DeliveryCoordinatorTest {
         check(!port.recordDiscard(rebound) && !owner.retire(id, old) && owner.confirms(id, installed))
         check(open().reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
         check(checked == 1 && starts == listOf(id, id) && port.beginForeground(1))
+    }
+
+    @Test fun lateIntegrityFailureCannotBorrowAnOrdinaryRequest() = runBlocking {
+        val id = file(1)
+        val app = open()
+        port.state(id).value = DeliveryState.Failed(DeliveryFailure.Network)
+        val old = select(id, Trigger.CurrentRequested)
+        beforeFetch = { port.state(id).value = DeliveryState.Failed(DeliveryFailure.Integrity) }
+        check(app.reconcile(old) == null && starts.isEmpty() && port.reserved == null)
+        beforeFetch = {}
+        app.reconcile(old)
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        check(starts.isEmpty())
+        app.reconcile(select(id, Trigger.Retry))
+        check(starts == listOf(id) && port.active?.retry == true && port.transport.active?.number == 1)
+    }
+
+    @Test fun aNewReservationWithUnknownReplyHoldsTheSlotWhileTheOldPressExpires() = runBlocking {
+        val id = file(1)
+        val other = file(1, 2)
+        val app = open()
+        val press = select(id, Trigger.CurrentRequested)
+        val attempt = Attempt(port.client, other, true, false, false)
+        beforeFetch = {
+            checkNotNull(port.transport.admit(port.client, other, now, true, attempt) { Start.Unknown })
+        }
+        check(app.reconcile(press) == null && starts.isEmpty())
+        check(port.reserved === attempt && port.active == null && stops == 0 && !stopping)
+        beforeFetch = {}
+        check(port.terminal(attempt))
+        check(!checkNotNull(savedAdmission).invoke())
+        app.reconcile(press)
+        check(starts.isEmpty())
+        check(app.reconcile(select(id, Trigger.CurrentRequested)) is Downloading)
+        check(starts == listOf(id) && port.transport.active?.number == 1)
+    }
+
+    @Test fun rebindingTheSameEmptyInventoryBeforeAdmissionSpendsTheApproval() = runBlocking {
+        val id = file(1)
+        val app = open()
+        link.set(Link.Metered)
+        val press = select(id, Trigger.CurrentRequested, mobile = true)
+        val writer = port.installationWriter
+        beforeFetch = { restore() }
+        val answer = app.reconcile(press)
+        check(writer !== port.installationWriter && port.installationsCurrent)
+        check(starts.isEmpty() && port.reserved == null && answer == null)
+        beforeFetch = {}
+        app.reconcile(press)
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        check(starts.isEmpty())
+        app.reconcile(select(id, Trigger.CurrentRequested, mobile = true))
+        check(starts == listOf(id) && port.transport.active?.number == 1 && port.active?.once == true)
+    }
+
+    @Test fun linkOrRoomChangeBeforeAdmissionRequiresFreshFacts() = runBlocking {
+        val id = file(2)
+        completed.add("demo" to 1)
+        val app = open()
+        for (trigger in listOf(Trigger.Finished, Trigger.ForegroundBetweenChapters)) {
+            val press = select(id, trigger)
+            beforeFetch = {
+                if (trigger == Trigger.Finished) link.set(Link.Metered) else free = 50_000_001L
+            }
+            val answer = app.reconcile(press)
+            check(starts.isEmpty() && port.reserved == null && answer == null)
+            link.set(Link.Unmetered)
+            free = 50_000_002L
+            beforeFetch = {}
+            app.reconcile(press)
+            check(starts.isEmpty())
+        }
+        app.reconcile(select(id, Trigger.ForegroundBetweenChapters))
+        check(starts == listOf(id) && port.transport.active?.number == 1 && port.active?.current == false)
+    }
+
+    @Test fun sameKeyReinstallDuringEntryRequiresFreshVerificationBeforePrefetch() = runBlocking {
+        val source = file(1)
+        val next = file(2)
+        val app = open()
+        arrive(source)
+        val old = generations.getValue(source)
+        val writer = port.installationWriter
+        val entry = select(next, Trigger.Entered)
+        beforeFetch = { arrive(source, rebind = false) }
+        val answer = app.reconcile(entry)
+        check(writer === port.installationWriter && generations.getValue(source) > old)
+        check(starts.isEmpty() && port.reserved == null && answer == null)
+        beforeFetch = {}
+        check(app.reconcile(entry) is EpisodeAccess.Unavailable && starts.isEmpty() && checked == 2)
+        check(app.reconcile(select(next, Trigger.Entered)) is EpisodeAccess.Unavailable)
+        check(starts == listOf(next) && port.transport.active?.number == 1 && completed.isEmpty())
+    }
+
+    @Test fun installationDuringAdmissionCannotBeOverwrittenByTheOldFetch() = runBlocking {
+        val id = file(1)
+        val app = open()
+        beforeFetch = { arrive(id, rebind = false) }
+        val answer = app.reconcile(select(id, Trigger.CurrentRequested))
+        check(starts.isEmpty() && port.reserved == null && answer == null)
+        check(port.state(id).value == DeliveryState.Installed && checked == 0)
+        beforeFetch = {}
+        check(app.reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        check(starts.isEmpty() && checked == 1)
+    }
+
+    @Test fun delayedFetchCannotBorrowANewClientsSelectionOrSpendItsApproval() = runBlocking {
+        val original = file(1)
+        val replacement = file(1, 2)
+        val app = open()
+        link.set(Link.Metered)
+        val press = select(original, Trigger.CurrentRequested, mobile = true)
+        val resume = kotlinx.coroutines.CompletableDeferred<Unit>()
+        beforeFetch = { resume.await() }
+        val result = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { app.reconcile(press) }
+        check(!result.isCompleted && port.reserved == null)
+        val fresh = open()
+        val newPress = select(replacement, Trigger.CurrentRequested, mobile = true)
+        resume.complete(Unit)
+        check(result.await() == null && starts.isEmpty() && port.reserved == null)
+        check(port.request === newPress && port.client !== press.client)
+        beforeFetch = {}
+        check(fresh.reconcile(newPress) is Downloading)
+        check(starts == listOf(replacement) && port.active?.client === newPress.client && port.active?.once == true)
     }
 }

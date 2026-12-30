@@ -238,6 +238,8 @@ internal interface DeliveryWriter : PackDelivery {
     val stopping: Boolean
     /** Check the calling shell and enqueue cancellation of the original dispatch in one writer turn. */
     fun requestStop(caller: Any, attempt: Attempt): Boolean
+    /** After any wait, call admit exactly once immediately before uninterrupted transport admission. */
+    suspend fun fetch(unit: UnitId, allowMetered: Boolean, admit: () -> Boolean): Boolean
     val receipts: DispatchReceipts
     /** Check the exact owner, its available sequence and the complete, current transport binding. */
     val installationsCurrent: Boolean
@@ -356,7 +358,8 @@ internal class DeliveryCoordinator(
             }
         }
         val states = target.associate { it.id to port.state(it.id).value }
-        val network = when (connectivity.link.value) {
+        val link = connectivity.link.value
+        val network = when (link) {
             Link.None -> Network.Offline
             Link.Metered -> Network.Metered
             Link.Unmetered -> Network.Unmetered
@@ -394,15 +397,31 @@ internal class DeliveryCoordinator(
         if (active != null || r.once != null && (network != Network.Metered || decision !is Fetch)) {
             port.receipts.consume(r.epoch)
         }
+        val receipts = port.receipts
         when {
             active != null && cancel -> stop(active)
             active != null && decision is Promote -> port.promote(active)
-            eligible && active == null && decision is Fetch && port.receipts.consume(r.epoch) &&
+            eligible && active == null && decision is Fetch && receipts.consume(r.epoch) &&
                 (r.trigger != Trigger.Retry || decision.file == id.key()) -> {
                 val next = target.single { it.id.key() == decision.file }
                 val state = states.getValue(next.id)
                 if (state is DeliveryState.NotInstalled || state is DeliveryState.Failed) {
-                    port.fetch(next.id, r.allowMetered || network == Network.Metered && decision.current && next.id == r.once)
+                    val metered = r.allowMetered || network == Network.Metered && decision.current && next.id == r.once
+                    // The press is already spent. Never substitute a newer selection when this handoff resumes.
+                    var pending = true
+                    try {
+                        val admitted = port.fetch(next.id, metered) {
+                            if (!pending) return@fetch false
+                            pending = false
+                            room.fits(next.bytes) && connectivity.link.value == link &&
+                                current(r) && receipts === port.receipts && receipts.committed() == r.epoch &&
+                                stillVerified() && states.all { (unit, prior) -> port.state(unit).value == prior } &&
+                                port.active == null && port.reserved == null && !port.stopping
+                        }
+                        if (!admitted || pending) return null
+                    } finally {
+                        pending = false
+                    }
                 }
             }
         }
