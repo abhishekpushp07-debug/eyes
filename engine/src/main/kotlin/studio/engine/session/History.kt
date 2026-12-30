@@ -217,12 +217,14 @@ internal class History(
         season: SeasonState,
     ): Transcript {
         val installed = load(key)
-        val corrected = edition.isNotEmpty() && installed?.header?.structureHash != edition
-        val played = if (corrected) earlier(key, edition)?.takeIf { it.isEpisode(key) } else null
-        val transcript = played?.let { replay(it, key, season) } ?: installed?.let { replay(it, key, season) }
-        // The title counts the lines of the installed script. An evening of another edition is asked about them there.
-        val places = if (played == null) transcript?.end else installed?.let { replay(it, key, season) }?.end
-        return (transcript ?: EMPTY).copy(date = (played ?: installed)?.header?.date, places = places)
+        val his = installed?.header?.structureHash == edition
+        val played = if (his || edition.isEmpty()) null else earlier(key, edition)?.takeIf { it.isEpisode(key) }
+        // The title counts the lines of the installed script. An evening that is told otherwise is asked about them there.
+        val today = installed?.let { replay(it, key, season) }
+        val flags = FlagsNow(installed, season, key.episode, today?.end?.raw?.flags)
+        val lost = !his && flags.areInDoubt(episodes.mapNotNull { it.flags })
+        val told = played?.let { replay(it, key, season) } ?: today.takeUnless { lost } ?: EMPTY
+        return told.copy(date = (played ?: installed)?.header?.date, places = today?.end, flags = flags)
     }
 
     private fun replay(
@@ -252,6 +254,7 @@ internal class History(
         val chapter: Chapter? = null,
         val places: RevealedWorld? = null,
         val papers: List<WrittenPaper> = emptyList(),
+        val flags: FlagsNow? = null,
     )
 
     private companion object {
