@@ -66,6 +66,14 @@ internal class PutDownTest {
                 episode.pack.address to waits.map { episode.sources.refs[it.index].line }
             }
         for (found in lost) assertTrue(found.line in lines.getValue(found.episode), "$found")
+        for (episode in LocalPacks.mini) {
+            val questions =
+                episode.pack.ops.indices
+                    .filter { episode.pack.ops[it] is Op.Ask }
+            val asked = questions.map { episode.sources.refs[it].line }
+            val named = lost.filter { it.episode == episode.pack.address }.map { it.line }
+            assertTrue(named.any(asked::contains), "a question is named by its own line, not by the next: $named")
+        }
     }
 
     private companion object {

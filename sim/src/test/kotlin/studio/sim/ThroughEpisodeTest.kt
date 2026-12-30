@@ -153,6 +153,20 @@ internal class ThroughEpisodeTest {
         assertNotEquals(row, played(61))
     }
 
+    /** One of five ways leads there. A robot that looks at what the others did would go another one when it plays alone. */
+    @Test
+    fun whoeverStoodStillStandsStillAgainWhenHePlaysAlone() {
+        val ways = List(5) { OptionDef("$it", flags = listOf(FlagId("LOST")).filter { _ -> it == 0 }) }
+        val lost = Op.JumpUnless(FlagExpr(listOf(FlagExpr.Term(FlagId("LOST"), false))), 3)
+        val wrong = OptionDef("No", result = ChoiceResult.WRONG)
+        val source = episode(listOf(Op.Ask(0), lost, Op.Ask(1), Op.Lock("End", true)), ways).withQuestion(wrong)
+        val playtest = Playtest(title, listOf(source), emptyList())
+        val row = RobotRound(title, listOf(source), playtest).play(SimRequest("mini", 200, 60, 1)).episodes.single()
+        assertTrue(row.stuck.size in 1..199, "${row.stuck.size}")
+        val again = row.stuck.map { playtest.replay(it.seed).single().stop }
+        assertEquals(listOf(Stop.SOFT_LOCK), again.distinct(), "${again.groupingBy { it }.eachCount()}")
+    }
+
     @Test
     fun everythingThatIsNotFinishedStandsInOneReport() {
         val film = OptionDef("This", targets = listOf(Target.Hotspot(AssetId("call"), "lid")))
