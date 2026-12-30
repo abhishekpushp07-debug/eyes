@@ -34,6 +34,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** A phone keeps the app, the conversation and the place in it where it was laid down. */
 internal class PhonesLaidDownTest {
@@ -160,6 +161,7 @@ internal class PhonesLaidDownTest {
             val laid = PhoneView("app/reels", callsThrough = SINGLE, reelAt = FOUR)
             assertEquals(laid, here.player.phones[ASH])
         }
+        assertTrue(ash.viewState.player.phones.isEmpty(), "nothing is laid down before the change")
         val new = ViewState(ViewState.Player(callsThrough = SINGLE, reelAt = FOUR)).takingUp(ash.view, kit.view)
         assertEquals(null to null, new.player.callsThrough to new.player.reelAt)
     }
@@ -170,8 +172,9 @@ internal class PhonesLaidDownTest {
         val (ash, kit) = change()
         val key = ash.episode
         val look = ViewState.Look(key.season.value, key.episode, ASH, Target.Pick(START))
-        for ((since, kept) in listOf(START to look.target, SINGLE to null)) {
-            val player = ViewState.Player(looks = persistentListOf(look.copy(since = since)))
+        val others = listOf(look.copy(since = SINGLE), look.copy(episode = key.episode.inc()), look.copy(season = "other"))
+        for ((made, kept) in listOf(look to look.target) + others.map { it to null }) {
+            val player = ViewState.Player(looks = persistentListOf(made))
             val view = ViewState(player).takingUp(ash.view, kit.view)
             assertEquals(PhoneView("home", null, kept), view.player.phones[ASH])
         }

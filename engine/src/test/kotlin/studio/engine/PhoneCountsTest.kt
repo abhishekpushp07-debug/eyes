@@ -1,5 +1,6 @@
 package studio.engine
 
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -17,8 +18,16 @@ import studio.engine.TwoPhones.Companion.NIGHT_KIT
 import studio.engine.TwoPhones.Companion.PHONES
 import studio.engine.TwoPhones.Companion.ROUNDS
 import studio.engine.director.Cue
+import studio.engine.director.DirectorState
+import studio.engine.director.Notice
+import studio.engine.director.NoticeKind
+import studio.engine.director.Recap
+import studio.engine.director.RevealedWorld
 import studio.engine.phone.Phones
+import studio.engine.phone.hasHeld
+import studio.engine.phone.holds
 import studio.engine.phone.inHand
+import studio.engine.phone.rowsInHand
 import studio.engine.query.DayBreaks
 import studio.engine.query.Selectors
 import studio.engine.query.incomingMessages
@@ -26,10 +35,13 @@ import studio.engine.query.unreadCount
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
+import studio.engine.session.advance
+import studio.engine.world.World
 import studio.kernel.AppId
 import studio.kernel.Lexicon
 import studio.kernel.PhoneId
 import studio.kernel.PinId
+import studio.kernel.ThreadId
 import studio.script.model.AttentionMode
 import studio.script.model.ir.Body
 import studio.script.model.ir.InteractionDef
@@ -38,6 +50,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.SysEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -220,6 +233,35 @@ internal class PhoneCountsTest {
                 assertEquals(KIT, held(state))
                 assertEquals(place, state.decisionContext)
             }
+        }
+    }
+
+    /** A row of an app lies on the phone it came to, and so does its notice. A scene is nobody's, so every phone knows it. */
+    @Test
+    fun aRowOfAnAppHasItsPhoneAndASceneHasNone() {
+        val notes = OpContext.InApp(AppId("notes"))
+
+        fun note(label: String) = Op.Sys(SysEvent("reminder", mapOf("label" to label)), ELEVEN)
+        val before = listOf(Op.Enter(OpContext.InScene), Op.Narrate(listOf("A door.")), Op.Enter(notes), note("Tea"))
+        val ops = before + listOf(hour.handOver(KIT, ELEVEN), Op.Enter(notes), note("Rice"), Op.Lock("End", true))
+        val pack = hour.phones(ops)
+        val world = CheckedVm.run(pack, World.start(two.title(), pack)).world
+        val seqs = world.timelines.getValue(notes).map { it.seq }
+        val notices = seqs.map { Notice(notes, it, "", NoticeKind.SYSTEM) }.toPersistentList()
+        val played = DirectorState(notices = notices, recap = Recap(notices, START.toLong()))
+        for ((index, row) in seqs.withIndex()) {
+            val view = RevealedWorld(world, row, pack)
+            assertEquals(listOf(row), view.rowsInHand(notes).map { it.seq })
+            assertEquals(SINGLE, view.rowsInHand(OpContext.InScene).size)
+            val broken = SessionState(view, DirectorState(), SessionStatus.FAULTED).advance(played, view, restart = false, accepted = false)
+            for (screen in listOf(view.inHand(played), broken.director)) {
+                assertEquals(listOf(notices[index]), screen.notices)
+                assertEquals(listOf(notices[index]), screen.recap?.lastNotices)
+            }
+            // The machine knows the change before the player does.
+            assertEquals(index == SINGLE, view.hasHeld(hour.one.id))
+            // Nobody has listed a line that was never used. Its name says whose it is.
+            assertEquals(listOf(index == START, index == SINGLE), listOf(ASH, KIT).map { view.holds(OpContext.InThread(ThreadId("$it-call-lee"))) })
         }
     }
 

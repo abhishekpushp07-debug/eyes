@@ -8,7 +8,6 @@ import studio.engine.director.CALL_INCOMING
 import studio.engine.director.CALL_MISSED
 import studio.engine.director.RevealedWorld
 import studio.engine.phone.Phones
-import studio.engine.phone.conversationsInHand
 import studio.engine.phone.phoneOf
 import studio.engine.session.CallState
 import studio.engine.session.SessionState
@@ -73,15 +72,14 @@ public fun SessionState.callWords(): PersistentList<Item> {
             is CallState.Dialing, is CallState.Ringing, CallState.Idle -> return persistentListOf()
         }
     val spoken = setOf(CallLog.Way.Answered, CallLog.Way.Placed)
-    val phone = Phones.inHand(this)?.phone
     val from =
         view
             .calls()
-            .lastOrNull { it.phone == phone && it.contact == with && it.way in spoken }
+            .lastOrNull { it.contact == with && it.way in spoken }
             ?.rows
             ?.first ?: return persistentListOf()
     val lines =
-        view.conversationsInHand
+        view.raw.cast.threads
             .filter { it.kind == ThreadKind.CALL && it.members.singleOrNull() == with }
     return lines
         .flatMap { view.items(OpContext.InThread(it.id)) }

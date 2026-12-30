@@ -12,7 +12,7 @@ internal fun ViewState.takingUp(
 ): ViewState {
     val old = Phones.handAt(before, before.revealed) ?: return this
     val new = Phones.handAt(after, after.revealed) ?: return this
-    if (old.since == new.since || old.phone == new.phone) return this
+    if (old.phone == new.phone) return this
     val laid = PhoneView(route, openThread, lookOn(old, after), player.callsThrough, player.reelAt)
     val phones = player.phones.putting(old.phone, laid)
     val left = phones[new.phone]

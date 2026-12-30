@@ -114,14 +114,15 @@ internal class LabelPageTest {
         )
     }
 
-    /** Tove writes to the second phone only. Whoever has held it can read her name on a paper, whatever he holds now. */
+    /** Tove has a chat on the second phone only. Whoever has held it can read her name on a paper, whatever he holds now. */
     @Test
     fun aNameLearnedOnAnotherPhoneCanBeRead() {
         val (there, back) = HandOverStory().run { handOver(KIT, null) to handOver(ASH, null) }
-        val away = story(there, inThread(TOVE_CHAT), say(TOVE), back, elsewhere = listOf(TOVE_CHAT))
+        val old = watchCast.threads.map { if (it.id == TOVE_CHAT) it.copy(preexisting = true) else it }
+        val away = story(there, back, cast = Cast(watchCast.contacts, old), elsewhere = listOf(TOVE_CHAT))
         assertEquals(
-            listOf(null, null, "Tove", "Tove"),
-            (1..4).map { row ->
+            listOf(null, "Tove", "Tove"),
+            (1..3).map { row ->
                 Ledgers
                     .page(away.frame(row), paper())
                     ?.lines

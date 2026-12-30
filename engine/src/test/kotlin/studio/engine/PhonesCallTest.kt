@@ -15,6 +15,7 @@ import studio.engine.HandOverStory.Companion.SINGLE
 import studio.engine.HandOverStory.Companion.START
 import studio.engine.director.DirectorMode
 import studio.engine.director.NoticeKind
+import studio.engine.director.Recap
 import studio.engine.query.CallLog.Way
 import studio.engine.query.callLog
 import studio.engine.query.callWords
@@ -42,9 +43,11 @@ import studio.script.model.ir.SysEvent
 import studio.script.model.story.Device
 import studio.script.model.story.PhoneTurns
 import studio.script.model.story.PhonesTable
+import studio.script.model.story.StoryEvents
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -147,6 +150,13 @@ internal class PhonesCallTest {
                 rig.time.advanceUntilIdle()
             }
             session.intent(Intent.Unlock())
+            // A line has come on the second phone when the game is closed. The call is no less gone.
+            while ("Here" !in session.state.value.texts(at(chat, KIT))) rig.time.advance(STEP_MS)
+            rig.close(session)
+            session = rig.open()
+            rig.time.advance(NOW)
+            assertEquals(KIT, held(session.state.value))
+            session.state.value.isQuiet()
             rig.time.advanceUntilIdle()
             session.intent(Intent.Unlock())
             rig.time.advanceUntilIdle()
@@ -186,6 +196,9 @@ internal class PhonesCallTest {
                     it.callWords().map { row -> held(it) to row.text() }
                 }
             assertEquals(setOf(ASH to "At last", KIT to "Kit?"), said)
+            // Once it is closed he stands where he was before, not on a dead line.
+            val after = time.timeline().map { it.state }.filter { it.call == CallState.Idle }
+            assertTrue(after.none { it.director.focus in listOf(ASH, KIT).map { phone -> at(line, phone) } })
         }
     }
 
@@ -225,21 +238,65 @@ internal class PhonesCallTest {
     fun aBannerMeansTheChatOnThePhoneInHand() {
         val banners = Op.Sys(SysEvent("banners", mapOf("list" to "\"Ravi: Look\"")))
         val before = listOf(enter(chat, ASH), ravi.says("Before"), hour.handOver(KIT, ELEVEN), enter(chat, KIT))
-        val pack = story(before + banners + Op.Lock("Pause", false) + ravi.says("Here")).withHashes()
+        val pack = story(before + Op.Lock("Rest", false) + banners + Op.Lock("Pause", false) + ravi.says("Here")).withHashes()
         SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> title to pack }).use { rig ->
             var session = rig.open()
             repeat(PHONES) {
                 session.intent(Intent.Unlock())
                 rig.time.advanceUntilIdle()
             }
+            rig.close(session)
+            session = rig.open()
+            session.intent(Intent.Unlock())
+            rig.time.advanceUntilIdle()
             repeat(PHONES) {
                 val shown = session.state.value.director.notices.map { it.context to it.preview }
                 assertEquals(listOf(at(chat, KIT) to "Ravi: Look"), shown)
+                rig.close(session)
+                rig.time.advance(Recap.RETURN_AFTER_MS + STEP_MS)
+                session = rig.open()
+                rig.time.advanceUntilIdle()
+                val missed = assertNotNull(session.state.value.restoredRecap).lastNotices
+                assertEquals(setOf<Any>(at(chat, KIT)), missed.map { it.context }.toSet())
+            }
+            rig.close(session)
+        }
+    }
+
+    /** Somebody else takes the same phone while it rings. When the game is opened again it is silent. */
+    @Test
+    fun aRingEndsWhenAnotherPersonTakesThePhone() {
+        val guest = Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "$ASH", "holder" to ravi.id.value)), ELEVEN)
+        val pack = story(rings + guest + ravi.says("Here")).withHashes()
+        SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> title to pack }).use { rig ->
+            var session = rig.open()
+            session.intent(Intent.Unlock())
+            rig.time.advanceUntilIdle()
+            repeat(PHONES) {
+                assertTrue(session.state.value.director.locked)
+                assertEquals(CallState.Idle, session.state.value.call)
                 rig.close(session)
                 session = rig.open()
                 rig.time.advanceUntilIdle()
             }
             rig.close(session)
+        }
+    }
+
+    /** Only its length is told. It rings until he takes it, on the line of this phone. */
+    @Test
+    fun aCallWithoutWordsAsksHimOnTheLineOfThisPhone() {
+        val here = listOf(hour.handOver(KIT, ELEVEN), enter(chat, KIT), event("incoming"), ended())
+        (title to story(listOf(enter(chat, ASH), ravi.says("Before")) + here)).sessionClock().use { time ->
+            repeat(PHONES) { time.perform(Intent.Unlock()) }
+            val frame = time.director.state.value
+            assertEquals(DirectorMode.WAITING_FOCUS, frame.director.mode)
+            assertEquals(
+                at(line, KIT),
+                frame.director.notices
+                    .last()
+                    .context,
+            )
         }
     }
 
@@ -265,5 +322,7 @@ internal class PhonesCallTest {
         const val PHONES = 2
         const val TWO_RINGS_MS = 6_000L
         const val SOON_MS = 1_000L
+        const val STEP_MS = 100L
+        const val NOW = 0L
     }
 }
