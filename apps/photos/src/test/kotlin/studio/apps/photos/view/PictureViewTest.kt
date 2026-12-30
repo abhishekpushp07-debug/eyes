@@ -164,6 +164,22 @@ internal class PictureViewTest {
         }
     }
 
+    /** He has looked through the frames of one burst, and the next one lies there with the frame that is seen. */
+    @Test
+    fun `the strip of the next burst shows its own frame`() =
+        opened(gallery(listOf(picture("a", 9, frames = 40), picture("b", 9, frames = 40))), "a") {
+            fun chosen() = nodes().count { it.config.getOrNull(SemanticsProperties.Selected) == true }
+            assertEquals(1, chosen())
+            val strip = nodes().last { SemanticsActions.ScrollToIndex in it.config }
+            assertEquals(true, strip.config[SemanticsActions.ScrollToIndex].action?.invoke(39))
+            frames.advance(200)
+            assertEquals(0, chosen(), "control: he has scrolled it away")
+            swipe(this)
+            assertEquals(Open("b"), seat.visit.open)
+            assertEquals(1, chosen(), "The frame he sees is not in the strip")
+        }
+
+    @Suppress("LongParameterList") // A test names only what it is about.
     private fun opened(
         gallery: Gallery,
         open: String,

@@ -3,6 +3,7 @@ package studio.apps.chat
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.IntSize
@@ -13,6 +14,7 @@ import studio.apps.chat.media.AssetFailures
 import studio.apps.chat.media.GridItem
 import studio.apps.chat.media.GridKind
 import studio.apps.chat.media.MediaGrid
+import studio.apps.chat.media.MediaTab
 import studio.apps.chat.media.mediaGridView
 import studio.apps.chat.media.mediaText
 import studio.script.model.ir.AssetRef
@@ -110,9 +112,36 @@ class MediaGridCompositionTest {
         }
     }
 
+    @Test
+    fun theDocumentsBeginAtTheTopAfterALongLookThroughTheVoiceNotes() {
+        val voices = (FIRST..MANY).map { GridItem(gridKey("A", it), "v$it", GridKind.VOICE, "Voice $it") }
+        val papers =
+            voices.map {
+                it.copy(assetId = "d${it.sequence}", kind = GridKind.DOCUMENT, label = "Paper ${it.sequence}")
+            }
+        val grid = MediaGrid("A", (voices + papers).asSequence()) { true }
+        withConversation(content = {
+            mediaGridView(grid, {}, MediaTab.VOICE) {}
+        }) { view ->
+            assertTrue("Voice $MANY" in view.mediaLabels())
+            val list = view.mediaNodes().single { SemanticsActions.ScrollToIndex in it.config }
+            assertTrue(checkNotNull(list.config[SemanticsActions.ScrollToIndex].action)(MANY - FIRST))
+            view.layoutChat()
+            assertFalse("Voice $MANY" in view.mediaLabels(), "control: he is far down")
+            val tab = view.mediaNodes(merged = true).single { node -> node.says("Documents") }
+            assertTrue(checkNotNull(tab.config[SemanticsActions.OnClick].action)())
+            view.layoutChat()
+            assertTrue("Paper $MANY" in view.mediaLabels(), "${view.mediaLabels()}")
+        }
+    }
+
+    private fun SemanticsNode.says(label: String) =
+        config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true
+
     private companion object {
         const val TRANSPARENT = 0f
         const val SIDE = 96
         const val FIRST = 1
+        const val MANY = 60
     }
 }
