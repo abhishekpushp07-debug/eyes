@@ -60,3 +60,9 @@ the usage terms as the queue reads the day. The same view must hide the example
 and show usage off, with the diagnostic report and switch untouched.
 Also expire the diagnostic terms and change usage terms during the resulting
 queue purge. Both switches must turn off before any preview can appear.
+
+During preview, change usage terms on the first queue read and diagnostic terms
+while clearing usage. Both switches must be off in the returned view. Separately,
+change the recorded age during diagnostic cleanup with preview closed. The same
+view must hide both switches, explain the restriction and clear both queues.
+Keep settings actions serialized. Queue callbacks never write consent recursively.

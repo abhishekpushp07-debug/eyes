@@ -49,13 +49,16 @@ class PrivacySection(
         val body = if (id != null && !forget.pending && consent.state(Usage) === grant) {
             queue.body(Usage, id)
         } else null
-        val answer = if (grant != null) age() else initial
+        // A purge can change the terms for the other purpose. Only a lost usage grant
+        // can trigger a second purge after the first diagnostics check on this writer.
+        val diagnosticGrant = consent.state(Diagnostics) as? Granted
+        val usage = consent.state(Usage) as? Granted
+        val diagnostics = diagnosticGrant != null &&
+            (usage != null || consent.state(Diagnostics) === diagnosticGrant)
+        val answer = if (initial == AgeAnswer.Under18) initial else age()
         if (answer == AgeAnswer.Under18) {
             return View(answer, emptyList(), "Sharing is off because you are under 18.", forget.pending, null)
         }
-        // Checking diagnostics may itself purge an expired grant and touch the queue.
-        val diagnostics = consent.state(Diagnostics) is Granted
-        val usage = consent.state(Usage) as? Granted
         val switches = listOf(
             Switch(Usage, usage != null, "Share episode progress and choices by number to improve play."),
             Switch(Diagnostics, diagnostics, "Share technical crash details to help fix errors.")

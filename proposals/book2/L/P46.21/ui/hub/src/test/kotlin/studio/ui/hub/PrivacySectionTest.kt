@@ -400,6 +400,35 @@ class PrivacySectionTest {
         assertTrue(disk.data.isEmpty())
     }
 
+    @Test fun usagePurgeRechecksDiagnosticTermsBeforeReturningEitherSwitch() {
+        prepare()
+        var reads = 0
+        onDayRead = {
+            when (++reads) {
+                1 -> words++ // The preview body was requested under the previous terms.
+                2 -> diagnosticWords++ // Clearing usage invalidates the other grant.
+            }
+        }
+        val view = section.view(true)
+        assertEquals(2, diagnosticWords)
+        assertNull(view.preview)
+        assertEquals(mapOf(Usage to false, Diagnostics to false), view.switches.associate { it.purpose to it.enabled })
+        assertTrue(disk.data.isEmpty())
+    }
+
+    @Test fun minorAnswerDuringTermsPurgeHidesBothSwitchesInTheSameView() {
+        prepare()
+        diagnosticWords++
+        onDayRead = { answer = AgeAnswer.Under18 }
+        val view = section.view()
+        assertEquals(AgeAnswer.Under18, view.age)
+        assertNotNull(view.restriction)
+        assertTrue(view.switches.isEmpty())
+        assertNull(view.preview)
+        assertTrue(consent.minor)
+        assertTrue(disk.data.isEmpty())
+    }
+
     @Test fun malformedAndMismatchedBodiesAreNeverDisplayed() {
         for (body in listOf(wire.replace("Hi", "Unlisted"), wire.replace("0001", "0002"),
             wire.replace("began", "other"), wire.substringBefore("[") + "[{}]}",
