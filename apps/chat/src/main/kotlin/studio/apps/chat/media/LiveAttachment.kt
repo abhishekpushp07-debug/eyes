@@ -49,6 +49,7 @@ internal class MediaOwner(
     val media: ChatMedia,
     val receipts: Receipts,
     val rides: RevealedRides = RevealedRides(),
+    val films: FilmVisit? = null,
 )
 
 internal val LocalMedia = staticCompositionLocalOf<MediaOwner?> { null }
@@ -62,9 +63,10 @@ internal fun rememberChatMedia(
 ): ProvidedValue<*> {
     val active = host.chatPlayback() ?: return LocalMedia provides null
     val receipts = rememberDirectorReceipts(active, thread)
+    val films = rememberFilmVisit(host, active, thread)
     val owner =
-        remember(host, active, receipts) {
-            (host.services as? ChatServices)?.media(host)?.let { MediaOwner(it, receipts) }
+        remember(host, active, receipts, films) {
+            (host.services as? ChatServices)?.media(host)?.let { MediaOwner(it, receipts, films = films) }
         }
     LaunchedEffect(owner, thread) {
         val rides = owner?.rides ?: return@LaunchedEffect
@@ -116,6 +118,7 @@ internal fun attachmentEntry(draw: String): InstalledEntry =
     entry { row ->
         when (draw) {
             "photo", "album" -> mountedPicture(row)
+            "film" -> row.owner.liveFilm(row.item, row.size, row.label, row.select)
             "loop" -> sessionLoop(row.media, row.page, row.size, Studio.reduceMotion)
             "voice" -> mountedVoice(row)
             "forward" -> liveForward(row.host, row.thread, row.item)
@@ -158,7 +161,8 @@ internal fun liveAttachment(
                     .pages(thread, item)
                     .firstOrNull()
             val aspect = asset?.displaySize()?.let { PixelSize(it.width, it.height) } ?: PixelSize(START, START)
-            val reservation = MediaReservation(item.body, widthPx, density, aspect)
+            val film = owner.films?.shape(item)
+            val reservation = MediaReservation(item.body, widthPx, density, aspect, film = film)
             val row = Attachment(host, PhotoPage(thread, item, START), owner, reservation, select)
             owner.media.bodies.resolve(row)
         }

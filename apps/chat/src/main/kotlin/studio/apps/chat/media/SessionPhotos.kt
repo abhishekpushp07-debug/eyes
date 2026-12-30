@@ -16,7 +16,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -69,7 +68,7 @@ internal fun SessionPhoneHost<*, *, PhotoServices>.sessionPhotos(
 internal class SessionPhotos(
     private val session: TitleSession,
     val pack: EpisodePack,
-    private val cast: Cast,
+    val cast: Cast,
     private val slot: PhotoSlot,
     private val attached: () -> Boolean = { true },
 ) {
@@ -171,25 +170,21 @@ internal class SessionPhotos(
         val asset = pages(target.thread, item).singleOrNull() ?: return
         val size = slot.thumbnailSize(bounds) ?: return
         key(this, run, id) {
-            val bubble = remember { describe(item) }
-            val layer = rememberPhotoTicks(receipts, item.seq.toLong(), bubble.outgoing)
             val label = cast.photoLabel(target, asset)
             val guarded =
                 actions.copy(
-                    ticks = layer,
                     description = actions.description ?: label.takeIf { asset.placeholder },
                     current = { current(target.thread, item, run) && actions.current() },
                 )
-            val reserved = with(LocalDensity.current) { DpSize(size.width.toDp(), size.height.toDp()) }
             CompositionLocalProvider(LocalPhotoLabel provides label) {
-                photoBubbleView(bubble, reserved, guarded, modifier) {
+                framed(item, size, guarded, receipts, modifier) {
                     draw(target, run, PhoneImage(asset), size, Modifier.fillMaxSize())
                 }
             }
         }
     }
 
-    private fun describe(item: Item.Bubble) =
+    fun describe(item: Item.Bubble) =
         PhotoBubble(
             time =
                 item.messageTime
