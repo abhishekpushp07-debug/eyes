@@ -8,7 +8,7 @@ The four snippet prefixes are `pin`, `option`, `proof` and `branch`.
 For a local watch task, set `"problemMatcher": "$studio-watch"` and use the workspace
 root for relative paths. Each complete four-line P49.03 diagnostic yields a problem at
 its one-based line and column. The source, caret and advice remain in terminal output.
-The matcher treats a pasted U+2028 or U+2029 in the source as part of the line.
+The matcher treats a pasted U+2028 or U+2029 in the source, problem or advice as part of the line.
 The column still counts UTF-16 units. The tests simulate adjacent CRLF diagnostic blocks.
 The draft has no executable activation code or background task lifecycle handling.
 Keep out of product builds and extension marketplaces. Local use only.
@@ -18,7 +18,7 @@ Keep out of product builds and extension marketplaces. Local use only.
 From the checkpoint root run `bash K/P49.19/run.sh lib build-editor`. In a checkout
 use `proposals/book2/K` in place of `K`. Supply a fresh output path, Bash, JDK 17+,
 the existing Kotlin 2.5.0 jars with their supporting jars, and Node 22+.
-The runner renders a neutral diagnostic with P49.03 and P49.18, then runs seven
+The runner renders a neutral diagnostic with P49.03 and P49.18, then runs eight
 Node checks. Running `node K/P49.19/tools/editor/tests/grammar.test.js` alone uses a
 fixed diagnostic instead.
 

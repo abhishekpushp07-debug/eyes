@@ -132,3 +132,16 @@ test('a pasted Unicode separator in source keeps both adjacent watch diagnostics
     assert.deepEqual(problems, [[file, 2, 5, 'Check token'], [file, 3, 1, 'Missing value']])
   }
 })
+
+test('quoted input in the problem or advice stays on its watch line', () => {
+  const file = 'seasons/demo/e02.txt'
+  for (const sep of ['\u2028', '\u2029']) {
+    const problem = 'Unexpected "x' + sep + 'y"'
+    const header = file + ':9:1: '
+    const source = '\nx' + sep + 'y\n^\n'
+    assert.deepEqual(diagnostic(header + problem + source + 'Replace token.'), [file, 9, 1, problem])
+    assert.deepEqual(diagnostic(header + 'Check token' + source + 'Replace "x' + sep + 'y".'),
+      [file, 9, 1, 'Check token'])
+    assert.equal(diagnostic(header + problem + source + ' ' + sep + '\t'), null)
+  }
+})
