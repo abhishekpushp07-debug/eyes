@@ -4,11 +4,16 @@ import org.junit.Rule
 import org.junit.Test
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.kernel.ThreadId
 import studio.script.compiler.PhoneRig.Companion.MORNING
 import studio.script.compiler.PhoneRig.Companion.REPLY
 import studio.script.compiler.emit.Emitter
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.Target
+import studio.script.model.pack.PackCodec
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** P52.12: messages that cannot be one and pass, and blocks that nobody reads. */
@@ -108,4 +113,62 @@ internal class SameAttackTest {
         at = "He waits"
         targets = ['$wrong']
         """
+
+    /** `[photo]` on both phones and two files behind them: one message that shows a gate here and a dog there. */
+    @Test
+    fun oneMessageShowsOnePicture() {
+        fun art(
+            chat: String,
+            file: String,
+        ) = "[[art]]\nat = 'message($chat, 09:06, \"[photo]\")'\nassets = [\"$file\"]\nalt = \"A $file.\"\n"
+        val script = "$MORNING${mark}09:06 Kit: [photo] Look.\n$away${mark}09:06 ME: [photo] Look.\n$end"
+        val one = art("ash-kit", "gate")
+        assertEquals(emptyList(), rig.errors(script, bind = one + art("kit-ash", "gate")))
+        val two = rig.errors(script, bind = one + art("kit-ash", "dog"))
+        assertTrue(two.any { it.code == ProblemCode.STORY_SAME_MESSAGE_DIFFERS }, "$two")
+    }
+
+    /** Whoever says No never sees the visit. He opens Kit's phone later, and what Ash got was never sent from it. */
+    @Test
+    fun aCopyThatOnlyAVisitBringsIsMissingLater() {
+        val visit = "% IF SEEN | yes\n$away${mark}09:06 ME: Coming.\n# AWAY END\n@ Ash\n09:11 Ash: Now.\n% END\n"
+        val later = "# PHONE: Kit, from 09:30\n@ Ash\n09:31 Ash: Where are you?\n! Later"
+        differs("$MORNING$REPLY${mark}09:06 Kit: Coming.\n$visit$later")
+    }
+
+    /** Three of four words in a group, read on three phones. He points at two here and at one there, and is right. */
+    @Test
+    fun aRightMixtureOfCopiesIsRightOrTheWriterIsTold() {
+        fun words(who: String) = (1..4).joinToString("") { "# SAME: M%04d\n09:%02d $who: Word $it.\n".format(it, it) }
+
+        fun on(
+            who: String,
+            kit: String = "Kit",
+        ) = "# AWAY: 09:00 to 09:09\n@ GROUP · Crew\n${words(kit)}# AWAY END\n@ GROUP · Crew\n$who: On.\n"
+        val script =
+            "# PHONE: Ash, from 09:10\n${on("09:11 Kit")}# PHONE: Nana, from 09:20\n${on("09:21 Kit")}" +
+                "# PHONE: Kit, from 09:30\n${on("09:31 Nana", "ME")}" +
+                "? Which one?\n- [ok] He comes => Nana: \"Yes.\"\n- [x] He waits => Nana: \"No.\"\n! Later"
+        val parts = (1..4).joinToString { "message(kit-crew, 09:%02d, \"Word $it.\")".format(it) }
+        val bind = answer("set(3 of $parts)", "message(kit-crew, 09:31, \"On\")")
+        val result = Emitter.prepare(rig.source(script, bind = bind), CompileOptions())
+        val problems = result.compilation.problems.filter { it.code != ProblemCode.STORY_RULE_FAILED }
+        assertEquals(emptyList(), problems.filter { it.severity == Severity.ERROR })
+        // Only a word about this: other warnings come and go, and one of them kept this test green once.
+        val told = problems.filter { it.code == ProblemCode.STORY_SAME_MESSAGE_DIFFERS }
+        val pack = PackCodec.V1.decode(result.files.getValue("s1/e01.pack")).getOrNull()
+        val right =
+            assertNotNull(pack)
+                .interactions
+                .single()
+                .options
+                .first()
+                .targets
+                .filterIsInstance<SetOf>()
+        val his =
+            listOf("ash-crew" to 1, "ash-crew" to 2, "nana-crew" to 3).map { (chat, word) ->
+                Target.Message(ThreadId(chat), "Word $word.")
+            }
+        assertTrue(told.isNotEmpty() || right.any { it.items.containsAll(his) }, "${right.size} forms, and none is his")
+    }
 }

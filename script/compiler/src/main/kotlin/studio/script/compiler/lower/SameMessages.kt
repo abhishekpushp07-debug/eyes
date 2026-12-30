@@ -39,6 +39,13 @@ internal class SameMessages(
         return overrides.copy(targets = overrides.targets.mapValues { it.value.flatMap(::forms).distinct() })
     }
 
+    /** How many messages with copies an answer may name at most, where [target] has more of them than can be mixed. */
+    fun most(target: Target): Int? {
+        val ways = target.parts().map { forms(it).size }.sortedDescending()
+        val mixed = ways.runningFold(ONE) { all, part -> minOf(all * part, MANY) }
+        return if (mixed.last() == MANY) mixed.indexOf(MANY).dec() else target.parts().firstNotNullOfOrNull(::most)
+    }
+
     private fun forms(target: Target): List<Target> {
         if (target is Target.Message) return listOf(target) + others(target).map { Target.Message(it, target.fragment) }
         val parts = target.parts().map(::forms)
