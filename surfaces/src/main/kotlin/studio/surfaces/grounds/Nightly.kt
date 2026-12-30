@@ -48,6 +48,7 @@ import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Text
+import studio.ui.kit.layout.toEdges
 import studio.ui.kit.tokens.ColorTokens
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
@@ -122,10 +123,11 @@ internal fun Nightly(
     val dark = ColorTokens.Dark
     // Large letters need the width more than the faces do.
     val wide = if (choices.size > FEW && LocalDensity.current.fontScale < LARGE) MANY_WIDE else FEW_WIDE
+    // The phone's own ground lies behind the bars too, and by day it is white.
+    Box(Modifier.toEdges().fillMaxSize().drawBehind { drawRect(Color.Black, alpha = night()) })
     Column(
         Modifier
             .fillMaxSize()
-            .drawBehind { drawRect(Color.Black, alpha = night()) }
             .verticalScroll(rememberScrollState(Int.MAX_VALUE))
             .padding(horizontal = Studio.dimens.space8, vertical = Studio.dimens.space24)
             .graphicsLayer { alpha = night() },
