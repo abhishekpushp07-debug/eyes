@@ -2,9 +2,11 @@ package studio.ui.phone
 
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
+import studio.kernel.AppId
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
@@ -261,7 +263,7 @@ internal class NoticeRestoreTest {
         time.advanceUntilIdle()
         val before = feed.state.value
         val app = before.shade.flatten().single { it.context is NoticeTarget.External }
-        feed.tap(before.playback, app.context) { error("Passive rows cannot navigate") }
+        feed.tap(before.playback, app.context) { assertEquals(OpContext.InApp(AppId("journal")), it) }
         slot.flush(first)
         slot.release(first)
     }

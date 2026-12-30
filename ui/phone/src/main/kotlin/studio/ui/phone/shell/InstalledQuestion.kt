@@ -56,7 +56,7 @@ internal fun installedQuestion(
         }
     }
     val intro =
-        toIntroduce(prompt?.takeIf { it.index !in seen.value && state.modal == null }, open)
+        toIntroduce(prompt?.takeIf { it.index !in seen.value && state.modal == null }, state.current, open)
             ?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
