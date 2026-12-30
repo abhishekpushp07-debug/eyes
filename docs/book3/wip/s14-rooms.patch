@@ -1,5 +1,7 @@
-Base cb75e04d3. P70.21 and P70.20 in one patch, because both change HearingPlugin. It holds s14-c3-card and s14-c3-answers-coach (decision 124 in the rooms, the coach of the table) and new: the clock on the wall (WallClock.kt, WallClockTest) and TableCoach.kt.
-Lint clean. Main code compiled up to :surfaces, where one unused expression in CoachedSurface.kt stopped it; that is mended and has not been compiled since. No test of it has ever run, no picture was looked at.
+Base 9f33042e8 (senses-1 and senses-2), set there on 30 December, 13:35 UTC: two clashes with that mend resolved by hand in HearingPlugin.kt and HearingScreen.kt (the clock beside the new parameter asked). NOT compiled since.
+Lint today, not mended: SessionCard.kt Surface is one line too long, ChainRowTest.kt has 315 lines of 300, 17 magic numbers in AnswerInHandTest.kt and TableCoachTest.kt; the other files are clean.
+P70.21 and P70.20 in one patch, because both change HearingPlugin. It holds s14-c3-card and s14-c3-answers-coach (decision 124 in the rooms, the coach of the table) and new: the clock on the wall (WallClock.kt, WallClockTest) and TableCoach.kt.
+Main code compiled up to :surfaces, where one unused expression in CoachedSurface.kt stopped it; that is mended and has not been compiled since. No test of it has ever run, no picture was looked at.
 First: tools/book3/g.sh -I <heap 1536m> :surfaces:testDebugUnitTest --tests '*AnswerInHandTest' --tests '*TableCoachTest' --tests '*ChainRowTest' --tests '*TableTest' --tests '*WallClockTest' --tests '*RoomShotsTest' :engine:test --tests '*CoachReceiptTest'
 
 diff --git a/app/src/main/kotlin/studio/app/book3/P70Wiring.kt b/app/src/main/kotlin/studio/app/book3/P70Wiring.kt
@@ -382,7 +384,7 @@ index 000000000..ed60e488b
 +    }
 +}
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt
-index 5213821d2..bad6528c0 100644
+index cdf75ea92..8b6f71946 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt
 @@ -1,12 +1,17 @@
@@ -492,25 +494,18 @@ index 5213821d2..bad6528c0 100644
          val links = LocalArgumentLinks.current
          val turn = hisTurn(state, view, host)
          val acts =
-@@ -146,7 +185,16 @@ public class HearingPlugin(
-             )
+@@ -147,7 +186,9 @@ public class HearingPlugin(
          val shown = here.before ?: view
          val sheet = remember(shown, breath) { shown.sheet(cast).copy(breath = breath) }
--        hearing(sheet, remember(shown) { shown.plan() }, here.state, acts, covered = covered, words = words)
+         val plan = remember(shown) { shown.plan() }
+-        hearing(sheet, plan, here.state, acts, covered = covered, asked = state.interaction?.index, words = words)
 +        val wall = remember(shown) { shown.wall() }
-+        hearing(
-+            sheet,
-+            remember(shown) { shown.plan() },
-+            here.state,
-+            acts,
-+            wall = wall,
-+            covered = covered,
-+            words = words,
-+        )
++        val asked = state.interaction?.index
++        hearing(sheet, plan, here.state, acts, wall = wall, covered = covered, asked = asked, words = words)
      }
  
      @Composable
-@@ -178,16 +226,22 @@ public class HearingPlugin(
+@@ -179,16 +220,22 @@ public class HearingPlugin(
          turn: HisTurn,
      ) {
          if (state.hush.paper != null) return
@@ -536,7 +531,7 @@ index 5213821d2..bad6528c0 100644
              weighed(paper, mark, tender)
              if (tender == Tender.Gone) forget { !session.stillSays(it) }
              state.answered(
-@@ -196,6 +250,8 @@ public class HearingPlugin(
+@@ -197,6 +244,8 @@ public class HearingPlugin(
                  turn.view.called,
              ) { name -> cast.contacts.any { it.name == name } }
              if (tender == Tender.Unmoved) turn.around.missed(session.state.value)
@@ -545,7 +540,7 @@ index 5213821d2..bad6528c0 100644
          }
      }
  
-@@ -213,29 +269,6 @@ public class HearingPlugin(
+@@ -214,29 +263,6 @@ public class HearingPlugin(
  internal val DirectorState.runsOut: Boolean
      get() = ready?.autoSendRemainingMs != null || (timePolicy != TimePolicy.Untimed && (deadline ?: span) != null)
  
@@ -575,25 +570,25 @@ index 5213821d2..bad6528c0 100644
  private class HisTurn(
      val frame: SessionState,
      val view: SittingView,
-@@ -243,3 +276,5 @@ private class HisTurn(
+@@ -244,3 +270,5 @@ private class HisTurn(
      val around: Around,
      val scope: CoroutineScope,
  )
 +
 +private const val NOTHING = -1
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingScreen.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingScreen.kt
-index ac1ca4e3b..fc46adb62 100644
+index 453deed9b..2831a4e16 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingScreen.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingScreen.kt
-@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
- import androidx.compose.ui.semantics.liveRegion
+@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.liveRegion
  import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.Constraints
  import androidx.compose.ui.unit.dp
 +import studio.kernel.Lexicon
+ import studio.surfaces.bench.goesOn
  import studio.ui.kit.Studio
  import studio.ui.kit.components.Text
- import studio.ui.phone.shell.PageBackHandler
-@@ -42,6 +43,23 @@ internal class HearingState(
+@@ -47,6 +48,23 @@ internal class HearingState(
      /** What the bench says to a paper that it does not take. */
      var word: String? by mutableStateOf(null)
  
@@ -617,15 +612,15 @@ index ac1ca4e3b..fc46adb62 100644
      /** The places under a claim that takes more than one proof. */
      var chain: Chain? by mutableStateOf(null)
  
-@@ -73,6 +91,7 @@ internal fun hearing(
+@@ -78,6 +96,7 @@ internal fun hearing(
      state: HearingState,
      acts: HearingActs,
      still: (@Composable () -> Unit)? = null,
 +    wall: WallTime? = null,
      /** A question of the phone lies over the lower part: what is left belongs to the words. */
      covered: Boolean = false,
-     words: @Composable () -> Unit = {},
-@@ -84,7 +103,7 @@ internal fun hearing(
+     /** Which question the words belong to. Another one is read from its beginning. */
+@@ -91,7 +110,7 @@ internal fun hearing(
          Column {
              Box(
                  Modifier.onSizeChanged { rail = it.height },
@@ -633,15 +628,15 @@ index ac1ca4e3b..fc46adb62 100644
 +            ) { room(plan, folded = reading != null || covered, wall = wall, still = still) }
              Box(Modifier.weight(END)) {
                  // A screen reader does not wander into what the paper covers.
-                 Column(if (reading == null) Modifier else Modifier.clearAndSetSemantics {}) {
-@@ -156,6 +175,7 @@ private fun benchWord(words: String) =
+                 threeParts(
+@@ -205,6 +224,7 @@ private fun benchWord(words: String) =
      )
  
  internal const val SIDE = 8
 +private const val PASSED = "hearing.bench.passed"
  
- /** What he can say never takes more of the page than this. The rest is reached by scrolling. */
- private const val HALF = 260
+ /** What he can say never takes more than this of the height that his papers leave. */
+ private const val SAID = 0.6f
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/Room.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/Room.kt
 index 1097a4fa6..db8273845 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/hearing/Room.kt

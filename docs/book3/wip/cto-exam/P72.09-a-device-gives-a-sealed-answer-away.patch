@@ -1,0 +1,25 @@
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/bind/SealBindingTest.kt	2026-12-30 19:58:13.890487019 +0000
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/bind/SealBindingTest.kt	2026-12-30 19:58:13.918513229 +0000
+@@ -16,6 +16,7 @@
+ import studio.script.model.story.StoryEvents
+ import kotlin.test.assertContentEquals
+ import kotlin.test.assertEquals
++import kotlin.test.assertTrue
+ 
+ internal class SealBindingTest {
+     @Test
+@@ -145,6 +146,14 @@
+         }
+     }
+ 
++    /** What stands on his phone under a condition tells him as much as a line does: here a device that one answer lets in. */
++    @Test
++    fun aDeviceThatOnlyOneAnswerLetsInTellsHim() {
++        val device = "[[device]]\nid = \"tablet\"\nname = \"SM-T510\"\ngiven = \"SAID_T\"\n"
++        val faults = WrittenTitle().write("book/watch.toml", device).faults()
++        assertTrue(faults.any { it.startsWith("case.toml:3 SAID_T, which only some of the options set") }, "$faults")
++    }
++
+     @Test
+     fun everyBadSealHasItsOneProblemAtItsLine() {
+         assertEquals(
