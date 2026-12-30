@@ -10,6 +10,7 @@ import studio.kernel.AssetId
 import studio.script.model.story.Shows
 import studio.script.model.story.StoryLine
 import studio.script.model.story.StoryTable
+import studio.script.model.story.Words
 
 /**
  * A broadcast on [app] from its line [open] to its line [end], or until the story goes to another place.
@@ -28,7 +29,7 @@ public data class StreamDef(
     val end: StoryLine? = null,
     @Serializable(with = FrozenListSerializer::class)
     val counts: List<StreamCount> = emptyList(),
-    val id: String = "",
+    @Words(false) val id: String = "",
     @Shows("clip")
     val clip: AssetId? = null,
 )
@@ -46,7 +47,7 @@ public data class StreamCount(
     val at: StoryLine,
     val beat: Int = 1,
     val viewers: Long? = null,
-    val reactions: String? = null,
+    @Words(false) val reactions: String? = null,
 ) {
     init {
         require(viewers == null || viewers >= NOBODY) { "viewers cannot be less than 0" }

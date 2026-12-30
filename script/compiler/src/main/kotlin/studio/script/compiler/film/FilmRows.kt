@@ -9,6 +9,7 @@ import studio.script.model.story.FilmStrip
 import studio.script.model.story.FrameClock
 import studio.script.model.story.Shows
 import studio.script.model.story.StoryTable
+import studio.script.model.story.Words
 
 /** What a writer types for the films of an episode: seconds, and parts of the picture. The pack holds frames. */
 @Serializable
@@ -50,7 +51,7 @@ internal data class FrameCount(
 internal data class SeenRow(
     val from: Double,
     val to: Double,
-    val text: String,
+    @Words val text: String,
     @property:Shows("image") val still: AssetId? = null,
 )
 
@@ -58,14 +59,14 @@ internal data class SeenRow(
 internal data class HeardRow(
     val from: Double,
     val to: Double,
-    val text: String,
-    val who: String? = null,
+    @Words val text: String,
+    @Words(false) val who: String? = null,
 )
 
 @Serializable
 internal data class ThingRow(
-    val id: String,
-    val label: String,
+    @Words(false) val id: String,
+    @Words val label: String,
     val path: List<PlaceRow>,
 )
 

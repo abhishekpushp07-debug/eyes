@@ -43,7 +43,7 @@ public data class Exam(
     @EncodeDefault(NEVER) val minutes: Int? = null,
     @EncodeDefault val cost: LookCost = LookCost(),
     /** What is written on the bag. The player reads it. */
-    @EncodeDefault(NEVER) val note: String? = null,
+    @EncodeDefault(NEVER) @Words val note: String? = null,
     /** Whoever answers for the phone and may read the custody page later. */
     @Serializable(with = ContactIdSerializer::class)
     @EncodeDefault(NEVER)
