@@ -90,3 +90,27 @@ internal fun readProgramViewingStages(
     }
     return readViewingStages(path, order, checked, otherAccess + pins, resolve)
 }
+
+/** Resolve against main-timeline source refs before discarding any suppressible deliveries. */
+internal fun readSourceViewingStages(
+    path: Path,
+    program: List<Op>,
+    refs: List<SourceRef>,
+    sites: Map<Int, V.Site>,
+    deliveries: Set<Int>,
+    committedPins: Set<Int>,
+    otherAccess: Map<ViewKey, Set<Int>>,
+    resolve: (String) -> SourceRef?,
+): Outcome<V.Bound> {
+    if (refs.size != program.size) {
+        return Outcome.Err(listOf(invalid(SourceRef(path.fileName.toString(), 1), "BIND_VIEWING_PROGRAM")))
+    }
+    // Lowering.emit may append Enter and a delivery with the very same source position.
+    val items = program.indices.filter { pc ->
+        val op = program[pc]
+        op is Op.Say || op is Op.Sys || op is Op.Narrate
+    }.groupBy { refs[it] }
+    return readProgramViewingStages(path, program, sites, deliveries, committedPins, otherAccess) { anchor ->
+        resolve(anchor)?.let { items[it]?.singleOrNull() }
+    }
+}

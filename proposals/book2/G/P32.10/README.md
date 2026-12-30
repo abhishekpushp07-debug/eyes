@@ -44,3 +44,13 @@ Run the combined command above for the narration join. In the first arm suppress
 the only prior delivery while retaining both grants. Expect FIRST. Restore the
 delivery and withhold the second arm's grant. Expect UNREACHABLE at the same
 header. With both arms complete, expect one entry showing the default fallback.
+
+For authored anchors pass the same LoweredEpisode's pack.ops and sources.refs to
+readSourceViewingStages. Resolve to an exact source position including file and column.
+Enter and a message may share that position. Two message instructions there are
+ambiguous even when one may be suppressed. Supply guaranteed deliveries separately.
+Reproduce with binding.sh using the pinned compiler's Branches.kt. Skip a guarded
+message and withhold the opening delivery. The stage after Enter must report FIRST.
+Restore the opening delivery and the cue must land on the message, never on Enter.
+This exercises branch lowering and synthetic source positions. Full episode
+lowering, delivery guarantees and title coverage remain outside this test.

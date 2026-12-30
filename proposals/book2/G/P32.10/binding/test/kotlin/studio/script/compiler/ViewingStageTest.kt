@@ -4,6 +4,9 @@ import java.nio.file.Path
 import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Test
+import studio.script.compiler.lower.Branches
+import studio.script.model.ir.OpContext
+import studio.kernel.ThreadId
 import studio.kernel.FlagExpr
 import studio.kernel.SourceRef
 import studio.kernel.PinId
@@ -181,5 +184,31 @@ internal class ViewingStageTest {
         assertEquals("BIND_VIEWING_UNREACHABLE", missing.message)
         assertEquals(first.ref, missing.ref)
         assertEquals(listOf("pc=6 whileViewing=pin(a) fallback=20s"), join().getOrNull()!!.coverage())
+    }
+
+    @Test fun loweredAnchorSkipsContextAndKeepsOptionalDeliveriesOutOfTheFirstItemProof() {
+        val root = JsonObject(mapOf("stage" to JsonArray(listOf(JsonObject(stage)))))
+        TomlSource.input = TomlSource(root, mapOf("stage[0]" to 17))
+        val at = SourceRef("input", 5, 2)
+        val refs = (1..4).map { SourceRef("input", it) } + listOf(at, at)
+        val notice = Op.Sys(SysEvent("card"))
+        val branch = Branches()
+        branch.open(1)
+        branch.close(3)
+        val ops = branch.resolve(listOf(
+            notice, Op.JumpUnless(FlagExpr.parse("OK").getOrNull()!!, 1), notice,
+            Op.Grant(PinId("a")), Op.Enter(OpContext.InThread(ThreadId("t"))), notice,
+        ))
+        fun read(mapping: List<SourceRef>, delivered: Set<Int> = setOf(0, 2, 5), program: List<Op> = ops) =
+            readSourceViewingStages(path, program, mapping, mapOf(5 to site), delivered, setOf(3), emptyMap()) { at }
+
+        assertEquals(pin, read(refs).getOrNull()?.cues?.get(5)?.target)
+        val first = read(refs, setOf(2, 5)).problemsOrEmpty().single()
+        assertEquals("BIND_VIEWING_FIRST", first.message)
+        assertEquals(SourceRef("paper.toml", 17), first.ref)
+        assertEquals("BIND_VIEWING_SITE", read(refs, setOf(0, 2)).problemsOrEmpty().single().message)
+        assertEquals("BIND_VIEWING_PROGRAM", read(refs.dropLast(1)).problemsOrEmpty().single().message)
+        val ambiguous = read(refs, program = ops.toMutableList().apply { this[4] = notice })
+        assertEquals("BIND_VIEWING_SITE", ambiguous.problemsOrEmpty().single().message)
     }
 }
