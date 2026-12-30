@@ -1,0 +1,47 @@
+First run (36 of allplans.py, before the join of 01:24; three tests of ObjectionMountedTest were red unbroken):
+0 3 113 aWordInTheLastMomentCounts|Check failed. ## atTheEndTheAnswerIsOnTheRecord|expected:<[Theo: So it was the driver you saw at the gate?, Ada: No objection
+1 1 36 theRowStandsStillForTheWholeQuiet|expected:<[Proof 1 of 2: Gate book. 21:12, in, one van, Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: still empt
+2 1 32 aFullRowTakesNothingMore|actual value is null
+3 1 36 aProofThatCameTooLateIsNotInTheRow|expected:<[Proof 1 of 2: Gate book. 21:12, in, one van, Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: Gate book
+4 1 36 whoeverMayTryAgainBeginsWithAnEmptyRow|expected:<[Proof 1 of 2: still empty., Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: Gate book. 21:12, in, 
+5 1 36 nothingIsTakenOutInTheQuiet|expected:<[Proof 1 of 2: Gate book. 21:12, in, one van, Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: still empty., Pr
+6 1 32 takingOneOutClosesTheRow|actual value is not null expected null, but was:<androidx.compose.ui.semantics.SemanticsNode@641f635c>
+7 5 32 nothingIsTakenOutInTheQuiet|expected:<[Proof 1 of 2: Gate book. 21:12, in, one van, Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: Gate book. , Pro
+8 1 36 heFeelsThatAProofLies|expected:<[HapticSpec(primitives=[Prim(primitive=Tick, scale=0.55, delayMs=0)], timings=[12], amplitudes=[74])]> but was:<[]>
+9 1 32 onlyTheTwoThatAreMeantAreNamed|expected:<[Both of these stand in one place: Gate book., null, Both of these stand in one place: Gate book.]> but was:<[Bo
+10 10 32 nothingIsTakenOutInTheQuiet|expected:<[Proof 1 of 2: Gate book. 21:12, in, one van, Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: Gate book. 21:
+11 1 32 onlyTheTwoThatAreMeantAreNamed|expected:<[Both of these stand in one place: Gate book., null, Both of these stand in one place: Gate book.]> but was:<[B
+12 6 32 onlyTheTwoThatAreMeantAreNamed|expected:<[Both of these stand in one place: Gate book., null, Both of these stand in one place: Gate book.]> but was:<[n
+13 0 36 
+14 1 36 theNextClaimHasARowOfItsOwn|One paper needs no row expected:<[]> but was:<[Proof 1 of 2: still empty., Proof 2 of 2: still empty.]>
+15 1 32 theOneBetweenThemIsNotMeant|expected:<[14.0, 14.0]> but was:<[18.0, 6.0]>
+16 1 32 theRingIsWholeUntilTwoOfThemAreOneVoice|Expected value to be true.
+17 1 32 theOneBetweenThemIsNotMeant|[0.9241892, 0.9241892, 0.9241892]
+18 5 32 twoLinesOfOnePaperAreOneProof|No 'Gate book' on the table ## onlyTheTwoThatAreMeantAreNamed|No 'Gate book' on the table ## whatHeTookOutIsNotLaidDownWit
+19 2 32 aJoinIsOpenOnlyWhileBothProofsLieThere|actual value is not null expected null, but was:<0..1> ## theRingIsWholeUntilTwoOfThemAreOneVoice|expected:<[10.0
+20 5 36 onlyTheTwoThatAreMeantAreNamed|expected:<[Both of these stand in one place: Gate book., null, Both of these stand in one place: Gate book.]> but was:<[n
+21 1 32 theClaimAndEveryProofStandThereInWords|expected:<[Gate book, page forty, 21:12 · in, one van, Weighbridge ticket, One van, 21:12]> but was:<[21:12 · i
+22 1 32 theClaimAndEveryProofStandThereInWords|expected:<[Gate book, page forty, 21:12 · in, one van, Weighbridge ticket, One van, 21:12]> but was:<[Gate book,
+23 1 32 theClaimAndEveryProofStandThereInWords|[Kit, Theo, Nell, Ada, Proof, Proof, All papers, Weighbridge ticket, Rules of the yard, sheet two, Gate book, pag
+24 12 32 nothingIsTakenOutInTheQuiet|Collection contains no element matching the predicate. ## aPaperThatIsLaidWholeLeavesTheHand|Collection contains no element
+25 1 32 withLargeLettersEveryPlaceIsReached|Expected value to be true.
+26 6 32 twoLinesOfOnePaperAreOneProof|actual value is null ## aVoiceHeDoesNotKnowIsOneHand|actual value is null ## takingOneOutClosesTheRow|actual value is null
+27 1 32 fetchingItAgainTakesItOutOfTheRow|expected:<[Proof 1 of 2: still empty., Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: Weighbridge ticket. , Proo
+28 1 36 theNextClaimHasARowOfItsOwn|expected:<[Proof 1 of 2: still empty., Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: Gate book. 21:12, in, one van, P
+29 1 32 takingOneOutClosesTheRow|A screen reader says what a touch does expected:<Take it out> but was:<null>
+30 1 32 aJoinOpensInItsTime|[0.0, 0.0, 0.15924072, 0.7979431, 2.2244263, 4.1100464, 5.5618896, 6.515442, 7.1401978, 7.5474854, 7.802124, 7.943695, 7.997925, 8.0
+31 1 32 aJoinOpensInItsTime|[0.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0] expected:<false> but was:<true>
+32 5 34 theLightGrowsFromTheNumberAndEndsWithThePaper|List is empty. ## aWordInTheLastMomentCounts|Check failed. ## atTheEndTheAnswerIsOnTheRecord|expected:<[Th
+33 6 34 nothingMovesAndNothingIsComposedWhileHeDecides|expected:<[Rect.fromLTRB(0.0, 132.0, 1.0, 133.0), Rect.fromLTRB(8.0, 199.0, 404.0, 247.0), Rect.fromLTRB(
+34 4 34 theQuestionStandsThereInFullAndTheCursorWaitsForTheAnswer|expected:<[false, true]> but was:<[true, false]> ## aWordInTheLastMomentCounts|Check failed. #
+35 3 34 aWordInTheLastMomentCounts|Check failed. ## atTheEndTheAnswerIsOnTheRecord|expected:<[Theo: So it was the driver you saw at the gate?, Ada: No objection
+36 4 34 theCursorGoesBackWhenNobodyIsAboutToSpeak|expected:<[true, false]> but was:<[false, true]> ## aWordInTheLastMomentCounts|Check failed. ## atTheEndTheAns
+
+Second run (rest.py), number in the plan, failures, tests, first failures:
+0 0 113 
+1 1 36 AssertionError:whoeverMayTryAgainBeginsWithAnEmptyRow|expected:<Against(claim=ClaimId(value=home), target=SetOf(items=[Line(file=ticket, number=1), Line(file=gatebook, number=2)], enough=2))> bu
+2 6 32 AssertionError:aPaperOfWhichALineIsLaidLacksACorner|expected:<A part of it is already laid down> but was:<null> ## IllegalStateException:twoLinesOfOnePaperAreOneProof|No 'Gate book' on the table ## IllegalStateExc
+3 13 32 AssertionError:aProofThatCameTooLateIsNotInTheRow|expected:<[Proof 1 of 2: Gate book. 21:12, in, one van, Proof 2 of 2: still empty.]> but was:<[Proof 2 of 2: still empty.]> ## AssertionError:onlyTheTwoThatAreMea
+4 2 34 AssertionError:theGroundIsNotGivenAway|[Theo speaks., Line 1. Theo: So it was the driver you saw at the gate?, Record, The van in the yard, Line 1. Theo: So it was the driver you  ## NoSuchElementException:theLigh
+5 3 34 AssertionError:nothingMovesAndNothingIsComposedWhileHeDecides|expected:<[Rect.fromLTRB(0.0, 132.0, 1.0, 133.0), Rect.fromLTRB(8.0, 199.0, 404.0, 247.0), Rect.fromLTRB(8.0, 247.0, 404.0, 295.0), Rect.fro ## Asserti
+6 1 34 AssertionError:theQuestionStandsThereInFullAndTheCursorWaitsForTheAnswer|expected:<[false, true]> but was:<[true, false]>
