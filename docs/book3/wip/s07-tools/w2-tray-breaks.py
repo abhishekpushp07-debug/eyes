@@ -27,7 +27,7 @@ G=[
 ]),
 ('E',N,[
  ('TornSurface','a second finger may settle the piece in the hand','aSecondFingerOnTheWordLaysNothing','        if (hand.holds) return\n',''),
- ('BarHand','a finger that is still there takes over','whenTheFirstFingerGoesThePieceIsLetGo','firstOrNull { it.id == finger }','let { all -> all.firstOrNull { it.pressed } ?: all.first() }'),
+ ('BarHand','a finger that is still there takes over','whenTheFirstFingerGoesThePieceIsLetGo','firstOrNull { it.id == finger }','let { all -> all.firstOrNull { it.pressed } ?: all.firstOrNull() }'),
  ('BarHand','the bars of the question before are kept','aNameFindsItsBarWhenTheQuestionIsAskedAgain','remember(this, copy, bar)','remember(copy, bar)'),
  ('BarHand','a hand that is taken away drops the name','aHandThatIsTakenAwayLaysNothing','if (let && taken)','if (taken)'),
  ('TornPose','over the other half counts as against it','aPieceOverTheOtherDoesNotLieAgainstIt','abs(pose.away - it.rest) <= TOUCHING','pose.away - it.rest <= TOUCHING'),
