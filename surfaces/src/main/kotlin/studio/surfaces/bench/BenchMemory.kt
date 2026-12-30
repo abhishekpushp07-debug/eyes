@@ -2,8 +2,11 @@ package studio.surfaces.bench
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import studio.engine.bench.Bench
 import studio.kernel.AssetId
 import studio.script.model.story.SoundTable
@@ -11,15 +14,20 @@ import kotlin.random.Random
 
 /**
  * What stays while the episode is played: every recording as it was left, and what was shown and asked. One for each playback.
- * A phone that ends the app while the player is away keeps place, faders, head and pin, but no hour that was laid and no answer
- * that was tried. [life] is another one each time the app begins to live.
+ * A phone that ends the app while the player is away keeps the open page, place, faders, head and pin, but no hour that was laid
+ * and no answer that was tried. A [sitting] begins when he opens the title, and counts its own playbacks.
  */
 @Stable
 public class BenchMemory internal constructor(
-    private val life: Long,
+    private val sitting: Long,
 ) {
-    public constructor() : this(Life)
+    public constructor() : this(Random.nextLong())
 
+    /** He begins the same evening again without leaving the title. */
+    public fun again(): BenchMemory = BenchMemory(sitting)
+
+    /** The recording whose page lies over the phone, opened from its note in the chat. */
+    internal var open: AssetId? by mutableStateOf(null)
     private val desks = mutableMapOf<AssetId, BenchDesk>()
     private val rooms = mutableMapOf<AssetId, RoomsDesk>()
     private val forms = mutableMapOf<Int, Bench.Form>()
@@ -66,43 +74,42 @@ public class BenchMemory internal constructor(
         listSaver<BenchMemory, String>(
             save = {
                 val now = left + desks.mapValues { it.value.left() }
-                val run = with(played()) { listOf(episode, "$life $playback $inputs") }
-                run + begun.joinToString(" ") + now.map(::line)
+                val run = with(played()) { listOf(episode, "$sitting $playback $inputs") }
+                run + begun.joinToString(" ") + open?.value.orEmpty() + now.map(::line)
             },
             restore = { lines -> takeIf { goesOn(lines, played()) }?.apply { take(lines.drop(RUN)) } },
         )
 
-    /** While the app lives he plays the same playback. After that only the save knows him: who began anew has given fewer answers. */
+    /** In one sitting he plays the same playback. In another one only the save knows him: who began anew has given fewer answers. */
     private fun goesOn(
         lines: List<String>,
         now: Played,
     ): Boolean {
         val told = lines.getOrElse(NEXT) { "" }.split(' ').mapNotNull(String::toLongOrNull)
         if (told.size != COUNTS) return false
-        val (life, playback, inputs) = told
+        val (sitting, playback, inputs) = told
         return lines.first() == now.episode &&
-            if (life == this.life) playback == now.playback else inputs <= now.inputs
+            if (sitting == this.sitting) playback == now.playback else inputs <= now.inputs
     }
 
     private fun line(desk: Map.Entry<AssetId, List<Long>>) = "${desk.key.value} ${desk.value.joinToString(" ")}"
 
     private fun take(lines: List<String>) {
         begun += lines.first().split(' ').mapNotNull(String::toIntOrNull)
-        for (line in lines.drop(NEXT)) {
+        open = open ?: lines.getOrNull(NEXT)?.let { AssetId.of(it).getOrNull() }
+        for (line in lines.drop(NEXT + NEXT)) {
             val words = line.split(' ')
             left[AssetId(words.first())] = words.drop(NEXT).mapNotNull(String::toLongOrNull)
         }
     }
 }
 
-/** An evening, how often one was begun since the app lives, and how many answers of it lie in the save. */
+/** An evening, how often it was begun in this sitting, and how many answers of it lie in the save. */
 internal data class Played(
     val episode: String,
     val playback: Long,
     val inputs: Int,
 )
-
-private val Life = Random.nextLong()
 
 /** Lines that tell whose it is, before what was left. */
 private const val RUN = 2

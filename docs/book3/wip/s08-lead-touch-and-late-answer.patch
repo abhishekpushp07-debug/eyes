@@ -1,0 +1,191 @@
+NOT COMPILED, NOT RUN, base 915f9990b + the desk stand-ins. Two pieces of the lead of S08: 1. whoever goes by words feels a tick when new ones come while the strip runs (BenchScreen.kt touch, test whoeverGoesByWordsFeelsNewOnesCome). 2. an answer pressed while the story is in the middle of something waits for it (BenchPlugin.kt rememberSubmission, test anAnswerThatComesTooSoon..., asked by S06). lint 0.
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt
+index 253ef21b0..6e9e0fee6 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt
+@@ -29,6 +29,7 @@ import studio.ui.phone.plugin.SurfacePlugin
+ import studio.ui.phone.plugin.SurfaceRequest
+ import studio.ui.phone.shell.LocalAnswerMiss
+ import studio.ui.phone.shell.questionFrame
++import studio.ui.phone.shell.rememberSubmission
+ 
+ /**
+  * A question about a recording, asked on the bench. A question that the bench cannot carry goes to [fallback], as in a title
+@@ -58,12 +59,17 @@ public class BenchPlugin(
+             return fallback.Surface(request, host)
+         }
+         val said = LocalAnswerMiss.current
++        val send = session.rememberSubmission(frame).takeIf { frame.interaction?.index == question.index }
++        // The story may be in the middle of something when he presses. His answer goes to it as it stands when it listens again.
+         val answer: (Target) -> Unit = { target ->
+-            val miss = { missed: SessionState ->
+-                desk.missed(target)
+-                said(missed)
++            send?.invoke { asked ->
++                val miss = { missed: SessionState ->
++                    desk.missed(target)
++                    said(missed)
++                }
++                session.routeAnswer(session.state.value, Input.Submit(asked, target), miss) { host.submit(it.target) }
++                null
+             }
+-            session.routeAnswer(frame, Input.Submit(question.index, target), miss) { host.submit(it.target) }
+         }
+         val others = remember(table, desk) { memory.beside(desk).toPersistentList() }
+         if (form == Bench.Form.ROOMS && others.isEmpty()) return fallback.Surface(request, host)
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
+index e06e49d60..152a26a1e 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt
+@@ -19,6 +19,7 @@ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.derivedStateOf
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberUpdatedState
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.layout.layout
+@@ -33,9 +34,11 @@ import androidx.compose.ui.unit.dp
+ import kotlinx.collections.immutable.PersistentList
+ import studio.script.model.story.SoundBench
+ import studio.script.model.story.SoundHour
++import studio.script.model.story.SoundMark
+ import studio.script.model.words.P62Words
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Icon
++import studio.ui.kit.components.LocalHapticPlayer
+ import studio.ui.kit.components.Pressable
+ import studio.ui.kit.components.Text
+ import studio.ui.kit.icons.Icons
+@@ -206,9 +209,26 @@ private fun sounding(
+         derivedStateOf { desk.caught.page(desk.reel.placeMs, desk.run == BenchRun.RUNS, desk.hands.mix()) }
+     }
+     val aloud = desk.run != BenchRun.RUNS || reasons.unheard
++    touch(page, desk.run == BenchRun.RUNS && reasons.by != By.EAR)
+     writtenSound(desk.bench, page, aloud, modifier, desk.said)
+ }
+ 
++/** Whoever goes by words feels new ones come, as an ear hears a sound begin. What is still covered is told to no hand either. */
++@Composable
++private fun touch(
++    page: Page,
++    runs: Boolean,
++) {
++    val feel by rememberUpdatedState(LocalHapticPlayer.current)
++    val tick = Studio.haptics.tick
++    val read = remember { mutableSetOf<SoundMark>() }
++    LaunchedEffect(page, runs) {
++        if (runs && page.plain.any { it !in read }) feel?.invoke(tick)
++        read.clear()
++        read += page.plain
++    }
++}
++
+ /** The ear gets nothing. Without this line a listener would think that there is nothing to hear. */
+ @Composable
+ internal fun whySilent(
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchPluginTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchPluginTest.kt
+index 979ace697..611ec3a20 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchPluginTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchPluginTest.kt
+@@ -13,6 +13,7 @@ import org.robolectric.RuntimeEnvironment
+ import org.robolectric.Shadows.shadowOf
+ import org.robolectric.annotation.Config
+ import studio.engine.bench.Bench
++import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.vm.Input
+ import studio.kernel.AssetId
+@@ -144,6 +145,31 @@ internal class BenchPluginTest {
+             }
+         }
+ 
++    /** The story is in the middle of something as he presses. His answer waits for it, and is not gone without a word. */
++    @Test
++    fun anAnswerThatComesTooSoonGoesAsSoonAsTheStoryListens() =
++        ToolSession("p62").use { phone ->
++            val host = Sent()
++            val plugin = plugin(phone, Card())
++            val request = phone.request(plugin)
++            spokenScreen({ benchWords { plugin.Surface(request, host) } }) {
++                progress(PLACE, 5.6f)
++                pick("Mark here")
++                nodes()
++                advance(MEANT)
++                phone.session.intent(Intent.Pause)
++                phone.time.advanceUntilIdle()
++                nodes()
++                repeat(2) { press("This is it: Second 5.6") }
++                nodes()
++                assertEquals(emptyList(), host.sent)
++                phone.session.intent(Intent.Resume)
++                phone.time.advanceUntilIdle()
++                nodes()
++                assertEquals(setOf(Bench.moment(porch, 5_600L)), host.sent.toSet())
++            }
++        }
++
+     /** What the question about the cut had turned down is the very thing that the one about the hour asks for. */
+     @Test
+     fun aNewQuestionBeginsWithTheWholeRecordingAndTheSameOneAsItWasLeft() =
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
+index 7f0f24634..f13f76175 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchScreenTest.kt
+@@ -29,6 +29,7 @@ import studio.surfaces.clickable
+ import studio.surfaces.description
+ import studio.surfaces.label
+ import studio.surfaces.spokenScreen
++import studio.ui.kit.components.LocalHapticPlayer
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNull
+ import kotlin.test.assertTrue
+@@ -40,6 +41,7 @@ import kotlin.test.assertTrue
+ internal class BenchScreenTest {
+     private val bench = BenchFixture.bench
+     private val audio = QuietAudio(BenchFixture.TONE)
++    private var ticks = 0
+     private val desk = BenchDesk(bench, BenchFixture.TONE)
+     private val said = mutableListOf<Target>()
+     private val siren = knownHours.first()
+@@ -88,6 +90,28 @@ internal class BenchScreenTest {
+         assertNull(desk.audio)
+     }
+ 
++    /** Without a sound the hand learns that there is something new to read. It learns nothing that the voice still covers. */
++    @Test
++    fun whoeverGoesByWordsFeelsNewOnesCome() {
++        for ((voice, words) in listOf(100f to 1, 0f to 2)) {
++            for (reads in listOf(true, false)) {
++                desk.set(Hands(voice = voice))
++                ticks = 0
++                screen(Bench.Form.MOMENT, silent = reads) {
++                    press("Play")
++                    for (at in 5_500L..12_000L step 100) {
++                        audio.placeMs = at
++                        nodes()
++                    }
++                    assertEquals(if (reads) words else 0, ticks, "voice $voice")
++                    press("Pause")
++                    nodes()
++                    assertEquals(if (reads) words else 0, ticks, "it rests")
++                }
++            }
++        }
++    }
++
+     @Test
+     fun theKeyAnswersWithTheHourOnceASlipIsLaidAndMovesNoFader() =
+         screen(Bench.Form.CLOCK) {
+@@ -215,7 +239,10 @@ internal class BenchScreenTest {
+         val phone = BenchPhone(quiet.sounds, quiet.rooms, quiet.pictures, { silent }, quiet.words)
+         val (high, letters) = glass
+         spokenScreen({
+-            CompositionLocalProvider(LocalDensity provides Density(1f, letters)) {
++            CompositionLocalProvider(
++                LocalDensity provides Density(1f, letters),
++                LocalHapticPlayer provides { ticks++ },
++            ) {
+                 Box {
+                     Box(Modifier.height(high)) {
+                         benchWords { askedBench(desk, phone, form, SoundTable(emptyList(), knownHours)) { said += it } }

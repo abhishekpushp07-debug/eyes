@@ -18,6 +18,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSystemClock
 import studio.app.ActivityFrames
 import studio.app.FrameApp
+import studio.app.RootState
 import studio.app.SlicePlayer
 import studio.app.chat
 import studio.app.labels
@@ -81,6 +82,24 @@ internal class CoveredGlassTest {
             settle(A_WHILE)
             assertTrue(state.call is CallState.Ringing)
             assertTrue(benchIsOpen(), "Back closed the bench behind the call: ${words()}")
+        }
+
+    /** He turns the phone while it rings. The call is still in front, and the bench is there again after it. */
+    @Test
+    @Config(application = RingingPhone::class)
+    fun aPhoneThatIsBuiltAnewUnderACallShowsTheCallAndThenTheBench() =
+        atTheBench {
+            pass("the ring") { state.call is CallState.Ringing }
+            settle(A_WHILE)
+            owner.recreate()
+            advanceUntil("the phone again") { host.state.value is RootState.InTitle && host.title.value != null }
+            settle(A_WHILE)
+            assertTrue(state.call is CallState.Ringing, "${state.call}")
+            assertTrue(sees(word(P64Words.ANSWER)), "Nobody sees that somebody calls: ${words()}")
+            assertTrue(!benchIsOpen(), "The bench lies over the call")
+            pass("the end of the ring") { state.call == CallState.Idle }
+            settle(A_WHILE)
+            assertTrue(benchIsOpen(), "The bench is gone: ${words()}")
         }
 
     /** A question with eight seconds waits for him behind the page, however long he listens. */
