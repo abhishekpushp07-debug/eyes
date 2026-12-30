@@ -371,6 +371,36 @@ class DescribedClipTest {
         }
     }
 
+    @Test fun coverDuringDepartureRetiresDeliveryAndKeepsTheDrawAfterDismissal() {
+        for (action in listOf("NEXT", "Second change")) with(ClipRoute(ClipForm.MOMENT, small = false)) {
+            tap("DESCRIPTION", "First change")
+            val late = delayedConfirmation()
+            val move = findButton(buttons(), action)
+            lateinit var fresh: () -> List<ClipButton>?
+            afterCancel = {
+                afterCancel = {}
+                val stale = queue()
+                val dismiss = described.block()
+                val blocked = queue()
+                dismiss()
+                fresh = queue()
+                assertNull(stale())
+                assertNull(blocked())
+                late()
+                move.activate()
+            }
+            move.activate()
+            assertEquals(13, player.frame())
+            assertEquals(25, engine.stillFrame())
+            findButton(checkNotNull(fresh()), "ARM").activate()
+            assertNull(fresh())
+            late()
+            assertEquals(0, confirmations)
+            tap("CONFIRM")
+            assertEquals(Moment(clip.assetId, 13), sent.single())
+        }
+    }
+
     @Test fun aReplacementDuringPresentationOrDepartureStopsTheOldMenuAndMove() {
         for (action in listOf(null, "NEXT", "Second change")) with(ClipRoute(ClipForm.MOMENT, small = false)) {
             tap("DESCRIPTION", "First change")
