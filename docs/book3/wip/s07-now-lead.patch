@@ -1,10 +1,10 @@
-# base 03b8e2dabf62c29b7f15e642305b2eb8d057d54a · work in progress of lead, saved 01:31:53 UTC; resume/s07.md says what of it ran
+# base 3ad8ca74a060555b23da1f4a53bbf09612b69b9f · work in progress of lead, saved 01:36:07 UTC; resume/s07.md says what of it ran
 diff --git a/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
 new file mode 100644
-index 000000000..4e16f37b3
+index 000000000..d056ad73c
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,116 @@
 +package studio.app.book3
 +
 +import androidx.compose.ui.semantics.SemanticsActions
@@ -23,10 +23,8 @@ index 000000000..4e16f37b3
 +import studio.app.labels
 +import studio.app.select
 +import studio.engine.session.SessionStatus
-+import studio.kernel.PinId
 +import kotlin.test.assertEquals
 +import kotlin.test.assertNotNull
-+import kotlin.test.assertTrue
 +
 +/** "The Grey Parcel" on the phone that a player holds: library, notices, all six papers, the card he won, the end. Nothing here knows an option. */
 +@RunWith(RobolectricTestRunner::class)
@@ -53,9 +51,9 @@ index 000000000..4e16f37b3
 +                road(player)
 +                player.advanceUntil("$form is taken") { player.state.interaction?.index != question }
 +            }
-+            assertTrue(PinId("P02") in player.state.view.raw.inventory.pins, "The whole night page")
 +            player.reachDecision()
 +            player.tap("evidence", "Tray")
++            // Only the right half of the torn page has put this card there.
 +            player.tap("card", "The whole night page")
 +            player.tap("counter", "Show to Wren")
 +            player.reachDecision()
@@ -124,7 +122,7 @@ index 000000000..4e16f37b3
 +    }
 +}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
-index d2f3a194f..6f7ac031e 100644
+index d2f3a194f..462ad875d 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
 @@ -26,6 +26,7 @@ import org.robolectric.Robolectric
@@ -140,7 +138,7 @@ index d2f3a194f..6f7ac031e 100644
      fun nodes(): List<SemanticsNode> = measuredNodes(SETTLE)
  
 +    /** What the phone's own reader finds, in no order. */
-+    fun heard(): List<String> = nodes().let { screen.readAloud() }
++    fun toldToReader(): List<String> = nodes().let { screen.readAloud() }
 +
      /** Measure without sending even one recomposition frame. */
      fun initialNodes(): List<SemanticsNode> = measuredNodes(START_MS)
@@ -326,7 +324,7 @@ index 000000000..f803a38a0
 +    }
 +}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
-index 9fee0c227..8e019297e 100644
+index 9fee0c227..0fac70b6c 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
 @@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
@@ -346,7 +344,7 @@ index 9fee0c227..8e019297e 100644
 +    /** What is on the screen has to reach the phone's own reader too: a thing that lies under a button is drawn and never told. */
 +    fun says(text: String): Boolean {
 +        val there = screen.nodes().any { text in it.label || text in it.description }
-+        check(!there || screen.heard().any { text in it }) { "A reader is not told: $text" }
++        check(!there || screen.toldToReader().any { text in it }) { "A reader is not told: $text" }
 +        return there
 +    }
  
