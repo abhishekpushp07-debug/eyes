@@ -9,5 +9,5 @@ late || step surfaces2 l g.sh :surfaces:testDebugUnitTest "${B[@]}"
 late || step sim p p.sh :sim:test :testkit:test
 late || step evidence l g.sh :apps:evidence:testDebugUnitTest
 late || step photos l g.sh :apps:photos:testDebugUnitTest
-late || step own ../eyes g.sh :apps:social:testDebugUnitTest
+late || step own o g.sh :apps:social:testDebugUnitTest
 echo end >> $S/sum.txt
