@@ -1,6 +1,6 @@
 """Breaks one at a time and out of the tree: compiles the broken file over the built classes, or copies the title with a break in it, and runs test classes.
 q.py <json> <group> <module cp name> <TestClass> ...     list: {"group": [[file, old, new], ...]}"""
-import glob, json, os, re, shutil, subprocess, sys, tempfile
+import fcntl, glob, json, os, re, shutil, subprocess, sys, tempfile
 # First once in the tree: ./gradlew -I docs/book3/wip/s08-lead-tools/cp.init.gradle :sim:printCp :engine:printCp :script:compiler:printCp (it writes the class paths to $S08_Q).
 R=os.getcwd()+'/'; S=os.environ.get('S08_Q','/tmp/s08-q')+'/'
 c=os.path.expanduser('~/.gradle/caches/modules-2/files-2.1/')
@@ -17,6 +17,7 @@ def run(brk, cp, tests):
     try:
         open(root+'/settings.gradle.kts','w').close()
         shutil.copytree(R+'titles/_fixtures',root+'/titles/_fixtures')
+        if os.path.isdir(R+'build/titles'): os.makedirs(root+'/build'); os.symlink(R+'build/titles',root+'/build/titles')  # read only: a broken title is compiled by the test itself
         texts={}
         for f,o,n in brk:
             t=texts.get(f) or open(R+f).read(); assert t.count(o)>=1,('NOT FOUND',f,o); texts[f]=t.replace(o,n,1)
@@ -30,7 +31,8 @@ def run(brk, cp, tests):
             mcp=[x for x in cp.split(':') if os.path.exists(x)]
             r=subprocess.run(['java','-Xmx900m','-cp',':'.join(own),'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler','-no-stdlib','-no-reflect','-cp',':'.join([main]+mcp),'-Xfriend-paths='+main,'-module-name',name,'-jvm-target','17','-progressive','-Werror','-d',over]+(['-Xplugin='+plug[0]] if plug else [])+files,capture_output=True,text=True,env=env)
             if r.returncode: return 'DID NOT COMPILE '+(r.stdout+r.stderr)[:900]
-        r=subprocess.run(['java','-Xmx1200m','-cp',over+':'+cp,'org.junit.runner.JUnitCore']+tests,capture_output=True,text=True,cwd=root,env=env)
+        try: r=subprocess.run(['java','-Xmx1200m','-cp',over+':'+cp,'org.junit.runner.JUnitCore']+tests,capture_output=True,text=True,cwd=root,env=env,timeout=int(os.environ.get('S08_WAIT','120')))
+        except subprocess.TimeoutExpired as late: return 'NEVER ENDS '+(late.stdout or b'').decode()[:200]
         out=r.stdout
         reds=re.findall(r'^\d+\) (\w+)\(([\w.]+)\)\n(.*)',out,re.M)
         n=re.search(r'OK \((\d+) test|Tests run: (\d+),  Failures: (\d+)',out)
@@ -40,6 +42,7 @@ def run(brk, cp, tests):
         return s
     finally: shutil.rmtree(d,ignore_errors=True)
 if __name__=='__main__':
+    one=open('/tmp/book3-q.lock','w'); fcntl.flock(one,fcntl.LOCK_EX)  # one of these on the whole computer: two beside a build ran it out of memory on 30 December
     G=json.load(open(sys.argv[1])); cp=open(S+'cp_'+sys.argv[3]+'.txt').read()
     for g in sys.argv[2].split(','):
         for i,b in enumerate(G[g]):

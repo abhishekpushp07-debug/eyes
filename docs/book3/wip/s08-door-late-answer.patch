@@ -1,0 +1,290 @@
+base fdf284010 · P62, NOT compiled, NOT run. The phone's own list of options: a press while the story is busy is lost in silence (InteractionSurface.kt, submitInput). Red tests and a mend; the file is not S08's (CTO, 30 December 17:00), so it waits here for whoever owns it.
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InteractionSurface.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InteractionSurface.kt
+index c35e7a416..c2740e28e 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InteractionSurface.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InteractionSurface.kt
+@@ -1,6 +1,8 @@
+ package studio.ui.phone.shell
+ 
+ import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.isActive
+ import kotlinx.coroutines.launch
+ import studio.engine.query.InteractionView
+@@ -39,8 +41,9 @@ private fun SurfaceRequest<InteractionView>.returnsToQuestion(result: SurfaceRes
+ 
+ /**
+  * Bind a request to its question. The story may publish a line, a presence or a receipt while the tool lies open, and his
+- * answer goes to the story as it stands then. When it asks something else by now, [gone] tells him so, and a press that
+- * was waiting never answers the next question. Return acknowledgements on the UI scope.
++ * answer goes to the story as it stands then. In the middle of a line the last thing he gave waits for the end of it, and
++ * Back takes it back. When the story asks something else by now, [gone] tells him so, and a press that was waiting never
++ * answers the next question. Return acknowledgements on the UI scope.
+  */
+ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurface(
+     owner: TitleSession,
+@@ -53,30 +56,39 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
+     val prompt = request.view
+     if (!isMounted(owner, ui) || bound.interaction != prompt) return null
+     val extra = choices?.forHiddenOptions(bound, prompt)
+-    val layer =
+-        SurfaceLayer.awaiting<Target, InteractionView>(
++    val later = LaterAnswer(owner, bound, ui)
++    lateinit var layer: SurfaceLayer<Target, InteractionView>
++    layer =
++        SurfaceLayer.awaiting(
+             request.forDisplay(),
+-            extra?.size ?: prompt.options.size,
++            extra?.rows?.size ?: prompt.options.size,
+             controller,
+             ui,
+         ) { result, complete ->
+             val current = owner.state.value
+-            val finish = outcomeReceipt(current, result, ui, complete)
+-            // Another picture of the same question takes nothing out of his hand: he answers the story as it is now.
+-            val asked = current.interaction?.takeIf { current.asksTheSame(bound) }
+-            if (!isMounted(owner, ui)) {
+-                complete(false)
+-            } else if (asked == null) {
+-                complete(false)
+-                gone()
+-            } else if (request.returnsToQuestion(result)) {
++            val receipt = later.receipt(current, complete) { layer.finish(result) }
++            when {
++                !isMounted(owner, ui) -> {
++                    complete(false)
++                }
++
++                !current.asksTheSame(bound) -> {
++                    complete(false)
++                    gone()
++                }
++
+                 // Back closes the instrument, never the question in the journal.
+-                complete(true)
+-            } else if (result is SurfaceResult.Choose && extra != null) {
+-                val choice = extra.getOrNull(result.index)?.takeIf { it.isStillOn(choices.options(current)) }
+-                choices.submitExtra(current, choice, finish::post)
+-            } else {
+-                owner.submitInput(current, asked.input(result), finish)
++                request.returnsToQuestion(result) -> {
++                    complete(true)
++                }
++
++                current.decisionContext == null -> {
++                    receipt(false)
++                }
++
++                else -> {
++                    owner.take(current, result, extra, outcomeReceipt(current, result, ui, receipt))
++                }
+             }
+         }
+     layer.onReopen { isMounted(owner, ui) && owner.state.value.asksTheSame(bound) }
+@@ -91,7 +103,41 @@ private fun PhoneMount<*, *, *>.isMounted(
+ /** The question and not the picture: what is tried or shown may have changed, he still answers the same one. */
+ private fun SessionState.asksTheSame(previous: SessionState): Boolean =
+     playback == previous.playback && episode == previous.episode &&
+-        interaction?.index == previous.interaction?.index
++        previous.interaction?.let { stillAsks(it.index) } == true
++
++/** What he has given while the story could not hear it. It goes once, and only to the question that he saw. */
++private class LaterAnswer(
++    private val owner: TitleSession,
++    private val bound: SessionState,
++    private val ui: CoroutineScope,
++) {
++    private var waiting: Job? = null
++
++    /**
++     * For what he does now, in the place of whatever still waits. What the story has overtaken or could not hear goes to it
++     * [again] when it listens. What it has turned down as it stands in [frame] it would only turn down once more.
++     */
++    fun receipt(
++        frame: SessionState,
++        complete: (Boolean) -> Unit,
++        again: () -> Unit,
++    ): (Boolean) -> Unit {
++        waiting?.cancel()
++        return { taken ->
++            complete(taken)
++            if (!taken &&
++                (frame.decisionContext == null || owner.state.value !== frame)
++            ) {
++                waiting = ui.launch { wait(again) }
++            }
++        }
++    }
++
++    private suspend fun wait(again: () -> Unit) {
++        val now = owner.state.first { !it.asksTheSame(bound) || it.decisionContext != null }
++        if (now.asksTheSame(bound)) again()
++    }
++}
+ 
+ private fun OptionView.isStillOn(shown: List<OptionView>): Boolean =
+     shown.any { it.index == index && it.label == label && !it.tried }
+@@ -149,17 +195,37 @@ private fun TitleSession.submitInput(
+     }
+ }
+ 
++/** The list of last resort, as it stood when the tool was opened. */
++private class ExtraRows(
++    private val choices: ToolChoices,
++    val rows: List<OptionView>,
++) {
++    fun submit(
++        current: SessionState,
++        index: Int,
++        complete: (Boolean) -> Unit,
++    ) {
++        val option = rows.getOrNull(index)?.takeIf { it.isStillOn(choices.options(current)) }
++        if (option == null || !choices.confirm(current, option, complete)) complete(false)
++    }
++}
++
+ private fun ToolChoices.forHiddenOptions(
+     frame: SessionState,
+     prompt: InteractionView,
+-): List<OptionView>? = if (prompt.options.isEmpty()) options(frame) else null
++): ExtraRows? = if (prompt.options.isEmpty()) ExtraRows(this, options(frame)) else null
+ 
+-private fun ToolChoices?.submitExtra(
++private fun TitleSession.take(
+     current: SessionState,
+-    option: OptionView?,
+-    complete: (Boolean) -> Unit,
++    result: SurfaceResult<Target>,
++    extra: ExtraRows?,
++    finish: MountedOutcome,
+ ) {
+-    if (option == null || this == null || !confirm(current, option, complete)) complete(false)
++    if (result is SurfaceResult.Choose && extra != null) {
++        extra.submit(current, result.index, finish::post)
++    } else {
++        submitInput(current, current.interaction?.input(result), finish)
++    }
+ }
+ 
+ private fun InteractionView.input(result: SurfaceResult<Target>): Input? =
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceLayer.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceLayer.kt
+index 70769ecd1..934e24c10 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceLayer.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceLayer.kt
+@@ -108,7 +108,8 @@ internal class SurfaceLayer<T, V> private constructor(
+         if (!request.required) finish(SurfaceResult.Dismiss)
+     }
+ 
+-    private fun finish(result: SurfaceResult<T>) {
++    /** The same way out for a finger, and for what he has given while the story was busy. */
++    internal fun finish(result: SurfaceResult<T>) {
+         val overlay = active() ?: return
+         if (finished || overlay.pinned || overlay.owner !== owner) return
+         finished = true
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/OpenToolAnswerTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/OpenToolAnswerTest.kt
+index 15bccbec6..94c04e0ec 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/OpenToolAnswerTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/OpenToolAnswerTest.kt
+@@ -15,6 +15,7 @@ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
++import studio.kernel.FlagId
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.InteractionDef
+@@ -43,6 +44,7 @@ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
+ import kotlin.test.assertNotSame
++import kotlin.test.assertNull
+ import kotlin.test.assertTrue
+ import studio.engine.query.InteractionView as Asked
+ 
+@@ -72,6 +74,50 @@ internal class OpenToolAnswerTest {
+             assertEquals(0, gone)
+         }
+ 
++    /** Somebody speaks while his finger comes down. The answer waits in his hand and goes as soon as the story listens. */
++    @Test
++    fun whatHePressesWhileTheStoryIsBusyIsTakenWhenItListens() =
++        open(listOf("Yes")) { time, tool ->
++            time.busy {
++                tool.choose(0)
++                time.advanceUntilIdle()
++                assertEquals(0, time.question())
++                assertNotNull(controller.state.overlay, "nothing looks answered")
++            }
++            assertEquals(1, time.question())
++            assertNull(controller.state.overlay)
++            assertEquals(0, gone, "it was the same question all the time")
++        }
++
++    @Test
++    fun ofTwoPressesWhileItIsBusyTheLastOneCounts() =
++        open(listOf("Yes", "No")) { time, tool ->
++            time.busy {
++                tool.choose(0)
++                tool.choose(1)
++            }
++            assertEquals(1, time.question())
++            assertEquals(
++                setOf(FlagId("no")),
++                time.director.state.value.view.raw.flags
++                    .toSet(),
++            )
++        }
++
++    /** Back closes the tool also in the middle of a line, and takes with it what was not yet said. */
++    @Test
++    fun whoeverGoesBackWhileItIsBusyHasSaidNothing() =
++        open(listOf("Yes")) { time, tool ->
++            time.busy {
++                tool.choose(0)
++                tool.dismiss()
++                time.advanceUntilIdle()
++                assertNull(controller.state.overlay, "Back works")
++            }
++            assertEquals(0, time.question())
++            assertEquals(0, gone)
++        }
++
+     @Test
+     fun aPressThatWasWaitingNeverAnswersTheNextQuestionAndHeIsTold() =
+         open(listOf("Yes")) { time, tool ->
+@@ -146,10 +192,9 @@ internal class OpenToolAnswerTest {
+         kind: String = "finder",
+         play: (VirtualDirector<TitleSession, SessionState>, SurfaceLayer<Target, Asked>) -> Unit,
+     ) {
++        val answers = options.map { OptionDef(it, flags = listOf(FlagId(it.lowercase()))) }
+         val questions =
+-            List(2) {
+-                InteractionDef(Presentation.TOOL, kind, Resolution.COMMIT, "Which?", null, options.map(::OptionDef))
+-            }
++            List(2) { InteractionDef(Presentation.TOOL, kind, Resolution.COMMIT, "Which?", null, answers) }
+         val ops = listOf(Op.Enter(chat), Op.Say(sender, Body.Text("Look at it.")), Op.Ask(0), Op.Ask(1))
+         val header = story.episode.header
+         val pad = LockPad(LockPad.Kind.DIGITS, 4, emptyList())
+@@ -182,6 +227,21 @@ internal class OpenToolAnswerTest {
+ 
+     private fun SessionState.asked(): Asked? = interaction
+ 
++    private fun VirtualDirector<TitleSession, SessionState>.question() =
++        director.state.value
++            .asked()
++            ?.index
++
++    /** The story takes nothing while [he] acts, and listens again after it. */
++    private fun VirtualDirector<TitleSession, SessionState>.busy(he: () -> Unit) {
++        director.intent(Intent.Pause)
++        advanceUntilIdle()
++        assertNull(director.state.value.decisionContext)
++        he()
++        director.intent(Intent.Resume)
++        advanceUntilIdle()
++    }
++
+     /** Another line is kept, so the world on the screen is a new one. The same happens when somebody goes offline. */
+     private fun VirtualDirector<TitleSession, SessionState>.publish() {
+         val before = director.state.value.view
