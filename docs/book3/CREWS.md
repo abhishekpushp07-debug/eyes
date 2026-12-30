@@ -1,5 +1,7 @@
 # The fifteen crews
 
+**Since 30 December 2026 (decision 146):** S11 has no session of its own. The keeper of the join, the builder of 65 and 75 and an examiner work in the CTO's session. The other fourteen crews are as below. The text with which each is started: `start/crews/sNN.md`.
+
 Every crew: one lead and three workers, branch `book3/sNN`. **The second** is the moment in which the player must forget that this is
 an app. Judge your work by it. **Read** names the surveys in `survey/` worth your time; skip the others.
 

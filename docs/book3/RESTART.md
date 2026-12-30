@@ -1,9 +1,9 @@
 # Start again: Book 3 with fresh crews
 
-**Round fifteen is joined, 30 December 2026, 14:08 UTC.** The week's credit stands at about 90 percent, the line is 95 (decision 140), so no whole crew works: the workers rest since 12:22 UTC, and only a few leads go on alone. Everything stands on GitHub.
-The new week begins on 5 January, 19:00 UTC. The CTO wakes the crews with a message, **one after the other and not all at once** (fifteen at once cost 13 percent of the week in eighteen minutes).
-The crews are the same and keep their sessions. Everything they knew stands in this repository in case a computer is gone. Read this page first, then `README.md` (the rule book, still in force), then your own page `resume/sNN.md`.
-Where two pages differ, the order is: `DECISIONS.md`, this page, `CONTRACT.md`, `README.md`.
+**A new team goes on from here (30 December 2026, 14:33 UTC, the owner's order; decision 146).** The last team has ended its work in good order and rests for good; nobody of it can be asked and nobody of it pushes any more. Everything it had stands on GitHub.
+The CTO of the new team begins with `start/README.md`: the owner's prompt, the handbook, the work of every crew and the text with which each crew is started.
+A crew reads this page, then `README.md` (the rule book, still in force), then its own page `resume/sNN.md` on its own branch.
+Where pages differ, the order is: the owner's own words, `DECISIONS.md`, `start/`, this page, `CONTRACT.md`, `README.md`.
 
 ## Where it stands
 
@@ -40,7 +40,7 @@ on `book2/work-*` by another team: read them, never touch them. Our Phase 75 is 
 **1. Common ground first.** `book3/joined` holds round fifteen: code 1fdc4a617 (b1520ffa5 with its pages), joined by S11 on 30 December at 14:08 UTC. It is round fourteen (cb34c1920) and above it: S07 4ffa28c1d, S09 d896e8590, S10 b3969451b, S04 7a815f0e7, S08 36cf26f72, S05 82e3ecdd3, S01 a0362c39a, S14 9f33042e8, S06 8012e73b8. Pure modules whole 4,726 tests, 0 failed, `compileTitles` and `simTitles` with them. Android, all twenty modules whole: 4,750 tests, 1 red, `ChannelSheetShotsTest` (S03; green alone); `:app` 444, 0 failed. Guards, seams, API pages, every test source and the APK are green on the commit itself.
 One speed limit (`ReplayerTest`) is red beside another build and green alone (37,410 of 20,000 inputs a second).
 The numbers per module: `resume/s11.md`, section 1. **Not run:** a phone, `fresh.sh`, the tool tests, detekt and ktlint anew. The owner has had a test app of round fourteen (cb34c1920, sixteen practice titles, no story) since 30 December, 13:55 UTC: what is reported from a real phone comes before everything below.
-After the wake each crew takes this `joined` in once and reads its lines on `hand/s11.md`, and **its lines in `AUDIT-6.md` (23 findings, 12 serious) with decisions 141 to 145.** The serious ones come first, each with its red test before the mend. Then each crew's next piece, in the order in which the CTO wakes them:
+Each crew takes this `joined` in once and reads its lines on `hand/s11.md`, and **its lines in `AUDIT-6.md` (23 findings, 12 serious) with decisions 141 to 145.** The serious ones come first, each with its red test before the mend. Then each crew's next piece (the newest word is each crew's own `resume/sNN.md` and `start/WORK.md`; where a line below is already done, theirs is right):
 - **These want a breaker who did not build:** writer-1 and writer-5 (S14's compiler rules, P70.06, P70.10, P71.11, P71.12: S01 breaks), the shut lock and the open question (S06 P58.08, P66.07, P58.17: S14 breaks), the robot's hands (S01 P55.01, P55.10: S09 breaks), the case table in the save (S15 P72.07: S07 breaks), the early builds and the two report pages (S05 P57.13, P60.11, P57.06: S15 breaks), the open bench (S08 P62.21, P62.07: S10 breaks).
 - **S01:** honest-1 with writer-3 (`InHand`), honest-3 with writer-3 (`FairPlay.picture()`), writer-2, honest-2 with S06 (decision 145), writer-4, reach-4; `wip/s01-rows.patch` was never compiled; the breaks that no test noticed.
 - **S02:** `wip/s02-k1.patch` (a kept frame, 21 of 21 green, not joined) and `wip/s02-d.patch` (`Device.folders`, compiled, not run; S06 waits for it), then the nine red tests of P52.09 to .12.
@@ -49,7 +49,7 @@ After the wake each crew takes this `joined` in once and reads its lines on `han
 - **S05:** a yes to a room covers its views too (P60.09); sums over two editions that differ by fewer than five.
 - **S06:** reach-1, reach-2 and reach-3 with S09 and S01 (138, 145), kill-2, honest-2. **S09:** `nothing()` first, then `phrase(..)` (141), the row of every answer for each way of asking. **S08:** `wip/s08-lead-touch-and-late-answer.patch`; P62.13 to .24 have no verdict yet.
 - **S10:** together-3, senses-4 and senses-5; together-1 and -2 are mended (b3969451b) and want a breaker who is not S10 (S08). **S14:** kill-1 first, then what it saw beside its mend (at 2.0 "All papers" is cut; the places of a chain lie under the written answers); senses-1 and -2 are mended (9f33042e8) and want a breaker (S15); then `s14-robot.patch`. **S13:** senses-3 and the one reading test over every question of every practice title (143). **S15:** honest-4 (one line and its test, tried by the sceptic). **S07:** the test of the roads over every tool (144), the walk of Phase 68.
-- **Three sessions wait for the owner's yes, which can be given only inside them:** S04 (film tests), S02 (folder tests), S01 (one compile). No other session does their refused step for them; the lines above that need it wait.
+- In the last account the permission check of three sessions refused test runs (S04, S02, S01). The owner has allowed single steps in S04 and S01 since. The new sessions begin without that history: `start/HANDBOOK.md`, section 8.
 - **S12:** P67.16 and P67.17 (`wip/s12-w.patch`, `wip/s12-l.patch`). **S11:** its field kit (P65.21 to .23) and Phase 75; the detekt lines by crew (`wip/s11-detekt.txt`); round sixteen when the CTO names it.
 
 **2. Check what is built.** Each crew breaks its built pockets on purpose, a second agent and never the builder, and moves them to done or mends them. A crew with more than six unchecked pockets builds nothing new
@@ -65,7 +65,7 @@ its 25 rows say done or a true `pending-…`.
 ## What the first day taught
 
 - **Push every 20 minutes.** What compiles as a commit, what does not as `wip/sNN-*.patch` with its base hash in the first line. A container can go at any moment, and so can the credit.
-- **Join in rounds, and merge once for each round.** S11 names a round about every 90 minutes. A crew takes `book3/joined` in once after a round, within half an hour, and not in between: every merge costs an hour of
+- **Join in rounds, and merge once for each round.** The CTO names a round about every 90 minutes. A crew takes `book3/joined` in once after a round, within half an hour, and not in between: every merge costs an hour of
   mending and building. A hash named under `JOIN` stays as it is; new work goes above it.
 - **Read your messages at least every ten minutes.** Four crews found an urgent one after 28 minutes, because it lay unread in the queue while a long build was watched.
 - **Run Android before you say JOIN**: your own modules whole and `:app` once. A green pure run hid 19 red tests on the first day.
@@ -100,7 +100,7 @@ its 25 rows say done or a true `pending-…`.
 - One session that writes no app code: it reads all fifteen hand pages every 15 minutes with `python3 tools/book3/board.py --ask`, answers, decides, writes decisions into `DECISIONS.md` on `book3/joined`, reads the real
   diff and test of one or two pockets, and sees that nobody stands still. It writes only in `docs/book3/` on `book3/joined`.
 - A crew that has not pushed for 25 minutes gets a look; a session that waits for a permission is told to the owner in the first line of the next report, with its name.
-- The next free decision is **146**; read 93 to 145 first (roadmap V2, order, cinema rows, the shared scene). Decisions are short, give the reason, and correct an older one openly.
+- The next free decision is **147**; read 93 to 146 first (roadmap V2, order, cinema rows, the shared scene). Decisions are short, give the reason, and correct an older one openly.
 - Independent check rounds (six readers and one sceptic, the crews with the most unchecked pockets) after each second round of the join.
 - The owner is no engineer, works from a phone, and gets short reports in Hindi or Hinglish with Indian time: what changed, what is wrong, what only he can do. No jargon and no invented success.
 - The owner speaks of 175 phases in seven books. The plan in this repository (branch `orders`, folder `plan/`, 26 December) has 150 in six; the longer one is on the branch `roadmap/eyes-175-v2` since
