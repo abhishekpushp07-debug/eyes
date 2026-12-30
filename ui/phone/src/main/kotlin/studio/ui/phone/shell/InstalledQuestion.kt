@@ -30,6 +30,7 @@ import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.phone.examine.LocalShutPhone
+import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
 private val PhoneUiState<*>.showsPhoneStatus: Boolean
@@ -51,7 +52,7 @@ internal fun installedQuestion(
     content: @Composable () -> Unit,
 ) {
     val state = surfaces.mount.controller.state
-    val prompt = installation.currentTool()?.takeIf { state.showsPhoneStatus && !installation.inComposer(it, state) }
+    val prompt = installation.currentTool(state)
     val kind = prompt?.tool.orEmpty()
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
     val shut = LocalShutPhone.current != null
@@ -112,10 +113,10 @@ internal fun rememberSeenIntros(installation: PhoneInstallation): MutableState<S
 }
 
 @Composable
-private fun PhoneInstallation.currentTool(): InteractionView? {
+private fun PhoneInstallation.currentTool(state: PhoneUiState<AppRoute>): InteractionView? {
     val questions = remember(owner) { owner.state.map { it.visibleTool() }.distinctUntilChanged() }
     val current by questions.collectAsState(owner.state.value.visibleTool())
-    return current
+    return current?.takeIf { state.showsPhoneStatus && !inComposer(it, state) }
 }
 
 @Composable
