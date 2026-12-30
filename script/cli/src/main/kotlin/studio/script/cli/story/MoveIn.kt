@@ -67,13 +67,12 @@ internal class Moved(
     val unfair: Boolean get() = (questions.map { it.doubt } + fits?.noticed.orEmpty()).any { it.code in guesses }
 
     private companion object {
-        /** He has not seen the answer, cannot know it, or finds no option for what he made. */
+        /** He has not seen the answer, or cannot know it. What is only a hint decides nothing: the robot plays the evening. */
         val guesses =
             listOf(
                 ProblemCode.STORY_ANSWER_ABSENT,
                 ProblemCode.STORY_WATCH_UNFAIR,
                 ProblemCode.STORY_LEAK_UNFAIR,
-                ProblemCode.BIND_FIELD_INVALID,
             ).map { it.name }
     }
 }
