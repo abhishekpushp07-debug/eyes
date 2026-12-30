@@ -76,4 +76,40 @@ class PreviewIndexTest {
             check(PreviewIndex.readBlock(pack, 7, length, 2, 0) == null)
         }
     }
+
+    @Test fun sameLengthReplacementCannotChangeThePreviewAfterIntake() {
+        val bytes = byteArrayOf(1)
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+        val image = first.copy(size = 1, sha256 = java.util.HexFormat.of().formatHex(digest))
+        val parent = listOf(image.path to image.sha256)
+        var reads = 0
+        fun build() = PreviewIndex.encodeVerified(parent, listOf(image), { bytes.copyOf() }) { source ->
+            reads++
+            check(source.contentEquals(byteArrayOf(1)))
+            PreviewIndex.Pixels(1, 2, intArrayOf(-1, -1))
+        }
+        val entry = checkNotNull(PreviewIndex.read(build(), 1, 0))
+        check(MicroPreview.luminance(entry.preview) == 1f && reads == 1)
+        bytes[0] = 2
+        check(runCatching { build() }.exceptionOrNull() is IllegalArgumentException)
+        check(reads == 1)
+    }
+
+    @Test fun equalAreaDoesNotProveOrientationAndWrongSizeSkipsDecode() {
+        val bytes = byteArrayOf(3, 4)
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+        val image = first.copy(size = 2, sha256 = java.util.HexFormat.of().formatHex(digest))
+        val parent = listOf(image.path to image.sha256)
+        var calls = 0
+        for (row in listOf(image.copy(size = 1), image)) {
+            val result = runCatching {
+                PreviewIndex.encodeVerified(parent, listOf(row), { bytes }) {
+                    calls++
+                    PreviewIndex.Pixels(2, 1, intArrayOf(-1, 255))
+                }
+            }
+            check(result.exceptionOrNull() is IllegalArgumentException)
+            check(calls == if (row == image) 1 else 0)
+        }
+    }
 }

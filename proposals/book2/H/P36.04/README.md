@@ -46,3 +46,14 @@ mapping in the parent. Never infer this order or count from the asset ID map.
 The image ledger may arrive in a different order. The caller owns digest
 validation and immutable inputs. Use readBlock with the verified offset and
 length of the column to read directly from a larger pack without copying it.
+
+When loading staged files, use encodeVerified with the measured ledger rows.
+Read one bounded, caller-owned byte array per row. Decode that array directly
+and return its actual dimensions and straight RGBA pixels. Do not reopen the
+path in the decoder. The existing encodeInOrder assumes verified pixels.
+
+Run the suite above. sameLengthReplacementCannotChangeThePreviewAfterIntake
+changes one byte after manifest creation. The decoder must never see the
+replacement. equalAreaDoesNotProveOrientationAndWrongSizeSkipsDecode covers
+a changed length and a 2 by 1 raster returned for a 1 by 2 image. These tests
+use a synthetic decoder. Actual WebP and pack integration remain open.

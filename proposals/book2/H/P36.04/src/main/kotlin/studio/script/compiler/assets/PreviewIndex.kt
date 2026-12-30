@@ -1,6 +1,8 @@
 package studio.script.compiler.assets
 
 import java.nio.ByteBuffer
+import java.security.MessageDigest
+import java.util.HexFormat
 import studio.script.compiler.report.AssetsLedger.Image
 
 /** Fixed-width image column. The parent asset index owns paths, order and block integrity. */
@@ -8,6 +10,26 @@ internal object PreviewIndex {
     private const val RECORD = 32
 
     data class Entry(val width: Int, val height: Int, val preview: ByteArray)
+
+    data class Pixels(val width: Int, val height: Int, val rgba: IntArray)
+
+    // Decode the exact bytes checked here, even when the staged file is replaced after intake.
+    fun encodeVerified(
+        parent: List<Pair<String, String>>,
+        images: List<Image>,
+        readBytes: (Image) -> ByteArray,
+        decode: (ByteArray) -> Pixels,
+    ): ByteArray {
+        val digest = MessageDigest.getInstance("SHA-256")
+        return encodeInOrder(parent, images) { image ->
+            val bytes = readBytes(image)
+            require(bytes.size.toLong() == image.size &&
+                HexFormat.of().formatHex(digest.digest(bytes)) == image.sha256) { "Changed preview bytes" }
+            val pixels = decode(bytes)
+            require(pixels.width == image.width && pixels.height == image.height) { "Changed preview dimensions" }
+            pixels.rgba
+        }
+    }
 
     // Bind independent image rows to final image ordinals before reading any pixels.
     fun encodeInOrder(
