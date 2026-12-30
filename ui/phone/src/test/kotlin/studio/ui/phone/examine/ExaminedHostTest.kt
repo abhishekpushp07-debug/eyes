@@ -52,6 +52,7 @@ import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.player
 import studio.ui.phone.NoticePlayback.Companion.sender
 import studio.ui.phone.NoticeProgram
+import studio.ui.phone.OpeningSlot
 import studio.ui.testkit.ViewFrames
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -216,6 +217,56 @@ internal class ExaminedHostTest {
             assertNull(state.value.interaction, "Now he has turned away")
         }
 
+    /** Somebody rings him up in the moment that shows why the phone goes. It is his again when he comes back. */
+    @Test
+    fun `whoever is called away in that moment still sees why the phone goes`() =
+        play { view, step ->
+            spend(step)
+            page = null
+            step(500)
+            intent(Intent.Pause)
+            step(60_000)
+            intent(Intent.Resume)
+            step(500)
+            assertTrue(view.says("Time khatam"))
+            assertNotNull(state.value.interaction, "The story has heard nothing")
+            step(2_000)
+            assertNull(state.value.interaction, "The story knows that the time is over")
+        }
+
+    /** The phone took the app away over night. First he sees what was before, and the strange phone lies under it. */
+    @Test
+    fun `an app that was ended over night keeps the page he was reading`() =
+        OpeningSlot(title, episode).use { slot ->
+            val evening = slot.open()
+            evening.takesTheSpare(slot.timer::advanceUntilIdle)
+            evening.intent(Intent.Focus(null))
+            for (thing in listOf(Target.Thread(chat.id)) + pictures.take(2)) {
+                evening.intent(Intent.Look(evening.state.value.playback, thing))
+            }
+            slot.timer.advanceUntilIdle()
+            assertEquals(0, evening.examination(evening.state.value, title)?.left)
+            evening.intent(Intent.Pause)
+            slot.timer.advanceUntilIdle()
+            slot.flush(evening)
+            slot.release(evening)
+            slot.timer.setEpochMs(slot.timer.clock.epochMs() + Recap.RETURN_AFTER_MS + 1_000)
+            page = null
+            slot.open().shown(slot.timer::advanceUntilIdle) { view, step ->
+                assertNotNull(state.value.restoredRecap, "The day begins with what he has seen before")
+                step(60_000)
+                assertNotNull(state.value.interaction, "The story has heard nothing")
+                intent(Intent.DismissRecap(state.value.playback))
+                page = pictures[1]
+                step(100)
+                step(60_000)
+                assertTrue(view.says("Page two"), "It lies there as he left it")
+                page = null
+                step(5_000)
+                assertNull(state.value.interaction, "Now he has turned away")
+            }
+        }
+
     private fun spend(step: (Long) -> Unit) =
         pictures.take(2).forEach {
             page = it
@@ -230,41 +281,50 @@ internal class ExaminedHostTest {
     /** The conversation is left for the pictures, as a finger would do it. */
     private fun play(walk: TitleSession.(ComposeView, (Long) -> Unit) -> Unit) =
         program.session(episode, title).use { time ->
-            val session = time.director
             sleep = time::advance
             page = null
-            // His own phone first, then the one that is handed to him.
-            repeat(2) {
-                session.intent(Intent.Unlock())
-                time.advanceUntilIdle()
-            }
-            session.intent(Intent.Focus(chat))
-            time.advanceUntilIdle()
-            assertNotNull(session.examination(session.state.value, title))
-            frames.mount { view ->
-                view.setContent {
-                    StudioTheme(reduceMotion = true) {
-                        CompositionLocalProvider(LocalStudioLexicon provides Words.of("hi-Latn")) {
-                            key(start) {
-                                examinedPhone(session, title.on(spare), cast = title.cast) {
-                                    val shown = page
-                                    Text("$drawn")
-                                    if (shown != null && mayShow(shown)) Text("Page ${(shown as Target.File).id.value}")
-                                }
-                            }
+            time.director.takesTheSpare(time::advanceUntilIdle)
+            time.director.shown(time::advanceUntilIdle, walk)
+        }
+
+    private fun TitleSession.takesTheSpare(idle: () -> Unit) {
+        // His own phone first, then the one that is handed to him.
+        repeat(2) {
+            intent(Intent.Unlock())
+            idle()
+        }
+        intent(Intent.Focus(chat))
+        idle()
+        assertNotNull(examination(state.value, title))
+    }
+
+    private fun TitleSession.shown(
+        idle: () -> Unit,
+        walk: TitleSession.(ComposeView, (Long) -> Unit) -> Unit,
+    ) = frames.mount { view ->
+        val session = this
+        view.setContent {
+            StudioTheme(reduceMotion = true) {
+                CompositionLocalProvider(LocalStudioLexicon provides Words.of("hi-Latn")) {
+                    key(start) {
+                        examinedPhone(session, title.on(spare), cast = title.cast) {
+                            val shown = page
+                            Text("$drawn")
+                            if (shown != null && mayShow(shown)) Text("Page ${(shown as Target.File).id.value}")
                         }
                     }
                 }
-                val step = { millis: Long ->
-                    frames.advance(millis)
-                    time.advanceUntilIdle()
-                    frames.advance(32)
-                    (view.getChildAt(0) as RootForTest).measureAndLayoutForTest()
-                }
-                step(100)
-                session.intent(Intent.Focus(null))
-                step(100)
-                session.walk(view, step)
             }
         }
+        val step = { millis: Long ->
+            frames.advance(millis)
+            idle()
+            frames.advance(32)
+            (view.getChildAt(0) as RootForTest).measureAndLayoutForTest()
+        }
+        step(100)
+        intent(Intent.Focus(null))
+        step(100)
+        walk(view, step)
+    }
 }

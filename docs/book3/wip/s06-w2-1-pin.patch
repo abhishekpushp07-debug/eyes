@@ -1,0 +1,401 @@
+base 17b0df7f6 (s06-w2). The pin as an answer (P66.07): s06-h-2 finished, with its four tests. Ran: three of the tests on the code without the mend, all three red. Never compiled and never run: the mend itself and the fourth test (aChatThatOpensInTheMiddleOfALineKeepsHisYes). No ktlint. It takes the place of s06-h-2-pin-links.patch.
+NEXT STEP: git apply, compile :app, run ProofChoicesTest (5 tests must be green), then commit it alone.
+
+diff --git a/app/src/main/kotlin/studio/app/ProofLinks.kt b/app/src/main/kotlin/studio/app/ProofLinks.kt
+index 98145654b..fd526edde 100644
+--- a/app/src/main/kotlin/studio/app/ProofLinks.kt
++++ b/app/src/main/kotlin/studio/app/ProofLinks.kt
+@@ -2,9 +2,11 @@ package studio.app
+ 
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.SideEffect
+ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.setValue
+ import studio.apps.chat.proof.ConversationProof
+@@ -22,6 +24,9 @@ import studio.kernel.ThreadId
+ import studio.script.model.ir.OpContext
+ import studio.surfaces.compare.acceptsComparisonPin
+ import studio.surfaces.compare.submitComparisonPin
++import studio.ui.phone.shell.Yes
++import studio.ui.phone.shell.rememberAsked
++import studio.ui.phone.shell.rememberYes
+ 
+ /** The installation owns the request between the board leaving and its conversation mounting. */
+ @Stable
+@@ -40,18 +45,30 @@ internal class ProofLinks(
+     private val playback = owner.state.value.playback
+     private val selectors = owner.selectors
+     private var selected: String? = null
++    private var yes: Yes? = null
+     private var queued by mutableStateOf<Request?>(null)
+ 
+     val answers =
+         EvidenceAnswers(
+-            destinations = { key ->
+-                val frame by owner.state.collectAsState()
+-                destinations(frame, key)
+-            },
++            destinations = { pin -> stillOpen(pin) },
+             route = { selected = it },
+-            attach = ::attach,
++            attach = { token, pin ->
++                val conversation = selected
++                selected = null
++                yes?.invoke { attach(it, conversation, token, pin) }
++            },
+         )
+ 
++    /** While the story is busy it takes no pin. The places of its last word stay, and his yes waits. */
++    @Composable
++    private fun stillOpen(pin: String): List<PinDestination> {
++        val frame by owner.state.collectAsState()
++        val question = owner.rememberAsked(frame) { it.interaction?.index }
++        val way = owner.rememberYes(frame.playback, question)
++        SideEffect { yes = way }
++        return key(pin) { owner.rememberAsked(frame) { destinations(it, pin).ifEmpty { null } } }.orEmpty()
++    }
++
+     internal fun destinations(
+         frame: SessionState,
+         key: String,
+@@ -82,17 +99,19 @@ internal class ProofLinks(
+         owner.state.value === frame && frame.playback == playback && frame.status == SessionStatus.PLAYING &&
+             frame.director.mode == DirectorMode.IDLE && !frame.director.locked && frame.director.gate == null
+ 
++    /** False: nothing takes it now. What was told since his yes changes the token, but not what he was asked. */
+     private fun attach(
++        now: SessionState,
++        conversation: String?,
+         token: String,
+         key: String,
+-    ) {
+-        val conversation = selected ?: return
+-        selected = null
++    ): Boolean {
+         val request =
+-            requests(owner.state.value, key).singleOrNull {
+-                it.destination.interaction == token && it.destination.conversation == conversation
+-            } ?: return
++            requests(now, key).singleOrNull {
++                it.destination.interaction.question == token.question && it.destination.conversation == conversation
++            } ?: return false
+         if (open(request.line.thread, request.line.seq)) queued = request
++        return true
+     }
+ 
+     private fun current(thread: ThreadId): Request? {
+@@ -104,13 +123,19 @@ internal class ProofLinks(
+ 
+     fun requestedProof(thread: ThreadId): ProofChoice? = current(thread)?.proof
+ 
++    /** The chat stands on the glass. If the story is busy just then, his yes waits here, but not once he has gone elsewhere. */
+     fun onConversationReady(thread: ThreadId) {
+-        val request = current(thread) ?: return
+-        val frame = owner.state.value
+-        if (request.proof != null || frame.director.focus != OpContext.InThread(thread)) return
++        val request = queued?.takeIf { it.proof == null && it.line.thread == thread } ?: return
++        val chat = OpContext.InThread(thread)
++        if (owner.state.value.director.focus != chat) return
+         queued = null
+         val id = PinId.of(request.key).getOrNull() ?: return
+-        owner.submitComparisonPin(frame, id)
++        yes?.invoke { now ->
++            val here = now.director.focus == chat
++            val takes = here && owner.acceptsComparisonPin(now, id)
++            if (takes) owner.submitComparisonPin(now, id)
++            takes || !here
++        }
+     }
+ 
+     @Composable
+@@ -124,3 +149,6 @@ internal class ProofLinks(
+         }
+     }
+ }
++
++/** The token of a destination ends with the number of its question. */
++private val String.question: String get() = substringAfterLast('/')
+diff --git a/app/src/test/kotlin/studio/app/DeferredFeaturesTest.kt b/app/src/test/kotlin/studio/app/DeferredFeaturesTest.kt
+index 4d4870aaa..86e9c4d76 100644
+--- a/app/src/test/kotlin/studio/app/DeferredFeaturesTest.kt
++++ b/app/src/test/kotlin/studio/app/DeferredFeaturesTest.kt
+@@ -240,7 +240,7 @@ private fun Body.kind() =
+         is Body.Media -> kind
+     }
+ 
+-private object NoNavigation : PhoneNavigator<AppRoute, SurfaceRequest> {
++internal object NoNavigation : PhoneNavigator<AppRoute, SurfaceRequest> {
+     override fun open(
+         app: AppId,
+         route: AppRoute,
+diff --git a/app/src/test/kotlin/studio/app/ProofChoicesTest.kt b/app/src/test/kotlin/studio/app/ProofChoicesTest.kt
+index 76fb7adf4..64506bb9c 100644
+--- a/app/src/test/kotlin/studio/app/ProofChoicesTest.kt
++++ b/app/src/test/kotlin/studio/app/ProofChoicesTest.kt
+@@ -1,14 +1,27 @@
+ package studio.app
+ 
++import android.app.Application
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.semantics.SemanticsActions
+ import kotlinx.coroutines.CoroutineDispatcher
+ import kotlinx.serialization.json.JsonPrimitive
+ import kotlinx.serialization.json.buildJsonObject
+ import kotlinx.serialization.json.put
+ import kotlinx.serialization.json.putJsonArray
+ import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.book3.PhoneWindow
++import studio.app.book3.said
++import studio.apps.evidence.detail.EvidenceActions
++import studio.apps.evidence.evidenceApp
+ import studio.engine.director.Pace
+ import studio.engine.session.Intent
++import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.engine.world.Item
+ import studio.kernel.AppId
+ import studio.kernel.ContactId
+ import studio.kernel.EngineApi
+@@ -24,9 +37,11 @@ import studio.script.model.Cast
+ import studio.script.model.CatalogEntry
+ import studio.script.model.Contact
+ import studio.script.model.ContactKind
++import studio.script.model.LexKeys
+ import studio.script.model.ThreadDef
+ import studio.script.model.ThreadKind
+ import studio.script.model.TitleManifest
++import studio.script.model.Words
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.GrantMode
+@@ -43,12 +58,20 @@ import studio.script.model.pack.TitlePack
+ import studio.surfaces.compare.acceptsComparisonPin
+ import studio.surfaces.compare.submitComparisonPin
+ import studio.testkit.VirtualDirector
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.plugin.AppRoute
++import studio.ui.phone.plugin.SessionPhoneHost
+ import kotlin.coroutines.ContinuationInterceptor
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertNotSame
+ import kotlin.test.assertNull
+ import kotlin.test.assertTrue
+ 
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = Application::class)
+ internal class ProofChoicesTest {
+     private val chat = OpContext.InThread(ThreadId("desk"))
+     private val sender = ContactId("peer")
+@@ -60,21 +83,8 @@ internal class ProofChoicesTest {
+ 
+     @Test
+     fun aProofAndAComparePickCanCoexistWithoutExposingOtherTargets() {
+-        val pack = episode()
+-        val title = fixture()
+-        VirtualDirector(
+-            { scope, clock ->
+-                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+-                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+-            },
+-            { it.state },
+-        ).use { run ->
++        playing(fixture(), episode()) { run ->
+             val session = run.director
+-            run.advance(START)
+-            session.intent(Intent.SetPace(Pace.INSTANT))
+-            session.intent(Intent.Unlock())
+-            session.intent(Intent.Focus(chat))
+-            run.advanceUntilIdle()
+             val now = session.state.value
+             val links = ProofLinks(session) { _, _ -> error("Lookup must stay read-only") }
+             val choices = links.destinations(now, right.value)
+@@ -95,6 +105,138 @@ internal class ProofChoicesTest {
+         }
+     }
+ 
++    /** Somebody rings him up. The thing lies there as he left it, the phone still asks, and his yes waits for the story. */
++    @Test
++    fun aShortAbsenceTakesNoPinBack() =
++        askedOnce(episode()) { run, window, opened ->
++            run.director.intent(Intent.Pause)
++            window.settle()
++            window.press(words.text(LexKeys.DECISION_CONFIRM))
++            assertEquals(emptyList(), opened, "The story does not listen")
++            run.director.intent(Intent.Resume)
++            window.settle()
++            assertEquals(listOf(chat.id), opened)
++            run.arrives()
++            assertNull(run.director.state.value.interaction, "The story has not heard his answer")
++        }
++
++    /** The question stays open beside the conversation. A line is told there, and his yes counts after it. */
++    @Test
++    fun aYesWhileALineIsToldCountsAfterIt() =
++        askedOnce(episode(listOf(ContactId("me"), sender, ContactId("me")))) { run, window, opened ->
++            run.director.intent(Intent.SetPace(Pace.NORMAL))
++            window.settle()
++            run.director.intent(Intent.Play(Input.Send))
++            run.advance(MOMENT)
++            assertNull(run.director.state.value.interaction, "Somebody is typing")
++            assertTrue(run.director.state.value.stillAsks(FIRST))
++            window.press(words.text(LexKeys.DECISION_CONFIRM))
++            run.advanceUntilIdle()
++            window.settle()
++            assertEquals(listOf(chat.id), opened)
++            run.arrives()
++            assertFalse(run.director.state.value.stillAsks(FIRST), "The story has not heard his answer")
++        }
++
++    /** He has said yes, and the chat is not open yet. Whatever is published in that moment takes nothing back. */
++    @Test
++    fun whatTheStoryPublishesOnTheWayToTheChatTakesNoPinBack() =
++        askedOnce(episode()) { run, window, opened ->
++            window.press(words.text(LexKeys.DECISION_CONFIRM))
++            assertEquals(listOf(chat.id), opened)
++            val before = run.director.state.value
++            val line = before.view.items(chat).filterIsInstance<Item.Bubble>().single()
++            run.director.intent(Intent.Play(Input.SavePin(chat.id, line.seq)))
++            run.advanceUntilIdle()
++            assertNotSame(before.view, run.director.state.value.view)
++            assertNotNull(run.director.state.value.interaction)
++            run.arrives()
++            assertNull(run.director.state.value.interaction, "The story has not heard his answer")
++        }
++
++    /** The chat opens in the middle of a line. His yes waits there for the end of it. */
++    @Test
++    fun aChatThatOpensInTheMiddleOfALineKeepsHisYes() =
++        askedOnce(episode(listOf(ContactId("me"), sender, ContactId("me")))) { run, window, opened ->
++            run.director.intent(Intent.SetPace(Pace.NORMAL))
++            window.settle()
++            window.press(words.text(LexKeys.DECISION_CONFIRM))
++            assertEquals(listOf(chat.id), opened)
++            run.director.intent(Intent.Play(Input.Send))
++            run.advance(MOMENT)
++            assertNull(run.director.state.value.interaction, "Somebody is typing")
++            links.onConversationReady(chat.id)
++            run.advanceUntilIdle()
++            window.settle()
++            assertFalse(run.director.state.value.stillAsks(FIRST), "The story has not heard his answer")
++        }
++
++    private val words = Words.of("en")
++    private lateinit var links: ProofLinks
++
++    /** The chat that asked stands on the glass. */
++    private fun VirtualDirector<TitleSession, SessionState>.arrives() {
++        links.onConversationReady(chat.id)
++        advanceUntilIdle()
++    }
++
++    /** He has taken a thing off the board as his answer, and the phone asks whether he means it. */
++    private fun askedOnce(
++        pack: EpisodePack,
++        play: (VirtualDirector<TitleSession, SessionState>, PhoneWindow, List<ThreadId>) -> Unit,
++    ) {
++        val title = fixture()
++        playing(title, pack) { run ->
++            val opened = mutableListOf<ThreadId>()
++            links =
++                ProofLinks(run.director) { thread, _ ->
++                    opened += thread
++                    true
++                }
++            val board = evidenceApp(EvidenceActions(answers = links.answers), "1")
++            SessionPhoneHost(run.director, title, NoNavigation, Unit) {}.use { host ->
++                PhoneWindow(run::advance).use { window ->
++                    window.show {
++                        CompositionLocalProvider(LocalStudioLexicon provides words) {
++                            StudioTheme(dark = false) { board.Screen(AppRoute(AppId("evidence")), host) }
++                        }
++                    }
++                    window.settle()
++                    window.take(right)
++                    window.press(words.text(LexKeys.EVIDENCE_USE))
++                    play(run, window, opened)
++                }
++            }
++        }
++    }
++
++    /** The words lie on the button, not in it. */
++    private fun PhoneWindow.take(thing: PinId) {
++        val words = nodes().single { thing.value in it.said() }
++        val button = generateSequence(words) { it.parent }.first { SemanticsActions.OnClick in it.config }
++        assertTrue(button.config[SemanticsActions.OnClick].action?.invoke() == true)
++        settle()
++    }
++
++    private fun playing(
++        title: TitlePack,
++        pack: EpisodePack,
++        play: (VirtualDirector<TitleSession, SessionState>) -> Unit,
++    ) = VirtualDirector(
++        { scope, clock ->
++            val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++            TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
++        },
++        { it.state },
++    ).use { run ->
++        run.advance(START)
++        run.director.intent(Intent.SetPace(Pace.INSTANT))
++        run.director.intent(Intent.Unlock())
++        run.director.intent(Intent.Focus(chat))
++        run.advanceUntilIdle()
++        play(run)
++    }
++
+     private fun fixture(): TitlePack {
+         val api = EngineApi.CURRENT
+         val manifest = TitleManifest(id, LABEL, FIRST, api, seasons = emptyList(), attention = AttentionMode.FREE)
+@@ -104,23 +246,19 @@ internal class ProofChoicesTest {
+         return TitlePack(manifest, Cast(contacts, listOf(thread)), emptyMap(), catalog, emptyMap(), emptyMap(), false)
+     }
+ 
+-    private fun episode(): EpisodePack {
++    /** With [talk] the thing is asked for beside a conversation that goes on, and nobody asks for a proof. */
++    private fun episode(talk: List<ContactId> = emptyList()): EpisodePack {
+         val header = PackHeader(id, SeasonId("s"), FIRST, LABEL, date, "")
+         val line = Op.Say(sender, Body.Text("Show me"), StoryInstant(date, StoryClock(INDEX)))
+         val ops =
+-            listOf(
+-                Op.Enter(chat),
+-                line,
+-                Op.Grant(left, GrantMode.AUTO),
+-                Op.Grant(right, GrantMode.AUTO),
+-                Op.Ask(INDEX),
+-                Op.Ask(FIRST),
+-                Op.Lock("Done", true),
+-            )
++            listOf(Op.Enter(chat), line, Op.Grant(left, GrantMode.AUTO), Op.Grant(right, GrantMode.AUTO)) +
++                (if (talk.isEmpty()) listOf(Op.Ask(INDEX)) else emptyList()) + Op.Ask(FIRST) +
++                talk.map { Op.Say(it, Body.Text("Look")) } + Op.Lock("Done", true)
+         val show = OptionDef("OK", pins = listOf(right))
+         val proof = InteractionDef(Presentation.PROOF, null, Resolution.OPTIONAL, "Show", null, listOf(show))
+         val target = OptionDef("OK", targets = listOf(Target.Pin(right)))
+-        val tool = InteractionDef(Presentation.TOOL, "compare", Resolution.COMMIT, "Pick", null, listOf(target))
++        val resolve = if (talk.isEmpty()) Resolution.COMMIT else Resolution.OPTIONAL
++        val tool = InteractionDef(Presentation.TOOL, "compare", resolve, "Pick", null, listOf(target))
+         val definitions = listOf(left, right, unseen).map { PinDef(it, it.value, LABEL) }
+         val fields =
+             buildJsonObject {
+@@ -137,6 +275,7 @@ internal class ProofChoicesTest {
+         const val FIRST = 1
+         const val INDEX = 0
+         const val START = 0L
++        const val MOMENT = 1L
+         const val LABEL = "Station"
+     }
+ }

@@ -24,6 +24,17 @@ Gradle, then each break in a Java of its own (`tools/book3/shards/shards.py`). N
 | group | a member row belongs to a frame, not to the question | red | GroupAnswerTest (2) |
 | dialog | a dialog goes by the player's own phone | red | PhoneLookTest aDialogBelongsToThePhoneInTheHand |
 
+## Six more that no list had
+Each ran over 27 tests in seven classes of :ui:phone, and only the new test noticed it: before it the spot was open.
+| break | what was broken | | the test that noticed it |
+|---|---|---|---|
+| again | a yes from before a new start of the evening still counts | red | OpenQuestionTest aYesFromBeforeTheNewStartAnswersNothing |
+| overtaken | a yes that a newer frame overtook counts as said | red | OpenQuestionTest aYesThatIsOvertakenGoesToTheNextMoment |
+| paused | he is called away, and the phone goes meanwhile | red | ExaminedHostTest whoever is called away in that moment still sees why the phone goes |
+| restored | the recap of an ended app does not cover the page | red | ExaminedHostTest an app that was ended over night keeps the page he was reading |
+| asleep | the page under the recap stays awake | not finished | meant for RecapPlaceTest |
+| open | a member row answers a question that is closed | not run | nothing written yet |
+
 ## Found by new tests, on the code as it is
 - A night away (more than 6 h, the recap comes): the phone no longer asks what it asked under his finger. A short absence keeps it.
   Red: AnswerLeadTest aNightAwayLeavesTheQuestionOnThePicture; green: aShortAbsenceLeavesTheQuestionOnThePicture.
@@ -33,3 +44,4 @@ Gradle, then each break in a Java of its own (`tools/book3/shards/shards.py`). N
   the settings do not take the last paper out of his hand; the control is green.
 - A pin as an answer, without the patch s06-h-2: three tests of ProofChoicesTest red (a short absence, a yes while a line is told,
   what the story publishes on the way to the chat).
+- The mends and these red tests: `s06-w2-1-pin.patch` and `s06-w2-2-settings-and-night.patch`. The mends were never compiled.
