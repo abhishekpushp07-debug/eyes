@@ -16,8 +16,8 @@ import studio.ui.phone.shell.Submission
 import studio.ui.phone.shell.rememberSubmission
 
 /**
- * His yes in the [question] that [frame] asks: made once, and it outlives every new picture of the story. While the story
- * asks nothing or something else, a new one gives nothing.
+ * His yes in the [question] that [frame] asks when the room opens: made once, and it outlives every new picture of the
+ * story. When the question is gone the room offers no yes any more.
  */
 @Composable
 internal fun TitleSession.rememberDelivery(
@@ -25,7 +25,7 @@ internal fun TitleSession.rememberDelivery(
     question: Int,
     host: SurfaceHost<Target>,
 ): PlaceDelivery {
-    val send = rememberSubmission(frame).takeIf { frame.interaction?.index == question }
+    val send = rememberSubmission(frame)
     val miss = LocalAnswerMiss.current
     return remember(this, question, frame.playback, host, miss) { PlaceDelivery(this, send, host, miss) }
 }

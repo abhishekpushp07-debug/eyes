@@ -82,14 +82,15 @@ internal class PlaceHeldAnswerTest {
     /** The hatch lies there. */
     private fun SpokenScreen.upstairs() {
         pick("Plan")
-        pick(
-            place.floors
-                .first { it.id == "loft" }
-                .areas
-                .single()
-                .label,
-        )
+        pick(floor("loft"))
     }
+
+    private fun floor(id: String): String =
+        place.floors
+            .first { it.id == id }
+            .areas
+            .single()
+            .label
 
     private fun SpokenScreen.cross(id: String) =
         custom(
@@ -144,6 +145,21 @@ internal class PlaceHeldAnswerTest {
             phone.publishes(Intent.Resume)
             advance(A_MOMENT)
             assertEquals(listOf<Target>(hatch), host.given)
+        }
+
+    /** He has thought again before the story was back. */
+    @Test
+    fun ofTwoYesesInTheWaitTheLastOneCounts() =
+        measured { phone, host ->
+            phone.publishes(Intent.Pause)
+            pick(confirm)
+            pick(floor("ground"))
+            listOf("crate-a", "crate-b").forEach { cross(it) }
+            pick(confirm)
+            phone.publishes(Intent.Resume)
+            advance(A_MOMENT)
+            val crate = checkNotNull(Places.answer(place, Ask.TAPE, listOf("crate-a", "crate-b")))
+            assertEquals(listOf(crate), host.given)
         }
 
     /** Both questions want the same length. The first is answered somewhere else while he still thinks. */
