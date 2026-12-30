@@ -7,30 +7,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import studio.kernel.Lexicon
-import studio.script.model.Lexicons
+import studio.script.model.Words
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
-import java.io.File
 
-/** The words of the hearing as they stand in the table for the writers. */
-internal enum class HearingWords { HINGLISH, HINDI, ENGLISH }
+/** The words of the hearing in every language in which a title can be read. */
+internal enum class HearingWords(
+    tag: String,
+) {
+    HINGLISH("hi-Latn"),
+    HINDI("hi"),
+    ENGLISH("en"),
+    ;
 
-internal val HearingWords.lexicon: Lexicon
-    get() {
-        val rows = File("../docs/book3/lex/p70.md").readLines().filter { it.startsWith("| hearing.") }
-        val cells = rows.map { row -> row.trim('|').split('|').map(String::trim) }
-        return Lexicon.layered(
-            Lexicons.defaults,
-            Lexicon(
-                cells.associate { (key, hinglish, hindi, english) ->
-                    key to listOf(hinglish, hindi, english)[ordinal]
-                },
-            ),
-        )
-    }
+    val lexicon: Lexicon = Words.of(tag)
+}
 
 internal val hearingSizes = listOf(ShotConfig.PhoneSmall, ShotConfig.PhoneTall)
 

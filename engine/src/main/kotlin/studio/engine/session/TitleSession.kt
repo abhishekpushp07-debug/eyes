@@ -20,6 +20,8 @@ import studio.engine.files.documentBookmarks
 import studio.engine.files.editLine
 import studio.engine.files.editRow
 import studio.engine.files.editRows
+import studio.engine.files.filesAt
+import studio.engine.paper.WrittenPaper
 import studio.engine.phone.Phones
 import studio.engine.query.CallLog
 import studio.engine.query.NotebookPage
@@ -106,6 +108,9 @@ public class TitleSession(
 
     @get:JvmSynthetic internal val mediaOrigins: SessionMediaIndex get() = actor.mediaOrigins
 
+    /** The language tag in which this title is read. */
+    @get:JvmSynthetic internal val language: String get() = title.manifest.locale
+
     @JvmSynthetic
     internal fun hasApp(target: Target.App): Boolean = title.manifest.apps.any { it.id == target.id }
 
@@ -115,6 +120,10 @@ public class TitleSession(
 
     /** A directory belongs to one current reveal boundary and expires with that frame. */
     public fun revealedFiles(frame: SessionState): FileDirectory? = fileProjection(frame)?.visible
+
+    /** The same files for a reader of papers, who may ask when the phone is locked or the episode is over. */
+    @JvmSynthetic
+    internal fun filesAt(view: RevealedWorld): FileDirectory? = title.filesAt(view)
 
     public class SavedLine internal constructor(
         public val line: Target.Line,
@@ -258,6 +267,10 @@ public class TitleSession(
 
     @JvmSynthetic
     internal suspend fun pastPages(frame: SessionState): PersistentList<NotebookPage> = past.pages(frame)
+
+    /** The papers of every finished episode, rebuilt once from the save. */
+    @JvmSynthetic
+    internal suspend fun pastPapers(frame: SessionState): PersistentList<WrittenPaper> = past.papers(frame)
 
     /**
      * Every finished episode at its end, for the same readers that take the running one. Its pack has the header, the

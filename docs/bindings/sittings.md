@@ -65,6 +65,9 @@ degrees = [
 
 - What the player sees of a question comes from its `[[choice]]` as always: `targets`, `deadline`, `until`, `route`. An exhibit and a chain need the
   table there too, `present = "tool"` and `tool = "exhibit"` or `"chain"`, with `[ok]` and `[x]` options.
+- An objection with `present = "tool"` and `tool = "objection"` is one button in the room for as long as the witness draws breath. It has two options and
+  the player reads neither: the one with `onTimeout = true` lets the answer come. The bench asks for the ground in the next question, without a clock.
+  Without the tool it is asked in words, like every other question.
 - A window needs something of the player's between its question and its `until`: a question that waits, or a line of his own. The story runs on
   until it meets one, so a window without it opens and shuts in the same breath.
 - `caller = "P07"` and `P07 = "nell"` under `voices` say: whoever holds P07 knows that the number is Nell's. Until then it is a voice of its own.
@@ -76,6 +79,7 @@ degrees = [
 | this question is asked outside the sitting | move `from` or `until`, or take the move away |
 | one sitting begins before another is over | give every line to one sitting |
 | an objection without a deadline, or without an end | `deadline` at the `[[choice]]`, `onTimeout = true` at the option that lets the answer come |
+| one button cannot say which objection it is | leave two options, and ask for the ground in the next question |
 | a plea offers only one paper | write a second option |
 | somebody has the floor, or answers, without a seat | add a row to `seats` |
 | the last outcome still has a condition | take away its `when` |
@@ -100,3 +104,8 @@ It stands only in a question with `present = "tool"` and `tool = "chain"`, and `
 `shut`, in any order. At most 60 ways fit in one chain, so eight proofs make every group of three and nine do not. The same proofs may not stand in
 two options. A message speaks with its sender. A pin speaks with the message it was cut from, else as `voices` says, else for itself. A line, a row
 and a file speak as `voices` says, else with their paper: two lines of one paper are one voice.
+
+Whoever passes a sentence on is no witness of it. A `[forwarded]` message speaks with its first writer: the oldest message with the same words, or the
+same picture, that is not forwarded itself. While the player has read none, all copies together are one voice without a name. `chain(..)` leaves a
+pair out when the two could be one voice on some road, so a first writer who stands in a branch, in an answer or in an old chat counts as well.
+The `source` of a pin that was cut from such a message leaves the label out, `message(kit, 10:03, "The shutter")`: the phone does not show it.

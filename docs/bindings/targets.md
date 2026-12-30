@@ -34,7 +34,7 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | a side of a recording | `side(attic, left)` | Where the voice comes from. For the tool `bench`, see `bench.md`. |
 | another recording | `recording(stair)` | Which of his recordings was made in the same place. |
 | what a hand does to a phone | `control(recorder-stop)` | With a thing after a comma when it is done to that thing. |
-| a paper of clauses | `clauses(came, ~alone, left)` | In this order. `~` is a line written and struck out. |
+| a paper of clauses | `clauses(came, ~alone, left)` | In this order. `~` is a line written and struck out. In front of a form it asks for more, see [statements](statements.md). |
 | a post, a comment | `post(beach)` `comment(beach-3)` | |
 | one hand or machine, or two | `same(note, letter, 3)` `apart(note, letter, 3)` | The earlier paper, the later one, how many places prove it. See papers.md. |
 | a dent, a layer or a black bar | `paper(pad, number)` | The paper and the id. Bars are `bar-1`, `bar-2` and so on. |

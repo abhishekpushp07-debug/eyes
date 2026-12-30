@@ -5,10 +5,12 @@ import studio.script.model.ir.Presentation
 import studio.ui.phone.plugin.SurfaceStyle
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
-internal fun InteractionView.automaticRequest(): PluginRequest? =
+/** A scene has neither a bar nor an app from which he could open a tool, so the one the story waits for opens by itself. */
+internal fun InteractionView.automaticRequest(inScene: Boolean = false): PluginRequest? =
     when (present) {
         Presentation.DIALOG -> PluginRequest("dialog", this)
         Presentation.CARD -> tool?.let { PluginRequest(it, this, SurfaceStyle.Full) } ?: PluginRequest("card", this)
+        Presentation.TOOL -> tool?.takeIf { inScene && !dismissible }?.let { PluginRequest(it, this) }
         else -> null
     }
 
@@ -18,10 +20,15 @@ internal fun PluginRequest.forScene(active: Boolean): PluginRequest =
 
 internal val PluginRequest.usesSheet: Boolean get() = kind == "card" && interaction.present != Presentation.DIALOG
 
-internal fun PluginRequest.layer(key: String): SurfaceRequest<InteractionView> {
-    val canRoam = interaction.present == Presentation.TOOL
-    val layout = if (canRoam && kind != "card") SurfaceStyle.Full else style
-    return SurfaceRequest(key, interaction, layout, !canRoam && !interaction.dismissible, canPin = canPin())
+/** Elsewhere a tool that was put away waits in the bar. In a scene there is no way back to it, so it cannot be put away. */
+internal fun PluginRequest.layer(
+    key: String,
+    inScene: Boolean = false,
+): SurfaceRequest<InteractionView> {
+    val isTool = interaction.present == Presentation.TOOL
+    val layout = if (isTool && kind != "card") SurfaceStyle.Full else style
+    val required = !interaction.dismissible && (inScene || !isTool)
+    return SurfaceRequest(key, interaction, layout, required, canPin = canPin())
 }
 
 internal fun PluginRequest.canPin(): Boolean =

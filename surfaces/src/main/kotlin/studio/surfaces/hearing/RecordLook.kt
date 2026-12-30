@@ -8,8 +8,10 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import studio.ui.kit.Studio
@@ -84,6 +86,9 @@ internal class RecordLook(
     val title: TextStyle = type.narration.copy(color = ink.words)
     val sheet: TextStyle = type.label.copy(color = ink.words)
 
+    /** What he noted himself between the lines. */
+    val pencil: TextStyle = type.bodySmall.copy(color = ink.quiet, fontStyle = FontStyle.Italic)
+
     /** A typed record is monospaced. No phone has such letters for Devanagari: those stand in the reading size instead. */
     fun words(
         words: String,
@@ -103,6 +108,10 @@ internal fun recordLook(): RecordLook {
     val margin = with(LocalDensity.current) { type.meta.fontSize.toDp() } * TIME + GUTTER.dp
     return remember(colors, type, margin) { RecordLook(RecordInk(colors), type, margin) }
 }
+
+/** The height of one line. It grows with its letters, not with the number it was given. */
+internal fun Density.lineOf(style: TextStyle): Dp =
+    style.fontSize.toDp() * (style.lineHeight.value / style.fontSize.value)
 
 private val DEVANAGARI = '\u0900'..'\u097F'
 private const val TIME = 2.7f

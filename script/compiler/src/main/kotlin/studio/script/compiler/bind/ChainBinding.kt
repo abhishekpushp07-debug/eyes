@@ -13,7 +13,7 @@ internal class ChainBinding(
 ) {
     private val block = choice.block
     private val chains =
-        ChainTargets(ProofVoices(scope.anchors, declared(), scope.file.pinSources(::answer)), ::answer)
+        ChainTargets(ProofVoices(scope, declared()), ::answer)
 
     fun resolve(): Outcome<Map<Int, List<Target>>> {
         val read =

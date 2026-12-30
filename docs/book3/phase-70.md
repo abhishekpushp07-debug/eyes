@@ -164,7 +164,7 @@ Done when:
 
 ## P70.08 [U] :script:model :script:compiler: Binding a sitting
 
-Depends on: P70.01, S01's registry of tables (P51.02)
+Depends on: P70.01, P51.01, S01's registry of tables (P51.02)
 
 Files: `script/model/src/main/kotlin/studio/script/model/story/Sittings.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryTables.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SittingBindingTest.kt`, `docs/bindings/sittings.md`
 
@@ -185,7 +185,7 @@ Done when:
 
 Depends on: P70.08, S02 `SetOf`, S15's way for `case` in `TargetBinding` (joined)
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/ChainTargets.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/ChainTargetsTest.kt`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/ChainTargets.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/bind/ChainBinding.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/ChainTargetsTest.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/ChainBindingTest.kt`
 
 `chain(claim, 2, pin(P01), line(register, 4), message(nell, "I closed"))` says: any two of these with different voices carry the claim. It becomes
 one `against(claim, set(..))` for every allowed pair (or triple), in a stable order, at most 60; a pair of one voice is left out. Two options whose
@@ -225,8 +225,8 @@ upheld. Episode 2 is an interrogation with a custody clock that runs out on the 
 it again.
 
 Done when:
-- [SIM] it compiles without a warning and level 0 (without bindings) plays to the end
-- [SIM] every option of every question is reached by some road
+- [SIM] `sim/src/test/kotlin/studio/sim/PracticeHearingTest.kt`: it compiles without a warning and level 0 (without bindings) plays to the end
+- [SIM] `sim/src/test/kotlin/studio/sim/PracticeHearingTest.kt`: every option of every question is reached by some road
 
 ## P70.12 [U] :sim: The robot goes to the hearing
 
@@ -323,6 +323,11 @@ towards the words. While it does, "Object" lies under the thumb. One touch and t
 question without a clock. If the breath ends the answer is on the record. Never a number, never red. `Extended` breathes three times as long,
 `Untimed` waits and offers "Let it pass".
 
+Decided while building: the writer asks for it with `tool = "objection"`, one option to object and one silence (`docs/bindings/sittings.md`); anything else is
+asked in words. The button never shows the writer's words, they give the ground away. It counts when the finger comes down, not before 600 ms of the breath,
+and for 600 ms after the breath there is only wood where it lay: "All papers" is under its right end and leads out of the room. A word that the phone did not
+take can be said again after a second. A question for which the director has no time waits, like `Untimed`.
+
 Done when:
 - [JVM] ObjectionTest in virtual time: a press in the last frame before the end counts, one on the exact end does not (S10's rule); a finger already on
   the glass for the first 600 ms does not; untimed never ends and offers the pass
@@ -350,9 +355,12 @@ Files: `surfaces/src/main/kotlin/studio/surfaces/hearing/WallClock.kt`, `surface
 
 A plain clock on the wall of the room, with the story's time and a pencil mark at the hour he must go. The hands step when the story's clock does.
 Tapping it says it in words.
+This pocket also hangs it: `room` has had an empty place for it since P70.14 (`wall`), and `hearing` hands the clock in whenever the sitting has a
+`custody`. So the room of P70.14, one table with two chairs and the wall clock, is complete only here.
 
 Done when:
-- [JVM] WallClockTest: the hands of 06:40 and 18:40, the mark on the right hour, the sentence of the screen reader
+- [JVM] WallClockTest: the hands of 06:40 and 18:40, the mark on the right hour, the sentence of the screen reader; a sitting with a custody has the
+  clock in its room, one without has none
 - [SHOT] three hours left, eleven minutes left, over
 
 ## P70.21 [S] :app :surfaces: Wired, worded, coached
@@ -363,7 +371,25 @@ Files: `app/src/main/kotlin/studio/app/book3/P70Wiring.kt`, `script/model/src/ma
 
 Four tool kinds, their words in Hinglish, Hindi and English, icons, one coach gesture for the table (pull a paper up) shown once and never again.
 
+Decided while building (decision 94, second crew):
+- **The room stays from its first word to its last.** It is a `ScenePlugin` (`ui/phone/plugin`), which the phone draws in place of its plain page of narration while
+  `SittingReader` has a view. Before, its page stood only while a paper question was open, and the plain page of narration came back between two questions.
+- **He may say something or lay a paper down, both at the same moment.** The writer's exhibit is a window (`optional`) and the next question blocks behind it; the engine offered
+  only the blocking one, so no window could be answered in the app. `SessionState.window` is the tool that stays open beside the question. The room draws the question's own card
+  between the record and his table and takes papers for the window.
+- **What nobody says is not lost.** The plain page showed "She almost laughs."; the record leaves it out, for a clerk writes what is said. `SittingView.asides` keeps it, and the page
+  shows it in pencil between the numbered lines, without a number: he saw it, the record did not.
+- **All papers** lets him leave the room for his phone (`PhoneUiState.away`) and come back under its name. While they speak a paper goes back to the table with its mark, and the bench
+  says whose turn it is or "Let that be said first."
+- A tool that the story waits for in a scene that stays open by itself opens at once and cannot be put away, because no bar would bring it back. (Not run yet; see `resume/s14.md`.)
+
+Left open by P70.13 to P70.16:
+- Nothing drives `RoomSound` yet: the knock and the silence of the room need a player behind it.
+- The hint after a miss lies over the room: it belongs beside the page or on the edge of the table.
+
 Done when:
+- [JVM] P70WiringTest: the practice title is opened in the real app; the room is there from the first word to the last, two questions are answered with papers, one with words, and the
+  journal is the engine's own
 - [BUILD] `PluginWiringTest` lists the four kinds; a release build has no word of the fixture; `checkGenericity`, `mountCheck` pass
 - [JVM] P70WordsTest: every key has its three languages and no word is longer than its button at 360 dp, font 1.5
 
@@ -371,13 +397,17 @@ Done when:
 
 Depends on: P70.05, S06, S02 `History.papers`
 
-Files: `engine/src/main/kotlin/studio/engine/paper/SessionPapers.kt`, `engine/src/test/kotlin/studio/engine/paper/SessionPapersTest.kt`, the patch for the directory
+Files: `engine/src/main/kotlin/studio/engine/paper/WrittenPapers.kt`, `engine/src/test/kotlin/studio/engine/paper/WrittenPapersTest.kt`, S02's two doors (`docs/book3/hand/s14-papers.patch`)
 
 `WrittenPapers` for a session: this episode's papers at this frame, and those of finished episodes rebuilt by replay. The record can be opened from the
 files at any time, also while the sitting runs, and its lines can be answers later.
 
+Decided while building: a written paper is no `FileContent`. The directory is data of the title, and a paper out of play has no folder, no date and no gate there. The
+files app (S06) lists `WrittenPapers.now` and `earlier` beside its folders and opens the record page. The key is the episode and the id together, for every evening can
+have a `record.first`.
+
 Done when:
-- [JVM] SessionPapersTest: the record two episodes later is equal line by line to the one he saw; an episode replayed from an old save without the new
+- [JVM] WrittenPapersTest: the record two episodes later is equal line by line to the one he saw; an episode replayed from an old save without the new
   codes still gives a record, with the option's first paper in place of the exact one
 
 ## P70.23 [S] The road without eyes, ears or a steady hand

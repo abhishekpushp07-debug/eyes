@@ -9,6 +9,7 @@ import kotlinx.coroutines.withContext
 import studio.engine.casefile.Book
 import studio.engine.casefile.book
 import studio.engine.director.RevealedWorld
+import studio.engine.paper.WrittenPaper
 import studio.engine.query.NotebookPage
 import studio.engine.query.faces
 import studio.engine.world.SeasonState
@@ -58,6 +59,9 @@ internal class SessionPast(
     /** The same without waiting. Whoever asks him for a face has waited for [met] before he drew them. */
     fun known(frame: SessionState): PersistentSet<ContactId> =
         before?.takeIf { it.first == frame.playback }?.second ?: persistentSetOf()
+
+    suspend fun papers(frame: SessionState): PersistentList<WrittenPaper> =
+        list(frame) { archive.papers(frame.episode, it) }
 
     /** Null once [frame] belongs to a run that is over. */
     suspend fun book(frame: SessionState): Book? {

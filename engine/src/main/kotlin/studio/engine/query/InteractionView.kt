@@ -221,9 +221,11 @@ public fun TitleSession.argumentMessage(
 ): Target.Message? = visibleArgumentMessage(frame, thread, seq)
 
 /** A locked, hidden or superseded question has no active controls. */
-private fun TitleSession.activeTargets(frame: SessionState): List<Target>? {
-    if (state.value !== frame || frame.decisionContext == null) return null
-    val question = frame.interaction ?: return null
+private fun TitleSession.activeTargets(
+    frame: SessionState,
+    question: InteractionView? = frame.interaction,
+): List<Target>? {
+    if (question == null || state.value !== frame || frame.decisionContext == null) return null
     if (question.present != Present.TOOL && question.present != Present.ACTION) return null
     val definition =
         frame.view.pack
@@ -279,10 +281,9 @@ public fun TitleSession.routeAnswer(
     miss: (SessionState) -> Unit,
     send: (Input.Submit) -> Unit,
 ): Boolean {
-    val targets = activeTargets(frame) ?: return false
-    val question = frame.interaction ?: return false
     val input = frame.view.asRead(answer)
-    if (question.index != input.interaction || !permitsAnswer(frame, input, targets)) return false
+    val targets = activeTargets(frame, frame.question(input.interaction)) ?: return false
+    if (!permitsAnswer(frame, input, targets)) return false
     val pack = frame.view.pack ?: return false
     val target = input.target
     if (!frame.view.raw.allowsInfo(pack, target)) return false

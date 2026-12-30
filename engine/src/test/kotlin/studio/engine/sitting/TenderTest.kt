@@ -3,19 +3,29 @@ package studio.engine.sitting
 import studio.engine.SessionClock
 import studio.engine.director.Pace
 import studio.engine.perform
+import studio.engine.query.argumentView
 import studio.engine.session.Intent
 import studio.engine.sessionClock
+import studio.engine.sitting.SittingReader.ChainVerdict
+import studio.engine.sitting.SittingReader.Tender
 import studio.engine.vm.Input
 import studio.kernel.AssetId
 import studio.kernel.PinId
+import studio.script.model.Cast
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.ClaimId
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.SayMeta
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
 import studio.script.model.story.Sitting.MoveKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -70,13 +80,15 @@ internal class TenderTest {
                 .toList()
     }
 
-    private fun Room.sit(act: Bench.() -> Unit) =
-        (title to pack).sessionClock().use { time ->
-            time.perform(Intent.Unlock())
-            time.perform(Intent.SetPace(Pace.INSTANT))
-            time.perform(Intent.Focus(OpContext.InThread(desk)))
-            Bench(time).act()
-        }
+    private fun Room.sit(
+        title: TitlePack = this.title,
+        act: Bench.() -> Unit,
+    ) = (title to pack).sessionClock().use { time ->
+        time.perform(Intent.Unlock())
+        time.perform(Intent.SetPace(Pace.INSTANT))
+        for (chat in listOf(desk, second, desk)) time.perform(Intent.Focus(OpContext.InThread(chat)))
+        Bench(time).act()
+    }
 
     @Test
     fun theSamePaperBeforeAndAfterASentenceIsTwoAnswers() {
@@ -108,6 +120,37 @@ internal class TenderTest {
                     .text,
             )
             assertEquals(witness, view.exhibits.single().item)
+        }
+    }
+
+    /** He may ask her something, or say nothing and lay a paper down: both lie before him at the same time. */
+    @Test
+    fun aPaperGoesDownWhileAQuestionIsAskedAndTheQuestionStays() {
+        val asked = Round(move(MoveKind.QUESTION), listOf(OptionDef("Who else?"), OptionDef("Nothing")))
+        hearing(exhibit.copy(resolution = Resolution.OPTIONAL), asked, floor = nell).sit {
+            assertEquals(SECOND, session.state.value.interaction?.index)
+            assertEquals(MoveKind.EXHIBIT, assertNotNull(reader.view(session.state.value)?.move).kind)
+            val held = assertNotNull(session.argumentView(session.state.value, assertNotNull(session.state.value.window)))
+            assertTrue(held.evidence.any { it.first == Target.Thread(desk) })
+            assertEquals(Tender.Sent, lay(paper))
+            assertEquals(listOf(FIRST), chosen(FIRST))
+            assertEquals(SECOND, session.state.value.interaction?.index)
+            assertEquals(MoveKind.QUESTION, assertNotNull(reader.view(session.state.value)?.move).kind)
+            assertEquals(null, session.state.value.window)
+            assertEquals(Tender.Unmoved, lay(paper))
+            play(Input.Choose(SECOND, FIRST))
+            assertEquals(listOf(FIRST), chosen(SECOND))
+        }
+    }
+
+    @Test
+    fun theQuestionMayComeFirstAndThePaperAfterIt() {
+        val asked = Round(move(MoveKind.QUESTION), listOf(OptionDef("Who else?")))
+        hearing(exhibit.copy(resolution = Resolution.OPTIONAL), asked, asked).sit {
+            play(Input.Choose(SECOND, FIRST))
+            assertEquals(SECOND.inc(), session.state.value.interaction?.index)
+            assertEquals(Tender.Sent, lay(paper))
+            assertEquals(listOf(FIRST), chosen(FIRST))
         }
     }
 
@@ -219,6 +262,28 @@ internal class TenderTest {
             hearing(chain, before = before).sit {
                 assertEquals(Tender.Refused(ChainVerdict.SameVoice(FIRST, SECOND, name)), lay(witness, other))
             }
+        }
+    }
+
+    /** The first writer stands in a chat of the past. Nobody knows her before he has the file. */
+    @Test
+    fun aRefusalKnowsTheFirstWriterOnceTheOldChatIsHis() {
+        val key = "The key was in my bag."
+        val copy = says(chair, key).copy(meta = SayMeta(forwarded = true))
+        val room = hearing(chain, before = listOf(enter(second), says(nell, key), enter(desk), copy))
+        val (olds, others) =
+            room.title.cast.threads
+                .partition { it.id == second }
+        val threads =
+            others + olds.map { ThreadDef(it.id, it.written, ThreadKind.ARCHIVE, it.title, it.host, it.members) }
+        val without = room.title.copy(cast = Cast(room.title.cast.contacts, threads))
+        val papers = assertNotNull(room.title.files)
+        val chat = papers.files.first().copy(id = AssetId("chat"), source = FileContent.OldChat(second))
+        val with = without.copy(files = FileDirectory(papers.folders, papers.files + chat))
+        room.sit(without) { assertEquals(Tender.Unmoved, lay(witness, Target.Message(desk, key))) }
+        room.sit(with) {
+            val same = ChainVerdict.SameVoice(FIRST, SECOND, "Nell")
+            assertEquals(Tender.Refused(same), lay(witness, Target.Message(desk, key)))
         }
     }
 

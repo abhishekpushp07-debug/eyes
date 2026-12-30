@@ -182,7 +182,7 @@ private fun InstalledSurfaces.installedPages(
                     seenIntros,
                     status = {
                         installedStatus(installation, minute, pull, images)
-                        if (state.overlay?.pinned == true) promptBar()
+                        if (state.away || state.overlay?.pinned == true) promptBar()
                     },
                 ) {
                     pageLayers(installation, this, slots, notices, theme)

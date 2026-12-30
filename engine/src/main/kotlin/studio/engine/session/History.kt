@@ -10,6 +10,8 @@ import studio.engine.director.RevealedWorld
 import studio.engine.edit.changesAnother
 import studio.engine.edit.edits
 import studio.engine.edit.worded
+import studio.engine.paper.WrittenPaper
+import studio.engine.paper.papers
 import studio.engine.query.NotebookPage
 import studio.engine.query.lasting
 import studio.engine.query.signedPage
@@ -99,6 +101,20 @@ internal class History(
                 if (index.inc() < key.episode) pages.addAll(episodes[index].pages)
             }
             pages.build()
+        }
+
+    /** What he wrote and signed on those evenings, and the records of them, the newest first. */
+    suspend fun papers(
+        key: EpisodeKey,
+        season: SeasonState,
+    ): PersistentList<WrittenPaper> =
+        mutex.withLock {
+            if (season !== cached) update(key, season)
+            episodes
+                .take(key.episode.dec())
+                .asReversed()
+                .flatMap { it.papers }
+                .toPersistentList()
         }
 
     /** The same episodes at their end, oldest first. One whose pack is gone or no longer fits is left out. */
@@ -217,8 +233,11 @@ internal class History(
             world.pages.keys
                 .sortedDescending()
                 .mapNotNull { pack.signedPage(world, it) }
-        val end = RevealedWorld(world, world.seq, pack.finished(), story.build())
-        return Transcript(end, pages, pack.pinSources(), chapter = Chapter(title, end, pack))
+        val rows = story.build()
+        // Papers are written here, where the pack still has its operations, pins and notes.
+        val papers = RevealedWorld(world, world.seq, pack, rows).papers(title)
+        val end = RevealedWorld(world, world.seq, pack.finished(), rows)
+        return Transcript(end, pages, pack.pinSources(), chapter = Chapter(title, end, pack), papers = papers)
     }
 
     private data class Transcript(
@@ -228,6 +247,7 @@ internal class History(
         val date: StoryDate? = null,
         val chapter: Chapter? = null,
         val places: RevealedWorld? = null,
+        val papers: List<WrittenPaper> = emptyList(),
     )
 
     private companion object {

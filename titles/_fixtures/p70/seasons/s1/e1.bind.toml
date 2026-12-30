@@ -16,10 +16,12 @@ source = "file(register)"
 
 [[pin]]
 id = "P05"
-source = 'message(bea, "I was at her side hatch")'
+source = 'message(bea, 09:07, "I was at her side hatch")'
 
 [[choice]]
 at = "She breathes in"
+present = "tool"
+tool = "objection"
 route = "scene"
 deadline = 8
 [[choice.option]]

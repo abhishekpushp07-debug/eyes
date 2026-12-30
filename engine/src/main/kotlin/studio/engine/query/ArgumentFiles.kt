@@ -21,9 +21,13 @@ import studio.script.model.ir.Target
 public typealias ArgumentFile = Selectors.ArgumentFile
 
 internal fun TitleSession.visibleArgumentFiles(frame: SessionState): PersistentList<ArgumentFile> {
+    val asked = listOfNotNull(frame.interaction, frame.window).any { frame.argumentView(it) != null }
+    return if (asked) revealedPages(frame) else persistentListOf()
+}
+
+/** Every document he can open now, with its lines, whether somebody asks for one or not. */
+public fun TitleSession.revealedPages(frame: SessionState): PersistentList<ArgumentFile> {
     if (frame !== state.value) return persistentListOf()
-    val prompt = frame.interaction ?: return persistentListOf()
-    if (frame.argumentView(prompt) == null) return persistentListOf()
     val pack = frame.view.pack ?: return persistentListOf()
     val directory = revealedFiles(frame) ?: return persistentListOf()
     val owners =

@@ -50,6 +50,13 @@ public data class SessionState(
     public val episode: EpisodeKey get() = view.raw.episode
     public val interaction: InteractionView? get() = view.interaction
 
+    /** A tool that stays open beside the question he is asked. */
+    public val window: InteractionView? get() = view.window
+
+    /** Whatever he may answer now, by its number. */
+    internal fun question(index: Int): InteractionView? =
+        listOfNotNull(interaction, window).firstOrNull { it.index == index }
+
     public class PinArrival internal constructor(
         public val rows: ItemsPrefix,
         public val row: Item.PinDrop,

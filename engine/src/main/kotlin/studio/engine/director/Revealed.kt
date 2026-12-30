@@ -22,6 +22,7 @@ import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
 
 private const val START = 0
 private const val HALF = 2
@@ -154,6 +155,15 @@ public class RevealedWorld internal constructor(
             if (revealed < raw.seq || pack == null) return null
             val index = raw.pending.interaction ?: raw.pending.optional.firstOrNull() ?: return null
             return raw.interactionView(pack, index)
+        }
+
+    /** A tool that stays open while something else is asked. He may lay down a thing in place of an answer. */
+    internal val window: InteractionView?
+        get() {
+            if (revealed < raw.seq || pack == null || raw.pending.interaction == null) return null
+            return raw.pending.optional
+                .mapNotNull { raw.interactionView(pack, it) }
+                .firstOrNull { it.present == Presentation.TOOL }
         }
 
     public val offers: PersistentMap<PinId, PinOffer>

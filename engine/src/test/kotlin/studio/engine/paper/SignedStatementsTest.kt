@@ -104,7 +104,7 @@ internal class SignedStatementsTest {
         assertEquals(ONE, desk.papers(world, before.seq.inc()).size)
     }
 
-    private val other = form.copy(ask = ONE, paper = form.paper?.copy(id = AssetId("second")))
+    private val other = form.copy(at = Desk.next, paper = form.paper?.copy(id = AssetId("second")))
 
     private fun anything(vararg reaction: Op) =
         OptionDef(

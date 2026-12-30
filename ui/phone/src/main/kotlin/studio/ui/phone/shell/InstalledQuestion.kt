@@ -49,7 +49,7 @@ internal fun installedQuestion(
     val aside = state.overlay?.pinned == true
     val prompt =
         installation.currentTool()?.takeIf {
-            state.showsPhoneStatus && !aside && !installation.inComposer(it, state)
+            state.showsPhoneStatus && !aside && !state.away && !installation.inComposer(it, state)
         }
     val kind = prompt?.tool.orEmpty()
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)

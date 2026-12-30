@@ -150,6 +150,7 @@ internal class SeasonRules(
                 // 70
                 SittingCheck,
                 // 71
+                ClauseCheck,
                 // 72
                 SeasonCheck { caseProblems(it.source, it.tree, it.episodes, it.sealed()) },
                 SeasonCheck(::sealProblems),

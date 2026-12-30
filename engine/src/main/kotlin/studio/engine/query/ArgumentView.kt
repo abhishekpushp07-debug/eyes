@@ -19,6 +19,7 @@ import studio.engine.vm.ToolKinds
 import studio.engine.vm.choiceDirection
 import studio.engine.vm.searchableText
 import studio.engine.world.Item
+import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
@@ -41,7 +42,7 @@ internal fun SessionState.visibleArgumentView(
     request: InteractionView,
     files: RevealedFiles?,
 ): ArgumentView? {
-    val prompt = request.takeIf { interaction == it && acceptsArgument(it) } ?: return null
+    val prompt = request.takeIf { question(it.index) == it && acceptsArgument(it) } ?: return null
     val pack = view.pack ?: return null
     val compare = prompt.tool == COMPARE
     val fields = pack.publicFields(prompt.index, compare) ?: return null
@@ -158,14 +159,21 @@ private fun Item.Bubble.label(): String {
     return listOfNotNull(visibleFragment(), hour).joinToString(" · ")
 }
 
+/** What he has kept so far, whether somebody asks for it or not. */
+public val SessionState.heldPins: List<PinId> get() = visiblePins().held.toList()
+
+/** The question for which he may go through his phone. */
+public val SessionState.roaming: InteractionView?
+    get() = listOfNotNull(interaction, window).firstOrNull { it.roams }
+
 /** Recheck both the current question and the exact reveal. Archive grants are scoped to a session. */
 internal fun TitleSession.visibleArgumentMessage(
     frame: SessionState,
     thread: ThreadId,
     seq: Int,
 ): Target.Message? {
-    val prompt = frame.interaction ?: return null
-    if (state.value !== frame || !prompt.roams || !frame.acceptsArgument(prompt)) return null
+    val prompt = frame.roaming ?: return null
+    if (state.value !== frame || !frame.acceptsArgument(prompt)) return null
     val row = frame.view.readable(OpContext.InThread(thread), seq) ?: return null
     val fragment =
         if (row.seq < FIRST_ARGUMENT_ROW) {
@@ -192,8 +200,7 @@ internal fun TitleSession.visibleCrossSubmission(
     input: Input.Submit,
 ): Boolean {
     if (input.saved || input.seq != null || input.episode != null) return false
-    val prompt = frame.interaction ?: return false
-    if (!prompt.handsInPieces || prompt.index != input.interaction) return false
+    val prompt = frame.question(input.interaction)?.takeIf { it.handsInPieces } ?: return false
     val board = argumentView(frame, prompt) ?: return false
     val items = board.submittedItems(input.target) ?: return false
     if (items.size !in board.lengths) return false

@@ -3,15 +3,15 @@ package studio.ui.phone.shell
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.WallClock
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.PlaybackServices
 import studio.ui.phone.plugin.Plugins
+import studio.ui.phone.plugin.ScenePlugin
 
 /** [button] is one small button from outside in the status bar. Without one the bar keeps its room for itself. */
 public class PhoneTools(
@@ -67,6 +67,10 @@ public class PhoneInstallation(
         title.manifest.apps
             .mapNotNull { app -> plugins.app(app.kind)?.let { app to it } }
             .toMap()
+
+    /** The room of a phase that is open at [frame]. */
+    internal fun roomAt(frame: SessionState): ScenePlugin? = plugins.scenes.firstOrNull { it.open(frame) != null }
+
     internal val routes =
         InstalledRoutes(
             apps.keys.map { it.id }.toSet(),
