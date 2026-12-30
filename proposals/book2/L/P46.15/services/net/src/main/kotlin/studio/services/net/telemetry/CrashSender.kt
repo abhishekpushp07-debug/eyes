@@ -76,8 +76,9 @@ class CrashSender<T>(
                         // A deletion can begin and finish while the final window is being sampled.
                         val ready = available(start, current, reservation)
                         if (!queue.currentCrash(ticket)) return@send
-                        // The last queue read can cross midnight after the quota check.
-                        val rejected = !ready || day() != today || queue.withPost { post(body) } == 400
+                        // The last queue read can cross midnight or a change of terms.
+                        val rejected = !ready || consent.state(Diagnostics) !== current || day() != today ||
+                            queue.withPost { post(body) } == 400
                         queue.finishCrash(ticket, rejected)
                     }
                 } finally {

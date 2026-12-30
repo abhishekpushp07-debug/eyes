@@ -99,3 +99,9 @@ refuses report 1 locally and removes its reference. The slot remains charged to
 day 10. Reports 2 through 6 use day 11's five slots and 7 waits for day 12. A reply crossing
 midnight after dispatch still leaves the reference dated to the reservation day.
 The collector draft returns no expiry date. Its real storage rule remains open.
+
+Change diagnostic terms during the last read of the reserved ID. The previous
+sender could still hand the first report to the port. Check the exact grant
+again after that read, before posting. The reserved attempt stays charged.
+The other old report is purged. After renewed consent only a new incident
+may be dispatched. Keep reads and dispatch on the single app writer.

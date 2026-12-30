@@ -364,6 +364,28 @@ class CrashSenderTest {
         check(posts.isEmpty() && quota.attempts == 0 && disk.data.isEmpty())
     }
 
+    @Test fun changedTermsDuringFinalReadBlockDispatchAndReplay() = with(Trial()) {
+        grant()
+        val sender = open(1)
+        check(sender.incident(1, id(1), 1) && sender.incident(1, id(2), 2))
+        afterReplace = {
+            afterReplace = {}
+            atRead = {
+                atRead = {}
+                words++
+            }
+        }
+        open(2)
+        check(words == 2 && posts.isEmpty()) { "terms=$words posts=$posts" }
+        check(quota == CrashQuota(2, day, 1))
+        check(queue.pending(Diagnostics).isEmpty() && queue.remembered().isEmpty())
+        grant()
+        val fresh = open(3)
+        check(posts.isEmpty() && fresh.incident(3, id(3), 3))
+        open(4)
+        check(posts == listOf(3) && queue.remembered() == listOf(id(3)))
+    }
+
     @Test fun midnightDuringFinalReadCannotChargeYesterdayForTodaysPost() = with(Trial()) {
         grant()
         val sender = open(1)
