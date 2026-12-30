@@ -15,7 +15,7 @@ words = "I will send you the list of keys tomorrow."
 | `thread` | `id` | A name of its own. The player never sees it. |
 | `thread` | `made` | The line that makes the promise, with its episode in front, or `"flag KEY"` when one of his own replies makes it. |
 | `thread` | `kept` | The lines that keep it, or `"flag KEY"`. Several when the roads differ. Left out, it stays open on every road. |
-| `thread` | `words` | What he is shown: a quote from the episode in which the promise is made. Without it the thread is yours alone and never reaches the phone. |
+| `thread` | `words` | What he is shown: a quote from the episode in which the promise is made. Without it the thread is yours alone and never reaches the phone. He must have read the quote on every road that makes the promise: a line that always comes before it, the line itself, the answer that makes it, or the reply to this answer. |
 
 The case file is an app that lies on his phone only when `title.toml` lists it: `[[apps]]` with `id = "casefile"`, `kind = "casefile"`
 and `label = "Case file"`, the name under its icon.
