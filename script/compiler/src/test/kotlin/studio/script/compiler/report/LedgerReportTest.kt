@@ -91,6 +91,72 @@ internal class LedgerReportTest {
         assertContains(page, "- Runa, reads along (lamp), from e1 09:40 on, always\n")
     }
 
+    /** Somebody acts on it between the two lines. The later one has no condition and still comes too late. */
+    @Test
+    fun whatIsToldAfterwardsIsNotKnownYet() {
+        val late =
+            """
+            [[fact]]
+            id = "gate"
+            is = "It is shut"
+            told = ['e1 message(runa, "It is shut")']
+            acts = ['e1 message(tove, "Is it so")']
+            """
+        val evening = SmallTitle("@ Tove\n09:00 Tove: Is it so?\n@ GROUP · Yard\n09:40 Runa: It is shut.")
+        assertContains(
+            evening.page("ledger" to late.replace("message(runa", "message(yard")),
+            "- Tove has not learned it yet\n",
+        )
+    }
+
+    /** For everybody the question comes after 09:00, whatever the clock said in a branch that some have played. */
+    @Test
+    fun aChoiceBehindABranchHasTheMinuteBeforeTheBranch() {
+        val evening =
+            SmallTitle(
+                """
+                @ Tove
+                09:00 Tove: The gate squeaks.
+                ? Go there?
+                - [ok] Yes => {GONE}
+                - [ok] No => {STAYED}
+                % IF GONE | At the gate
+                11:30 Tove: You are late.
+                % END
+                ? Is it shut?
+                - [ok] Yes, it is => {SHUT}
+                - [ok] No idea => {OPEN}
+                """,
+            )
+        val told =
+            """
+            [[fact]]
+            id = "gate"
+            is = "It is shut"
+            [[told]]
+            fact = "gate"
+            at = 'e1 Is it shut'
+            option = "Yes"
+            who = ["tove"]
+            """
+        assertContains(evening.page("ledger" to told), "- e1 09:00 Is it shut? => Yes, it is")
+    }
+
+    @Test
+    fun aLedgerThatPointsAtNothingIsNoPage() {
+        for (wrong in listOf(book.replace("So I walk", "Nobody wrote this"), book.replace("\"Yes\"", "\"Maybe\""))) {
+            val problems = LedgerReport.of(small.source, small.with("ledger" to wrong)).problemsOrEmpty()
+            assertEquals(
+                setOf("book/ledger.toml"),
+                problems.map { it.ref?.file }.toSet(),
+                "An empty page says all is well",
+            )
+        }
+    }
+
+    private fun SmallTitle.page(vararg books: Pair<String, String>): String =
+        assertNotNull(LedgerReport.of(source, with(*books)).getOrNull())
+
     private companion object {
         const val TITLE = "title.pack"
 

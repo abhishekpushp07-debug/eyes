@@ -1,0 +1,47 @@
+package studio.ui.phone.shell
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import studio.engine.query.InteractionView
+import studio.engine.query.Watch
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.Target
+import studio.script.model.words.P53Words
+import studio.ui.kit.Studio
+import studio.ui.phone.plugin.AppRoute
+
+private const val CHANNEL = "channel"
+private const val DEVICES = "devices"
+
+/**
+ * Words that can go more than one way stand in the composer of the conversation they were asked in, like every other reply.
+ * There the phone has nothing to add. Everywhere else the bar leads back to them.
+ */
+internal fun PhoneInstallation.inComposer(
+    prompt: InteractionView,
+    state: PhoneUiState<AppRoute>,
+): Boolean {
+    val here = (state.current as? PhoneRoute.App)?.route?.thread ?: return false
+    val asked = Watch.channel(owner.state.value)?.takeIf { it.question == prompt.index } ?: return false
+    return prompt.context == OpContext.InThread(here) && Target.Thread(here) in asked.ways
+}
+
+/** They explain themselves, so no introduction comes first. What does not lie in the composer comes by itself, once. */
+@Composable
+internal fun toIntroduce(
+    prompt: InteractionView?,
+    open: (String) -> Unit,
+): InteractionView? {
+    val alone = prompt?.takeIf { it.tool == DEVICES || (it.tool == CHANNEL && it.context !is OpContext.InThread) }
+    LaunchedEffect(alone?.index) { alone?.tool?.let(open) }
+    return prompt?.takeIf { it.tool != CHANNEL && it.tool != DEVICES }
+}
+
+/** What the button of the bar says when the title has no name for it. */
+@Composable
+internal fun ownToolName(kind: String): String? =
+    when (kind) {
+        CHANNEL -> Studio.lexicon.text(P53Words.WAYS)
+        DEVICES -> Studio.lexicon.text(P53Words.DEVICES)
+        else -> null
+    }

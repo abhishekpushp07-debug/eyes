@@ -118,7 +118,7 @@ public class CasePlugin(
                 val hands =
                     remember(table, held.isEmpty()) { CaseHands(table::choose, table::take, pick, fetch, table::say) }
                 CaseTable(sight, hands, phone.pictures, closing::value) { option ->
-                    table.offer { Cases.choose(session, session.state.value, option) }
+                    table.offer(Cases.papers(session, option)) { Cases.choose(session, session.state.value, option) }
                 }
             }
 
@@ -159,6 +159,7 @@ public class CasePlugin(
             val stage = laid.stage
             if (stage is Stage.Said) {
                 delay(THINK_MS)
+                stage.then?.let { return@LaunchedEffect table.answer(stage, it) }
                 if (lay(table, laid, stage)) delay(ANSWER_MS)
                 table.answer(stage, Stage.Open)
             } else if (stage is Stage.Held) {

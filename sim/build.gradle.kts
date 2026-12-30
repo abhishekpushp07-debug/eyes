@@ -6,14 +6,16 @@ plugins {
 
 dependencies {
     implementation(project(":engine"))
+    implementation(project(":panel"))
     implementation(libs.coroutines.core)
     implementation(project(":script:compiler"))
 }
 
 // Development IR tests depend on local writer inputs. Only file fingerprints enter the test cache key.
 tasks.withType<Test>().configureEach {
-    dependsOn(":compileTitles")
+    dependsOn(":compileTitles", ":script:compiler:cartFixture")
     inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
+    inputs.dir(rootProject.file("script/compiler/build/fixtures/cart"))
     inputs.dir(layout.projectDirectory.dir("src/test/golden"))
     inputs.file(layout.projectDirectory.file("expected-hash.txt"))
     inputs.file(rootProject.file("titles/_fixtures/mini/COVERAGE.md"))
@@ -62,6 +64,17 @@ tasks.register<Test>("seasonCampaign") {
     include(seasonCampaignClass)
     systemProperty("studio.title", providers.gradleProperty("studio.title").getOrElse("p75"))
     systemProperty("studio.seasons", providers.gradleProperty("studio.seasons").getOrElse("10000"))
+    val engine =
+        providers.exec {
+            workingDir(rootDir)
+            commandLine("python3", "tools/book3/season_reports.py", "--engine")
+        }
+    systemProperty(
+        "studio.engine",
+        engine.standardOutput.asText
+            .get()
+            .trim(),
+    )
     val report = rootProject.layout.buildDirectory.file("reports/season/campaign.json")
     outputs.file(report)
     outputs.upToDateWhen { false }

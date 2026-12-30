@@ -13,12 +13,24 @@ internal class SilenceMark(
     val lane: LaneId,
     val quiet: Quiet,
     val at: Double,
+    val from: Double = quiet.gap.at.minutes,
+    val to: Double = quiet.gap.until.minutes,
 ) {
     val gap: Gap get() = quiet.gap
-    val from: Double = gap.at.minutes
-    val to: Double = gap.until.minutes
+
+    /** Whole ones, also while a clock turns. */
+    val minutes: Int get() = (Math.rint(to) - Math.rint(from)).toInt()
     private val up = at - from
     private val down = to - at
+
+    /** The same bracket when a clock has moved what it bites into. The finger keeps its share of the way. */
+    fun now(
+        quiet: Quiet,
+        span: ClosedFloatingPointRange<Double> = quiet.gap.at.minutes..quiet.gap.until.minutes,
+    ): SilenceMark {
+        val at = span.start + (at - from) / (to - from) * (span.endInclusive - span.start)
+        return SilenceMark(lane, quiet, at, span.start, span.endInclusive)
+    }
 
     /** The minutes it spans after [elapsed] ms. */
     fun span(elapsed: Double): ClosedFloatingPointRange<Double> {

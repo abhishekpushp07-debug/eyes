@@ -71,7 +71,9 @@ internal class CustodyCheckTest {
             more: String = "",
         ) = "[[held]]\nthing = \"$thing\"\nby = \"$by\"\nfrom = \"14 Nov 2029, 08:10\"\n$more"
         val short = hand("bag 31", "odell", "until = \"14 Nov 2029, 08:30\"\n")
-        only(ledger("[[paper]]" to "$short[[paper]]"), book, "bag 31", twice)
+        // The label gives it to Lund at 08:05. The row of that label stands in line 74, below the five new ones.
+        val both = "'bag 31' at one time: Lund from 14 Nov 2029 08:05 ($book:74) and Odell from 14 Nov 2029 08:10"
+        only(ledger("[[paper]]" to "$short[[paper]]"), book, both, twice)
         val keys = hand("a key", "odell") + hand("a key", "pell")
         only(ledger("[[paper]]" to "$keys[[paper]]"), book, "a key", twice)
         val worlds = hand("a key", "odell", "given = \"HEARD\"\n") + hand("a key", "pell", "given = \"UNHEARD\"\n")

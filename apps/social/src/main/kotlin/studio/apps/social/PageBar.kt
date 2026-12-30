@@ -51,3 +51,22 @@ internal fun RowScope.SignedLine(by: Signed) {
         Text(by.minute, Modifier.alignByBaseline(), Studio.type.mono, Studio.colors.onSurfaceMedium, SINGLE)
     }
 }
+
+/** The name of the app over its first page. */
+@Composable
+internal fun TitleBar(
+    title: String,
+    content: @Composable RowScope.() -> Unit = {},
+) {
+    val size = Studio.dimens
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .reportPhoneHeader()
+            .padding(start = size.space16, end = size.space4, top = size.space8, bottom = size.space8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, Modifier.weight(FULL).heading(), Studio.type.title, maxLines = SINGLE)
+        content()
+    }
+}

@@ -53,13 +53,14 @@ internal class ProofShotPicker(
 
     @Composable
     private fun rows(inventory: Pins): PickerSources {
-        val mine = Studio.lexicon.text(LexKeys.EVIDENCE_MINE)
-        return remember(this, inventory, mine) {
+        val words = Studio.lexicon
+        val mine = words.text(LexKeys.EVIDENCE_MINE)
+        return remember(this, inventory, words) {
             val labels =
                 revealedProofPins(inventory, episode.header.name, mine) { key ->
                     episode.pins.singleOrNull { it.id == key }
                 }
-            PickerSources(selectors, inventory, labels)
+            PickerSources(selectors, inventory, labels, words)
         }
     }
 }

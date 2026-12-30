@@ -34,7 +34,7 @@ internal class LedgerLabelTest {
             emptyList(),
             listOf(inThread(ONA_CHAT), say(ONA, "Look"), Op.Grant(glove), Op.Grant(ring), say(ONA, "Well?")),
             pins = listOf(PinDef(glove, "A glove", "Grey wool"), PinDef(ring, "A ring", "Tin")),
-            tables =
+            direction =
                 mapOf(
                     LedgerTable.NAME to LedgerTable.TABLE.encode(LedgerTable(labels = listOf(Label(glove, paper.id)))),
                 ),

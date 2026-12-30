@@ -8,6 +8,7 @@ import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.script.model.CallRole
+import studio.script.model.story.StoryEvents
 
 private const val RING_MS = 3_000L
 private const val TWO_RINGS_MS = 2 * RING_MS
@@ -71,7 +72,12 @@ private fun Playback.enqueueRing(due: () -> Boolean) {
     queue.add { if (rings) endFixed(paidMs = TWO_RINGS_MS) }
 }
 
-/** An episode may end with a ring. It is heard, and then the phone goes dark. */
+/** The phone changes hands. What still rings on it rings out, and the next phone is silent. */
+internal fun Playback.enqueueRingEnd(item: Item) {
+    if ((item as? Item.Pill)?.event?.kind == StoryEvents.HANDOVER) enqueueLastRing()
+}
+
+/** An episode, or the time with one phone, may end with a ring. It is heard, and then the phone goes dark. */
 internal fun Playback.enqueueLastRing() {
     if (!calls.book.speaks) return
     enqueueRing { true }
@@ -175,7 +181,7 @@ internal fun Playback.answer(
 internal fun Playback.phone(event: Emit.ItemAdded): Boolean {
     if (!calls.book.speaks) return false
     val (ctx, item) = event
-    val hand = calls.book.byHand(event.pc)
+    val hand = calls.book.byHand(event.pc, ctx)
     when {
         hand != null -> {
             reach(hand, item)

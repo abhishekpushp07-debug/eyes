@@ -210,8 +210,8 @@ private class HearingPacks(
                     questions.withIndex().associate { (ask, question) ->
                         "choice.${ops.indexOf(Op.Ask(ask))}" to
                             question.note
-                    },
-            tables = mapOf(Sittings.TABLE.name to Sittings.TABLE.encode(mapOf("yard" to change(sitting)))),
+                    } +
+                    (Sittings.TABLE.name to Sittings.TABLE.encode(mapOf("yard" to change(sitting)))),
         )
 
     override suspend fun titles() = listOf(title.manifest.id)

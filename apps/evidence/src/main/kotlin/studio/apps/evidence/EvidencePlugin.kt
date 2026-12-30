@@ -109,9 +109,8 @@ internal class EvidencePlugin(
             val words = host.lex
             val stream =
                 remember(host, episode, grant, actions) {
-                    val mine = words.text(LexKeys.EVIDENCE_MINE)
                     val recent = actions?.media?.recent
-                    val held = host.session.visibleBoards(episode, mine, grant, recent)
+                    val held = host.session.visibleBoards(episode, words, grant, recent)
                     actions?.bookmarks?.boards(held, words, recent) ?: held
                 }
             val board by stream.collectAsState(initial = null)

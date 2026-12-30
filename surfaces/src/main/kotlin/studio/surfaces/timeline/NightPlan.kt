@@ -69,14 +69,27 @@ internal class NightPlan(
     val origin: Double = night.ends?.first ?: NOWHERE
     val lanes: List<PlannedLane>
 
+    /** In the order of the notes. */
+    val things: List<Thing>
+
+    /** The thing of another setting of the clocks at its minute in this one. */
+    fun again(thing: Thing): Thing = things[thing.index]
+
+    /** The silence between the same two things, when they are neighbours here too. */
+    fun again(quiet: Quiet): Quiet? =
+        lanes.flatMap(PlannedLane::silences).firstOrNull {
+            it.after.index == quiet.after.index && it.before.index == quiet.before.index
+        }
+
     /** Whether these are the two sides of a split, the first strand first. */
     fun parts(things: List<Thing>): Boolean =
         lanes.any { lane -> lane.doubles.any { listOf(it.first, it.second) == things } }
 
     init {
         val facts = night.reading.facts(turned)
-        val things = HashMap<LaneFact, Thing>(facts.size)
-        facts.forEachIndexed { index, fact -> things[fact] = Thing(index, night.notes[index], fact) }
+        val every = HashMap<LaneFact, Thing>(facts.size)
+        facts.forEachIndexed { index, fact -> every[fact] = Thing(index, night.notes[index], fact) }
+        things = facts.map(every::getValue)
         val byLane = facts.lanes()
         val silences = night.reading.silences(turned).groupBy(Gap::lane)
         val doubles = night.reading.doubles(turned).groupBy(Clash::lane)
@@ -84,14 +97,14 @@ internal class NightPlan(
             night.lanes.map { lane ->
                 PlannedLane(
                     lane,
-                    byLane[lane.id].orEmpty().map(things::getValue),
+                    byLane[lane.id].orEmpty().map(every::getValue),
                     silences[lane.id].orEmpty().map {
-                        Quiet(it, things.getValue(it.after), things.getValue(it.before))
+                        Quiet(it, every.getValue(it.after), every.getValue(it.before))
                     },
                     doubles[lane.id].orEmpty().map {
                         TwoPlaces(
-                            things.getValue(it.first),
-                            things.getValue(it.second),
+                            every.getValue(it.first),
+                            every.getValue(it.second),
                             it.at.minutes,
                             it.until.minutes,
                         )

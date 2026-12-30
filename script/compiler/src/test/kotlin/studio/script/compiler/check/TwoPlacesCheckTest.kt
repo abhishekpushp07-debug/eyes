@@ -57,6 +57,13 @@ internal class TwoPlacesCheckTest {
         )
     }
 
+    /** Seven minutes for a way of twelve. A ticket from about then clears her as soon as she may have come at 21:32. */
+    @Test
+    fun whoSaysAboutIsBelievedForThoseMinutes() {
+        fun nell(about: String) = check(EVENING, book = "$ROADS\n$about").count { "Nell" in it.message }
+        assertEquals(listOf(ONE, NONE), listOf("about = 4", "about = 5").map(::nell))
+    }
+
     @Test
     fun waysOfPlayThatExcludeEachOtherNeverClash() {
         assertEquals(emptyList(), check(BRANCHES))

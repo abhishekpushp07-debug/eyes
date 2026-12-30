@@ -1,0 +1,37 @@
+[[contacts]]
+id = "rill"
+name = "Rill"
+aliases = ["ME"]
+kind = "ME"
+[[contacts]]
+id = "moss"
+name = "Moss"
+brushOffs = ["Not now. Watch the street."]
+exhausted = "Later. Keep your eyes open."
+[[contacts]]
+id = "brack"
+name = "Brack"
+brushOffs = ["I am carrying three umbrellas."]
+exhausted = "I have to go."
+
+[[threads]]
+id = "moss"
+written = "Moss"
+title = "Moss"
+kind = "CHAT"
+host = "chat"
+members = ["rill", "moss"]
+[[threads]]
+id = "team"
+written = "GROUP · Night Team"
+title = "Night Team"
+kind = "GROUP"
+host = "chat"
+members = ["rill", "moss", "brack"]
+[[threads]]
+id = "files"
+written = "Files"
+title = "Files"
+kind = "APP"
+host = "files"
+members = ["rill"]
