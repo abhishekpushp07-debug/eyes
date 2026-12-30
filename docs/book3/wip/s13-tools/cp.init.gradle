@@ -12,7 +12,7 @@ gradle.afterProject { p ->
       t.doLast {
         def x = p.tasks.getByName(name)
         def out = new File(System.getenv('CP_OUT'), p.path.substring(1).replace(':', '.') + '.json')
-        out.text = groovy.json.JsonOutput.toJson([cp: x.classpath.files*.path, args: x.allJvmArgs, classes: x.testClassesDirs.files*.path, dir: x.workingDir.path, java: x.javaLauncher.get().executablePath.toString()])
+        out.text = groovy.json.JsonOutput.toJson([cp: x.classpath.files*.path, args: x.allJvmArgs, classes: x.testClassesDirs.files*.path, without: x.filter.excludePatterns + x.excludes, dir: x.workingDir.path, java: x.javaLauncher.get().executablePath.toString()])
       }
     }
   }
