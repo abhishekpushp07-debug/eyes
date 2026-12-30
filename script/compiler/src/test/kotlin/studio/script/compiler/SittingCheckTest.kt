@@ -146,8 +146,7 @@ internal class SittingCheckTest {
         ).map { it.code to it.severity }
         val never = listOf(ProblemCode.STORY_ANSWER_ABSENT to Severity.ERROR)
         assertEquals(never, played(paper = "-KNOWN", question = "KNOWN"))
-        // Who says no first and yes later has the paper, who says yes at once has not.
-        val some = listOf(ProblemCode.STORY_ANSWER_ABSENT to Severity.WARNING)
+        val some = listOf(ProblemCode.STORY_ANSWER_ABSENT to Severity.WARNING) // whoever says yes at once has no paper
         assertEquals(some, played(paper = "-KNOWN", question = "KNOWN", between = again))
         assertEquals(emptyList(), played(paper = "-KNOWN", question = "-KNOWN"))
         assertEquals(never, played(paper = "KNOWN", question = "-KNOWN", between = again), "a flag is never taken back")
