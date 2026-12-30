@@ -227,10 +227,12 @@ class AccessConfigTest {
             val done = history + (unit.title to unit.chapter)
             val captured = mutableListOf<AccessConfig.Progress>()
             cache.value = restoredCache().current.value
+            fun start(binding: AccessConfig, policy: RevokePolicy, owned: Entitlements) = binding.access(
+                next, third, binding.Progress(done, play, policy), installed.copy(unit = third), owned,
+            )
             var prior: RevokePolicy? = null
             for ((lost, reason) in listOf(currentPass to Removal.Refunded, nextPass to Removal.Revoked)) {
-                val disk = open()
-                val before = disk.read()
+                val before = open().read()
                 store.revoke(lost)
                 val query = store.owned()
                 check(query is StoreResult.Value)
@@ -240,7 +242,18 @@ class AccessConfigTest {
                 }
                 check(held.size == query.value.size && held.keys == before.purchased() - lost)
                 val ids = StoreResult.Value(held.keys)
-                val plan = RevokePolicy.decide(before, ids, play, reason, prior)
+                if (prior != null) {
+                    val committed = Files.readAllBytes(file)
+                    check(!open().reconcile(held, prior.removals)) { "Accepted the first removal map twice" }
+                    check(committed.contentEquals(Files.readAllBytes(file))) { "Rejected removal changed the file" }
+                    val retained = open().read()
+                    check(retained.owned() == before.owned() && retained.purchased() == setOf(nextPass))
+                    check(old.access(next, unit, captured.single(), installed, retained) == EpisodeAccess.Ready)
+                    check(start(old, prior, retained) == NeedsAppUpdate)
+                    check(start(updated, prior, retained) == EpisodeAccess.Ready)
+                }
+                val disk = open()
+                val plan = RevokePolicy.decide(disk.read(), ids, play, reason, prior)
                 check(plan.removals == mapOf(lost to reason))
                 check(disk.reconcile(held, plan.removals))
                 val after = open().read()
@@ -259,11 +272,9 @@ class AccessConfigTest {
                 check(row(active) == EpisodeAccess.Ready) { "Original play lost its finish after ${lost.value}" }
                 check(row(old.Progress(history, InProgress(unit.copy()), plan)) == NeedsPass(currentPass))
                 check(row(old.Progress(done, play, plan)) == NeedsPass(currentPass))
-                fun start(binding: AccessConfig) = binding.access(
-                    next, third, binding.Progress(done, play, plan), installed.copy(unit = third), after,
-                )
-                check(start(old) == NeedsAppUpdate)
-                check(start(updated) == if (lost == currentPass) EpisodeAccess.Ready else NeedsPass(nextPass))
+                check(start(old, plan, after) == NeedsAppUpdate)
+                val expected = if (lost == currentPass) EpisodeAccess.Ready else NeedsPass(nextPass)
+                check(start(updated, plan, after) == expected)
                 prior = plan
             }
             play.retire()

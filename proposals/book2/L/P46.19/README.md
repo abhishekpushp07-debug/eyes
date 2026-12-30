@@ -50,9 +50,12 @@ progress after retirement loses both the finish permission and the floor exempti
 
 For successive removals, give chapters two and three distinct passes. Start two at
 tick 11 and apply the restored cache. Refund its pass, then revoke the third chapter's
-pass at tick 13. Each complete fake store reply drives one reconciliation. Reopen the
-file after each commit. Carry the previous finish decision into the next query, even
-when that query removes only an unrelated pass. Omitting it loses the original finish.
+pass at tick 13. On the second complete reply, first submit the old removal map.
+Expect rejection and identical file bytes. Reopen with the first policy. Chapter two
+still finishes and chapter three is still owned. Retry that same reply with a fresh
+decision from disk. Reopen the file after each commit. Carry the previous finish
+decision into the next query, even when that query removes only an unrelated pass.
+Omitting it loses the original finish.
 A copied play and a replay need the first pass. Chapter three requires an update on
 version 3. On version 4 it goes from Ready to needing its own pass. Retire the original
 play and read both captured snapshots again. Neither bypasses the floor.
