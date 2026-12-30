@@ -33,14 +33,15 @@ internal class PaperRoads(
     /** The place at which it is over. A question that waits is over where it stands. */
     fun shut(question: Int): Int = questions.getOrNull(question)?.closesAt ?: ask(question)
 
-    /** False only for a paper that no road puts into the player's hands before the question is over. */
+    /** False only for a paper that no road puts into the player's hands [before] this line, which is where he lays it last. */
     fun holds(
         paper: Target,
         question: Int,
+        before: Int = shut(question),
     ): Boolean {
-        opening(paper)?.let { files -> return files.any { holds(Target.File(it), question) } }
+        opening(paper)?.let { files -> return files.any { holds(Target.File(it), question, before) } }
         val given = place(paper)
-        return given < shut(question) && meets(given, ask(question))
+        return given < before && meets(given, ask(question))
     }
 
     /** The files that open the old conversation in which [paper] stands. Null: it is no line of one. */

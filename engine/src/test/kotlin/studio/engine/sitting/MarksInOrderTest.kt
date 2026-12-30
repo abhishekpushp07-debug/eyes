@@ -48,6 +48,14 @@ internal class MarksInOrderTest {
         }
     }
 
+    /** The bench spoke last. What he has struck is still what she said. */
+    @Test
+    fun theBenchIsNeverStruck() {
+        val room = hearing(exhibit(OptionDef("Line", targets = listOf(line))), before = listOf(says(chair, "Go on.")))
+        val lines = assertNotNull(room.answer(FIRST).view()).record.lines
+        assertEquals(listOf("Nobody came."), lines.filter { it.struck }.map { it.text })
+    }
+
     /** The table stays open while he is asked something else. */
     @Test
     fun whatHeDoesFirstIsOnTheRecordFirst() {
