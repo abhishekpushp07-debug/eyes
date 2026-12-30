@@ -177,6 +177,7 @@ internal class WrittenSoundTest {
         assertEquals(listOf(listOf(all, knock), listOf(all, knock)), listOf(at(3_090L), at(3_106L)))
         assertEquals(listOf(all), at(2_990L), "back")
         assertEquals(listOf(listOf(all, knock), listOf(all)), listOf(at(3_090L), at(4_200L)), "far ahead")
+        assertEquals(listOf(listOf(all), listOf(all)), listOf(at(900L), at(2_250L)), "nobody hears what he jumps over")
         assertEquals(
             listOf(all),
             listOf(at(3_090L), caught.page(3_106L, false, alone).plain, at(3_122L)).last(),
@@ -215,8 +216,10 @@ internal class WrittenSoundTest {
         ) = ran(atMs, by, fromMs).apply(stop)
         assertEquals(3_003L, stopped(3_600L).reel.placeMs)
         assertEquals(3_000L, stopped(3_600L) { pin() }.mark.pinMs)
+        assertEquals(3_003L, stopped(3_600L) { lay(knownHours.first()) }.clock?.laidAtMs, "an hour, too")
         assertEquals(3_600L, stopped(3_600L, By.EAR).reel.placeMs, "an ear is on time")
         assertEquals(3_104L, stopped(3_104L, fromMs = 2_512L).reel.placeMs, "nobody can have read that yet")
+        assertEquals(3_003L, stopped(3_200L).reel.placeMs, "of two it is the later one")
         assertEquals(1_003L, stopped(2_880L).reel.placeMs, "twenty-six signs, and the way of the thumb")
         assertEquals(1_003L, stopped(3_104L).reel.placeMs, "he has read of the tone and cannot have read of the knock")
         assertEquals(4_800L, stopped(4_800L).reel.placeMs, "that was something else")

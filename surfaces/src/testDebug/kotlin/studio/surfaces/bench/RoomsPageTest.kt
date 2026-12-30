@@ -1,5 +1,9 @@
 package studio.surfaces.bench
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -11,6 +15,8 @@ import studio.script.model.ir.Target
 import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundMark
 import studio.script.model.words.P62Words
+import studio.surfaces.activate
+import studio.surfaces.description
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import kotlin.test.assertEquals
@@ -175,6 +181,28 @@ internal class RoomsPageTest {
             turns.broken.value = true
             assertEquals(1 to 0, said(hum) to said(key))
             assertEquals(1, said(Words.of("en").text(P62Words.GONE)))
+        }
+    }
+
+    /** Nobody has asked for words here yet, and "Aa" stands beside the two rooms as it does beside one recording. */
+    @Test
+    fun whoeverAsksForWordsGetsThemAndIsRidOfThemAgain() {
+        loudPhone()
+        desk.choose(desks[2])
+        val asks =
+            BenchPhone(phone.sounds, phone.rooms, phone.pictures, { false }) {
+                var asked by remember { mutableStateOf<Boolean?>(null) }
+                BenchWords(asked, false) { asked = it }
+            }
+        spokenScreen({
+            benchWords { roomsPage(desk, desks.drop(1).toPersistentList(), asks, ::sentBy) {} }
+        }) {
+            fun hums() = nodes().count { "hum" in it.label }
+            val seen =
+                List(3) {
+                    hums().also { nodes().single { it.description == "Show sounds in words" }.activate() }
+                }
+            assertEquals(listOf(0, 2, 0), seen)
         }
     }
 

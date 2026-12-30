@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
@@ -102,7 +104,7 @@ internal fun twoRooms(
             val side = if (left) here else other
             name(side?.name.orEmpty(), left)
         }
-        pictures(here, other, heard, Modifier.weight(WHOLE))
+        pictures(here, other, heard, Modifier.weight(WHOLE).heightIn(min = LEAST.dp))
         if (words) {
             pair { left -> (if (left) here else other)?.let { said(it, left, aloud = heard() == null) } }
         }
@@ -279,3 +281,6 @@ private const val WAITING = 40f
 private const val TOOTH = 6f
 private const val TOOTH_WIDTH = 2f
 private const val NAME_LINES = 2
+
+/** So high a picture still shows whether the hums run on. */
+private const val LEAST = 72

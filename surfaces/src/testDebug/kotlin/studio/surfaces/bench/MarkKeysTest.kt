@@ -81,7 +81,12 @@ internal class MarkKeysTest {
             desk.pin()
             val answer = nodes().single { "This is it" in it.description }
             assertEquals("This is it: Second 15" to "This is it: 0:15.0", answer.description to answer.label)
-            assertEquals(listOf(1, 1), listOf(P62Words.EARLIER, P62Words.LATER).map { count(it) })
+            val steps = listOf(P62Words.EARLIER, P62Words.LATER).map { Words.of("en").text(it) }
+            assertEquals(
+                listOf("−0.1", "+0.1"),
+                steps.map { key -> nodes().single { it.description == key }.label },
+                "what the eye reads on them",
+            )
             assertEquals(false, round())
             desk.goRound()
             assertEquals(true, round())

@@ -40,6 +40,8 @@ internal class SpokenBenchTest {
     private val audio = QuietAudio(BenchFixture.TONE)
     private val desk = BenchDesk(BenchFixture.bench, BenchFixture.TONE)
 
+    private val bench = BenchFixture.bench
+
     private fun bench(
         titleSilent: Boolean = false,
         play: SpokenScreen.() -> Unit,
@@ -148,6 +150,30 @@ internal class SpokenBenchTest {
             }
         }
 
+    /** From loud to silent in ten swipes, and he hears each of them. */
+    @Test
+    fun aSwipeOnAFaderIsATenth() =
+        bench {
+            val name = words.text(P62Words.of(LayerKind.VOICE))
+            val levels =
+                List(10) {
+                    swipe(name, up = false)
+                    named(P62Words.of(LayerKind.VOICE)).state
+                }
+            assertEquals((90 downTo 0 step 10).map { words.text(P62Words.LEVEL, "level" to it.toString()) }, levels)
+        }
+
+    /** A recording without a room has no plate for one: he would pull it and nothing would change. */
+    @Test
+    fun aLayerThatIsNotThereHasNoPlate() {
+        val two = bench.layers.filter { it.kind != LayerKind.ROOM }
+        val less = BenchDesk(SoundBench(bench.note, bench.file, bench.lengthMs, two, emptyList()))
+        spokenScreen({ benchWords { benchFaders(less, PullCoach.Over, reader = false) } }) {
+            val names = listOf(LayerKind.VOICE, LayerKind.BEHIND).map { words.text(P62Words.of(it)) }
+            assertEquals(names, nodes().map { it.description }.filter { it.isNotEmpty() })
+        }
+    }
+
     /** A title may name its layers in any order. With large letters a plate is lower, and a thumb still finds it. */
     @Test
     fun theVoiceLiesOnTopAndEachPlateIsHighEnoughForAThumb() {
@@ -176,6 +202,18 @@ internal class SpokenBenchTest {
             move(P62Words.PLACE, 15.9f)
             assertEquals(BenchFixture.CUT, desk.reel.placeMs)
             assertTrue(nodes().any { "The hum breaks off" in it.description })
+        }
+
+    /** What lies behind the voice stops no swipe and is no next sound: its place alone would give it away. */
+    @Test
+    fun noSwipeAndNoKeyStopsWhereSomethingIsHidden() =
+        bench {
+            desk.reel.jump(14_500L)
+            swipe(words.text(P62Words.PLACE), up = true)
+            assertEquals(15_500L, desk.reel.placeMs, "the break of the hum lies on the way")
+            desk.reel.jump(9_000L)
+            custom(words.text(P62Words.NEXT_SOUND))
+            assertEquals(13_000L, desk.reel.placeMs, "the wheels begin at 10.6 and nobody hears them")
         }
 
     /** Ten places a second over a sound that he wants to hear. He asks where he is by stopping, or by a swipe. */
@@ -230,6 +268,9 @@ internal class SpokenBenchTest {
     fun theReaderHearsThePlaceToWhichTheStripWasMoved() =
         bench {
             assertEquals(words.spokenPlace(9_000L), named(P62Words.PLACE).state)
+            desk.pin()
+            desk.nudge(-1)
+            assertEquals(words.spokenPlace(8_900L), named(P62Words.PLACE).state, "by the key of the pin")
             move(P62Words.PLACE, 23.4f)
             assertEquals(words.spokenPlace(23_400L), named(P62Words.PLACE).state)
         }

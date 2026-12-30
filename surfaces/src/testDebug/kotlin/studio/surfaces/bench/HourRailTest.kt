@@ -88,6 +88,8 @@ internal class HourRailTest {
             fun slips() = nodes().filter { it.clickable }.map { it.description to it.config.getOrNull(Selected) }
             val names = listOf("Factory siren, on the notice, 16:20", "Street lamps go on, 18:05")
             assertEquals(names.map { it to false }, slips())
+            val written = nodes().filter { it.clickable }.map { it.label }
+            assertEquals(listOf("Factory siren, on the notice, 16:20", "Street lamps go on, 18:05"), written, "the eye")
             assertEquals(1, nodes().count { it.label == "Lay it where you hear it" })
             nodes().first { it.clickable }.activate()
             assertEquals(names.map { it to (it == names.first()) }, slips())
@@ -213,6 +215,20 @@ internal class HourRailTest {
             after(400)
             assertEquals(high, flag(190))
         }
+    }
+
+    /** Its own hour and not the one that comes of it: laid a minute later, the flag looks the same. */
+    @Test
+    fun theFlagSaysItsOwnHour() {
+        val ink = Ink()
+        val seen =
+            listOf(9_000L, 75_000L).map { place ->
+                clock = SoundClock(siren, place)
+                reel.move(place)
+                fingerScreen({ flagged(ink) }) {}
+                (181..250).map { x -> (0 until 200).map { ink[x, it] } }
+            }
+        assertEquals(seen.first(), seen.last())
     }
 
     @Test
