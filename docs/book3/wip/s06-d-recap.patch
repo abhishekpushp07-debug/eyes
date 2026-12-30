@@ -1,0 +1,79 @@
+base 387c76e1. A mend, never compiled; ktlint and detekt are green with it. Not together with s06-d-breaks.patch.
+After six hours away the recap replaces the page (sessionRecap). The gate took that for turning away: 1.5 s later the phone was gone, and the page he was reading with it.
+
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt
+index a9ada815..00499480 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt
+@@ -19,6 +19,8 @@ import studio.script.model.ir.Target
+ @Stable
+ internal class ExamGate(
+     visit: Examination,
++    /** Whether the recap of a long absence lies over the phone. What is under it is not drawn, and still open. */
++    private val covered: () -> Boolean,
+     private val look: (Target) -> Unit,
+ ) {
+     private var open by mutableStateOf<Target?>(null)
+@@ -46,7 +48,9 @@ internal class ExamGate(
+     }
+ 
+     fun leave(thing: Target) {
+-        if (open == thing) open = null
++        if (open != thing) return
++        open = null
++        if (covered()) back = listOf(thing)
+     }
+ }
+ 
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
+index af9facbf..5b0b78a5 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
+@@ -26,11 +26,13 @@ import kotlinx.coroutines.flow.Flow
+ import kotlinx.coroutines.flow.distinctUntilChanged
+ import kotlinx.coroutines.flow.map
+ import kotlinx.coroutines.flow.transform
++import studio.engine.director.Recap
+ import studio.engine.phone.Examination
+ import studio.engine.phone.custody
+ import studio.engine.phone.endExamination
+ import studio.engine.phone.examination
+ import studio.engine.session.Intent
++import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.kernel.ContactId
+ import studio.kernel.Lexicon
+@@ -60,7 +62,11 @@ public fun examinedPhone(
+     val visit by visits.collectAsState(remember(visits) { session.examinationNow(title) })
+     val gate =
+         remember(session, visit?.exam, visit?.since) {
+-            visit?.let { shown -> ExamGate(shown) { session.intent(Intent.Look(session.state.value.playback, it)) } }
++            visit?.let { shown ->
++                ExamGate(shown, { session.state.value.recapped }) {
++                    session.intent(Intent.Look(session.state.value.playback, it))
++                }
++            }
+         }
+     val shut =
+         remember(
+@@ -128,13 +134,19 @@ private fun phoneTaken(
+     title: TitlePack,
+     gate: ExamGate,
+ ) {
+-    if (gate.reading && !gate.refused) return
++    val recaps = remember(session) { session.state.map { it.recapped }.distinctUntilChanged() }
++    val recapped by recaps.collectAsState(session.state.value.recapped)
++    if (recapped || (gate.reading && !gate.refused)) return
+     LaunchedEffect(session, gate, gate.refused) {
+         if (!gate.refused) delay(MOMENT_MS)
+         session.state.collect { session.endExamination(it, title) }
+     }
+ }
+ 
++/** As long as the phone tells what he has seen before. After a short absence it does not. */
++private val SessionState.recapped: Boolean
++    get() = restoredRecap != null || director.recap.let { it != null && it.awayMs > Recap.RETURN_AFTER_MS }
++
+ /** For the first frame, which must not draw a shut phone open. An overtaken state is no answer, so it asks again. */
+ private fun TitleSession.examinationNow(title: TitlePack): Examination? {
+     while (true) {

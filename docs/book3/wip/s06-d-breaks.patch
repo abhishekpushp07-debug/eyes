@@ -1,0 +1,110 @@
+base 387c76e1 plus s06-d-tests.patch. Breaks for one Android build, never compiled. Undo with git apply -R of this file only.
+  git apply docs/book3/wip/s06-d-tests.patch docs/book3/wip/s06-d-breaks.patch
+  bash tools/book3/g.sh --continue :ui:phone:testDebugUnitTest --tests '*phone.examine.*' :app:testDebugUnitTest --tests '*ExamWalkTest' --tests '*WalkPageTest'
+What must be red:
+1 ExamGate, anything opens after a restart: ExaminedHostTest "... opens the page that was read and nothing new" (P58.17)
+2 ExaminedHost, no name on the tape before the time is over: the first test of ExaminedHostTest, "Zimma: ..." (R P58.09)
+3 InstalledDesktop, the grid and dock of the title: ShutFramesTest "the home belongs to the phone in the hand" (decision 90)
+4 RootScreen, colours and wallpaper of the title: ExamWalkTest, Face at answer 2 (decision 90)
+5 WalkPage, a finding that leads nowhere: WalkPageTest, first test; no picture of the glass where it was lost: its second test (P66.14)
+Probably green, which means a test is missing:
+6 PhoneInHand, a phone without a profile is set up like nobody's and not as the title says
+7 SurfaceDrawing, a dialog of the stranger's phone names the player's own phone
+
+diff --git a/app/src/main/kotlin/studio/app/RootScreen.kt b/app/src/main/kotlin/studio/app/RootScreen.kt
+index fe3d69c1..a09f5883 100644
+--- a/app/src/main/kotlin/studio/app/RootScreen.kt
++++ b/app/src/main/kotlin/studio/app/RootScreen.kt
+@@ -118,7 +118,7 @@ private fun TitleLayer(
+     val settings = host.loadedSettings()
+     val rendering = host.graph.recovery.rendering
+     val session = (route.value as? RootState.InTitle)?.session
+-    val profile = pack?.let { session?.profileInHand(it) ?: it.manifest.phone }
++    val profile = pack?.manifest?.phone.also { session.hashCode() }
+     val lexicon = remember(pack) { titleLexicon(pack?.lexicon, Words.of(pack?.manifest?.locale)) }
+     val wallpaper = rememberWallpaper(host, selection, profile, preferences.reduceMotion)
+     StudioTheme(profile, profile?.dark ?: true, preferences.textScale, preferences.reduceMotion) {
+diff --git a/app/src/test/kotlin/studio/app/walk/WalkPage.kt b/app/src/test/kotlin/studio/app/walk/WalkPage.kt
+index bae9d372..8460f295 100644
+--- a/app/src/test/kotlin/studio/app/walk/WalkPage.kt
++++ b/app/src/test/kotlin/studio/app/walk/WalkPage.kt
+@@ -62,7 +62,7 @@ internal class WalkPage(
+ 
+     private fun WalkFacts.finding(line: String): String {
+         val stop = line.substringBefore(':')
+-        return "<a href=\"#$folder-$stop\">$stop</a>${line.removePrefix(stop).plain()} · $walk"
++        return "<a href=\"#$stop\">$stop</a>${line.removePrefix(stop).plain()} · $walk"
+     }
+ 
+     private fun roads() =
+@@ -141,6 +141,6 @@ internal class WalkPage(
+ 
+     companion object {
+         const val SHEET = "tools/book3/walk-page.html"
+-        private val LAST = listOf("lost.png", "parting.png")
++        private val LAST = listOf("parting.png")
+     }
+ }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt
+index a9ada815..b5a89382 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt
+@@ -30,7 +30,7 @@ internal class ExamGate(
+         private set
+     val reading: Boolean get() = open != null
+ 
+-    fun allows(thing: Target): Boolean = !over || thing == open || thing in back
++    fun allows(thing: Target): Boolean = !over || thing == open || back.isNotEmpty()
+ 
+     /** False: it stays shut. */
+     fun show(thing: Target): Boolean {
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
+index af9facbf..8d7aaddd 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
+@@ -88,7 +88,7 @@ private fun tapedPhone(
+     phone: @Composable () -> Unit,
+ ) {
+     var page by remember(visit?.exam) { mutableStateOf(false) }
+-    val face = visit?.let { StripFace(it.note(title), it.left, it.exam.cost, title.nameOf(it.exam.custodian)) }
++    val face = visit?.let { StripFace(it.note(title), it.left, it.exam.cost, title.nameOf(it.exam.custodian).takeIf { _ -> it.over }) }
+     Column(Modifier.fillMaxSize()) {
+         if (face != null) examStrip(face, { page = !page }, Modifier.safeTop())
+         Box(if (visit == null) Modifier.weight(FILL) else Modifier.weight(FILL).consumeWindowInsets(top())) {
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/examine/PhoneInHand.kt b/ui/phone/src/main/kotlin/studio/ui/phone/examine/PhoneInHand.kt
+index 7cbfae5b..3d45be5f 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/examine/PhoneInHand.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/examine/PhoneInHand.kt
+@@ -30,5 +30,5 @@ private fun SessionState.profile(title: TitlePack): PhoneProfile =
+         PhonesTable.TABLE
+             .of(title)
+             ?.device(it.phone)
+-            ?.profile
++            ?.run { profile ?: PhoneProfile(carrier = "Nobody") }
+     } ?: title.manifest.phone
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledDesktop.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledDesktop.kt
+index d8453324..3df03764 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledDesktop.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledDesktop.kt
+@@ -96,7 +96,7 @@ internal fun rememberDesktop(
+     }
+     return remember(apps, host, phone, icons, owner, controller) {
+         val renderers = apps.entries.associate { it.key.id to it.value }
+-        InstalledDesktop(phone.launcher(apps.keys, icons), renderers, host, controller.pageVisit) {
++        InstalledDesktop(host.title.manifest.phone.launcher(apps.keys, icons), renderers, host, controller.pageVisit) {
+             homeAnswer(installation.session) { controller.state.canAnswerAtHome() }
+         }
+     }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt
+index 2c13f7dc..dd4f63d2 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt
+@@ -102,7 +102,7 @@ private fun InstalledSurfaces.dialog(
+     val caller = permission?.fields?.get("app")
+     val context = interaction.context as? OpContext.InApp
+     val app = title.manifest.apps.firstOrNull { if (caller == null) it.id == context?.id else it.label == caller }
+-    val phone = installation.profileInHand().owner
++    val phone = title.manifest.phone.owner
+     val name = app?.label ?: caller ?: (if (phone.isBlank()) "Phone" else "$phone’s phone")
+     val permissions = permission?.fields?.get("perms")
+     val question = listOfNotNull(permissions, interaction.prompt).filter(String::isNotBlank).joinToString("\n\n")

@@ -1,0 +1,78 @@
+base 387c76e1. Tests that stay, never compiled. Goes in before s06-d-breaks.patch.
+1 ExaminedHostTest "a night away does not cost him the page he was reading": red today, by reading; green with s06-d-recap.patch.
+2 WalkPageTest: a finding is counted, leads to its picture and marks it. Green today.
+
+diff --git a/app/src/test/kotlin/studio/app/walk/WalkPageTest.kt b/app/src/test/kotlin/studio/app/walk/WalkPageTest.kt
+index d9027285..a64b0c76 100644
+--- a/app/src/test/kotlin/studio/app/walk/WalkPageTest.kt
++++ b/app/src/test/kotlin/studio/app/walk/WalkPageTest.kt
+@@ -43,6 +43,11 @@ internal class WalkPageTest : WalkCase() {
+         facts.evenings.forEach { it.standsOn(page) }
+         assertEquals(emptyList(), shown.filter { ' ' in it.trim() && it.trim() in page }, "Words of the story")
+         assertEquals(emptyList(), listOf("http", "<script", "url(", "{{").filter { it in page }, "It needs no network")
++        facts.found = listOf("e1-2: a target of 40 < 48 dp")
++        val marked = WalkPage("mini", listOf(facts), home).html(Fixtures.read(WalkPage.SHEET))
++        assertContains(marked, "1 open")
++        assertContains(marked, "<li><a href=\"#$ROAD-e1-2\">e1-2</a>: a target of 40 &lt; 48 dp")
++        assertContains(marked, "<figure id=\"$ROAD-e1-2\" class=\"bad\">")
+     }
+ 
+     @Test fun `a walk that stopped says so first and shows the glass`() {
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/examine/ExaminedHostTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/examine/ExaminedHostTest.kt
+index 4b1b035f..eeac86eb 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/examine/ExaminedHostTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/examine/ExaminedHostTest.kt
+@@ -16,6 +16,7 @@ import kotlinx.serialization.json.JsonPrimitive
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
++import studio.engine.director.Recap
+ import studio.engine.phone.examination
+ import studio.engine.session.Intent
+ import studio.engine.session.TitleSession
+@@ -70,6 +71,7 @@ internal class ExaminedHostTest {
+     private var page by mutableStateOf<Target?>(null)
+     private var drawn by mutableIntStateOf(0)
+     private var start by mutableIntStateOf(0)
++    private var sleep: (Long) -> Unit = {}
+ 
+     private val program =
+         NoticeProgram(
+@@ -181,6 +183,29 @@ internal class ExaminedHostTest {
+         }
+     }
+ 
++    /** The recap of a night lies over the whole phone, and what is under it is not drawn. He has not turned away from it. */
++    @Test
++    fun `a night away does not cost him the page he was reading`() =
++        play { view, step ->
++            spend(step)
++            intent(Intent.Pause)
++            step(100)
++            sleep(Recap.RETURN_AFTER_MS + 1_000)
++            intent(Intent.Resume)
++            step(100)
++            assertNotNull(state.value.director.recap, "The day begins with what he has seen before")
++            page = null
++            step(60_000)
++            assertNotNull(state.value.interaction, "The story has heard nothing")
++            intent(Intent.DismissRecap(state.value.playback))
++            page = pictures[1]
++            step(60_000)
++            assertTrue(view.says("Page two"), "It lies there as he left it")
++            page = null
++            step(5_000)
++            assertNull(state.value.interaction, "Now he has turned away")
++        }
++
+     private fun spend(step: (Long) -> Unit) =
+         pictures.take(2).forEach {
+             page = it
+@@ -196,6 +221,7 @@ internal class ExaminedHostTest {
+     private fun play(walk: TitleSession.(ComposeView, (Long) -> Unit) -> Unit) =
+         program.session(episode, title).use { time ->
+             val session = time.director
++            sleep = time::advance
+             page = null
+             // His own phone first, then the one that is handed to him.
+             repeat(2) {
