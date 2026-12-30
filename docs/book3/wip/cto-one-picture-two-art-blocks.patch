@@ -1,0 +1,26 @@
+Base 4ecaa34b6. A test only, of the CTO's examiner; not compiled, not run. For S07, decision 153.
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/CompareBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/CompareBindingTest.kt
+index a22baa8a4..1490f53d4 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/CompareBindingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/CompareBindingTest.kt
+@@ -62,6 +62,20 @@ class CompareBindingTest {
+         assertEquals(ProblemCode.BIND_COMPARE_ASPECT, bind(scene.replace("8:6", "8:7")).problems.last().code)
+     }
+ 
++    /**
++     * One photo lies in a chat and hangs on a clue, and only one of its two blocks has the places. The phone takes the block
++     * that comes last in the story, the check the one that comes last in the file: he touches the right place and misses.
++     */
++    @Test
++    fun onePictureHasOneSetOfPlaces() {
++        val tree = firstAnchors.tree
++        val bare = "[[art]]\nat = \"pin(P05)\"\nassets = [\"stage-after\"]\naspect = \"8:6\"\n"
++        val between = "\"stage-before\"]\naspect = \"4:3\"\n[[art]]\nat = \"pin(P05)\"\nassets = ["
++        val both = scene.replace(between, "\"stage-before\", ")
++        val bound = Binder.apply(tree, mapOf(firstAnchors.episode.number to bindingFile(bare + both)))
++        assertEquals(1, (bound.problems - tree.problems.toSet()).size)
++    }
++
+     private companion object {
+         val scene =
+             """

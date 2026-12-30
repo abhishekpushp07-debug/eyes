@@ -1,0 +1,33 @@
+diff --git a/build-logic/convention/src/test/kotlin/GateScopeTest.kt b/build-logic/convention/src/test/kotlin/GateScopeTest.kt
+index 2611a0694..ac109d445 100644
+--- a/build-logic/convention/src/test/kotlin/GateScopeTest.kt
++++ b/build-logic/convention/src/test/kotlin/GateScopeTest.kt
+@@ -109,6 +109,28 @@ class GateScopeTest {
+         }
+     }
+ 
++    /** The tests of this tree, so that a new one that draws a practice title is not left out of a join. */
++    @Test
++    fun everyTestThatNamesAFixtureRunsWhenItChanges() {
++        val root = File("../..")
++        val named = Regex("""_fixtures/([\w.-]+)""")
++        val skipped = setOf("build", "build-logic", ".git", ".gradle", "titles")
++        val reads =
++            root.walk().onEnter { it.name !in skipped }
++                .filter { it.extension == "kt" && "/src/test/" in it.invariantSeparatorsPath }
++                .flatMap { file ->
++                    val folder = file.relativeTo(root).invariantSeparatorsPath.substringBefore("/src/")
++                    val module = ":" + folder.replace('/', ':')
++                    named.findAll(file.readText()).map { module to it.groupValues[1] }
++                }.toSet()
++        val all = reads.associate { (module) -> module to emptySet<String>() }
++        val missed =
++            reads.filterNot { (module, fixture) ->
++                module in gateScope(listOf("titles/_fixtures/$fixture/a"), all, join = true).modules
++            }
++        assertEquals(emptyList<Pair<String, String>>(), missed)
++    }
++
+     @Test
+     fun theRobotPlaysAgainWhenAnythingItIsMadeOfChanged() {
+         for (file in listOf("engine/A.kt", "sim/A.kt", "script/compiler/A.kt", "kernel/A.kt", "titles/a/title.toml")) {

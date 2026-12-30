@@ -1,0 +1,44 @@
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt
+@@ -7,7 +7,10 @@
+ import studio.kernel.Severity
+ import studio.script.compiler.CompileOptions
+ import studio.script.compiler.RoundRelease
++import studio.script.compiler.checkSeason
+ import studio.script.compiler.read.ManifestReader
++import studio.script.model.ir.Body
++import studio.script.model.ir.Op
+ import studio.testkit.Fixtures
+ import java.nio.file.Files
+ import java.nio.file.Path
+@@ -75,6 +78,30 @@
+         waitsForItsEvening("runs 91 seconds")
+     }
+ 
++    /** Like a photo without a picture: the player would find a bubble that says "Unavailable", or an empty one. */
++    @Test
++    fun aFilmAndAMovingPictureThatNobodyHasMade() {
++        secondEvening("00:08 Nell: [video, 0.31] The gate.\n00:08 Nell: [video loop] The sea.")
++        assertEquals(emptyList(), stops(1))
++        val said = stops(2).filter { "has no file" in it.message }
++        val script = root.resolve("seasons/s1/e2.story").readText().lines()
++        val shown = said.map { script[assertNotNull(it.ref).line - 1].substringAfter("Nell: ") }
++        assertEquals(listOf("[video, 0.31] The gate.", "[video loop] The sea."), shown)
++    }
++
++    @Test
++    fun aMovingPictureReachesItsMessage() {
++        root.picture("e2", "sea")
++        val shown = "at = 'message(nell,\"[video loop] The sea\")'\nassets = [\"sea\"]\nalt = \"The sea.\""
++        secondEvening("00:08 Nell: [video loop] The sea.", "[[art]]\n$shown")
++        val source = assertNotNull(ManifestReader.read(root).getOrNull())
++        val season = checkSeason(source, source.manifest.seasons.first())
++        val pack = assertNotNull(Placeholders.resolve(source, season, AssetManifest.collect(source)).getOrNull()).last()
++        val line = pack.ops.indexOfFirst { ((it as? Op.Say)?.body as? Body.Media)?.kind == "video.loop" }
++        val pictures = pack.header.assetRefs.filter { it.op == line && it.kind == "image" }
++        assertEquals(listOf("sea"), pictures.map { it.id })
++    }
++
+     @Test
+     fun anActionThatNamesNothingToTouch() {
+         val question = "What is left to do?"

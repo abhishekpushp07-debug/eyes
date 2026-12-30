@@ -1,0 +1,13 @@
+diff --git a/build-logic/convention/src/test/kotlin/LedgerCheckTaskTest.kt b/build-logic/convention/src/test/kotlin/LedgerCheckTaskTest.kt
+index 8b1a15053..76c56a0b1 100644
+--- a/build-logic/convention/src/test/kotlin/LedgerCheckTaskTest.kt
++++ b/build-logic/convention/src/test/kotlin/LedgerCheckTaskTest.kt
+@@ -41,7 +41,7 @@ class LedgerCheckTaskTest {
+         for (mark in listOf("done", "built", "pending-device", "pending-live", "pending-story", "pending-build")) {
+             assertEquals(mark, emptyList<String>(), problems("s02" to "P52.01,$mark", "s03" to "P53.01,done"))
+         }
+-        for (mark in listOf("blocked", "waiting")) {
++        for (mark in listOf("blocked", "waiting", "back")) {
+             val found = problems("s02" to "P52.01,$mark", "s03" to "P53.01,done")
+             assertEquals(listOf("P53.01 needs P52.01, which is $mark"), found)
+         }
