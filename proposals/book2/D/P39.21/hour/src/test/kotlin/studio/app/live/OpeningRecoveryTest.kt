@@ -53,7 +53,10 @@ class OpeningRecoveryTest {
     private var activeEffects: CleanupEffects? = null
     private var retirement: () -> Owner.Retirement? = { null }
     private var rearm: () -> Owner.Rearm? = { null }
-    private val cleanupOwner = Owner({ retirement() }, { rearm() }) { activeEffects?.retained(authorized) }
+    private var missingRead = false
+    private val cleanupOwner = Owner({ retirement() }, { rearm() }) {
+        if (missingRead) null else activeEffects?.retained(authorized)
+    }
     private var alarm: Installation? = Installation(key, null)
     private var releases = 0
     private var sends = 0
@@ -731,17 +734,52 @@ class OpeningRecoveryTest {
         return proof
     }
 
-    private enum class RetryWake { BeforeMutation, AfterWithdrawal }
+    private enum class RetryWake { BeforeMutation, AfterWithdrawal, MissingRead, LostReply }
+
+    private fun withdrawForRetry(next: CleanupEffects, wake: RetryWake, complete: () -> Unit): Reading? {
+        if (wake == RetryWake.BeforeMutation) return null
+        next.afterWithdrawal = {
+            missingRead = wake != RetryWake.AfterWithdrawal
+            if (wake == RetryWake.LostReply) error("withdrawal reply")
+        }
+        if (wake == RetryWake.LostReply) {
+            assertEquals("withdrawal reply", assertFailsWith<IllegalStateException> { complete() }.message)
+        } else complete()
+        assertEquals(1, next.withdrawals)
+        if (!missingRead) return null
+        // Only the dispatcher saw the old slots after mutation, before the alarm changed.
+        val withdrawal = next.retained(authorized)
+        assertEquals(Slot(next.target, false), withdrawal.budget)
+        missingRead = false
+        return withdrawal
+    }
+
+    private fun delayedProof(
+        proof: Owner.Retirement, withdrawal: Reading, before: Reading, current: Reading, restoreBoth: () -> Unit,
+    ): Owner.Retirement {
+        val old = proof.removal.target
+        val stale = old.copy(key = key.copy(occurrence = key.occurrence - 1))
+        val alarm = Slot(stale, true)
+        val wrong = listOf(
+            before, current, Reading(stale.key, Slot(stale, false), alarm, alarm, alarm),
+            withdrawal.copy(authorized = stale.key), withdrawal.copy(budget = null),
+            withdrawal.copy(platform = current.platform), withdrawal.copy(installed = null),
+            withdrawal.copy(posted = current.posted),
+        )
+        for (steps in wrong.map { listOf(it) } + listOf(emptyList(), listOf(withdrawal, withdrawal))) {
+            retirement = { proof.copy(intervening = steps + proof.intervening) }
+            assertNull(consumer().state(), "missing or substituted withdrawal")
+            restoreBoth()
+        }
+        return proof.copy(intervening = listOf(withdrawal) + proof.intervening)
+    }
 
     private fun wakeDuringRetry(
         next: CleanupEffects, first: Owner.Rearm, wake: RetryWake, complete: () -> Unit, restoreBoth: () -> Unit,
     ) {
         val before = next.retained(authorized)
         assertEquals(first.next, next.target)
-        if (wake == RetryWake.AfterWithdrawal) {
-            complete()
-            assertEquals(1, next.withdrawals)
-        }
+        val withdrawal = withdrawForRetry(next, wake, complete)
         val granted = next.retained(authorized).budget?.present
         now -= 60_000
         assertNull(next.earlyRearm(now))
@@ -757,7 +795,8 @@ class OpeningRecoveryTest {
         assertNull(consumer().state())
         assertFalse(cleanupOwner.applyIfCurrent(current) { fail("retry still pending") })
         assertFalse(next.lateAlarm())
-        val proof = next.retire()
+        val receipt = next.retire()
+        val proof = if (withdrawal == null) receipt else delayedProof(receipt, withdrawal, before, current, restoreBoth)
         assertEquals(first.next, proof.removal.target)
         lateinit var substitute: Owner.Removal
         assertFalse(Owner { before }.remove(first.next, before) {
@@ -876,6 +915,75 @@ class OpeningRecoveryTest {
         collideDuringCleanup(Delayed.Dismissal, Delayed.Withdrawal, RetryWake.AfterWithdrawal)
     @Test fun anOldAcknowledgmentCannotSpendTheRearmedRelease() =
         collideDuringCleanup(Delayed.Acknowledgment, Delayed.Withdrawal, RetryWake.AfterWithdrawal)
+    @Test fun aMissingWithdrawalReadNeedsTheEarlierDispatcherSnapshot() =
+        collideDuringCleanup(Delayed.Withdrawal, Delayed.Withdrawal, RetryWake.MissingRead)
+    @Test fun aLostWithdrawalReplyAndMissingReadCannotSpendTheReplacementTwice() =
+        collideDuringCleanup(Delayed.Acknowledgment, Delayed.Withdrawal, RetryWake.LostReply)
+
+    @Test fun delayedWithdrawalKeepsTheGrantAbsentThroughEveryEarlyWake() {
+        val prior = Registration(key, 31, key.initialEnd, 1)
+        fun reading(revision: Long, granted: Boolean = false): Reading {
+            val alarm = Slot(prior.copy(revision = revision), true)
+            return Reading(key, alarm.copy(present = granted), alarm, alarm, alarm)
+        }
+        val initial = reading(1, granted = true)
+        var direct: Reading? = initial
+        var receipt: Owner.Retirement? = null
+        val owner = Owner({ receipt }) { direct }
+        lateinit var command: Owner.Removal
+        assertFalse(owner.remove(prior, initial) {
+            command = it
+            assertTrue(it.mutate { direct = null })
+            Dispatch.Unconfirmed
+        })
+        val next = prior.copy(revision = 3)
+        val steps = listOf(reading(1), reading(2))
+        val proof = Owner.Retirement(command, next, steps)
+        receipt = proof
+        direct = reading(3, granted = true)
+        assertFalse(owner.resume(prior, next, assertNotNull(direct)), "revived grant")
+        direct = reading(3)
+        for (invalid in listOf(steps.reversed(), steps.take(1), steps.drop(1), listOf(reading(1), reading(2, true)))) {
+            receipt = proof.copy(intervening = invalid)
+            assertFalse(owner.resume(prior, next, assertNotNull(direct)), "unverified intermediate grant")
+        }
+        receipt = proof
+        assertTrue(owner.resume(prior, next, assertNotNull(direct)), "complete withdrawal history")
+        assertFalse(command.mutate { fail("delayed withdrawal repeated") })
+        direct = reading(1)
+        assertFalse(owner.applyIfCurrent(assertNotNull(direct)) { fail("rolled back the registration") })
+    }
+
+    @Test fun aDelayedSnapshotCanReplaceAReadFailureButNeverAConflict() {
+        val old = Registration(key, 31, key.initialEnd, 1)
+        val next = old.copy(revision = 2)
+        val alarm = Slot(old, true)
+        val live = Reading(key, alarm, alarm, alarm, alarm)
+        val withdrawn = live.copy(budget = Slot(old, false))
+        val fresh = Slot(next, true)
+        val wake = Reading(key, Slot(next, false), fresh, fresh, fresh)
+        val foreign = key.copy(occurrence = key.occurrence + 1)
+        val partial = listOf(
+            withdrawn.copy(authorized = foreign), withdrawn.copy(budget = null),
+            withdrawn.copy(platform = null), withdrawn.copy(installed = fresh), withdrawn.copy(posted = fresh),
+        )
+        for (report in partial + listOf(null)) {
+            var current: () -> Reading? = { live }
+            lateinit var command: Owner.Removal
+            val owner = Owner({ Owner.Retirement(command, next, listOf(withdrawn)) }) { current() }
+            assertFalse(owner.remove(old, live) {
+                command = it
+                Dispatch.Unconfirmed
+            })
+            val run = { command.mutate { current = { report ?: error("withdrawal read") } } }
+            if (report == null) assertEquals("withdrawal read", assertFailsWith<IllegalStateException> { run() }.message)
+            else assertTrue(run())
+            current = { wake }
+            assertEquals(report == null, owner.resume(old, next, wake), "missing read versus conflicting slots")
+            assertFalse(owner.resume(old, next, wake))
+            assertFalse(command.mutate { fail("withdrawal repeated after retirement decision") })
+        }
+    }
 
     @Test fun onlyADirectWithdrawalChangesTheGrantAtRetirement() {
         val prior = Registration(key, 31, key.initialEnd, 1)

@@ -363,3 +363,25 @@ direct matching retirement permits cleanup. The new installation loses
 one alarm and one post. Losing the explicit play reply and replaying both
 saves leaves one release and no delivery. The tests use a serial in-memory
 dispatcher. Real storage, Android delivery, UI, device and SHOT remain open.
+
+## A missing withdrawal observation
+
+If the owner misses the read after withdrawal, the next alarm cannot
+establish what happened to the old grant. The dispatcher must retire
+the exact pending command. Its ordered record must start with the
+original registration after withdrawal, while that alarm is still
+installed. The authorized occurrence, ID, deadline, revision, alarm
+slots and post ownership must agree. The grant must be absent there,
+at every intervening wake and at the directly checked final wake.
+A failed read can be recovered this way. A partial reading or a changed
+owner is conflicting evidence and cannot be replaced by this record.
+
+Run check-hour.sh. OpeningRecoveryTest misses the read on a separately
+authorized replacement, once with a lost withdrawal reply. Roll back the
+clock and wake the alarm early. Replay both earlier saves and the old
+callback. A substitute command, incomplete history or later registration
+cannot prove the earlier withdrawal. The exact record permits the one
+remaining alarm and post removal. Only explicit play releases the new
+occurrence, once even after a lost play reply. A second case checks
+every revision across two wakes. The dispatcher and clock are synthetic.
+Durable state, Android, device, UI, SHOT and all prior holds remain open.

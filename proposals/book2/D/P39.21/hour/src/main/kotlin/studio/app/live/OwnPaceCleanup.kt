@@ -35,7 +35,7 @@ internal class OwnPaceCleanup(
         private var pending: Command? = null
         private var rearmed: Slot? = null
 
-        /** The dispatcher retired this command. Its ordered snapshots exclude the directly observed final alarm. */
+        /** Ordered dispatcher snapshots exclude the final alarm. After a lost read, start with the withdrawal itself. */
         data class Retirement(
             val removal: Removal,
             val next: Registration,
@@ -52,9 +52,11 @@ internal class OwnPaceCleanup(
             fun cleared(effect: () -> Unit): Boolean
         }
 
+        private enum class Grant { Present, Absent, Missing, Conflict }
+
         private inner class Command(override val target: Registration, private val expected: Reading) : Removal {
             private val budget = expected.budget?.present == true
-            var grantAtRearm: Boolean? = budget
+            var grantAtRearm = if (budget) Grant.Present else Grant.Absent
                 private set
             private var attempted = false
             private var acknowledged = false
@@ -90,12 +92,12 @@ internal class OwnPaceCleanup(
                 }
             }
 
-            private fun observedGrant(before: Reading): Boolean? {
-                val after = retained() ?: return null
-                val grant = after.budget ?: return null
+            private fun observedGrant(before: Reading): Grant {
+                val after = retained() ?: return Grant.Missing
+                val grant = after.budget ?: return Grant.Conflict
                 if (grant.registration != target || after.posted?.registration != target ||
-                    after != before.copy(budget = grant, posted = after.posted)) return null
-                return grant.present
+                    after != before.copy(budget = grant, posted = after.posted)) return Grant.Conflict
+                return if (grant.present) Grant.Present else Grant.Absent
             }
 
             override fun mutate(effect: () -> Unit): Boolean = claim { actual ->
@@ -108,7 +110,7 @@ internal class OwnPaceCleanup(
                 val mutation = runCatching(effect)
                 if (budget) {
                     // The reply can be lost after withdrawal but before the next early alarm.
-                    grantAtRearm = null
+                    grantAtRearm = Grant.Missing
                     try {
                         grantAtRearm = observedGrant(actual)
                     } catch (read: Throwable) {
@@ -171,13 +173,17 @@ internal class OwnPaceCleanup(
                 if (accepted.registration != previous || next.revision != previous.revision + 1 ||
                     !actual.matchesRearm(next, accepted.present) || rearm() != Rearm(previous, next)) return@claim false
             } else {
-                val grant = command.grantAtRearm ?: return@claim false
+                // A missing read needs positive evidence of absence on the original registration, before any wake.
+                val observed = command.grantAtRearm
+                if (observed == Grant.Conflict) return@claim false
+                val first = if (observed == Grant.Missing) previous.revision else previous.revision + 1
+                val grant = observed == Grant.Present
                 if (command.target != previous || !actual.matchesRearm(next, grant)) return@claim false
                 val receipt = retirement() ?: return@claim false
                 if (receipt.removal !== command || receipt.next != next ||
-                    receipt.intervening.size.toLong() != next.revision - previous.revision - 1) return@claim false
+                    receipt.intervening.size.toLong() != next.revision - first) return@claim false
                 for ((index, reading) in receipt.intervening.withIndex()) {
-                    val step = previous.copy(revision = previous.revision + index + 1)
+                    val step = previous.copy(revision = first + index)
                     if (!reading.matchesRearm(step, grant)) return@claim false
                 }
             }
