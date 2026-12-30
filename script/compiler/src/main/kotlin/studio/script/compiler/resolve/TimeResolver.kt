@@ -1,6 +1,7 @@
 package studio.script.compiler.resolve
 
 import studio.kernel.EpisodeClock
+import studio.kernel.FlagExpr
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.SourceRef
@@ -13,6 +14,8 @@ import studio.script.compiler.sem.EventDef
 import studio.script.compiler.sem.EventKinds
 import studio.script.compiler.sem.StoryNotes
 import studio.script.compiler.sem.missedCallRule
+
+private const val MIDNIGHT = 0
 
 public object TimeResolver {
     public fun resolve(episode: EpisodeAst): Outcome<Map<SourceRef, StoryInstant>> =
@@ -28,7 +31,7 @@ public object TimeResolver {
         notes: StoryNotes,
         classify: (String) -> EventDef?,
     ): Outcome<Map<SourceRef, StoryInstant>> {
-        val timing = Timeline(classify, PhoneClock(notes))
+        val timing = Timeline(classify, PhoneClock(notes, StoryInstant(episode.date, StoryClock(MIDNIGHT))))
         episode.items.forEach(timing::read)
         return timing.assign(episode)
     }
@@ -66,22 +69,22 @@ private class Timeline(
     private val clocks = mutableMapOf<SourceRef, StoryClock>()
     private val archive = mutableMapOf<SourceRef, StoryInstant>()
     private val problems = mutableListOf<Problem>()
+    private val trunk = mutableListOf<SourceRef>()
     private val branches = mutableMapOf<SourceRef, MutableList<SourceRef>>()
     private var branch: SourceRef? = null
-    private val main = mutableListOf<StoryClock?>()
+    private val times = mutableMapOf<SourceRef, StoryInstant>()
+    private val roads = mutableMapOf<SourceRef, FlagExpr>()
 
     fun read(item: Item) {
         val ref = item.ref
-        when (item) {
-            is Item.Message -> if (':' !in item.time) dateLabel(item)
-            is Item.BranchOpen -> branch = ref
-            is Item.BranchClose -> branch = null
-            else -> Unit
-        }
+        if (item is Item.Message && ':' !in item.time) dateLabel(item)
+        if (item is Item.BranchClose) branch = null
         item.authoredClock(classify)?.let { clock(it, ref) }
-        val open = branch
-        if (open != null) branches.getOrPut(open) { mutableListOf() }.add(ref)
-        main.add(if (open == null) clocks[ref] else null)
+        (branch?.let { branches.getOrPut(it) { mutableListOf() } } ?: trunk).add(ref)
+        if (item is Item.BranchOpen) {
+            branch = ref
+            roads[ref] = item.expr
+        }
     }
 
     private fun dateLabel(item: Item.Message) {
@@ -101,15 +104,7 @@ private class Timeline(
 
     fun assign(episode: EpisodeAst): Outcome<Map<SourceRef, StoryInstant>> {
         if (problems.isNotEmpty()) return Outcome.Err(problems)
-        val times = mutableMapOf<SourceRef, StoryInstant>()
-        val inside = branches.flatMapTo(mutableSetOf()) { (open, refs) -> refs - open }
-        val trunk = episode.items.indices.filter { episode.items[it].ref !in inside }
-        val backwards = mutableListOf<Problem>()
-        walk(trunk.map { episode.items[it].ref to main[it] }, StoryInstant(episode.date, StoryClock(MIDNIGHT)), times) {
-            backwards.add(it)
-        }
-        problems.addAll(backwards)
-        for ((open, refs) in branches) walk(refs.map { it to clocks[it] }, times.getValue(open), times) {}
+        Road(StoryInstant(episode.date, StoryClock(MIDNIGHT)), problems::add).walk(trunk)
         times.putAll(archive)
         problems.addAll(RoadClock(times, clocks.keys, phones).check(episode))
         problems.addAll(phones.problems)
@@ -117,33 +112,66 @@ private class Timeline(
     }
 
     /** One road through the script. A change of phone sets the clock, everything between two of them runs on. */
-    private fun walk(
-        road: List<Pair<SourceRef, StoryClock?>>,
-        from: StoryInstant,
-        times: MutableMap<SourceRef, StoryInstant>,
-        warn: (Problem) -> Unit,
+    private inner class Road(
+        private var latest: StoryInstant,
+        private val warn: (Problem) -> Unit,
+        before: List<PhoneClock.Floor> = emptyList(),
     ) {
-        var latest = from
-        var rest = road
-        while (rest.isNotEmpty()) {
-            val (first) = rest.first()
-            latest = phones.start(first, latest)
-            val stretch = rest.take(ONE) + rest.drop(ONE).takeWhile { (ref) -> !phones.sets(ref) }
-            val path = EpisodeClock.assign(latest.date, listOf(latest.clock) + stretch.map { it.second })
-            val warnings = path.warnings.iterator()
-            for ((row, time) in stretch.zip(path.value.drop(ONE))) {
-                val (ref, clock) = row
-                if (clock != null && time < latest) warn(warnings.next().copy(ref = ref))
-                if (clock != null) phones.check(ref, time)
-                latest = maxOf(latest, time)
-                times[ref] = time
+        private val floors = before.toMutableList()
+        private val floor get() = floors.maxByOrNull { it.at }
+
+        fun walk(refs: List<SourceRef>): StoryInstant {
+            var rest = refs
+            while (rest.isNotEmpty()) {
+                val first = rest.first()
+                if (phones.sets(first)) {
+                    latest = phones.start(first, latest, floor)
+                    floors.clear()
+                }
+                val stretch = rest.take(ONE) + rest.drop(ONE).takeWhile { !phones.sets(it) }
+                run(stretch)
+                rest = rest.drop(stretch.size)
             }
-            rest = rest.drop(stretch.size)
+            return latest
+        }
+
+        private fun run(stretch: List<SourceRef>) {
+            val path = EpisodeClock.assign(latest.date, listOf(latest.clock) + stretch.map(clocks::get))
+            val warnings = path.warnings.iterator()
+            for ((ref, time) in stretch.zip(path.value.drop(ONE))) {
+                if (ref in clocks) {
+                    if (time < latest) warn(warnings.next().copy(ref = ref))
+                    phones.check(ref, time, latest, floor)
+                    floors.clear()
+                }
+                latest = maxOf(latest, time)
+                times[ref] = maxOf(time, floor?.at ?: time)
+                if (phones.changes(ref) && !phones.sets(ref)) floors.add(unsaid())
+                branches[ref]?.let { visit(ref, time, it) }
+            }
+        }
+
+        private fun unsaid() =
+            PhoneClock.Floor(
+                latest,
+                "Give the change of phone its hour: '# PHONE: name, from 09:05, the same day again'.",
+            )
+
+        /** Whoever comes from an IF on another phone has lived until its last minute. */
+        private fun visit(
+            open: SourceRef,
+            time: StoryInstant,
+            road: List<SourceRef>,
+        ) {
+            val expr = roads.getValue(open)
+            val end = Road(time, { if (phones.used) warn(it) }, floors.filter { it.standsOn(expr) }).walk(road)
+            if (road.none(phones::changes)) return
+            val words = "The IF in line ${open.line} runs until ${end.clock} on another phone."
+            floors.add(PhoneClock.Floor(end, words, expr))
         }
     }
 
     private companion object {
-        const val MIDNIGHT = 0
         const val ONE = 1
     }
 }

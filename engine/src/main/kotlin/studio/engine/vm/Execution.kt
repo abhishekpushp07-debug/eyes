@@ -87,6 +87,7 @@ internal class Execution(
                 tries = previous.tries.inc(),
                 tried = if (option == null) previous.tried else previous.tried.adding(option),
                 pins = if (pin == null) previous.pins else previous.pins.adding(pin),
+                fell = option,
             )
         world = world.copy(pending = pending.update(index, next))
     }

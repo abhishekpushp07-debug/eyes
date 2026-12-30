@@ -3,6 +3,7 @@ package studio.ui.phone.shell
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,8 +23,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import studio.kernel.StoryInstant
 import studio.ui.kit.Studio
@@ -50,12 +53,26 @@ internal fun installedStatus(
     images: () -> ImageServices?,
 ) {
     val phone = installation.title.manifest.phone
-    val profile = remember { StatusProfile(phone.carrier, phone.battery, installation.start) }
+    val profile = remember(phone) { StatusProfile(phone.carrier, phone.battery, installation.start) }
     val style = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
     val label = installation.title.lexicon["notice.notifications"] ?: "Notifications"
     statusBar(now, profile, style, pull?.openHandle(label, LocalAlertAccess.current) ?: Modifier) {
+        // The bar inside the shade is a picture of this one and has no buttons.
+        if (pull != null) installation.tools.button?.let { smallButton(it) }
         titleIndicators(installation, images)
     }
+}
+
+/** 48 dp for a finger in a bar that is not as high. It stands over both edges of the bar, so nothing moves for it. */
+@Composable
+internal fun smallButton(button: @Composable () -> Unit) {
+    val place =
+        Modifier.layout { measurable, _ ->
+            val side = BUTTON_DP.dp.roundToPx()
+            val content = measurable.measure(Constraints.fixed(side, side))
+            layout(side, FLAT) { content.place(FLAT, -side / HALVES) }
+        }
+    Box(place, Alignment.Center) { button() }
 }
 
 private const val HALF_HOUR = 30L
@@ -65,6 +82,9 @@ private const val FULL = 100
 private const val SINGLE_LINE = 1
 private const val CARRIER_WEIGHT = 1f
 private const val GUTTER_DP = 8
+private const val BUTTON_DP = 48
+private const val FLAT = 0
+private const val HALVES = 2
 private const val SEPARATION_DP = 4
 private val gutter = GUTTER_DP.dp
 private val separation = SEPARATION_DP.dp

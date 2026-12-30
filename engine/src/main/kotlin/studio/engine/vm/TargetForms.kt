@@ -1,6 +1,5 @@
 package studio.engine.vm
 
-import studio.kernel.Fold
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.ControlTarget
 import studio.script.model.ir.Details
@@ -12,6 +11,7 @@ import studio.script.model.ir.SetOf
 import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
+import studio.script.model.ir.asItStands
 import kotlin.math.abs
 
 /** The forms that hold other things. A selection of another form arrives in its arm as null. */
@@ -39,8 +39,6 @@ private fun Target.timedMatch(submitted: Target): Boolean =
 /** No word more is allowed. */
 private fun Phrase.accepts(selected: Phrase?): Boolean =
     selected != null && of.matches(selected.of) && words.asItStands() == selected.words.asItStands()
-
-internal fun String.asItStands(): String = Fold.asItStands(this)
 
 private fun Details.accepts(selected: Details?): Boolean = selected != null && of.matches(selected.of)
 

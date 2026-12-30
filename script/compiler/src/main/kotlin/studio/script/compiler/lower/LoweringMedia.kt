@@ -5,23 +5,32 @@ import studio.kernel.StoryInstant
 import studio.script.compiler.ast.Item
 import studio.script.compiler.resolve.Media
 import studio.script.compiler.resolve.MediaMessage
+import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.SayMeta
+import studio.script.model.ir.words
 
 internal fun lowerMessage(
     item: Item.Message,
     from: ContactId,
     parsed: MediaMessage?,
     at: StoryInstant?,
-): List<Op> =
-    messageBodies(item, parsed).map {
-        val forwarded = parsed?.media.orEmpty().contains(Media.ForwardedLabel)
-        Op.Say(from, it, at, SayMeta(forwarded = forwarded, dated = ':' !in item.time))
-    }
+): List<Op> {
+    val meta = SayMeta(forwarded = Media.ForwardedLabel in parsed?.media.orEmpty(), dated = ':' !in item.time)
+    return bodies(item, parsed).map { Op.Say(from, it, at, meta) }
+}
+
+/** The words of the bubble in which his own words stand, as the phone will show them. What he forwards may hold them too. */
+internal fun SeasonEpisode.words(item: Item.Message): String {
+    val parsed = media[item.ref]
+    val own = parsed?.caption.orEmpty()
+    val bubbles = bodies(item, parsed).map(Body::words)
+    return bubbles.lastOrNull { own.isNotEmpty() && it == own } ?: bubbles.first { own in it }
+}
 
 /** What stands in the bubbles of one line of the script. A forwarded bundle with words under it is two. */
-internal fun messageBodies(
+internal fun bodies(
     item: Item.Message,
     parsed: MediaMessage?,
 ): List<Body> {

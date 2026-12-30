@@ -40,7 +40,7 @@ public data class PhonesTable(
     public fun deviceOf(thread: ThreadId): Device? = devices.firstOrNull { thread in it.threads }
 
     public companion object {
-        /** Stored in [studio.script.model.pack.TitlePack.tables]. */
+        /** Stored in [studio.script.model.pack.TitlePack.tables], which no episode counts: a new wallpaper restarts nothing. */
         public val TABLE: StoryTable<PhonesTable> = StoryTable("phones", serializer())
     }
 }

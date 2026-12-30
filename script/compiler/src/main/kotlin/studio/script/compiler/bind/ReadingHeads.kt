@@ -2,7 +2,6 @@ package studio.script.compiler.bind
 
 import studio.kernel.AssetId
 import studio.kernel.ContactId
-import studio.kernel.Fold
 import studio.kernel.Outcome
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.CommentTarget
@@ -16,6 +15,7 @@ import studio.script.model.ir.Phrase
 import studio.script.model.ir.PostTarget
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.ir.asItStands
 
 private val ENOUGH = Regex("""(\d{1,3}) of (.+)""")
 private val WORD = Regex("[A-Za-z0-9]+(?:[-_.][A-Za-z0-9]+)*")
@@ -90,6 +90,6 @@ private const val LETTER = """[\p{L}\p{M}\p{N}]"""
 
 /** Whole words with every sign they carry, as the player marks them: पिता is not पति and ₹500 is not $500. */
 internal fun String.holds(words: String): Boolean {
-    val sought = Regex.escape(Fold.asItStands(words))
-    return Regex("(?<!$LETTER)$sought(?!$LETTER)").containsMatchIn(Fold.asItStands(this))
+    val sought = Regex.escape(words.asItStands())
+    return Regex("(?<!$LETTER)$sought(?!$LETTER)").containsMatchIn(asItStands())
 }

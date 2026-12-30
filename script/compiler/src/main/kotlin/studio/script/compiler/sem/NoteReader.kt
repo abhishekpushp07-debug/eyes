@@ -18,7 +18,7 @@ public enum class NoteWord(
     internal val read: (String, SourceRef) -> StoryNote?,
     internal val limit: String = "",
 ) {
-    PHONE("PHONE", "name, from 09:00", ::readPhone),
+    PHONE("PHONE", "name, from 09:00 / name, held by another name, from 09:00", ::readPhone),
     AWAY("AWAY", "09:00 to 09:20", ::readAway),
     AWAY_END("AWAY END", "", { _, ref -> StoryNote.AwayEnd(ref) }),
     SAME("SAME", "M0101", { words, ref -> readId(words)?.let { StoryNote.Same(it, ref) } }),
@@ -125,6 +125,9 @@ private const val SECONDS_PER_MINUTE = 60
 private const val MINUTES_PER_DAY = 1440
 private const val HOUR = 3600
 private const val NONE = 0
+private const val ONE_CLAUSE = 1
+private const val TWO_CLAUSES = 2
+private const val HELD_BY = "held by"
 private val identifier = Regex(ID)
 private val span = Regex("""(?:from )?([0-9:.]+) ?(?:to|-|–) ?([0-9:.]+)(?:,.*)?""")
 private val length = Regex("""([0-9]{1,4}) ?(?:(min|minutes?)|s|sec|seconds?)?(?:,.*)?""")
@@ -153,12 +156,21 @@ private fun readPhone(
     words: String,
     ref: SourceRef,
 ): StoryNote? {
-    val who = words.clause()
-    val rest = words.substringAfter(',', "").split(',').map(String::trim)
-    val from = clock(rest.first().removePrefix("from "))
-    val unread = from == null && (rest.first().startsWith("from ") || rest.any(timed::matches))
-    if (who.isEmpty() || unread) return null
-    return StoryNote.Phone(who, from, ref)
+    val clauses = words.split(',').map(String::trim)
+    val holder =
+        clauses
+            .getOrNull(ONE_CLAUSE)
+            ?.takeIf { it.startsWith(HELD_BY) }
+            ?.removePrefix(HELD_BY)
+            ?.trim()
+    val said = clauses.drop(if (holder == null) ONE_CLAUSE else TWO_CLAUSES)
+    val hour = said.firstOrNull().orEmpty()
+    val from = clock(hour.removePrefix("from "))
+    // An hour in the wrong place, or a date without one, would leave the clock where it is without a word.
+    val astray = said.any { DayPhrase.read(it) != null || timed.matches(it) }
+    if (clauses.first().isEmpty() || holder?.isEmpty() == true || said.any { it.startsWith(HELD_BY) }) return null
+    if (from == null && (astray || hour.startsWith("from "))) return null
+    return StoryNote.Phone(clauses.first(), from, ref, said.getOrNull(ONE_CLAUSE)?.let(DayPhrase::read), holder)
 }
 
 private fun clocks(words: String): Pair<StoryClock, StoryClock>? {

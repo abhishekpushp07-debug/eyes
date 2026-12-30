@@ -11,7 +11,7 @@ import studio.script.compiler.resolve.SeasonAssembler
 import studio.script.model.ir.Op
 import studio.script.model.ir.Phrase
 import studio.script.model.ir.Target
-import studio.script.model.ir.searchableText
+import studio.script.model.ir.words
 import studio.testkit.Fixtures
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -58,7 +58,7 @@ class MessageAnswerTest {
     @Test
     fun everyMessageWithAMarkCanBeGivenAsAnAnswer() {
         val pack = checkSeason(season, season.manifest.seasons.single()).episodes.first().pack
-        val bubbles = pack.ops.filterIsInstance<Op.Say>().map { Fold.normalize(it.body.searchableText()) }
+        val bubbles = pack.ops.filterIsInstance<Op.Say>().map { Fold.normalize(it.body.words()) }
         for (line in lines) {
             val words = assertIs<Target.Message>(assertNotNull(read(message(line)), line)).fragment
             assertTrue(words.isNotBlank() && bubbles.any { words in it }, "$line is asked for as '$words'")

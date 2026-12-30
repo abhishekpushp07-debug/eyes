@@ -10,7 +10,7 @@ import studio.script.model.ir.Anchor
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
-import studio.script.model.ir.searchableText
+import studio.script.model.ir.words
 
 /** Bind once at Ask. Later messages, including previous brush-offs, cannot move the anchor. */
 internal fun World.proofAnchor(anchor: Anchor?): ProofAnchor? {
@@ -31,7 +31,7 @@ internal fun World.proofAnchor(anchor: Anchor?): ProofAnchor? {
     return ProofAnchor(query.thread, null, sender)
 }
 
-internal fun Item.Bubble.searchableText(): String = body.searchableText()
+internal fun Item.Bubble.searchableText(): String = body.words()
 
 internal fun Execution.proofReply(
     anchor: ProofAnchor,

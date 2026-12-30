@@ -19,23 +19,47 @@ internal class PhoneRows(
 ) {
     private val notes = episode.story.notes<StoryNote.Phone>().map { it.note.ref }
     private val away = episode.story.notes<StoryNote.Away>().map { it.lines }
+    private val items = episode.ast?.items.orEmpty()
     private var hand: Turn? = null
 
     /** It came before the player took the phone up, so its minute is not the one at which the episode begins. */
     fun cameAway(item: Item): Boolean = away.any { item.ref.line in it }
 
     /** What has to stand before [item], when its line belongs to another turn than the line before. */
-    fun before(
-        item: Item,
-        next: Item?,
-    ): Op? {
+    fun before(item: Item): Op? {
         val turn = phones?.turnAt(episode.story, item.ref.line) ?: return null
         val last = hand
         hand = turn
         if (last == null || last == turn) return null
-        // A road that ends gives the phone back, unless the very next line hands it on.
-        if (item is Item.BranchClose && next?.ref in notes) return null
+        if (item is Item.BranchClose && passesOn(item)) return null
         val fields = mapOf("phone" to turn.device.id.value, "holder" to turn.holder.value)
         return Op.Sys(SysEvent(StoryEvents.HANDOVER, fields), times[item.ref].takeIf { item.ref in notes })
+    }
+
+    /** A road that ends gives the phone back, unless other phones follow before anything happens on it. */
+    private fun passesOn(end: Item.BranchClose): Boolean {
+        var road = false
+        var visit = false
+        for (item in items.dropWhile { it != end }.drop(ITSELF)) {
+            when {
+                item.ref in notes -> {
+                    if (road) visit = true else return true
+                }
+
+                item is Item.BranchOpen || item is Item.BranchClose -> {
+                    road =
+                        (item is Item.BranchOpen).also { visit = false }
+                }
+
+                item !is Item.Note && !visit -> {
+                    return false
+                }
+            }
+        }
+        return false
+    }
+
+    private companion object {
+        const val ITSELF = 1
     }
 }

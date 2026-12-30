@@ -4,10 +4,10 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.paper.WrittenPaper
-import studio.engine.vm.asItStands
 import studio.engine.vm.choiceDirection
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.asItStands
 
 /** The words every claim of a question stands on. They stay in here: a screen never learns which line matters. */
 internal fun EpisodePack.claims(ask: Int): Map<ClaimId, String> {
