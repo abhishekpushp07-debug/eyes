@@ -22,6 +22,8 @@ import studio.render.scene3d.api.PlaceView
 import studio.render.scene3d.api.ScenePoint
 import studio.render.scene3d.camera.PlacePictures
 import studio.surfaces.StoreRoomPlace
+import studio.surfaces.clickable
+import studio.surfaces.description
 import studio.ui.kit.a11y.say
 import studio.ui.kit.tokens.ColorTokens
 import kotlin.math.hypot
@@ -35,7 +37,7 @@ import kotlin.test.assertTrue
 internal class CloserTest {
     private val place = StoreRoomPlace.place
     private val crate = checkNotNull(Places.evidence(place, "crate-a", "crate-b"))
-    private val red = ColorTokens.Light.danger.toArgb()
+    private val red = ColorTokens.Dark.danger.toArgb()
 
     /** He stands on [stand] and has the width of the hatch on his tape. The picture is as small as with the largest letters. */
     private fun page(
@@ -93,8 +95,29 @@ internal class CloserTest {
                     "$stand round $round" to over
                 }
             }
-        println("OVER $seen")
         assertEquals(emptyList(), seen.filter { (_, over) -> over < 24 }, "$seen")
+    }
+
+    /** The whole page and not the picture alone: what he sees when he lays the old length on the hatch. */
+    @Test
+    fun onThePageOfTheRoomHeComesCloserToo() {
+        val open = OpenPlace(place, Ask.TAPE, PlaceSession(place).open(PlaceMeans(model = false, rounds = false)))
+        (listOf("d") + ENDS).forEach { open.touch(listOf(it)) }
+        PlaceDesk.open(
+            TestHand(place, open.state),
+            page = { media -> PlaceScreen(place, media, rememberPlaceHand(open)) {} },
+        ) {
+            assertEquals(0.0, pass().over(), "nothing is laid yet")
+            open.lay()
+            val near = pass().over()
+            val stand = place.stands.first { it.id == "d" }.label
+            val size = nodes().last { !it.clickable && it.description == stand }.boundsInRoot
+            // The ceiling: nothing is there to be touched, so he steps back.
+            touch(stand, Offset(CORNER - size.width / 2, CORNER - size.height / 2))
+            val far = pass().over()
+            assertEquals(0 to ENDS, open.misses to open.state.tape, "he only stepped back")
+            assertTrue(far > 0 && near > far * 1.2, "$near, then $far")
+        }
     }
 
     @Test
@@ -145,11 +168,11 @@ internal class CloserTest {
         page("d") { open, _ ->
             open.lay()
             val near = pass().over()
-            touch(PICTURE, Offset(-60f, 84f))
+            touch(PICTURE, FLOOR)
             assertEquals(0 to ENDS, open.misses to open.state.tape, "he only stepped back")
             val far = pass().over()
             assertTrue(far > 0 && far < near * 0.8, "$near, then $far")
-            touch(PICTURE, Offset(-60f, 84f))
+            touch(PICTURE, FLOOR)
             assertEquals(1, open.misses)
         }
     }
@@ -224,6 +247,10 @@ internal class CloserTest {
 
     private companion object {
         const val PICTURE = "picture"
+        const val CORNER = 40f
+
+        /** Nothing lies there. The outer 24 dp on either side of a picture are left to the phone's own Back. */
+        val FLOOR = Offset(-40f, 84f)
         val ENDS = listOf("hatch-a", "hatch-b")
     }
 }

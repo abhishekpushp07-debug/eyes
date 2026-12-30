@@ -45,7 +45,7 @@ internal class PlaceSheetShotsTest {
             picture = {
                 Box {
                     val shot = remember { StandShot(still, StoreRoomPlace.image(still.asset.value)) }
-                    RoundView(shot, pictures, {}, Modifier.matchParentSize()) { with(hand) { over(it) } }
+                    RoundView(shot, pictures, {}, Modifier.matchParentSize(), hand.near) { with(hand) { over(it) } }
                     PlaceOver(open, deeds)
                 }
             },

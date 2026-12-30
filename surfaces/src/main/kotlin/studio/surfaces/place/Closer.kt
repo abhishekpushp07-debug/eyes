@@ -35,7 +35,7 @@ private const val ENDS = 2
 private const val FILLS = 0.7
 
 /** Nearer than this he would no longer know the room, and a small picture would dissolve. */
-private const val SMALLEST = 1.0 / 3.0
+private const val SMALLEST = 0.3
 
 /** Long enough to be followed. The length lies there before it ends. */
 private const val CLOSER_MS = 600
@@ -70,7 +70,7 @@ internal data class Part(
 internal fun PlaceSight.part(near: List<ScenePoint>): Part {
     val all = NONE..ALL
     val seen = near.mapNotNull(::project)
-    if (seen.size < near.size || seen.take(ENDS).any { it.x !in all || it.y !in all }) return Part()
+    if (near.isEmpty() || seen.size < near.size || seen.take(ENDS).any { it.x !in all || it.y !in all }) return Part()
     val (across, down) = seen.map { it.x.coerceIn(all) } to seen.map { it.y.coerceIn(all) }
     val share = (maxOf(across.max() - across.min(), down.max() - down.min()) / FILLS).coerceIn(SMALLEST, ALL)
 

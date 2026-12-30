@@ -95,10 +95,11 @@ internal class AnswerMissTest {
             time.advanceUntilIdle()
             val feedback = AnswerMiss(time.director, null)
             var miss: (SessionState) -> Unit = {}
+            var counted = 0
             withShell({
                 StudioTheme(reduceMotion = true) {
                     CompositionLocalProvider(LocalStudioLexicon provides words) {
-                        feedback.Provide {
+                        feedback.Provide({ counted++ }) {
                             miss = if (again) checkNotNull(LocalAnswerAgain.current) else LocalAnswerMiss.current
                         }
                     }
@@ -108,6 +109,7 @@ internal class AnswerMissTest {
                 view.settleShell()
                 said = view.shellText().single()
                 assertEquals(listOf(said), view.readAloud())
+                assertEquals(if (late) 0 else 1, counted, "a second one counts too")
             }
         }
         return said
