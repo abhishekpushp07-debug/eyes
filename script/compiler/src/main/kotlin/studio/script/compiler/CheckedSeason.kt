@@ -105,7 +105,9 @@ private fun askAtNight(
             seasons.map { season ->
                 val history = SeedBinding.compileTitle(source, listOf(season.tree)).getOrNull()
                 val lowering = SeasonLowering(source, season.tree, history)
-                Nights(source, season.episodes, book).ask { evening, nights -> lowering.again(evening, nights, season.problems) }.map { season.copy(episodes = it) }
+                Nights(source, season.episodes, book)
+                    .ask { evening, nights -> lowering.again(evening, nights, season.problems) }
+                    .map { season.copy(episodes = it) }
             }
         val problems = asked.flatMap { it.problemsOrEmpty() }
         if (problems.isEmpty()) Outcome.Ok(asked.mapNotNull { it.getOrNull() }) else Outcome.Err(problems)

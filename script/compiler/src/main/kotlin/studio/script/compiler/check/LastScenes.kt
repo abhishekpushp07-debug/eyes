@@ -10,10 +10,12 @@ import studio.script.compiler.bind.invalid
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.player
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.story.CaseTable
 import studio.script.model.story.EndingTable
 import studio.script.model.story.EndingTable.Ending
 
@@ -63,7 +65,7 @@ internal class LastScene(
         rows
             .filter { row ->
                 val ask = (evening.pack.ops[row] as? Op.Ask)?.let { evening.pack.interactions[it.interaction] }
-                ask != null && (ask.resolve !in HARMLESS || ask.present == Presentation.PROOF)
+                ask != null && (ask.resolve !in HARMLESS || ask.present == Presentation.PROOF || ask.isSearch())
             }.map { evening.sources.refs[it] }
 }
 
@@ -160,9 +162,14 @@ private fun EpisodePack.texts(op: Op): List<String> =
         }
     }
 
+private fun InteractionDef.isSearch(): Boolean = present == Presentation.TOOL && tool !in OPEN
+
 private fun Op.shown(): String? = (this as? Op.Say)?.body?.printed() ?: beats().lastOrNull()
 
 /** What the phone shows of an event. The other fields say who and of which kind. */
 private val WORDS = listOf("label", "text", "body", "desc")
 private val HARMLESS = setOf(Resolution.COMMIT, Resolution.OPTIONAL)
+
+/** In these tools every touch is one of the options. In any other he has to find something, and may miss it. */
+private val OPEN = setOf(Channels.TOOL, CaseTable.ENVELOPE, "devices", "field", "objection", "plea")
 private const val ONE = 1
