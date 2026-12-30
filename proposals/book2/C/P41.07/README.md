@@ -14,6 +14,11 @@ defaults in `TitlePalettes`. Call `tokenContrast(palettes)` once for the entire 
 raised glass in any variant rejects the title with `TITLE_TOKEN_CONTRAST`. Production token coverage,
 real glass composition and device rendering remain separate checks.
 
+Use `onError` on its own solid `errorSurface`. These two opaque samples default
+to the normal text and surface for older six-argument palette callers. Each of the
+four reading defaults declares a separate error pair. The arithmetic test samples
+both surfaces and checks malformed overrides independently of page display.
+
 Pass the explicit On preference and the positive system contrast flag separately. In this policy a raised
 system level still enforces the minimum when the saved preference is Off or System.
 
@@ -39,6 +44,10 @@ together immediately in `collect`. Do not buffer frames or post them to another 
 Cancellation cannot retract a frame already handed to an external consumer. Draw the
 palette surface in the base pass of `content.background`. Plain bubbles suppress
 decoration without raising contrast. Settings remain keyed by title across revisions.
+
+Plain bubbles is app-wide. Per-title captions must survive a save and undo of
+plain bubbles while a display waits. Retire even a same-key predecessor before
+resuming its wait. The replacement reads the reopened settings and its own page.
 
 Palette edits can repaint cached text without measuring it again. A font-size
 change forces reflow. If a replacement occurs in that measurement, only its

@@ -254,6 +254,71 @@ private fun CoroutineScope.delayedDisplay(file: java.nio.file.Path) {
     println("Delayed display OK | 4 cancelled widths, 4 retired hosts, 8 draws and speech pairs, 0 writes on reopen")
 }
 
+private fun CoroutineScope.savedUndo(file: java.nio.file.Path) {
+    val a = TitleId("first")
+    val b = TitleId("second")
+    val type = jvmType()
+    val dark = MutableStateFlow(false)
+    val input = MutableStateFlow(ComfortSnapshot())
+    val phone = ComfortPort(this, input)
+    SettingsV2(file).apply {
+        set(Captions, Follow.On, a)
+        set(Captions, Follow.Off, b)
+        set(HighContrast, Follow.Off)
+        set(TextScale, 1f)
+    }
+    for (night in listOf(false, true)) for (raised in listOf(false, true)) {
+        dark.value = night
+        input.value = ComfortSnapshot(contrast = if (raised) 1f else 0f)
+        val plain = night != raised
+        SettingsV2(file).set(PlainBubbles, plain)
+        for (title in listOf(a, b)) {
+            val store = SettingsV2(file)
+            val before = Files.readAllBytes(file)
+            val blocked = CompletableDeferred<Unit>()
+            val waiting = CompletableDeferred<Unit>()
+            val draws = mutableListOf<ReadingFrame<Any>>()
+            val speech = mutableListOf<String>()
+            var decorations = 0
+            fun watch(source: SettingsV2, host: ReadingHost, entry: Entry<Any>, width: Int) = launch {
+                source.observeReadingFrame(entry, type, width, dark, phone, host) {
+                    waiting.complete(Unit)
+                    blocked.await()
+                }.collect {
+                    it.content.background({ draws += it }, { decorations++ })
+                    speech += it.content.spoken
+                }
+            }
+            val old = ReadingHost(title, "1")
+            val pending = watch(store, old, Entry(Any(), "Old", 20, 10), 112)
+            check(waiting.isCompleted && pending.isActive)
+            store.set(PlainBubbles, !plain)
+            check(store.get(PlainBubbles) != plain && !before.contentEquals(Files.readAllBytes(file)))
+            store.set(PlainBubbles, plain)
+            check(store.changes.value == 2L && before.contentEquals(Files.readAllBytes(file)))
+            val successor = checkNotNull(old.replace(title, "1"))
+            blocked.complete(Unit)
+            check(pending.isActive && draws.isEmpty() && speech.isEmpty() && decorations == 0)
+            pending.cancel()
+            val reopened = SettingsV2(file)
+            val current = Entry(Any(), title.value, 20, 10)
+            val live = watch(reopened, successor, current, 176)
+            val frame = draws.single()
+            check(speech.single() == current.text && frame.content.entry === current)
+            check(frame.sample.captions == (title == a) && frame.sample.contrast == raised)
+            check(frame.content.block == type.text(current.text, 176, 1f))
+            val solid = raised || plain
+            check(frame.content.solid == solid && decorations == (if (solid) 0 else 1))
+            check(frame.palette == readingPalette(night, raised).copy(glass = !solid))
+            check(reopened.get(PlainBubbles) == plain && reopened.changes.value == 0L)
+            check(before.contentEquals(Files.readAllBytes(file)))
+            live.cancel()
+            successor.retire()
+        }
+    }
+    println("Saved undo OK | 8 edit/undo pairs, 8 retired waits silent, 8 reopened draws and speech pairs, 2 titles")
+}
+
 fun main() {
     val folder = Files.createTempDirectory("contrast")
     val file = folder.resolve("settings")
@@ -326,6 +391,7 @@ fun main() {
         scope.cachedReflow(file)
         scope.titleDuringLayout(file, phone)
         scope.delayedDisplay(file)
+        scope.savedUndo(file)
         println("ReadingFrameTest OK | 12 frames, 4 palettes, live bold and 2x, reopen, replacement and rollback")
     } finally {
         scope.cancel()
