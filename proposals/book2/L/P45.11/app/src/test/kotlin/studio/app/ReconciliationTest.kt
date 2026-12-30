@@ -149,14 +149,84 @@ class ReconciliationTest {
         check(publications == 2 && attempts == 2 && queries == 4 && Files.readAllBytes(file).contentEquals(saved))
     }
 
+    @Test fun aReadableAdditionDistinguishesRefusalFromEmptyAndOmittedPlans() = runBlocking {
+        for (installed in listOf(true, false)) {
+            val dir = files.newFolder().toPath()
+            val file = dir.resolve("held")
+            fun disk() = EntitlementStore(file, catalogue) { id, proof -> proofs[id] == proof }
+            check(disk().record(next, proofs.getValue(next)))
+            val initial = Files.readAllBytes(file)
+            val rows = listOf(paid, second)
+            val owned = setOf(next, second.product)
+            val fake = FakeStore(owned.map { ProductDetails(it, "Example", "STORE") })
+            fake.outcomes += paid
+            check(fake.buy(next).last() == paid && fake.acknowledge(paid.token) is Value)
+            fake.outcomes += BuyState.Pending
+            check(fake.buy(second.product).last() == BuyState.Pending)
+            val marker = Files.writeString(dir.resolve("pending"), second.product.value)
+            check(fake.settle(checkNotNull(fake.pendingAttempt(second.product)), second))
+            val events = mutableListOf<String>()
+            val source = object : Store by fake {
+                override suspend fun owned() = fake.owned().also { events += "query" }
+
+                override suspend fun acknowledge(token: String): StoreResult<Unit> {
+                    check(token == second.token && disk().read().purchased() == owned)
+                    events += "ack"
+                    return fake.acknowledge(token)
+                }
+            }
+            fun coordinator(plan: ((Entitlements, Set<ProductId>) -> PurchaseCoordinator.RemovalPlan?)? = null) =
+                PurchaseCoordinator(
+                    source, disk(),
+                    verify = { (it in rows).also { events += "verify" } },
+                    acknowledged = { (it.token in fake.acknowledgements).also { events += "status" } },
+                    current = { true },
+                    pending = { id, waiting ->
+                        check(!waiting && id in owned)
+                        events += "clear"
+                        if (id == second.product) Files.delete(marker)
+                    },
+                    publish = {
+                        check(it.purchased() == owned)
+                        events += "publish"
+                    },
+                    plan = plan,
+                )
+            // Claiming a refund of a retained pass must reject even the unrelated, valid addition.
+            var reasons = mapOf(next to Removal.Refunded)
+            val host = if (!installed) coordinator() else coordinator { before, after ->
+                check(before.purchased() == setOf(next) && after == owned)
+                events += "plan"
+                RevokePolicy.decide(before, Value(after), play, reasons)?.let { decision ->
+                    PurchaseCoordinator.RemovalPlan(decision.removals) {
+                        check(decision.removals.isEmpty() && disk().read().purchased() == owned)
+                        events += "commit"
+                    }
+                }
+            }
+            val verified = listOf("query", "verify", "verify")
+            if (installed) {
+                check(host.refresh() == Failure(StoreFailure.Rejected)) { "Accepted a spurious refund" }
+                check(events == verified + "plan" && fake.acknowledgements == setOf(paid.token))
+                check(Files.readAllBytes(file).contentEquals(initial) && disk().read().purchased() == setOf(next))
+                check(Files.readAllBytes(marker).contentEquals(second.product.value.toByteArray()))
+                events.clear()
+                reasons = emptyMap()
+            }
+            check((host.refresh() as Value).value.purchased() == owned)
+            val planned = if (installed) listOf("plan", "commit") else emptyList()
+            check(events == verified + planned + listOf("status", "clear", "status", "ack", "clear", "publish"))
+            check(fake.acknowledgements == setOf(paid.token, second.token) && !Files.exists(marker))
+            check(disk().read().purchased() == owned)
+        }
+    }
+
     @Test fun partialRetryUsesFreshOwnershipAndExactRemovalReasons() = runBlocking {
         for (removed in listOf(null, paid, second)) {
             val file = files.newFolder().toPath().resolve("held")
             fun disk() = EntitlementStore(file, catalogue) { id, proof -> proofs[id] == proof }
             for (id in losses.keys) check(disk().record(id, proofs.getValue(id)))
-            val before = disk().read()
-            check(RevokePolicy.decide(before, Value(incoming), play, losses - old) == null)
-            check(RevokePolicy.decide(before, Value(incoming), play, losses + (next to Removal.Revoked)) == null)
+            val original = Files.readAllBytes(file)
             val fake = FakeStore(purchases.map { ProductDetails(it.product, "Example", "STORE") })
             for (row in purchases) {
                 fake.outcomes += row
@@ -168,6 +238,7 @@ class ReconciliationTest {
             var committed: RevokePolicy? = null
             var expected = incoming
             var evidence = losses
+            var refused = 0
             val source = object : Store by fake {
                 override suspend fun acknowledge(token: String): StoreResult<Unit> {
                     check(disk().read().purchased() == expected && committed?.removals == evidence)
@@ -188,10 +259,19 @@ class ReconciliationTest {
                     published += held.purchased()
                 },
                 plan = { held, after ->
-                    val decision = checkNotNull(RevokePolicy.decide(held, Value(after), play, evidence, committed))
-                    PurchaseCoordinator.RemovalPlan(decision.removals) { committed = decision }
+                    val decision = RevokePolicy.decide(held, Value(after), play, evidence, committed)
+                    if (decision == null) refused++
+                    decision?.let { plan -> PurchaseCoordinator.RemovalPlan(plan.removals) { committed = plan } }
                 },
             )
+            for (wrong in listOf(losses - old, losses + (next to Removal.Revoked))) {
+                evidence = wrong
+                check(restart().refresh() == Failure(StoreFailure.Rejected))
+                check(Files.readAllBytes(file).contentEquals(original) && disk().read().purchased() == losses.keys)
+                check(committed == null && calls.isEmpty() && cleared.isEmpty() && published.isEmpty())
+            }
+            check(refused == 2)
+            evidence = losses
             check(restart().refresh() == Failure(StoreFailure.Unavailable))
             check(calls == listOf(paid.token, second.token) && cleared == setOf(next))
             check(fake.acknowledgements == setOf(paid.token))
@@ -224,6 +304,88 @@ class ReconciliationTest {
         }
     }
 
+    @Test fun aLateAcknowledgementCannotClearTheMarkerForAReissuedPass() = runBlocking {
+        for (accepted in listOf(true, false)) {
+            val dir = files.newFolder().toPath()
+            val file = dir.resolve("held")
+            val replacement = paid.copy(receipt = "reissued", token = "replacement")
+            val rows = listOf(paid, replacement)
+            fun disk(allowed: List<Purchased> = rows) = EntitlementStore(file, catalogue) { id, proof ->
+                id == next && allowed.any { proof == Purchase(it.receipt, it.signature) }
+            }
+            fun holds(row: Purchased) = disk(listOf(row)).read().purchased() == setOf(next)
+            val fake = FakeStore(listOf(ProductDetails(next, "Example", "STORE")))
+            fake.outcomes += paid
+            check(fake.buy(next).last() == paid)
+            val releaseOld = CompletableDeferred<Unit>()
+            val releaseNew = CompletableDeferred<Unit>()
+            val calls = mutableListOf<String>()
+            val commits = mutableListOf<RevokePolicy>()
+            var publications = 0
+            val source = object : Store by fake {
+                override suspend fun acknowledge(token: String): StoreResult<Unit> {
+                    calls += token
+                    if (token == paid.token) {
+                        check(holds(paid) && commits.size == 1)
+                        val reply = if (accepted) fake.acknowledge(token) else null
+                        releaseOld.await()
+                        return reply ?: fake.acknowledge(token).also { check(it == Failure(StoreFailure.NotOwned)) }
+                    }
+                    check(token == replacement.token && holds(replacement) && commits.size == 2)
+                    releaseNew.await()
+                    return fake.acknowledge(token)
+                }
+            }
+            val sessions = RestorePurchases.Sessions()
+            val marker = dir.resolve("pending")
+            fun host(session: RestorePurchases.Sessions.Session) = PurchaseCoordinator(
+                source, disk(), { it in rows }, { it.token in fake.acknowledgements }, session::current,
+                pending = { id, waiting ->
+                    check(session.current() && id == next && !waiting)
+                    check(fake.acknowledgements == setOf(replacement.token))
+                    Files.delete(marker)
+                },
+                publish = {
+                    check(session.current() && it.purchased() == setOf(next) && !Files.exists(marker))
+                    publications++
+                },
+                plan = { held, after ->
+                    val before = if (commits.isEmpty()) emptySet() else setOf(next)
+                    check(held.purchased() == before && after == setOf(next))
+                    RevokePolicy.decide(held, Value(after), null, emptyMap())?.let { decision ->
+                        PurchaseCoordinator.RemovalPlan(decision.removals) { commits += decision }
+                    }
+                },
+            )
+            val first = host(sessions.replace())
+            val oldReply = async(start = CoroutineStart.UNDISPATCHED) { first.refresh() }
+            check(!oldReply.isCompleted && holds(paid) && !holds(replacement))
+            check((paid.token in fake.acknowledgements) == accepted)
+            val current = host(sessions.replace())
+            fake.revoke(next)
+            fake.outcomes += BuyState.Pending
+            check(fake.buy(next).last() == BuyState.Pending)
+            Files.writeString(marker, next.value)
+            check(fake.settle(checkNotNull(fake.pendingAttempt(next)), replacement))
+            val retry = async(start = CoroutineStart.UNDISPATCHED) { current.refresh() }
+            val saved = Files.readAllBytes(file)
+            fun checkWaiting() {
+                check(!retry.isCompleted && calls == rows.map { it.token } && fake.acknowledgements.isEmpty())
+                check(holds(replacement) && !holds(paid) && Files.readAllBytes(file).contentEquals(saved))
+                check(commits.size == 2 && commits.all { it.removals.isEmpty() })
+                check(publications == 0 && Files.readString(marker) == next.value)
+            }
+            checkWaiting()
+            releaseOld.complete(Unit)
+            check(oldReply.await() == Failure(StoreFailure.Rejected))
+            checkWaiting()
+            releaseNew.complete(Unit)
+            check((retry.await() as Value).value.purchased() == setOf(next))
+            check(fake.acknowledgements == setOf(replacement.token) && calls == rows.map { it.token })
+            check(publications == 1 && !Files.exists(marker) && Files.readAllBytes(file).contentEquals(saved))
+        }
+    }
+
     @Test fun switchingAccountsDuringTheSecondAcknowledgementCannotReviveTheFirstSession() {
         for (accepted in listOf(true, false)) {
             for (missing in listOf(paid, second)) switchDuringRetry(accepted, missing, false)
@@ -235,8 +397,6 @@ class ReconciliationTest {
             for (missing in listOf(paid, second)) switchDuringRetry(accepted, missing, true)
         }
     }
-
-    private class UnmatchedRemoval : Exception()
 
     private fun switchDuringRetry(accepted: Boolean, missing: Purchased, late: Boolean) = runBlocking {
         val dir = files.newFolder().toPath()
@@ -267,6 +427,7 @@ class ReconciliationTest {
         var expected = incoming
         var evidence = losses
         var reads = 0
+        var refused = 0
         val source = object : Store by fake {
             override suspend fun owned() = fake.owned().also { reads++ }
 
@@ -295,8 +456,8 @@ class ReconciliationTest {
             },
             plan = { held, after ->
                 val decision = RevokePolicy.decide(held, Value(after), current, evidence)
-                    ?: throw UnmatchedRemoval()
-                PurchaseCoordinator.RemovalPlan(decision.removals) { decisions += decision }
+                if (decision == null) refused++
+                decision?.let { plan -> PurchaseCoordinator.RemovalPlan(plan.removals) { decisions += plan } }
             },
         )
         fun access(policy: RevokePolicy, now: InProgress) = policy.access(
@@ -354,15 +515,10 @@ class ReconciliationTest {
         // Only this fixture replaces the header and later restores the original nonempty account.
         val newer = partial.clone().apply { this[3] = 2 }
         Files.write(file, newer)
-        if (late) {
-            // The non-null coordinator hook has no refusal result. Stop the fixture before reconciliation.
-            try {
-                host(returned).refresh()
-                error("The unreadable account cannot explain the missing purchase")
-            } catch (_: UnmatchedRemoval) {
-                check(evidence.keys == setOf(missing.product))
-            }
-        } else check(host(returned).refresh() == rejected)
+        check(host(returned).refresh() == rejected)
+        // Without a missing purchase the format guard alone rejects. With one, the planner refuses first.
+        check(refused == if (late) 1 else 0) { "Unexpected plan on incompatible reopen" }
+        check(Files.readAllBytes(file).contentEquals(newer))
         check(disk().read().purchased().isEmpty())
         check(!request.isCompleted && reads == 2)
         if (!late) releaseOldReply()

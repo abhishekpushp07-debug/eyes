@@ -22,10 +22,21 @@ The policy itself is pure and neither grants nor verifies purchases.
 Use one reason only when it applies to every loss. For mixed refunds and revocations,
 pass a map keyed by the missing purchases in the current verified query. A missing or
 extra reason returns null. Reject that query before writing or acknowledging anything.
-The fixture supplies complete synthetic reasons. Production still needs a source of
-authoritative reasons and a way to reject an invalid plan at the coordinator boundary.
+An installed P45.10 planner returns null to reject the entire query, including
+verified additions. The previous policy stays in force. A refusal proves no loss.
+Production still needs a source of authoritative reasons.
 
-The two standalone suites and 25 JUnit methods include three partial retries. Two
+The two standalone suites and 29 JUnit methods (21 coordinator, eight reconciliation)
+include a readable account with an acknowledged pass and a new pending payment.
+Settle the exact fake attempt. A spurious refund for the retained pass rejects the
+addition before acknowledgement lookup. The account and marker bytes stay intact.
+Retry on the same host with an empty removal map. The decision commits after the
+grant reaches disk and before acknowledgement. Omitting the hook on a fresh fixture
+allows the same addition without a policy callback. Each fixture acknowledges the
+new token once and publishes once.
+
+Three partial retries start by rejecting missing and extra reasons against a
+readable account. Neither rejection changes its bytes or commits a decision. Two
 old purchases leave for different reasons and three new ones arrive. When the second
 acknowledgement fails, the disk and finish decision are committed, only the first
 pending flag is cleared and nothing is published. An offline retry preserves the file.
@@ -51,6 +62,16 @@ coordinator lets the same playthrough finish. Ending play during the pause also 
 the captured policy, both immediately and after retry. Neither case grants a replacement
 playthrough access to the refunded episode.
 
+A reissued pass keeps its product ID and changes both its receipt and token.
+Retire the first host while its acknowledgement is suspended. The old token
+either succeeds before replacement with its reply delayed, or reaches the
+store after replacement and returns NotOwned. The new host commits the new
+receipt with no removal reason and pauses before acknowledgement. Release
+the old response. It returns Rejected to the retired host. Reopen the file
+with each receipt verifier separately. Only the replacement verifies.
+The marker remains and nothing publishes until the new token succeeds.
+The synthetic verifier does not establish production token provenance.
+
 The account-switch test crosses a delayed acceptance or refusal of the second
 acknowledgement with the first or second purchase missing on retry. Switching from
 A to B retires the live play. The captured permission must stop working immediately.
@@ -63,9 +84,10 @@ are retried. If the second purchase disappeared, its unresolved marker remains.
 A missing purchase alone cannot identify which pending attempt to clear.
 
 The second account-switch test removes the first or second purchase before A’s
-first incompatible read. The explicit revocation cannot match a readable purchase,
-so the policy refuses it. A test-only exception stops that query at the plan hook.
-P45.10 still needs an explicit refusal result. After the fixture restores A’s bytes
+first incompatible read. The explicit revocation cannot match a readable purchase.
+The planner returns null and the coordinator returns Rejected. With no claimed
+loss the planner accepts an empty map and the disk guard rejects the newer format.
+Both paths preserve the incompatible bytes. After the fixture restores A’s bytes
 and an offline read leaves them intact, a compatible query commits the exact loss
 and publishes once. Only then does the old acceptance or refusal return. It must
 leave that single publication, policy, file and marker set unchanged. A missing
