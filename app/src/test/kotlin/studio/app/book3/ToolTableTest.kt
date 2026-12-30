@@ -189,7 +189,9 @@ internal class ToolTableTest {
 
     private companion object {
         const val HELD = 170
-        const val LAST_PAPER = 5
+
+        /** The black bar. Whoever left the night page in two is not asked for a page before it. */
+        const val LAST_PAPER = 6
         const val TOOLS = "studio.tools"
     }
 }
