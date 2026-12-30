@@ -2,6 +2,8 @@ package studio.engine
 
 import studio.engine.HandOverStory.Companion.ASH
 import studio.engine.HandOverStory.Companion.KIT
+import studio.engine.HandOverStory.Companion.SINGLE
+import studio.engine.HandOverStory.Companion.START
 import studio.engine.bench.Bench
 import studio.engine.bench.BenchStory
 import studio.engine.director.DirectorState
@@ -148,6 +150,13 @@ internal class PhonesListsTest {
         // Before he has had the second phone, what lies on it is in no list.
         val (same, early) = (nightTitle to plain).onTwoPhones(listOf(HIDDEN))
         Night(early, same).use { assertEquals(listOf("home"), it.reach()) }
+        // Nor does he know what a sentence there tells him of a clock.
+        for ((story, known) in listOf(nightTitle to plain to SINGLE, (nightTitle to plain).onTwoPhones(listOf(NEIGHBOUR)) to START)) {
+            Night(story.second, story.first).use { night ->
+                if (known == SINGLE) night.goOn()
+                assertEquals(known, night.board().clocks.size)
+            }
+        }
     }
 
     private fun Op.Say.words() = (body as Body.Text).text

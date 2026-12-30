@@ -42,6 +42,7 @@ internal class PhonesClockTest {
             hour.handOver(ASH, ELEVEN + TEN),
             Op.Enter(hour.old),
             hour.line(hour.old, "On time", ELEVEN + TEN + TEN),
+            hour.line(hour.old, "In the same minute", ELEVEN + TEN + TEN),
             Op.Lock("End", true),
         )
     private val evening = directed(ops, "stage.$SINGLE" to stretch("11:30", CAP_MS / SECOND))
@@ -80,6 +81,9 @@ internal class PhonesClockTest {
             // Twenty of the thirty minutes: the line comes when a third of the time is left, not one gap after the change.
             val line = time.timeline().first { "On time" in it.state.texts(hour.old) }
             assertEquals(left - CAP_MS / THIRDS, line.atMs - again)
+            // Only a later minute is a moment to keep. This one is written while he looks on.
+            val next = time.timeline().first { "In the same minute" in it.state.texts(hour.old) }
+            assertTrue(next.atMs > line.atMs)
         }
     }
 

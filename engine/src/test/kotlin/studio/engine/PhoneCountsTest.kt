@@ -1,5 +1,6 @@
 package studio.engine
 
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -37,6 +38,11 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.advance
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.ReplayResult
+import studio.engine.vm.Replayer
+import studio.engine.vm.history
 import studio.engine.world.World
 import studio.kernel.AppId
 import studio.kernel.Lexicon
@@ -54,6 +60,7 @@ import studio.script.model.ir.Resolution
 import studio.script.model.ir.SysEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -178,6 +185,22 @@ internal class PhoneCountsTest {
                 assertEquals(ELEVEN + PHONES.toLong(), Phones.clock(back))
             }
         }
+    }
+
+    /** A finished evening is read in larger steps than it was played. What came to the phone that lay away is no different. */
+    @Test
+    fun aJournalPassesTheSameLinesInSilence() {
+        val before = listOf(Op.Enter(hour.old), hour.line(hour.old, "Before", ELEVEN), hour.handOver(KIT, ELEVEN))
+        val lost = listOf("Lost", "Lost too").map { hour.line(hour.old, it, ELEVEN + HALF) }
+        val here = listOf(Op.Enter(hour.one), hour.line(hour.one, "Here", ELEVEN + PHONES.toLong()), Op.Ask(START))
+        val ask = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "", null, listOf(OptionDef("Go")))
+        val ops = before + Op.Enter(hour.old) + lost + here + Op.Lock("End", true)
+        val pack = hour.phones(ops, questions = listOf(ask))
+        val start = World.start(two.title(), pack)
+        val journal = Journal(persistentListOf(Input.Choose(START, START)))
+        val played = assertIs<ReplayResult.Finished>(Replayer.replay(pack, start, journal)).step.world
+        assertEquals(ELEVEN + PHONES.toLong(), played.clock)
+        assertEquals(played, Replayer.history(pack, start, journal))
     }
 
     /** The clock goes back over midnight with the phone, and the date with it. */

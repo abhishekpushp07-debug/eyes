@@ -235,7 +235,9 @@ internal class PhonesCallTest {
 
     /** Two chats have the same name at their heads. A banner on this phone means the one that lies here, also when it is read again. */
     @Test
-    fun aBannerMeansTheChatOnThePhoneInHand() {
+    fun aBannerMeansTheChatOnThePhoneInHand() = listOf(false, true).forEach(::banner)
+
+    private fun banner(reopened: Boolean) {
         val banners = Op.Sys(SysEvent("banners", mapOf("list" to "\"Ravi: Look\"")))
         val before = listOf(enter(chat, ASH), ravi.says("Before"), hour.handOver(KIT, ELEVEN), enter(chat, KIT))
         val pack = story(before + Op.Lock("Rest", false) + banners + Op.Lock("Pause", false) + ravi.says("Here")).withHashes()
@@ -245,8 +247,10 @@ internal class PhonesCallTest {
                 session.intent(Intent.Unlock())
                 rig.time.advanceUntilIdle()
             }
-            rig.close(session)
-            session = rig.open()
+            if (reopened) {
+                rig.close(session)
+                session = rig.open()
+            }
             session.intent(Intent.Unlock())
             rig.time.advanceUntilIdle()
             repeat(PHONES) {
