@@ -18,9 +18,9 @@ internal data class P64Road(
     val wrongFirst: Boolean = false,
 ) {
     fun pick(prompt: String): String =
-        when (prompt) {
-            "Answer." -> porch
-            "Reply" -> number
+        when {
+            prompt.startsWith("Answer") -> porch
+            prompt == "Reply" -> number
             else -> ring
         }
 
