@@ -175,6 +175,10 @@ leaves the current selection and any confirmation in place.
   If the final visibility check switches the date from 31 December to 1 January,
   the old year heading must stay silent even when the row and preview are unchanged.
   Bind the January page before speaking its year or opening its row.
+  To reproduce a late Pin, show 9 April and switch to 9 November inside the last permission
+  check for the April button. Keep the same frame and preview. Nothing should be pinned.
+  Dispose April after rendering November. The November 2025 heading must remain. Return to 9 April.
+  The old control stays silent and only a fresh press on the 2019 row may pin it.
   Entering search cancels the previous spoken confirmation. It never settles a return or starts Find.
 
 To reproduce a stale action, display a pin for the same year as a message. Keep a heading,

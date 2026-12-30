@@ -86,6 +86,41 @@ internal class NotebookSearchTest {
         render()
     }
 
+    @Test fun lastPinCheckCannotFollowADateReplacementOrTheSameDateBack() = runBlocking {
+        var checks = 0
+        chip().open()
+        days.sync(page, page.frames.value, days.panel) {
+            NotebookFields(hits + DaySearch.Hit(9, 11, 2025, hits.first().row)) {
+                if (checks > 0 && --checks == 0) days.select(9, 11)
+                true
+            }
+        }
+        days.select(9, 4)
+        render()
+        val april = column
+        val disposeApril = release
+        april.render(1)
+        checks = 4 // Host, before and after preview lookup, then the final Pin permission.
+        april.clicks.last()()
+        assertEquals(0, checks)
+        assertTrue(pins.isEmpty())
+        render()
+        disposeApril()
+        column.render(0)
+        assertEquals(listOf("heading 2025"), column.labels)
+        select(9, 4)
+        render()
+        april.render(0)
+        april.clicks.last()()
+        assertEquals(4, april.labels.size)
+        assertTrue(pins.isEmpty())
+        column.render(0)
+        assertEquals(listOf("heading 2019"), column.labels)
+        column.render(1)
+        column.clicks.last()()
+        assertEquals(listOf(2L), pins)
+    }
+
     @Test fun onlyTheActiveSlotRunsAndBothPendingSearchesRetire() {
         render()
         assertEquals(1, page.ordinary)
