@@ -1,0 +1,283 @@
+base fa619d5d6cfece1382d6d89f707ebf7920d89d85
+MarksInOrderTest and three assertions for the breaks that lived in RecordMarks, WrittenPapers and StatementReader. Never run.
+
+diff --git a/engine/src/test/kotlin/studio/engine/paper/QuotedTonightTest.kt b/engine/src/test/kotlin/studio/engine/paper/QuotedTonightTest.kt
+index cf629691d..911a2f5a3 100644
+--- a/engine/src/test/kotlin/studio/engine/paper/QuotedTonightTest.kt
++++ b/engine/src/test/kotlin/studio/engine/paper/QuotedTonightTest.kt
+@@ -28,7 +28,10 @@ internal class QuotedTonightTest {
+         Desk.form.copy(clauses = Desk.form.clauses.map { if (it.id == "knew") it.copy(says = listOf("knew")) else it })
+ 
+     /** With [shown] false the title does not show what he chose, and the next line comes at the very signature. */
+-    private fun evening(shown: Boolean): Room {
++    private fun evening(
++        shown: Boolean,
++        other: AssetId = AssetId("form"),
++    ): Room {
+         val ops =
+             listOf(
+                 enter(desk),
+@@ -48,7 +51,8 @@ internal class QuotedTonightTest {
+             mapOf(QuoteTable.TABLE.name to QuoteTable.TABLE.encode(quotes)),
+             statements =
+                 mapOf("first" to FIRST, "second" to SECOND).mapValues { (_, ask) ->
+-                    form.copy(at = line(ops.indexOf(Op.Ask(ask))))
++                    val paper = if (ask == FIRST) AssetId("form") else other
++                    form.copy(at = line(ops.indexOf(Op.Ask(ask))), paper = form.paper?.copy(id = paper))
+                 },
+             showActions = shown,
+         )
+@@ -79,6 +83,18 @@ internal class QuotedTonightTest {
+         }
+     }
+ 
++    /** He signs another paper later. What is read out is still the one the line speaks of. */
++    @Test
++    fun aLineIsReadFromItsOwnPaper() {
++        val room = evening(shown = true, other = AssetId("another"))
++        room.sign(FIRST, "monday", "knew")
++        room.sign(SECOND, "monday", "~knew")
++        val frame = room.frame()
++        val row = (FIRST..room.world.seq).first { frame.view.pcOf(it) == quoting.last() }
++        val read = WrittenPapers({ persistentListOf() }, { persistentListOf() }).quoted(frame, row)
++        assertEquals(AssetId("form") to false, assertNotNull(read).run { paper.id to struck })
++    }
++
+     private companion object {
+         const val FIRST = 0
+         const val SECOND = 1
+diff --git a/engine/src/test/kotlin/studio/engine/paper/SignedStatementsTest.kt b/engine/src/test/kotlin/studio/engine/paper/SignedStatementsTest.kt
+index 89216cae4..8de127ed3 100644
+--- a/engine/src/test/kotlin/studio/engine/paper/SignedStatementsTest.kt
++++ b/engine/src/test/kotlin/studio/engine/paper/SignedStatementsTest.kt
+@@ -119,6 +119,8 @@ internal class SignedStatementsTest {
+         val (world) = evening.play(page("opened"), Input.Submit(ONE, ClauseTarget(listOf("opened"))))
+         val sheets = evening.papers(world).map { it.id.value to it.signed?.at }
+         assertEquals(listOf("second" to taken, "form" to asked), sheets)
++        val laid = listOf(FIRST, ONE).map { evening.second.statement(it)?.paper?.id?.value }
++        assertEquals(listOf("form", "second"), laid, "each question opens its own form")
+     }
+ 
+     /** Where the title hides what he chose, the next question stands there at once and no row comes. Nothing to wait for. */
+diff --git a/engine/src/test/kotlin/studio/engine/paper/WrittenPapersTest.kt b/engine/src/test/kotlin/studio/engine/paper/WrittenPapersTest.kt
+index 755d31b3b..9eb18f3fb 100644
+--- a/engine/src/test/kotlin/studio/engine/paper/WrittenPapersTest.kt
++++ b/engine/src/test/kotlin/studio/engine/paper/WrittenPapersTest.kt
+@@ -174,7 +174,8 @@ internal class WrittenPapersTest {
+             val first = rig.open()
+             rig.sitDown(first)
+             rig.lay(first)
+-            val seen = WrittenPapers(first).now(first.state.value)
++            val old = first.state.value
++            val seen = WrittenPapers(first).now(old)
+             rig.close(first)
+             val second = rig.open()
+             second.intent(Intent.StartEpisode(SECOND))
+@@ -191,6 +192,9 @@ internal class WrittenPapersTest {
+             rig.time.advanceUntilIdle()
+             assertNotSame(before, second.state.value)
+             assertEquals(seen.words(), found.words())
++            rig.time.scope.launch { found = WrittenPapers(second).earlier(old) }
++            rig.time.advanceUntilIdle()
++            assertEquals(emptyList(), found, "a frame of another evening asks for nothing")
+             rig.close(second)
+         }
+     }
+diff --git a/engine/src/test/kotlin/studio/engine/sitting/Hearing.kt b/engine/src/test/kotlin/studio/engine/sitting/Hearing.kt
+index 2ca9936aa..3399c13c0 100644
+--- a/engine/src/test/kotlin/studio/engine/sitting/Hearing.kt
++++ b/engine/src/test/kotlin/studio/engine/sitting/Hearing.kt
+@@ -16,6 +16,7 @@ import studio.script.model.ir.Resolution
+ import studio.script.model.ir.SysEvent
+ import studio.script.model.story.Sitting
+ import studio.script.model.story.Sitting.MoveKind
++import kotlin.test.assertNotNull
+ 
+ /** What every question here may be about. The last sentence is only said when an outcome says it. */
+ internal val closed = ClaimId("closed")
+@@ -48,7 +49,7 @@ internal fun hearing(
+     vararg rounds: Round,
+     before: List<Op> = emptyList(),
+     floor: ContactId? = null,
+-    ours: String? = null,
++    seat: (Sitting.Seat) -> Sitting.Seat = { it },
+ ): Room {
+     val opening =
+         listOf(
+@@ -68,7 +69,7 @@ internal fun hearing(
+     val plain = sitting(OPENING, ops.lastIndex, moves)
+     val sitting =
+         plain.copy(
+-            seats = plain.seats.map { if (it.who == ash && ours != null) it.copy(mark = ours) else it },
++            seats = plain.seats.map(seat),
+             floors =
+                 listOfNotNull(
+                     floor?.let {
+@@ -79,6 +80,13 @@ internal fun hearing(
+     return Room(ops, rounds.map { it.ask() }, notes, sittings = mapOf("first" to sitting))
+ }
+ 
++/** Every mark on the record, with its number. */
++internal fun Room.marks(revealed: Int = world.seq): List<String> =
++    assertNotNull(view(revealed))
++        .record.lines
++        .filter { it.mark != null }
++        .map { "${it.mark}|${it.text}" }
++
+ /** The writer's notes under a question that asks about all three. */
+ internal val claimNotes: JsonObject =
+     buildJsonObject {
+diff --git a/engine/src/test/kotlin/studio/engine/sitting/MarksInOrderTest.kt b/engine/src/test/kotlin/studio/engine/sitting/MarksInOrderTest.kt
+new file mode 100644
+index 000000000..77b17976c
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/sitting/MarksInOrderTest.kt
+@@ -0,0 +1,122 @@
++package studio.engine.sitting
++
++import kotlinx.serialization.json.JsonPrimitive
++import studio.engine.vm.Input
++import studio.kernel.ContactId
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.SetOf
++import studio.script.model.ir.SysEvent
++import studio.script.model.ir.Target
++import studio.script.model.story.Sitting
++import studio.script.model.story.Sitting.MoveKind
++import studio.script.model.story.Sitting.Side
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** Which line a mark belongs to, whose it is and what comes first when several things are done at one moment. */
++internal class MarksInOrderTest {
++    private val line = Target.Line(register, ONE)
++    private val paper = laid()
++
++    private fun laid(
++        vararg outcome: Op,
++        result: ChoiceResult = ChoiceResult.RIGHT,
++    ) = OptionDef("Slip", result = result, targets = listOf(Target.File(slip)), outcome = outcome.toList())
++
++    private fun Room.answer(
++        ask: Int,
++        option: Int = FIRST,
++    ) = apply { play(Input.Choose(ask, option)) }
++
++    private fun exhibit(
++        vararg options: OptionDef,
++        answers: List<Sitting.Answer> = emptyList(),
++    ) = Round(move(MoveKind.EXHIBIT).copy(strikes = listOf("Line"), answers = answers), options.toList())
++
++    /** What stands behind "put to" had been said before he laid the paper down, by whoever sits on the other side. */
++    @Test
++    fun aPaperIsPutToTheLastThingTheOtherSideHadSaid() {
++        val table = exhibit(laid(says(nell, "Not mine.")))
++        for (side in listOf(Side.THEIRS, Side.WITNESS)) {
++            val room = hearing(table) { if (it.who == nell) it.copy(side = side) else it }
++            assertEquals(listOf("D-1|Slip \u00b7 put to \u201cNobody came.\u201d"), room.answer(FIRST).marks(), "$side")
++        }
++    }
++
++    /** The table stays open while he is asked something else. */
++    @Test
++    fun whatHeDoesFirstIsOnTheRecordFirst() {
++        val window = exhibit(paper).copy(resolution = Resolution.OPTIONAL)
++        val pass = Round(move(MoveKind.QUESTION), listOf(OptionDef("Pass")))
++        val room = hearing(window, pass, pass).answer(ONE)
++        val before = room.world.seq
++        room.answer(FIRST)
++        assertEquals(listOf("|Pass"), room.marks(before.dec()))
++        assertEquals(listOf("|Pass", "D-1"), room.marks().map { if (it.startsWith("D")) it.substringBefore('|') else it })
++    }
++
++    /** He tried one paper and then the time ran out. */
++    @Test
++    fun aSilenceStandsBehindWhatHeHadTried() {
++        val wrong = laid(says(nell, "Not mine."), result = ChoiceResult.WRONG)
++        val note = mapOf("deadline" to JsonPrimitive(SECONDS))
++        val room = hearing(exhibit(wrong, OptionDef("Line", targets = listOf(line))).copy(note = note, resolution = Resolution.RETRY))
++        room.answer(FIRST).play(Input.Timeout(FIRST))
++        assertEquals(listOf("D-1", ""), room.marks().map { it.substringBefore('|') })
++    }
++
++    @Test
++    fun whatHeSaysAloudIsMarkedWhereHeSaysItAndNotBefore() {
++        fun asks(vararg outcome: Op) =
++            hearing(Round(move(MoveKind.QUESTION), listOf(OptionDef("Ask", say = "Why eight?", outcome = outcome.toList()))))
++
++        val spoken = asks(says(ash, "Why eight?"))
++        val before = spoken.world.seq
++        assertEquals(emptyList(), spoken.answer(FIRST).marks(before))
++        assertEquals(listOf("|Why eight?"), spoken.marks(before.inc()))
++        val together = asks(Op.Narrate(listOf("Nell: \u201cWell?\u201d", "Ash: \u201cWhy eight?\u201d")))
++        assertEquals(listOf("|Why eight?"), together.answer(FIRST).marks())
++        assertEquals(listOf("|Why eight?"), asks().answer(FIRST).marks(), "nobody wrote it out")
++    }
++
++    /** Nobody says a word to it, so both papers fall at one moment: his first, and then theirs. */
++    @Test
++    fun theirPaperLiesBehindHisAndHasItsOwnName() {
++        val answers = { by: ContactId -> listOf(Sitting.Answer("Slip", by, line)) }
++        val theirs = hearing(exhibit(paper, answers = answers(nell))).answer(FIRST)
++        assertEquals(listOf("D-1", "P-1"), theirs.marks().map { it.substringBefore('|') })
++        assertTrue(assertNotNull(theirs.view()).record.lines.none { it.struck }, "only one answer strikes")
++        val unknown = assertNotNull(hearing(exhibit(paper, answers = answers(caller))).answer(FIRST).view())
++        assertEquals(null to "+44 001", unknown.record.lines.last { it.mark != null }.run { by to called })
++    }
++
++    @Test
++    fun aMarkHasTheMinuteAtWhichItFell() {
++        val bell = Op.Sys(SysEvent("event", mapOf("text" to "A bell")), at("10:05"))
++        val room = hearing(exhibit(paper), before = listOf(bell)).answer(FIRST)
++        assertEquals(at("10:05"), assertNotNull(room.view()).record.lines.single { it.mark != null }.at)
++    }
++
++    /** Any two of three will do, and one thing is a number and no paper. */
++    @Test
++    fun onlyPapersAreCountedAndNotMoreThanWereAskedFor() {
++        val three = setOf(line, Target.File(slip), Target.Message(desk, "Nobody came"))
++        val two = OptionDef("Two", targets = listOf(SetOf(three, enough = TWO)))
++        val chain = hearing(Round(move(MoveKind.CHAIN), listOf(two))).answer(FIRST)
++        assertEquals(listOf("D-1", "D-2"), assertNotNull(chain.view()).exhibits.map { it.mark })
++        val number = hearing(exhibit(OptionDef("Count", targets = listOf(Target.Pick(FIRST))))).answer(FIRST)
++        assertEquals(listOf("|Count"), number.marks())
++    }
++
++    private companion object {
++        const val FIRST = 0
++        const val ONE = 1
++        const val TWO = 2
++        const val SECONDS = 12
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/sitting/RecordMarksTest.kt b/engine/src/test/kotlin/studio/engine/sitting/RecordMarksTest.kt
+index 158fc8cf5..628080947 100644
+--- a/engine/src/test/kotlin/studio/engine/sitting/RecordMarksTest.kt
++++ b/engine/src/test/kotlin/studio/engine/sitting/RecordMarksTest.kt
+@@ -48,12 +48,6 @@ internal class RecordMarksTest {
+     private val chain =
+         Round(move(MoveKind.CHAIN), listOf(OptionDef("Both", targets = listOf(Target.Against(closed, SetOf(proofs))))))
+ 
+-    private fun Room.marks(revealed: Int = world.seq) =
+-        assertNotNull(view(revealed))
+-            .record.lines
+-            .filter { it.mark != null }
+-            .map { "${it.mark}|${it.text}" }
+-
+     @Test
+     fun everyAnswerIsOneMarkInOrder() {
+         val room = hearing(exhibit, question, objection, plea, chain)
+@@ -157,7 +151,7 @@ internal class RecordMarksTest {
+     /** The first witness of a side may be its "K1". Two papers under one number would be one paper in every line about them. */
+     @Test
+     fun aSideWhoseMarkEndsInADigitCountsItsPapersToo() {
+-        val room = hearing(exhibit, chain, ours = "K1")
++        val room = hearing(exhibit, chain) { if (it.who == ash) it.copy(mark = "K1") else it }
+         room.play(Input.Submit(FIRST, Target.Against(closed, second)))
+         room.play(Input.Choose(OTHER, FIRST))
+         assertEquals(listOf("K11", "P-1", "K12"), assertNotNull(room.view()).exhibits.map { it.mark })
