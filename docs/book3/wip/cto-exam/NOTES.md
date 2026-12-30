@@ -181,3 +181,32 @@ P57.15: after `leave` a page that the owner kept under another name (`panel-page
   command calls it yet; the day one does, PanelFolder.forget has to delete that folder like the page, or his words stay until the next count.
 P70.02: the gap its row admits is closed: ForwardedVoicesTest.ofTwoFirstWritersInOneMinuteItIsTheOneWhoStandsEarlier (8c2681551) goes red without `seq`. The two breaks of its row still have not run.
 P73.05: nothing in the app asks `afterwards` or sets creditsSeen yet, so its place on the phone belongs to the later pockets of Phase 73.
+
+P56.08, asked by the CTO: film/RowlessFilms.kt does not close the hole. Films.kt questions() calls faults(options) only for the options of an Op.Ask, and it looks for films an answer aims into (moment, stretch, thing). A film line
+that no question speaks of is never seen; and `sent` is filled from body.assets, which is empty without [[art]].
+
+## THE FOUR PRACTICE TITLES, STOPPED IN THE MIDDLE (joined 3a4c4241a). READ, NOT PLAYED: story and bind files only, no picture, no sound, no phone. Still to be played.
+Read whole: the four stories, the bind files of p59, p63, p64, README and papers a, b, c of p59, porch and attic of p62. NOT read yet: p62 e1.bind.toml, README, stair.toml, cast; what a miss does in p59.
+Not looked up: whether the makers know any of this already.
+
+p59 Six Sheets
+- LAYERS, unfair: "What shows through the day list?" Both answers are true, the water mark shows through as well, and he is told no. Ask for what somebody wrote.
+- LIGHT, unfair: the wrong mark is "at 18:30". The night page says later "taken by hand, half past six", so the time belongs to the grey parcel too. Nobody ever joins the two, and that would be the best find of the evening.
+- 22:54, lost: after BARS Wren has said "All right, it was me". Then he asks "Show me one page that says where the parcel went", as if nothing had been said. The tension is gone before the last question. Put BARS last.
+- FIT, bored: the other strip says "Bread, milk, stamps". The words give it away, nobody has to look at the edges.
+- Bored from question 1 to 6: ONEHAND TWOTYPED PRESSED THROUGH NAMED are set and never read in the story. Five of seven answers change one line. note-b, the one strange hand, is in no question.
+p62 Three Notes
+- 17:03 to 17:05, lost: "everybody says they were somewhere else", but all three notes are sent by Una, unmarked and without a name. He cannot know who speaks, and the last question ("The one who was never in the mill") has nobody behind it.
+- Bored at the end: no answer sets a flag, the evening ends the same for everybody.
+- To look at when played: the question about the side (left, right) on a cheap phone with one speaker, and without sound.
+p63 The Hook, The Empty Ring
+- e2 08:00 and 08:09, lost: the till roll is taken as proof that Rasmus was in the shop, and nine minutes later the same roll is refused with "No name on it". It had none the first time either.
+- e1 23:31, lost: Pia holds up a brass key and the lamp goes out. It is the strongest second of the evening and nobody ever speaks of it again; in the morning Rasmus has the keys.
+- Good: the last sale at 18.50 after "Shop is shut" at 18:20, and the changed comment.
+p64 The Porch
+- 00:54, lost: "He has my spare key since the flood", says Orla. Why does Orla's key open Lin's door? One word is missing.
+- 00:57, lost: he says "It's Lin from number nine", Wim says "The one with the bicycle" and then "Who says I have a key?" On this road nobody has said a word about a key.
+- 00:59 to 01:01, let down: blue pot, green pot, "the green one is a trap", and the next line is "Saw your light go on". He never chooses a pot and never opens the door. The best second is told and not played.
+- 01:12, lost: who picked up and talked to Wim still gets "Missed voice call · Wim" as the last thing of the evening.
+Nowhere stuck for good, as far as reading shows: every question has a right answer from something that he holds without keeping anything.
+NEXT: (1) finish the four titles as a player; (2) after "the walk is over" the compiler table, then the runs named in "Then" and "When woken" above, and the 17 patches.
