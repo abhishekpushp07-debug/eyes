@@ -161,6 +161,27 @@ class FakeVideoEngineTest {
     }
 
     @Test
+    fun pauseCannotStopAReplayStartedByAnEndObserver() = runBlocking {
+        val p = engine.open(clip)
+        val observer = launch(Dispatchers.Unconfined) {
+            p.state.collect { if (it == PlaybackState.Ended) p.play() }
+        }
+        p.play()
+        now = 5000
+        try {
+            p.pause()
+        } finally {
+            observer.cancel()
+        }
+        assertEquals(PlaybackState.Playing, p.state.value)
+        assertEquals(0, p.frame())
+        now += 1125
+        p.pause()
+        assertEquals(PlaybackState.Paused(27), p.state.value)
+        p.close()
+    }
+
+    @Test
     fun closingThePreviousClipCannotDisplaceANewerOpen() = runBlocking {
         val old = engine.open(clip)
         old.play()

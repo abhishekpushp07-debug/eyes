@@ -44,7 +44,9 @@ public class FakeVideoEngine(private val nowMs: () -> Long) : VideoEngine {
         private var ticks = 0L
 
         // 2,000 units per frame retain half-speed fractions across any number of polls.
-        override fun frame(): Int {
+        override fun frame(): Int = sample(pause = false)
+
+        private fun sample(pause: Boolean): Int {
             if (status.value == PlaybackState.Playing) {
                 val now = maxOf(sampled, nowMs())
                 val elapsed = now - sampled
@@ -56,6 +58,8 @@ public class FakeVideoEngine(private val nowMs: () -> Long) : VideoEngine {
                     status.value = PlaybackState.Ended
                 } else {
                     ticks += elapsed * perMs
+                    // Ended can start another play synchronously. Pause only the sampled run.
+                    if (pause) status.value = PlaybackState.Paused((ticks / FRAME).toInt())
                 }
             }
             return (ticks / FRAME).toInt()
@@ -91,9 +95,7 @@ public class FakeVideoEngine(private val nowMs: () -> Long) : VideoEngine {
         }
 
         override fun pause() {
-            if (status.value != PlaybackState.Playing) return
-            val at = frame()
-            if (status.value == PlaybackState.Playing) status.value = PlaybackState.Paused(at)
+            sample(pause = true)
         }
 
         override fun seekTo(frame: Int) {

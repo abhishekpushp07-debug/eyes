@@ -9,6 +9,8 @@ the frame and drops the borrowed surface. Opening another clip closes the previo
 If a state collector opens a clip while the previous one is closing, the newest open wins.
 When sampling emits Ended and a collector replaces the clip, the interrupted still request
 returns null. Query the replacement separately. The retired frame stays frozen.
+A pause that reaches the end leaves an immediate replay running. The next pause
+can stop that replay at its own sampled frame.
 
 A missing local size pair or `loseDecoder()` selects the 2D fallback. The fake assumes
 a still every second. `stillFrame()` gives the nearest available still, preferring the
@@ -26,8 +28,8 @@ bash proposals/book2/K/P48.03/run.sh lib build/k2/clip
 
 For the isolated layout use `bash K/P48.03/run.sh lib build/k2/clip`. The runner uses
 temporary doubles for `Surface` and `AssetId` outside the module and writes `api.txt`
-in the output directory. JDK 21 targeting JVM 17 passed eight playback tests and one
-surface-reference probe. The public dump of ten classes had no player-library references.
+in the output directory. The runner checks nine playback tests and one surface-reference
+probe on JVM 17. It also checks the public API dump for player-library references.
 
 The probe covers reference lifetime only. Android, real decoding, rendering, captions,
 device checks and integration remain open. Retain P48.02, P24.02, P14.03, P25.25, Book 1 GO,
