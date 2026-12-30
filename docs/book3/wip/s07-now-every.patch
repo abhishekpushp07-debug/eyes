@@ -1,4 +1,4 @@
-# base 82cb7f0c5 of book3/s07 · decision 144, the test over every tool, worker 1's last state of 30 December, 17:10 UTC. NOT COMPILED: its only build stopped at one error (view.raw is internal), changed to view.revealed since. The version before it ran once: 28 cases, 26 red, 25 of them the test's own fault. What is true and what is not: docs/book3/resume/s07.md. Replaces every older form of this patch.
+# base 82cb7f0c5 of book3/s07 · decision 144, the test over every tool, worker 1's last state of 30 December, 17:06 UTC. NOT COMPILED: its only build stopped at one error (view.raw is internal), changed to view.revealed since. The version before it ran once: 28 cases, 26 red, 25 of them the test's own fault. What is true and what is not: docs/book3/resume/s07.md. Replaces every older form of this patch.
 diff --git a/app/src/test/kotlin/studio/app/book3/EveryToolIsAskedTest.kt b/app/src/test/kotlin/studio/app/book3/EveryToolIsAskedTest.kt
 new file mode 100644
 index 000000000..a46c00742
