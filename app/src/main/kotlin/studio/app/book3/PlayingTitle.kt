@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import studio.app.PlaybackTools
 import studio.app.ProofLinks
 import studio.engine.session.TitleSession
+import studio.script.model.Cast
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.surfaces.film.FilmPages
@@ -15,6 +16,7 @@ import studio.ui.phone.plugin.SurfacePlugin
  * comes back from the settings.
  */
 @Stable
+@Suppress("LongParameterList") // All that a phase may need to know of the phone, in one place.
 internal class PlayingTitle(
     val title: TitlePack,
     val pack: EpisodePack,
@@ -32,6 +34,9 @@ internal class PlayingTitle(
 
     /** The one that was made for this playback. Null in it itself. */
     private var first: PlayingTitle? = null
+
+    /** As the writer calls everybody, whatever the phone in hand has saved. */
+    val cast: Cast get() = (first ?: this).title.cast
 
     /** The registered card. A tool that cannot be drawn hands its question to it. */
     val card: SurfacePlugin = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback.choices)

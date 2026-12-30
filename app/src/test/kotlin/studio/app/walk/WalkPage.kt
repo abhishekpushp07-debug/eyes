@@ -108,8 +108,14 @@ internal class WalkPage(
         val rows =
             walks.flatMap { walk ->
                 walk.evenings.map { evening ->
-                    val time = evening.time()
-                    listOf("${evening.number}", walk.walk) + Reader.entries.map { "${time.of(it).all.roundToInt()}" }
+                    val minutes =
+                        Reader.entries.map {
+                            evening.time
+                                ?.of(it)
+                                ?.all
+                                ?.roundToInt() ?: "-"
+                        }
+                    listOf("${evening.number}", walk.walk) + minutes.map { "$it" }
                 }
             }
         return table(listOf("Evening", "Walk") + Reader.entries.map { it.name.lowercase() }, rows)

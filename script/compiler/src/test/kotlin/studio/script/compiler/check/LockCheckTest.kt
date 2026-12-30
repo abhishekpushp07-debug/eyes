@@ -5,6 +5,7 @@ import studio.script.compiler.bind.story.DAY_BEFORE
 import studio.script.compiler.bind.story.ExamTitle
 import studio.script.compiler.bind.story.ExamTitle.Refusal
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @Suppress("MagicNumber") // Lines of the script.
 class LockCheckTest {
@@ -263,20 +264,24 @@ class LockCheckTest {
 
     @Test
     fun `no answer lies behind a lock that opens later`() {
-        val question = "? Who drove?"
+        val question = "? FIND · Who drove?"
         val asked = "$question\n- [ok] Nobody => So be it.\n- [x] Leave it => So be it.\n"
         val early = good.script("? UNLOCK", "$asked? UNLOCK").bind("[[doc]]", "$DRIVER[[doc]]")
         val text = "glass hides the answer and opens only at e1.story line 12, ask this after it"
         assertRefused(early, text, question)
         assertRefused(early.bind(DOOR, "before = { folder = \"garage\" }"), text, question)
         ExamTitle.assertGood(early.bind(DOOR, "before = { album = \"trips\" }"))
+        // On a card he presses the answer and gets on. The writer hears of it, and nothing is refused.
+        val card = early.script(question, "? Who drove?").bind("at = \"FIND · Who", "at = \"Who")
+        ExamTitle.assertGood(card)
+        assertTrue(card.compile().problems.any { it.message == "[[lock]] $text" })
     }
 
     /** He may leave the folder shut. Then the next question must not want what lies in it, or he stands there for good. */
     @Test
     fun `no answer lies behind a lock that can have stayed shut`() {
         val stuck = "garage can have stayed shut here, and without it nobody gets on: ask this only where it was opened"
-        val question = "? What stands in front of the gate?"
+        val question = "? FIND · What stands in front of the gate?"
         val sent = "$PLATE\n$CARS".replace("11.00, \"Thank\"", "10.00, \"The plate\"")
         val title =
             ExamTitle(script = LEFT_SHUT, bind = SECOND + WANTS + sent)
@@ -302,14 +307,14 @@ class LockCheckTest {
 ? UNLOCK · What opens the garage?
 - [ok] The plate => It opens. {OPEN}
 - [x] Never mind => Not now.
-? What stands in front of the gate?
+? FIND · What stands in front of the gate?
 - [ok] The car => Nobody has moved it.
 - [x] The van => Look again.
 ! 11:05 · Chats · One new message.
 """
         const val CARS = "id = \"cars\"\ntemplate = \"typed\"\npages = [\"One line\"]\n"
         const val WANTS =
-            "[[choice]]\nat = \"What stands\"\nresolve = \"retry\"\n[[choice.option]]\nat = \"The car\"\n" +
+            "[[choice]]\nat = \"FIND · What stands\"\nresolve = \"retry\"\n[[choice.option]]\nat = \"The car\"\n" +
                 "targets = ['file(cars)']\n[[choice.option]]\nat = \"The van\"\ntargets = ['line(cars, 1)']\n"
         const val ONE_CLUE = "has 1 of 2 clues, name what tells the player the code, marks count as one"
         const val ROW = "[[lock]]"
@@ -317,7 +322,7 @@ class LockCheckTest {
         const val CLUE = "'message(mine-nell, 10.00, \"She moved\")'"
         const val MORE = "$CLUE, 'message(mine-nell, 10.01, \"The bag\")'"
         const val DRIVER =
-            "[[choice]]\nat = \"Who drove\"\n[[choice.option]]\nat = \"Nobody\"\ntargets = ['file(cars)']\n" +
+            "[[choice]]\nat = \"FIND · Who drove\"\n[[choice.option]]\nat = \"Nobody\"\ntargets = ['file(cars)']\n" +
                 "[[choice.option]]\nat = \"Leave\"\nonTimeout = true\n"
         const val SECOND =
             "[[lock]]\nid = \"garage\"\npad = { kind = \"digits\", length = 4, marks = [1, 2, 3] }\nminutes = 4\n" +

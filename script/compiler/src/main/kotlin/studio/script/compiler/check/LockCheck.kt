@@ -40,7 +40,7 @@ internal object LockCheck : SeasonCheck {
                     story.locks.mapIndexedNotNull { row, it ->
                         lock.fault(it)?.let { text -> written?.problem(lockRows.name, row, text, BIND_TABLE_INVALID) }
                     }
-                rows.ifEmpty { story.unlocked() + lock.early() + lock.shut() }
+                rows.ifEmpty { story.unlocked() + ShutLocks(input, showings, story).problems() }
             }
         }
     }
@@ -56,9 +56,6 @@ private class LockRow(
     private val showings: Showings,
     private val story: PhoneStory,
 ) {
-    private val episode = input.episodes.indexOf(story.episode)
-    private val roads by lazy { RoadsWithout(input.episodes, input.source.player) }
-
     fun fault(lock: LockDef): String? {
         val question = story.asked(lock.ask)?.takeIf { it.def.tool == UNLOCK }
         return if (question == null) {
@@ -190,7 +187,8 @@ private class LockRow(
 
     private fun seen(lock: LockDef): String? {
         val question = showings.line(story, lock.ask)
-        return behind(lock.before).firstNotNullOfOrNull { id ->
+        val things = showings.behind(lock.before, story).filterIsInstance<Target.File>().map { it.id }
+        return things.firstNotNullOfOrNull { id ->
             val before = showings.of(Target.File(id)).firstOrNull { it.isBefore(question) }
             before?.let { "$id lies behind this lock, but the player sees it ${showings.place(it)}" }
         }
@@ -208,104 +206,10 @@ private class LockRow(
         }
     }
 
-    private fun behind(door: Door): List<AssetId> =
-        when (door) {
-            // Its messages may shine as notices, and its pictures may have been sent to somebody.
-            is Door.Phone -> {
-                emptyList()
-            }
-
-            is Door.Folder -> {
-                showings.files
-                    ?.files
-                    .orEmpty()
-                    .filter { it.details.folder == door.id }
-                    .map { it.id }
-            }
-
-            is Door.Album -> {
-                story.episode
-                    .photos()
-                    .filter { it.album == door.id }
-                    .map { it.asset }
-            }
-        }
-
-    /** Questions whose answer still lies behind a lock. */
-    fun early(): List<Problem> =
-        story.questions.mapNotNull { asked ->
-            val things = asked.needs.flatten()
-            val lock =
-                story.locks.firstOrNull { it.ask > asked.pc && it.hides(things, asked) } ?: return@mapNotNull null
-            val opens = showings.place(showings.line(story, lock.ask))
-            val text = "[[lock]] ${lock.id} hides the answer and opens only $opens, ask this after it"
-            invalid(story.ref(asked.pc), text, BIND_TABLE_INVALID)
-        }
-
-    /**
-     * Questions behind locks that can have stayed shut. Whoever left them shut would stand there for good. All ways to an
-     * answer are asked about at once: each may be open while only the lock of another one is shut.
-     */
-    fun shut(): List<Problem> =
-        story.questions.mapNotNull { asked ->
-            val ways = if (asked.endsItself()) emptyList() else asked.ways()
-            if (ways.isEmpty() || ways.any { it.isEmpty() }) return@mapNotNull null
-            val locks = ways.flatten().distinct().associateWith { Thing(it.id, it.opened()) }
-            val found = roads.find(Spot(episode, asked.pc), ways.map { way -> way.map(locks::getValue) })
-            // With too many flags the road may not be there at all, and this rule refuses the chapter.
-            val open = found?.takeIf { it.tooMany == null } ?: return@mapNotNull null
-            val where = open.roads.filter(String::isNotEmpty).joinToString(" or ")
-            val on = if (where.isEmpty()) "" else " ($where)"
-            val names = locks.keys.sortedBy { it.ask }.joinToString { it.id }
-            val them = if (locks.size == ONE) "it" else "them"
-            val text = "[[lock]] $names can have stayed shut here$on, and without $them nobody gets on: "
-            invalid(story.ref(asked.pc), text + "ask this only where it was opened", BIND_TABLE_INVALID)
-        }
-
-    /** He may leave it, or a time runs out. So does a purse, and [ExamCheck] asks for the answer it takes then. */
-    private fun PhoneStory.Question.endsItself(): Boolean {
-        val fields =
-            story.episode.pack.direction["choice.$pc"]
-                .orEmpty()
-        return def.resolve == Resolution.OPTIONAL || story.exam(pc)?.minutes != null || CLOCKS.any(fields::containsKey)
-    }
-
-    /** For each answer that leads on the locks before it. Nothing lies before an answer without a place. */
-    private fun PhoneStory.Question.ways(): List<List<LockDef>> =
-        def.options
-            .filter { it.result == ChoiceResult.RIGHT || def.resolve != Resolution.RETRY }
-            .flatMap { option -> option.targets.map { it.things() }.ifEmpty { listOf(emptyList()) } }
-            .map { things -> story.locks.filter { it.ask < pc && it.hides(things, this) } }
-            .distinct()
-
-    private fun LockDef.opened(): Set<Spot> {
-        val options =
-            story
-                .asked(ask)
-                ?.def
-                ?.options
-                .orEmpty()
-        return options.indices.filter { options[it].result == ChoiceResult.RIGHT }.mapTo(
-            mutableSetOf(),
-        ) { Spot(episode, ask, it) }
-    }
-
-    private fun LockDef.hides(
-        things: List<Target>,
-        asked: PhoneStory.Question,
-    ): Boolean =
-        when (val door = before) {
-            is Door.Phone -> things.isNotEmpty() && story.hand(asked.pc)?.phone == door.id
-            else -> behind(door).any { Target.File(it) in things }
-        }
-
     private companion object {
         const val CLUES = 2
         const val ONE = 1
         const val NONE = 0
-
-        /** Either of them ends a question by itself, or lets the player give it up. */
-        val CLOCKS = listOf("deadline", "onTimeout")
     }
 }
 

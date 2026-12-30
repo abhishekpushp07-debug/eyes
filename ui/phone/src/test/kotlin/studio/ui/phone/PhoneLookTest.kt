@@ -109,6 +109,22 @@ internal class PhoneLookTest {
             assertEquals(icons, view.shellText().filter { it in icons })
         }
 
+    /** A question of the system names the phone it stands on. */
+    @Test
+    fun aDialogBelongsToThePhoneInTheHand() =
+        rig.onPhone(devices.first().id) { time, view ->
+            time.open(view, FIRST)
+            time.director.intent(Intent.Focus(chat))
+            time.advanceUntilIdle()
+            view.settleShell(TURN_FRAMES)
+            time.open(view, SECOND)
+            time.advanceUntilIdle()
+            view.settleShell(SETTLE)
+            val words = view.shellText()
+            assertContains(words, "Wait")
+            assertContains(words, "Kit’s phone")
+        }
+
     /** Its clock is its own, also when it stands before the first line of the episode. */
     @Test
     fun aPhoneTakenUpBeforeTheEpisodeBeganShowsItsOwnHour() =
