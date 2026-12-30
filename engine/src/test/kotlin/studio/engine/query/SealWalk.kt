@@ -17,7 +17,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.call
 import studio.engine.vm.Input
-import studio.engine.vm.declared
+import studio.engine.vm.grounds
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SetOf
@@ -99,11 +99,10 @@ internal class SealWalk(
         frame: SessionState,
         input: Input,
     ) {
-        if (Cases.board(frame) == null) return act(Intent.Play(input))
-        val question = checkNotNull(frame.view.pack).interactions[(input as Input.Submit).interaction]
-        val laid = (input.target as SetOf).items
+        if (Cases.board(frame) == null) return act(Intent.Play(input.asGiven()))
+        val laid = ((input as Input.Submit).target as SetOf).items
         // The journal says by number which grounds took his table.
-        val taken = laid.firstNotNullOf { it as? Target.Pick }.let(question::declared)
+        val taken = frame.view.raw.grounds(checkNotNull(frame.view.pack), input.interaction, input.target)
         val sentence = (taken as? Target.Against)?.claim
         val table = Cases.Table(sentence, laid.filterNot { it is Target.Pick }.toPersistentList())
         val close = { send: () -> Unit ->
@@ -113,6 +112,14 @@ internal class SealWalk(
         check(Cases.lay(session, frame, table, close) { signals.add("$it") })
         rig.time.advance(NOW)
     }
+
+    /** A journal says what came of a paper as well. He himself only shows it. */
+    private fun Input.asGiven(): Input =
+        when (this) {
+            is Input.Present -> copy(option = null, left = null)
+            is Input.Submit -> copy(option = null)
+            else -> this
+        }
 
     private fun act(intent: Intent) {
         session.intent(intent)

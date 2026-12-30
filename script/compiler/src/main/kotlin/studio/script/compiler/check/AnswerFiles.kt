@@ -30,7 +30,7 @@ internal object AnswerFiles : SeasonCheck {
         val answers = named.filter { it.answer }
         if (answers.isEmpty()) return emptyList()
         val shelf = input.shelf() + named.filter { !it.answer }.map { it.kind to it.id }
-        val clips = shelf.filter { (kind) -> kind in timed }.map { it.second } + input.recordings()
+        val clips = shelf.filter { (kind) -> kind in timed }.map { it.second } + input.recordings() + input.sent()
         val files = shelf.map { it.second } + input.papers()
         return answers.mapNotNull { answer ->
             val known = if (answer.kind == Shows.PAPER) files else clips
@@ -97,6 +97,9 @@ internal object AnswerFiles : SeasonCheck {
             ?.byId
             ?.keys
             .orEmpty()
-            .map { it.value } +
-            tree.episodes.flatMap { it.bindings.overrides.art.values }.flatMap { it.assets }
+            .map { it.value } + sent()
+
+    /** What the messages carry. That a file of it is missing is told once, where it is sent. */
+    private fun SeasonInput.sent(): List<String> =
+        tree.episodes.flatMap { it.bindings.overrides.art.values }.flatMap { it.assets }
 }

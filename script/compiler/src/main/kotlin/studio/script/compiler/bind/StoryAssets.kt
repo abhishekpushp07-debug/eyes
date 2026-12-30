@@ -62,7 +62,7 @@ private fun String.answer(): List<Pair<String, String>> =
 
 private const val CLIP = "clip"
 private val SPOKEN = Regex("\"[^\"]*\"")
-private val ANSWER = Regex("""\b(moment|stretch|thing|detail)\(\s*([\w-]+)""")
+private val ANSWER = Regex("""\b(moment|stretch|thing|detail)\(\s*(?:clip\(\s*)?([\w-]+)""")
 
 /** An older block says nowhere which of its words are answers, so every one that looks like an answer counts. */
 private fun JsonElement.answers(path: String): List<Triple<String, String, String>> =

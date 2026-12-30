@@ -11,6 +11,12 @@ import studio.script.model.story.question
 internal object OwnJudges {
     private val judges =
         listOf<LoweredEpisode.() -> List<Int>>(
+            // FilmArrival
+            {
+                pack.ops.indices
+                    .filter { opens(it) != null }
+                    .mapNotNull { (pack.ops[it] as? Op.Ask)?.interaction }
+            },
             // CaseRules
             { pack.interactions.indices.filter { pack.interactions[it].isCase() } },
             // SittingCheck
