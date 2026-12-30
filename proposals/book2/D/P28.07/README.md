@@ -77,7 +77,9 @@ the same media host, occurrence, path and independently observed grant. Without
 either record, hold. Keep the original media session alive through this recovery.
 
 Rebuild a fresh selector from ordered director facts through the last active tick
-and make a fresh writer using the original selection. Sample the fence before
+and make a fresh writer using the exact original selection object retained by
+the director. An equal copy cannot spend the reveal. If the original is lost,
+hold for independent authorization. Sample the fence before
 `reveal.resume(writer, fence)`. The live journal and director lookups run on the
 serial host and must return null on uncertainty. The reservation must still match
 after both reads. Only one writer can use this reveal, even during a nested read.

@@ -197,7 +197,7 @@ internal class ConnectedReturn(
 
         fun resume(writer: ConnectedReturn, fence: Fence?): ConnectedReturn? {
             val state = paused.frame.state as? Connected ?: return null
-            if (taken || writer.original != from || paused.key != from.key || paused.status != Status.Paused ||
+            if (taken || writer.original !== from || paused.key != from.key || paused.status != Status.Paused ||
                 paused.revision !in 2 until Long.MAX_VALUE - 2 || paused.frame.activeMs !in 0..state.elapsedMs ||
                 from.key.occurrence <= 0 || from.key.directReply || from.key.onTimeout != null ||
                 !writer.matchesLine(paused.frame) || grant.kind != VoiceOwner.Kind.CALL) return null

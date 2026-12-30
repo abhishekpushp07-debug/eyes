@@ -1182,6 +1182,42 @@ internal class ConnectedReturnTest private constructor(kind: Kind) : DeathJourna
         assertEquals(1, mixes.count { it.blip == "connect" })
     }
 
+    @Test fun equalCopyOfPriorIncomingSelectionCannotSpendTheRetainedReveal() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val reveal = loseWriter()
+            val grant = assertNotNull(path.current.value)
+            val fence = Fence(pause, call, audio, path, grant)
+            val selected = selector(previous)
+            val moved = record
+            val silent = mixes.toList()
+            val copy = original.copy()
+            assertEquals(original, copy)
+            assertNotSame(original, copy)
+            now += 90000
+            read = { fail("a copy must not enter the retained reveal") }
+            assertNull(reveal.resume(writer(copy, selected), fence))
+            read = {}
+            assertEquals(previous, selected.call)
+            assertSame(moved, record)
+            assertEquals(silent, mixes)
+            assertSame(grant, path.current.value)
+
+            val repaired = assertNotNull(reveal.resume(writer(original, selected), fence))
+            assertNull(reveal.resume(writer(original, selector(previous)), fence))
+            assertEquals(silent, mixes)
+            val visit = repaired.visit()
+            assertTrue(visit.gain())
+            now += 25
+            visit.sample()
+            assertEquals(ConnectedCall("c", "1:00", "t", listOf(third.caption)), repaired.screen(visit))
+            assertEquals(500L, record.frame.activeMs)
+            assertEquals(1, moves)
+            assertSame(grant, path.current.value)
+            assertEquals(listOf("voice-2", null, "voice-3"), mixes.map { it.line })
+            assertEquals(1, mixes.count { it.blip == "connect" })
+        }
+    }
+
     @Test fun staleDirectorOrAudioEvidenceAndWithdrawalDuringReadCannotRepairADeadWriter() {
         val reveal = loseWriter()
         val fence = Fence(pause, call, audio, path, assertNotNull(path.current.value))
