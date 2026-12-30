@@ -1,0 +1,981 @@
+base 368244376 · a hand for a lone camera(..), and a test on a screen for each way of asking (search, action, another tool). Nothing of it was ever compiled for Android. The rows of abilities.tsv then name PaperAnswerTest and CameraAnswerTest.
+diff --git a/app/src/test/kotlin/studio/app/walk/SilenceWalkTest.kt b/app/src/test/kotlin/studio/app/walk/SilenceWalkTest.kt
+index 776d8674c..dd523424b 100644
+--- a/app/src/test/kotlin/studio/app/walk/SilenceWalkTest.kt
++++ b/app/src/test/kotlin/studio/app/walk/SilenceWalkTest.kt
+@@ -11,8 +11,8 @@ import studio.sim.walk.Road
+ import studio.sim.walk.WalkPlan
+ 
+ /**
+- * Decision 141: three questions whose right answer is to say nothing, on the mounted phone. A search and an act have a button
+- * for it, and the third has a clock that says it for him.
++ * Decision 141: five questions whose right answer is to say nothing, on the mounted phone. A search, an act and a tool have
++ * a button for it, a card has its own, and the last has a clock that says it for him.
+  */
+ @Config(application = SilenceWalkTest.App::class)
+ internal class SilenceWalkTest : WalkCase() {
+@@ -28,7 +28,7 @@ internal class SilenceWalkTest : WalkCase() {
+     fun `on a small phone with letters twice as large`() =
+         stage(HeldPhone("small, twice as large", letters = HeldPhone.TWICE)) { it.play(it.season(Road.WrongFirst)) }
+ 
+-    /** Whoever needs time has no clock that could say it for him. Then the third question has the button too. */
++    /** Whoever needs time has no clock that could say it for him. Then the last question has the button too. */
+     @Test
+     fun `without a clock the button says it for him`() {
+         val title = TitleId("p63-quiet")
+@@ -38,12 +38,12 @@ internal class SilenceWalkTest : WalkCase() {
+             }
+         stage(untimed) { stage ->
+             val first = stage.title.season().first()
+-            val silent = Road.Given(List(QUESTIONS) { Input.Submit(it, Nothing) }.toPersistentList())
+-            stage.play(listOf(WalkPlan.of(stage.title.pack, first.pack, silent)))
++            val silent = first.beats.map { if (it.input is Input.Timeout) Input.Submit(LAST, Nothing) else it.input }
++            stage.play(listOf(WalkPlan.of(stage.title.pack, first.pack, Road.Given(silent.toPersistentList()))))
+         }
+     }
+ 
+     internal class App : WalkApp(TitleId("p63-quiet"))
+ }
+ 
+-private const val QUESTIONS = 3
++private const val LAST = 4
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/GroupAnswerTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/GroupAnswerTest.kt
+index 6b7246f68..4cbadd457 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/GroupAnswerTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/GroupAnswerTest.kt
+@@ -54,7 +54,8 @@ internal class GroupAnswerTest {
+             .first { it.id != base.start.player }
+     private val at = StoryInstant(base.pack.header.date, StoryClock(NOON))
+     private val option = OptionDef("Yes", targets = listOf(InfoTarget(group.id, "description")))
+-    private val pack =
++    private var way: Pair<Presentation, String?> = Presentation.TOOL to "clock"
++    private val pack get() =
+         EpisodePack(
+             base.pack.header,
+             listOf(
+@@ -63,7 +64,7 @@ internal class GroupAnswerTest {
+                 Op.Ask(0),
+                 Op.Lock("", true),
+             ),
+-            listOf(InteractionDef(Presentation.TOOL, "clock", Resolution.COMMIT, "?", null, listOf(option))),
++            listOf(InteractionDef(way.first, way.second, Resolution.COMMIT, "?", null, listOf(option))),
+             infoPages = listOf(InfoPage(group.id, author.id, at, ABOUT, emptyList(), emptyList(), 1L)),
+         )
+ 
+@@ -71,6 +72,14 @@ internal class GroupAnswerTest {
+     @Test
+     fun hisYesAnswersTheStory() = asked { settleChat(AFTER_DOUBLE_TAP) }
+ 
++    @Test
++    fun soItDoesInASearchAndAsAnAct() {
++        for (other in listOf(Presentation.TOOL to "search", Presentation.ACTION to null)) {
++            way = other
++            asked { settleChat(AFTER_DOUBLE_TAP) }
++        }
++    }
++
+     @Test
+     fun whateverTheStoryPublishesTheAskingStaysUntilHisYes() =
+         asked { time ->
+@@ -89,8 +98,9 @@ internal class GroupAnswerTest {
+             settleChat(AFTER_DOUBLE_TAP)
+         }
+ 
+-    private fun asked(meanwhile: ComposeView.(MediaSession) -> Unit) =
+-        playing().use { time ->
++    private fun asked(meanwhile: ComposeView.(MediaSession) -> Unit) {
++        val pack = pack
++        playing(pack).use { time ->
+             val session = time.director
+             for (step in listOf(
+                 Intent.SetPace(Pace.INSTANT),
+@@ -122,8 +132,9 @@ internal class GroupAnswerTest {
+             }
+             graph.host.close()
+         }
++    }
+ 
+-    private fun playing(): MediaSession =
++    private fun playing(pack: EpisodePack): MediaSession =
+         VirtualDirector(
+             { scope, clock ->
+                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/InstalledRegionsTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/InstalledRegionsTest.kt
+index 6a99b4a61..0745707eb 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/InstalledRegionsTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/InstalledRegionsTest.kt
+@@ -48,7 +48,10 @@ class InstalledRegionsTest {
+             StudioTheme { content() }
+         }
+ 
+-    private fun selection(): EpisodePack {
++    private fun selection(
++        present: Presentation = Presentation.ACTION,
++        tool: String? = null,
++    ): EpisodePack {
+         val source = episode.pictureAction("wide")
+         val asset = source.header.assetRefs.single()
+         val regions =
+@@ -58,13 +61,17 @@ class InstalledRegionsTest {
+             )
+         val picture = asset.copy(picture = PictureMetadata("Front porch", regions))
+         val option = OptionDef("Inspect", targets = listOf(Target.Hotspot(AssetId(asset.id), "right")))
+-        val prompt = InteractionDef(Presentation.ACTION, null, Resolution.COMMIT, "Look", null, listOf(option))
++        val prompt = InteractionDef(present, tool, Resolution.COMMIT, "Look", null, listOf(option))
+         return EpisodePack(source.header, source.ops, listOf(prompt)).withAssets(false, listOf(picture)).withHashes()
+     }
+ 
+     @Test
+-    fun installedViewerOffersEveryLabelAndAcceptsOnlyTheRevealedChoice() {
+-        val pack = selection()
++    fun installedViewerOffersEveryLabelAndAcceptsOnlyTheRevealedChoice() = showsThePlace(selection())
++
++    @Test
++    fun soDoesASearchForAPlaceInAPicture() = showsThePlace(selection(Presentation.TOOL, "search"))
++
++    private fun showsThePlace(pack: EpisodePack) {
+         episode.playing(pack).use { time ->
+             episode.unlock(time)
+             val session = time.director
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt
+index 3845792b8..a26028690 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt
+@@ -41,6 +41,7 @@ import kotlin.test.assertTrue
+ 
+ @RunWith(RobolectricTestRunner::class)
+ @Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Two questions, and the second of them.
+ internal class MessageAnswerTest {
+     private val fixture = MediaSessionFixture()
+ 
+@@ -145,6 +146,25 @@ internal class MessageAnswerTest {
+         }
+     }
+ 
++    /** A search, an act in the phone, or a tool that he has put aside: he hands it in the same way. */
++    @Test
++    fun whicheverWayHeIsAskedTheMessageIsHandedInWhereItStands() {
++        for ((present, tool) in listOf(Presentation.ACTION to null, Presentation.TOOL to "clock")) {
++            val pack = prompt(Target.Message(fixture.thread, LINE), present = present, tool = tool)
++            fixture.playing(pack).use { time ->
++                val graph = time.install(pack)
++                withMenu(graph, time) { view ->
++                    assertTrue(view.press(graph.host.lex.text(LexKeys.LIVE_MENU_USE)))
++                    view.settleChat(AFTER_DOUBLE_TAP)
++                    assertTrue(view.press(graph.host.lex.text(LexKeys.DECISION_CONFIRM)))
++                    time.advanceUntilIdle()
++                    assertTrue(time.director.state.value.view.ended, "$present $tool")
++                }
++                graph.host.close()
++            }
++        }
++    }
++
+     /** Nobody tells him that his yes was lost, so it is not lost. */
+     @Test
+     fun aYesInAMomentWhenTheStoryDoesNotWaitCountsWhenItDoes() {
+@@ -208,10 +228,12 @@ internal class MessageAnswerTest {
+     private fun prompt(
+         target: Target,
+         questions: Int = 1,
++        present: Presentation = Presentation.TOOL,
++        tool: String? = "search",
+     ): EpisodePack {
+         val peer = fixture.cast.contacts.first { it.kind != ContactKind.ME }
+         val option = OptionDef("Done", targets = listOf(target))
+-        val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Find", null, listOf(option))
++        val ask = InteractionDef(present, tool, Resolution.COMMIT, "Find", null, listOf(option))
+         val script =
+             listOf(Op.Enter(fixture.context), Op.Say(peer.id, Body.Text(LINE))) + List(questions, Op::Ask) +
+                 Op.Lock("", true)
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/PictureAnswerTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/PictureAnswerTest.kt
+index c0c13616d..3816ad939 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/PictureAnswerTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/PictureAnswerTest.kt
+@@ -56,6 +56,17 @@ class PictureAnswerTest {
+             assertFalse(picture().isShowing, "The reply is told in the chat, and the picture lies over it")
+         }
+ 
++    @Test
++    fun soItDoesAsAnActAndWithAToolThatLiesAside() {
++        for ((present, tool) in listOf(Presentation.ACTION to null, Presentation.TOOL to "clock")) {
++            asked(present, tool) { view, session, time ->
++                view.confirm("Rear camera")
++                time.advanceUntilIdle()
++                assertNull(session.state.value.interaction, "$present $tool")
++            }
++        }
++    }
++
+     @Test
+     fun aLineNobodyNamedIsSaidInTheWindowOfThePictureAndTheQuestionStays() =
+         asked { view, session, _ ->
+@@ -72,11 +83,15 @@ class PictureAnswerTest {
+             assertTrue(picture().isShowing)
+         }
+ 
+-    private fun asked(check: (ComposeView, TitleSession, MediaSession) -> Unit) {
++    private fun asked(
++        present: Presentation = Presentation.TOOL,
++        tool: String? = "search",
++        check: (ComposeView, TitleSession, MediaSession) -> Unit,
++    ) {
+         val details = PictureDetails(StoryClock(1438), StoryClock(1), "Rear camera")
+         val plain = episode.pictureAction("wide", StoryClock(2), details)
+         val right = OptionDef("The camera", result = ChoiceResult.RIGHT, targets = listOf(DetailTarget(wide, "device")))
+-        val asked = InteractionDef(Presentation.TOOL, "search", Resolution.RETRY, "Whose?", null, listOf(right))
++        val asked = InteractionDef(present, tool, Resolution.RETRY, "Whose?", null, listOf(right))
+         val pack = EpisodePack(plain.header, plain.ops, listOf(asked)).withHashes()
+         val host =
+             episode.cast.threads
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/doc/PaperAnswerTest.kt b/apps/files/src/test/kotlin/studio/apps/files/doc/PaperAnswerTest.kt
+new file mode 100644
+index 000000000..0aaa6e7d0
+--- /dev/null
++++ b/apps/files/src/test/kotlin/studio/apps/files/doc/PaperAnswerTest.kt
+@@ -0,0 +1,154 @@
++package studio.apps.files.doc
++
++import android.view.View.MeasureSpec
++import androidx.compose.ui.node.RootForTest
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getAllSemanticsNodes
++import androidx.compose.ui.semantics.getOrNull
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.jsonObject
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.apps.files.calls.callPack
++import studio.apps.files.calls.callTitle
++import studio.apps.files.calls.inFiles
++import studio.apps.files.filesApp
++import studio.apps.files.filesHost
++import studio.apps.files.playing
++import studio.engine.session.Intent
++import studio.kernel.AppId
++import studio.kernel.AssetId
++import studio.kernel.StoryClock
++import studio.script.model.LexKeys
++import studio.script.model.Words
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.FileContent
++import studio.script.model.ir.FileDirectory
++import studio.script.model.ir.FileOrigin
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.LogRowTarget
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.Target
++import studio.script.model.pack.TitlePack
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.plugin.AppRoute
++import studio.ui.testkit.ViewFrames
++import kotlin.coroutines.EmptyCoroutineContext
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** What stands on a paper is handed in on its page, whichever way the story asks for it. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Lines and hours of two invented papers.
++internal class PaperAnswerTest {
++    private val frames = ViewFrames()
++    private val words = Words.of(null)
++    private val sheet = AssetId("keys")
++    private val gate = AssetId("gate")
++    private val title = callTitle.withPapers()
++    private val direction =
++        mapOf(
++            "doc.keys" to """{"pages":["North\nSouth"]}""",
++            "log.gate" to """{"rows":[{"time":"05:10","text":"Shut"},{"time":"05:40","text":"Open"}]}""",
++        ).mapValues { (_, text) -> Json.parseToJsonElement(text).jsonObject }
++
++    /** The papers of the phone are a sheet of two lines and the book of a gate. */
++    private fun TitlePack.withPapers(): TitlePack {
++        val old = checkNotNull(files).files.single()
++        val origin = (old.source as FileContent.Log).origin
++        val sheets =
++            listOf(
++                old.copy(sheet, old.details.copy(name = "Keys"), FileContent.Document("keys", origin, 2)),
++                old.copy(gate, old.details.copy(name = "Gate"), FileContent.Log("gate", FileOrigin(origin.season, 1))),
++            )
++        return copy(files = FileDirectory(checkNotNull(files).folders, sheets))
++    }
++
++    @Test
++    fun `a line is handed in on its page`() {
++        for (way in ways) handedIn(way, Target.Line(sheet, 2), "Keys") { it.press("South") }
++    }
++
++    @Test
++    fun `a row of a log is handed in on its page`() {
++        for (way in ways) handedIn(way, LogRowTarget(gate, 2), "Gate") { it.press("Open") }
++    }
++
++    /** The time between two rows, which the log offers at the first of them. */
++    @Test
++    fun `a gap in a log answers a search for a time`() =
++        handedIn(Presentation.TOOL to "search", Target.Time(StoryClock(310), StoryClock(340)), "Gate") { view ->
++            val gap = words.text(LexKeys.FILES_GAP)
++            val actions = view.nodes().flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
++            assertTrue(assertNotNull(actions.firstOrNull { it.label == gap }).action())
++        }
++
++    private fun handedIn(
++        way: Pair<Presentation, String?>,
++        target: Target,
++        paper: String,
++        show: (ComposeView) -> Unit,
++    ) {
++        val answer = OptionDef("That one", targets = listOf(target))
++        val ask = InteractionDef(way.first, way.second, Resolution.COMMIT, "What is it?", null, listOf(answer))
++        val ops = listOf(Op.Enter(inFiles), Op.Ask(0), Op.Lock("", true))
++        val pack = EpisodePack(callPack.header, ops, listOf(ask), direction = direction)
++        title.playing(pack).use { run ->
++            val session = run.director
++            session.intent(Intent.Focus(inFiles))
++            run.advanceUntilIdle()
++            val plugin = filesApp(session, title, pack, EmptyCoroutineContext)
++            val host = title.filesHost(session)
++            frames.mount { view ->
++                view.setContent { StudioTheme(dark = false) { plugin.Screen(AppRoute(AppId("files")), host) } }
++                view.press(paper)
++                show(view)
++                view.press(words.text(LexKeys.EVIDENCE_USE))
++                view.nodes()
++                frames.advance(400)
++                assertNotNull(session.state.value.interaction, "He has not said yes yet")
++                view.press(words.text(LexKeys.DECISION_CONFIRM))
++                run.advanceUntilIdle()
++                assertNull(session.state.value.interaction, "$way: the story has not heard his answer")
++            }
++            host.close()
++        }
++    }
++
++    private fun ComposeView.press(words: String) {
++        val found = nodes().filter { node -> words in node.said() && SemanticsActions.OnClick in node.config }
++        assertEquals(1, found.size, "\"$words\" stands there ${found.size} times: ${nodes().flatMap { it.said() }}")
++        assertTrue(assertNotNull(found.single().config[SemanticsActions.OnClick].action)(), "\"$words\" does nothing")
++    }
++
++    private fun SemanticsNode.said() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
++
++    private fun ComposeView.nodes(): List<SemanticsNode> {
++        repeat(5) {
++            frames.advance(16)
++            measure(
++                MeasureSpec.makeMeasureSpec(412, MeasureSpec.EXACTLY),
++                MeasureSpec.makeMeasureSpec(915, MeasureSpec.EXACTLY),
++            )
++            layout(0, 0, 412, 915)
++            (getChildAt(0) as RootForTest).measureAndLayoutForTest()
++        }
++        return (getChildAt(0) as RootForTest).semanticsOwner.getAllSemanticsNodes(true)
++    }
++
++    private companion object {
++        /** A search, an act in the phone, and a tool that lies aside while he looks. */
++        val ways = listOf(Presentation.TOOL to "search", Presentation.ACTION to null, Presentation.TOOL to "clock")
++    }
++}
+diff --git a/apps/photos/src/test/kotlin/studio/apps/photos/PhotosPluginTest.kt b/apps/photos/src/test/kotlin/studio/apps/photos/PhotosPluginTest.kt
+index f64be05a9..f0fc74b0a 100644
+--- a/apps/photos/src/test/kotlin/studio/apps/photos/PhotosPluginTest.kt
++++ b/apps/photos/src/test/kotlin/studio/apps/photos/PhotosPluginTest.kt
+@@ -41,6 +41,7 @@ import studio.script.model.TitleManifest
+ import studio.script.model.Words
+ import studio.script.model.ir.AssetRef
+ import studio.script.model.ir.Body
++import studio.script.model.ir.Details
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.Op
+@@ -51,6 +52,7 @@ import studio.script.model.ir.PictureMetadata
+ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
+ import studio.script.model.ir.SysEvent
++import studio.script.model.ir.Target
+ import studio.script.model.pack.TitlePack
+ import studio.script.model.story.Device
+ import studio.script.model.story.Exam
+@@ -74,6 +76,7 @@ import kotlin.coroutines.ContinuationInterceptor
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
+ import kotlin.test.assertNull
+ 
+ /** The whole app on a phone that lies on the table for two minutes. A first look at a picture takes one of them. */
+@@ -123,7 +126,10 @@ internal class PhotosPluginTest {
+         )
+     private val photos =
+         alts.keys.mapIndexed { index, id -> Photo(AssetId(id), spare, made = at(300 - index)) }
+-    private val episode =
++    private val card =
++        InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Done?", null, listOf(OptionDef("Yes")))
++
++    private fun episode(question: InteractionDef) =
+         EpisodePack(
+             PackHeader(manifest.id, SeasonId("s1"), 1, "Sample", may(9), "").copy(
+                 assetRefs =
+@@ -141,7 +147,7 @@ internal class PhotosPluginTest {
+                 Op.Say(owner, Body.Text("Thank you"), at(601)),
+                 Op.Lock("End", true),
+             ),
+-            listOf(InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Done?", null, listOf(OptionDef("Yes")))),
++            listOf(question),
+             direction = mapOf("choice.4" to JsonObject(mapOf("onTimeout" to JsonPrimitive(0)))),
+         ).withTables(
+             mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(own, me))),
+@@ -188,14 +194,48 @@ internal class PhotosPluginTest {
+             assertEquals(1, examination(state.value, title)?.left)
+         }
+ 
++    /** `details(file(yard))`: the story waits until he has read what the picture of the yard says about itself. */
++    @Test
++    fun `the panel of a picture is an answer and the picture alone is none`() {
++        val yard = OptionDef("Yes", targets = listOf(Details(Target.File(AssetId("yard")))))
++        play(InteractionDef(Presentation.ACTION, null, Resolution.COMMIT, "When?", null, listOf(yard))) { view, step ->
++            view.press("A gate")
++            step(1_000)
++            view.press(DETAILS)
++            step(1_000)
++            view.putAway()
++            step(1_000)
++            view.swipe(step)
++            assertNotNull(state.value.interaction, "Another panel, and the yard only looked at")
++            view.press(DETAILS)
++            step(1_000)
++            assertNull(state.value.interaction, "The story has his answer")
++        }
++    }
++
+     private fun ComposeView.nodes() =
+         (getChildAt(0) as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+ 
+     private fun ComposeView.said() =
+         nodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+ 
++    /** The panel is a sheet. A screen reader closes it, as a pull downwards does. */
++    private fun ComposeView.putAway() {
++        val sheet = nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.Dismiss) }
++        assertEquals(true, sheet.action?.invoke())
++    }
++
+     private fun ComposeView.press(label: String) {
+-        val node = nodes().single { label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
++        val node =
++            nodes().single { node ->
++                val text =
++                    node.config
++                        .getOrNull(SemanticsProperties.Text)
++                        .orEmpty()
++                        .map { it.text }
++                SemanticsActions.OnClick in node.config &&
++                    label in text + node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
++            }
+         assertEquals(true, node.config[SemanticsActions.OnClick].action?.invoke())
+     }
+ 
+@@ -207,7 +247,11 @@ internal class PhotosPluginTest {
+         step(1_200)
+     }
+ 
+-    private fun play(walk: TitleSession.(ComposeView, (Long) -> Unit) -> Unit) =
++    private fun play(
++        question: InteractionDef = card,
++        walk: TitleSession.(ComposeView, (Long) -> Unit) -> Unit,
++    ) {
++        val episode = episode(question)
+         VirtualDirector(
+             { scope, clock ->
+                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+@@ -245,6 +289,7 @@ internal class PhotosPluginTest {
+             }
+             host.close()
+         }
++    }
+ 
+     private object Nowhere : PhoneNavigator<AppRoute, SurfaceRequest> {
+         override fun open(
+@@ -260,4 +305,8 @@ internal class PhotosPluginTest {
+ 
+         override fun showSurface(request: SurfaceRequest) = error("Unexpected surface")
+     }
++
++    private companion object {
++        const val DETAILS = "Details"
++    }
+ }
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/HandInTest.kt b/apps/social/src/test/kotlin/studio/apps/social/HandInTest.kt
+index d243a5227..defdb602d 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/HandInTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/HandInTest.kt
+@@ -48,12 +48,15 @@ internal class HandInTest {
+     @After
+     fun back() = RuntimeEnvironment.setFontScale(before)
+ 
++    /** The way in which the story asks. */
++    private var way: Pair<Presentation, String?> = Presentation.TOOL to "search"
++
+     private fun ask(
+         prompt: String,
+         target: Target,
+     ) = InteractionDef(
+-        Presentation.TOOL,
+-        "search",
++        way.first,
++        way.second,
+         Resolution.RETRY,
+         prompt,
+         null,
+@@ -151,6 +154,25 @@ internal class HandInTest {
+             waits(null)
+         }
+ 
++    @Test
++    fun asAnActAndWithAToolThatLiesAsideHeHandsItInTheSameWay() {
++        for (other in listOf(Presentation.ACTION to null, Presentation.TOOL to "clock")) {
++            way = other
++            asked(PostTarget("home")) {
++                follow(pond, row(HOME))
++                handIn()
++                waits(null)
++            }
++            asked(CommentTarget("asks")) {
++                follow(pond, row(HOME))
++                assertTrue(checkNotNull(deed(ASKS))())
++                settle()
++                means()
++                waits(null)
++            }
++        }
++    }
++
+     /** The page still lies open from the first question. The word on it belongs to the second one now. */
+     @Test
+     fun theSamePageAnswersTheNextQuestionToo() =
+diff --git a/docs/bindings/walls.md b/docs/bindings/walls.md
+index 4ad42c788..12ba17e38 100644
+--- a/docs/bindings/walls.md
++++ b/docs/bindings/walls.md
+@@ -72,6 +72,7 @@ targets = ['span("07 Oct 2031, 17.08", "07 Oct 2031, 17.12", depot-wall)']
+ | Answer | What the player does |
+ |---|---|
+ | `span(.., .., depot-wall)` | marks the minutes in which no camera saw anything. Wrong clocks hide them until he sets them right. |
++| `camera(depot-wall, gate)` | brings that camera to the front and says that this is it. |
+ | `sequence(camera(depot-wall, gate), camera(depot-wall, yard))` | follows somebody from camera to camera through the exits. |
+ | `moment(..)` `stretch(..)` `thing(..)` | finds it in one of the films on the wall, as in a question about a film. |
+ 
+diff --git a/script/compiler/src/main/resources/abilities.tsv b/script/compiler/src/main/resources/abilities.tsv
+index 1cbcdbcdc..0df825153 100644
+--- a/script/compiler/src/main/resources/abilities.tsv
++++ b/script/compiler/src/main/resources/abilities.tsv
+@@ -111,7 +111,7 @@ TABLE	log	ready	a paper with rows of times
+ ANSWER	against	ready MiniToolsTest	proof laid against a claim	no	no	ask it with a tool that lays proof, as cross
+ ANSWER	apart	ready MachineSurfaceTest	two papers that are not from one hand	no	no	ask it with tool = "compare"
+ ANSWER	app	ready HomeAnswerTest	an app that he touches	ready HomeAnswerTest	ready HomeAnswerTest
+-ANSWER	camera	ready WayOutTest	a camera of a wall	no	no	ask it with tool = "film"
++ANSWER	camera	ready CameraAnswerTest	a camera of a wall	no	no	ask it with tool = "film"
+ ANSWER	clauses	waits P71.22	a paper of sentences that he signs	no	no	leave tool and targets out, and he answers from the list
+ ANSWER	comment	ready HandInTest	a comment that he hands in	ready HandInTest	ready HandInTest
+ ANSWER	contact	ready LeakPluginTest	a person that he points at	no	no	ask it with tool = "leak"
+@@ -123,7 +123,7 @@ ANSWER	heard	ready BenchPluginTest	a place in a recording	no	no	ask it with tool
+ ANSWER	hotspot	ready MiniToolsTest	a place in a picture	ready InstalledRegionsTest	ready InstalledRegionsTest
+ ANSWER	info	ready GroupAnswerTest	a row of an info page	ready GroupAnswerTest	ready GroupAnswerTest
+ ANSWER	length	ready PlacePluginTest	a length in a room	no	no	ask it with tool = "place"
+-ANSWER	line	ready AskedOnceTest	a line of a paper	ready AskedOnceTest	ready AskedOnceTest
++ANSWER	line	ready PaperAnswerTest	a line of a paper	ready PaperAnswerTest	ready PaperAnswerTest
+ ANSWER	message	ready MessageAnswerTest	a message that he hands in	ready MessageAnswerTest	ready MessageAnswerTest
+ ANSWER	moment	ready FilmAnswerTest	a moment of a film	no	no	ask it with tool = "film"
+ ANSWER	nothing	ready SilenceWalkTest	he says or sends nothing	ready SilenceWalkTest	ready SilenceWalkTest
+@@ -133,7 +133,7 @@ ANSWER	phrase	waits 63	words inside a message or a line	waits 63	waits 63	write
+ ANSWER	pin	ready MiniToolsTest	a pin that he shows	waits P66.04	waits P66.04	write message(..) or line(..), what the pin was made of
+ ANSWER	post	ready HandInTest	a post that he hands in	ready HandInTest	ready HandInTest
+ ANSWER	recording	ready BenchPluginTest	another recording	no	no	ask it with tool = "bench"
+-ANSWER	row	ready RecordScreenTest	a row of a log	ready RecordScreenTest	ready RecordScreenTest
++ANSWER	row	ready PaperAnswerTest	a row of a log	ready PaperAnswerTest	ready PaperAnswerTest
+ ANSWER	same	ready PaperReaderTest	two papers from one hand	no	no	ask it with tool = "compare"
+ ANSWER	sequence	ready MiniToolsTest	things in their order	no	no	ask it with a tool that lays several things, as cross
+ ANSWER	set	ready ChainRowTest	several things in any order	no	no	ask it with a tool that lays several things, as cross
+@@ -144,4 +144,4 @@ ANSWER	stretch	ready FilmAnswerTest	a stretch of a film	no	no	ask it with tool =
+ ANSWER	text	ready UnlockPluginTest	words that he types	ready SearchWordTest	no	ask it with tool = "search"
+ ANSWER	thing	ready FilmAnswerTest	a thing in a film	no	no	ask it with tool = "film"
+ ANSWER	thread	ready ChannelSheetTest	a chat that he chooses	no	ready CoveredHeaderTest	write message(..) with a line of that chat
+-ANSWER	time	ready ClockDeliveryTest	a time of day	ready CustodyLabelTest	no	ask it with tool = "clock"
++ANSWER	time	ready ClockDeliveryTest	a time of day	ready PaperAnswerTest	no	ask it with tool = "clock"
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
+index adf40a7e3..91bc4af19 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
+@@ -72,7 +72,7 @@ public class FilmPlugin(
+             if (pages.covered) return@Box
+             when {
+                 wall != null -> {
+-                    Wall(wall, asked, give)
++                    Wall(wall, asked, WallAnswers(give, asks = question.asks))
+                 }
+ 
+                 question != null && films.isNotEmpty() -> {
+@@ -113,12 +113,12 @@ public class FilmPlugin(
+     private fun Wall(
+         wall: WallClock,
+         asked: InteractionView,
+-        give: (Target) -> Unit,
++        answers: WallAnswers,
+     ) {
+         val state = remember(wall, asked.index) { pages.memory.wall(wall, asked.index) }
+         DisposableEffect(state) { onDispose(state::pause) }
+         pages.Pictured(remember(wall) { wall.stills() }) {
+-            WallPage(asked.prompt, state, rememberWallLook(engine), answers = WallAnswers(give))
++            WallPage(asked.prompt, state, rememberWallLook(engine), answers = answers)
+         }
+     }
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
+index b12c338a2..e760a7454 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
+@@ -40,11 +40,15 @@ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.Constraints
+ import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.dp
++import kotlinx.collections.immutable.ImmutableSet
++import kotlinx.collections.immutable.persistentSetOf
++import studio.engine.query.FilmQuestion.Ask
+ import studio.kernel.Lexicon
+ import studio.script.model.LexKeys
+ import studio.script.model.ir.Target
+ import studio.script.model.story.LanePart
+ import studio.script.model.story.WallSpec
++import studio.script.model.story.camera
+ import studio.script.model.story.gap
+ import studio.script.model.story.minutes
+ import studio.script.model.words.P54Words
+@@ -223,7 +227,15 @@ internal fun HoleBar(
+ internal class WallAnswers(
+     val give: ((Target) -> Unit)? = null,
+     val keep: ((Target) -> Unit)? = null,
+-)
++    val asks: ImmutableSet<Ask> = persistentSetOf(),
++) {
++    /** The way as he walked it, or the camera in front where the question wants one alone. */
++    fun camera(state: WallState): Target? {
++        val one = if (Ask.CAMERA in asks) state.wall.camera(state.front) else null
++        return state.walk.trail.answer
++            .takeIf { one == null || Ask.WAY in asks } ?: one
++    }
++}
+ 
+ private const val ALL = 1f
+ private const val TARGET = 48
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/TrailBar.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/TrailBar.kt
+index 4fb10bc4b..c54f0bdf3 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/TrailBar.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/TrailBar.kt
+@@ -21,7 +21,6 @@ import androidx.compose.ui.geometry.toRect
+ import androidx.compose.ui.graphics.PathEffect
+ import androidx.compose.ui.graphics.drawscope.Stroke
+ import androidx.compose.ui.unit.dp
+-import studio.script.model.ir.Target
+ import studio.script.model.story.TrailStep
+ import studio.script.model.words.P54Words
+ import studio.surfaces.answer.Asked
+@@ -42,28 +41,32 @@ internal fun TrailBar(
+     state: WallState,
+     look: WallLook,
+     asked: Asked,
+-    give: ((Target) -> Unit)?,
++    answers: WallAnswers,
+ ) {
+     val out = state.walk.now is Way.Out
+     val walks =
+         state.wall.feeds
+             .any { it.exits.isNotEmpty() }
+-    val answer = state.walk.trail.answer
++    val way = state.walk.trail.answer
++    val answer = answers.camera(state)
+     Row(
+         Modifier.fillMaxWidth().heightIn(min = if (walks) HIGH.dp else NONE.dp),
+         Arrangement.spacedBy(GAP.dp),
+         Alignment.CenterVertically,
+     ) {
+-        if (answer == null && !out) {
+-            Text(state.wall.said(), style = Studio.type.meta, color = Studio.colors.onSurfaceMedium)
++        if (way == null && !out) {
++            val room = Modifier.weight(ALL, fill = false)
++            Text(state.wall.said(), room, style = Studio.type.meta, color = Studio.colors.onSurfaceMedium)
+         } else {
+             Trail(state, look, Modifier.weight(ALL))
+         }
+         if (answer == null || out) return@Row
+-        Pressable(state.walk::back, description = Studio.lexicon.text(P54Words.TRAIL_BACK)) {
+-            Icon(Icons.Reply, null, tint = Studio.colors.onSurfaceMedium)
++        if (way != null) {
++            Pressable(state.walk::back, description = Studio.lexicon.text(P54Words.TRAIL_BACK)) {
++                Icon(Icons.Reply, null, tint = Studio.colors.onSurfaceMedium)
++            }
+         }
+-        if (give == null) return@Row
++        val give = answers.give ?: return@Row
+         HeldAnswer(Studio.lexicon.text(P54Words.GIVE), answer, asked, Modifier.widthIn(max = GIVING.dp), give)
+     }
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt
+index f5279dc40..b52577659 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt
+@@ -61,7 +61,7 @@ internal fun WallPage(
+                 Modifier.readAt(FIRST).padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4),
+             ) {
+                 Text(question, style = Studio.type.body)
+-                TrailBar(state, look, asked, answers.give)
++                TrailBar(state, look, asked, answers)
+             }
+             FrontCamera(state, look, motion)
+             if (!open) CameraStrip(state, look)
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/CameraAnswerTest.kt b/surfaces/src/test/kotlin/studio/surfaces/CameraAnswerTest.kt
+new file mode 100644
+index 000000000..6272c4257
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/CameraAnswerTest.kt
+@@ -0,0 +1,113 @@
++package studio.surfaces
++
++import android.os.SystemClock
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.session.Intent
++import studio.engine.vm.Input
++import studio.kernel.AssetId
++import studio.media.video.fake.FakeVideoEngine
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Target
++import studio.script.model.story.WallTable
++import studio.surfaces.film.FilmPlugin
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
++import studio.ui.phone.plugin.SurfaceRequest
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** Which of the cameras: a touch brings it to the front, and what stands there is the answer. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Seconds of an invented wall.
++internal class CameraAnswerTest {
++    private val wall = WallSample.clock(4).wall
++    private val given = mutableListOf<Target>()
++
++    private fun camera(id: String) = Target.Hotspot(AssetId(wall.id), id)
++
++    @Test
++    fun theCameraInFrontIsTheAnswer() =
++        asked(camera("stairs")) {
++            touch("Stairs")
++            touch(GIVE)
++            assertEquals(emptyList(), given, "Every answer is asked back")
++            touch("Gate")
++            touch("Stairs")
++            touch(GIVE)
++            touch("Confirm")
++            assertEquals<List<Target>>(listOf(camera("stairs")), given)
++        }
++
++    @Test
++    fun whoIsAskedForAWayHasNoneInOneCamera() =
++        asked(Target.Sequence(listOf(camera("yard"), camera("stairs")))) {
++            touch("Stairs")
++            assertTrue(nodes().none { it.said == GIVE }, "He has not followed anybody yet")
++        }
++
++    private fun FilmPhone.touch(name: String) {
++        val at =
++            nodes().filter { name in it.said && SemanticsProperties.Selected in it.config }.ifEmpty {
++                nodes().filter {
++                    it.said ==
++                        name
++                }
++            }
++        tap(at.single().boundsInRoot.center)
++        turn(30)
++    }
++
++    private fun asked(
++        right: Target,
++        play: FilmPhone.() -> Unit,
++    ) {
++        val option = OptionDef("This", result = ChoiceResult.RIGHT, targets = listOf(right))
++        val tables = mapOf("walls" to WallTable.TABLE.encode(WallTable(listOf(wall))))
++        AskedTitle.session(WallSample.films, listOf(Asked("wall(north)", "Which?", option)), tables).use { time ->
++            val session = time.director
++            val plugin = FilmPlugin(session, FakeVideoEngine(SystemClock::uptimeMillis, 1), nobody) { null }
++            val host =
++                object : SurfaceHost<Target> {
++                    override fun submit(target: Target) {
++                        given += target
++                        session.intent(Intent.Play(Input.Submit(0, target)))
++                        time.advanceUntilIdle()
++                    }
++
++                    override fun choose(optionIndex: Int) = error("There is no list")
++
++                    override fun dismiss() = Unit
++                }
++            filmPhone(content = {
++                val frame by session.state.collectAsState()
++                frame.interaction?.let { plugin.Surface(SurfaceRequest("film", it), host) }
++            }, play = play)
++            assertEquals(given.isEmpty(), session.state.value.interaction != null, "The story has his answer")
++        }
++    }
++
++    private val nobody =
++        object : SurfacePlugin {
++            override val kind = "card"
++
++            @Composable
++            override fun Surface(
++                request: SurfaceRequest,
++                host: SurfaceHost<Target>,
++            ) = error("The list was asked for")
++        }
++
++    private companion object {
++        const val GIVE = "This is my answer"
++    }
++}
+diff --git a/titles/_fixtures/p63-quiet/seasons/s1/e1.bind.toml b/titles/_fixtures/p63-quiet/seasons/s1/e1.bind.toml
+index 7b3310c30..d467f2f27 100644
+--- a/titles/_fixtures/p63-quiet/seasons/s1/e1.bind.toml
++++ b/titles/_fixtures/p63-quiet/seasons/s1/e1.bind.toml
+@@ -17,6 +17,22 @@ targets = ['nothing()']
+ at = "You open it"
+ targets = ['thread(ole)']
+ 
++[[choice]]
++at = "HOUR · When did"
++[[choice.option]]
++at = "No hour"
++targets = ['nothing()']
++[[choice.option]]
++at = "Half past"
++targets = ['time(08:30, 08:30)']
++
++[[choice]]
++at = "Do you give him"
++present = "card"
++[[choice.option]]
++at = "You look away"
++targets = ['nothing()']
++
+ [[choice]]
+ at = "FIND · Do you show"
+ resolve = "commit"
+diff --git a/titles/_fixtures/p63-quiet/seasons/s1/e1.story b/titles/_fixtures/p63-quiet/seasons/s1/e1.story
+index afe5e0393..42a783428 100644
+--- a/titles/_fixtures/p63-quiet/seasons/s1/e1.story
++++ b/titles/_fixtures/p63-quiet/seasons/s1/e1.story
+@@ -1,5 +1,6 @@
+ = EP 1 | Not a Word | 09 Mar 2031 | Somebody asks where she is.
+-# A search and an act have a button that says nothing. The last question has a clock, and he only has to wait.
++# A search, an act and a tool have a button that says nothing, a card has its own. The last question has a clock, and he only
++# has to wait.
+ @ Ole
+ 09:00 Ole: Where is she?
+ @ Ida
+@@ -11,6 +12,14 @@
+ ? Do not open his chat.
+ - [ok] You leave it => Ida: "Thank you."
+ - [x] You open it => Ida: "He sees that you have read it."
++09:06 Ida: He wants to know when I came.
++? HOUR · When did she come?
++- [ok] No hour at all => Ida: "Good. He can guess."
++- [x] Half past eight => Ida: "Now he can count."
++09:08 Ida: He looks up at your window.
++? Do you give him a sign?
++- [ok] You look away => Ida: "He does not know the house."
++- [x] You nod => Ida: "Why would you nod?"
+ 09:10 Ida: He stands in the street and calls. In a moment he is gone.
+ ? FIND · Do you show him something now?
+ - [ok] Not a thing => Ida: "Gone. Come up."
+diff --git a/titles/_fixtures/p63-quiet/title.toml b/titles/_fixtures/p63-quiet/title.toml
+index e2cb911ee..6a8bb31f3 100644
+--- a/titles/_fixtures/p63-quiet/title.toml
++++ b/titles/_fixtures/p63-quiet/title.toml
+@@ -13,7 +13,7 @@ episodes = [{ id = "e1", number = 1, file = "e1.story", name = "Not a Word" }]
+ 
+ [vocab]
+ me = "ME"
+-tools = { FIND = "search" }
++tools = { FIND = "search", HOUR = "clock" }
+ appNames = []
+ 
+ [[apps]]
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt
+index 7a8821eef..3245c5ffc 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt
+@@ -60,11 +60,18 @@ internal class HomeAnswerTest {
+     private val layout = HomeLayout(apps, apps.associate { it.id to IconContent({ 0 }, Color.Black) {} })
+ 
+     @Test
+-    fun bothIconsOfferTheActionAndOnlyAnExplicitCurrentConfirmationCanAnswer() {
++    fun bothIconsOfferTheActionAndOnlyAnExplicitCurrentConfirmationCanAnswer() =
++        listOf(
++            Presentation.TOOL to "search",
++            Presentation.ACTION to null,
++            Presentation.TOOL to "clock",
++        ).forEach(::offers)
++
++    private fun offers(way: Pair<Presentation, String?>) {
+         val atHome = mutableStateOf(true)
+         var misses = 0
+         var displayed: HomeAnswer? = null
+-        session().use { run ->
++        session(way = way).use { run ->
+             val owner = run.director
+             val phone = PhoneSession(owner)
+             run.unlock()
+@@ -270,18 +277,14 @@ internal class HomeAnswerTest {
+     private fun session(
+         line: String? = null,
+         questions: Int = 1,
++        way: Pair<Presentation, String?> = Presentation.TOOL to "search",
+     ): VirtualDirector<TitleSession, SessionState> {
+         val story = NoticeProgram(listOf(Op.Enter(OpContext.InScene)) + List(questions, Op::Ask), follow = false)
+         val options = listOf(OptionDef("Found", targets = listOf(Target.App(grid.id))))
+-        val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Which app?", null, options)
++        val ask = InteractionDef(way.first, way.second, Resolution.COMMIT, "Which app?", null, options)
+         val direction = line?.let { mapOf("choice.1" to JsonObject(mapOf("missLine" to JsonPrimitive(it)))) }
+-        val episode =
+-            EpisodePack(
+-                story.episode.header,
+-                story.episode.ops,
+-                List(questions) { ask },
+-                direction = direction.orEmpty(),
+-            )
++        val asks = List(questions) { ask }
++        val episode = EpisodePack(story.episode.header, story.episode.ops, asks, direction = direction.orEmpty())
+         return VirtualDirector(
+             { scope, clock ->
+                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
