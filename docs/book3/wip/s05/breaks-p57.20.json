@@ -1,0 +1,52 @@
+{
+ "ui": [
+  [
+   {
+    "name": "the button scrolls away with the words",
+    "file": "ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt",
+    "old": ".verticalScroll(key(reply) { rememberScrollState() })",
+    "new": ""
+   }
+  ],
+  [
+   {
+    "name": "a second tap puts away the next answer too",
+    "file": "ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt",
+    "old": "        if (card != reply) return\n        read(card)\n        waiting = waiting - card",
+    "new": "        read(reply ?: return)\n        waiting = waiting.drop(1)"
+   }
+  ],
+  [
+   {
+    "name": "it is put away and not written down",
+    "file": "ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt",
+    "old": "        read(card)\n",
+    "new": ""
+   }
+  ]
+ ],
+ "app": [
+  [
+   {
+    "name": "Back leaves the app",
+    "file": "app/src/main/kotlin/studio/app/book3/PanelStepScreen.kt",
+    "old": "            BackHandler { step.state.run { reply?.let(::putAway) } }\n",
+    "new": ""
+   }
+  ],
+  [
+   {
+    "name": "it counts as read when it is shown",
+    "file": "ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt",
+    "old": "    val words = Studio.lexicon\n",
+    "new": "    androidx.compose.runtime.LaunchedEffect(reply) { state.shown(reply) }\n    val words = Studio.lexicon\n"
+   },
+   {
+    "name": "(its other half)",
+    "file": "ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt",
+    "old": "    public fun putAway(card",
+    "new": "    internal fun shown(card: PanelReply): Unit = read(card)\n\n    public fun putAway(card"
+   }
+  ]
+ ]
+}

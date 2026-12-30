@@ -1,5 +1,6 @@
 package studio.app.book3
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -44,6 +45,7 @@ internal fun PanelStepScreen(
 
         is PanelStep.Answers -> {
             LaunchedEffect(step.state.reply) { if (step.state.reply == null) steps.done(step) }
+            BackHandler { step.state.run { reply?.let(::putAway) } }
             InWordsOf(host, step.title) {
                 Box(Modifier.fillMaxSize().safeDrawingPadding().padding(Studio.dimens.space12), Alignment.Center) {
                     Reply(step.state)

@@ -302,14 +302,24 @@ Depends on: P57.12
 
 Files:
 - `panel/src/main/kotlin/studio/panel/PanelReport.kt`
+- `panel/src/main/kotlin/studio/panel/PanelBasis.kt`
+- `panel/src/main/kotlin/studio/panel/Evenings.kt`
 - `panel/src/test/kotlin/studio/panel/PanelReportTest.kt`
+- `panel/src/test/kotlin/studio/panel/PanelBasisTest.kt`
+- `panel/src/test/kotlin/studio/panel/TwoPagesTest.kt`
 
 Merges the files of all players into counts through `GroupCounts`: for each line how many reached it, stopped there for a day, or for good (no sign of life for fourteen days before the day of the report); for each question the wrong
 answers by kind and the hint that rescued; "this lost me" by line and reason; the three answers. Under five players a line says "too few players", never a number. The road of one player is shown only with his written yes for
 exactly that, and is headed so.
 
+An evening (one episode in one edition) is counted once: when the player is through with it (finished, gone on elsewhere, or silent for fourteen days), and only together with four others or more. What is counted lies there as a sum
+without a mark, so nothing moves when somebody leaves or takes back his yes. An open road is added on top at once and hides nobody. No number stands over two editions, and the page names no single day beside a number: "handed in
+on 24 December: 1" beside "never came back: 1" names one of twenty.
+
 Done when:
 - [JVM] PanelReportTest: twelve made-up players give known counts; with four there is no number anywhere in the output; one road with the yes is shown, the same without it is not; the same file handed in twice counts once
+- [JVM] PanelBasisTest and TwoPagesTest: whatever is taken away from whatever, the parts from the whole, the open roads from the sum, one page from another, what is left is nobody or five and more
+- [JVM] PanelNextPageTest (`script/cli/src/test/kotlin/studio/script/cli/PanelNextPageTest.kt`): no two numbers of a page name one of twenty; a newcomer is not hidden by four who play on; no page says that a file is waiting
 
 ## P57.14 [S] :script:cli: `studioc panel page`: beside the script, within a minute
 
@@ -409,12 +419,15 @@ Depends on: P57.11
 Files:
 - `ui/settings/src/main/kotlin/studio/ui/settings/panel/AfterEpisode.kt`
 - `ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt`
+- `app/src/main/kotlin/studio/app/book3/PanelStepScreen.kt`
 - `ui/settings/src/test/kotlin/studio/ui/settings/panel/AfterEpisodeTest.kt`
+- `app/src/test/kotlin/studio/app/book3/PanelReplyTest.kt`
 
 Not on the last line of an episode: that second belongs to the story. The questions come when the player has left it. One question on a screen, one tap each: would you open the next day tonight; what was hardest; and one thing you will remember, in his own words, which he may leave empty.
 Skipping is one tap too. In a new build a card answers him where he was lost: "Day 2, 21:14: we changed this. The hint now says what the pin is for." The match is made on his phone; the build only carries line and answer.
 
 Done when:
+- [JVM] PanelReplyTest (`app/src/test/kotlin/studio/app/book3/PanelReplyTest.kt`), 360 x 568, letters 2.0, a long answer: the button always stands on the screen and the words scroll; Back puts the card away too; it counts as read when he puts it away, so whoever is torn out of it finds it again
 - [JVM] AfterEpisodeTest: never while the ending is on the screen; asked once for an episode; skipped is remembered; a reply is shown once and only to who said it; free text is marked "stays on this phone" until ticked
 - [SHOT] all four cards, 360 dp, font 1.5, dark and light
 

@@ -108,8 +108,8 @@ internal class AfterEpisodeTest {
         desk.lost(end.copy(line = 42), LostWhy.WHAT_TO_DO)
         val state = ReplyState(desk.replies(listOf(mine, foreign)), desk::read)
         assertEquals(mine, state.reply)
-        state.seen(mine)
-        state.next()
+        assertEquals(listOf(mine), desk().replies(listOf(mine, foreign)), "he was called away before he had read it")
+        state.putAway(mine)
         assertNull(state.reply)
         assertEquals(emptyList(), desk().replies(listOf(mine, foreign)))
     }

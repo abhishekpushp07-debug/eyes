@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -28,7 +27,7 @@ import studio.ui.kit.a11y.heading
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 
-/** What a new build answers him, one card after the other. A card counts as read when it stood on the screen. */
+/** What a new build answers him, one card after the other. Whoever is called away in the middle of one finds it again. */
 @Stable
 public class ReplyState(
     /** Only the replies to what he himself said or wrote: his phone picks them, and nobody else knows. */
@@ -38,10 +37,11 @@ public class ReplyState(
     private var waiting by mutableStateOf(replies)
     public val reply: PanelReply? get() = waiting.firstOrNull()
 
-    internal fun seen(reply: PanelReply): Unit = read(reply)
-
-    internal fun next() {
-        waiting = waiting - listOfNotNull(reply).toSet()
+    /** Only now [card] counts as read. A second tap in the same moment finds it gone and leaves the next one alone. */
+    public fun putAway(card: PanelReply) {
+        if (card != reply) return
+        read(card)
+        waiting = waiting - card
     }
 }
 
@@ -52,7 +52,6 @@ public fun Reply(
     modifier: Modifier = Modifier,
 ) {
     val reply = state.reply ?: return
-    LaunchedEffect(reply) { state.seen(reply) }
     val words = Studio.lexicon
     val d = Studio.dimens
     val colors = Studio.colors
@@ -73,7 +72,7 @@ public fun Reply(
             replyLead(reply)?.let { Text(words.text(it), style = Studio.type.header) }
             Text(reply.text)
         }
-        QuietButton(words.text(P57AfterWords.REPLY_READ), state::next, Modifier.align(Alignment.End))
+        QuietButton(words.text(P57AfterWords.REPLY_READ), { state.putAway(reply) }, Modifier.align(Alignment.End))
     }
 }
 
