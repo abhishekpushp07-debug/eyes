@@ -312,7 +312,7 @@ index bddf9d84b..86825f4fe 100644
  
  /** `studioc round check <round folder> <title folder>`. Zero only when nothing is left. */
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/PracticeTitle.kt b/script/cli/src/test/kotlin/studio/script/cli/PracticeTitle.kt
-index e0b61f568..7b7fee932 100644
+index 67c374452..e68e42868 100644
 --- a/script/cli/src/test/kotlin/studio/script/cli/PracticeTitle.kt
 +++ b/script/cli/src/test/kotlin/studio/script/cli/PracticeTitle.kt
 @@ -11,6 +11,7 @@ import studio.kernel.PlaceId
@@ -323,7 +323,7 @@ index e0b61f568..7b7fee932 100644
  import studio.script.model.Cast
  import studio.script.model.Contact
  import studio.script.model.ThreadDef
-@@ -33,10 +34,32 @@ import java.io.PrintStream
+@@ -33,6 +34,7 @@ import java.io.PrintStream
  import java.nio.file.Files
  import java.nio.file.Path
  import kotlin.test.assertEquals
@@ -331,6 +331,9 @@ index e0b61f568..7b7fee932 100644
  
  /** The same title with another `title.pack`. */
  internal fun TitleFolder.with(pack: TitlePack) = TitleFolder(pack, files + (TITLE_PACK to pack.encode()))
+@@ -45,6 +47,27 @@ internal fun TitleFolder.everything(): String =
+         for (episode in EpisodeFile.all(this@everything)) append(episode.pack.json())
+     }
  
 +/** The same title with one episode built differently, as the compiler would hand it out. */
 +internal fun TitleFolder.change(
