@@ -74,14 +74,17 @@ internal class ObjectPair(
             return Usage(shared, slots[0]?.size?.toLong() ?: 0L, slots[1]?.size?.toLong() ?: 0L, reserved)
         }
 
+        // A terminal close inside the shared meter invalidates even a successful reading.
+        private fun available(): Long? = if (closed) null else measure()?.free?.takeUnless { closed }
+
         @Synchronized private fun reserve(bytes: Long): Boolean {
-            if (closed || bytes !in 1L..(measure()?.free ?: return false)) return false
+            if (bytes !in 1L..(available() ?: return false)) return false
             reserved += bytes
             return true
         }
 
         // Keep the whole peak charged until the last reading confirms the loader can publish.
-        @Synchronized private fun canContinue() = !closed && (measure()?.free ?: -1L) >= 0
+        @Synchronized private fun canContinue() = (available() ?: -1L) >= 0
 
         /** Concurrent scratch space. The action must release its bytes before returning or throwing. */
         fun withSharedBytes(bytes: Long, action: () -> Unit): Boolean {

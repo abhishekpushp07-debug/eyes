@@ -12,7 +12,7 @@ The strict decimal ceiling is **109,999,999 added bytes**. Before allocating, th
 
 `open` receives only the approved total. The host must enforce that limit before each allocation or reject the open. Staging must be gone when it returns. Reconcile the measured increases in each pool against the retained bound, without netting off refunds elsewhere. The next admission uses measured usage. An invalid post-release quote, failed or partial open, stale release, missing measurement or budget breach retires the entire rig. `useStills()` handles loss or trim and keeps poses and picks available. `close()` ends the session. Viewer close must release partial allocations without throwing. Host calls are synchronous and must not reenter the session.
 
-Fifty-four synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
+Fifty-five synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
 
 If the viewer reports `OutOfMemoryError` during live refresh or admission, the pair retires the rig and
 keeps the nearest stills for the rest of the session. Tests inject this error while reading usage with
@@ -224,8 +224,21 @@ The host must reject a failed platform retention even if the meter recovers imme
 Return false from the loader on that failure. A valid shared reading alone cannot prove
 ownership of a platform reservation.
 
-For the 189-case joint replay, set LIB as above and run in Bash from the H checkout.
-Set K_ROOT to a checkout of book2/work-k at `aed3e622b6ea586c3948875ca2891d7cb64a7708`
+A terminal close can arrive inside the shared-byte callback. Recheck closure after that
+read before granting scratch, allocating the next array or calling the loader. The standalone
+test closes at scratch admission and at each of the three open readings. It checks the exact
+allocation and load order and verifies that closing returns every opening byte.
+
+Two more cases restore the meter before the loader returns. The host returns the failed
+retention result, so neither the idle nor the covered preload publishes pixels. The failed
+refund keeps all 83 bytes charged. Retrying just that refund leaves 47. A rival takes four,
+leaving room for the 32-byte draw but no staging. The refused session stays on stills after
+the rival releases. A fresh session can then load. The original eight-byte draw survives
+the handoff. The platform charge above baseline follows 83 → 47 → 51 → 47 → 79 → 83 →
+76 → 44 → 40 → 32 → 0. The counters model synthetic reservations only.
+
+For the 195-case joint replay (112 H and 83 K), set LIB as above and run in Bash from the H checkout.
+Set K_ROOT to a checkout of book2/work-k at `53b356148b452c619441964db327c750f76d47d1`
 and BASE to the Book 1 checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`.
 Both are read-only inputs. Use the same tier fixture as K's visible.sh.
 

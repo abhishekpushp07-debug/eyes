@@ -559,6 +559,31 @@ internal class ObjectPairTest {
         assertEquals(Usage(0, 0, 0, 0), slots.measure())
     }
 
+    @Test fun closeInsideSharedReadCannotStartScratchOrAnotherLoadStep() {
+        for (stop in 0..3) {
+            var reads = 0
+            val events = mutableListOf<String>()
+            lateinit var slots: BufferViewer
+            slots = BufferViewer({
+                if (++reads == maxOf(1, stop)) slots.close()
+                109_999_963L
+            }, { _, _ -> Growth(32, 4) }, { bytes, _ -> events.add("allocate $bytes") }) { _, _, _, _ ->
+                events.add("load")
+            }
+            if (stop == 0) {
+                assertFalse(slots.withSharedBytes(36) { fail("Scratch started after close") })
+            } else {
+                assertEquals(Growth(32, 4), slots.peakGrowth(Side.Lower, "b"))
+                assertFalse(slots.open(Side.Lower, "b", 36))
+                val expected = listOf("allocate 32", "allocate 4", "load")
+                assertEquals(expected.take(if (stop == 3) 3 else stop - 1), events)
+            }
+            assertNull(slots.pixels(Side.Lower))
+            assertEquals(Usage(109_999_963, 0, 0), slots.measure())
+            assertNull(slots.peakGrowth(Side.Lower, "b"))
+        }
+    }
+
     @Test fun meterLossAtRetentionRejectsLoadedPixelsAndKeepsThePeerAndWorker() {
         val baseline = 109_999_948L
         for (invalid in listOf(null, baseline + 1)) {

@@ -50,8 +50,14 @@ class ReferenceCloseTest {
     @Test fun lostMeterDuringCoveredRetentionCannotReplaceALiveDraw() =
         closeWithWorker(83, false, true, Fresh.Covered, interruption = Interruption.Meter)
 
+    @Test fun recoveredMeterCannotPublishRejectedIdlePixelsOrSpendRivalStaging() =
+        closeWithWorker(83, false, true, Fresh.Idle, interruption = Interruption.Recovered)
+
+    @Test fun recoveredMeterCannotPublishRejectedCoveredPixelsOrSpendRivalStaging() =
+        closeWithWorker(83, false, true, Fresh.Covered, interruption = Interruption.Recovered)
+
     private enum class Fresh { Idle, Covered }
-    private enum class Interruption { Close, Meter }
+    private enum class Interruption { Close, Meter, Recovered }
 
     private fun compete(room: Long, fresh: Fresh, workerFirst: Boolean = false) =
         closeWithWorker(room, stageFirst = false, failRefund = true, fresh = fresh, workerFirst = workerFirst)
@@ -121,20 +127,28 @@ class ReferenceCloseTest {
                             assertEquals(Usage(0, 0, 0, 36), upload.measure())
                             if (interrupt == Interruption.Close) {
                                 upload.close()
+                                true
                             } else {
                                 readable = false
-                                assertSame(fault, assertThrows(IllegalStateException::class.java) {
+                                val retained = try {
                                     pin.retain(pixels.size.toLong())
-                                })
+                                } catch (failure: IllegalStateException) {
+                                    assertSame(fault, failure)
+                                    false
+                                }
+                                assertFalse(retained)
                                 assertFalse(pin.retain(1))
                                 assertNull(pin.share())
                                 assertEquals(36L, pin.bytes)
+                                // The recovered host reports retention, even after a successful decode.
+                                readable = interrupt == Interruption.Recovered
+                                if (readable) retained else true
                             }
-                            true // A completed decode alone cannot authorize publication.
                         }
                         assertEquals(layout, upload.peakGrowth(Side.Lower, "b"))
                         assertFalse(upload.open(Side.Lower, "b", pin.bytes))
                         readable = true
+                        assertFalse(upload.open(Side.Lower, "b", pin.bytes))
                         assertNull(upload.pixels(Side.Lower))
                         assertEquals(Usage(0, 0, 0), upload.measure())
                         upload.close()
@@ -258,9 +272,22 @@ class ReferenceCloseTest {
                     // Return only the cancelled peak, then reuse it with both older refunds pending.
                     cancelled.release()
                     charged(47)
+                    if (interruption == Interruption.Recovered) {
+                        val rival = checkNotNull(budget.tryReserve(pool, 4))
+                        val refused = preload(fresh)
+                        assertEquals(Route.STILLS, refused.request(1))
+                        assertNull(hidden)
+                        cancelled.release()
+                        assertEquals(8L, current.bytes)
+                        charged(51)
+                        rival.release()
+                        charged(47)
+                        assertEquals(Route.STILLS, refused.request(1))
+                        refused.close()
+                    }
                     val retry = preload(fresh)
                     assertEquals(Route.STAGED, retry.request(1))
-                    assertEquals(3, attempts)
+                    assertEquals(if (interruption == Interruption.Recovered) 4 else 3, attempts)
                     val visible = checkNotNull(hidden?.share())
                     retry.close()
                     charged(79)
