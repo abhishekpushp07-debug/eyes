@@ -9,7 +9,11 @@ internal class WatchDraft(
 
     enum class Event { SAVE, QUIET, CLOSED }
     sealed interface Result
-    data class Built(val packs: Map<String, ByteArray>, val rebuilt: List<String>) : Result
+    data class Built(
+        val packs: Map<String, ByteArray>, val rebuilt: List<String>,
+        // Only frozen inputs may omit the recheck. Capture this result's plan, never the latest plan.
+        val matchesPlan: (() -> Boolean)? = null,
+    ) : Result
     data class Failed(val diagnostics: List<Diagnostic>) : Result {
         init { require(diagnostics.isNotEmpty()) }
     }
@@ -92,7 +96,8 @@ internal class WatchDraft(
     private var highest: Grant? = null
     private var retired = false
     private var withdrawn = false
-    private var selected: Grant? = null
+    private class Selection(val grant: Grant, val matchesPlan: (() -> Boolean)?)
+    private var selected: Selection? = null
     private var pendingSave: Any? = null
     private var running = false
 
@@ -136,15 +141,28 @@ internal class WatchDraft(
         selected = null
     }
 
+    private fun ready(grant: Grant, attempt: Prepare? = null): Boolean {
+        val choice = selected ?: return false
+        if (choice.grant != grant || pending !== attempt) return false
+        val matches = choice.matchesPlan ?: return true
+        if (!matches()) {
+            // Restoring the selector must not revive a rejected occurrence.
+            if (selected === choice) selected = null
+            return false
+        }
+        // The plan read can itself yield to a new save or grant.
+        return selected === choice && pending === attempt
+    }
+
     fun prepare(): Prepare? {
         val grant = live() ?: return null
-        if (selected != grant || pending != null) return null
+        if (!ready(grant)) return null
         return Prepare(checkNotNull(lastGood).number, grant.epoch).also { pending = it }
     }
 
     fun isCurrent(attempt: Prepare): Boolean {
         val grant = live() ?: return false
-        return pending === attempt && selected == grant && lastGood?.number == attempt.generation
+        return lastGood?.number == attempt.generation && ready(grant, attempt)
     }
 
     fun voidUndispatched(answer: Grant): Boolean {
@@ -202,9 +220,13 @@ internal class WatchDraft(
                             }
                         }
                         if (!stillCurrent()) continue
-                        if (next != null) {
-                            lastGood = next
-                            selected = before
+                        if (result is Built) {
+                            val matches = result.matchesPlan
+                            if (matches != null && !matches()) continue
+                            // Use delivered transitions. Another authority call could change the plan again.
+                            if (retired || highest != before || pendingSave != null) continue
+                            lastGood = checkNotNull(next)
+                            selected = Selection(before, matches)
                         }
                         for ((index, line) in lines.withIndex()) {
                             // Printing a diagnostic can yield to another save or retire this grant.

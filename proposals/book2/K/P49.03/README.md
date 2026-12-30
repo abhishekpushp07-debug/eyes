@@ -22,6 +22,15 @@ While copying a deferred result it rechecks the grant after each map, iterator, 
 list read. A withdrawal inside a getter stops the copy before any subsequent getter runs.
 If a save or withdrawal arrives while printing diagnostics, the remaining lines are suppressed. A failed compile retains the preceding in-memory generation.
 
+When a build depends on mutable inputs, pass its own validation function as
+`Built.matchesPlan`. It must compare that exact captured plan with the current sources
+and selectors and return false if the comparison is unavailable. Only a frozen result
+may omit it. Watch checks the grant first and the plan last before accepting a build,
+preparing handover and confirming a pending attempt. Deliver every save and authority
+transition during that check synchronously. A changed plan discards the selection even
+if the grant still matches. Restoring the inputs cannot revive the old attempt. The last
+good generation stays readable and any pending occurrence still needs its exact void.
+
 For each compile, pair each compiler input with the same captured text and writer path using
 `WatchDraft.CapturedSource`. Resolve the originating input before calling `diagnostic`, since
 different directories may share a basename. A missing column points to the first nonblank
@@ -46,6 +55,10 @@ withdrawing the grant and restoring the inventory with identical bytes and times
 the plan valid. Neither a successful result nor a diagnostic from that occurrence can be read
 by the watcher. A new save can reuse the cache, run its own season check and deliver once.
 The diagnostic retains the captured writer path, line, column and excerpt.
+A same-size register change under an unchanged grant leaves the synthetic pack bytes
+identical. The original plan still fails before prepare and during a pending attempt.
+Other tests change the plan at compile completion and interrupt its check with a
+save or grant withdrawal.
 One case replaces the inventory with a same-size file at the same timestamp during
 withdrawal. There is no compile on return. A fresh save rebuilds once and the pack
 and exported flags agree with a second build in a clean directory.

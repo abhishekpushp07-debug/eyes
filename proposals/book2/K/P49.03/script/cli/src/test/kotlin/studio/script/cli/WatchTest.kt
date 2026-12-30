@@ -114,7 +114,7 @@ class WatchTest {
         val stamp = members.lastModified()
         fun compile(): Built {
             val item = season.build()
-            return Built(mapOf("2" to item.pack), item.rebuilt)
+            return Built(mapOf("2" to item.pack), item.rebuilt, item.current)
         }
         run(1L to "initial", compile = ::compile)
         val first = checkNotNull(watch.lastGood)
@@ -147,6 +147,99 @@ class WatchTest {
         clean.members.writeBytes(members.readBytes())
         assertArrayEquals(clean.build().pack, second.pack("2"))
         assertEquals(clean.checked.single(), season.checked.last())
+    }
+
+    @Test fun changedPlanCannotPrepareOrReviveAnUndispatchedOccurrence() {
+        val season = WatchSeason(temp, "unchanged pack")
+        val members = season.members.apply { writeText("ally") }
+        val stamp = members.lastModified()
+        fun edit(name: String) {
+            members.writeText(name)
+            assertTrue(members.setLastModified(stamp))
+        }
+        fun compile(): Built {
+            val item = season.build()
+            return Built(mapOf("2" to item.pack), item.rebuilt, item.current)
+        }
+        run(1L to "first", compile = ::compile)
+        val first = checkNotNull(watch.lastGood)
+        edit("ALLY")
+        assertNull(watch.prepare())
+        edit("ally")
+        assertNull(watch.prepare())
+        assertSame(first, watch.lastGood)
+        run(200L to "save", compile = ::compile)
+        val attempt = checkNotNull(watch.prepare())
+        assertTrue(watch.isCurrent(attempt))
+        edit("ALLY")
+        assertFalse(watch.isCurrent(attempt))
+        edit("ally")
+        assertFalse(watch.isCurrent(attempt))
+        assertSame(attempt, watch.pending)
+        grant = Grant(72, attempt)
+        assertTrue(watch.voidUndispatched(checkNotNull(grant)))
+        assertNull(watch.prepare())
+        edit("ALLY")
+        run(400L to "fresh", compile = ::compile)
+        assertEquals(listOf("ally", "ALLY"), season.lowered)
+        assertEquals(listOf(setOf("ally"), setOf("ally"), setOf("ALLY")), season.checked)
+        assertEquals(3L, watch.lastGood?.number)
+        assertArrayEquals(first.pack("2"), watch.lastGood!!.pack("2"))
+        assertTrue(watch.isCurrent(checkNotNull(watch.prepare())))
+    }
+
+    @Test fun stalePlanAtCompletionKeepsTheLastGoodGenerationAndPrintsNothing() {
+        run(1L to "first")
+        val first = watch.lastGood
+        val season = WatchSeason(temp)
+        season.members.writeText("ally")
+        run(200L to "changed") {
+            val item = season.build()
+            season.members.writeText("ALLY")
+            Built(mapOf("2" to item.pack), item.rebuilt, item.current)
+        }
+        assertSame(first, watch.lastGood)
+        assertNull(watch.prepare())
+        assertEquals(listOf("Rebuilt a in 7 ms"), output)
+    }
+
+    @Test fun saveOrWithdrawalDuringAPlanReadCannotAuthorizeHandover() {
+        var interrupt: () -> Unit = {}
+        fun compile() = built().copy(matchesPlan = {
+            interrupt()
+            true
+        })
+        run(1L to "first", compile = ::compile)
+        interrupt = { watch.saved() }
+        assertNull(watch.prepare())
+        interrupt = {}
+        run(compile = ::compile)
+        assertEquals(listOf(101L, 208L), starts)
+        val attempt = checkNotNull(watch.prepare())
+        interrupt = {
+            grant = null
+            watch.grantChanged(null)
+        }
+        assertFalse(watch.isCurrent(attempt))
+        assertSame(attempt, watch.pending)
+    }
+
+    @Test fun interruptedPrepareCannotReplaceAnOccurrenceCreatedInsideThePlanRead() {
+        var inner: Prepare? = null
+        var interrupt = false
+        run(1L to "ready") {
+            built().copy(matchesPlan = {
+                if (interrupt) {
+                    interrupt = false
+                    inner = watch.prepare()
+                }
+                true
+            })
+        }
+        interrupt = true
+        assertNull(watch.prepare())
+        assertSame(checkNotNull(inner), watch.pending)
+        assertTrue(watch.isCurrent(checkNotNull(inner)))
     }
 
     @Test fun idleBlocksOnceWithoutOutputOrCompile() {
@@ -220,7 +313,7 @@ class WatchTest {
             assertSame(pending, watch.pending)
             if (conflict && now > 208L) assertTrue(retried)
             val item = season.build()
-            if ("ally" in season.checked.last()) Built(mapOf("2" to item.pack), item.rebuilt) else {
+            if ("ally" in season.checked.last()) Built(mapOf("2" to item.pack), item.rebuilt, item.current) else {
                 val text = CapturedSource("b", item.path, item.pack.decodeToString())
                 val issue = checkNotNull(text.diagnostic("b", 2, 3, "Unknown ally", "Check membership."))
                 Failed(object : AbstractList<Diagnostic>() {
@@ -343,7 +436,7 @@ class WatchTest {
                         owner.saved()
                         return "2"
                     }
-                }) else Built(packs, item.rebuilt)
+                }, item.current) else Built(packs, item.rebuilt, item.current)
             }, output::add, { now * 1_000_000 })
         }
         saveAndDrain()
@@ -536,7 +629,7 @@ class WatchTest {
                 }
             }
             val result = if ("ally" in season.checked.last()) {
-                Built(mapOf("2" to item.pack), deferred(item.rebuilt))
+                Built(mapOf("2" to item.pack), deferred(item.rebuilt), item.current)
             } else {
                 val text = CapturedSource("b", item.path, item.pack.decodeToString())
                 val issue = checkNotNull(text.diagnostic("b", 3, 3, "Unknown ally", "Check membership."))
