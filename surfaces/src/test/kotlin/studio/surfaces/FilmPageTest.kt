@@ -62,6 +62,15 @@ internal class FilmPageTest : FilmHands() {
             }
         }
 
+    /** The strip stands still in the middle, and what lets it run lies there too. The list is where the wall has it. */
+    @Test
+    fun playLiesUnderTheLineOfTheStrip() =
+        page {
+            val at = { name: String -> nodes().last { it.said == name }.boundsInRoot }
+            assertEquals(FilmPhone.WIDE / 2f, at("Play").center.x, 1f)
+            assertTrue("${at("See it as a list")}", at("See it as a list").right in 330f..350f)
+        }
+
     @Test
     fun aFlatFilmIsAsWideAsThePhone() =
         page {

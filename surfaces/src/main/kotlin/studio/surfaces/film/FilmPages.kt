@@ -98,7 +98,11 @@ public class FilmPages(
     ) {
         val here = stills.associateWith { key(it) { image(it.value) } }
         val pictures = remember(here) { FilmPictures(here::get) }
-        CompositionLocalProvider(LocalFilmPictures provides pictures, content = content)
+        CompositionLocalProvider(
+            LocalFilmPictures provides pictures,
+            LocalAsList provides memory.list,
+            content = content,
+        )
     }
 }
 

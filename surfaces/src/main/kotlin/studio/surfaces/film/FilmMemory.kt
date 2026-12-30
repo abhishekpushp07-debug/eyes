@@ -5,12 +5,13 @@ import studio.script.model.story.WallClock
 import studio.surfaces.wall.WallState
 
 /**
- * Where he left every film and every wall, for the question's page and for the conversation alike. Whoever makes the
- * [FilmPages] hands it in and says how long it lives. Nothing in here belongs to a player.
+ * Where he left every film and every wall, for the question's page and for the conversation alike, and whether he reads
+ * them as lists. Whoever makes the [FilmPages] hands it in and says how long it lives. It knows no player.
  */
 @Stable
 public class FilmMemory {
     internal val places = FilmPlaces()
+    internal val list = AsList()
     private val walls = mutableMapOf<Int, WallState>()
 
     /** The wall at this [question]. The clocks he has set at an earlier one stay set. */
