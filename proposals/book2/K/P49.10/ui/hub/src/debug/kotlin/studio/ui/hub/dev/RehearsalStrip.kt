@@ -37,7 +37,9 @@ public class RehearsalStrip<P : Any>(
         public data class Inspect(public val enabled: Boolean) : Request
     }
 
-    private var visible: Panel? = null
+    /** Last committed display. A failed refresh or command leaves its values visible but inert. */
+    public var displayed: Panel? = null
+        private set
     private var pin: P? = null
 
     // Observe a change even when the read throws, before the host can restore its previous selection.
@@ -58,9 +60,12 @@ public class RehearsalStrip<P : Any>(
 
     /** Render no overlay or touch target on null. Each call retires the previous panel. */
     public fun panel(open: Boolean, golden: Boolean): Panel? {
-        visible = null
         pin = null
-        if (!open || golden) return null
+        displayed = if (open && !golden) refresh() else null
+        return displayed
+    }
+
+    private fun refresh(): Panel? {
         val current = selected() ?: return null
         val view = read { frame(current) }
         if (selected() !== current || view == null || view.contentHash.isBlank()) return null
@@ -68,24 +73,25 @@ public class RehearsalStrip<P : Any>(
         val line = if (instruction == null || instruction < 0) null else read { lookup(current, instruction) }
         if (selected() !== current) return null
         pin = current
-        return Panel(view, line?.takeIf { it > 0 }).also { visible = it }
+        return Panel(view, line?.takeIf { it > 0 })
     }
 
-    private fun active(panel: Panel): P? {
-        if (visible !== panel) return null
-        val current = pin ?: return null
+    private inline fun act(panel: Panel, action: (P) -> Boolean): Boolean {
+        if (displayed !== panel) return false
+        val current = pin ?: return false
+        // The host may have acted before losing its reply. Never authorize a repeat on that panel.
         pin = null
-        if (selected() !== current) return null
+        if (selected() !== current) return false
+        val accepted = action(current)
         pin = current
-        return current
+        return accepted
     }
 
     /** Only the director decides whether its current wait can finish early. */
-    public fun hurry(panel: Panel): Boolean = active(panel)?.let(hurryWait) ?: false
+    public fun hurry(panel: Panel): Boolean = act(panel, hurryWait)
 
     /** The host checks episode bounds, supported options and effective resource limits. */
-    public fun request(panel: Panel, action: Request): Boolean {
-        val current = active(panel) ?: return false
+    public fun request(panel: Panel, action: Request): Boolean = act(panel) { current ->
         val valid = when (action) {
             is Request.Jump -> action.line > 0
             is Request.Language -> action.tag.isNotBlank()
@@ -93,6 +99,6 @@ public class RehearsalStrip<P : Any>(
             is Request.Window -> action.widthDp > 0 && action.heightDp > 0
             Request.Reload, Request.Restart, is Request.Inspect -> true
         }
-        return valid && send(current, action)
+        valid && send(current, action)
     }
 }

@@ -218,6 +218,54 @@ class RehearsalStripTest {
         }
     }
 
+    @Test fun restartWhoseReplyWasLostCannotClearNewInputsFromTheSamePanel() {
+        val lost = IOException()
+        var restarts = 0
+        val overlay = RehearsalStrip({ original }, { view }, { _, _ -> 37 }, {
+            waitingMs = 0
+            true
+        }, { _, command ->
+            assertEquals(Request.Restart, command)
+            journal.clear()
+            if (++restarts == 1) throw lost
+            true
+        })
+        val panel = checkNotNull(overlay.panel(true, false))
+        assertSame(lost, assertThrows(IOException::class.java) { overlay.request(panel, Request.Restart) })
+        assertTrue(journal.isEmpty())
+        journal += 9
+        val retried = overlay.request(panel, Request.Restart)
+        assertEquals(listOf(9), journal)
+        assertFalse(retried)
+        assertFalse(overlay.hurry(panel))
+        assertEquals(120, waitingMs)
+        assertEquals(1, restarts)
+        val fresh = checkNotNull(overlay.panel(true, false))
+        assertFalse(overlay.request(panel, Request.Restart))
+        assertTrue(overlay.request(fresh, Request.Restart))
+        assertEquals(2, restarts)
+        assertTrue(journal.isEmpty())
+    }
+
+    @Test fun interruptedHurryCannotLeaveRestartEnabledOnTheOldPanel() {
+        val cancelled = CancellationException()
+        val before = worldHash()
+        val overlay = RehearsalStrip({ original }, { view }, { _, _ -> 37 }, {
+            waitingMs = 0
+            throw cancelled
+        }, { _, _ ->
+            journal.clear()
+            true
+        })
+        val panel = checkNotNull(overlay.panel(true, false))
+        assertSame(cancelled, assertThrows(CancellationException::class.java) { overlay.hurry(panel) })
+        assertEquals(0, waitingMs)
+        val restarted = overlay.request(panel, Request.Restart)
+        assertEquals(before, worldHash())
+        assertFalse(restarted)
+        assertFalse(overlay.hurry(panel))
+    }
+
     @Test fun hurryShortensOnlySkippableDirectorTimeAndDoesNotChangeTheWorldHash() {
         val before = worldHash()
         val panel = open()

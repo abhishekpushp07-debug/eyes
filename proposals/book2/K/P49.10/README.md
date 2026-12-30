@@ -8,11 +8,15 @@ Keep this surface in ui/hub/src/debug and tests in testDebug. The strip presents
 panel only when pulled open outside golden capture. Omit both drawing and hit area on
 null. Refresh the panel on each reveal, reload, change of selection, close or capture.
 Dispose it with the scene. Calls and callbacks run serially without reentry.
-Commit the returned panel only on a successful refresh. On a thrown frame or map
-read, selection is observed once before the exception escapes. Keep the last
-displayed values on IO failure, with controls retired until a fresh panel succeeds.
+Render the strip's displayed property. A thrown refresh leaves the last successful
+panel visible with controls retired. Closing the strip, starting golden capture or
+getting a null panel clears it. On a thrown frame or map read, selection is
+observed once before the exception escapes.
 A lost selection reply does not establish a generation change. Do not retry it in
 the same call. During a tap, a lost or changed selection also retires that panel.
+Hurry and requests can take effect before the callback throws. The exception
+propagates and the old panel cannot act again. Do not replay that command.
+Refresh from the live session and require a new gesture on a fresh panel.
 
 Pass the same live occurrence object selected before any reads. Retire it permanently
 on replacement, edit or loss, even on equal bytes. Supply a projection of the accepted

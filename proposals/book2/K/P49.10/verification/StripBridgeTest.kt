@@ -1,6 +1,7 @@
 package verification
 
 import java.io.File
+import java.io.IOException
 import org.junit.Assert.*
 import org.junit.Test
 import studio.app.dev.HotReload
@@ -8,6 +9,51 @@ import studio.script.compiler.emit.DevSourceMap
 import studio.ui.hub.dev.RehearsalStrip
 
 class StripBridgeTest {
+    @Test fun mountedDisplayStaysReadOnlyAcrossALostReplyAndAFailedRefreshUntilClosedOrReplaced() {
+        val occurrence = Any()
+        var failMap = false
+        var commands = 0
+        var reads = 0
+        val strip = RehearsalStrip({ occurrence }, {
+            reads++
+            RehearsalStrip.Frame(reads, "pack", 17L, 1, listOf(2))
+        }, { _, _ ->
+            if (failMap) throw IOException()
+            7
+        }, { true }, { _, _ ->
+            if (++commands == 1) throw IOException()
+            true
+        })
+        assertNull(strip.displayed)
+        val last = checkNotNull(strip.panel(true, false))
+        val restart = RehearsalStrip.Request.Restart
+        assertThrows(IOException::class.java) { strip.request(last, restart) }
+        assertSame(last, strip.displayed)
+        assertFalse(strip.request(last, restart))
+        failMap = true
+        assertThrows(IOException::class.java) { strip.panel(true, false) }
+        assertSame(last, strip.displayed)
+        assertEquals(1, last.version)
+        assertEquals(7, last.line)
+        assertFalse(strip.hurry(last))
+        assertFalse(strip.request(last, restart))
+        assertEquals(1, commands)
+        assertNull(strip.panel(true, true))
+        assertNull(strip.displayed)
+        assertEquals(2, reads)
+        failMap = false
+        val fresh = checkNotNull(strip.panel(true, false))
+        assertSame(fresh, strip.displayed)
+        assertEquals(3, fresh.version)
+        assertFalse(strip.request(last, restart))
+        assertTrue(strip.request(fresh, restart))
+        assertEquals(2, commands)
+        assertNull(strip.panel(false, false))
+        assertNull(strip.displayed)
+        assertFalse(strip.hurry(fresh))
+        assertEquals(3, reads)
+    }
+
     @Test fun reloadUsesThePinnedMapAndOnlyTheRetainedCursor() {
         val pin = Any()
         val old = HotReload.Edition("sample/s1/e1", "old", "structure")
