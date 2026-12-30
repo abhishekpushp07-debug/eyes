@@ -809,6 +809,96 @@ class AuthoringLoopTest {
         assertSame(latest, owner.redraw)
     }
 
+    @Test fun failedObservationCannotRetryADeferredRedrawOrSpendANewerMarker() {
+        var unavailable = false
+        var probes = 0
+        var loseFinal = false
+        val owner = debugOwner(observed = {
+            if (unavailable) throw java.io.IOException("observation unavailable")
+            current()
+        }, selection = {
+            probes++
+            if (loseFinal) throw java.io.IOException("selection unavailable")
+            current()
+        })
+        val first = prepareCopy(original.replace("one", "two"))
+        assertNotNull(install(first))
+        owner.changed("generation")
+        val shown = assertNotNull(owner.redraw)
+        resolve(first)
+
+        val second = prepareCopy(original.replace("one", "three"))
+        assertNotNull(install(second))
+        val report = owner.bindOutput {}
+        owner.changed("generation")
+        report(TERMINAL)
+        loseFinal = true
+        report(DRAINED)
+        val before = probes
+        loseFinal = false
+        unavailable = true
+        owner.changed("generation")
+        owner.changed("index.json")
+        assertEquals(before, probes)
+        assertSame(shown, owner.redraw)
+        assertSame(second, watch.pending)
+        unavailable = false
+        owner.changed("generation") // Already accepted, no new redraw.
+        assertEquals(before, probes)
+        owner.setAttached(true)
+        assertEquals(before + 1, probes)
+        val latest = assertNotNull(owner.redraw)
+        assertEquals("three", latest.history)
+        assertEquals("three", latest.active.frame.rows.last().words)
+        resolve(second)
+
+        val third = prepareCopy(original.replace("one", "four"))
+        assertNotNull(install(third))
+        unavailable = true
+        owner.changed("generation")
+        assertSame(latest, owner.redraw)
+        assertSame(third, watch.pending)
+        unavailable = false
+        owner.changed("generation")
+        val last = assertNotNull(owner.redraw)
+        assertEquals("four", last.history)
+        owner.changed("generation")
+        assertSame(last, owner.redraw)
+    }
+
+    @Test fun inlineDrainAndReattachmentCanReleaseAnAlreadyCheckedEditDuringAnEmptyObservation() {
+        lateinit var owner: ReloadOwner<Snapshot, Int, Int, String>
+        var duringRead: () -> Unit = {}
+        owner = debugOwner(observed = {
+            duringRead()
+            current()
+        })
+        val first = prepareCopy(original.replace("one", "two"))
+        assertNotNull(install(first))
+        val report = owner.bindOutput {}
+        owner.changed("generation")
+        report(TERMINAL)
+        duringRead = {
+            report(DRAINED)
+            assertNull(owner.redraw)
+        }
+        owner.changed("generation")
+        val visible = assertNotNull(owner.redraw)
+        assertEquals("two", visible.history)
+        resolve(first)
+
+        duringRead = {}
+        assertNotNull(install(prepareCopy(original.replace("one", "three"))))
+        owner.setAttached(false)
+        owner.changed("generation")
+        duringRead = {
+            owner.setAttached(true)
+            assertSame(visible, owner.redraw)
+        }
+        owner.changed("generation")
+        assertEquals("three", assertNotNull(owner.redraw).history)
+    }
+
     @Test fun interruptedStatusTraversalKeepsTerminalWhileANewerMarkerWaitsForRetry() {
         var unavailable = false
         val owner = debugOwner(observed = {

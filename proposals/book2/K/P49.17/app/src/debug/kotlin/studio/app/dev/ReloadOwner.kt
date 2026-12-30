@@ -24,6 +24,7 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
     private var probing = false
     private var reattached = false
     private var changing = false
+    private var reconcile = false
     private var departed = false
 
     /** Bind once per outgoing request. Keep this exact listener alive through cancellation and the final fade. */
@@ -77,17 +78,20 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
     fun changed(name: String) {
         check(!changing)
         changing = true
+        reconcile = false
         try {
             val pin = reply { observe(name) } ?: return
             pending = null
             val next = reply { HotReload.changed(pin, selected, redraw?.active ?: initial, load) } ?: return
             pending = pin to next
+            reconcile = true
             val cut = stop
             stop = null
             if (cut != null) reply(cut)
         } finally {
             changing = false
-            applyIfSilent()
+            // An empty observation alone cannot retry a deferred selection.
+            if (reconcile) applyIfSilent()
         }
     }
 
@@ -99,7 +103,12 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
     }
 
     private fun applyIfSilent() {
-        if (!attached || probing || changing || output != null) return
+        if (!attached || probing || output != null) return
+        if (changing) {
+            // A real drain or attachment during observation still needs its own reconciliation.
+            reconcile = true
+            return
+        }
         val (pin, next) = pending ?: return
         // Selection may synchronously notify us that the surface has departed.
         changing = true

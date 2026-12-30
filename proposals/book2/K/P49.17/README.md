@@ -117,3 +117,8 @@ A status provider may lose contact while its signal set is being read. Retain
 each signal already delivered. A partial read cannot substitute for a missing
 drain. The original listener can finish the handoff after a newer marker retries
 without cutting the same request twice.
+
+An unsuccessful or duplicate observation cannot by itself retry a deferred
+redraw. Keep the visible row and history unchanged until an explicit attachment
+check, actual drain or a new accepted redraw. A drain or attachment delivered
+inside observation still counts and is reconciled once the callback returns.
