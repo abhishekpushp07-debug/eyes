@@ -22,7 +22,7 @@ internal fun TitleSession.gaps(frame: SessionState): Ledgers.Gaps? {
     return Ledgers.Gaps(question, paper.id, hours.stretches().toPersistentList())
 }
 
-/** Hours name no night. On a book of several nights only the very lines that a writer named are an answer. */
+/** Hours name no night. On a book of several nights only the very lines that a writer named count. */
 internal fun TitleSession.ofAnotherNight(
     frame: SessionState,
     question: InteractionDef,
