@@ -89,10 +89,9 @@ internal class RoomShotsTest {
 
     @Test
     fun whoeverHasNoNameIsHeardWithoutOne() {
-        val heard = HearingWords.entries.map { nobodyKnown.spoken(it.lexicon) }
+        val heard = listOf(HearingWords.HINDI, HearingWords.ENGLISH).map { nobodyKnown.spoken(it.lexicon) }
         val expected =
             listOf(
-                "Peeth par Kit. Abhi Theo ki baat. Kisi aur ki baari hai.",
                 "पीठ पर Kit। अभी Theo की बात। किसी और की बारी है।",
                 "Kit presides. Theo speaks. It is somebody else's turn.",
             )

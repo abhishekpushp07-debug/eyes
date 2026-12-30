@@ -31,7 +31,14 @@ public class SittingReader(
         val files = session.revealedFiles(frame) ?: session.filesAt(frame.view)
         val beats = frame.freshBeats()
         val same = before != null && before.frame.view === frame.view && before.beats == beats && before.files == files
-        return if (same) before else Shown(before?.book ?: SittingBook(pack, session.language), frame, beats, files).also { last = it }
+        return if (same) {
+            before
+        } else {
+            Shown(before?.book ?: SittingBook(pack, session.language), frame, beats, files).also {
+                last =
+                    it
+            }
+        }
     }
 
     /** Nothing is read before somebody asks for it. */

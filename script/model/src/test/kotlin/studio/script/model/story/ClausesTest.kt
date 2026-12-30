@@ -1,7 +1,5 @@
 package studio.script.model.story
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import studio.kernel.AssetId
@@ -12,6 +10,8 @@ import studio.kernel.TitleId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.PackHeader
 import studio.script.model.pack.StructureHash
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 internal class ClausesTest {
     private val place = StoryLine(SeasonId("s1"), ASK, ASK)

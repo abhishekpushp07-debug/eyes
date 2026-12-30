@@ -32,8 +32,7 @@ internal object PhoneReducer {
         action: PhoneAction<R>,
     ): PhoneUiState<R> =
         when (action) {
-            Lock -> state.copy(locked = true)
-            Unlock -> state.copy(locked = false)
+            Lock, Unlock -> state.copy(locked = action == Lock)
             Back -> back(state)
             is ShowOverlay -> display(state, action.overlay)
             is HideOverlay -> if (action.matches(state.overlay)) state.copy(overlay = null) else state

@@ -37,7 +37,11 @@ internal object ClauseCheck : SeasonCheck {
         at: SourceRef,
     ): List<Problem> {
         val question = pack.question(form.at)?.let(pack.interactions::getOrNull) ?: return emptyList()
-        return PageRules(form, question, asked?.onTimeout) { invalid(asked?.block?.ref ?: at, it, BIND_CLAUSE_INVALID) }.check()
+        return PageRules(
+            form,
+            question,
+            asked?.onTimeout,
+        ) { invalid(asked?.block?.ref ?: at, it, BIND_CLAUSE_INVALID) }.check()
     }
 }
 
@@ -59,9 +63,22 @@ internal class FormRules(
         val question = pack.interactions[ask]
         val opens = question.present == Presentation.TOOL && question.tool == ClauseBinding.toolOf(form.kind)
         return when {
-            others.any { it.at == form.at } -> fault(".at", "Another form lies in front of this question. One question has one page")
-            !opens -> fault(".at", "This question does not open the form. Give it a [[choice]] with targets and no other tool")
-            else -> null
+            others.any {
+                it.at == form.at
+            } -> {
+                fault(".at", "Another form lies in front of this question. One question has one page")
+            }
+
+            !opens -> {
+                fault(
+                    ".at",
+                    "This question does not open the form. Give it a [[choice]] with targets and no other tool",
+                )
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -70,16 +87,31 @@ internal class FormRules(
             !reply && form.paper == null -> {
                 fault(".kind", "A statement becomes a paper. Add paper = { id = \"..\", title = \"..\", by = \"..\" }")
             }
-            !reply && form.words != null -> fault(".words", "words is for a reply. A statement has places")
-            reply && form.paper != null -> fault(".paper", "A reply is sent like any message and becomes no paper")
-            reply && form.pen -> fault(".pen", "A reply is typed. A word taken back leaves no trace")
-            else -> null
+
+            !reply && form.words != null -> {
+                fault(".words", "words is for a reply. A statement has places")
+            }
+
+            reply && form.paper != null -> {
+                fault(".paper", "A reply is sent like any message and becomes no paper")
+            }
+
+            reply && form.pen -> {
+                fault(".pen", "A reply is typed. A word taken back leaves no trace")
+            }
+
+            else -> {
+                null
+            }
         }
 
     /** A quotation finds a paper by its id, and he would be read a sentence of the wrong one. */
     private fun namesake(): Problem? {
         val id = form.paper?.id?.takeIf { id -> others.any { it.paper?.id == id } } ?: return null
-        return fault(".paper.id", "Another paper of this evening is called \"$id\" too. A quotation could not tell them apart")
+        return fault(
+            ".paper.id",
+            "Another paper of this evening is called \"$id\" too. A quotation could not tell them apart",
+        )
     }
 
     private fun fault(

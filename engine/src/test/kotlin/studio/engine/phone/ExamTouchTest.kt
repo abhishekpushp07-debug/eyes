@@ -48,7 +48,11 @@ class ExamTouchTest {
             Intent.Look(1, Target.Thread(chat)),
             Intent.KeepOrder(1, Order(emptyList())),
             Intent.EditPage(1, ViewState.Draft(1, persistentListOf(), null)),
-            Intent.Write(1, 1, Composition.of(Statement(StoryLine(SeasonId("s1"), 1, 1), Statement.Kind.REPLY, emptyList()))),
+            Intent.Write(
+                1,
+                1,
+                Composition.of(Statement(StoryLine(SeasonId("s1"), 1, 1), Statement.Kind.REPLY, emptyList())),
+            ),
             Intent.Unlock(),
             Intent.SetPace(Pace.NORMAL),
             Intent.StartEpisode(1),
