@@ -134,8 +134,8 @@ private fun Target.reach(): Reach? =
     when (this) {
         is Moment -> Reach("moment $clip", frame.around(within))
         is Stretch -> Reach("stretch $clip", from.around(within), to.around(within))
-        is SpanTarget -> Reach("span $lane", from.epochMinute until to.epochMinute)
-        is Target.Sequence -> Reach("$this")
+        // Both ends of a silence rest on something that was seen, so two that overlap are still two answers.
+        is SpanTarget, is Target.Sequence -> Reach("$this")
         else -> null
     }
 

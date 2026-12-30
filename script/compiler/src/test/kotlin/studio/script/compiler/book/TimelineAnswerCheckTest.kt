@@ -71,7 +71,7 @@ internal class TimelineAnswerCheckTest {
     @Test
     fun aPairThatDoesNotDisagreeSaysWhereTheTwoWere() {
         val (told) = check(PAIR, before = CLUE, book = DESK + YARD)
-        assertContains(told, "asks for pin(P01) against message(nell, \"good night\"), and nobody can find that")
+        assertContains(told, "asks for pin(P01) against message(nell, \"Good night.\"), and nobody can find that")
         assertContains(told, "they do not disagree: Nell is at Yard at 21:27 and Nell is at West Library at 21:29.")
         val nowhere = check(PAIR, before = CLUE, book = DESK.replace("place = \"West Library\"", "") + YARD + road(FAR))
         assertContains(nowhere.single(), "Nell is somewhere, for the book names no place, at 21:29")
