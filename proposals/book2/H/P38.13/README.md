@@ -72,8 +72,8 @@ the fresh listener plays 200–300 ms with one open and a 30 ms fade. The generi
 ## A second line on the same call
 
 Capture the exact writer, visit and Active receipt for each request. Keep the final
-focus read synchronous and free of side effects. For D50, check the captured writer's
-`screen(visit)` and `audio.holdsVoice(call, grant)` against the selected receipt.
+focus read synchronous and free of side effects. In D51, compare the captured writer's
+`speechReceipt(visit, grant)` with the exact receipt. A null result denies the request.
 Never resolve a delayed request through the latest visit just because its call ID matches.
 
 Two tests drain line 3, then invalidate the first authorization read for line 4
@@ -82,9 +82,9 @@ listener and replaces it on the same call and grant. The stale start and retry
 both return Shown. Only the fresh request queues 300–400 ms with a 30 ms fade.
 The two lines share one open. A stale drain cannot interrupt line 4, and a late
 start after call end leaves the path empty. The tests use synthetic receipt identities
-and D50 call audio.
+and D51 call audio.
 
-The separate `CachedVisitTest` runs the D50 selector, connected writer, visit and
+The separate `CachedVisitTest` runs the D51 selector, connected writer, visit and
 call audio together. A synthetic journal compares the full previous receipt before
 each write. Drain 200–300 ms, reveal the next line in the same clip and gain its
 listener at Active revision 4. During the first authorization read, either advance
@@ -116,21 +116,41 @@ original grant. Line 3 stays at 25% until the stop returns. Its retry shows only
 Old gain, loss and duplicate drains leave line 4 playing from 300 to 400 ms.
 Expect one connect, one open, two plays and one 30 ms cut.
 
+## A lost stop reply across two ticks
+
+Keep each delayed start and stop bound to its original receipt. Once a line has queued,
+only its completion check can follow the same writer's accepted ticks. After each tick,
+read `speechReceipt` with the original visit and grant. Never substitute the latest
+journal value. Losing the listener leaves no receipt to refresh.
+
+Three synthetic cases start at revision 1 with 59,800 ms on the call clock. Cut at 25%,
+discard the inline report when the stop reply is lost and advance the same visit by
+1 ms and 199 ms. The call reaches 1:00 at revision 3 with 500 active ms. The caption
+stays at 25% until the original handle reports silence again.
+
+- A natural finish for the continuing visit returns Played and reaches 100%.
+- An interruption returns Cut and resets the fraction.
+- A pause at revision 4 also returns Cut on late natural completion, even on the same grant.
+
+After confirmation, regain the paused line at revision 5 or advance to the next line
+at revision 6. Replay the earlier stops and both old drain results. Expect one open,
+one connect, two plays and just the original 30 ms cut. The call holds the grant until end.
+
 ## Reproduce
 
-Set D to the D50 checkout (`94bcaafddaabebd29ba9a5f676f017722bfeed16`), LIB to the
+Set D to the D51 checkout (`ffa1ddf486aedcd962616635bd95e242ad8d5c73`), LIB to the
 existing Kotlin 2.5.0 jars with coroutines 1.11.0, JUnit 4.13.2 and Hamcrest 1.3,
 and use JDK 21. Run in Bash at the H checkout root. This isolated check uses the P37.02
 asset ID fixture and the P38.06 data class without serialization annotations.
 Keep the joint check outside the player source set. It needs the director's internal types.
-Of the eleven D49 inputs in `checks/d49.sha256`, only ConnectedReturn and CallAudio
-changed in D50. The new pins cover the writer's receipt check and the pause stamp.
+Of the eleven D50 inputs in `checks/d50.sha256`, only ConnectedReturn changed in D51.
+The player source and the call audio source remain unchanged.
 
 ```bash
 set -eu
 p=proposals/book2/H
 peer="$D/proposals/book2/D"
-pins="$PWD/$p/P38.13/checks/d50.sha256"
+pins="$PWD/$p/P38.13/checks/d51.sha256"
 (cd "$peer" && sha256sum --quiet -c "$pins")
 sources=()
 while read -r digest file; do sources+=("$peer/$file"); done < "$pins"

@@ -65,13 +65,15 @@ class CachedVisitTest {
         val results = mutableListOf<SpokenResult>()
 
         fun start(index: Int, owner: ConnectedReturn, visit: Visit, expected: Receipt, afterRead: () -> Unit = {}) {
-            val work = suspend {
-                player.speakCall(marks, index, grant) {
-                    val live = owner.screen(visit) != null && record == expected && audio.holdsVoice(call, grant)
-                    afterRead()
-                    live
-                }
+            play(index) {
+                val live = owner.speechReceipt(visit, grant) == expected
+                afterRead()
+                live
             }
+        }
+
+        fun play(index: Int, listening: () -> Boolean) {
+            val work = suspend { player.speakCall(marks, index, grant, listening) }
             work.startCoroutine(Continuation(EmptyCoroutineContext) { results += it.getOrThrow() })
         }
 
@@ -136,6 +138,94 @@ class CachedVisitTest {
         assertEquals(listOf(SpokenResult.Cut, SpokenResult.Shown, SpokenResult.Played), results)
         assertTrue(audio.holdsVoice(call, grant))
         fresh.loss()
+        assertTrue(audio.end(call))
+        assertNull(path.current.value)
+    }
+
+    @Test fun aLateNaturalDrainFollowsTwoConfirmedTicksOnTheContinuingVisit() {
+        lateDrain(finished = true, loseFocus = false)
+    }
+
+    @Test fun twoConfirmedTicksDoNotTurnAnInterruptedDrainIntoANaturalFinish() {
+        lateDrain(finished = false, loseFocus = false)
+    }
+
+    @Test fun losingFocusAfterTwoConfirmedTicksRetiresALateNaturalDrain() {
+        lateDrain(finished = true, loseFocus = true)
+    }
+
+    private fun lateDrain(finished: Boolean, loseFocus: Boolean) = with(Call()) {
+        val admitted = checkNotNull(first.speechReceipt(old, grant))
+        var expected = admitted
+        play(2) { first.speechReceipt(old, grant) == expected }
+        val confirm = checkNotNull(clips.listener)
+        clips.positionMs = 225
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+
+        fun stop(receipt: Receipt): Boolean {
+            if (first.speechReceipt(old, grant) != receipt) return false
+            player.cut(grant)
+            return true
+        }
+
+        clips.loseCutReply = true
+        clips.onCut = { clips.drain(!finished) } // Only a new confirmation can settle this line.
+        assertTrue(stop(admitted))
+        clips.onCut = { fail("duplicate stop") }
+
+        fun tick(elapsed: Long): Receipt {
+            now += elapsed
+            old.sample()
+            expected = checkNotNull(first.speechReceipt(old, grant))
+            return expected
+        }
+
+        val middle = tick(1)
+        assertEquals(2L, middle.revision)
+        val last = tick(199)
+        assertEquals(3L, last.revision)
+        assertEquals(500L, last.frame.activeMs)
+        assertEquals("1:00", first.screen(old)?.time)
+        assertFalse(stop(admitted))
+        assertFalse(stop(middle))
+        assertTrue(stop(last)) // Retrying the current request cannot send another cut.
+        if (loseFocus) {
+            old.loss()
+            assertNull(first.speechReceipt(old, grant))
+            assertEquals(last.copy(revision = 4, status = Status.Paused), record)
+        }
+        assertTrue(results.isEmpty())
+        assertSame(grant, path.current.value)
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        confirm(finished)
+        val played = finished && !loseFocus
+        assertEquals(listOf(if (played) SpokenResult.Played else SpokenResult.Cut), results)
+        assertEquals(if (played) 1f else 0f, player.fraction.floatValue, 0f)
+        assertTrue(audio.holdsVoice(call, grant))
+
+        val owner = if (loseFocus) writer() else next()
+        val current = gain(owner)
+        val renewed = checkNotNull(owner.speechReceipt(current, grant))
+        assertEquals(if (loseFocus) 5L else 6L, renewed.revision)
+        start(2, first, old, last)
+        assertEquals(SpokenResult.Shown, results.last())
+        start(if (loseFocus) 2 else 3, owner, current, renewed)
+        val drain = checkNotNull(clips.listener)
+        for (stale in listOf(admitted, middle, last)) assertFalse(stop(stale))
+        confirm(true)
+        confirm(false)
+        assertSame(drain, clips.listener)
+        assertEquals(renewed, owner.speechReceipt(current, grant))
+        assertEquals(1, clips.opens)
+        assertEquals(2, clips.plays)
+        assertEquals(1, clips.cuts)
+        assertEquals(30, clips.cutMs)
+        assertEquals(1, mixes.count { it.blip == "connect" })
+        clips.drain(true)
+        assertEquals(3, results.size)
+        assertEquals(SpokenResult.Played, results.last())
+        assertSame(grant, path.current.value)
+        current.loss()
         assertTrue(audio.end(call))
         assertNull(path.current.value)
     }
