@@ -1,0 +1,38 @@
+diff --git a/app/src/test/kotlin/studio/app/book3/FilmEveningTest.kt b/app/src/test/kotlin/studio/app/book3/FilmEveningTest.kt
+index f06dc1474..333b01e0e 100644
+--- a/app/src/test/kotlin/studio/app/book3/FilmEveningTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/FilmEveningTest.kt
+@@ -118,10 +118,12 @@ internal class FilmEveningTest {
+         settle()
+     }
+ 
+-    private fun SlicePlayer.told(): List<String> =
+-        state.view
+-            .items(OpContext.InThread(title.cast.threads.single().id))
++    private fun SlicePlayer.told(): List<String> {
++        val only = title.cast.threads.single()
++        return state.view
++            .items(OpContext.InThread(only.id))
+             .mapNotNull { ((it as? Item.Bubble)?.body as? Body.Text)?.text }
++    }
+ 
+     /** The camera in front is larger than its lane. */
+     private fun SlicePlayer.front(camera: String): Rect = all(camera).map { it.boundsInWindow }.maxBy { it.height }
+diff --git a/app/src/test/kotlin/studio/app/book3/PlainDecoder.kt b/app/src/test/kotlin/studio/app/book3/PlainDecoder.kt
+index 13e779f49..73355f00a 100644
+--- a/app/src/test/kotlin/studio/app/book3/PlainDecoder.kt
++++ b/app/src/test/kotlin/studio/app/book3/PlainDecoder.kt
+@@ -30,7 +30,12 @@ internal fun phoneWithDecoder(bytes: Long) {
+             .setProfileLevels(arrayOf(level))
+             .setColorFormats(intArrayOf(CodecCapabilities.COLOR_FormatYUV420Flexible))
+             .build()
+-    val decoder = MediaCodecInfoBuilder.newBuilder().setName(NAME).setIsEncoder(false).setCapabilities(can)
++    val decoder =
++        MediaCodecInfoBuilder
++            .newBuilder()
++            .setName(NAME)
++            .setIsEncoder(false)
++            .setCapabilities(can)
+     ShadowMediaCodecList.addCodec(decoder.build())
+     ShadowMediaCodec.addDecoder(NAME, ShadowMediaCodec.CodecConfig(ROOM, ROOM) { from, to -> to.put(from) })
+ }
