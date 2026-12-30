@@ -1,9 +1,6 @@
 package studio.media.audio
 
 import android.content.Context
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
 import android.os.SystemClock
 import studio.platform.Settings
 
@@ -14,20 +11,19 @@ public class TitleSound(
     private val wake: () -> Unit = {},
 ) : AutoCloseable {
     internal val app: Context = context.applicationContext
-    private val system = app.getSystemService(AudioManager::class.java)
     private val policy = FocusPolicy()
     private val cues = AndroidCues(app.assets) { issue, _ -> android.util.Log.d("Studio", issue.name) }
     private val layers = sounds.layers()
     private val beds = MediaBeds(app, layers)
     private val atmosphere = MediaBeds(app, layers)
     private val busy get() = beds.live || atmosphere.live
-    internal val voice = VoiceBus(policy, SystemClock::elapsedRealtime, ::requestFocus)
+    internal val voice = VoiceBus(policy, SystemClock::elapsedRealtime, { focus.take() })
     private var wind = false
     private val outputs = Outputs()
     private val mixer = AudioMixer(SystemClock::elapsedRealtime) { outputs }
     private val duck = GainRamp()
+    private val hush = GainRamp()
     private var foreground = false
-    private var focusHeld = false
     private var awaitingGain = false
     private var released = false
     private var mix: Settings? = null
@@ -39,24 +35,14 @@ public class TitleSound(
     private var targetTension = SILENT
     private var rampUntil = Long.MIN_VALUE
     private val focus =
-        AudioFocusRequest
-            .Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build())
-            .setOnAudioFocusChangeListener { change ->
-                if (!released && foreground) {
-                    val event =
-                        when (change) {
-                            AudioManager.AUDIOFOCUS_GAIN -> FocusChange.GAIN
-                            AudioManager.AUDIOFOCUS_LOSS -> FocusChange.PERMANENT_LOSS
-                            else -> FocusChange.TRANSIENT_LOSS
-                        }
-                    if (event == FocusChange.PERMANENT_LOSS) focusHeld = false
-                    awaitingGain = event == FocusChange.TRANSIENT_LOSS
-                    policy.focus(event)
-                    applyPolicy(awaitingGain)
-                    if (event == FocusChange.GAIN) voice.regain()
-                }
-            }.build()
+        GameFocus(app) { event ->
+            if (!released && foreground) {
+                awaitingGain = event == FocusChange.TRANSIENT_LOSS
+                policy.focus(event)
+                applyPolicy(awaitingGain)
+                if (event == FocusChange.GAIN) voice.regain()
+            }
+        }
 
     public fun preload(): Unit = cues.preload(sounds.cues)
 
@@ -123,6 +109,27 @@ public class TitleSound(
         if (policy.plan(Bus.AMBIENT).transport == Transport.PLAY) applyPolicy()
     }
 
+    /** The place falls silent within [ms], or its sounds come back. Taps, voices and what the player has set stay as they are. */
+    public fun hush(
+        quiet: Boolean,
+        ms: Int,
+    ) {
+        if (released) return
+        val now = SystemClock.elapsedRealtime()
+        hush.target(if (quiet) SILENT else UNITY, now, ms)
+        rampUntil = maxOf(rampUntil, now + ms)
+        wake()
+    }
+
+    /** Whether nothing of the place is heard now. */
+    public val hushed: Boolean get() = hush.at(SystemClock.elapsedRealtime()) == SILENT
+
+    /** What is left of the bed, with everything that lies over it. */
+    internal val bedLevel: Float get() = beds.level
+
+    /** What lies over all sounds of the place: a voice beside them, and the quiet. */
+    private fun under(now: Long): Float = duck.at(now) * hush.at(now)
+
     private fun applyPolicy(transient: Boolean = false) {
         if (released) return
         wake()
@@ -132,7 +139,7 @@ public class TitleSound(
             Transport.PLAY -> {
                 duck.target(plan.gain, now, plan.rampMs)
                 rampUntil = now + plan.rampMs
-                if (!busy || requestFocus()) {
+                if (!busy || focus.take()) {
                     mixer.resumeAll()
                     cues.resume(now, plan.rampMs)
                     restoreLayers(BED_FADE_MS)
@@ -149,12 +156,6 @@ public class TitleSound(
                 if (!layersOn || plan.transport == Transport.STOP) releaseBeds()
             }
         }
-    }
-
-    private fun requestFocus(): Boolean {
-        if (focusHeld) return true
-        focusHeld = system?.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        return focusHeld
     }
 
     public fun cue(
@@ -178,7 +179,7 @@ public class TitleSound(
         fadeMs: Int,
     ) {
         targetBed = id
-        if (id == null || (layersOn && playable && requestFocus())) {
+        if (id == null || (layersOn && playable && focus.take())) {
             mixer.bed(id, fadeMs)
             activeBed = id
         }
@@ -188,7 +189,7 @@ public class TitleSound(
         targetTension = gain
         if (!layersOn || !playable) return
         val audible = gain > SILENT
-        if (audible && !wind && !requestFocus()) return
+        if (audible && !wind && !focus.take()) return
         if (audible != wind) {
             wind = audible
             atmosphere.setVolume(SILENT)
@@ -221,8 +222,8 @@ public class TitleSound(
         val now = SystemClock.elapsedRealtime()
         mixer.tick()
         releaseSilentLayers()
-        beds.setVolume(outputs.ambient * duck.at(now))
-        atmosphere.setVolume(outputs.layer * outputs.tension * duck.at(now))
+        beds.setVolume(outputs.ambient * under(now))
+        atmosphere.setVolume(outputs.layer * outputs.tension * under(now))
         beds.tick(now)
         atmosphere.tick(now)
         val recoveringVoice = voice.tick()
@@ -233,8 +234,7 @@ public class TitleSound(
     }
 
     private fun abandon() {
-        if (focusHeld) system?.abandonAudioFocusRequest(focus)
-        focusHeld = false
+        focus.give()
         awaitingGain = false
     }
 
@@ -264,7 +264,7 @@ public class TitleSound(
             fadeMs: Int,
         ) {
             val now = SystemClock.elapsedRealtime()
-            beds.setVolume(ambient * duck.at(now))
+            beds.setVolume(ambient * under(now))
             beds.change(id, fadeMs, now)
         }
 

@@ -42,6 +42,6 @@ internal class SoundsTest {
     }
 
     private companion object {
-        const val TOKEN_COUNT = 15
+        const val TOKEN_COUNT = 16
     }
 }

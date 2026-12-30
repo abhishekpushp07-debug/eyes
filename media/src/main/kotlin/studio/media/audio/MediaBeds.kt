@@ -65,6 +65,7 @@ internal class MediaBeds(
         }
     }
 
+    val level: Float get() = gain
     val live: Boolean get() = tracks.isNotEmpty()
 
     fun change(
