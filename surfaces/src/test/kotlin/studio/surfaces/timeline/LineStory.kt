@@ -95,10 +95,15 @@ internal class LineStory : AutoCloseable {
     }
 
     /** Keeps the call that nobody took. */
-    fun keepCall() {
+    fun keepCall() = keep(CALL)
+
+    /** Keeps the line of the gate book: a car came in, by the clock that runs fast. */
+    fun keepRow() = keep(CAR)
+
+    private fun keep(row: LogRowTarget) {
         session.intent(Intent.Focus(OpContext.InApp(FILES.id)))
         settle()
-        val job = run.scope.launch { check(session.setRowPin(frame, CALL, true)) }
+        val job = run.scope.launch { check(session.setRowPin(frame, row, true)) }
         settle()
         check(job.isCompleted && !job.isCancelled)
     }
@@ -123,6 +128,8 @@ private const val FIRST = 0
 private val SEASON = SeasonId("s")
 private val CALLS = AssetId("calls")
 private val CALL = LogRowTarget(CALLS, ONE)
+private val GATE_BOOK = AssetId("gate-book")
+private val CAR = LogRowTarget(GATE_BOOK, ONE)
 private val FILES = AppDef(AppId("files"), "files", "Files")
 private const val ONE = 1
 private const val FAST = 7
@@ -156,6 +163,7 @@ private val table =
                 TimelineTable.Fact(message(LineStory.BOOK), LaneId("mina"), at("21:29"), place = gate, clock = "book"),
                 TimelineTable.Fact(message(LineStory.RANG), LaneId("desk"), at("21:15")),
                 TimelineTable.Fact(CALL, LaneId("desk"), at("21:26")),
+                TimelineTable.Fact(CAR, LaneId("desk"), at("21:32"), clock = "book"),
             ),
         clocks = listOf(TimelineTable.Clock("book", "Gate book", -FAST, message(LineStory.TOLD))),
         ways = listOf(Way(yard, gate, ROAD)),
@@ -176,20 +184,25 @@ private val title =
         files =
             FileDirectory(
                 listOf(FileFolder("box", "Box")),
-                listOf(
-                    FileDef(
-                        CALLS,
-                        FileDetails("box", "Desk phone", today),
-                        FileContent.Log("calls", FileOrigin(SEASON, ONE)),
-                        FileVisibility.Always,
-                    ),
-                ),
+                listOf(log(CALLS, "Desk phone"), log(GATE_BOOK, "Gate book")),
             ),
     )
+
+private fun log(
+    id: AssetId,
+    name: String,
+) = FileDef(
+    id,
+    FileDetails("box", name, today),
+    FileContent.Log(id.value, FileOrigin(SEASON, ONE)),
+    FileVisibility.Always,
+)
 
 /** As the book of the writer lays it into a pack: how the call went stands there in a word of ours. */
 private const val OPERATOR =
     """{"form":"calls","columns":["Number","Length"],"rows":[{"time":"21:26","text":"missed","cells":["40114","–"]}]}"""
+
+private const val GATE = """{"rows":[{"time":"21:32","text":"Car in"}]}"""
 
 private fun linePack(): EpisodePack {
     val said =
@@ -207,6 +220,9 @@ private fun linePack(): EpisodePack {
         listOf(Op.Enter(CHAT)) + said + listOf(Op.Ask(FIRST), Op.Lock("End", true)),
         listOf(asked),
         places = mapOf(yard to "Yard", gate to "East gate"),
-        direction = mapOf("log.calls" to Json.parseToJsonElement(OPERATOR).jsonObject),
+        direction =
+            mapOf("log.calls" to OPERATOR, "log.gate-book" to GATE).mapValues { (_, log) ->
+                Json.parseToJsonElement(log).jsonObject
+            },
     ).withTables(emptyMap(), mapOf(TimelineTable.TABLE.name to TimelineTable.TABLE.encode(table)))
 }
