@@ -150,6 +150,10 @@ internal class PickerJournal(
         return true
     }
 
+    /** The reserved answer survives UI departure until this exact Send is acknowledged. */
+    fun submissionKeys(id: Identity): List<String>? =
+        if (id == submission) java.util.Collections.unmodifiableList(state.chips) else null
+
     /** For a lost Send result the host must match the external writer's exact submission identity. */
     fun submissionReceipt(id: Identity, accepted: Boolean): Boolean {
         if (dispatching || id != submission || state.stage != Stage.SEND) return false

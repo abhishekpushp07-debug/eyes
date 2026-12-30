@@ -75,6 +75,39 @@ internal class PickerJournalTest {
         }
     }
 
+    @Test fun onlyTheCurrentSendCanReadItsReservedKeysAfterDeparture() {
+        val first = open()
+        val id = Identity("trial", 3)
+        val keys = listOf("b", "a")
+        first.use { journal ->
+            val board = journal.board
+            val reader = mount(board)
+            for (key in keys) assertTrue(board.receive(reader.attach(key), true))
+            assertNull(journal.submissionKeys(id))
+            assertTrue(reader.read { journal.handoff { assertEquals(id, it) } }!!.send!!())
+            board.depart()
+            reads = 0
+            assertTrue(board.chips.isEmpty())
+            assertNull(journal.submissionKeys(id.copy(attempt = "other")))
+            assertNull(journal.submissionKeys(id.copy(number = 2)))
+            val reserved = journal.submissionKeys(id)!!
+            assertEquals(keys, reserved)
+            assertThrows(UnsupportedOperationException::class.java) { (reserved as MutableList<String>).clear() }
+            assertEquals(keys, journal.submissionKeys(id))
+            assertFalse(journal.acknowledgeSubmission(id))
+            assertTrue(journal.submissionReceipt(id, false))
+            assertEquals(keys, journal.submissionKeys(id))
+        }
+        assertNull(first.submissionKeys(id))
+        open().use { journal ->
+            assertEquals(keys, journal.submissionKeys(id))
+            assertTrue(journal.acknowledgeSubmission(id))
+            assertNull(journal.submissionKeys(id))
+            assertEquals(keys, journal.board.chips)
+            assertEquals(0, reads)
+        }
+    }
+
     @Test fun immediateActorRefusalIsNotOverwrittenBySuccessfulHandoff() {
         open().use { journal ->
             val reader = mount(journal.board)

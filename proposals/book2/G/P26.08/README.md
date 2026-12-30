@@ -125,6 +125,12 @@ Only a matching identity can finish that Send. Neither a parent acknowledgement 
 receipt can settle it. Never redispatch on recovery. If the writer cannot say whether it wrote,
 leave the board locked. The file cannot prove an external write occurred.
 
+If the board departs while Send is reserved, its visible chips are cleared. Recover the exact
+answer with journal.submissionKeys(id) on the open journal. A valid empty list represents Nothing.
+Null means that this owner has no such pending Send. Never substitute an empty answer for null.
+The keys remain read-only through receipt and expire on acknowledgement or owner close.
+Run the standalone check to reproduce departure with two keys, a refusal, reopen and acknowledgement.
+
 The reader accepts gather-1 edit images. All saves use gather-2, including pending Send, its two
 terminal outcomes and the closed attempt. Use a single owner version after upgrade.
 PickerJournalTest exercises both outcomes for edits and Send across reopens, old handles and
