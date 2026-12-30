@@ -52,11 +52,7 @@ internal class PutDownTest {
             assertNotNull(found.line)
             assertEquals(found, forgetful.again(found.seed))
         }
-        assertEquals(
-            down.apart,
-            forgetful.play(FEW, SEED).apart.take(down.apart.size),
-            "the same seed, the same places",
-        )
+        assertEquals(down, forgetful.play(FEW, SEED), "the same seed, the same places")
     }
 
     @Test

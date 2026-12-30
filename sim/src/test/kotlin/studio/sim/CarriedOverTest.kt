@@ -22,7 +22,9 @@ import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.CaseTable
 import studio.script.model.story.EndingTable
+import studio.script.model.story.Mark
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -78,7 +80,8 @@ internal class CarriedOverTest {
         return carriedOver(title, numbered, ROUND)
     }
 
-    private fun EpisodePack.under(header: PackHeader) = EpisodePack(header, ops, interactions, tables = tables)
+    private fun EpisodePack.under(header: PackHeader) =
+        EpisodePack(header, ops, interactions, direction = direction, tables = tables)
 
     private fun CarriedOver.fates() =
         all.filter { it.what.episode == 1 }.associate { (what, fate, readers) ->
@@ -210,6 +213,37 @@ internal class CarriedOverTest {
         }
     }
 
+    /** Which answer lay in the envelope no flag has to say, and yet he reads it again. */
+    @Test
+    fun aSealedAnswerIsAskedForWhereItsEnvelopeIsOpened() {
+        val guess = evening(asks("", ""), asks("", ""))
+
+        fun opened(vararg at: Mark) =
+            guess.with { pack ->
+                val seals = CaseTable(listOf(CaseTable.Seal("guess", 1, at.toList())))
+                pack.withTables(mapOf(CaseTable.TABLE.name to CaseTable.TABLE.encode(seals)))
+            }
+
+        fun sealed(vararg at: Mark) = over(opened(*at), evening(), evening(), evening(guard("X", 1))).choices()
+        assertEquals(listOf("1 NEVER false", "2 NEVER false"), sealed())
+        assertEquals(listOf("1 NEVER false"), sealed(Mark.Reached(3, 0)))
+        assertEquals(listOf("1 NEVER false", "2 AFTER false"), sealed(Mark.Reached(4, 1)))
+        assertEquals(listOf("1 NEVER false", "2 NEVER true"), sealed(Mark.Reached(1, 2)))
+        val decision = over(opened(Mark.Reached(2, 0)), evening()).decisions.last()
+        assertEquals(listOf(Reader(2, 1)), decision.readers)
+    }
+
+    /** A pack may hold the endings from their evening on. There they ask at the end and not from the beginning. */
+    @Test
+    fun theEndingsInAPackAskNoSoonerThanInTheTitle() {
+        val row = EndingTable.Row(FlagExpr.parse("END").getOrNull())
+        val endings = EndingTable(LAST, listOf(EndingTable.Ending(EndingId("e"), "E", listOf(row))))
+        val table = mapOf(EndingTable.TABLE.name to EndingTable.TABLE.encode(endings))
+        val early = evening().with { it.withTables(emptyMap(), pictures = table) }
+        val over = over(evening(asks("END", "")), early, evening(), evening(), title = title.copy(tables = table))
+        assertEquals(mapOf("END" to "AFTER 4"), over.fates())
+    }
+
     @Test
     fun nothingIsCarriedIntoAnotherSeason() {
         val next =
@@ -224,16 +258,20 @@ internal class CarriedOverTest {
         val all = LocalPacks.read("titles/_fixtures/p72")
         val over = carriedOver(LocalSimulation.load("p72").title, all, 2)
         val said = over.small.map { "${it.episode}:${it.line} ${it.fate} ${it.today}" }
-        assertEquals(listOf("1:12 AFTER false", "2:20 AFTER false", "2:28 NEVER false"), said)
+        assertEquals(listOf("1:12 AFTER true", "2:20 AFTER false", "2:28 NEVER false"), said, "his promise is on his list at once")
         assertEquals(setOf(1, 2), over.all.map { it.what.episode }.toSet(), "nothing of the evenings after the round")
         assertEquals(listOf("2:28"), over.forgotten.map { "${it.episode}:${it.line}" })
+        val guess = over.decisions.single { it.episode == 2 && it.line == 20 }
+        assertEquals(listOf(10, 11, 14).map { Reader(LAST, it) }, guess.readers, "the envelope is opened on line 10")
         assertEquals(listOf("s1.e1", "s1.e2", "s1.e3", "s1.e4"), over.names)
     }
 
     @Test
     fun everyDecisionStandsWithItsLaterReadersAndTheFirstOneIsStillAskedForAtTheEnd() {
         val season = LocalPacks.read("titles/_fixtures/p75")
-        val over = carriedOver(LocalSimulation.load("p75").title, season, season.size)
+        val compiled = LocalSimulation.load("p75")
+        val endings = mapOf(EndingTable.TABLE.name to EndingTable.TABLE.encode(compiled.endings()))
+        val over = carriedOver(compiled.title.copy(tables = endings), season, season.size)
         val said = over.decisions.associate { it.episode to it.readers.map { at -> "${at.episode}:${at.line}" } }
         assertEquals(listOf("2:8", "2:12", "2:21", "2:26", "2:null", "3:3", "3:7"), said[1])
         assertEquals(listOf("2:null", "3:3", "3:7", "3:11"), said[2])

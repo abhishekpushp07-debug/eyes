@@ -68,6 +68,8 @@ internal class PutDownRun(
         seed: Long,
     ): PutDown {
         root = Rng(seed)
+        pauses.clear()
+        apart.clear()
         campaign.run(seasons, seed, PolicyMix.alone())
         return PutDown(seasons, pauses.toMap(), apart.toList())
     }
@@ -138,7 +140,7 @@ internal class PutDownRun(
             val back = (ONCE..times).fold<Int, Place?>(steps[at]) { place, _ -> place?.let(::reopened) }
             val done = inputs.drop(at).fold(back) { place, input -> place?.next(input) }
             val same = done != null && done.journal == last.journal && done.hash() == last.hash()
-            val line = episode.sources.refs.getOrNull(pack.place(steps[at].step))?.line
+            val line = episode.line(pack.place(steps[at].step))
             return Evening(last.step.world, List(times) { kind }, !same, line)
         }
 

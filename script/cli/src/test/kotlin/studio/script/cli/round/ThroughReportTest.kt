@@ -68,7 +68,7 @@ internal class ThroughReportTest {
         return code to bytes.toString(Charsets.UTF_8).trim().lines()
     }
 
-    private fun compile() = assertEquals(SUCCESS, studioc("compile", "mini").first)
+    private fun compile() = assertEquals(SUCCESS, studioc("compile", "${practice.title.fileName}").first)
 
     private fun play(vararg options: String) = studioc("sim", "mini", *options, "--out", "$folder")
 
@@ -88,7 +88,6 @@ internal class ThroughReportTest {
 
     @Test
     fun aWholeTitleIsPlayedAndThenTheRoundIsClearUntilOneWordIsChanged() {
-        practice
         compile()
         round(through = 1)
         val before = robots().single()
@@ -100,13 +99,14 @@ internal class ThroughReportTest {
                 "mini through s1.e1: 10000 seasons, seed 1",
                 "s1.e1: 10000 in, 10000 out",
                 "Choices: 3, not remembered later in this round: 3",
-                "s1.e1:7 is remembered only after this round, first at s1.e2:8",
+                "s1.e1:8 is remembered only after this round, first at s1.e2:8",
                 "s1.e1:18 is never asked for again",
-                "s1.e1:57 is remembered only after this round, first at s1.e2:8",
+                "s1.e1:58 is remembered only after this round, first at s1.e2:8",
                 "Nothing stands in the way",
             )
-        assertEquals(SUCCESS to expected, code to page.filterNot { it.startsWith("Put down") })
-        assertTrue(Regex("Put down 1[0-9]{4} times in 10000 more: wait .*question .*proof .*page.*").matches(page[2]), page[2])
+        assertEquals(SUCCESS to expected, code to page - page[2])
+        val down = "10000 played again, and the phone put down 1[0-9]{4} times: wait .*question .*proof .*page.*"
+        assertTrue(Regex(down).matches(page[2]), page[2])
         val (clear, said) = check()
         assertEquals(SUCCESS, clear, "$said")
         assertTrue(said.last().startsWith("Nothing stands in the way"), "$said")
@@ -171,7 +171,6 @@ internal class ThroughReportTest {
 
     @Test
     fun onlyWholeQuestionsAreAnswered() {
-        practice
         compile()
         for (wrong in listOf(
             listOf("--through", "2", "--episode", "1"),
@@ -194,7 +193,6 @@ internal class ThroughReportTest {
 
     @Test
     fun whatIsNotCompiledOrIsCompiledMeanwhileIsNotCalledPlayed() {
-        practice
         compile()
         val studio = SimStudio(root)
         val robots =
@@ -245,7 +243,7 @@ internal class ThroughReportTest {
         assertEquals(40, page.size)
         assertEquals("s2.e1: 10000 in, 10000 out, lines nobody came to: 1, answers nobody gave: 1", page[1])
         assertEquals("and 19 more, all of them in through.json", page[12])
-        assertEquals("Put down 11 times in 10000 more: question 9, clock 2", page[14])
+        assertEquals("10000 played again, and the phone put down 11 times: question 9, clock 2", page[14])
         assertEquals(
             listOf(
                 "Choices: 13, not remembered later in this round: 12",

@@ -15,7 +15,7 @@ internal class SimCommand(
     ): Int {
         val title = arguments.firstOrNull()?.takeIf { it.isNotBlank() && !it.startsWith('-') } ?: return USAGE
         val options = options(arguments) ?: return USAGE
-        if (THROUGH in options) return robots(robots(title, options) ?: return USAGE, output)
+        if (THROUGH in options) return robots(seasons(title, options) ?: return USAGE, output)
         if (options.keys.any(ofRobots::contains)) return USAGE
         val result = simulate(request(title, options, EPISODE, RUNS) ?: return USAGE)
         result.lines().forEach(output)
@@ -23,7 +23,7 @@ internal class SimCommand(
     }
 
     /** Whole seasons up to one episode, or only one episode: together they would mean nothing. */
-    private fun robots(
+    private fun seasons(
         title: String,
         options: Map<String, String>,
     ): RobotsCall? {
@@ -47,7 +47,7 @@ internal class SimCommand(
     }
 
     private fun options(args: List<String>): Map<String, String>? {
-        val pairs = args.drop(1).chunked(PAIR)
+        val pairs = args.drop(ONE).chunked(PAIR)
         val options = pairs.filter { it.size == PAIR }.associate { (key, value) -> key to value }
         return options.takeIf { it.size == pairs.size && it.keys.all(valid::contains) }
     }
@@ -60,6 +60,7 @@ internal class SimCommand(
         const val RUNS = 400
         const val PAIR = 2
         const val NONE = 0
+        const val ONE = 1
         val ofRobots = setOf(CLOSED, OUT)
         val valid = ofRobots + setOf("--runs", "--seed", EPISODE, THROUGH)
     }

@@ -1,24 +1,8 @@
 package studio.sim
 
-import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import studio.kernel.FlagExpr
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.PhoneProfile
-import studio.script.model.ir.ChoiceResult
-import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.GrantMode
-import studio.script.model.ir.InfoPage
-import studio.script.model.ir.InteractionDef
-import studio.script.model.ir.Op
-import studio.script.model.ir.OptionDef
-import studio.script.model.ir.Presentation
-import studio.script.model.ir.Resolution
-import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.EndingTable
 
@@ -97,113 +81,8 @@ internal fun carriedOver(
         episodes.map { it.pack.address },
         through,
         round.flatMap { evening -> evening.asked.map { season.decision(evening, it) } },
-        round.flatMap { evening -> evening.first().map(season::fate) },
+        round.flatMap { evening -> evening.first().map { season.fate(it) } },
     )
-}
-
-/** What an answer writes down. Two answers that move one meter by different steps can be told apart. */
-private data class Written(
-    val kind: Kept,
-    val name: String,
-    val by: Int = 0,
-)
-
-/** One place that writes something down. */
-private class Note(
-    val what: Carried,
-    val pc: Int,
-    /** Nobody gets past this place without writing it. */
-    val always: Boolean,
-)
-
-/** A question that can be left in more than one way. [telling] is what somebody has afterwards and somebody else has not. */
-private class Asked(
-    val pc: Int,
-    val interaction: Int,
-    val telling: Set<String>,
-)
-
-/** [always] is asked for on every evening, by the phone itself and by the tables of the title. The endings ask at the end. */
-private class EveningNotes(
-    val number: Int,
-    private val episode: LoweredEpisode,
-    always: List<String>,
-) {
-    private val pack: EpisodePack = episode.pack
-    val header = pack.header
-    val notes: List<Note> = pack.ops.indices.flatMap(::notes)
-    val asked: List<Asked> = pack.ops.indices.mapNotNull(::asked)
-    private val reads: List<Set<String>> = pack.ops.map { it.reads() }
-    private val beside: Set<String> =
-        ((pack.tables - EndingTable.TABLE.name).values + pack.direction.values + Json.encodeToJsonElement(pages, pack.infoPages))
-            .flatMap { it.names() }
-            .plus(always)
-            .toSet()
-
-    fun line(pc: Int): Int? = episode.sources.refs.getOrNull(pc)?.line
-
-    fun first(): List<Carried> = notes.map { it.what }.distinctBy { it.kind to it.name }
-
-    /** Where [name] is asked for. A table asks from the beginning of the evening. */
-    fun asks(name: String): List<Int> =
-        listOfNotNull(BEGINNING.takeIf { name in beside }) + reads.indices.filter { name in reads[it] }
-
-    private fun Op.reads(): Set<String> =
-        when (this) {
-            is Op.JumpUnless -> expr.flags.mapTo(mutableSetOf()) { it.value }
-            is Op.Ask -> pack.interactions[interaction].options.flatMapTo(mutableSetOf()) { it.reads() }
-            else -> emptySet()
-        }
-
-    private fun OptionDef.reads(): List<String> =
-        pins.map { it.value } + Json.encodeToJsonElement(things, targets).names()
-
-    private fun notes(pc: Int): List<Note> =
-        when (val op = pack.ops[pc]) {
-            is Op.Grant -> {
-                val what = Carried(Kept.PIN, op.pin.value, number, checkNotNull(line(pc)))
-                listOf(Note(what, pc, op.mode == GrantMode.AUTO && everybodyComes(pc)))
-            }
-
-            is Op.Ask -> {
-                val question = pack.interactions[op.interaction]
-                val sure = if (everybodyComes(pc)) question.sure().map { it.kind to it.name } else emptyList()
-                question.options.flatMap { it.writes() }.map { it.kind to it.name }.distinct().map { (kind, name) ->
-                    val what = Carried(kind, name, number, checkNotNull(line(pc)))
-                    // A meter that moves again remembers the first time.
-                    Note(what, pc, kind != Kept.METER && kind to name in sure)
-                }
-            }
-
-            else -> {
-                emptyList()
-            }
-        }
-
-    /** No road goes round this place, and none is over before it. */
-    private fun everybodyComes(pc: Int): Boolean =
-        pack.ops.take(pc).none { op ->
-            when (op) {
-                is Op.Jump -> op.to > pc
-                is Op.JumpUnless -> op.to > pc
-                is Op.Lock -> op.endsEpisode
-                else -> false
-            }
-        }
-
-    private fun asked(pc: Int): Asked? {
-        val index = (pack.ops[pc] as? Op.Ask)?.interaction ?: return null
-        val question = pack.interactions[index]
-        val telling = question.options.flatMap { it.writes() }.toSet() - question.sure()
-        return Asked(pc, index, telling.mapTo(mutableSetOf()) { it.name })
-            .takeIf { telling.isNotEmpty() || question.settling().size > 1 }
-    }
-
-    companion object {
-        const val BEGINNING = -1
-        private val things = ListSerializer(Target.serializer())
-        private val pages = ListSerializer(InfoPage.serializer())
-    }
 }
 
 /** Where something happens: in which evening, and at which of its operations. */
@@ -246,21 +125,34 @@ private class SeasonNotes(
                     it.episode == evening.header.episode && it.interaction == asked.interaction
                 }
             }
+        // A sealed answer is read to him again on the evening on which its envelope is opened.
+        val opened =
+            evening.opened(asked.interaction).mapNotNull { mark ->
+                sameSeason(evening, mark.episode)?.let { Place(it, mark.op) }
+            }
+        val later = opened.filter { it.evening.number > evening.number } + listOfNotNull(chosen)
         val readers =
-            (fates.flatMap { it.readers } + listOfNotNull(chosen?.reader()))
+            (fates.flatMap { it.readers } + later.map { it.reader() })
                 .distinct()
                 .sortedWith(compareBy({ it.episode }, { it.line ?: Int.MAX_VALUE }))
-        val today = asked.telling.flatMap(evening::asks).any { it > asked.pc || it == EveningNotes.BEGINNING }
+        val today =
+            asked.telling.flatMap(evening::asks).any { it > asked.pc || it == EveningNotes.BEGINNING } ||
+                opened.any { it.evening.number == evening.number }
         val fate = readers.fate(lost = fates.any { it.fate == Fate.OVERWRITTEN })
         return Decision(evening.number, checkNotNull(evening.line(asked.pc)), fate, readers, today)
     }
 
     /** The end of the season that [episode] belongs to. An ending is told apart by flags or by the answers themselves. */
     private fun end(episode: Int): Place? {
-        val own = evenings[episode.dec()].header
-        val last = evenings.find { it.header.season == own.season && it.header.episode == ending?.after }
+        val last = ending?.after?.let { sameSeason(evenings[episode.dec()], it) }
         return last?.takeIf { it.number >= episode }?.let { Place(it, Int.MAX_VALUE) }
     }
+
+    /** The evening that counts as [number] in the season of [own]. */
+    private fun sameSeason(
+        own: EveningNotes,
+        number: Int,
+    ): EveningNotes? = evenings.find { it.header.season == own.header.season && it.header.episode == number }
 
     private fun List<Reader>.fate(lost: Boolean): Fate =
         when {
@@ -270,41 +162,3 @@ private class SeasonNotes(
             else -> Fate.NEVER
         }
 }
-
-/** The answers after which a question is over. */
-private fun InteractionDef.settling(): List<OptionDef> =
-    options.filter {
-        when {
-            resolve == Resolution.COMMIT -> true
-            present == Presentation.PROOF -> it.result == ChoiceResult.RIGHT
-            else -> resolve != Resolution.RETRY || it.result != ChoiceResult.WRONG
-        }
-    }
-
-/** What everybody has written down behind this question. A proof can fail, and an optional question can be left alone. */
-private fun InteractionDef.sure(): Set<Written> {
-    val ways = settling().map { it.writes() }
-    if (ways.isEmpty() || present == Presentation.PROOF || resolve == Resolution.OPTIONAL) return emptySet()
-    return ways.reduce(Set<Written>::intersect)
-}
-
-private fun OptionDef.writes(): Set<Written> =
-    flags.mapTo(mutableSetOf()) { Written(Kept.FLAG, it.value) } +
-        meters.map { Written(Kept.METER, it.meter.value, it.delta) } +
-        outcome.filterIsInstance<Op.Grant>().map { Written(Kept.PIN, it.pin.value) }
-
-/** Every word of the data that can be a name, alone or in a condition. So a table of a later phase needs no line here. */
-private fun JsonElement.names(): List<String> =
-    when (this) {
-        is JsonObject -> values.flatMap { it.names() }
-        is JsonArray -> flatMap { it.names() }
-        is JsonPrimitive -> if (isString) listOf(content) + conditions(content) else emptyList()
-    }
-
-private fun conditions(text: String): List<String> =
-    FlagExpr
-        .parse(text)
-        .getOrNull()
-        ?.flags
-        ?.map { it.value }
-        .orEmpty()
