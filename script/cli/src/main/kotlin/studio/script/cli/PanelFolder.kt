@@ -52,13 +52,20 @@ internal class PanelFolder(
 
     /** Whose files stood under the counts of the last page. Without it one more file would show one player. */
     fun basis(): PanelBasis =
-        PanelBasis.read(
-            path
-                .resolve(BASIS)
-                .takeIf(Files::exists)
-                ?.let(::text)
-                .orEmpty(),
+        readBasis() ?: refuse(
+            "$BASIS is damaged. It knows what the earlier pages told, so that no two of them give a player away. " +
+                "Put back your last copy of it. Without one, delete it together with every page you have kept",
         )
+
+    /** Nothing when it is damaged. To begin anew then would move the numbers by a single player. */
+    private fun readBasis(): PanelBasis? {
+        val kept = path.resolve(BASIS).takeIf(Files::exists)?.let(::text)
+        return try {
+            PanelBasis.read(kept.orEmpty())
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
 
     fun save(basis: PanelBasis) = write(BASIS, basis.text())
 
@@ -84,7 +91,10 @@ internal class PanelFolder(
     /** Removes every file that carries the guest's mark or code, and the page, on which his words may stand unmarked. */
     fun forget(guest: PanelGuest): Int {
         Files.deleteIfExists(path.resolve(PAGE))
-        if (Files.exists(path.resolve(BASIS))) save(basis().without(guest.door.mark))
+        if (Files.exists(path.resolve(BASIS))) {
+            // Whoever leaves is never kept because a file is damaged: then it goes as a whole.
+            readBasis()?.let { save(it.without(guest.door.mark)) } ?: Files.delete(path.resolve(BASIS))
+        }
         val signs = listOf(guest.door.mark, guest.door.code).flatMap { listOf(it, it.replace("-", "")) }
         val his =
             others().filter { file ->

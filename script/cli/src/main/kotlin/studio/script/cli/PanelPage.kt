@@ -53,7 +53,7 @@ internal class PanelPage(
             when {
                 basis.handedIn.isEmpty() -> "No player's file has arrived yet. Put what they give you into this folder."
                 players == NONE -> "Files have arrived, and nobody in them says yes to being counted."
-                counts.handed.isEmpty() -> "Somebody left the counts. They come back when five bring something new."
+                counts.handed.isEmpty() -> "Somebody left the counts. They come back when ${newcomers()}."
                 worst != null -> "Most were lost ${lines.where(worst)}: ${lost(worst)} who came that far."
                 players < GroupCounts.SMALLEST -> "$players so far. Counts begin at five. Below it a number is a name."
                 else -> "Nobody was lost at a line that can be counted. No count may give a single player away."
@@ -66,17 +66,26 @@ internal class PanelPage(
     /** Else he would think that a file brought nothing, or that everybody who came to a line is counted there. */
     private fun limits(): String {
         val held =
-            "The counts are as they were with ${counts.handed.size.of("player")}. They go on when five have brought " +
-                "something new: what they moved by before that would be the evening of one of them."
+            "The counts are as they were with ${counts.handed.size.of("player")}. " +
+                "They go on when ${newcomers()}: what they moved by before that " +
+                "would be the evening of one of them."
+        val cut =
+            "Somebody opened their road late or closed it again. A late road begins with that evening, and " +
+                "a closed one leaves the counts. Beside an earlier page anything else would give the others away."
         val open = "Where fewer than five of the others came, only those are counted whose road stands here."
         val hasOthers = report.roads.isNotEmpty() && report.roads.size < report.handed.size
         val told =
             listOfNotNull(
                 held.takeIf { basis.isHeld && counts.handed.isNotEmpty() },
                 open.takeIf { hasOthers },
+                cut.takeIf { basis.isRoadCut },
             )
         return told.joinToString("") { "<p class=soft>$it</p>" }
     }
+
+    /** Five make a number. Some of them may have come already. */
+    private fun newcomers(): String =
+        "${basis.waitsFor} more ${if (basis.waitsFor == ONE) "player has" else "players have"} brought something new"
 
     /** What a player did after he handed in his file is not in it, and nobody is called lost for that. */
     private fun ages(): String {

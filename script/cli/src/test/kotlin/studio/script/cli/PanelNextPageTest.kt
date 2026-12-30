@@ -9,6 +9,8 @@ import studio.panel.PanelReply
 import studio.panel.PanelYes
 import studio.script.model.seal.BuildMark
 import java.nio.file.Files
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -36,7 +38,7 @@ class PanelNextPageTest {
         val six = evening.write()
         assertContains(six, "6 players")
         assertContains(six, "line 17: 5 of the 5 who came that far.")
-        assertContains(six, "$HELD 5 players.")
+        assertContains(six, "$HELD 5 players. They go on when 4 more players have brought something new:")
         assertFalse("who is this?" in six, "what the sixth said is the only thing that is new")
         repeat(FOUR) { evening.player(STOPPED) }
         val ten = evening.write()
@@ -71,7 +73,7 @@ class PanelNextPageTest {
             assertFalse(gone.replace("-", "") in file.readText().replace("-", ""), file.name)
         }
         val next = evening.write()
-        assertContains(next, "Somebody left the counts.")
+        assertContains(next, "Somebody left the counts. They come back when 4 more players have brought something new.")
         assertFalse(Regex("[0-9] of the|opened it").containsMatchIn(next))
     }
 
@@ -85,6 +87,21 @@ class PanelNextPageTest {
         assertContains(six, "5 of the 5 who came that far")
         assertContains(six, OPEN_ONLY)
         assertContains(six, "6 players")
+    }
+
+    /** Without that memory the next page would show how the numbers moved by one player. */
+    @Test
+    fun aDamagedMemoryOfThePagesWritesNoneAndKeepsNobodyWhoLeaves() {
+        evening.panel("invite", "$folder", "--name", "Guest")
+        repeat(FIVE) { evening.player(STOPPED) }
+        evening.write()
+        val memory = folder.resolve("panel-counted.jsonl")
+        memory.writeText(memory.readText().drop(ONE))
+        val (code, said) = evening.panel("page", "$folder", "${evening.title}")
+        assertEquals(CONTENT_ERROR, code)
+        assertContains(said, "panel-counted.jsonl is damaged")
+        assertEquals(SUCCESS, evening.panel("leave", "$folder", "Guest").first)
+        assertFalse(Files.exists(memory))
     }
 
     /** What is said to one of them is not for the others, so each has a box of his own. */
