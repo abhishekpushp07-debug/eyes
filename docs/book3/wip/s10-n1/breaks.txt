@@ -1,0 +1,72 @@
+E1
+    02 a time that is over is told twice
+    02 a hint stops the clock
+    03 a question outlives the stretch
+    08 the clock runs past an end that may still come
+    08 a restore finds the first of two equal lines
+    09 his answer to one ring falls on the next
+    09 whoever takes it at the first ring hears the second
+    10 the words of the last call are on the new one
+E2
+    02 the same question asked again after a hint starts anew
+    03 an evening goes on by itself under Untimed
+    04 a save forgets what has run since the last tick
+    08 the clock of a call runs backwards
+    09 whoever places a call is not brought back
+    09 his answer to a ring is lost when another ring comes in the same step
+    09 a phone that dies on a closed line never lets him go
+    10 who rings in vain ends the call on the line
+E3
+    02 a clock he has not seen beats him
+    03 the rows of the last minute wait for his eyes
+    04 a question comes back from a save as one he has not seen
+    08 a call that is open is gone when somebody writes
+    09 a ring that leads nowhere can be taken
+    09 his old answer falls on the call that he places
+    09 more time in the middle of her sentence comes only with the next
+    10 the words of the last call are on the new one, as before 05bc604d7
+E4
+    02 it runs behind the lock screen
+    03 the evening does not end with its last minute
+    04 the evening is not saved to the millisecond
+    08 a call missed from somebody else cuts the line
+    09 a locked phone cannot be answered
+    09 whoever has left the line is thrown back when it closes
+    09 every line of hers begins with the breath of an answer
+    10 the badge never goes away
+E5
+    02 an answer in the millisecond of the expiry counts
+    03 a message for another chat stops the evening
+    04 an update that took the clock away leaves it running
+    08 somebody else's end stops a ring
+    09 the phone never gives up the screen
+    09 a missed call is not told
+    10 an end inside an answer is nowhere
+    10 a call in an old chat stands in the log
+E6
+    02 the screen is told at every step
+    03 a hold pushes the next moment
+    04 a damaged evening is believed
+    08 what he says to a ring picks it up
+    09 a locked phone takes no answer to a ring
+    09 whoever answers by a choice is not brought back
+    10 whoever rang before swallows the call of somebody else
+    10 a ring he refused is a missed one
+E7
+    02 a clock outlives its question
+    03 whoever has more time hears the evening at the old pace
+    04 a time that ran out unheard is never told
+    08 a second ring takes the line away
+    09 a tap hurries the ring
+    09 the line about a refused ring calls him into the chat
+    10 a call on the screen stands in the log already
+    10 his words go when the line closes
+C
+    07 two Hindi names share one line
+    07 the second end of a call is not its end
+    05 as many timed stretches as he likes
+    11 the second spelling is not read
+    06 silence outside is the first option
+    05 a stretch may hold any word
+    11 a choice without a call comes from somebody
+    06 silence outside is told in two places

@@ -1,0 +1,338 @@
+{
+ "E1": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "it.copy(clock = it.clock.endingAfter(NOW), called = true)",
+   "it.copy(clock = it.clock.endingAfter(NOW))"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "watching == null && clocks.seen",
+   "watching == null && clocks.seen && calls.line != null"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "own.spent || end?.spent == true",
+   "own.spent || (end?.spent == true && own.spent)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallBook.kt",
+   "Road(maxOf(one.speechMs, other.speechMs), minOf(one.seconds, other.seconds))",
+   "Road(maxOf(one.speechMs, other.speechMs), maxOf(one.seconds, other.seconds))"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallBook.kt",
+   "before.indexOfLast { it.brings(item) }",
+   "before.indexOfFirst { it.brings(item) }"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+   "item.seq <= current.revealed && (item as? Item.Pill)",
+   "item.seq < 0 && (item as? Item.Pill)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+   "if (fixed) endFixed(paidMs = ZERO_MS)\n",
+   "if (fixed && !calls.waits && calls.line == null) endFixed(paidMs = ZERO_MS)\n"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+   "?.takeUnless { now is CallState.Connected && it.seconds != null }",
+   "?.takeUnless { now is CallState.Connected && it.rows.first < 0 }"
+  ]
+ ],
+ "E2": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "if (fuse?.interaction != interaction) fuse = Fuse(interaction, Countdown(ms), closesAt)",
+   "fuse = Fuse(interaction, Countdown(ms), closesAt)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "get() = span?.clock.takeIf { policy != TimePolicy.Untimed }",
+   "get() = span?.clock"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "val clock = if (asking) open.clock.spend(ms, policy) else open.clock",
+   "val clock = open.clock"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+   "book.reaches(place, saidMs).coerceAtLeast(from)",
+   "book.reaches(place, saidMs)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+   "if (book.onTheLine(to) != null && book.onTheLine(from) == null) cameFrom = from",
+   "if (waits && book.onTheLine(to) != null && book.onTheLine(from) == null && state is CallState.Ringing) cameFrom = from"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+   "item.seq <= current.revealed && (item as? Item.Pill)",
+   "item.seq >= 0 && (item as? Item.Pill)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+   "if (current.lockText != null) calls.free(current.focus) else enqueueHangUp()",
+   "if (current.lockText != null) calls.free(current.focus)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
+   "            add(item, event, CallLog.Way.Missed)\n        } else {",
+   "            add(item, event, CallLog.Way.Missed)\n            open = null\n        } else {"
+  ]
+ ],
+ "E3": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "asking = live && asked",
+   "asking = live && (asked || fuse != null)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "if (limit?.spent == true && fuse?.called != true) span = null",
+   "if (limit?.spent == true) span = null"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "fuse = Fuse(interaction, clock, closesAt, seen = true)",
+   "fuse = Fuse(interaction, clock, closesAt)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+   "if (state !is CallState.Connected) state = CallState.Idle",
+   "state = CallState.Idle"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+   "?.takeIf { it.answers }?.from",
+   "?.from"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+   "in setOf(CALL_INCOMING, CALL_DIALING)",
+   "in setOf(CALL_INCOMING)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "|| calls.speech.speaks",
+   "|| calls.speech.speaks && calls.waits"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+   ".lastOrNull { it.contact == with }\n            ?.takeUnless { now is CallState.Connected && it.seconds != null }\n",
+   ".lastOrNull { it.contact == with && it.way != CallLog.Way.Missed }\n"
+  ]
+ ],
+ "E4": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "clocks.run(seen && (!current.locked || calls.line != null), asked)",
+   "clocks.run(seen, asked)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/SpanRun.kt",
+   "takeIf { now < it.until }",
+   "takeIf { now <= it.until }"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt",
+   "if (live) it.spend(ms, policy) else it",
+   "if (live) it.spend(ms / ms.coerceAtLeast(1L), policy) else it"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+   "CALL_MISSED -> if (with == other) state",
+   "CALL_MISSED -> if (with != null) state"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+   "            (it == ctx || it == current.focus)",
+   "            it == ctx && !current.locked"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+   "return if (focus == closed) cameFrom else focus",
+   "return if (focus == closed || cameFrom != null) cameFrom else focus"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallSpeech.kt",
+   "who == voice || who == book.me",
+   "who == book.me"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+   "missed - (seen ?: NONE)",
+   "missed - (seen ?: NONE).coerceAtMost(NONE)"
+  ]
+ ],
+ "E5": [
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionClock.kt",
+   "is Input.Choose -> input.interaction",
+   "is Input.Choose -> null"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/SpanRun.kt",
+   "return clocks.keepsTime && (item.storyTime ?: end) <= end",
+   "return clocks.keepsTime && (item.storyTime ?: end) < item.storyTime ?: end"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt",
+   "?.takeIf { secondsFor(it) != null }",
+   "?.takeIf { secondsFor(it) != null || it >= 0 }"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+   "if (waits && with != other) return\n",
+   "if (waits && with == null) return\n"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+   "return if (rings) SIX_RINGS_MS else profile.nudgeMs",
+   "return profile.nudgeMs"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+   "if (notice !in current.notices) current = current.copy(notices = current.notices.adding(notice))\n",
+   "if (notice in current.notices) current = current.copy(notices = current.notices.adding(notice))\n"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
+   ".any { option -> option.outcome.any { it.holds(event) } }",
+   ".any { option -> option.outcome.isEmpty() && option.outcome.any { it.holds(event) } }"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+   "(raw.threads.keys - oldChats).map(",
+   "(raw.threads.keys - oldChats.filter { it.value.isEmpty() }.toSet()).map("
+  ]
+ ],
+ "E6": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "if (this != null && next?.asShown(this) == this) this",
+   "if (this != null && next === this && next.asShown(this) == this) this"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/SpanRun.kt",
+   "minOf(ms, momentMs() ?: ms)",
+   "maxOf(ms, minOf(ms, momentMs() ?: ms))"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt",
+   "if (stretchEnd - from !in MINUTE..DAY) return null",
+   "if (stretchEnd - from !in MINUTE..Long.MAX_VALUE) return null"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+   "this is Item.PlayerAction || (this as? Item.Bubble)?.from == book.me",
+   "this is Item.PlayerAction"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/MountedControls.kt",
+   "(!locked || call.live != null)",
+   "!locked"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+   "calls.comes(current.focus, calls.line)",
+   "calls.comes(calls.line, calls.line)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
+   "                call.contact == contact\n",
+   "                call.contact != null\n"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
+   "role == CallRole.Decline || role == CallRole.Message",
+   "role == CallRole.Message"
+  ]
+ ],
+ "E7": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "if (fuse?.interaction != interaction) fuse = null",
+   "if (interaction != null && fuse?.interaction != interaction) fuse = null"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/SpanRun.kt",
+   "?.remaining(clocks.policy)",
+   "?.remaining(TimePolicy.Standard)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "if (seen && clocks.overdue) endClocks()",
+   "if (seen && clocks.overdue && !clocks.overdue) endClocks()"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+   "|| state is CallState.Connected) return hush()",
+   ") return hush()"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+   "if (rhythm == Pace.INSTANT) Pace.INSTANT else Pace.NORMAL",
+   "rhythm"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+   "refused = other\n",
+   "refused = other.takeIf { other == null }\n"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+   "!live || phone != hand || index != fold.open",
+   "!live || phone != hand || index >= NONE"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+   "is CallState.Ended -> now.with\n",
+   "is CallState.Ended -> now.with.takeIf { now.seconds == null }\n"
+  ]
+ ],
+ "C": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+   "return line?.id ?: ThreadId(\"call-${other.value}\")",
+   "return line?.id ?: ThreadId(\"call-\" + Slug.of(name.title))"
+  ],
+  [
+   "script/model/src/main/kotlin/studio/script/model/story/CallScript.kt",
+   "calls[calls.lastIndex] = last.copy(endsAt = pc)",
+   "calls[calls.lastIndex] = last"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+   ".drop(pacing.timedStretches)) {",
+   ".drop(pacing.timedStretches + spans.size)) {"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+   "if (options.none { \"role\" in it.data }) return this",
+   "if (options.none { \"rolle\" in it.data }) return this"
+  ],
+  [
+   "sim/src/main/kotlin/studio/sim/FieldMoves.kt",
+   "it.option ?: option(Order(emptyList()))",
+   "it.option ?: START"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/ClockValues.kt",
+   " && keys.all { it in stretchKeys }",
+   ""
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+   "if (roles.isEmpty()) return from?.let {",
+   "if (roles.isEmpty()) return from?.takeIf { it.isEmpty() }?.let {"
+  ],
+  [
+   "sim/src/main/kotlin/studio/sim/WaitPolicy.kt",
+   "?.takeUnless { interactions[index].tool == FieldTable.TABLE.name }",
+   "?.takeUnless { interactions[index].tool == FieldTable.TABLE.name + \"s\" }"
+  ]
+ ]
+}
