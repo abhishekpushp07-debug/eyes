@@ -19,6 +19,7 @@ internal enum class RoundPart(
     PLACEHOLDERS("placeholders"),
     LANGUAGES("languages"),
     LATER("later episodes"),
+    RELEASE("the release"),
     DOORS("doors"),
     DAYS("days"),
 }

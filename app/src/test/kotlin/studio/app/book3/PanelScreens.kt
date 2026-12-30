@@ -1,10 +1,12 @@
 package studio.app.book3
 
 import android.os.Looper
+import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
+import androidx.core.view.allViews
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -74,28 +76,47 @@ internal abstract class PanelScreens {
     }
 
     protected fun saysItLostHim(activity: StudioActivity) {
-        val session = assertIs<RootState.InTitle>(activity.host?.state?.value).session
-        session.intent(Intent.Unlock())
-        val name = inTitle.text(P57Words.LOST_NAME)
-        await { activity.ring(name) != null }
-        elapse(A_WHILE_MS)
-        assertTrue(assertNotNull(activity.ring(name))())
-        await { activity.shows(inTitle.text(P57Words.LOST_WHO)) }
+        tapsTheRing(activity)
         activity.tap(inTitle.text(P57Words.LOST_WHO))
         elapse(A_WHILE_MS)
         await { "\"lost\"" in pages }
     }
 
-    private fun StudioActivity.ring(name: String): (() -> Boolean)? =
-        nodes()
-            .firstOrNull {
-                name in
-                    it.config
-                        .getOrNull(SemanticsProperties.ContentDescription)
-                        .orEmpty()
-            }?.config
-            ?.getOrNull(SemanticsActions.OnClick)
-            ?.action
+    /** He reads for a while, and then one tap on the ring. */
+    protected fun tapsTheRing(activity: StudioActivity) {
+        seesTheRing(activity)
+        elapse(A_WHILE_MS)
+        val tap =
+            activity.ring
+                ?.config
+                ?.getOrNull(SemanticsActions.OnClick)
+                ?.action
+        assertTrue(assertNotNull(tap)())
+        await { activity.shows(inTitle.text(P57Words.LOST_WHO)) }
+    }
+
+    protected fun seesTheRing(activity: StudioActivity) {
+        await { activity.host?.state?.value is RootState.InTitle }
+        assertIs<RootState.InTitle>(activity.host?.state?.value).session.intent(Intent.Unlock())
+        await { activity.ring != null }
+    }
+
+    /** What the phone's own reader says of the ring besides its name, asked of the phone and not of the tree. */
+    protected fun saysTheRing(activity: StudioActivity): String? {
+        val ring = activity.ring ?: return null
+        val root =
+            activity.window.decorView.allViews
+                .first { it is RootForTest }
+        val info = root.accessibilityNodeProvider?.createAccessibilityNodeInfo(ring.id)
+        return info?.stateDescription?.toString()
+    }
+
+    private val StudioActivity.ring
+        get() =
+            nodes().firstOrNull {
+                inTitle.text(P57Words.LOST_NAME) in
+                    it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            }
 
     /** At the door, and outside every title. A key without words is never what a player should see. */
     protected fun atDoor(key: String) = Words.of(SealedMini.LANGUAGE).known(key)

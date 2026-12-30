@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,7 +65,9 @@ public fun Reply(
             .background(colors.surface2, shape)
             .padding(start = d.space16, top = d.space16, end = d.space8, bottom = d.space4),
     ) {
-        Column(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(d.space8)) {
+        // A long answer scrolls, so that the way out of it is always there.
+        val read = Modifier.weight(FILL, fill = false).verticalScroll(key(reply) { rememberScrollState() })
+        Column(read.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(d.space8)) {
             val place = words.text(P57AfterWords.REPLY_HEAD, "day" to "${reply.at.episode}", "clock" to reply.clock)
             Text(place, Modifier.heading(), Studio.type.label, colors.accent)
             replyLead(reply)?.let { Text(words.text(it), style = Studio.type.header) }
@@ -77,3 +82,5 @@ internal fun replyLead(reply: PanelReply): String? =
     P57AfterWords.REPLY_CHANGED.takeIf {
         reply.about == ReplyAbout.CHANGED && reply.broke == null && reply.wrote == null
     }
+
+private const val FILL = 1f

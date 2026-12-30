@@ -1,0 +1,173 @@
+package studio.panel.round
+
+import org.junit.Test
+import studio.panel.Away
+import studio.panel.GroupCounts
+import studio.panel.PanelDay
+import studio.panel.PanelFile
+import studio.panel.PanelLine
+import studio.panel.PanelRecord
+import studio.panel.PanelYes
+import studio.script.model.seal.BuildMark
+import java.util.Random
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+private const val ONE = 1
+private const val OLD = 77
+private const val NEW = 88
+private const val MOST = 30
+private const val LATE = 60
+
+/** The day on which the corrected build went out, and one two weeks after everything. */
+private val since = PanelDay(20)
+private val today = PanelDay(40)
+private val was = RemarkPlace(PanelLine(ONE, ONE, 18, OLD), until = 19)
+private val now = RemarkPlace(PanelLine(ONE, ONE, 23, NEW), until = 24)
+
+/** `day edition line what`, one thing after the other. */
+private const val LOST_BEFORE = "2 old 19 stop, 3 old 56 finished"
+private const val PASSED_BEFORE = "2 old 56 finished"
+private const val LOST_NOW = "22 new 24 lost, 23 new 56 finished"
+private const val PASSED_NOW = "22 new 56 finished"
+private const val STANDS_THERE_NOW = "38 new 23 left"
+
+class DidItHelpTest {
+    private val random = Random(OLD.toLong())
+
+    private fun player(road: String): PanelFile {
+        val mark = BuildMark.create(ByteArray(BuildMark.LENGTH).also(random::nextBytes))
+        return PanelFile(mark, PanelYes(ONE, ONE), road.split(", ").map(::record))
+    }
+
+    private fun record(text: String): PanelRecord {
+        val (number, edition, line, what) = text.split(' ')
+        val at = PanelLine(ONE, ONE, line.toInt(), if (edition == "old") OLD else NEW)
+        val day = PanelDay(number.toInt())
+        return when (what) {
+            "stop" -> PanelRecord.Stop(at, day, Away.DAY)
+            "lost" -> PanelRecord.Lost(at, day)
+            "left" -> PanelRecord.Left(at, day)
+            else -> PanelRecord.Finished(at, day)
+        }
+    }
+
+    /** `6 of 10` lost before, and `1 of 9` now. */
+    private fun files(
+        before: String,
+        now: String,
+    ): List<PanelFile> {
+        fun side(
+            text: String,
+            lost: String,
+            passed: String,
+        ): List<PanelFile> {
+            val (few, all) = text.split(" of ").map(String::toInt)
+            return List(all) { player(if (it < few) lost else passed) }
+        }
+        return side(before, LOST_BEFORE, PASSED_BEFORE) + side(now, LOST_NOW, PASSED_NOW)
+    }
+
+    private fun help(
+        files: List<PanelFile>,
+        on: PanelDay = today,
+    ) = DidItHelp.of(files, was, now, since, on)
+
+    private fun DidItHelp.told() = listOf(before, now).map { "${it?.of(Fate.LOST)} of ${it?.players}" } + answer.name
+
+    private fun told(
+        before: String,
+        now: String,
+    ) = help(files(before, now)).told().joinToString()
+
+    @Test
+    fun betterIsSaidOnlyWhenChanceCouldNotHaveDoneIt() {
+        assertEquals("6 of 10, 1 of 9, BETTER", told("6 of 10", "1 of 9"))
+        assertEquals("3 of 10, 2 of 9, TOO_FEW_TO_TELL", told("3 of 10", "2 of 9"))
+        assertEquals("1 of 9, 6 of 10, WORSE", told("1 of 9", "6 of 10"))
+        assertEquals("null of null, null of null, TOO_FEW_TO_TELL", told("6 of 10", "0 of 4"))
+        assertEquals("null of null, null of null, TOO_FEW_TO_TELL", told("4 of 4", "0 of 9"))
+    }
+
+    @Test
+    fun oneSinglePersonIsNeverBetter() {
+        for (ofMany in GroupCounts.SMALLEST..MOST) {
+            for (ofFew in GroupCounts.SMALLEST..MOST) {
+                for (many in ONE..ofMany) {
+                    // As many as at the old place, less one, wherever that is a whole person.
+                    val asBefore = (many * ofFew + ofMany.dec()) / ofMany
+                    assertTrue(
+                        !DidItHelp.isFewer(asBefore.dec(), ofFew, many, ofMany),
+                        "$many of $ofMany, $asBefore of $ofFew",
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun whoeverSeesThePlaceASecondTimeIsNotCounted() {
+        val files = files("6 of 10", "1 of 9")
+        val again = files.first().let { it.copy(records = it.records + record("22 new 23 lost")) }
+        val on = files.first().let { it.copy(records = it.records + record("30 new 56 finished")) }
+        for (first in listOf(again, on)) {
+            assertEquals("6 of 10, 1 of 9, BETTER", help(files.drop(ONE) + first).told().joinToString())
+        }
+        assertEquals(
+            "6 of 10, 1 of 9, BETTER",
+            help(files + files.first()).told().joinToString(),
+            "one mark is one player",
+        )
+    }
+
+    @Test
+    fun aFreshBuildIsNotBetterOnlyBecauseNobodyHasGivenUpYet() {
+        val files = files("6 of 10", "0 of 6") + List(3) { player(STANDS_THERE_NOW) }
+        val fresh = help(files)
+        assertEquals("6 of 10, 0 of 9, TOO_FEW_TO_TELL", fresh.told().joinToString())
+        assertEquals(3, fresh.now?.of(Fate.STILL_THERE))
+        assertEquals("6 of 10, 3 of 9, TOO_FEW_TO_TELL", help(files, PanelDay(LATE)).told().joinToString())
+    }
+
+    @Test
+    fun withTheSameLinesOnlyTheDayTellsTheBuildsApart() {
+        val files = files("6 of 10", "1 of 9").map { it.asOld() }
+        val again = files.first().let { it.copy(records = it.records + record("30 old 18 left")) }
+        val help = DidItHelp.of(files.drop(ONE) + again, was, was, since, PanelDay(LATE))
+        assertEquals("6 of 10, 1 of 9, BETTER", help.told().joinToString())
+        assertNull(DidItHelp.of(files, was, was, PanelDay(LATE), today).now, "before that day nobody has the new one")
+    }
+
+    /** The same road in a build in which only words were changed. */
+    private fun PanelFile.asOld(): PanelFile {
+        fun PanelLine.old() = if (edition == OLD) this else copy(line = minOf(line, was.until), edition = OLD)
+        return copy(
+            records =
+                records.map {
+                    when (it) {
+                        is PanelRecord.Lost -> it.copy(at = it.at.old())
+                        is PanelRecord.Finished -> it.copy(at = it.at.copy(edition = OLD))
+                        else -> it
+                    }
+                },
+        )
+    }
+
+    @Test
+    fun aLineThatHasMovedIsFoundAgain() {
+        val script = "a b c d c e".split(' ')
+
+        fun of(
+            line: Int,
+            later: String,
+        ) = MovedLines(script, later.split(' ')).of(line).toString()
+        assertEquals("5..5", of(3, "a x y b c d c e"), "two lines were put in before it")
+        assertEquals("0..0", of(3, "d a b c c e"), "it was carried to the front")
+        assertEquals("4..4", of(4, "a b c d c e"), "the second of two that are alike")
+        assertEquals("2..2", of(2, "a b x d c e"), "other words in its place")
+        assertEquals("3..4", of(3, "a b c x y c e"), "one line became two")
+        assertEquals("null", of(3, "a b c c e"), "it was taken out")
+        assertEquals("1..1", of(5, "a x"), "the last one")
+    }
+}

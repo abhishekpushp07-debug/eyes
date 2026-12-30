@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -49,7 +50,8 @@ public fun AfterEpisode(state: AfterState) {
             .fillMaxSize()
             .background(Studio.colors.surface0)
             .safeDrawingPadding()
-            .verticalScroll(rememberScrollState())
+            // Each question begins at its first word, wherever he had scrolled to in the one before.
+            .verticalScroll(key(question) { rememberScrollState() })
             .padding(horizontal = d.space24, vertical = d.space32),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -77,7 +79,7 @@ private fun rings(done: List<Boolean>) {
     Row(horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space4)) {
         for (past in done) {
             Box(
-                Modifier.size(Studio.dimens.space24).drawBehind { ring(if (past) CLOSED else OPEN, ink) },
+                Modifier.size(Studio.dimens.space24).drawBehind { if (past) ring(CLOSED, ink) else empty(ink) },
             )
         }
     }

@@ -6,6 +6,7 @@ import studio.panel.PanelLanguage
 import studio.panel.round.PlaceholderYes
 import studio.panel.round.Round
 import studio.script.cli.CONTENT_ERROR
+import studio.script.cli.Refusal
 import studio.script.cli.SUCCESS
 import studio.script.cli.USAGE
 import studio.script.cli.runCli
@@ -18,6 +19,7 @@ import java.nio.file.Files
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -126,7 +128,7 @@ class RoundCheckTest : RoundFixture() {
     @Test
     fun whatNeedsNoTitleIsLookedAtWithoutOne() {
         val missing = lines(round(through = 3), RoundThings()) { RoundTitle.of(practice.title, "s1/e3") }
-        assertEquals(4, missing.count { "the writer · not run" in it }, "$missing")
+        assertEquals(5, missing.count { "the writer · not run" in it }, "$missing")
         assertTrue(missing.any { "later episodes · the writer · There is no episode s1/e3 here" in it }, "$missing")
         assertTrue(missing.any { "doors · the owner · not run: there is no panel book" in it }, "$missing")
         practice.bind("e2", "message(nell,\"Zebra\")", "attic")
@@ -249,4 +251,16 @@ class RoundCheckTest : RoundFixture() {
     }
 
     private val silent = PrintStream(ByteArrayOutputStream())
+
+    /** A draft may keep what a release may not. "Nothing stands in the way" is only true when the build can be made. */
+    @Test
+    fun whatOnlyTheReleaseRefusesStandsInTheWay() {
+        val channel = Files.createDirectories(practice.title.resolve("assets/audio/bench/e1"))
+        channel.resolve("hum.bench.json").writeText("{}")
+        val title = RoundTitle.of(practice.title, round().story)
+        val lines = lines(round(), RoundThings(report(title), book(PanelLanguage.ENGLISH))) { title }
+        assertFailsWith<Refusal> { RoundTitle.release(practice.title, round().story) }
+        assertEquals(1, lines.size, "$lines")
+        assertTrue("hum" in lines.single() && "the writer" in lines.single(), lines.single())
+    }
 }

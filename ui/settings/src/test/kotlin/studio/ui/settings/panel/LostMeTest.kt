@@ -14,7 +14,8 @@ import kotlin.test.assertTrue
 internal class LostMeTest {
     private var now: PanelLine? = line(TAPPED)
     private val written = mutableListOf<Pair<PanelLine, LostWhy?>>()
-    private val state = LostMeState({ now }) { at, why -> written.add(at to why) }
+    private val kept = mutableListOf<Pair<PanelLine?, LostWhy?>>()
+    private val state = LostMeState({ now }, { at, why -> kept.add(at to why) }) { at, why -> written.add(at to why) }
 
     private fun line(index: Int) = PanelLine(season = 1, episode = 2, line = index, edition = 1)
 
@@ -32,6 +33,23 @@ internal class LostMeTest {
         state.settle()
         assertEquals(listOf(record(TAPPED)), written)
         assertNull(state.report)
+    }
+
+    /** Nobody promises that the app lives for six more seconds, so nothing he says waits for them. */
+    @Test
+    fun everythingHeSaysIsKeptAtOnce() {
+        state.tap()
+        assertEquals(listOf<Pair<PanelLine?, LostWhy?>>(record(TAPPED)), kept)
+        now = line(LATER)
+        state.because(LostWhy.WHO)
+        assertEquals(record(TAPPED, LostWhy.WHO), kept.last())
+        state.undo()
+        assertEquals(null to null, kept.last())
+        state.tap()
+        state.tap()
+        assertEquals(listOf(record(LATER), null to null), kept.takeLast(2))
+        state.because(LostWhy.WHO)
+        assertEquals(null to null, kept.last(), "a reason without a tap is nothing")
     }
 
     @Test

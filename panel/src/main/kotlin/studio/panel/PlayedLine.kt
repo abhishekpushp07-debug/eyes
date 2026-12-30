@@ -1,6 +1,7 @@
 package studio.panel
 
 import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
 import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.kernel.SeasonId
@@ -12,6 +13,9 @@ import studio.script.model.pack.StructureHash
 /** Which line of the script a player is looking at. Nothing when that cannot be said for sure. */
 public fun interface PlayedLine {
     public fun of(state: SessionState): PanelLine?
+
+    /** The first line of the episode that lies open, for whoever says something before he has seen any. */
+    public fun opening(state: SessionState): PanelLine? = null
 
     /** How he answered the question [asked], judged by the first row after [since]. Nothing when that is not certain. */
     public fun answer(
@@ -53,6 +57,9 @@ public class ShownLine(
         return current.operation(state)?.let(current.pack::lineAt)
     }
 
+    override fun opening(state: SessionState): PanelLine? =
+        if (state.status == SessionStatus.BOOTING) null else script(state)?.pack?.lineAt(FIRST_LINE)
+
     override fun answer(
         state: SessionState,
         asked: Int,
@@ -91,7 +98,8 @@ public class ShownLine(
             val question = state.interaction?.index
             if (question != null) return pack.ops.indexOfFirst { it is Op.Ask && it.interaction == question }
             return chats
-                .mapNotNull { chat -> state.view.items(chat).lastOrNull { it.words() in places } }
+                // What was said on an earlier evening lies in the same chats, and may be said again later tonight.
+                .mapNotNull { chat -> state.view.items(chat).lastOrNull { it.seq >= TONIGHT && it.words() in places } }
                 .maxByOrNull(Item::seq)
                 ?.let { places[it.words()] }
         }
@@ -127,6 +135,10 @@ internal fun Item.words(): List<Any>? =
     }
 
 private const val ONCE = 1
+private const val FIRST_LINE = 0
+
+/** The rows of this episode are counted from one. What was there before it comes lower. */
+private const val TONIGHT = 1
 private const val UNNUMBERED = 0
 private const val EDITION_SIGNS = 7
 private const val HEXADECIMAL = 16
