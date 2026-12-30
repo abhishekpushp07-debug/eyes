@@ -1,9 +1,15 @@
 package studio.script.compiler.check
 
+import studio.kernel.AssetId
 import studio.kernel.Problem
+import studio.kernel.SourceRef
+import studio.script.compiler.bind.ArtBinding
 import studio.script.compiler.bind.InteractionBinding
 import studio.script.compiler.bind.invalid
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.report.shows
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -16,21 +22,9 @@ import studio.script.model.ir.Silence
  */
 internal object SilenceCheck : SeasonCheck {
     override fun check(input: SeasonInput): List<Problem> =
-        input.tree.episodes.flatMap { episode ->
-            val told = input.episodes.find { it.pack.header.episode == episode.number }
-            episode.bindings.overrides.choices.values
-                .filter { it.silent.isNotEmpty() }
-                .mapNotNull { choice -> told?.fault(choice)?.let { invalid(choice.block.ref, it) } }
+        input.choices().filter { (choice, _) -> choice.silent.isNotEmpty() }.mapNotNull { (choice, asked) ->
+            choice.fault(asked.question, asked.place)?.let { invalid(choice.block.ref, it) }
         }
-
-    private fun LoweredEpisode.fault(choice: InteractionBinding): String? {
-        var place: OpContext = OpContext.InScene
-        for ((op, ref) in pack.ops.zip(sources.refs)) {
-            if (op is Op.Enter) place = op.context
-            if (op is Op.Ask && ref == choice.item.ref) return choice.fault(pack.interactions[op.interaction], place)
-        }
-        return null
-    }
 
     private fun InteractionBinding.fault(
         asked: InteractionDef,
@@ -70,4 +64,44 @@ internal object SilenceCheck : SeasonCheck {
         }
 
     private const val OBJECTION = "objection"
+}
+
+/** A question in its pack, and where the story stands when it is asked. */
+internal class AskedAt(
+    val pack: EpisodePack,
+    val index: Int,
+    val place: OpContext,
+    private val sent: Set<String>,
+) {
+    val question: InteractionDef get() = pack.interactions[index]
+
+    /** The files of the messages come into the pack only when it is written, so here the bindings say which pictures are sent. */
+    fun shows(picture: String): Boolean = picture in sent || AssetId.of(picture).getOrNull()?.let(pack::shows) == true
+}
+
+/** Every bound question of the season with the one in the packs that the story asks for it. */
+internal fun SeasonInput.choices(): List<Pair<InteractionBinding, AskedAt>> =
+    tree.episodes.flatMap { episode ->
+        val told = episodes.find { it.pack.header.episode == episode.number }
+        val bound = episode.bindings.overrides
+        val sent = told?.sent(bound.art).orEmpty()
+        bound.choices.values.mapNotNull { choice -> told?.asked(choice, sent)?.let { choice to it } }
+    }
+
+private fun LoweredEpisode.sent(art: Map<SourceRef, ArtBinding>): Set<String> =
+    pack.ops
+        .zip(sources.refs)
+        .filter { (op, _) -> (op as? Op.Say)?.body is Body.Media }
+        .flatMapTo(mutableSetOf()) { (_, ref) -> art[ref]?.assets.orEmpty() }
+
+private fun LoweredEpisode.asked(
+    choice: InteractionBinding,
+    sent: Set<String>,
+): AskedAt? {
+    var place: OpContext = OpContext.InScene
+    for ((op, ref) in pack.ops.zip(sources.refs)) {
+        if (op is Op.Enter) place = op.context
+        if (op is Op.Ask && ref == choice.item.ref) return AskedAt(pack, op.interaction, place, sent)
+    }
+    return null
 }

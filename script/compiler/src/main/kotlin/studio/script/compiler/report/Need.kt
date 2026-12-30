@@ -2,7 +2,7 @@ package studio.script.compiler.report
 
 import studio.kernel.SourceRef
 
-public enum class NeedKind { PROMPT, SCREEN, EVENT, PICTURE, SOUND, FILM, PHONE, PAPER, NOTE, TABLE }
+public enum class NeedKind { PROMPT, SCREEN, EVENT, PICTURE, SOUND, FILM, PHONE, PAPER, NOTE, TABLE, ANSWER }
 
 public sealed interface NeedState {
     public data object Ready : NeedState

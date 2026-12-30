@@ -54,7 +54,8 @@ internal class GroupAnswerTest {
             .first { it.id != base.start.player }
     private val at = StoryInstant(base.pack.header.date, StoryClock(NOON))
     private val option = OptionDef("Yes", targets = listOf(InfoTarget(group.id, "description")))
-    private val pack =
+    private var way: Pair<Presentation, String?> = Presentation.TOOL to "clock"
+    private val pack get() =
         EpisodePack(
             base.pack.header,
             listOf(
@@ -63,13 +64,21 @@ internal class GroupAnswerTest {
                 Op.Ask(0),
                 Op.Lock("", true),
             ),
-            listOf(InteractionDef(Presentation.TOOL, "clock", Resolution.COMMIT, "?", null, listOf(option))),
+            listOf(InteractionDef(way.first, way.second, Resolution.COMMIT, "?", null, listOf(option))),
             infoPages = listOf(InfoPage(group.id, author.id, at, ABOUT, emptyList(), emptyList(), 1L)),
         )
 
     /** The control: nothing happens while he thinks. */
     @Test
     fun hisYesAnswersTheStory() = asked { settleChat(AFTER_DOUBLE_TAP) }
+
+    @Test
+    fun soItDoesInASearchAndAsAnAct() {
+        for (other in listOf(Presentation.TOOL to "search", Presentation.ACTION to null)) {
+            way = other
+            asked { settleChat(AFTER_DOUBLE_TAP) }
+        }
+    }
 
     @Test
     fun whateverTheStoryPublishesTheAskingStaysUntilHisYes() =
@@ -89,8 +98,9 @@ internal class GroupAnswerTest {
             settleChat(AFTER_DOUBLE_TAP)
         }
 
-    private fun asked(meanwhile: ComposeView.(MediaSession) -> Unit) =
-        playing().use { time ->
+    private fun asked(meanwhile: ComposeView.(MediaSession) -> Unit) {
+        val pack = pack
+        playing(pack).use { time ->
             val session = time.director
             for (step in listOf(
                 Intent.SetPace(Pace.INSTANT),
@@ -122,8 +132,9 @@ internal class GroupAnswerTest {
             }
             graph.host.close()
         }
+    }
 
-    private fun playing(): MediaSession =
+    private fun playing(pack: EpisodePack): MediaSession =
         VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher

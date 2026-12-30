@@ -40,11 +40,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
+import studio.engine.query.FilmQuestion.Ask
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 import studio.script.model.story.LanePart
 import studio.script.model.story.WallSpec
+import studio.script.model.story.camera
 import studio.script.model.story.gap
 import studio.script.model.story.minutes
 import studio.script.model.words.P54Words
@@ -223,7 +227,15 @@ internal fun HoleBar(
 internal class WallAnswers(
     val give: ((Target) -> Unit)? = null,
     val keep: ((Target) -> Unit)? = null,
-)
+    val asks: ImmutableSet<Ask> = persistentSetOf(),
+) {
+    /** The way as he walked it, or the camera in front where the question wants one alone. */
+    fun camera(state: WallState): Target? {
+        val one = if (Ask.CAMERA in asks) state.wall.camera(state.front) else null
+        return state.walk.trail.answer
+            .takeIf { one == null || Ask.WAY in asks } ?: one
+    }
+}
 
 private const val ALL = 1f
 private const val TARGET = 48

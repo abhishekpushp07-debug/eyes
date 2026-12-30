@@ -1,4 +1,4 @@
-= EP 1 | The List | 1 Mar 2031 | Four things to do, and only one of them can be done.
+= EP 1 | The List | 1 Mar 2031 | Five things to do, and only one of them can be done.
 @ Rask
 09:00 Rask: The key hangs behind the door.
 @ Tove
@@ -21,4 +21,8 @@
 ? Look at last year.
 - [ok] Read it => Tove: "So he knew."
 - [ok] Not now => Tove: "Then not."
+09:05 Tove: Who wrote it first?
+? Look for the first one who wrote it.
+- [ok] Last year => Tove: "So it was him."
+- [x] This year => Tove: "No, that is new."
 ! Good night
