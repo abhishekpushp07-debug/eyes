@@ -11,7 +11,6 @@ sim/src/main/kotlin/studio/sim/SameStory.kt S13 publishes this for the other cre
 tools/book3/compose/stand/src/main/kotlin/Robolectric.kt S14's look.sh stands in for this class, which only tests name.
 media/video/src/main/kotlin/studio/media/video/opening/OpeningPlay.kt S04's opening film, mounted with the player of P54.13.
 script/compiler/src/main/kotlin/studio/script/compiler/report/BranchPage.kt S01's branch map, opened by its command in Phase 51.
-panel/src/main/kotlin/studio/panel/ScreenMark.kt S05's mark in a picture of the screen, used by the trace of P57.17.
 apps/photos/src/main/kotlin/studio/apps/photos/PhotosPlugin.kt S06's photos, mounted with Phase 58's wiring.
 engine/src/main/kotlin/studio/engine/query/GalleryPictures.kt S06's albums, read by the photos of Phase 58.
 sim/src/main/kotlin/studio/sim/ExamMoves.kt S06's moves of a robot on a borrowed phone, used by the campaign of Phase 58.

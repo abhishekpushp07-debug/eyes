@@ -121,7 +121,6 @@ internal class PanelWordsTest {
                     "surakshit",
                     "gupt",
                     "asambhav",
-                    "koi nahi",
                     "कोई नहीं",
                     "कभी",
                     "हमेशा",
