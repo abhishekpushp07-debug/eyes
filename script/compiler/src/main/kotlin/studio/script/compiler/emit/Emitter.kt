@@ -19,6 +19,7 @@ import studio.script.compiler.bindSeason
 import studio.script.compiler.book.TimelineStep
 import studio.script.compiler.check.WaitsFor
 import studio.script.compiler.check.appKinds
+import studio.script.compiler.check.folderPhones
 import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.lower.player
 import studio.script.compiler.read.LexiconReader
@@ -136,6 +137,7 @@ public object Emitter {
         problems.addAll(end.drawnAnew(times.trees))
         problems.addAll(WaitsFor(source, seasons).problems(options.release))
         problems.addAll(appKinds(source, seasons, options.release, end::holds))
+        problems.addAll(folderPhones(source, seasons, options.release))
         val media = mediaIndex(assets, problems)
         val directory = source.bindFiles(seasons, assets, options.release, end.last)
         problems.addAll(directory.problemsOrEmpty() + seasons.creditProblems(assets.files, end.names))

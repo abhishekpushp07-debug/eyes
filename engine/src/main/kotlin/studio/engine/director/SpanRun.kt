@@ -34,8 +34,10 @@ internal fun Playback.expect(
     item: Item,
 ) {
     val at = item.storyTime?.takeIf { ctx !in archives } ?: return
-    val before = ahead.lastOrNull()?.storyTime ?: storyNow
-    if (before == null || at > before) ahead.add(item)
+    val before = turnedAt ?: ahead.lastOrNull()?.storyTime ?: storyNow
+    if (before != null && at <= before) return
+    ahead.add(item)
+    turnedAt = null
 }
 
 /** How long the next moment is away. Null when nothing has to be on time. */

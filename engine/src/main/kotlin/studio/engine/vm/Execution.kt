@@ -47,7 +47,7 @@ internal class Execution(
         next: Cursor = world.cursor,
         answer: Input.Choose? = world.cursor.frame?.let { Input.Choose(it.interaction, it.option) },
     ) {
-        world = if (away == null) world.append(value, next) else world.appendAway(value, next)
+        world = if (unseen) world.appendAway(value, next) else world.append(value, next)
         story?.row(value, origin, answer)
         if (publish) emits.add(Emit.ItemAdded(world.context, value, origin, mediaOrigin, answer))
     }

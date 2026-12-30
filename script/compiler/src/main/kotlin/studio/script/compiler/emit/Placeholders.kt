@@ -46,7 +46,7 @@ public object Placeholders {
                 val resolver = MediaRefs(lowered, Anchors(season.tree, episode), assets, needed, problems)
                 val info = InfoPages.forEpisode(source.cast, season.tree, episode)
                 problems.addAll(info.problemsOrEmpty())
-                val filed = directory?.pictures(season.tree, header.episode).orEmpty()
+                val filed = directory?.pictures(season.tree, header.episode, source.phones).orEmpty()
                 val pack =
                     lowered.pack
                         .withInfoPages(info.getOrNull().orEmpty().values)

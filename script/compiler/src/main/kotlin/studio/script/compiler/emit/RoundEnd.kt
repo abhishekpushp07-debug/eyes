@@ -160,7 +160,7 @@ private fun TitleSource.names(last: Map<SeasonId, Int>): Set<String> {
     val asking = bindings - later
     val seasons by lazy { manifest.seasons.map { SeasonAssembler.assemble(this, it) } }
     val opens = { file: FileEntry ->
-        seasons.any { season -> file.opensIn(season)?.let { it <= last.getValue(season.season.id) } == true }
+        seasons.any { season -> file.opensIn(season, phones)?.let { it <= last.getValue(season.season.id) } == true }
     }
     return references(this, mutableListOf(), asking, opens) + named(this, StoryTables.all, asking).map { it.id }
 }

@@ -121,7 +121,15 @@ public class TitleSession(
     internal fun fileProjection(frame: SessionState): RevealedFiles? =
         actor.files.visible(frame)?.takeIf { state.value === frame }
 
-    /** A directory belongs to one current reveal boundary and expires with that frame. */
+    /** For what he knows and keeps: a paper of a phone that he has laid down is not in its folders, but he has read it. */
+    @JvmSynthetic
+    internal fun knownFiles(frame: SessionState): RevealedFiles? =
+        actor.files.known(frame)?.takeIf { state.value === frame }
+
+    /**
+     * A directory belongs to one current reveal boundary and expires with that frame. It has the folders of the phone
+     * in hand.
+     */
     public fun revealedFiles(frame: SessionState): FileDirectory? = fileProjection(frame)?.visible
 
     /** The same files for a reader of papers, who may ask when the phone is locked or the episode is over. */
@@ -136,7 +144,7 @@ public class TitleSession(
 
     /** Resolve saved addresses through the live directory. The save itself never contains document text. */
     public fun savedLines(frame: SessionState): PersistentList<SavedLine> {
-        val files = revealedFiles(frame) ?: return persistentListOf()
+        val files = knownFiles(frame)?.visible ?: return persistentListOf()
         val lines = frame.documentBookmarks(files)
         return if (state.value === frame) lines else persistentListOf()
     }
@@ -168,7 +176,8 @@ public class TitleSession(
         actor.mailbox.barrier(actor.reader) {
             if (!canBookmark(frame)) return@barrier false
             if (saved && !actor.files.reading(frame)) return@barrier false
-            val next = revealedFiles(frame)?.let(edit) ?: return@barrier false
+            val files = if (saved) fileProjection(frame) else knownFiles(frame)
+            val next = files?.visible?.let(edit) ?: return@barrier false
             actor.update(next)
             true
         }

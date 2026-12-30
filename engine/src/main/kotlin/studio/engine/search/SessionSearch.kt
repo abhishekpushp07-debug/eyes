@@ -5,6 +5,8 @@ import studio.engine.director.RevealedWorld
 import studio.engine.edit.lastWords
 import studio.engine.edit.strayEdits
 import studio.engine.files.RevealedFiles
+import studio.engine.phone.Phones
+import studio.engine.phone.rowsInHand
 import studio.engine.query.InteractionView
 import studio.engine.query.incomingMessages
 import studio.engine.query.lasting
@@ -17,6 +19,7 @@ import studio.engine.vm.Input
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
+import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
@@ -50,6 +53,9 @@ internal class SessionSearch(
     private var snapshot: Snapshot? = null
     private var earlier: EarlierMessages? = null
 
+    /** The part of [earlier] that lies on one phone, made once for each time a phone is taken up. */
+    private var onPhone: Pair<PhoneId?, EarlierMessages>? = null
+
     /** Disk replay runs outside the phone search lock. Closing or replacing playback discards the result. */
     suspend fun readEarlier(frame: SessionState): EarlierMessages? =
         if (frame.open()) EarlierMessages.read(session, frame, ordinary) else null
@@ -57,6 +63,7 @@ internal class SessionSearch(
     fun includeEarlier(messages: EarlierMessages) {
         if (hasEarlier()) return
         earlier = messages
+        onPhone = null
         snapshot = null
     }
 
@@ -64,7 +71,7 @@ internal class SessionSearch(
 
     /** Capture the eligible view while locked. Only the caller on the search dispatcher walks these rows. */
     fun times(frame: SessionState): Sequence<StoryInstant>? {
-        val history = earlier ?: return null
+        val history = earlierOn(frame) ?: return null
         val scope = files() ?: return null
         if (session.state.value !== frame || !frame.open()) return null
         return sequence {
@@ -79,6 +86,13 @@ internal class SessionSearch(
         }
     }
 
+    private fun earlierOn(frame: SessionState): EarlierMessages? {
+        val all = earlier ?: return null
+        val phone = Phones.inHand(frame)?.phone
+        onPhone?.let { (known, part) -> if (known == phone) return part }
+        return all.only { Phones.holds(frame, OpContext.InThread(it)) }.also { onPhone = phone to it }
+    }
+
     /** An edit of today can change what was said in an earlier episode. Then the old rows are read again. */
     fun hasEarlier(): Boolean = earlier?.edits == session.state.value.view.strayEdits
 
@@ -90,6 +104,7 @@ internal class SessionSearch(
         val view: WeakReference<RevealedWorld>,
         val transcripts: Map<Int, DisplayedText>,
         val gone: Set<PlayerPin>,
+        val earlier: EarlierMessages?,
     )
 
     /** Non-thread surfaces and any extra text need explicit renderer acknowledgement. */
@@ -102,15 +117,18 @@ internal class SessionSearch(
         if (!state.open()) return clear()
         val rows = scope.chatRows(state)
         for (context in otherContexts) {
-            if (context !is OpContext.InThread) rows[context] = state.view.items(context)
+            if (context !is OpContext.InThread) rows[context] = state.view.rowsInHand(context)
         }
-        // The end of a story is rare. Then everything is indexed anew without it.
-        val gone = state.goneLines(earlier?.past ?: Social.Past.None)
-        val base = snapshot?.takeIf { it.gone == gone }?.search ?: RevealedSearch.empty(earlier?.without(gone))
+        val past = earlierOn(state)
+        // The end of a story is rare. Then everything is indexed anew without it, as after a change of phone.
+        val gone = state.goneLines(past?.past ?: Social.Past.None)
+        val base =
+            snapshot?.takeIf { it.gone == gone && it.earlier === past }?.search
+                ?: RevealedSearch.empty(past?.without(gone))
         val transcripts = session.shownTranscripts.snapshot(state)
         val updated = base.update(rows, displayed + transcripts.values, state.lastWords(gone))
         if (files() !== scope || session.state.value !== state) return clear()
-        snapshot = Snapshot(updated, scope, WeakReference(state.view), transcripts, gone)
+        snapshot = Snapshot(updated, scope, WeakReference(state.view), transcripts, gone, past)
         return true
     }
 

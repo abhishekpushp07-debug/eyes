@@ -13,6 +13,7 @@ import studio.kernel.SourceRef
 import studio.kernel.StoryDate
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.read.TomlSource
+import studio.script.compiler.resolve.PhoneCast
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.ir.FileDetails
 import studio.script.model.ir.FileFolder
@@ -60,9 +61,10 @@ internal class FileDeclarations(
     fun pictures(
         season: SeasonTree,
         episode: Int,
+        phones: PhoneCast?,
     ): List<NamedAsset> =
         files
-            .filter { it.link.key == "image" && (it.opensIn(season) ?: Int.MAX_VALUE) <= episode }
+            .filter { it.link.key == "image" && (it.opensIn(season, phones) ?: Int.MAX_VALUE) <= episode }
             .distinctBy { it.link.value }
             .map { NamedAsset(it.link.value, "image", ref("${it.path}.image"), "files") }
 }

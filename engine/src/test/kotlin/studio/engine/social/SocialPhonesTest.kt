@@ -30,9 +30,11 @@ import studio.script.model.ir.SeedEntry
 import studio.script.model.ir.SeedHistory
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.Account
+import studio.script.model.story.Device
 import studio.script.model.story.Edit
 import studio.script.model.story.EditTable
 import studio.script.model.story.PhoneTurns
+import studio.script.model.story.PhonesTable
 import studio.script.model.story.SocialTable
 import studio.script.model.story.Story
 import studio.script.model.story.StoryEvents
@@ -58,6 +60,17 @@ internal class SocialPhonesTest {
                     listOf(hers, his).map {
                         ThreadDef(it, "Ann", ThreadKind.APP, "$it", square, listOf(me.id, ann, bo), preexisting = true)
                     },
+                ),
+            tables =
+                mapOf(
+                    PhonesTable.TABLE.name to
+                        PhonesTable.TABLE.encode(
+                            PhonesTable(
+                                listOf(hers to "ash", his to "kit").map { (page, who) ->
+                                    Device(PhoneId(who), ContactId(who), listOf(page))
+                                },
+                            ),
+                        ),
                 ),
             seeds =
                 SeedHistory(

@@ -9,6 +9,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import studio.kernel.PhoneId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.script.model.ContactKind
@@ -42,6 +43,8 @@ internal class TitleCut(
     private val episodes = Names.apart(kept.flatMap { it.names }, gone.flatMap { it.names })
     private val pins = split((kept + gone).flatMap { it.pins })
     private val endings = EndingTable.TABLE.of(whole)
+    private val phones = PhonesTable.TABLE.of(whole)
+    private val held = phones?.let { all -> kept.flatMapTo(mutableSetOf()) { it.phones(all) } }.orEmpty()
     private val ended =
         endings != null && endings.areReached(kept.map { it.number }, gone.map { it.number })
 
@@ -62,7 +65,7 @@ internal class TitleCut(
                     seeds = seeds,
                     places = whole.places - places.gone,
                     assets = emptyMap(),
-                    tables = phones() - setOfNotNull(ENDINGS.takeIf { endings != null }),
+                    tables = phones(files) - setOfNotNull(ENDINGS.takeIf { endings != null }),
                 ).json()
         val listed = typed.mapValues { (key, value) -> if (key in LISTS) seasons(value.jsonObject) else value }
         val assets = split(whole.assets.keys, JsonObject(listed.filterKeys { it in TYPED }).words(plainKeys = false))
@@ -109,23 +112,29 @@ internal class TitleCut(
 
     /**
      * The tables with only those phones that a released episode puts into his hand or tells of. The owner of another one may be
-     * known from the first evening, but that he will hold it, and what it looks like, is a thing of its own evening.
+     * known from the first evening, but that he will hold it, and what it looks like, is a thing of its own evening. A folder
+     * that went with its last file is not named by its phone either.
      */
-    private fun phones(): Map<String, JsonObject> {
-        val all = PhonesTable.TABLE.of(whole) ?: return whole.tables
-        val held = kept.flatMapTo(mutableSetOf()) { it.phones(all) }
-        val devices = all.devices.filter { it.id.value in held }.ifEmpty { return whole.tables - PHONES }
-        return whole.tables + (PHONES to PhonesTable.TABLE.encode(PhonesTable(devices)))
+    private fun phones(files: FileDirectory?): Map<String, JsonObject> {
+        val devices = phones?.devices?.filter { it.id in held } ?: return whole.tables
+        if (devices.isEmpty()) return whole.tables - PHONES
+        val there = files?.folders.orEmpty().mapTo(mutableSetOf()) { it.id }
+        val rows = devices.map { it.copy(folders = it.folders.filter(there::contains)) }
+        return whole.tables + (PHONES to PhonesTable.TABLE.encode(PhonesTable(rows)))
     }
+
+    /** A folder goes with its phone, or it would lie on another one and be read there long before its evening. */
+    private fun isThere(folder: String): Boolean = phones == null || phones.deviceOfFolder(folder).id in held
 
     private fun files(all: FileDirectory): FileDirectory {
         val files =
-            all.files.filter { file ->
+            all.files.filter { isThere(it.details.folder) }.filter { file ->
                 val row = Json.encodeToJsonElement(FileDef.serializer(), file).jsonObject
                 val gate = JsonArray(listOf(row.getValue("source"), row.getValue("visibleFrom")))
                 gate.words(plainKeys = false).none { it in episodes.gone || it in pins.gone }
             }
-        val (used, unused) = all.folders.partition { folder -> all.files.any { it.details.folder == folder.id } }
+        val folders = all.folders.filter { isThere(it.id) }
+        val (used, unused) = folders.partition { folder -> all.files.any { it.details.folder == folder.id } }
         return FileDirectory(unused + used.filter { folder -> files.any { it.details.folder == folder.id } }, files)
     }
 
@@ -238,16 +247,16 @@ private fun JsonObject.with(
 ): JsonObject = JsonObject(this + (key to value))
 
 /** Every phone of this episode: the first one, one that lay away, one that is handed over, and one whose chat is told. */
-private fun EpisodeFile.phones(all: PhonesTable): Set<String> {
-    val turns = PhoneTurns.TABLE.of(pack) ?: return all.devices.mapTo(mutableSetOf()) { it.id.value }
+private fun EpisodeFile.phones(all: PhonesTable): Set<PhoneId> {
+    val turns = PhoneTurns.TABLE.of(pack) ?: return all.devices.mapTo(mutableSetOf()) { it.id }
     val handed =
         pack.ops
             .filterIsInstance<Op.Sys>()
-            .filter {
-                it.event.kind == StoryEvents.HANDOVER
-            }.mapNotNull { it.event.fields["phone"] }
-    val told = all.devices.filter { device -> device.threads.any { it.value in words } }.map { it.id.value }
-    return (turns.away.map { it.phone.value } + turns.phone.value + handed + told).toSet()
+            .filter { it.event.kind == StoryEvents.HANDOVER }
+            .mapNotNull { it.event.fields["phone"] }
+            .map(::PhoneId)
+    val told = all.devices.filter { device -> device.threads.any { it.value in words } }.map { it.id }
+    return (turns.away.map { it.phone } + turns.phone + handed + told).toSet()
 }
 
 private val PHONES = PhonesTable.TABLE.name

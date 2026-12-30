@@ -84,7 +84,7 @@ internal object ExamSample {
                             PhonesTable(
                                 listOf(
                                     Device(own, ash, listOf(foreign.id)),
-                                    Device(spare, nell, listOf(chat.id, group.id)),
+                                    Device(spare, nell, listOf(chat.id, group.id), folders = listOf("papers", "zip")),
                                 ),
                             ),
                         ),
@@ -121,7 +121,10 @@ internal object ExamSample {
         again: Boolean = false,
         number: Int = 1,
         front: Int = 0,
+        /** Whether he gives the phone back when the first question is answered. */
+        back: Boolean = true,
     ): EpisodePack {
+        val own = Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "own", "holder" to "ash")), at(600))
         val copy =
             if (again) {
                 listOf(
@@ -142,15 +145,15 @@ internal object ExamSample {
                     Op.Say(nell, Body.Text("The shelf is empty"), at(541)),
                     Op.Say(nell, Body.Media("photo"), at(542)),
                 ) + copy +
-                listOf(
+                listOfNotNull(
                     Op.Ask(0),
-                    Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "own", "holder" to "ash")), at(600)),
+                    own.takeIf { back },
                     Op.Enter(OpContext.InThread(foreign.id)),
                     Op.Say(kit, Body.Text("Thank you"), at(601)),
                     Op.Ask(1),
                     Op.Lock("End", true),
                 )
-        val tables = mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(own, ash)))
+        val tables = mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(this.own, ash)))
         val shown =
             mapOf(
                 ExamTable.TABLE.name to ExamTable.TABLE.encode(ExamTable(listOf(exam))),

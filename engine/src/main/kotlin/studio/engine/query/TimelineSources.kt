@@ -1,6 +1,8 @@
 package studio.engine.query
 
 import studio.engine.edit.kept
+import studio.engine.phone.hasHeld
+import studio.engine.phone.holds
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.searchableText
@@ -47,15 +49,22 @@ internal class KeptThings(
     private val all: Boolean,
 ) {
     private val pins = frame.visiblePins()
-    private val directory: FileDirectory? = session.revealedFiles(frame)
+    private val known = session.knownFiles(frame)
+    private val here: FileDirectory? = session.revealedFiles(frame)
     private val pages = mutableMapOf<AssetId, ArgumentFile?>()
     private val calls = mutableMapOf<AssetId, List<List<String>>?>()
     private val words by lazy { Lexicon.layered(ENGLISH, Lexicon(frame.view.raw.lexicon)) }
+
+    /** What lies on another phone could be kept no more, but what he has kept there he has. */
     val messages: List<Kept> =
         if (all) {
+            val kept = pins.saved.mapTo(mutableSetOf()) { it.thread to it.seq }
             frame.view.raw.threads.keys
                 .sortedBy { it.value }
-                .flatMap { thread -> bubbles(thread).mapNotNull { message(thread, it) } }
+                .flatMap { thread ->
+                    val here = frame.view.holds(OpContext.InThread(thread))
+                    bubbles(thread).filter { here || thread to it.seq in kept }.mapNotNull { message(thread, it) }
+                }
         } else {
             val said = pins.saved.distinctBy { it.thread to it.seq }
             said.sortedWith(compareBy({ it.thread.value }, { it.seq })).mapNotNull(::message)
@@ -63,12 +72,37 @@ internal class KeptThings(
 
     fun find(source: Target): Kept? =
         when (source) {
-            is Target.Message -> messages.firstOrNull { it.says(source) }
-            is Target.Pin -> clue(source)
-            is Target.Line -> passage(source.file, source).takeIf { all || source in frame.viewState.linePins }
-            is LogRowTarget -> if (all || source in frame.viewState.player.rowPins) row(source) else null
-            else -> null
+            is Target.Message -> {
+                messages.firstOrNull { it.says(source) }
+            }
+
+            is Target.Pin -> {
+                clue(source)
+            }
+
+            is Target.Line -> {
+                passage(source.file, source).takeIf {
+                    inReach(source.file) ||
+                        source in frame.viewState.linePins
+                }
+            }
+
+            is LogRowTarget -> {
+                if (inReach(source.file) ||
+                    source in frame.viewState.player.rowPins
+                ) {
+                    row(source)
+                } else {
+                    null
+                }
+            }
+
+            else -> {
+                null
+            }
         }
+
+    private fun inReach(file: AssetId): Boolean = all && here?.files.orEmpty().any { it.id == file }
 
     /** A clock's error is known when the sentence that tells it can be read, whether it is kept or not. */
     fun read(source: Target): Timelines.Told? =
@@ -112,7 +146,13 @@ internal class KeptThings(
     }
 
     private fun page(id: AssetId): ArgumentFile? =
-        pages.getOrPut(id) { directory?.files?.singleOrNull { it.id == id }?.let(pack::filePage) }
+        pages.getOrPut(id) {
+            known
+                ?.visible
+                ?.files
+                ?.singleOrNull { it.id == id }
+                ?.let(pack::filePage)
+        }
 
     private fun passage(
         file: AssetId,
@@ -143,8 +183,9 @@ internal class KeptThings(
         frame.view
             .items(OpContext.InThread(thread))
             .asSequence()
+            .filter { frame.view.hasHeld(thread) }
             .filterIsInstance<Item.Bubble>()
-            .filter { it.seq >= FIRST_ARGUMENT_ROW || session.archiveFragment(frame, thread, it) != null }
+            .filter { it.seq >= FIRST_ARGUMENT_ROW || session.archiveFragment(frame, thread, it, known) != null }
 }
 
 /** The book writes a message out in full. One that only repeats its words is another message. */

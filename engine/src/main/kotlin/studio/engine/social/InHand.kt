@@ -2,6 +2,7 @@ package studio.engine.social
 
 import studio.engine.director.RevealedWorld
 import studio.engine.phone.Phones
+import studio.engine.phone.holds
 import studio.engine.query.incomingMessages
 import studio.engine.session.SessionState
 import studio.engine.world.Item
@@ -12,12 +13,8 @@ import studio.script.model.ThreadDef
 import studio.script.model.ir.OpContext
 
 /** The pages of [app] on the phone in hand. A title that is one phone has them all on it. */
-internal fun RevealedWorld.pages(app: AppId): List<ThreadDef> {
-    val pages = raw.cast.pages(app)
-    val hand = Phones.handAt(this, revealed)?.phone ?: return pages
-    // The id of a conversation begins with the phone it lies on, up to the first hyphen.
-    return pages.filter { it.id.value.substringBefore('-') == hand.value }
-}
+internal fun RevealedWorld.pages(app: AppId): List<ThreadDef> =
+    raw.cast.pages(app).filter { holds(OpContext.InThread(it.id)) }
 
 /**
  * Whether [item] is there by [minute]. Only a change of phone sets the clock back, and what stood on a phone after that

@@ -3,10 +3,13 @@ package studio.engine.query
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.phone.conversationsInHand
+import studio.engine.phone.hasHeld
 import studio.engine.session.SessionState
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
 import studio.script.model.ir.Body
 import studio.script.model.ir.ContactTarget
 import studio.script.model.ir.EpisodePack
@@ -63,12 +66,28 @@ private fun SessionState.came(
 }
 
 /**
- * Everybody he has a conversation with, or has met in one or face to face, this evening or [before] it, as the title lists
- * them. The order says nothing.
+ * Everybody he has a conversation with on this phone, or has met in one or face to face, this evening or [before] it, as
+ * the title lists them. The order says nothing. Whoever writes to him on another phone alone stays away from the list.
  */
-internal fun SessionState.faces(before: Set<ContactId> = emptySet()): PersistentList<ContactId> {
+private fun SessionState.faces(before: Set<ContactId>): PersistentList<ContactId> {
+    val here = view.conversationsInHand
+    val elsewhere = (view.raw.cast.threads - here.toSet()).flatMap { it.members } - here.flatMap { it.members }.toSet()
+    return metIn(here, before - elsewhere.toSet())
+}
+
+/** Everybody he has met, on whatever phone he has held. A name that he learned there he can read anywhere. */
+internal fun SessionState.metAnywhere(): PersistentList<ContactId> =
+    metIn(
+        view.raw.cast.threads
+            .filter { view.hasHeld(it.id) },
+    )
+
+private fun SessionState.metIn(
+    chats: List<ThreadDef>,
+    before: Set<ContactId> = emptySet(),
+): PersistentList<ContactId> {
     val cast = view.raw.cast
-    val seen = cast.threads.filter { it.preexisting || view.items(OpContext.InThread(it.id)).isNotEmpty() }
+    val seen = chats.filter { it.preexisting || view.items(OpContext.InThread(it.id)).isNotEmpty() }
     val rooms = Watching(this, emptyList())
     val here = view.items(OpContext.InScene).mapNotNull { (it as? Item.Bubble)?.from }.toSet()
     return cast.contacts

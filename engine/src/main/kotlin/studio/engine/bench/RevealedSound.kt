@@ -2,6 +2,7 @@ package studio.engine.bench
 
 import studio.engine.director.RevealedWorld
 import studio.engine.files.RevealedFiles
+import studio.engine.phone.hasHeld
 import studio.engine.query.FIRST_ARGUMENT_ROW
 import studio.engine.query.shownName
 import studio.engine.query.visiblePins
@@ -19,7 +20,7 @@ import studio.script.model.ir.Target
 import studio.script.model.story.SoundTable
 
 internal fun TitleSession.revealedSound(frame: SessionState): SoundTable? {
-    val files = fileProjection(frame) ?: return null
+    val files = knownFiles(frame) ?: return null
     val sound = SoundTable.of(frame.view.pack ?: return null)
     if (sound.benches.isEmpty() && sound.hours.isEmpty()) return sound
     val benches = sound.benches.associateBy { it.note }
@@ -38,6 +39,7 @@ internal fun RevealedWorld.sent(note: AssetId): Bench.Sent? {
 
 private fun RevealedWorld.carriers(): List<Item.Bubble> =
     raw.cast.threads
+        .filter { hasHeld(it.id) }
         .flatMap { items(OpContext.InThread(it.id)) }
         .filterIsInstance<Item.Bubble>()
         .sortedBy { it.seq }
@@ -66,7 +68,7 @@ private fun SessionState.showsMessage(
 ): Boolean {
     val thread =
         view.raw.cast.threads
-            .firstOrNull { it.id == source.thread } ?: return false
+            .firstOrNull { it.id == source.thread && view.hasHeld(it.id) } ?: return false
     val opened = files.visible.files.any { (it.source as? FileContent.OldChat)?.id == thread.id }
     val first = if (opened || files.ordinarySeed(thread)) Int.MIN_VALUE else FIRST_ARGUMENT_ROW
     return view.items(OpContext.InThread(thread.id)).any {
