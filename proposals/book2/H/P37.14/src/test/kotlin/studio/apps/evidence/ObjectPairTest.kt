@@ -98,6 +98,19 @@ internal class ObjectPairTest {
         assertEquals(listOf(false, true), p.live())
     }
 
+    @Test fun closingDuringTheHitDiscardsTheReturnedHotspot() {
+        val p = pair(Tier.Mid)
+        var hits = 0
+        p.pick(Side.Lower, 400.0, {
+            hits++
+            assertEquals("b1", it.still)
+            p.close()
+            "h"
+        }) { _, _ -> fail("submitted after close") }
+        assertEquals(1, hits)
+        assertTrue(p.live().isEmpty())
+    }
+
     @Test fun noFallbackForDifferentStateAndNoSubmissionOnMiss() {
         val p = ObjectPair(upper, lower.copy(pose = pose.copy(state = null)), Tier.Floor, Fake())
         p.pick(Side.Lower, 400.0, { error("no matching still") }) { _, _ -> fail() }
@@ -557,6 +570,126 @@ internal class ObjectPairTest {
             assertNull(slots.peakGrowth(Side.Lower, "b"))
         }
         assertEquals(Usage(0, 0, 0, 0), slots.measure())
+    }
+
+    @Test fun closingDuringStagingApprovalCannotStartTheLoader() {
+        lateinit var slots: BufferViewer
+        slots = BufferViewer({ 0 }, { _, _ -> Growth(32, 4) }, { bytes, reserved ->
+            assertEquals(43L, reserved)
+            if (bytes == 4L) CompletableFuture.runAsync { slots.close() }.get(15, TimeUnit.SECONDS)
+            true
+        }) { _, _, _, _ -> error("load after close") }
+        whileWorkerHolds(slots, 7) {
+            assertEquals(Growth(32, 4), slots.peakGrowth(Side.Lower, "b"))
+            assertFalse(slots.open(Side.Lower, "b", 36))
+            assertNull(slots.pixels(Side.Lower))
+            assertEquals(Usage(0, 0, 0, 7), slots.measure())
+        }
+        assertEquals(Usage(0, 0, 0), slots.measure())
+    }
+
+    @Test fun closeReturningAValidMeasurementCannotStartAnotherQuote() = closeOnSuccess(duringOpen = false)
+
+    @Test fun closeReturningASuccessfulOpenCannotReadOrPriceThePeer() = closeOnSuccess(duringOpen = true)
+
+    private fun closeOnSuccess(duringOpen: Boolean) {
+        val fake = Fake()
+        lateinit var pair: ObjectPair
+        val host = object : Viewer by fake {
+            override fun measure(): Usage? {
+                assertFalse("read a retired viewer", "close" in fake.events)
+                return fake.measure().also { if (!duringOpen) pair.close() }
+            }
+
+            override fun open(side: Side, asset: String, maxGrowthBytes: Long) =
+                fake.open(side, asset, maxGrowthBytes).also { pair.close() }
+        }
+        if (!duringOpen) fake.quote = { throw AssertionError("priced a slot after close") }
+        pair = ObjectPair(upper, lower, Tier.Reference, host)
+        assertTrue(pair.live().isEmpty())
+        assertEquals(if (duringOpen) listOf("open/a", "close") else listOf("close"), fake.events)
+        assertEquals(Usage(0, 0, 0), fake.measure())
+    }
+
+    @Test fun closeInsideAQuoteCannotReopenTheRigOrPriceThePeer() {
+        for (result in listOf(Growth(8, 4), null)) {
+            val fake = Fake()
+            val pair = ObjectPair(upper, lower, Tier.Reference, fake)
+            fake.quote = {
+                assertEquals(Side.Upper, it)
+                pair.close()
+                result
+            }
+            assertTrue(pair.live().isEmpty())
+            assertEquals(listOf("close"), fake.events)
+            assertEquals(Usage(0, 0, 0), fake.measure())
+        }
+    }
+
+    @Test fun terminalMidReleaseCannotReadOrOpenTheReplacement() {
+        val fake = Fake()
+        lateinit var pair: ObjectPair
+        val host = object : Viewer by fake {
+            override fun measure(): Usage? {
+                assertFalse("read a retired viewer", "close" in fake.events)
+                return fake.measure()
+            }
+
+            override fun release(side: Side) {
+                fake.release(side)
+                pair.close()
+            }
+        }
+        pair = ObjectPair(upper, lower, Tier.Mid, host)
+        assertEquals(listOf(true, false), pair.live())
+        pair.touch(Side.Lower)
+        assertTrue(pair.live().isEmpty())
+        assertEquals(listOf("open/a", "drop/Upper", "close"), fake.events)
+        assertEquals(Usage(0, 0, 0), fake.measure())
+    }
+
+    @Test fun bufferLayoutCannotReturnAQuoteAfterClose() {
+        lateinit var slots: BufferViewer
+        slots = BufferViewer({ 0L }, { _, _ ->
+            slots.close()
+            Growth(8, 4)
+        }) { _, _, _, _ -> error("load after close") }
+        assertNull(slots.peakGrowth(Side.Upper, "a"))
+        assertFalse(slots.open(Side.Upper, "a", 12))
+        assertEquals(Usage(0, 0, 0), slots.measure())
+    }
+
+    @Test fun terminalMeterFailureCannotReturnAFrameForTheClosedPair() =
+        closeOnLastRead { assertTrue(it.frames(400.0).isEmpty()) }
+
+    @Test fun terminalMeterFailureDuringFirstPickCannotHitOrSubmitAStill() =
+        closeOnLastRead { pair ->
+            pair.pick(Side.Lower, 400.0, { error("closed pick") }) { _, _ -> fail() }
+        }
+
+    private fun closeOnLastRead(refresh: (ObjectPair) -> Unit) {
+        lateinit var pair: ObjectPair
+        var loaded = false
+        val loads = mutableListOf<Side>()
+        val slots = BufferViewer({
+            if (loaded) {
+                loaded = false
+                pair.close()
+                error("shared counter lost after close")
+            }
+            0L
+        }, { _, _ -> Growth(32, 4) }) { side, _, _, _ ->
+            loads.add(side)
+            loaded = side == Side.Lower
+            true
+        }
+        pair = ObjectPair(upper.copy(liveBytes = 32), lower.copy(liveBytes = 32), Tier.Reference, slots)
+        refresh(pair)
+        assertEquals(listOf(Side.Upper, Side.Lower), loads)
+        for (side in Side.entries) assertNull(slots.pixels(side))
+        assertEquals(Usage(0, 0, 0), slots.measure())
+        assertFalse(slots.withSharedBytes(1) { fail() })
+        assertTrue(pair.frames(400.0).isEmpty())
     }
 
     @Test fun closeInsideSharedReadCannotStartScratchOrAnotherLoadStep() {

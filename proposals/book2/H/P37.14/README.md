@@ -10,9 +10,9 @@ Give one serialized session a single lazy `Viewer` for both sides. The host supp
 
 The strict decimal ceiling is **109,999,999 added bytes**. Before allocating, the host must supply `peakGrowth(side, asset)` for the current rig. Include every increase in retained bytes, including new shared allocations, and the maximum overlapping temporary bytes for opening that slot. Unknown, malformed or oversized bounds skip admission. A Mid swap checks feasibility first, releases and verifies the old slot, then asks again because the rig may have changed.
 
-`open` receives only the approved total. The host must enforce that limit before each allocation or reject the open. Staging must be gone when it returns. Reconcile the measured increases in each pool against the retained bound, without netting off refunds elsewhere. The next admission uses measured usage. An invalid post-release quote, failed or partial open, stale release, missing measurement or budget breach retires the entire rig. `useStills()` handles loss or trim and keeps poses and picks available. `close()` ends the session. Viewer close must release partial allocations without throwing. Host calls are synchronous and must not reenter the session.
+`open` receives only the approved total. The host must enforce that limit before each allocation or reject the open. Staging must be gone when it returns. Reconcile the measured increases in each pool against the retained bound, without netting off refunds elsewhere. The next admission uses measured usage. An invalid post-release quote, failed or partial open, stale release, missing measurement or budget breach retires the entire rig. `useStills()` handles loss or trim and keeps poses and picks available. `close()` ends the session. Viewer close must release partial allocations without throwing. Host calls are synchronous. Only terminal close may reenter the session on its owning thread.
 
-Fifty-five synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
+Sixty-four synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
 
 If the viewer reports `OutOfMemoryError` during live refresh or admission, the pair retires the rig and
 keeps the nearest stills for the rest of the session. Tests inject this error while reading usage with
@@ -237,8 +237,32 @@ the rival releases. A fresh session can then load. The original eight-byte draw 
 the handoff. The platform charge above baseline follows 83 → 47 → 51 → 47 → 79 → 83 →
 76 → 44 → 40 → 32 → 0. The counters model synthetic reservations only.
 
-For the 195-case joint replay (112 H and 83 K), set LIB as above and run in Bash from the H checkout.
-Set K_ROOT to a checkout of book2/work-k at `53b356148b452c619441964db327c750f76d47d1`
+## Terminal close during a frame or tap
+
+A final meter read can close the entire pair and then throw while the lower slot is
+opening. The upper slot was already visible to the viewer. Recheck closure before
+returning either frame. This also protects the first tap, which may refresh the frames
+before trying a hit. If the hit itself closes the pair, discard any hotspot it returns.
+The three standalone cases expect no frame or submission after terminal close.
+Ordinary meter loss on an open pair still allows the player to use both stills.
+
+Six more cases interrupt admission. A host can close the pair from a successful
+measurement, an accepted or refused quote, a successful open or a Mid release.
+Stop before calling the retired viewer again. A buffer layout that closes the viewer
+cannot issue a quote. If a different thread closes the viewer during staging approval,
+the loader never starts. The opening reservation returns 36 bytes while the worker
+keeps its seven until it finishes.
+
+Two joint cases cover idle and covered uploads. The loader retains 32 of 36 bytes.
+The last meter read closes the viewer, a rival takes the four staging bytes and the
+read throws. No pixels appear. A failed terminal refund leaves 83 bytes charged.
+The retry returns only 32, leaving 51. With the rival still present a new 36-byte
+upload must wait. Returning its four bytes leaves 47, so a fresh upload can fit.
+Old callbacks must spare both live draws. Final releases return to baseline.
+
+For the 208-case joint replay (123 H and 85 K), set LIB as above and run in Bash
+from the H checkout.
+Set K_ROOT to a checkout of book2/work-k at `ae0354224de31fb9a9c0a666e8a11d85ca4a0632`
 and BASE to the Book 1 checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`.
 Both are read-only inputs. Use the same tier fixture as K's visible.sh.
 

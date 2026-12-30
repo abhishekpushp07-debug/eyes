@@ -66,7 +66,7 @@ internal class ObjectPair(
         private data class Quote(val side: Side, val asset: String, val growth: Growth)
         private val slots = arrayOfNulls<ByteArray>(2)
         private var pending: Quote? = null
-        private var closed = false
+        @Volatile private var closed = false
         private var reserved = 0L
 
         @Synchronized override fun measure(): Usage? {
@@ -101,7 +101,7 @@ internal class ObjectPair(
             pending = null
             if (closed || slots[side.ordinal] != null) return null
             val growth = layout(side, asset) ?: return null
-            if (!growth.fits(MAX_ADDED)) return null
+            if (closed || !growth.fits(MAX_ADDED)) return null
             pending = Quote(side, asset, growth)
             return growth
         }
@@ -118,7 +118,7 @@ internal class ObjectPair(
                 val retained = allocate(growth.retained) ?: return false
                 if (!canContinue()) return false
                 val staging = allocate(growth.staging) ?: return false
-                if (!load(side, asset, retained, staging) || !canContinue()) return false
+                if (closed || !load(side, asset, retained, staging) || !canContinue()) return false
                 ready = retained
             } finally {
                 // A close during the load wins before any successful result can become visible.
@@ -133,7 +133,7 @@ internal class ObjectPair(
 
         private fun allocate(bytes: Long): ByteArray? = try {
             // A host under pressure can veto either array after the full peak is reserved.
-            if (allowAllocation(bytes, synchronized(this) { reserved })) {
+            if (allowAllocation(bytes, synchronized(this) { reserved }) && !closed) {
                 ByteArray(bytes.toInt())
             } else null
         } catch (_: OutOfMemoryError) {
@@ -232,7 +232,10 @@ internal class ObjectPair(
     }
 
     private fun measured(): Usage? {
+        // A quote or release may close the pair. A successful read can also close it.
+        if (closed) return null
         val bytes = viewer.measure() ?: return null
+        if (closed) return null
         val retained = bytes.retainedBytes ?: return null
         if (bytes.reserved !in 0L..(MAX_ADDED - retained)) return null
         if ((bytes.upper > 0) != live[0] || (bytes.lower > 0) != live[1]) return null
@@ -244,6 +247,7 @@ internal class ObjectPair(
         try {
             var usage = measured() ?: return useStills()
             for (i in intArrayOf(active.ordinal, 1 - active.ordinal)) {
+                if (closed) return
                 if (!valid[i]) continue
                 if (!live[i]) {
                     val side = Side.entries[i]
@@ -280,6 +284,7 @@ internal class ObjectPair(
                     if (!bound.fits(usage.free)) continue
                     val before = usage
                     if (!viewer.open(side, item.asset, bound.retained + bound.staging)) return useStills()
+                    if (closed) return
                     live[i] = true
                     usage = measured() ?: return useStills()
                     if (usage.growthFrom(before) > bound.retained) return useStills()
@@ -297,6 +302,8 @@ internal class ObjectPair(
     fun frames(spanPx: Double): List<Frame> {
         if (closed) return emptyList()
         if (spanPx.isFinite() && spanPx > 0) syncLive()
+        // A terminal close inside the meter also cancels a refresh started by pick.
+        if (closed) return emptyList()
         displayedSpan = spanPx
         return items.mapIndexed { i, item ->
             val pose = poses[i]
@@ -322,6 +329,7 @@ internal class ObjectPair(
         val frame = displayed[side.ordinal] ?: return
         if (frame.spanPx <= 0 || (!frame.live && frame.still == null)) return
         val hotspot = hit(frame)
+        if (closed) return
         touch(side)
         if (!hotspot.isNullOrBlank()) submit(frame.asset, hotspot)
     }

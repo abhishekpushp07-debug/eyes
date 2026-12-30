@@ -56,8 +56,14 @@ class ReferenceCloseTest {
     @Test fun recoveredMeterCannotPublishRejectedCoveredPixelsOrSpendRivalStaging() =
         closeWithWorker(83, false, true, Fresh.Covered, interruption = Interruption.Recovered)
 
+    @Test fun idleLastReadCloseWithAFailedRefundCannotSpendRivalStaging() =
+        closeWithWorker(83, false, true, Fresh.Idle, interruption = Interruption.LastRead)
+
+    @Test fun coveredLastReadCloseWithAFailedRefundCannotSpendRivalStaging() =
+        closeWithWorker(83, false, true, Fresh.Covered, interruption = Interruption.LastRead)
+
     private enum class Fresh { Idle, Covered }
-    private enum class Interruption { Close, Meter, Recovered }
+    private enum class Interruption { Close, Meter, Recovered, LastRead }
 
     private fun compete(room: Long, fresh: Fresh, workerFirst: Boolean = false) =
         closeWithWorker(room, stageFirst = false, failRefund = true, fresh = fresh, workerFirst = workerFirst)
@@ -110,6 +116,7 @@ class ReferenceCloseTest {
         var hidden: MemoryBudget.Reservation? = null
         var attempts = 0
         var interrupted: MemoryBudget.Reservation? = null
+        var rivalStaging: MemoryBudget.Reservation? = null
         fun preload(mode: Fresh = Fresh.Idle, interrupt: Interruption? = null): StatePreload<Int> {
             val facade = StatePreload.PlannedFacade<Int>(
                 TextureCaps(false, true, 4), true, { hidden?.bytes ?: 0L },
@@ -121,11 +128,26 @@ class ReferenceCloseTest {
                     if (pin == null) Step.FAILED else if (interrupt != null) {
                         val layout = Growth(batch.plan.bytes, batch.peakBytes - batch.plan.bytes)
                         lateinit var upload: BufferViewer
-                        upload = BufferViewer({ if (readable) 0L else null }, { _, _ -> layout }) { _, _, pixels, _ ->
+                        var retainedBeforeClose = false
+                        upload = BufferViewer({
+                            if (retainedBeforeClose) {
+                                retainedBeforeClose = false
+                                upload.close()
+                                rivalStaging = checkNotNull(budget.tryReserve(pool, 4))
+                                charged(83)
+                                throw fault
+                            }
+                            if (readable) 0L else null
+                        }, { _, _ -> layout }) { _, _, pixels, _ ->
                             charged(83)
                             assertNull(pin.share())
                             assertEquals(Usage(0, 0, 0, 36), upload.measure())
-                            if (interrupt == Interruption.Close) {
+                            if (interrupt == Interruption.LastRead) {
+                                check(pin.retain(pixels.size.toLong()))
+                                charged(79)
+                                retainedBeforeClose = true
+                                true
+                            } else if (interrupt == Interruption.Close) {
                                 upload.close()
                                 true
                             } else {
@@ -146,13 +168,21 @@ class ReferenceCloseTest {
                             }
                         }
                         assertEquals(layout, upload.peakGrowth(Side.Lower, "b"))
-                        assertFalse(upload.open(Side.Lower, "b", pin.bytes))
+                        if (interrupt == Interruption.LastRead) {
+                            assertSame(fault, assertThrows(IllegalStateException::class.java) {
+                                upload.open(Side.Lower, "b", pin.bytes)
+                            })
+                            assertEquals(32L, pin.bytes)
+                            assertEquals(4L, rivalStaging?.bytes)
+                        } else assertFalse(upload.open(Side.Lower, "b", pin.bytes))
                         readable = true
                         assertFalse(upload.open(Side.Lower, "b", pin.bytes))
                         assertNull(upload.pixels(Side.Lower))
                         assertEquals(Usage(0, 0, 0), upload.measure())
                         upload.close()
-                        if (interrupt == Interruption.Close) pin.cancel()
+                        if (interrupt == Interruption.Close || interrupt == Interruption.LastRead) {
+                            pin.cancel()
+                        }
                         interrupted = pin
                         Step.FAILED
                     } else {
@@ -254,7 +284,8 @@ class ReferenceCloseTest {
                     val cancelled = checkNotNull(interrupted)
                     assertFalse(cancelled.retain(32))
                     assertFalse(cancelled.retain(1))
-                    failedRelease(cancelled, 36)
+                    assertNull(cancelled.share())
+                    failedRelease(cancelled, if (interruption == Interruption.LastRead) 32 else 36)
                     assertEquals(7L, worker.bytes)
                     assertEquals(32L, nextDraw.bytes)
                     assertEquals(8L, draw.bytes)
@@ -269,11 +300,13 @@ class ReferenceCloseTest {
                     assertEquals(8L, current.bytes)
                     charged(83)
 
-                    // Return only the cancelled peak, then reuse it with both older refunds pending.
+                    // The last read already returned staging. A retry may refund only the retained 32.
                     cancelled.release()
-                    charged(47)
-                    if (interruption == Interruption.Recovered) {
-                        val rival = checkNotNull(budget.tryReserve(pool, 4))
+                    charged(if (interruption == Interruption.LastRead) 51 else 47)
+                    val contend = interruption == Interruption.Recovered || interruption == Interruption.LastRead
+                    if (contend) {
+                        val rival = rivalStaging ?: checkNotNull(budget.tryReserve(pool, 4))
+                        assertEquals(4L, rival.bytes)
                         val refused = preload(fresh)
                         assertEquals(Route.STILLS, refused.request(1))
                         assertNull(hidden)
@@ -287,7 +320,7 @@ class ReferenceCloseTest {
                     }
                     val retry = preload(fresh)
                     assertEquals(Route.STAGED, retry.request(1))
-                    assertEquals(if (interruption == Interruption.Recovered) 4 else 3, attempts)
+                    assertEquals(if (contend) 4 else 3, attempts)
                     val visible = checkNotNull(hidden?.share())
                     retry.close()
                     charged(79)
