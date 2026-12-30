@@ -98,8 +98,7 @@ internal class Worlds(
         for (op in ops) {
             worlds = worlds.flatMap { it.late(op) }.flatMapTo(mutableSetOf()) { it.play(op) }
             if (flags.values.any { it == op }) worlds = worlds.mapTo(mutableSetOf()) { it.forget(op) }
-            // Too many worlds to tell them apart. A check that cannot be sure does not accuse.
-            if (worlds.size > LIMIT) return Verdict(Reach.Yes, met = true)
+            if (worlds.size > LIMIT) return Verdict(Reach.Unknown, met = true)
         }
         worlds.forEach { it.late(end) }
         return Verdict(reach(), together)

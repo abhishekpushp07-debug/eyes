@@ -69,13 +69,13 @@ internal class ShutLocks(
         val things = kept.associateWith { Thing("", it.locks.flatMap(::opened).toSet() + it.elsewhere) }
         val here = Spot(episode, asked.pc)
         val found = roads.find(here, ways.map { way -> way.map(things::getValue) })
-        // With too many flags the road may not be there at all, and this rule refuses the chapter.
-        val open = found?.takeIf { it.tooMany == null } ?: return null
-        val on =
-            open.roads
-                .filter(String::isNotEmpty)
-                .joinToString(" or ")
-                .let { if (it.isEmpty()) "" else " ($it)" }
+        if (found?.tooMany != null) {
+            val ids = kept.flatMap { it.locks }.mapTo(linkedSetOf()) { it.id }.joinToString()
+            return notChecked(story.ref(asked.pc), "Is one way to its answer always open by then ([[lock]] $ids)?")
+        }
+        val open = found ?: return null
+        val some = open.roads.filter(String::isNotEmpty)
+        val on = if (some.isEmpty()) "" else some.joinToString(" or ", " (", ")")
         // A lock that he had to open to come here is none that he could have left shut.
         val left = things.filterValues { roads.find(here, listOf(listOf(it))) != null }.keys
         val locks = left.flatMap { it.locks }.distinct().sortedBy { it.ask }

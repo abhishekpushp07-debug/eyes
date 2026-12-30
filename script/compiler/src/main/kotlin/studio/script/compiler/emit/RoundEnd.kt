@@ -13,7 +13,6 @@ import studio.script.compiler.bind.StoryTables
 import studio.script.compiler.bind.opensIn
 import studio.script.compiler.check.ActionCheck
 import studio.script.compiler.check.KnownFindings
-import studio.script.compiler.check.heldFor
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonAssembler
 import studio.script.compiler.resolve.SeasonTree
@@ -65,8 +64,8 @@ internal class RoundEnd(
         return season.problems.flatMap { problem ->
             when {
                 season.tree.isLater(problem.ref) -> listOf(problem)
-                problem.code in HELD -> listOf(problem.copy(severity = Severity.ERROR))
-                else -> listOf(problem).heldFor(known)
+                problem.code in HELD -> listOf(known.held(problem))
+                else -> listOf(problem)
             }
         }
     }
@@ -137,10 +136,19 @@ internal class RoundEnd(
 
     private companion object {
         /**
-         * What a draft may keep and a release may not: a message with a film that runs too long, and a question that nobody
-         * can answer who did not keep the words from before a change.
+         * The one list of what a draft may keep and a release may not (decisions 157 and 158): a film in a message that
+         * runs too long, a question that somebody cannot answer on his road, a reader whom he could not notice, and
+         * whatever the studio had to stop counting. STORY_RULE_FAILED never comes in here, a long logline has it too.
          */
-        val HELD = setOf(ProblemCode.BIND_CLIP_INVALID, ProblemCode.STORY_ANSWER_CHANGED)
+        val HELD =
+            setOf(
+                ProblemCode.BIND_CLIP_INVALID,
+                ProblemCode.STORY_ANSWER_ABSENT,
+                ProblemCode.STORY_ANSWER_CHANGED,
+                ProblemCode.STORY_ANSWER_UNCHECKED,
+                ProblemCode.STORY_WATCH_UNFAIR,
+                ProblemCode.STORY_NOT_CHECKED,
+            )
 
         /** The script of an episode or its bindings. */
         val EPISODE = Regex("""(?:^|/)e(\d+)\.(?:story|bind\.toml)$""")

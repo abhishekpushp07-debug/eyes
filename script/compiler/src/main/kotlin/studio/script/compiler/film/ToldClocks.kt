@@ -6,6 +6,7 @@ import studio.kernel.SourceRef
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.BindingFile
 import studio.script.compiler.bind.invalid
+import studio.script.compiler.check.Reach
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.ScriptLines
@@ -44,11 +45,21 @@ internal class ToldClocks(
             return no(ref, "${hits.joinToString(" and ") { "Episode ${it.episode}" }} have this line. Copy more of it")
         }
         val here = hit.episode == own
+        val reach = arrival.reach(hit, episode, wall)
         return when {
-            (here && hit.pc == wall) || arrival.surely(hit, episode, wall) -> Outcome.Ok(ToldClock.Before)
+            (here && hit.pc == wall) || reach == Reach.Yes -> Outcome.Ok(ToldClock.Before)
             here -> Outcome.Ok(ToldClock.At(hit.pc))
-            else -> no(ref, "Not everybody has read this line of episode ${hit.episode}. $AGAIN")
+            else -> no(ref, "${unread(hit, reach)}. $AGAIN")
         }
+    }
+
+    private fun unread(
+        line: StoryLine,
+        reach: Reach,
+    ) = if (reach == Reach.Unknown) {
+        "Too many roads to tell whether everybody has read this line"
+    } else {
+        "Not everybody has read this line of episode ${line.episode}"
     }
 
     private fun line(

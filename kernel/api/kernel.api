@@ -635,6 +635,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field STORY_NAME_CLASH Lstudio/kernel/ProblemCode;
 	public static final field STORY_NEED_OPEN Lstudio/kernel/ProblemCode;
 	public static final field STORY_NEED_PLANNED Lstudio/kernel/ProblemCode;
+	public static final field STORY_NOT_CHECKED Lstudio/kernel/ProblemCode;
 	public static final field STORY_PAPER_FALSE_FIT Lstudio/kernel/ProblemCode;
 	public static final field STORY_PAPER_NO_GROUND Lstudio/kernel/ProblemCode;
 	public static final field STORY_PASSAGE_UNENTERED Lstudio/kernel/ProblemCode;

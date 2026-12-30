@@ -125,7 +125,7 @@ private class SealRules(
             }
 
             is Outcome.Err -> {
-                roads.problems.map { it.copy(severity = Severity.WARNING, ref = seal.at) }
+                roads.unproven(seal.at, "Does it open once on every road, and never before it is asked?")
             }
         }
 

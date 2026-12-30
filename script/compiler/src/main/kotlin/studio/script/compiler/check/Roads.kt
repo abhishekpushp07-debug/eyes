@@ -106,8 +106,8 @@ internal class Roads private constructor(
         }
 
         private fun unproven(why: String): Outcome.Err {
-            val message = "Not proven, too many roads: $why."
-            return Outcome.Err(listOf(Problem(ProblemCode.STORY_RULE_FAILED, Severity.ERROR, message)))
+            val message = "Not checked: more roads lead here than the studio can follow, $why."
+            return Outcome.Err(listOf(Problem(ProblemCode.STORY_NOT_CHECKED, Severity.ERROR, message)))
         }
     }
 }

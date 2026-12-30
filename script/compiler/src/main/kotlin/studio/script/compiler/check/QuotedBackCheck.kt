@@ -190,11 +190,12 @@ private class QuoteRules(
             season.input.episodes
                 .map { it.pack }
                 .filter { it.header.episode <= here.episode }
-        val roads = Roads.of(packs, form.watched + here, season.input.source.player).getOrNull()
-        if (roads == null) {
-            val text = "Too many roads lead here to tell whether his paper always says \"${quote.says}\". "
-            return warning(text + "See that this line makes sense alone as well", BIND_CLAUSE_INVALID)
-        }
+        val roads =
+            Roads.of(packs, form.watched + here, season.input.source.player).getOrNull()
+                ?: return notChecked(
+                    at(".at"),
+                    "Does his paper always say \"${quote.says}\" by then, or does this line make sense alone?",
+                )
         val all = roads.at(here)
         val road = all.filterNot(form::isSure).minByOrNull { it.turns.size } ?: return null
         val often = if (all.none { form.pages(it).any(form::holds) }) "On no road" else "Not on every road"
@@ -220,6 +221,12 @@ private class QuoteRules(
         val (who, reach) =
             reaches.firstOrNull()?.takeIf { reaches.none { (_, reach) -> reach == Reach.Yes } }
                 ?: return null
+        if (reaches.any { (_, reach) ->
+                reach == Reach.Unknown
+            }
+        ) {
+            return notChecked(at(".at"), "Does '$who' always know this paper by then?")
+        }
         return stranger(who, reach)
     }
 

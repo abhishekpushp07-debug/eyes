@@ -4,7 +4,6 @@ import studio.kernel.ContactId
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
-import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.bind.invalid
@@ -16,6 +15,7 @@ import studio.script.compiler.check.Roads
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.Source
 import studio.script.compiler.check.openUntil
+import studio.script.compiler.check.unproven
 import studio.script.compiler.check.written
 import studio.script.model.ir.Target
 
@@ -40,7 +40,7 @@ internal class PaperRoads(
         val watched = open.values.flatten().map { it.fact } + place
         return when (val roads = Roads.of(packs.values.toList(), watched, player)) {
             is Outcome.Err -> {
-                roads.problems.map { it.copy(severity = Severity.WARNING, ref = ref) }
+                roads.unproven(ref, "Does he always have the papers of this question by then?")
             }
 
             is Outcome.Ok -> {

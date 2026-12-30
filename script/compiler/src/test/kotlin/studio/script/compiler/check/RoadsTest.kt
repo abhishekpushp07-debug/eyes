@@ -220,8 +220,7 @@ internal class RoadsTest {
         val season = listOf(pack(FIRST, free.indices.map(Op::Ask) + end, free))
         val watched = free.indices.map { Fact.Flagged(FlagId("F$it")) }
         val problem = Roads.of(season, watched, player, limit = LIMIT).problemsOrEmpty().single()
-        assertEquals(ProblemCode.STORY_RULE_FAILED, problem.code)
-        assertTrue("Not proven" in problem.message)
+        assertEquals(ProblemCode.STORY_NOT_CHECKED, problem.code)
         assertEquals(FIRST shl LIMIT, roads(season, watched).end.size)
     }
 }

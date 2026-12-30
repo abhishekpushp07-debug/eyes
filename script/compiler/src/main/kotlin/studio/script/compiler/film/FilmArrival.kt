@@ -1,13 +1,16 @@
 package studio.script.compiler.film
 
 import studio.kernel.AssetId
+import studio.kernel.Problem
 import studio.kernel.SourceRef
+import studio.script.compiler.bind.invalid
 import studio.script.compiler.check.Moment
 import studio.script.compiler.check.Reach
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.Speech
 import studio.script.compiler.check.WatchBooks
 import studio.script.compiler.check.lack
+import studio.script.compiler.check.notChecked
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
@@ -34,18 +37,21 @@ internal class FilmArrival(
             }.groupBy({ it.first }, { it.second })
     }
 
-    /** Why the question at operation [pc] would open nothing. Null when all of [artifact] has surely come. */
+    /** Why the question at operation [pc] would open nothing, said at [ref]. Null when all of [artifact] has surely come. */
     fun fault(
         artifact: FilmArtifact,
         episode: LoweredEpisode,
         pc: Int,
-    ): String? {
+        ref: SourceRef,
+    ): Problem? {
         val send = if (artifact.kind == WALL) "hand it over" else "send it"
         return artifact.ids.firstNotNullOfOrNull { id ->
             val reach = reach(artifact.kind, id, episode, pc)
             val (up, down) = if (reach == Reach.No) "further up" to "below it" else "above the branch" to "into it"
+            if (reach == Reach.Unknown) return notChecked(ref, "Has '$id' always come by then?")
             reach.lack()?.let {
-                "BIND_ASKED_TOO_SOON: '$id' has not come$it when this is asked, so $send $up or move the question $down"
+                val so = "so $send $up or move the question $down"
+                invalid(ref, "BIND_ASKED_TOO_SOON: '$id' has not come$it when this is asked, $so", artifact.code)
             }
         }
     }
@@ -68,13 +74,13 @@ internal class FilmArrival(
     }
 
     /** Whether [line] was played on every road that leads to [pc] of [episode]. Below zero is before the episode. */
-    fun surely(
+    fun reach(
         line: StoryLine,
         episode: LoweredEpisode,
         pc: Int,
-    ): Boolean {
+    ): Reach {
         val by = maxOf(pc, FIRST)
-        return played(listOf(at(line.episode, line.pc)), episode.sources.refs[by], episode.at(by)) == Reach.Yes
+        return played(listOf(at(line.episode, line.pc)), episode.sources.refs[by], episode.at(by))
     }
 
     /** The player has whatever was played, so each operation stands for words he hears himself. */
