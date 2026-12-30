@@ -131,13 +131,16 @@ internal class MediaSessionFixture(
             { it.state },
         )
 
-    fun unlock(time: MediaSession) {
+    fun unlock(
+        time: MediaSession,
+        preview: String = if (voice) "Voice note · 1:00" else "Image",
+    ) {
         time.director.intent(Intent.SetPace(Pace.INSTANT))
         time.advance(0L)
         val notice =
             time.director.state.value.director.notices
                 .single()
-        assertEquals(if (voice) "Voice note · 1:00" else "Image", notice.preview)
+        assertEquals(preview, notice.preview)
         time.director.intent(Intent.Unlock(notice))
         time.advanceUntilIdle()
     }
