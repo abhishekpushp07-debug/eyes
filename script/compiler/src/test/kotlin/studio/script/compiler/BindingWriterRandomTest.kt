@@ -173,7 +173,7 @@ class BindingWriterRandomTest {
             }
 
             else -> {
-                fresh(data, "$path.made[0]", value)
+                fresh(data, "$path.unheard[0]", value)
             }
         }
     }
