@@ -47,7 +47,8 @@ class CaseHeldTest {
         for (paused in listOf(false, true)) {
             case.open().use { time ->
                 val session = time.director
-                val row = session.state.value.view.items(OpContext.InThread(LINE.thread)).first()
+                val view = session.state.value.view
+                val row = view.items(OpContext.InThread(LINE.thread)).first()
                 val meanwhile = if (paused) Intent.Pause else Intent.Play(Input.SavePin(LINE.thread, row.seq))
                 val sent = mutableListOf<() -> Unit>()
                 assertTrue(Cases.lay(session, session.state.value, table, { sent += it }, { error("It holds") }))
