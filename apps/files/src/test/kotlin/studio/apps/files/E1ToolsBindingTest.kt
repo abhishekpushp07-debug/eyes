@@ -2,8 +2,12 @@ package studio.apps.files
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
+import studio.apps.files.log.LogTable
+import studio.apps.files.log.isBook
 import studio.engine.search.FileSearch
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -11,6 +15,7 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.recordIn
 import studio.testkit.Fixtures
 import kotlin.test.Test
 
@@ -38,6 +43,39 @@ internal class E1ToolsBindingTest {
             }
         check(source == pages.joinToString(" "))
     }
+
+    /** What he held last evening is still in his hands, so its lines are still there, and a book is still a book. */
+    @Test
+    fun aPaperOfAnEarlierEveningOpensWithItsLines() {
+        val next = evening(root, THREE.dec())
+        for (file in checkNotNull(title.files).files) {
+            val (then, now) =
+                listOf(pack, next).map { day ->
+                    day.documentPages(file).flatMap { it.lines }.map { it.text }
+                }
+            check(then.isNotEmpty() && then == now)
+        }
+        val folder = "build/titles/p61"
+        val own = evening(folder, THREE)
+        val book = own.direction.getValue("log.gate-book")
+        val source = FileContent.Log("gate-book", FileOrigin(own.header.season, THREE))
+        val header = own.header.copy(episode = THREE.inc())
+        val later = EpisodePack(header, emptyList(), direction = mapOf(source.recordIn(header) to book))
+        check(own.isBook(source) && later.isBook(source))
+        check(
+            LogTable.of(own, source).lines.isNotEmpty() &&
+                LogTable.of(own, source).lines == LogTable.of(later, source).lines,
+        )
+        val bag = FileContent.Log("bag-31", FileOrigin(own.header.season, THREE.dec()))
+        val (then, now) = listOf(evening(folder, THREE.dec()), own).map { LogTable.of(it, bag).lines }
+        check(then.isNotEmpty() && then == now)
+        check(LogTable.of(evening(folder, THREE.dec()), source).lines.isEmpty())
+    }
+
+    private fun evening(
+        folder: String,
+        number: Int,
+    ): EpisodePack = checkNotNull(PackCodec.V1.decode(Fixtures.bytes("$folder/s1/e0$number.pack")).getOrNull())
 
     @Test
     fun theTwoNamesInTheFilesQuestionHaveNoFileButRemainInTheExistingPage() {

@@ -8,6 +8,7 @@ import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
+import studio.script.model.story.recordIn
 
 /** The name of the paper that lies open to the player, and the words that stand where [target] points. */
 internal fun Asked.passage(target: Target): Pair<String, String> {
@@ -29,14 +30,14 @@ private fun Asked.lines(paper: FileDef): List<String> =
     when (val source = paper.source) {
         is FileContent.Log -> {
             FileContent.Log.Table
-                .read(pack.direction["log.${source.id}"])
+                .read(pack.direction[source.recordIn(pack.header)])
                 ?.rows
                 .orEmpty()
                 .map { "${it.time.format()} · ${it.label}" }
         }
 
         is FileContent.Document -> {
-            (pack.direction["doc.${source.id}"]?.get("pages") as? JsonArray)
+            (pack.direction[source.recordIn(pack.header)]?.get("pages") as? JsonArray)
                 .orEmpty()
                 .flatMap { (it as? JsonPrimitive)?.content.orEmpty().lines() }
         }

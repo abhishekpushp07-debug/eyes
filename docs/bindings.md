@@ -308,6 +308,10 @@ positive `episode` number and a unique `anchor`. Keep the trigger reachable
 before a manual grant. A file that contains a paper can be its pin's source
 with `source = "file(receipt)"`.
 
+Whatever opened on one evening stays open in every later episode of its season.
+The pages of a document and the rows of a log go on with it, so a later pack
+grows by them. What `[papers]` says of the sheet stays in its own episode.
+
 With a directory, `file(receipt)` addresses the directory ID. A document
 target such as `line(receipt, 2)` counts lines from one across all pages.
 An empty document may omit its pages during development. The player can

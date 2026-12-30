@@ -68,10 +68,11 @@ class ChatStringsTest {
     @Test
     fun aRowThatWaitsForHimSaysSoInEachLanguage() {
         val waits = sampleRow(1).copy(unread = 0, waits = true)
+        val chosen = Words.of("hi-Latn").text(P53Words.ROW_WAITS).substringAfterLast("}, ")
         val said =
             mapOf(
                 "en" to "Contact 1, Hi, waiting for you",
-                "hi-Latn" to Words.of("hi-Latn").text(P53Words.ROW_WAITS, "title" to "Contact 1", "preview" to "Hi"),
+                "hi-Latn" to "Contact 1, Hi, $chosen",
                 "hi" to "Contact 1, Hi, आपका इंतज़ार है",
             )
         for ((language, line) in said) assertEquals(line, ChatStrings(Words.of(language)).row(waits, "Hi"))

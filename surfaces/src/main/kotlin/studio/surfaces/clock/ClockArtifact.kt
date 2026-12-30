@@ -21,11 +21,11 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDirectory
-import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 import studio.script.model.ir.VisibleInfo
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.recordIn
 import java.time.YearMonth
 
 /** A row can have a join and departure, one known time, a date alone or no stated time. */
@@ -63,7 +63,7 @@ internal sealed interface ClockSource {
         private val title: TitlePack,
         private val id: AssetId,
         private val directory: () -> FileDirectory,
-        private val load: (FileOrigin) -> EpisodePack?,
+        private val load: () -> EpisodePack?,
     ) : ClockSource {
         override suspend fun read(session: TitleSession): ClockArtifact? {
             val inventory = directory()
@@ -71,15 +71,15 @@ internal sealed interface ClockSource {
             if (title.files?.files?.singleOrNull { it.id == id } != file || !file.details.date.isValid()) return null
             val rows =
                 when (val content = file.source) {
-                    is FileContent.Log -> episode(content.origin)?.log(file, content)
-                    is FileContent.Document -> episode(content.origin)?.document(file, content)
+                    is FileContent.Log -> episode()?.log(file, content)
+                    is FileContent.Document -> episode()?.document(file, content)
                     else -> null
                 }
             if (rows.isNullOrEmpty() || inventory !== directory()) return null
             return ClockArtifact(rows) { inventory === directory() }
         }
 
-        private fun episode(origin: FileOrigin) = load(origin)?.takeIf { it.header.title == title.manifest.id }
+        private fun episode() = load()?.takeIf { it.header.title == title.manifest.id }
     }
 
     class Pins(
@@ -118,20 +118,17 @@ private fun VisibleInfo.statements(contact: (ContactId) -> String): List<ClockSt
         }
     }
 
+/** A pack has the papers of its own evening and, under another name, those he still has of earlier ones. */
 private fun EpisodePack.record(
-    origin: FileOrigin,
-    key: String,
+    name: String,
     id: String,
-): JsonObject? {
-    if (header.season != origin.season || header.episode != origin.episode) return null
-    return direction["$key.$id"]?.takeIf { it["id"].text() == id }
-}
+): JsonObject? = direction[name]?.takeIf { it["id"].text() == id }
 
 private fun EpisodePack.log(
     file: FileDef,
     content: FileContent.Log,
 ): List<ClockStatement>? {
-    val record = record(content.origin, "log", content.id) ?: return null
+    val record = record(content.recordIn(header), content.id) ?: return null
     val table = FileContent.Log.Table.read(record) ?: return null
     return table.rows.mapIndexed { index, row ->
         ClockStatement(row.label, LogRowTarget(file.id, index.inc()), StoryInstant(file.details.date, row.time))
@@ -142,7 +139,7 @@ private fun EpisodePack.document(
     file: FileDef,
     content: FileContent.Document,
 ): List<ClockStatement>? {
-    val record = record(content.origin, "doc", content.id) ?: return null
+    val record = record(content.recordIn(header), content.id) ?: return null
     val pages = record["pages"] as? JsonArray ?: return null
     val lines = pages.flatMap { it.text()?.lines() ?: return null }
     if (lines.size != content.lineCount) return null

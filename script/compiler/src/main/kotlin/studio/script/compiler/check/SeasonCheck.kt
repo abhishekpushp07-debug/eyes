@@ -187,6 +187,7 @@ internal class SeasonRules(
                 // 59
                 // 61
                 LedgerBooks,
+                EarlierPapers,
                 // 62
                 SoundMaker,
                 // 63
