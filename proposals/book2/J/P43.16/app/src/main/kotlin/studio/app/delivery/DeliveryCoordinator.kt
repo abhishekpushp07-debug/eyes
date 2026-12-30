@@ -153,9 +153,14 @@ internal class DiscardRetirement {
     }
 
     /** Run without interruption after acknowledgement or a complete rebind. Never retire a replacement. */
-    fun finish(receipts: InstallationReceipts<*>, generation: (UnitId) -> Long?, retired: (Discard) -> Unit): Boolean {
+    fun finish(
+        receipts: InstallationReceipts<*>, reserved: Attempt?, active: Attempt?,
+        generation: (UnitId) -> Long?, retired: (Discard) -> Unit,
+    ): Boolean {
         val event = confirmed ?: return true
         val id = event.attempt.id
+        // A replacement can occupy the slot before it appears in the installed snapshot.
+        if (reserved?.id == id || active?.id == id) return false
         val current = generation(id) ?: return false
         val owner = receipts.owner
         val pending = receipts.pendingGeneration(id)

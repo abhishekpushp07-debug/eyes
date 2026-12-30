@@ -129,7 +129,7 @@ class DeliveryCoordinatorTest {
             }
             return settled && finishRetirement()
         }
-        fun finishRetirement() = retirement.finish(installations, generations::get) { event ->
+        fun finishRetirement() = retirement.finish(installations, reserved, active, generations::get) { event ->
             val id = event.attempt.id
             bound = bound.filterNot { it.attempt.transfer === event.attempt && it.generation == event.generation }
             generations.remove(id)
@@ -920,7 +920,7 @@ class DeliveryCoordinatorTest {
         check(!book.discard(Discard(transfer, 2, 3), 2, 3, retirement) { error("copy") })
         check(!book.discard(event, 2, 3, retirement) { true })
         check(book.discard(event, 2, 3, retirement) { issued -> retirement.acknowledge(event) { issued === dispatch } })
-        check(retirement.finish(book, { 2L }) { check(it === event) } && !owner.current(id, 2))
+        check(retirement.finish(book, null, null, { 2L }) { check(it === event) } && !owner.current(id, 2))
         check(!book.discard(event, 2, 3, retirement) { error("duplicate") })
     }
 
@@ -2413,5 +2413,76 @@ class DeliveryCoordinatorTest {
             check(owner.confirms(id, replacement) && !owner.retire(id, original))
         }
         check(verified.size == 1 && starts == listOf(id) && port.beginForeground(1))
+    }
+
+    @Test fun interruptedRetirementWaitsForTheActiveReplacementOnColdOpen() = runBlocking {
+        val id = file(1)
+        val shell = Shell("same")
+        val app = open(shell)
+        app.reconcile(select(id, Trigger.CurrentRequested))
+        val original = checkNotNull(port.transport.active)
+        arrive(id, bad = true)
+        val old = generations.getValue(id)
+        val busy = blockSettlement()
+        now = 75
+        check(app.reconcile(select(id, Trigger.Retry)) == null && verified.single() === original)
+        check(!port.installationsCurrent && !port.beginForeground(1))
+        val client = Shell("same")
+        val retry = Attempt(client, id, true, true, false)
+        now += 1_000
+        val replacement = checkNotNull(port.transport.admit(client, id, now, true, retry))
+        port.active = retry
+        port.state(id).value = DeliveryState.Pending
+        unblockSettlement(busy)
+        val fresh = open(client)
+        check(!port.installationsCurrent && owner.current(id, old) && port.state(id).value == DeliveryState.Pending) {
+            "old retirement overwrote the live replacement"
+        }
+        val stale = select(id, Trigger.Retry)
+        check(fresh.reconcile(stale) == null && port.receipts.committed() == stale.epoch)
+        check(port.transport.active === replacement && replacement.number == 2 && !stopping)
+        check(!port.terminal(original.transfer as Attempt, DeliveryFailure.Integrity))
+        arrive(id)
+        val installed = generations.getValue(id)
+        check(installed > old && port.installationsCurrent && !owner.confirms(id, installed))
+        val cold = open(Shell("same"))
+        check(cold.reconcile(stale) == null && !port.beginForeground(1))
+        repeat(2) { check(cold.reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready) }
+        check(verified == listOf(original, replacement) && owner.confirms(id, installed) && port.beginForeground(1))
+    }
+
+    @Test fun previousFailureCannotSettleTheFreshForegroundRetry() = runBlocking {
+        val id = file(2)
+        completed.add("demo" to 1)
+        val shell = Shell("same")
+        val app = open(shell)
+        app.reconcile(select(id, Trigger.Finished))
+        val original = checkNotNull(port.active)
+        port.active = null
+        now = 50
+        port.state(id).value = DeliveryState.Failed(DeliveryFailure.Store)
+        check(port.terminal(original, DeliveryFailure.Store) && port.beginForeground(1))
+        val fresh = open(Shell("same"))
+        check(port.client == shell && port.client !== shell)
+        now = 1_049
+        link.set(Link.Metered)
+        val early = select(id, Trigger.CurrentRequested, mobile = true)
+        fresh.reconcile(early)
+        now++
+        fresh.reconcile(early)
+        fresh.reconcile(select(id, Trigger.CurrentRequested))
+        link.set(Link.Unmetered)
+        fresh.reconcile(select(id, Trigger.Finished))
+        fresh.reconcile(select(id, Trigger.ForegroundBetweenChapters))
+        check(starts == listOf(id))
+        link.set(Link.Metered)
+        fresh.reconcile(select(id, Trigger.CurrentRequested, mobile = true))
+        val current = checkNotNull(port.transport.active)
+        check(current.number == 1 && current.client === port.client && starts == listOf(id, id))
+        check(!port.terminal(original, DeliveryFailure.Store) && port.transport.active === current)
+        arrive(id)
+        check(!port.terminal(original, DeliveryFailure.Store) && !port.beginForeground(2))
+        check(open().reconcile(select(id, Trigger.ForegroundBetweenChapters)) == EpisodeAccess.Ready)
+        check(verified.single() === current && starts == listOf(id, id) && port.beginForeground(2))
     }
 }
