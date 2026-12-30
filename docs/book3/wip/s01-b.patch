@@ -1,14 +1,23 @@
-base b2a304ff757796ce406235585507c64384672882 · head of the worker 3bc4fcf8e · git apply --3way after leaving out this line
+base 4324c62e15c0e57966030a6dec68bae721035885 · head of the worker 52deaa3ae · git apply --3way after leaving out this line
 # 16efad3f2 WIP: P55.07 one table of open needs, one rule that holds a release back (decision 96)
 # a272ef49c WIP: P51.22 a road without the answer stops a release, and too many flags are said as not checked (decision 99)
 # 0c41a33bb WIP: P55.07 a title that does not compile says why in the robot's tests
 # beb332944 Merge branch 'book3/s01' into s01-b
 # 3bc4fcf8e WIP: P55.07 formatted, on top of what the first full run mended
+# 1fe90e73a Merge branch 'book3/s01' into s01-b
+# ebd9af158 WIP: P55.07 a row for a whole line, a row of another season, an action with nothing to touch (103); not compiled
+# 8de1f07b5 WIP: P55.07 a release names what is open in a chapter that was out before the rule and stops nothing there; not compiled
+# 16561b9b4 WIP: P55.07 the finished chapter changes in the test inside a comment line [skip ci]
+# fd56f4975 Merge branch 'book3/s01' into s01-b
+# 89382f27b WIP: P55.07 one question for what has a target, hasOrders [skip ci]
+# f42ce5539 Merge book3/s01 (48998b954) into s01-b [skip ci]
+# edbcbee11 Merge branch 'book3/s01' into s01-b
+# 52deaa3ae WIP: P55.07 the tests of the calls ask for what a call does, not for what waits [skip ci]
 diff --git a/docs/bindings/needs.md b/docs/bindings/needs.md
-index 807c9e3c3..82d3f3c4e 100644
+index 807c9e3c3..4199d695b 100644
 --- a/docs/bindings/needs.md
 +++ b/docs/bindings/needs.md
-@@ -1,34 +1,58 @@
+@@ -1,34 +1,66 @@
 -# `book/needs.toml`: what nobody has built yet
 +# `book/needs.toml`: what plays as plain text, and why
  
@@ -16,8 +25,9 @@ index 807c9e3c3..82d3f3c4e 100644
 -its answers as a list. It never stops the story, and it never stops you. Only when a release is made does the studio name each of them with
 -the phase that brings it.
 +You may leave this file out while you write. A thing the studio cannot do yet, an answer inside a film for example, plays as plain text: the
-+question with its answers as a list. The same happens when the studio can do it and no binding says how. It never stops the story, and it never
-+stops your evening: each kind of thing is named once, with the phase that brings it. **A release waits for all of them**, each at its line.
++question with its answers as a list. The same happens when the studio can do it and no binding says how, or when a binding names a tool or an
++`action` and no answer in it has a target, so that there is nothing to touch. It never stops the story, and it never stops your evening: each kind
++of thing is named once, with the phase that brings it. **A release waits for all of them**, each at its line.
  
  Write a row when you have decided something:
  
@@ -41,7 +51,7 @@ index 807c9e3c3..82d3f3c4e 100644
 -| `need` | `what` | The thing, copied from the first column of the page that `studioc needs` writes. Capitals do not matter. |
 -| `need` | `met` | `later`: it waits for its phase. `text`: it stays plain text for good, and no release asks again. `binding`: a block of the binding file says how it plays. |
 -| `need` | `at` | One line of the script, as in every file of `book/`. A row with it comes before a row without. Left out, the row speaks of every place. |
-+| `need` | `what` | The thing, copied from the first column of the page that `studioc needs` writes. Capitals do not matter. Left out, the row speaks of everything that the line in `at` asks for. |
++| `need` | `what` | The thing, copied from the first column of the page that `studioc needs` writes. Capitals do not matter. Left out, the row speaks of everything that is still open at the line in `at`. |
 +| `need` | `met` | `later`: it waits for its phase, and a release waits too. `text`: it stays plain text for good, and no release asks again. `binding`: a block of the binding file says how it plays. |
 +| `need` | `at` | One line of the script, as in every file of `book/`. For a change of place it is the first line under it. A row with it comes before a row without. Left out, the row speaks of every place, also of those you write later. |
 +| `need` | `why` | Needed with `text`: in three words or more, why the player misses nothing. |
@@ -63,6 +73,11 @@ index 807c9e3c3..82d3f3c4e 100644
  A question may be bound before its phase has come. Its answers are then open as a list from the start, because no hand can use the tool yet.
 +The release waits for the phase all the same.
 +
++Eight chapters were out before this rule: the six of the first title and the two of the second. Their sums stand in
++`finished-chapters.tsv` of the compiler. A release names what is open in them, each at its line, and a question without an answer too, and stops at
++none of it, because nobody but their writer may touch them. Whoever changes one letter in such a chapter has a new chapter, and the release waits for
++it as for any other. The list is closed: a new chapter gets a binding or a row with a reason, never a line there.
++
 +## For the crews: how S06 (P66.18) and S13 (P69.05) move onto this table
 +
 +1. There is one rule, `WaitsFor(source, seasons).problems(release = true)`. Every error in it is an open need, `STORY_NEED_PLANNED` with its phase
@@ -75,9 +90,11 @@ index 807c9e3c3..82d3f3c4e 100644
 +   "note how.call"` is `what = "the player places the call"`, the words of the page. For `beats = 2` write two rows with their `at`: a beat that comes later has
 +   none and is asked about again.
 +5. S13: `NeedsClosed.open(season, needs, 5..8)` is the list of rule 1 for the files of these episodes. The three words of a reason are kept.
-+6. When your phase brings a thing, set its row in `abilities.tsv` to `ready`. From then on an unbound one is open without a phase.
++6. When your phase brings a thing, set its row in `abilities.tsv` to `ready`. From then on an unbound one is open without a phase. Only what no
++   binding can say (`ALONE` in `WaitsFor.kt`: a tick, a folder that opens later) is done with that. If a note of yours needs a key of its own, say so in
++   `EpisodeNeeds.bound`, or a release waits for a binding that nobody can write.
 diff --git a/docs/dsl.md b/docs/dsl.md
-index 3217e1131..3f8cafcc1 100644
+index 62f237a3f..3910090bd 100644
 --- a/docs/dsl.md
 +++ b/docs/dsl.md
 @@ -158,7 +158,7 @@ A line `# WORD: ...` in capitals tells the platform something. One parser reads
@@ -87,7 +104,7 @@ index 3217e1131..3f8cafcc1 100644
 -| `MEANT: he is lying` | why this line is wrong on purpose; the check of names, days, calls and phones leaves it alone | right above the line or question |
 +| `MEANT: he is lying` | why this line is wrong on purpose; the check of names, days, calls and phones leaves it alone, and so does the one that asks whether a question comes before its answer | right above the line or question |
  
- - An id is capitals, digits and at most one letter more: `P0101`, `M0101b`. A time is `09:05` or `9.05`; a stretch takes `to` or a dash. What follows the next comma is for people and changes nothing.
+ - An id is capitals, digits and at most one letter more: `P0101`, `M0101b`. A time is `09:05` or `9.05`; a stretch takes `to` or a dash. What follows the next comma is for people and changes nothing, but for the three words of a `PHONE` about its date.
  - A known word that cannot be read, or stands in the wrong place, is an error at its line with the right form beside it.
 diff --git a/docs/questions.md b/docs/questions.md
 index 31ecdc0ed..e7dbd6117 100644
@@ -182,10 +199,10 @@ index e9cc11878..7275455cc 100644
  
  internal fun SeasonEpisode.said(input: SeasonInput): List<Said> {
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt
-index 723533233..70c1082e5 100644
+index 723533233..e7ff171d1 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt
-@@ -28,36 +28,48 @@ import studio.script.model.ir.parts
+@@ -28,36 +28,51 @@ import studio.script.model.ir.parts
  
  /**
   * On every road that reaches a question, one right answer to it was on the phone before: its message, its paper, its
@@ -235,13 +252,55 @@ index 723533233..70c1082e5 100644
      }
  }
  
-+/** A question that nobody can answer on some road is a warning tonight. A release waits for it. */
-+internal fun List<Problem>.heldBack(release: Boolean): List<Problem> =
-+    map { if (release && it.code == ProblemCode.STORY_ANSWER_ABSENT) it.copy(severity = Severity.ERROR) else it }
++/** What a release makes of them: it waits for a question that nobody can answer on some road, but not in a [finished] chapter. */
++internal fun List<Problem>.heldFor(finished: FinishedChapters): List<Problem> =
++    map { problem ->
++        val held = problem.code == ProblemCode.STORY_ANSWER_ABSENT && problem.ref !in finished
++        if (held) problem.copy(severity = Severity.ERROR) else problem
++    }
 +
  /** An instruction of an episode of the season, or one answer of the question that stands there. */
  internal data class Spot(
      val episode: Int,
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/FinishedChapters.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/FinishedChapters.kt
+new file mode 100644
+index 000000000..636db837a
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/FinishedChapters.kt
+@@ -0,0 +1,33 @@
++package studio.script.compiler.check
++
++import studio.kernel.Hash
++import studio.kernel.SourceRef
++import studio.script.compiler.read.TitleSource
++import java.nio.file.Files
++
++/**
++ * The chapters that were out before a release waited for anything in them, each by the sum of its bytes. Nobody but their
++ * writer may touch them, so a release says what it finds there and goes on. With the first change the rules hold again.
++ */
++internal class FinishedChapters(
++    private val source: TitleSource,
++) {
++    private val files = mutableMapOf<String, Boolean>()
++
++    operator fun contains(ref: SourceRef?): Boolean = ref != null && files.getOrPut(ref.file) { finished(ref.file) }
++
++    private fun finished(file: String): Boolean {
++        val path = source.titleDir.resolve(file)
++        return path in source.scripts && Hash.sha256(Files.readAllBytes(path)).hex in sums
++    }
++
++    companion object {
++        private const val FILE = "/finished-chapters.tsv"
++
++        val sums: Set<String> by lazy {
++            val list = checkNotNull(FinishedChapters::class.java.getResourceAsStream(FILE)) { "The list is missing" }
++            val rows = list.bufferedReader().useLines { lines -> lines.filterNot { it.startsWith("#") }.toList() }
++            rows.mapTo(mutableSetOf()) { it.substringBefore('\t') }
++        }
++    }
++}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt
 index e9603758b..c90902220 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt
@@ -329,17 +388,19 @@ index e9603758b..c90902220 100644
          val reached = FlagId("@")
  
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt
-index 591522257..c69295b69 100644
+index 591522257..6786fc13e 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt
-@@ -5,19 +5,26 @@ import studio.kernel.ProblemCode
+@@ -5,19 +5,28 @@ import studio.kernel.ProblemCode
  import studio.kernel.Severity
  import studio.kernel.SourceRef
  import studio.script.compiler.CheckedSeason
 +import studio.script.compiler.ast.Item
++import studio.script.compiler.bind.hasOrders
  import studio.script.compiler.lower.Written
  import studio.script.compiler.read.TitleSource
  import studio.script.compiler.report.EpisodeNeeds
++import studio.script.compiler.report.Need
 +import studio.script.compiler.report.NeedKind
  import studio.script.compiler.report.NeedState
  import studio.script.compiler.report.PlacedNeed
@@ -347,7 +408,6 @@ index 591522257..c69295b69 100644
 +import studio.script.compiler.resolve.SeasonEpisode
 +import studio.script.model.ir.Op
 +import studio.script.model.ir.Presentation
-+import studio.script.model.ir.Target
  import studio.script.model.nearestKey
  import studio.script.model.story.NeedBook
  import studio.script.model.story.NeedBook.Met
@@ -357,18 +417,22 @@ index 591522257..c69295b69 100644
 - * writer nothing, with a row or without. So nothing here is worse than a warning, and only a release names what still waits.
 + * The one rule of open needs. Open is a thing whose phase is still to come, and a beat whose phase is here while nothing
 + * says how it plays. Both play as plain text, so tonight they cost the writer nothing: a draft names each thing once, and
-+ * not even that when `book/needs.toml` knows of it. A release stops at every one, unless a row says why it stays text.
++ * not even that when `book/needs.toml` knows of it. A release stops at every one, unless a row says why it stays text. In
++ * [FinishedChapters] it names them and goes on.
   */
  internal class WaitsFor(
      private val source: TitleSource,
-@@ -27,28 +34,91 @@ internal class WaitsFor(
+@@ -27,28 +36,89 @@ internal class WaitsFor(
      private class Asked(
          val placed: PlacedNeed,
          val rows: List<Int>,
 +        val open: Boolean,
++        /** A block of the binding file speaks of the question, and no answer in it has a target. */
++        val begun: Boolean,
      )
  
 -    // While a season cannot be read whole, a row for it would look as if it spoke of nothing.
++    private val finished = FinishedChapters(source)
      private val book: Written<NeedBook>? =
          seasons.map { it.books.of(NeedBook.TABLE) }.takeIf { null !in it }?.firstOrNull()
      private val rows = book?.value?.need.orEmpty()
@@ -384,7 +448,6 @@ index 591522257..c69295b69 100644
      fun problems(release: Boolean): List<Problem> {
 -        if (rows.isEmpty() && !release) return emptyList()
 +        if (!whole) return emptyList()
-+        val held = if (release) Severity.ERROR else Severity.WARNING
          val asked = seasons.flatMap(::asked)
 -        val waits = if (release) asked.mapNotNull(::waiting) else emptyList()
 -        return rows.indices.mapNotNull { row -> fault(row, asked)?.let { warning(it, line(row)) } } + waits
@@ -392,11 +455,16 @@ index 591522257..c69295b69 100644
 +        val wrong =
 +            rows.indices.mapNotNull { row ->
 +                val text = fault(row, asked) ?: rows[row].unsigned() ?: return@mapNotNull null
-+                val severity = if (rows[row].unsigned() == null) Severity.WARNING else held
++                val held = release && rows[row].unsigned() != null
++                val severity = if (held) Severity.ERROR else Severity.WARNING
 +                Problem(ProblemCode.STORY_NEED_OPEN, severity, text, line(row))
 +            }
++        if (!release) return wrong + once(open.filter { it.rows.isEmpty() && it.placed.need.ref !in finished })
 +        return wrong +
-+            if (release) open.map { it.problem(". ", FOR_GOOD, held) } else once(open.filter { it.rows.isEmpty() })
++            open.map {
++                val severity = if (it.placed.need.ref in finished) Severity.WARNING else Severity.ERROR
++                it.problem(". ", FOR_GOOD, severity)
++            }
      }
  
 -    private fun asked(season: CheckedSeason): List<Asked> =
@@ -423,34 +491,25 @@ index 591522257..c69295b69 100644
 +            val told = placed.filter { it.asksHow() && !it.need.bound }.map { it.place.item }
 +            val left = lists - told.toSet()
 +            placed.map { one ->
-+                val at = listOf(one.place.item, episode.under(one.place.item))
++                val at = listOfNotNull(one.place.item, episode.under(one.place.item))
 +                val (every, here) = rows.indices.filter { rows[it].speaksOf(one) }.partition { rows[it].at == null }
-+                Asked(one, here.filter { season.lineOf(rows[it]) in at }.ifEmpty { every }, one.open(left))
++                val begun = one.place.binding == null && one.place.item in episode.bindings.overrides.choices
++                Asked(one, here.filter { season.lineOf(rows[it]) in at }.ifEmpty { every }, one.need.open(left), begun)
              }
          }
 +    }
 +
-+    /** The questions for a tool that has no answer to point at. They are asked as a list of answers. */
++    /** The questions for a tool or a hand with nothing to point at. They are asked as a list of answers. */
 +    private fun CheckedSeason.lists(): Set<SourceRef> =
 +        episodes.flatMapTo(mutableSetOf()) { episode ->
 +            episode.pack.ops.indices
 +                .filter { pc ->
 +                    val ask = (episode.pack.ops[pc] as? Op.Ask)?.let { episode.pack.interactions[it.interaction] }
-+                    ask?.present == Presentation.TOOL && ask.options.all { it.targets.all { to -> to is Target.Pick } }
++                    ask != null && ask.present in POINTED && !ask.hasOrders()
 +                }.map { episode.sources.refs[it] }
 +        }
 +
 +    private fun PlacedNeed.asksHow() = need.name.startsWith(HOW) || need.name == ANSWER
-+
-+    /** Most things play from their words alone. A note asks for more than the words below it. */
-+    private fun PlacedNeed.open(lists: Set<SourceRef>): Boolean =
-+        need.state != NeedState.Ready ||
-+            when (need.kind) {
-+                NeedKind.NOTE -> !need.bound
-+                NeedKind.FILM -> need.name == ANSWER && !need.bound
-+                NeedKind.PROMPT -> need.ref in lists
-+                else -> false
-+            }
 +
 +    /** No `at` can name a change of place, so the first line under it stands for it. */
 +    private fun SeasonEpisode.under(ref: SourceRef): SourceRef? =
@@ -463,7 +522,7 @@ index 591522257..c69295b69 100644
  
      /** The line of the script a row speaks of. Null for a row of another season. */
      private fun CheckedSeason.lineOf(row: NeedBook.Row): SourceRef? {
-@@ -57,6 +127,11 @@ internal class WaitsFor(
+@@ -57,35 +127,46 @@ internal class WaitsFor(
          return pack?.sources?.refs?.getOrNull(at.pc)
      }
  
@@ -475,7 +534,12 @@ index 591522257..c69295b69 100644
      /** The first thing that is wrong with a row, with what to write instead. */
      private fun fault(
          row: Int,
-@@ -66,7 +141,7 @@ internal class WaitsFor(
+         asked: List<Asked>,
+     ): String? {
+-        val mine = asked.filter { row in it.rows }
++        val all = asked.filter { row in it.rows }
++        // A row for its whole line is about what is open there. The rest of the line plays already, and that is well.
++        val mine = if (rows[row].what == null) all.filter { it.open }.ifEmpty { all } else all
          val first = mine.minOfOrNull { it.rows.first() }
          val met = rows[row].met
          val bound = mine.firstNotNullOfOrNull { it.placed.place.binding }
@@ -484,7 +548,10 @@ index 591522257..c69295b69 100644
          return when {
              mine.isEmpty() -> {
                  stray(row, asked)
-@@ -76,16 +151,20 @@ internal class WaitsFor(
+             }
+ 
+-            first != row -> {
++            first != row && mine.none { it.rows.first() == row } -> {
                  "Line ${line(checkNotNull(first)).line} says already how this is met. Take one of the two out"
              }
  
@@ -508,7 +575,7 @@ index 591522257..c69295b69 100644
              }
  
              else -> {
-@@ -94,13 +173,22 @@ internal class WaitsFor(
+@@ -94,13 +175,22 @@ internal class WaitsFor(
          }
      }
  
@@ -532,7 +599,7 @@ index 591522257..c69295b69 100644
          if (known.any { it.plain() == what }) {
              val whole = rows[row].at == null
              return if (whole) "Every place has a row of its own. Take this one out" else ELSEWHERE
-@@ -109,28 +197,41 @@ internal class WaitsFor(
+@@ -109,28 +199,62 @@ internal class WaitsFor(
          return "The story asks for nothing of this name. ${near ?: "Copy the first column of the page of needs"}"
      }
  
@@ -558,7 +625,12 @@ index 591522257..c69295b69 100644
 +                NeedState.New -> ProblemCode.STORY_NEED_OPEN to "Nobody builds this yet$who"
 +                NeedState.Ready -> ProblemCode.STORY_NEED_OPEN to "Nothing says yet how this plays$who"
 +            }
-+        val bind = if (need.state == NeedState.Ready) "Write its binding. " else ""
++        val bind =
++            when {
++                need.state != NeedState.Ready -> ""
++                begun -> "Its binding names nothing to touch or find: give its answers targets. "
++                else -> "Write its binding. "
++            }
 +        val message = "$waits: ${need.title}. It plays as plain text$here$bind$end"
 +        return Problem(code, severity, message.trim(), need.ref)
      }
@@ -575,8 +647,8 @@ index 591522257..c69295b69 100644
      private fun String.plain() = replace("`", "").trim().lowercase()
  
      private companion object {
++        val POINTED = setOf(Presentation.TOOL, Presentation.ACTION)
 +        const val HOW = "how"
-+        const val ANSWER = "answer"
 +        const val A_REASON = 3
 +        const val FOR_GOOD = "For good? Then met = \"text\", with why and by, in book/needs.toml"
 +        const val LATER = "Quiet until then: met = \"later\" in book/needs.toml"
@@ -587,29 +659,100 @@ index 591522257..c69295b69 100644
 +        const val NOTHING = "Say what this row is about: what = \"...\", a line of the script in at, or both"
      }
  }
++
++/**
++ * Most things play from their words alone. A note asks for more than the words below it, but not every one: a folder that
++ * opens later or a tick has no binding to wait for, so nothing is missing once its phase is here.
++ */
++internal fun Need.open(lists: Set<SourceRef>): Boolean =
++    state != NeedState.Ready ||
++        when (kind) {
++            NeedKind.NOTE -> !bound && name !in ALONE
++            NeedKind.FILM -> name == ANSWER && !bound
++            NeedKind.PROMPT -> ref in lists
++            else -> false
++        }
++
++private const val ANSWER = "answer"
++private val ALONE = setOf("draft", "locked", "realtime", "seen", "ticks")
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
-index 155aafa02..499c6454b 100644
+index 221cb79b9..48ebb6aee 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
-@@ -16,6 +16,7 @@ import studio.script.compiler.bind.bindFiles
+@@ -15,7 +15,9 @@ import studio.script.compiler.bind.SeedBinding
+ import studio.script.compiler.bind.bindFiles
  import studio.script.compiler.bind.over
  import studio.script.compiler.bindSeason
++import studio.script.compiler.check.FinishedChapters
  import studio.script.compiler.check.WaitsFor
-+import studio.script.compiler.check.heldBack
++import studio.script.compiler.check.heldFor
  import studio.script.compiler.checkBoundSeason
  import studio.script.compiler.finishSeasons
  import studio.script.compiler.lower.player
-@@ -93,7 +94,7 @@ public object Emitter {
+@@ -114,7 +116,8 @@ public object Emitter {
          val seeds = SeedBinding.compileTitle(source, trees)
          val seasons = finishSeasons(source, trees.map { checkBoundSeason(source, it, seeds) })
          val lexicon = LexiconReader.read(source.titleDir)
--        val problems = seasons.flatMap { it.problems }.toMutableList()
-+        val problems = seasons.flatMap { it.problems.heldBack(options.release) }.toMutableList()
+-        val problems = seasons.flatMap { it.problems }.map { it.judged(options.release) }.toMutableList()
++        val found = seasons.flatMap { it.problems }.map { it.judged(options.release) }
++        val problems = (if (options.release) found.heldFor(FinishedChapters(source)) else found).toMutableList()
          problems.addAll(lexicon.problemsOrEmpty() + seeds.problemsOrEmpty())
          val cast = trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
          val episodes =
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/EpisodeNeeds.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/EpisodeNeeds.kt
+index de743257d..bd5d34cda 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/EpisodeNeeds.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/EpisodeNeeds.kt
+@@ -206,7 +206,7 @@ internal class EpisodeNeeds(
+             is Way.Search -> question.block["tool"] == "search"
+             is Way.Film -> question.block["tool"] == "film"
+             is Way.Thing -> question.options.values.any { row -> row.targets.any { it.startsWith("hotspot") } }
+-            else -> false
++            else -> question.options.values.any { row -> row.targets.isNotEmpty() }
+         }
+ 
+     private fun way(way: Way): Pair<NeedKind, String> =
+diff --git a/script/compiler/src/main/resources/finished-chapters.tsv b/script/compiler/src/main/resources/finished-chapters.tsv
+new file mode 100644
+index 000000000..8dac36a84
+--- /dev/null
++++ b/script/compiler/src/main/resources/finished-chapters.tsv
+@@ -0,0 +1,11 @@
++# Chapters that were finished before a release waited for open needs and for questions without an answer. A release still names
++# what it finds in them, line by line, and stops at none of it. The sum is that of the chapter's bytes: the first letter that
++# anybody changes makes it a new chapter, and every rule holds for it. Nothing new is ever added here.
++46b0fd39cdef584d3d8d12c6506e0b5ab45767dd56a9247ce48425bae94384ea	the first title, chapter 1
++1dfc852e9b37c2ed9bb7fe26db1d0a75f4768a5ef0ff8f45e3d7f5f221d6bd1c	the first title, chapter 2
++c15cae811baad8ca899fd03ddbbb49304d039fd4d40f9bd9a1ca629786619545	the first title, chapter 3
++1205642a3cf8385e6e1c3f8bed49d6d23f53d307596560a82466caf342b54af1	the first title, chapter 4
++acd4280302d938be4ea381839cde4f7fcc4dea4c4becba4f6fcfec23f8353d2f	the first title, chapter 5
++a6722c73fd42ee7522869dce44d7257c68915b4fe3d35b01d958fb907bcc386a	the first title, chapter 6
++796a2e91cbc11a9b1a930450ed0d922e3d1d8c8cc7dff15c5483c8827eccf948	the second title, chapter 1
++ab823f2ec8ccdd6646ff1d97f9c3310ce1a9d9584e891c475618f1a582d13313	the second title, chapter 2
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/CallFixture.kt b/script/compiler/src/test/kotlin/studio/script/compiler/CallFixture.kt
+index 4475a62b0..72308df07 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/CallFixture.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/CallFixture.kt
+@@ -1,6 +1,7 @@
+ package studio.script.compiler
+ 
+ import studio.kernel.Problem
++import studio.kernel.ProblemCode
+ import studio.kernel.Severity
+ import studio.script.compiler.emit.Emitter
+ import studio.script.compiler.emit.PreparedTitle
+@@ -18,7 +19,8 @@ import kotlin.test.assertNotNull
+ internal class CompiledCalls(
+     private val prepared: PreparedTitle,
+ ) {
+-    val problems: List<Problem> = prepared.compilation.problems
++    /** Without the one that says the call app waits for its phase. It goes when that phase sets its row to `ready`. */
++    val problems: List<Problem> = prepared.compilation.problems.filter { it.code != ProblemCode.STORY_NEED_PLANNED }
+     val errors: List<Problem> = problems.filter { it.severity == Severity.ERROR }
+     val title: TitlePack by lazy { assertNotNull(TitlePack.decode(file("title.pack")).getOrNull()) }
+     val pack: EpisodePack by lazy { assertNotNull(PackCodec.V1.decode(file("s1/e01.pack")).getOrNull()) }
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayTest.kt
-index 098c79b9d..a2f47bd38 100644
+index 629257ca4..5d10fe86c 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayTest.kt
 @@ -6,6 +6,7 @@ import studio.kernel.ProblemCode
@@ -688,7 +831,7 @@ index 098c79b9d..a2f47bd38 100644
 +            if (films == null) return (shipped?.problems ?: checked.problems).filter { it.code == code }
              // No file holds films yet, so the table is put beside the script here.
              val table = mapOf(FilmTable.TABLE.name to FilmTable.TABLE.encode(films))
-             val episodes = checked.episodes.map { it.copy(pack = it.pack.withTables(table, emptyMap())) }
+             val episodes = checked.episodes.map { it.copy(pack = it.pack.withTables(emptyMap(), table)) }
 @@ -163,6 +210,7 @@ internal class FairPlayTest {
  
      private companion object {
@@ -698,10 +841,30 @@ index 098c79b9d..a2f47bd38 100644
          const val MESSAGE = """message(guest,10:05,"The van is grey.")"""
          const val ASKED = 16
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt
-index 316c51b74..9a1d7916c 100644
+index 316c51b74..552c4ebab 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt
-@@ -13,8 +13,12 @@ import java.nio.file.Path
+@@ -1,11 +1,19 @@
+ package studio.script.compiler
+ 
+ import org.junit.Test
++import studio.kernel.Hash
++import studio.kernel.ProblemCode
+ import studio.kernel.Severity
++import studio.kernel.SourceRef
++import studio.script.compiler.check.FinishedChapters
++import studio.script.compiler.check.open
+ import studio.script.compiler.emit.Emitter
+ import studio.script.compiler.emit.PreparedTitle
+ import studio.script.compiler.read.ManifestReader
+ import studio.script.compiler.report.Abilities
++import studio.script.compiler.report.Need
++import studio.script.compiler.report.NeedKind
++import studio.script.compiler.report.NeedState
+ import studio.script.model.ir.Op
+ import studio.testkit.Fixtures
+ import java.nio.file.Files
+@@ -13,8 +21,12 @@ import java.nio.file.Path
  import kotlin.test.assertContains
  import kotlin.test.assertEquals
  import kotlin.test.assertNotNull
@@ -715,7 +878,7 @@ index 316c51b74..9a1d7916c 100644
  class WaitsForTest {
      /** Everything the compiler says about needs, `file:line: words`, for the rows of `book/needs.toml`. */
      private fun told(
-@@ -22,9 +26,9 @@ class WaitsForTest {
+@@ -22,9 +34,9 @@ class WaitsForTest {
          release: Boolean = false,
          story: SmallTitle = story(),
      ): List<String> =
@@ -728,7 +891,7 @@ index 316c51b74..9a1d7916c 100644
          }
  
      private fun compiled(
-@@ -44,7 +48,8 @@ class WaitsForTest {
+@@ -44,7 +56,8 @@ class WaitsForTest {
                  assertNotNull(ManifestReader.read(root).getOrNull()),
                  CompileOptions(release = release),
              )
@@ -738,7 +901,7 @@ index 316c51b74..9a1d7916c 100644
          return made
      }
  
-@@ -52,11 +57,25 @@ class WaitsForTest {
+@@ -52,11 +65,25 @@ class WaitsForTest {
          SmallTitle(STORY.trimIndent()).bind(FIRST, "${QUESTION.trimIndent()}\n${targets.trimIndent()}\n")
  
      @Test
@@ -769,7 +932,7 @@ index 316c51b74..9a1d7916c 100644
      }
  
      @Test
-@@ -66,24 +85,120 @@ class WaitsForTest {
+@@ -66,24 +93,229 @@ class WaitsForTest {
              [[need]]
              what = "Choose the way a word is told"
              met = "later"
@@ -833,7 +996,8 @@ index 316c51b74..9a1d7916c 100644
 +        assertEquals(listOf("STOP e1.story:4: $how"), told(null, true, search(note)))
 +        assertEquals(emptyList(), told(null, true, search(note, WHERE)))
 +        // A block that names the tool alone is not enough: there is nothing to find.
-+        assertEquals(listOf("STOP e1.story:5: $stop"), told(null, true, search(note, FIND)))
++        val begun = stop.replace("Write its binding.", NO_TARGETS)
++        assertEquals(listOf("STOP e1.story:5: $begun"), told(null, true, search(note, FIND)))
 +        // One row without `what` speaks of everything on its line.
 +        val all = "[[need]]\nat = \"e1 FIND\"\nmet = \"text\"\n$SIGNED"
 +        assertEquals(emptyList(), told(all, true, search(note)))
@@ -841,6 +1005,65 @@ index 316c51b74..9a1d7916c 100644
 +        val done = "book/needs.toml:1: This plays by now, and nothing is missing. Take the row out"
 +        val word = "what = \"a question on a card\"\nmet = \"text\"\n$SIGNED"
 +        assertEquals(listOf(done), told("[[need]]\n$word", true).filterNot { "e1.story" in it })
++    }
++
++    /** The player is told to do it with his own hand, and nothing on the phone answers to it. */
++    @Test
++    fun anActionWithNothingToTouchStopsARelease() {
++        fun desk(targets: String = "") =
++            SmallTitle("@ Tove\n06:05 Tove: The key is gone\n$DESK").bind(FIRST, "$ACT$targets")
++        val list = "Nothing says yet how this plays: a button on the thing itself. It plays as plain text"
++        val tonight = "e1.story:4: $list. Only a release waits for it. $NO_TARGETS"
++        assertEquals(listOf(tonight), told(null, story = desk()))
++        assertEquals(listOf("STOP e1.story:4: $list. $NO_TARGETS $FOR_GOOD"), told(null, true, desk()))
++        assertEquals(emptyList(), told(row("a button on the thing itself", "text", "The slip"), true, desk()))
++        // One answer that can be touched is enough: to leave a thing alone is an answer too.
++        val one = "[[choice.option]]\nat = \"Take it\"\ntargets = ['thread(tove)']\n"
++        assertEquals(emptyList(), told(null, true, desk(one)))
++    }
++
++    /** The question is bound and well. Only the note above it waits, and the row for the line is about that. */
++    @Test
++    fun aRowForAWholeLineLeavesAloneWhatPlays() {
++        val fuse = "# FUSE: 8\n# IF NO ANSWER: 2\n"
++        val later = "[[need]]\nat = \"e1 FIND\"\nmet = \"later\"\n"
++        assertEquals(emptyList(), told(later, story = search(fuse, WHERE)))
++        val stops = told(later, true, search(fuse, WHERE)).map { it.substringBefore(": Phase") }
++        assertEquals(listOf("STOP e1.story:4", "STOP e1.story:5"), stops)
++        // The other way round the first row takes one thing of the line, and the second one the rest.
++        val one = "[[need]]\nat = \"e1 FIND\"\nwhat = \"what silence means\"\nmet = \"text\"\n$SIGNED"
++        assertEquals(emptyList(), told(one + later, story = search(fuse, WHERE)))
++        assertEquals(1, told(one + later, true, search(fuse, WHERE)).size)
++    }
++
++    /** What a crew sets to `ready` must be able to be ready: some notes have no binding that anybody could write. */
++    @Test
++    fun aNoteWaitsForABindingOnlyWhenThereIsOne() {
++        fun open(
++            name: String,
++            state: NeedState = NeedState.Ready,
++        ) = Need(NeedKind.NOTE, name, FIRST, SourceRef("e1.story", FIRST), state, false).open(emptySet())
++        val alone = Abilities.rows.filter { it.kind == NeedKind.NOTE && !open(it.name) }.map { it.name }
++        assertEquals(listOf("draft", "locked", "realtime", "seen", "ticks"), alone)
++        assertTrue(alone.all { open(it, NeedState.Planned(LATER)) })
++    }
++
++    /** A line of the second season is not a line of the first one. */
++    @Test
++    fun aRowOfAnotherSeasonSaysNothingOfThisOne() {
++        val story = SmallTitle("@ Tove\n06:05 Tove: The key is gone\n# DRAFT: D01\n@ Rask")
++        val root = story.source.titleDir
++        root.resolve("seasons/s1").toFile().copyRecursively(root.resolve("seasons/s2").toFile())
++        val title = root.resolve("title.toml")
++        val one = Files.readString(title)
++        val season = "[[seasons]]" + one.substringAfter("[[seasons]]").substringBefore("[vocab]")
++        val later = season.replace("\"s1\"", "\"s2\"").replace("{id=\"", "{id=\"late-")
++        Files.writeString(title, one.replace(season, season + later))
++        val row = row("a draft kept on one phone", "text") + "at = 's2 e1 message(tove, 06:05, \"The key\")'\n"
++        assertEquals(
++            listOf("book/needs.toml:1", "STOP e1.story:4", "STOP seasons/s2/e1.story:4"),
++            told(row, true, story).map { it.substringBefore(": ") },
++        )
 +    }
 +
 +    /** A story whose title has the word for searching. */
@@ -862,6 +1085,55 @@ index 316c51b74..9a1d7916c 100644
 +        assertEquals(listOf("STOP e1.story:4: $waits. $FOR_GOOD"), told(null, true, draft()))
 +        val row = "[[need]]\nat = 'e1 message(rask, 06:06, \"Come\")'\nmet = \"text\"\n$SIGNED"
 +        assertEquals(emptyList(), told(row, true, draft()))
++    }
++
++    /**
++     * The first title was out before any of this. What a release finds in it is said at its line and stops nothing, and
++     * nobody is told at night. One letter more in a chapter, and that chapter is new.
++     */
++    @Test
++    fun aFinishedChapterIsToldAndStopsNothingUntilItChanges() {
++        val root = Files.createTempDirectory("finished")
++        try {
++            storySource().titleDir.toFile().copyRecursively(root.toFile())
++
++            fun found(release: Boolean) =
++                Emitter
++                    .prepare(assertNotNull(ManifestReader.read(root).getOrNull()), CompileOptions(release = release))
++                    .compilation.problems
++                    .filter { it.code.name.startsWith("STORY_NEED_") || it.code == ProblemCode.STORY_ANSWER_ABSENT }
++            val answer = "seasons/s1/e1.txt" to ANSWER_LINE
++            val tonight = found(release = false).map { it.severity to it.code }
++            assertEquals(listOf(Severity.WARNING to ProblemCode.STORY_ANSWER_ABSENT), tonight)
++            val told = found(release = true)
++            assertEquals(setOf(Severity.WARNING), told.map { it.severity }.toSet())
++            assertContains(told.map { it.ref?.file to it.ref?.line }, answer)
++            assertTrue(told.count { it.code == ProblemCode.STORY_NEED_OPEN } > 1, "$told")
++            val chapter = root.resolve(answer.first)
++            Files.writeString(chapter, Files.readString(chapter).replaceFirst("\n# ", "\n# Once more. "))
++            val stops = found(release = true).filter { it.severity == Severity.ERROR }
++            assertContains(stops.map { it.ref?.file to it.ref?.line }, answer)
++            assertEquals(setOf(answer.first), stops.map { it.ref?.file }.toSet())
++        } finally {
++            root.toFile().deleteRecursively()
++        }
++    }
++
++    /** The list is closed: it holds the chapters that are here, and nobody buys his chapter free with a new row. */
++    @Test
++    fun theListOfFinishedChaptersIsClosed() {
++        val titles = Fixtures.repoRoot().resolve("titles")
++        val sums =
++            listOf(FIRST_TITLE, SECOND_TITLE).flatMap { title ->
++                val files =
++                    titles
++                        .resolve("$title/seasons/s1")
++                        .toFile()
++                        .listFiles()
++                        .orEmpty()
++                files.filter { it.extension == "txt" }.map { Hash.sha256(it.readBytes()).hex }
++            }
++        assertEquals(sums.toSet(), FinishedChapters.sums)
 +    }
 +
 +    /** What cannot be read has a line to mend already, and half a story would accuse the other half. */
@@ -893,7 +1165,7 @@ index 316c51b74..9a1d7916c 100644
  
      @Test
      fun aWrongRowSaysWhatToWrite() {
-@@ -91,22 +206,28 @@ class WaitsForTest {
+@@ -91,22 +323,28 @@ class WaitsForTest {
          val twice = row(way, "later") + row("prompt RADAR", "later") + row(way, "text")
          assertEquals(
              listOf("book/needs.toml:7: Line 1 says already how this is met. Take one of the two out"),
@@ -931,7 +1203,7 @@ index 316c51b74..9a1d7916c 100644
      }
  
      @Test
-@@ -116,10 +237,10 @@ class WaitsForTest {
+@@ -116,10 +354,10 @@ class WaitsForTest {
          val both =
              "e1.bind.toml:1 says already how it plays. Take that out, or write met = \"binding\""
          for (met in listOf("later", "text")) {
@@ -944,12 +1216,19 @@ index 316c51b74..9a1d7916c 100644
          // Nobody can use the tool before its phase, so its answers are open from the start.
          val pack =
              compiled(null, false, story(targets))
-@@ -141,7 +262,18 @@ class WaitsForTest {
+@@ -141,7 +379,25 @@ class WaitsForTest {
  
      private companion object {
          const val FIRST = 1
 -        const val FOR_GOOD = "For good? Then met = \"text\" in book/needs.toml"
 +        const val FOR_GOOD = "For good? Then met = \"text\", with why and by, in book/needs.toml"
++        const val NO_TARGETS = "Its binding names nothing to touch or find: give its answers targets."
++        const val LATER = 99
++        const val ANSWER_LINE = 137
++        const val FIRST_TITLE = "tareekh"
++        const val SECOND_TITLE = "demo-two"
++        const val DESK = "? The slip is still on the desk\n- [ok] Take it => Yes.\n- [x] Leave it => No."
++        const val ACT = "[[choice]]\nat = \"The slip\"\npresent = \"action\"\n"
 +        const val SIGNED = "why = \"The list says the same\"\nby = \"writer\"\n"
 +        const val LOST = "? FIND · What is gone?\n- [ok] The key => Yes.\n- [x] A cup => No."
 +        const val FIND = "[[choice]]\nat = \"FIND\"\ntool = \"search\"\n"
@@ -965,7 +1244,7 @@ index 316c51b74..9a1d7916c 100644
              @ Tove
              06:05 Tove: The key is gone
 diff --git a/script/model/src/main/kotlin/studio/script/model/story/NeedBook.kt b/script/model/src/main/kotlin/studio/script/model/story/NeedBook.kt
-index 0c492894a..cbbe82704 100644
+index 0c492894a..f7d33e855 100644
 --- a/script/model/src/main/kotlin/studio/script/model/story/NeedBook.kt
 +++ b/script/model/src/main/kotlin/studio/script/model/story/NeedBook.kt
 @@ -4,19 +4,24 @@ import kotlinx.serialization.SerialName
@@ -984,7 +1263,7 @@ index 0c492894a..cbbe82704 100644
 -    /** [what] is copied from the first column of the page of needs. Without [at] it is said of every place in the story. */
 +    /**
 +     * [what] is copied from the first column of the page of needs. Without [at] it is said of every place in the story, and
-+     * [at] without [what] means everything that this line asks for. [by] is who brings it, or who decided [why] nobody does.
++     * [at] without [what] means everything that is still open at this line. [by] is who brings it, or who decided [why] nobody does.
 +     */
      @Serializable
      public data class Row(
@@ -1011,36 +1290,3 @@ index 0c492894a..cbbe82704 100644
          @SerialName("text")
          TEXT,
      }
-diff --git a/sim/src/test/kotlin/studio/sim/EmittedTitle.kt b/sim/src/test/kotlin/studio/sim/EmittedTitle.kt
-index def9aaf6b..da7d365d5 100644
---- a/sim/src/test/kotlin/studio/sim/EmittedTitle.kt
-+++ b/sim/src/test/kotlin/studio/sim/EmittedTitle.kt
-@@ -1,5 +1,6 @@
- package studio.sim
- 
-+import studio.kernel.Severity
- import studio.script.compiler.emit.Emitter
- import studio.script.compiler.lower.LoweredEpisode
- import studio.script.compiler.read.ManifestReader
-@@ -14,7 +15,8 @@ internal class EmittedTitle(
-     val inputs: CompiledInputs =
-         checkNotNull(ManifestReader.read(root).getOrNull()).let { source ->
-             val made = Emitter.emit(source, out)
--            val read = CompiledInputs.read(assertNotNull(made.getOrNull(), "${made.problemsOrEmpty()}"))
-+            val stops = made.problemsOrEmpty().filter { it.severity == Severity.ERROR }
-+            val read = CompiledInputs.read(assertNotNull(made.getOrNull(), "$stops"))
-             assertNotNull(read.getOrNull(), "${read.problemsOrEmpty()}")
-         }
- 
-diff --git a/sim/src/test/kotlin/studio/sim/PlainFormTest.kt b/sim/src/test/kotlin/studio/sim/PlainFormTest.kt
-index 29fd81167..46d245ea8 100644
---- a/sim/src/test/kotlin/studio/sim/PlainFormTest.kt
-+++ b/sim/src/test/kotlin/studio/sim/PlainFormTest.kt
-@@ -116,7 +116,6 @@ internal class PlainFormTest {
-             when (tool) {
-                 "film" -> { it -> "moment(hall, ${it.inc() * FRAMES})" }
-                 "leak" -> { it -> "contact(${PEOPLE[it]})" }
--                "bench" -> { it -> "stretch(hall, ${it.inc() * FRAMES}, ${it.inc() * FRAMES + ONE})" }
-                 else -> return null
-             }
-         val options = lines.drop(at + ONE).takeWhile { it.startsWith("- [") }.map { it.substringAfter("] ") }
