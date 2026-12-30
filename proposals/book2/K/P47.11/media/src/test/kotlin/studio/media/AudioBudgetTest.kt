@@ -348,7 +348,12 @@ internal class AudioBudgetTest {
     }
 
     @Test
-    fun changedDefinitionCannotPlayThroughAnInterruptedOpen() {
+    fun changedDefinitionCannotPlayThroughAnInterruptedOpen() = changeDefinition(refuse = false)
+
+    @Test
+    fun refusedReplacementKeepsSharedPlaybackAndRetriesWithAFreshSample() = changeDefinition(refuse = true)
+
+    private fun changeDefinition(refuse: Boolean) {
         val old = cue("bell", 2)
         val changes = listOf(old.copy(file = "other"), old.copy(decodedBytes = 3), old.copy(gain = 0.5f))
         for (tier in DeviceTier.entries) for (changed in changes) with(Fake(tier)) {
@@ -382,15 +387,36 @@ internal class AudioBudgetTest {
             assertEquals(setOf("pool", "t/cold", "t/bell", "t/shared", "t/BED/bed", "t/VOICE/new", "player2"), live)
 
             readable = true
+            val expected = mutableListOf("cold", "shared", "bell", "bell")
+            if (refuse) {
+                failed = "bell"
+                budget.open(after)
+                repeat(2) { late() }
+                memory.onPressure(PressureLevel.CRITICAL)
+                assertEquals(listOf(CueIssue.LOAD_FAILED to changed.file), issues)
+                assertEquals(expected, loads)
+                assertEquals(listOf("player1", "t/VOICE/old", "t/cold", "t/bell"), closed)
+                assertEquals(setOf("pool", "t/shared", "t/BED/bed", "t/VOICE/new", "player2"), live)
+                assertFalse(budget.play(before, "bell"))
+                assertFalse(budget.play(after, "bell"))
+                assertEquals(2, completions.size)
+                assertEquals(2L, resident)
+                assertEquals(2L, budget.bytes())
+                assertEquals(pinned + 2, memory.check().remainingBytes)
+                failed = null
+                expected += "bell"
+            }
             budget.open(after)
             repeat(2) { late() }
             assertEquals(listOf("player1", "t/VOICE/old", "t/cold", "t/bell"), closed)
-            assertEquals(listOf("cold", "shared", "bell", "bell"), loads)
+            assertEquals(expected, loads)
             val (definition, fresh) = checkNotNull(lastLoad)
             assertEquals(changed, definition)
             assertNotSame(previous, fresh)
             assertTrue(budget.play(after, "bell"))
             assertSame(fresh, lastPlay)
+            late()
+            assertEquals(if (refuse) 1 else 0, issues.size)
             assertEquals(setOf("pool", "t/bell", "t/shared", "t/BED/bed", "t/VOICE/new", "player2", "player3"), live)
             assertEquals(2L + changed.decodedBytes, resident)
             assertEquals(pinned + resident, memory.check().remainingBytes)
