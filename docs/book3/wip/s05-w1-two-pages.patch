@@ -1,0 +1,424 @@
+diff --git a/panel/src/main/kotlin/studio/panel/PanelBasis.kt b/panel/src/main/kotlin/studio/panel/PanelBasis.kt
+index 1b202f356..6125079a0 100644
+--- a/panel/src/main/kotlin/studio/panel/PanelBasis.kt
++++ b/panel/src/main/kotlin/studio/panel/PanelBasis.kt
+@@ -1,67 +1,139 @@
+ package studio.panel
+ 
++import kotlinx.serialization.Serializable
++import kotlinx.serialization.json.Json
++
+ /**
+- * Whose files stand under the counts. The page is written anew with every file, and whoever still has the last page
+- * sees what the numbers moved by. After one file that would be the evening of one player, who never opened his road. So
+- * the counts go on only when five of those who keep their road to themselves have brought something new, and until then
+- * they stay as they were. "One of these five stopped here" does not say who.
++ * Whose files stand under the counts. The page is written anew with every file, and whoever kept an earlier one sees what
++ * the numbers have moved by since. After one file that would be the evening of one player, who never opened his road. So
++ * those who keep their road to themselves are counted anew only when the new counts differ from every earlier page by
++ * nobody or by five of them, and until then they stay as they were. "One of these five stopped here" does not say who.
++ *
++ * An open road hides nobody and waits for nobody. Whoever changes his mind about it would give the others away, because
++ * his part could be taken out of an earlier page. So whoever has been counted without his road stays in the counts as he
++ * was, and his road begins after that. Whoever has shown it is counted only as long as it is open.
+  */
+ public class PanelBasis private constructor(
+-    /** Everybody as he was when the counts last went on, and nothing in the place of one who has left since. */
+-    private val last: List<PanelFile?>,
+-    /** Everything that players have handed in. Roads and ticked words are read from here at once. */
++    private val past: Past,
++    /** Those who keep their road to themselves, as they stand under the last numbers. */
++    private val last: List<PanelFile>,
++    /** Everything that players have handed in, without what an open road must not tell. Roads and words wait for nobody. */
+     public val handedIn: List<PanelFile>,
+     /** What is counted. Nobody, while somebody is in the last counts who no longer wants to be. */
+     public val counted: List<PanelFile>,
+-    /** Somebody has brought something new, and the counts do not have it yet. */
+-    public val isHeld: Boolean,
++    /** How many players more have to bring something new before the counts go on. */
++    public val waitsFor: Int = NOBODY,
++    /** Somebody opened his road after he had been counted, or closed it after it had stood on a page. */
++    public val isRoadCut: Boolean = false,
+ ) {
++    public val isHeld: Boolean get() = waitsFor > NOBODY
++
+     /** The next page, when these are the files that are there. */
+     public fun next(files: List<PanelFile>): PanelBasis {
+-        val now =
++        val people =
+             files
+                 .groupBy { it.mark }
+                 .values
+                 .map { Player(it).asOne() }
+                 .filter { it.yes.counts != null }
+-        val before = last.closed()
+-        val both = (before.filterNotNull() + now.closed().filterNotNull()).groupBy { it.mark }.values
+-        val moved = before.count { it == null } + both.count { it.size == ONCE || it.first() != it.last() }
+-        val goesOn = moved == NOBODY || moved >= GroupCounts.SMALLEST
+-        return if (goesOn) PanelBasis(now, files, now, false) else PanelBasis(last, files, asBefore(now), true)
++        val seen = past.copy(roads = past.roads + people.filter { it.yes.road != null }.map { it.mark.shown })
++        val (changed, steady) =
++            people.partition { it.mark.shown in seen.roads && (it.yes.road == null || past.counted(it)) }
++        val (open, shut) = (steady + changed.mapNotNull(::asCounted)).partition { it.yes.road != null }
++        val roads = files.map { file -> if (changed.any { it.mark == file.mark }) past.after(file) else file }
++        // Who has not played yet is behind no number, so he hides nobody.
++        val crowd = shut.filter { it.records.isNotEmpty() }
++        val now = Numbers(crowd.associate { it.mark.shown to it.evening() })
++        val waits = past.pages.maxOfOrNull { it.missingTo(now) } ?: NOBODY
++        val isCut = changed.isNotEmpty()
++        return when {
++            crowd.size < GroupCounts.SMALLEST -> PanelBasis(seen, last, roads, shut + open, NOBODY, isCut)
++            waits == NOBODY -> PanelBasis(seen.with(now), crowd, roads, shut + open, NOBODY, isCut)
++            isAllThere(people) -> PanelBasis(seen, last, roads, last + open, waits, isCut)
++            else -> PanelBasis(seen, last, roads, emptyList(), waits, isCut)
++        }
+     }
+ 
+-    /** The files of the last counts, under what each of them says today. */
+-    private fun asBefore(now: List<PanelFile>): List<PanelFile> {
+-        val today = now.associate { it.mark to it.yes }
+-        if (last.closed().any { it == null || it.mark !in today }) return emptyList()
+-        return last.filterNotNull().mapNotNull { old -> today[old.mark]?.let { old.copy(yes = it) } }
+-    }
++    /** As he was when he was counted last, without what he has deleted since. Nothing when he was not in the last counts. */
++    private fun asCounted(his: PanelFile): PanelFile? =
++        last.find { it.mark == his.mark }?.let { old -> old.copy(records = old.records.filter { it in his.records }) }
++
++    /** The last counts may stand on only while everybody in them wants to be there, with everything they say of him. */
++    private fun isAllThere(people: List<PanelFile>): Boolean =
++        past.pages.last().left == NOBODY &&
++            last.all { old -> people.any { it.mark == old.mark && it.records.containsAll(old.records) } }
+ 
+-    /** Nothing stays of him, only that there was somebody. An open road is not missed: everybody could see it. */
++    /** Nothing stays of him, only that there was somebody. */
+     public fun without(shown: String): PanelBasis {
+-        val (his, others) = last.partition { it != null && it.mark.shown == shown }
+-        val missed: List<PanelFile?> = his.filter { it?.yes?.road == null }.map { null }
+-        return PanelBasis(others + missed, emptyList(), emptyList(), true)
++        val pages = past.pages.map { if (shown in it.who) Numbers(it.who - shown, it.left.inc()) else it }
++        val others = last.filter { it.mark.shown != shown }
++        return PanelBasis(Past(pages, past.roads - shown), others, emptyList(), emptyList())
+     }
+ 
+     /** What has to be kept for the next page. It holds what players did, so it lies where their files lie. */
+-    public fun text(): String = last.joinToString(BETWEEN) { it?.text(it.paper.handed) ?: LEFT }
+-
+-    /** Those who keep their road to themselves, and nobody where they are too few to be counted. */
+-    private fun List<PanelFile?>.closed(): List<PanelFile?> =
+-        filter { it?.yes?.road == null }.takeIf { it.size >= GroupCounts.SMALLEST }.orEmpty()
++    public fun text(): String =
++        (listOf(Json.encodeToString(Past.serializer(), past)) + last.map { it.text(it.paper.handed) })
++            .joinToString(BETWEEN)
+ 
+     public companion object {
+-        private const val NOBODY = 0
+-        private const val ONCE = 1
+         private const val BETWEEN = "\n\n"
+-        private const val LEFT = "{}"
+ 
+-        /** Reads what [text] kept, or begins when there is nothing. */
++        /**
++         * Reads what [text] kept, or begins when there is nothing. Throws [IllegalArgumentException] when it is damaged:
++         * to begin anew then would move the numbers by one player.
++         */
+         public fun read(text: String): PanelBasis {
+-            val last = text.split(BETWEEN).filter(String::isNotBlank).map(PanelFile::read)
+-            return PanelBasis(last, emptyList(), emptyList(), true)
++            if (text.isBlank()) return PanelBasis(Past(), emptyList(), emptyList(), emptyList())
++            val rows = text.split(BETWEEN)
++            val last = rows.drop(ONE).map { requireNotNull(PanelFile.read(it)) { "A counted file is damaged" } }
++            return PanelBasis(Json.decodeFromString(Past.serializer(), rows.first()), last, emptyList(), emptyList())
+         }
+     }
+ }
++
++private const val NOBODY = 0
++private const val ONE = 1
++
++/** What the earlier pages told, as far as the next one has to know it. */
++@Serializable
++private data class Past(
++    val pages: List<Numbers> = emptyList(),
++    /** Whose road has ever stood on a page. Everybody can take his part out of a count. */
++    val roads: Set<String> = emptySet(),
++) {
++    fun counted(his: PanelFile): Boolean = pages.any { his.mark.shown in it.who }
++
++    /** The same numbers twice are one page. The last one is the one that a writer waits in front of. */
++    fun with(now: Numbers): Past = copy(pages = pages - now + now)
++
++    /** Only what he did after the last evening that he was counted with. */
++    fun after(file: PanelFile): PanelFile {
++        val until = pages.mapNotNull { it.who[file.mark.shown]?.day }.maxOrNull() ?: return file
++        return file.copy(records = file.records.filter { it.day > until })
++    }
++}
++
++/** Who stood under the numbers of one page, and how many of them have left the panel since. */
++@Serializable
++private data class Numbers(
++    val who: Map<String, Evening>,
++    val left: Int = NOBODY,
++) {
++    /** How many players are missing before nobody can say who made the difference. */
++    fun missingTo(next: Numbers): Int {
++        val moved = left + (who.keys + next.who.keys).count { who[it] != next.who[it] }
++        return if (moved in ONE..<GroupCounts.SMALLEST) GroupCounts.SMALLEST - moved else NOBODY
++    }
++}
++
++/** How far somebody was, and a sum over everything that can move a number. The day of his file alone moves none. */
++@Serializable
++private data class Evening(
++    val day: PanelDay,
++    val sum: Int,
++)
++
++private fun PanelFile.evening(): Evening {
++    val isSilent = Player(listOf(this)).facts().values.any { PanelFact.Loss.SILENT in it }
++    return Evening(records.maxOf { it.day }, (records.map { lineFor(it).orEmpty() }.sorted() to isSilent).hashCode())
++}
+diff --git a/panel/src/test/kotlin/studio/panel/TwoPagesTest.kt b/panel/src/test/kotlin/studio/panel/TwoPagesTest.kt
+new file mode 100644
+index 000000000..9614cdb84
+--- /dev/null
++++ b/panel/src/test/kotlin/studio/panel/TwoPagesTest.kt
+@@ -0,0 +1,238 @@
++package studio.panel
++
++import org.junit.Test
++import studio.script.model.seal.BuildMark
++import java.util.Random
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++private const val ONE = 1
++private const val FIVE = GroupCounts.SMALLEST
++private const val SEEDS = 400
++private const val STEPS = 60
++private const val TWELVE = 12
++
++/**
++ * The writer keeps every page he ever got and lays any two of them beside each other. He takes away what the open roads
++ * tell him. What is left may be the evenings of five or more, or of nobody.
++ */
++class TwoPagesTest {
++    @Test
++    fun noTwoPagesEverGiveOnePlayerAway() {
++        var moved = 0
++        repeat(SEEDS) { seed ->
++            val panel = MadeUpPanel(seed.toLong())
++            repeat(STEPS) { panel.step() }
++            moved += panel.reader.moves
++        }
++        println("the numbers moved $moved times in $SEEDS panels")
++        assertTrue(moved > SEEDS, "a page that never moves gives nobody away, and is of no use")
++    }
++
++    /** With `--watch` the page is written while a folder is kept in step: a file goes, and comes back with an evening more. */
++    @Test
++    fun aFileThatIsAwayForAMomentMovesNothing() {
++        val all = closed(FIVE)
++        val back = all.drop(ONE) + all.first().later()
++        val after = page(all).page(all.drop(ONE)).page(back)
++        assertEquals(all.toSet() to true, after.counted.toSet() to after.isHeld)
++        val twelve = closed(TWELVE)
++        val some = page(twelve).page(twelve.drop(FIVE)).page(twelve.drop(ONE) + twelve.first().later())
++        assertTrue(some.isHeld, "the page with seven is not the only one he has")
++    }
++
++    /** Four roads and one evening are not five evenings: the roads tell which part of the difference is theirs. */
++    @Test
++    fun whoeverOpensHisRoadMovesNothing() {
++        val all = closed(TWELVE)
++        val four = all.take(FIVE.dec()).map { it.later(open) }
++        val after = page(all).page(four + all[FIVE].later() + all.drop(FIVE.inc()) + all[FIVE.dec()])
++        assertEquals(all.associate { it.mark to it.records }, after.counted.associate { it.mark to it.records })
++        assertTrue(after.isHeld)
++    }
++
++    /** Beside the last page four whole roads are the evening of the fifth, who said no to his. */
++    @Test
++    fun aRoadThatIsOpenedLaterBeginsThere() {
++        val all = closed(FIVE)
++        val four = all.take(FIVE.dec()).map { it.later(open) }
++        val after = page(all).page(four + all.last())
++        val roads = PanelReport.of(after.handedIn).roads
++        assertEquals(four.map { it.mark to it.records.drop(ONE) }, roads.map { it.mark to it.records })
++        assertEquals(all.map { it.records }, after.counted.map { it.records })
++    }
++
++    /** Everybody who had the last page knows them, so they hide nobody. */
++    @Test
++    fun whoeverTakesHisRoadBackIsNoneOfTheFive() {
++        val four = closed(FIVE.dec())
++        val one = closed(ONE)
++        val shut = four.map { it.later() } + one
++        for (between in listOf(shut, one)) {
++            val after = page(four.map { it.copy(yes = open) } + one).page(between).page(shut)
++            assertEquals(emptyList(), PanelReport.of(after.counted).lines.values.filterNotNull())
++        }
++    }
++
++    /** He took his yes back, had his page deleted and came in again. What he deleted is counted no more. */
++    @Test
++    fun anErasedEveningIsNoLongerCounted() {
++        val all = closed(TWELVE)
++        val empty = all.first().later().copy(records = emptyList())
++        for (his in listOf(empty, empty.later().copy(yes = open))) {
++            val after = page(all).page(all.drop(ONE) + his)
++            assertEquals(emptyList<PanelFile>() to true, after.counted to after.isHeld)
++        }
++    }
++
++    /** Six testers and an evening each: the page has to move, or nobody looks at it. */
++    @Test
++    fun sixWhoPlayEveryEveningMoveTheNumbersEveryEvening() {
++        var six = closed(FIVE.inc())
++        var last = page(six)
++        repeat(FIVE) {
++            six = six.map { it.later() }
++            val waits = six.indices.map { last.page(six.take(it) + last.handedIn.drop(it)).waitsFor }
++            assertEquals(listOf(0, 4, 3, 2, 1, 0), waits)
++            last = last.page(six)
++            assertEquals(six.toSet() to false, last.counted.toSet() to last.isHeld)
++        }
++    }
++
++    private companion object {
++        val random = Random(FIVE.toLong())
++        val counts = PanelYes(ONE, ONE)
++        val open = counts.copy(road = ONE)
++
++        fun closed(number: Int) = List(number) { PanelFile(newMark(random), counts, paper = PanelPaper(PanelDay(0))).later() }
++
++        /** One evening more, handed in the day after. */
++        fun PanelFile.later(yes: PanelYes = this.yes): PanelFile {
++            val day = PanelDay(checkNotNull(paper.handed).number.inc())
++            val next = PanelRecord.Lost(PanelLine(ONE, ONE, day.number, ONE), day)
++            return copy(yes = yes.copy(day = day), records = records + next, paper = PanelPaper(day))
++        }
++
++        fun page(files: List<PanelFile>) = PanelBasis.read("").next(files)
++
++        fun PanelBasis.page(files: List<PanelFile>) = PanelBasis.read(text()).next(files)
++    }
++}
++
++private fun newMark(random: Random) = BuildMark.create(ByteArray(BuildMark.LENGTH).also(random::nextBytes))
++
++/** Somebody who wants to know. He forgets nothing. */
++private class Reader {
++    /** Who stands under the numbers of a page and with what. That is what he tries to find out. */
++    private val pages = mutableListOf<Map<BuildMark, Set<PanelRecord>>>()
++
++    /** For each page the players at each line that has a number. */
++    private val crowds = mutableListOf<List<Set<BuildMark>>>()
++    private val roads = mutableMapOf<BuildMark, Set<PanelRecord>>()
++    var moves = 0
++
++    fun look(
++        basis: PanelBasis,
++        story: () -> String,
++    ) {
++        for (road in PanelReport.of(basis.handedIn).roads) roads[road.mark] = roads[road.mark].orEmpty() + road.records
++        val people = basis.counted.map { Player(listOf(it)) }
++        crowds +=
++            PanelReport.of(basis.counted).lines.filterValues { it != null }.map { (at, counts) ->
++                val here = people.filter { it.reached(at) }
++                here.filter { here.size == counts?.players || it.yes.road != null }.map { it.mark }.toSet()
++            }
++        val shown = crowds.last().flatten()
++        val now = people.filter { it.mark in shown }.associate { it.mark to it.records.toSet() }
++        if (now.isNotEmpty() && now != pages.lastOrNull { it.isNotEmpty() }) moves++
++        pages += now
++        for ((number, page) in pages.withIndex()) {
++            for (crowd in crowds[number]) enough(crowd.count { isHidden(it, page.getValue(it)) }, "on page $number", story)
++            // A page without numbers tells nothing about them.
++            if (page.isEmpty() || now.isEmpty()) continue
++            val changed = (page.keys + now.keys).count { isHidden(it, page[it].orEmpty() xor now[it].orEmpty()) }
++            enough(changed, "between page $number and page ${pages.lastIndex}", story)
++        }
++    }
++
++    private infix fun Set<PanelRecord>.xor(other: Set<PanelRecord>) = this - other + (other - this)
++
++    private fun isHidden(
++        mark: BuildMark,
++        records: Set<PanelRecord>,
++    ) = !roads[mark].orEmpty().containsAll(records)
++
++    private fun enough(
++        players: Int,
++        where: String,
++        story: () -> String,
++    ) = assertTrue(players == 0 || players >= FIVE, "$players alone $where\n${story()}")
++}
++
++/** Players who come, play, change their mind and go, and a folder that is not always whole. */
++private class MadeUpPanel(
++    seed: Long,
++) {
++    val reader = Reader()
++    private val random = Random(seed)
++    private val phones = mutableMapOf<BuildMark, PanelFile>()
++    private val folder = mutableMapOf<BuildMark, List<PanelFile>>()
++    private val away = mutableSetOf<BuildMark>()
++    private val told = mutableListOf("seed $seed")
++    private var kept = ""
++    private var today = PanelDay(ONE)
++
++    fun step() {
++        today = PanelDay(today.number.inc())
++        val his = phones.values.toList().let { if (it.isEmpty()) null else it[random.nextInt(it.size)] }
++        when (random.nextInt(CHANCES)) {
++            in 0..3 -> if (phones.size < TWELVE) join()
++            in 4..14 -> his?.hands("plays on") { copy(records = records + evening()) }
++            15 -> his?.hands("opens his road") { copy(yes = yes.copy(road = ONE, day = today)) }
++            16 -> his?.hands("closes his road") { copy(yes = yes.copy(road = null, day = today)) }
++            17 -> his?.hands("erases his page") { copy(records = emptyList()) }
++            18 -> his?.hands("says no") { copy(yes = PanelYes(ONE, day = today)) }
++            19 -> his?.hands("says yes") { copy(yes = yes.copy(counts = ONE, day = today)) }
++            20 -> away += phones.keys.filter { random.nextBoolean() }
++            21 -> away.clear()
++            22 -> his?.leaves()
++        }
++        if (random.nextInt(3) == 0) return
++        val basis = PanelBasis.read(kept).next((folder - away).values.flatten())
++        told += "page with ${basis.counted.size}" + if (basis.isHeld) ", held" else ""
++        reader.look(basis) { told.joinToString("\n") }
++        kept = basis.text()
++    }
++
++    private fun join() {
++        val yes = PanelYes(ONE, ONE, ONE.takeIf { random.nextInt(4) == 0 }, today)
++        PanelFile(newMark(random), yes).hands("joins") { copy(records = evening()) }
++    }
++
++    private fun PanelFile.evening(): List<PanelRecord> {
++        if (yes.counts == null) return emptyList()
++        val line = records.size.inc().coerceAtMost(random.nextInt(TWELVE).inc())
++        return listOf(PanelRecord.Lost(PanelLine(ONE, ONE, line, ONE), today))
++    }
++
++    private fun PanelFile.hands(
++        what: String,
++        change: PanelFile.() -> PanelFile,
++    ) {
++        val new = change().copy(paper = PanelPaper(today))
++        told += "${mark.shown} $what: ${new.records.size} records, ${new.yes}"
++        phones[mark] = new
++        folder[mark] = (if (random.nextBoolean()) folder[mark].orEmpty() else emptyList()) + new
++    }
++
++    private fun PanelFile.leaves() {
++        told += "${mark.shown} leaves"
++        phones -= mark
++        folder -= mark
++        kept = PanelBasis.read(kept).without(mark.shown).text()
++    }
++
++    private companion object {
++        const val CHANCES = 23
++    }
++}
