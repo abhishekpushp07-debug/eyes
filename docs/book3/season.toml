@@ -13,8 +13,8 @@ why = "One player who cannot go on is one too many, however rare the road."
 from = "docs/budgets.md | Episode media, average | 1"
 
 [episode_bytes]
-value = 24000000
-why = "Three times the mean: one episode may carry two films and a room, if the others are lighter. It loads in a minute on a slow line of 3 Mbit."
+value = 20000000
+why = "Decision 74: 8 MB for its small films and 12 MB for the rest. S13's MediaLimits.kt owns both: `from` its table in budgets.md once that is joined."
 
 [season_bytes]
 value = 100000000
@@ -29,6 +29,14 @@ from = "docs/budgets.md | Open a title to its lock screen | 1"
 [thermal_status]
 value = 2
 why = "Android calls 2 moderate: the phone is warm and may slow down a little. At 3 the system throttles, and the player feels it in the hand."
+
+[languages]
+value = 3
+why = "Hinglish, Hindi, English. `seen` of readers.json says in how many of them somebody has read it all. What was wrong in one is a fault."
+
+[strangers]
+value = 3
+why = "P75.24. `seen` of strangers.json says how many have finished it. One who gives up is a fault, with the episode in which it was."
 
 [panel_people]
 value = 30

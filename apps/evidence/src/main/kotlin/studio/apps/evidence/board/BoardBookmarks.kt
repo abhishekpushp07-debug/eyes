@@ -31,7 +31,7 @@ import studio.script.model.ir.VisibleInfo
 /** One playback. Signed pages and revealed file lines never enter the proof picker. */
 @Stable
 public class EvidenceBookmarks(
-    private val owner: TitleSession,
+    internal val owner: TitleSession,
     manifest: TitleManifest,
     private val describe: ((Lexicon, VisibleInfo, InfoTarget) -> Pair<String, String>?)? = null,
     reading: EvidenceReading? = null,

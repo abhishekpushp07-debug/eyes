@@ -85,8 +85,8 @@ internal object Desk {
         val (title, pack) = sample()
         val ask = InteractionDef(Presentation.TOOL, "statement", Resolution.RETRY, "Write it down.", null, options)
         val ops = listOf(Op.Enter(room), says("Sit down.", at), Op.Ask(ASK), says("You may go."), Op.Lock("End", true))
-        val tables = mapOf(Clauses.TABLE.name to Clauses.TABLE.encode(mapOf("first" to statement)))
-        return title to EpisodePack(pack.header, ops, listOf(ask), tables = tables)
+        val pictures = mapOf(Clauses.TABLE.name to Clauses.TABLE.encode(mapOf("first" to statement)))
+        return title to EpisodePack(pack.header, ops, listOf(ask), direction = pictures)
     }
 
     /** A second form right after the first, and nobody says anything more. */
@@ -100,8 +100,8 @@ internal object Desk {
             ) { InteractionDef(present, tool, resolve, prompt, anchor, listOf(option)) }
         val ops = second.ops.take(second.ops.indexOf(Op.Ask(ASK)).inc()) + Op.Ask(form.ask) + second.ops.last()
         val forms = Clauses.TABLE.encode(Clauses.TABLE.of(second).orEmpty() + ("second" to form))
-        val tables = mapOf(Clauses.TABLE.name to forms)
-        return first to EpisodePack(second.header, ops, second.interactions + asked, tables = tables)
+        val pictures = mapOf(Clauses.TABLE.name to forms)
+        return first to EpisodePack(second.header, ops, second.interactions + asked, direction = pictures)
     }
 
     /** The machine alone, without anybody who reveals. */

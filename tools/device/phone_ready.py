@@ -34,10 +34,10 @@ def find_adb():
     raise RuntimeError("Android Platform Tools nahi mile. Tester se computer setup karwayein.")
 
 
-def adb_command(executable):
+def adb_command(executable, seconds=60):
     def run(*args):
         try:
-            proc = subprocess.run([executable, *args], capture_output=True, timeout=60)
+            proc = subprocess.run([executable, *args], capture_output=True, timeout=seconds)
         except (OSError, subprocess.TimeoutExpired):
             raise RuntimeError("ADB unavailable. Cable aur phone connection check karein.") from None
         if proc.returncode:

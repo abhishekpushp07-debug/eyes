@@ -1,6 +1,6 @@
-base 0a4264f0a775b2bf8d21d5d750540323a5e9b17e (WIP ea2b8e17e of worker C, P52.16, not proved)
+base 5ac3182c2b6e6b2f06d2f68736c25f10a4b2aed6 (WIP of worker c, not proved)
 diff --git a/docs/bindings/phones.md b/docs/bindings/phones.md
-index caac21568..b36190b41 100644
+index af50511e..18361137 100644
 --- a/docs/bindings/phones.md
 +++ b/docs/bindings/phones.md
 @@ -62,6 +62,27 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
@@ -32,7 +32,7 @@ index caac21568..b36190b41 100644
  
  ```toml
 diff --git a/docs/book3/phase-52.md b/docs/book3/phase-52.md
-index 67f8c849b..dd9491267 100644
+index 67f8c849..dd949126 100644
 --- a/docs/book3/phase-52.md
 +++ b/docs/book3/phase-52.md
 @@ -378,18 +378,24 @@ Depends on: P52.15
@@ -65,11 +65,47 @@ index 67f8c849b..dd9491267 100644
  
  Done when:
  - [JVM] a piece that needs the other one is refused with both lines
+diff --git a/docs/book3/wip/s02-c.md b/docs/book3/wip/s02-c.md
+new file mode 100644
+index 00000000..9398e241
+--- /dev/null
++++ b/docs/book3/wip/s02-c.md
+@@ -0,0 +1,30 @@
++# P52.16, the player picks the next phone · where worker C stopped (29 December 2026, second pause)
++
++`wip/s02-c.patch` is applied and committed on s02-c (7fd237d6 and the commit of this page): the patch itself is history, do not apply it again. Way C held, no smaller way was found.
++
++## Green, with numbers
++- compiler `PhoneChoiceTest` 11 of 11 (the red case was the test's own syntax: a paper is `- [pin P01] The note`), run again after the last edit of this commit.
++- sim `PhoneChoiceTest` 4 and `PhoneNightTest` 3, engine `ToolKindsTest` 2, cli `LooseCheckTest` 11 with the new case `theChoiceOfAPhoneIsNoPiece`. After these runs ktlint only moved their lines; not compiled again.
++- The sim test never ended before: `runBlocking` stood on the virtual clock. The case file is now read with `time.scope.async` and `time.advance(0)`.
++
++## Never ran, or red
++- No Gradle run on it: no `compileTitles`, `mountCheck`, `checkGenericity`, no whole module (compiler, sim, engine, cli), nothing of Android.
++- No rule was broken once on purpose. The predecessor's switches are `wip/s02-c-brk.sh` with `s02-c-mutlib.py` (its folder names belong to a dead session).
++- detekt is red on the patch: complexity 11 in `LooseDraft.annotation`, `Lowering.emit`, `StoryNotes.check`; a magic number in `Lowering` (~95), `PhoneChoice` (~67, ~101) and six in sim `PhoneChoiceTest`. ktlint was clean but for long lines, which are mended and not checked again.
++- `kernel.api` lacks `STORY_PHONE_ORDER`, `script/compiler` api `StoryNote.Either`.
++- Patience is not asserted anywhere: add `world.patience` to `bothOrdersEndInTheSameFacts`. Case file and record are (`thePickIsNoAnswerInTheCase`).
++
++## Found by reading
++- `BranchPage.head` counts X's questions twice and the pick as a question (it counts every `Op.Ask`): count by source line (`episode.sources.refs[pc]`) and leave out the kind `phone`. `SimReport` (`WriterMetrics.notes`) writes a line of X twice, once for each place, and may name the pick; its coverage of instructions and options counts places, which is true. No test yet.
++- The question opens in the very moment in which the last line appears (`Playback.enqueueInput` goes to IDLE at once), and after the pick the hand-over waits its reading time with the old phone still in the picture. Both are wrong for the player.
++
++## Next steps, in this order (nothing of it is written yet)
++1. **Director, `HandOverPlayback.kt`**: take the three waits of `enqueueHandOver` out as `enqueueLastLook(step)`; call it in `enqueueInput` for a question of the kind `phone` before IDLE; leave it out in `enqueueHandOver` when the pick was the last thing that happened:
++   `step.world.pending.attempts` has one of the kind `phone` whose `answers.last().seq == change.seq`. So a restore needs no new field. Test beside `HandOverReadingTest`: the wait before the pick, none after it, a restore with the question open.
++2. **`Phones.offered(title, frame, past)`** in a file of its own, `engine/phone/PhoneOffer.kt`, with `Phones.Offer(option, phone, owner: Contact?, at, waiting)` nested in `Phones` (worker D adds to `Phones.kt` too). Only while `decisionContext != null`. For each option play `Vm.apply(pack, view.raw, Choose)` and read the first new `hands`: phone and hour come from there, never from the label; `waiting` = `unreadAway(since)` up to the next change; owner = `Phones.ownerMet(title, frame, past, phone)`. With equal hours the label is a name, so the label must never reach the picture.
++3. **The card in `:ui:phone`, drawn by `HandOver` and not as a surface**: `InstalledSurfaces.visiblePrompt` leaves out the kind `phone`. `HandOverPlay` gets the two lying phones; while they lie the page in hand counts as `moving` (lifecycle CREATED, silent, dark), falls asleep and away with ASLEEP, AWAY, FALLEN, then two phones rise. They stay in the picture until `follow()` sees a new row, or a frame of the old phone flashes between the pick and the change.
++   A slot has the shape of the page (scale about 0.42 on 360 dp, at most half the height), drawn with `body()` (its measures scaled) and the wall from `LocalPhoneSets(profile)`, the hour in clock type that fits the slot at font scale 1.5, below it the owner's name and what waits. The pressed one grows from its slot into the hand (`raised` from 1500 ms on, starting at the slot instead of below).
++   Back leaves the title, as on a lock (`PhoneReducer.backTarget`). Reduced motion: all at once. Touch counts only when both stand.
++4. **Words** in `P52Words`, three languages: the question (pane title and one line above), "{name}'s phone", "your own phone", "the phone on the left / on the right" for a stranger, "one message", "{count} messages". One node and one sentence for each phone: "Kit's phone, 09:05, 2 messages".
++5. Tests: hours as text (88), one `readAloud()` line (85), through `StoryPhone` as `HandOverStoryTest` does (94), 360 dp with font scale 1.5, reduced motion, pick and hand-over without a frame of the old phone, a stranger without a name; then look at the pictures.
++6. Break each rule once, whole modules, row in `ledger/s02.csv` (none written: the pocket is not done).
 diff --git a/docs/dsl.md b/docs/dsl.md
-index 84d96be28..522a2f2c5 100644
+index 8cad3e5a..97b0caab 100644
 --- a/docs/dsl.md
 +++ b/docs/dsl.md
-@@ -138,6 +138,7 @@ A line `# WORD: ...` in capitals tells the platform something. One parser reads
+@@ -144,6 +144,7 @@ A line `# WORD: ...` in capitals tells the platform something. One parser reads
  | Note | Reads | Stands |
  |---|---|---|
  | `PHONE: Asha, from 09:00` | whose phone the player holds, a name or alias of the cast or the id of a phone; the time may be missing. `Asha, held by Ravi, from 09:00` puts it into another hand. Right after the time `the same morning again`, `the next day` and `later the same day` set the date (docs/bindings/phones.md) | from its line to the next `PHONE`. Inside `% IF` it ends at `% END`, and the phone before it is back |
@@ -78,7 +114,7 @@ index 84d96be28..522a2f2c5 100644
  | `SAME: M0101` | one message met on two phones; time and words are equal wherever the id stands | right above the message |
  | `SEEN: 11:06` | when it was read | right **under** the message that was read |
 diff --git a/engine/src/main/kotlin/studio/engine/vm/PlayerLine.kt b/engine/src/main/kotlin/studio/engine/vm/PlayerLine.kt
-index 099c8b1e0..b3d852fcd 100644
+index 099c8b1e..b3d852fc 100644
 --- a/engine/src/main/kotlin/studio/engine/vm/PlayerLine.kt
 +++ b/engine/src/main/kotlin/studio/engine/vm/PlayerLine.kt
 @@ -4,14 +4,13 @@ import studio.engine.world.Item
@@ -99,7 +135,7 @@ index 099c8b1e0..b3d852fcd 100644
          item(Item.PlayerAction(world.nextSeq, world.clock, option.label, option.glyph), answer = answer)
      }
 diff --git a/engine/src/main/kotlin/studio/engine/vm/ToolKinds.kt b/engine/src/main/kotlin/studio/engine/vm/ToolKinds.kt
-index bd3fc79b7..668506ff1 100644
+index ded69bf8..d26f7585 100644
 --- a/engine/src/main/kotlin/studio/engine/vm/ToolKinds.kt
 +++ b/engine/src/main/kotlin/studio/engine/vm/ToolKinds.kt
 @@ -7,6 +7,7 @@ internal object ToolKinds {
@@ -117,7 +153,7 @@ index bd3fc79b7..668506ff1 100644
 -            "channel" to Kind(counted = true, missLimit = MISSES),
 +            "channel" to Kind(counted = true, missLimit = MISSES, unsaid = true),
              "clock" to Kind(counted = true),
-             "compare" to Kind(argued = true, missLimit = MISSES),
+             "compare" to Kind(argued = true, counted = true, missLimit = MISSES),
              "cross" to Kind(argued = true, counted = true, roaming = true, missLimit = MISSES),
 @@ -25,6 +26,7 @@ internal object ToolKinds {
              "field" to Kind(),
@@ -138,7 +174,7 @@ index bd3fc79b7..668506ff1 100644
      fun missLimit(tool: String?): Int? = table[tool]?.missLimit
  
 diff --git a/engine/src/test/kotlin/studio/engine/ToolKindsTest.kt b/engine/src/test/kotlin/studio/engine/ToolKindsTest.kt
-index 1a1757dd1..4ab989819 100644
+index 5e994541..3e5081e8 100644
 --- a/engine/src/test/kotlin/studio/engine/ToolKindsTest.kt
 +++ b/engine/src/test/kotlin/studio/engine/ToolKindsTest.kt
 @@ -30,6 +30,7 @@ import studio.script.model.ir.Target
@@ -157,7 +193,7 @@ index 1a1757dd1..4ab989819 100644
                  "place" to (DEFAULT_LIMIT to emptySet()),
                  "search" to (DEFAULT_LIMIT to emptySet()),
                  "timeline" to (DEFAULT_LIMIT to setOf(Reader.ROAMS)),
-@@ -82,6 +84,21 @@ internal class ToolKindsTest {
+@@ -82,6 +84,24 @@ internal class ToolKindsTest {
          assertEquals(expected, seen)
      }
  
@@ -165,7 +201,10 @@ index 1a1757dd1..4ab989819 100644
 +    @Test
 +    fun someAnswersLeaveNoRow() {
 +        val kinds = listOf("channel", "phone", "unknown")
-+        val written = kinds.filter { kind -> play(ask(kind)) { rowsOf(answer(ticket)).any { it is Item.PlayerAction } } }
++        val written =
++            kinds.filter { kind ->
++                play(ask(kind)) { rowsOf(answer(ticket)).any { it is Item.PlayerAction } }
++            }
 +        assertEquals(listOf("unknown"), written)
 +    }
 +
@@ -180,7 +219,7 @@ index 1a1757dd1..4ab989819 100644
          when (this) {
              Reader.ARGUES -> play(ask(kind)) { director.argumentView(it, prompt(it)) != null }
 diff --git a/kernel/src/main/kotlin/studio/kernel/Problem.kt b/kernel/src/main/kotlin/studio/kernel/Problem.kt
-index 6734db3bb..df11ad0f0 100644
+index 6734db3b..df11ad0f 100644
 --- a/kernel/src/main/kotlin/studio/kernel/Problem.kt
 +++ b/kernel/src/main/kotlin/studio/kernel/Problem.kt
 @@ -161,6 +161,7 @@ public enum class ProblemCode {
@@ -192,7 +231,7 @@ index 6734db3bb..df11ad0f0 100644
      STORY_WATCHER_COULD_NOT_READ,
      STORY_WATCHER_QUOTE,
 diff --git a/script/cli/src/main/kotlin/studio/script/cli/LooseDraft.kt b/script/cli/src/main/kotlin/studio/script/cli/LooseDraft.kt
-index 24b448082..3222e7bda 100644
+index 24b44808..3222e7bd 100644
 --- a/script/cli/src/main/kotlin/studio/script/cli/LooseDraft.kt
 +++ b/script/cli/src/main/kotlin/studio/script/cli/LooseDraft.kt
 @@ -182,7 +182,8 @@ internal class LooseDraft(
@@ -205,8 +244,29 @@ index 24b448082..3222e7bda 100644
              return true
          }
          notes++
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/LooseCheckTest.kt b/script/cli/src/test/kotlin/studio/script/cli/LooseCheckTest.kt
+index 92b28b69..38f03b9a 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/LooseCheckTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/LooseCheckTest.kt
+@@ -232,6 +232,16 @@ class LooseCheckTest {
+         assertEquals(listOf(LooseProblem("STORY_RULE_FAILED", line)), check(input).problems)
+     }
+ 
++    /** Which of two phones he takes up first is asked between two pieces and begins none. */
++    @Test
++    fun theChoiceOfAPhoneIsNoPiece() {
++        val chapter =
++            check(example.replace("# PHONE: Ravi, from 09:20", "# PHONE: Ravi or Asha\n# PHONE: Ravi, from 09:20"))
++        assertEquals(emptyList(), chapter.problems)
++        val before = check(example).counts
++        assertEquals(before.copy(lines = before.lines.inc()), chapter.counts)
++    }
++
+     @Test
+     fun onlyKnownAnnotationsAndTheAgreedFilmFormatAreExempt() {
+         val annotated = example.replace("# MEDIA: P0101", "# TICKS: 🫡\tclock\n# MEDIA: P0101")
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt
-index 377ca06a3..6d8da6ea7 100644
+index bdb3b66e..5e901121 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt
 @@ -8,6 +8,7 @@ import studio.kernel.SourceRef
@@ -217,16 +277,18 @@ index 377ca06a3..6d8da6ea7 100644
  import studio.script.compiler.read.TitleSource
  import studio.script.model.ir.FileContent
  import studio.script.model.ir.FileDef
-@@ -72,7 +73,7 @@ private class FileResolver(
+@@ -79,7 +80,9 @@ private class FileResolver(
              return missing(ref, "Supply the document pages before release")
          }
          val at = directory.ref("${entry.path}.visibleFrom")
 -        val visibility = visibility(entry.gate, at) ?: return missing(at, "Expected one matching pin or episode anchor")
-+        val visibility = visibility(entry.gate, at) ?: return missing(at, "Expected one matching pin or episode anchor, at one place")
++        val visibility =
++            visibility(entry.gate, at)
++                ?: return missing(at, "Expected one matching pin or episode anchor, at one place")
          return FileDef(entry.id, entry.details, source, visibility)
      }
  
-@@ -155,7 +156,7 @@ internal fun List<CheckedSeason>.fileAnchor(
+@@ -162,7 +165,7 @@ internal fun List<CheckedSeason>.fileAnchor(
          val episode = tree.episodes.singleOrNull { it.number == point.episode } ?: continue
          val match = Anchors(tree, episode).at(point.anchor, ref)
          if (match is Outcome.Err && match.problems.all { it.code == ProblemCode.BIND_ANCHOR_NOT_FOUND }) continue
@@ -236,7 +298,7 @@ index 377ca06a3..6d8da6ea7 100644
          found = season.operation(point.episode, item.ref) ?: return null
      }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneCheck.kt
-index 108a5883a..659b483e6 100644
+index c961e3af..8c1fb0f1 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneCheck.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneCheck.kt
 @@ -20,12 +20,13 @@ internal object PhoneCheck : SeasonCheck {
@@ -244,7 +306,7 @@ index 108a5883a..659b483e6 100644
          val chats = PhoneChats(input, phones)
          val minutes = PhoneMinutes(input)
 +        val order = PhoneOrder(input)
-         return PhoneFile.check(input) +
+         return PhoneFile.check(input) + PhoneLooks.check(input, phones) +
              input.tree.episodes.flatMap { episode ->
                  val scene = PhoneScene(phones, episode)
                  val pack = lowered.getValue(episode.number)
@@ -256,10 +318,10 @@ index 108a5883a..659b483e6 100644
      }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneOrder.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneOrder.kt
 new file mode 100644
-index 000000000..9895e2bf2
+index 00000000..b9e53d72
 --- /dev/null
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneOrder.kt
-@@ -0,0 +1,109 @@
+@@ -0,0 +1,123 @@
 +package studio.script.compiler.check
 +
 +import studio.kernel.FlagId
@@ -277,8 +339,8 @@ index 000000000..9895e2bf2
 +import studio.script.model.ir.parts
 +
 +/**
-+ * Two pieces that the player may read in either order: neither needs what the other brings. A message of the other piece is
-+ * on a phone that he does not hold, so [PhoneReach] has refused it already.
++ * Two pieces that the player may read in either order: neither needs what the other brings. A message of the other piece
++ * is on a phone that he does not hold, so [PhoneReach] has refused it already.
 + */
 +internal class PhoneOrder(
 +    input: SeasonInput,
@@ -296,10 +358,15 @@ index 000000000..9895e2bf2
 +    ): List<Problem> =
 +        PhoneChoice(scene.episode).pairs.flatMap { pair ->
 +            val (first, second) = pair.pieces.map { Links(it.lines, lowered) }
-+            val (here, there) = pair.pieces.map { piece -> piece.items.mapNotNull { scene.turn(it.ref)?.device?.id }.toSet() }
++            val (here, there) =
++                pair.pieces.map { piece ->
++                    piece.items.mapNotNull { scene.turn(it.ref)?.device?.id }.toSet()
++                }
 +            val shared =
 +                here.intersect(there).map {
-+                    val message = "The phone '$it' is in both pieces, and it has one clock. Let one of them happen on another phone."
++                    val message =
++                        "The phone '$it' is in both pieces, and it has one clock. " +
++                            "Let one of them happen on another phone."
 +                    fault(ProblemCode.STORY_PHONE_ORDER, message, pair.second.note.ref)
 +                }
 +            shared + first.needs(second) + second.needs(first) + pair.pieces.flatMap { open(scene, it.lines) }
@@ -314,8 +381,8 @@ index 000000000..9895e2bf2
 +            val end = question.until ?: return@mapNotNull null
 +            if (ref.line in piece == end.line in piece) return@mapNotNull null
 +            val message =
-+                "This question stays open until line ${end.line}, over the edge of a piece that he may read first or later. " +
-+                    "Close it before that edge."
++                "This question stays open until line ${end.line}, over the edge of a piece that he may read " +
++                    "first or later. Close it before that edge."
 +            fault(ProblemCode.STORY_PHONE_ORDER, message, ref)
 +        }
 +
@@ -326,7 +393,13 @@ index 000000000..9895e2bf2
 +    ) {
 +        private val pack = lowered.pack
 +        private val rows = pack.ops.zip(lowered.sources.refs).filter { (_, ref) -> ref.line in lines }
-+        private val asked = rows.mapNotNull { (op, ref) -> (op as? Op.Ask)?.let { pack.interactions[it.interaction] to ref } }
++        private val asked =
++            rows.mapNotNull { (op, ref) ->
++                (op as? Op.Ask)?.let {
++                    pack.interactions[it.interaction] to
++                        ref
++                }
++            }
 +        private val flags: Map<FlagId, SourceRef> =
 +            asked.flatMap { (question, ref) -> question.options.flatMap { it.flags }.map { it to ref } }.toMap()
 +        private val pins: Map<PinId, SourceRef> =
@@ -339,7 +412,10 @@ index 000000000..9895e2bf2
 +                        other.flags[flag]?.let { refused("the flag $flag", it, ref) }
 +                    }
 +                }
-+            return roads + asked.flatMap { (question, ref) -> other.missing(question).map { (what, at) -> refused(what, at, ref) } }
++            return roads +
++                asked.flatMap { (question, ref) ->
++                    other.missing(question).map { (what, at) -> refused(what, at, ref) }
++                }
 +        }
 +
 +        /** One way to an answer is enough. */
@@ -370,7 +446,7 @@ index 000000000..9895e2bf2
 +    )
 +}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneTurnsMaker.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneTurnsMaker.kt
-index 708f7ead2..fb6578a07 100644
+index 708f7ead..9e6eb41d 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneTurnsMaker.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneTurnsMaker.kt
 @@ -1,10 +1,12 @@
@@ -402,7 +478,7 @@ index 708f7ead2..fb6578a07 100644
          }
  
      /** The first copy in the episode and each that comes again. */
-@@ -51,6 +53,11 @@ internal object PhoneTurnsMaker : TableMaker {
+@@ -51,6 +53,15 @@ internal object PhoneTurnsMaker : TableMaker {
                      episode.pack.ops[it] is Op.Say &&
                          episode.sources.refs[it] in refs
                  }
@@ -414,12 +490,16 @@ index 708f7ead2..fb6578a07 100644
 +
 +/** A piece that he may take up second stands at two places. False for the earlier one, true for the later, else null. */
 +private fun EpisodePack.order(pc: Int): Boolean? =
-+    ((ops[pc] as? Op.JumpUnless)?.expr ?: guard(pc))?.terms?.find { PhoneChoice.orders(it.flag) }?.negated?.not()
++    ((ops[pc] as? Op.JumpUnless)?.expr ?: guard(pc))
++        ?.terms
++        ?.find { PhoneChoice.orders(it.flag) }
++        ?.negated
++        ?.not()
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/lower/Lowering.kt b/script/compiler/src/main/kotlin/studio/script/compiler/lower/Lowering.kt
-index 6ade41077..c6ef85986 100644
+index 4286cc7c..b4135421 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/lower/Lowering.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/lower/Lowering.kt
-@@ -69,6 +69,7 @@ private class LoweringRun(
+@@ -70,6 +70,7 @@ private class LoweringRun(
      private val problems = mutableListOf<Problem>()
      private val grammar = EventGrammar(source.manifest)
      private val narration = Narration()
@@ -427,7 +507,7 @@ index 6ade41077..c6ef85986 100644
      private val phones = PhoneRows(source.phones, episode, season.resolved.times)
      private val ledger by lazy { LedgerPages(source, ast, season, grammar) }
      private val player = source.player
-@@ -83,14 +84,15 @@ private class LoweringRun(
+@@ -85,14 +86,15 @@ private class LoweringRun(
      private var firstAuthoredTime: StoryClock? = null
  
      fun run(): Outcome<LoweredEpisode> {
@@ -455,7 +535,7 @@ index 6ade41077..c6ef85986 100644
          val lines = remaining.takeWhile { it is Item.LedgerLine }.filterIsInstance<Item.LedgerLine>()
          ledger.hostProblem(item.ref)?.let {
              problems.add(it)
-@@ -166,21 +168,28 @@ private class LoweringRun(
+@@ -165,21 +167,28 @@ private class LoweringRun(
              }
  
              is Item.Choice -> {
@@ -488,7 +568,7 @@ index 6ade41077..c6ef85986 100644
      private fun lowerEvent(item: Item.Event): List<Op> {
          val at = season.resolved.times[item.ref]
          val event = grammar.classify(item.text)
-@@ -217,7 +226,9 @@ private class LoweringRun(
+@@ -216,7 +225,9 @@ private class LoweringRun(
      ) {
          if (emitted.isEmpty()) return
          val context = if (item is Item.Choice) choiceContexts.getValue(item.ref) else contexts.getValue(item.ref)
@@ -501,10 +581,10 @@ index 6ade41077..c6ef85986 100644
          }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/lower/PhoneChoice.kt b/script/compiler/src/main/kotlin/studio/script/compiler/lower/PhoneChoice.kt
 new file mode 100644
-index 000000000..8f248d2ef
+index 00000000..d07508f1
 --- /dev/null
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/lower/PhoneChoice.kt
-@@ -0,0 +1,157 @@
+@@ -0,0 +1,163 @@
 +package studio.script.compiler.lower
 +
 +import studio.kernel.FlagExpr
@@ -521,8 +601,9 @@ index 000000000..8f248d2ef
 +import studio.script.model.ir.Target
 +
 +/**
-+ * `# PHONE: Asha or Kit`: the player takes up one of two phones first and then the other. The engine only goes forward, so the
-+ * piece written first stands before the second one and once more behind it, and every road comes by one of its two places.
++ * `# PHONE: Asha or Kit`: the player takes up one of two phones first and then the other. The engine only goes forward,
++ * so the piece written first stands before the second one and once more behind it, and every road comes by one of its
++ * two places.
 + */
 +internal class PhoneChoice(
 +    private val episode: SeasonEpisode,
@@ -607,7 +688,11 @@ index 000000000..8f248d2ef
 +        val pieces = listOf(at.inc(), at.inc().inc()).map { piece(it) ?: return null }
 +        val between = written.subList(turns[at.coerceAtLeast(0)].index, turns[at.inc()].index)
 +        val named = pieces.map { it.note.who }.toSet() == setOf(mark.one, mark.other)
-+        if (at < SECOND || !named || pieces.any { it.note.from == null } || between.any { it !is Item.Note }) return null
++        if (at < SECOND || !named || pieces.any { it.note.from == null } ||
++            between.any { it !is Item.Note }
++        ) {
++            return null
++        }
 +        return Pair(mark, FlagId("$TURNED${episode.number}_${number.inc()}"), pieces.first(), pieces.last())
 +    }
 +
@@ -654,8 +739,9 @@ index 000000000..8f248d2ef
 +        private const val TURNED = "_PHONE_E"
 +        private const val SECOND = 1
 +        private const val FORM =
-+            "Under this line stand the two notes, each with its hour, '# PHONE: Kit, from 09:05', and behind the second piece " +
-+                "the note of the phone that comes next. All of it stands outside every IF, with a phone in the hand before."
++            "Under this line stand the two notes, each with its hour, '# PHONE: Kit, from 09:05', and behind the " +
++                "second piece the note of the phone that comes next. All of it stands outside every IF, with a phone " +
++                "in the hand before."
 +        private const val PAGE = "A page of the day book has one place only. Write the piece with the page second."
 +
 +        /** Whether this flag only says which phone he took up first. */
@@ -663,7 +749,7 @@ index 000000000..8f248d2ef
 +    }
 +}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/lower/ScriptLines.kt b/script/compiler/src/main/kotlin/studio/script/compiler/lower/ScriptLines.kt
-index 64effa16e..0054ff357 100644
+index 64effa16..0054ff35 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/lower/ScriptLines.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/lower/ScriptLines.kt
 @@ -21,6 +21,8 @@ internal class ScriptLines(
@@ -691,7 +777,7 @@ index 64effa16e..0054ff357 100644
          }
  
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt
-index caa0ae752..3bc14dfd1 100644
+index caa0ae75..3bc14dfd 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt
 @@ -15,7 +15,7 @@ public enum class NoteWord(
@@ -738,7 +824,7 @@ index caa0ae752..3bc14dfd1 100644
      val (from, to) = span.matchEntire(words)?.destructured ?: return null
      return clock(from)?.let { start -> clock(to)?.let { start to it } }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNote.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNote.kt
-index f6c78feba..e7c605122 100644
+index f6c78feb..e7c60512 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNote.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNote.kt
 @@ -16,6 +16,13 @@ public sealed interface StoryNote {
@@ -756,7 +842,7 @@ index f6c78feba..e7c605122 100644
      public data class Away(
          val from: StoryClock,
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNotes.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNotes.kt
-index 10bac6e9e..eaefa6add 100644
+index 10bac6e9..eaefa6ad 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNotes.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNotes.kt
 @@ -118,6 +118,10 @@ private class NotePlacer(
@@ -772,10 +858,10 @@ index 10bac6e9e..eaefa6add 100644
                  }
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneChoiceTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneChoiceTest.kt
 new file mode 100644
-index 000000000..d7ff6f016
+index 00000000..5c5ce26e
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneChoiceTest.kt
-@@ -0,0 +1,234 @@
+@@ -0,0 +1,284 @@
 +package studio.script.compiler
 +
 +import kotlinx.serialization.json.JsonObject
@@ -808,9 +894,19 @@ index 000000000..d7ff6f016
 +            if (pc < until) return@mapIndexedNotNull null
 +            if (op is Op.JumpUnless && !op.expr.holds(taken)) until = op.to
 +            when (op) {
-+                is Op.Say -> (op.body as? Body.Text)?.text
-+                is Op.Sys -> op.event.fields["phone"]?.takeIf { op.event.kind == StoryEvents.HANDOVER }?.let { "$it ${op.at?.clock}" }
-+                else -> null
++                is Op.Say -> {
++                    (op.body as? Body.Text)?.text
++                }
++
++                is Op.Sys -> {
++                    op.event.fields["phone"]
++                        ?.takeIf { op.event.kind == StoryEvents.HANDOVER }
++                        ?.let { "$it ${op.at?.clock}" }
++                }
++
++                else -> {
++                    null
++                }
 +            }
 +        }
 +    }
@@ -826,10 +922,23 @@ index 000000000..d7ff6f016
 +        assertEquals(listOf("Ready?") + kit + nana + end, pack.road(turned = false))
 +        assertEquals(listOf("Ready?") + nana + kit + end, pack.road(turned = true))
 +        assertEquals(listOf("09:05", "09:03"), pack.question().options.map { it.label })
-+        assertEquals(listOf(emptyList(), listOf("_PHONE_E1_1")), pack.question().options.map { it.flags.map { flag -> flag.value } })
++        assertEquals(
++            listOf(emptyList(), listOf("_PHONE_E1_1")),
++            pack.question().options.map {
++                it.flags.map { flag ->
++                    flag.value
++                }
++            },
++        )
 +        val turns = assertNotNull(PhoneTurns.TABLE.of(pack))
 +        assertEquals("ash", turns.phone.value)
-+        val waited = turns.away.map { pack.ops.subList(it.from, it.to.inc()).filterIsInstance<Op.Say>().size }
++        val waited =
++            turns.away.map {
++                pack.ops
++                    .subList(it.from, it.to.inc())
++                    .filterIsInstance<Op.Say>()
++                    .size
++            }
 +        assertEquals(listOf(1, 1), waited, "What lay on Kit's phone lies there in both orders")
 +    }
 +
@@ -852,10 +961,21 @@ index 000000000..d7ff6f016
 +    fun aPieceNeedsNothingOfTheOther() {
 +        val flag = PLAN.replace("09:04 Kit: Rain.", "% IF YES | yes\n09:04 Kit: Rain.\n% END\n09:04 Kit: Sun.")
 +        refused(flag, 20, "the flag YES", "line 12")
-+        val asked = PLAN.replace("09:01 ME: Ready?", "09:01 ME: Ready?\n$WET").replace("% IF YES | yes", "% IF WET | wet")
++        val asked =
++            PLAN
++                .replace(
++                    "09:01 ME: Ready?",
++                    "09:01 ME: Ready?\n$WET",
++                ).replace("% IF YES | yes", "% IF WET | wet")
 +        refused(asked.replace("09:04 Kit: Rain.", "09:04 Kit: Rain.\n$WET"), 18, "the flag WET", "line 24")
 +        val pin = PLAN.replace("09:06 Ash: Go.", "09:06 Ash: Go.\n+ P01 | Note | A note.")
-+        refused(pin.replace("09:04 Kit: Rain.", "09:04 Kit: Rain.\n$PROOF"), 22, "a paper for 'Yes", "line 12", PIN)
++        refused(
++            pin.replace("09:04 Kit: Rain.", "09:04 Kit: Rain.\n$PROOF"),
++            22,
++            "a paper for 'The note'",
++            "line 12",
++            PIN,
++        )
 +        assertEquals(emptyList(), rig.errors(pin.replace("09:21 Kit: Back.", "09:21 Kit: Back.\n$PROOF"), bind = PIN))
 +    }
 +
@@ -875,7 +995,11 @@ index 000000000..d7ff6f016
 +            at = "That"
 +            targets = ['message(nana-crew, 09:04, "Rain")']
 +            """
-+        val asks = PLAN.replace("09:04 Kit: Rain.", "09:04 Kit: Rain.\n? Which one?\n- [ok] This => You look.\n- [x] That => You wait.")
++        val asks =
++            PLAN.replace(
++                "09:04 Kit: Rain.",
++                "09:04 Kit: Rain.\n? Which one?\n- [ok] This => You look.\n- [x] That => You wait.",
++            )
 +        val all = rig.errors(asks, bind = bind)
 +        assertContains(all.map { it.code }, ProblemCode.STORY_PHONE_NOT_HELD, all.toString())
 +    }
@@ -911,7 +1035,12 @@ index 000000000..d7ff6f016
 +    /** The piece written first stands at two places, so no table can name one of its lines. The other piece has one. */
 +    @Test
 +    fun aTablePointsAtALineOfOnePlaceOnly() {
-+        fun photo(line: String) = rig.errors(PLAN, bind = "[[photo]]\nasset = 'yard'\nphone = 'ash'\nat = 'message($line)'").map { it.message }
++        fun photo(line: String) =
++            rig
++                .errors(
++                    PLAN,
++                    bind = "[[photo]]\nasset = 'yard'\nphone = 'ash'\nat = 'message($line)'",
++                ).map { it.message }
 +        val first = photo("kit-ash, 09:06, \"Go\"")
 +        assertTrue(first.any { "Write its piece second" in it }, first.toString())
 +        val other = photo("nana-crew, 09:04, \"Rain\"")
@@ -930,7 +1059,14 @@ index 000000000..d7ff6f016
 +        val bind = "$TIMED\n$PIN"
 +        val pin = "+ P01 | Note | A note."
 +        val (_, pack) = rig.played(PLAN.replace("09:06 Ash: Go.", "09:06 Ash: Go.\n$pin"), bind = bind)
-+        val asks = pack.ops.indices.filter { (pack.ops[it] as? Op.Ask)?.let { ask -> pack.interactions[ask.interaction].tool == null } == true }
++        val asks =
++            pack.ops.indices.filter {
++                (pack.ops[it] as? Op.Ask)?.let { ask ->
++                    pack.interactions[ask.interaction].tool ==
++                        null
++                } ==
++                    true
++            }
 +        assertEquals(2, asks.size)
 +        val (first, again) = asks.map { pack.ops[it] as Op.Ask }.map { pack.interactions[it.interaction] }
 +        assertEquals(first.options to first.prompt, again.options to again.prompt)
@@ -977,7 +1113,7 @@ index 000000000..d7ff6f016
 +    private companion object {
 +        val BIND = ProblemCode.BIND_INVALID
 +        const val WET = "? Weather\n- [ok] Wet => Kit: \"Yes.\" {WET}\n- [ok] Dry => Kit: \"No.\""
-+        const val PROOF = "? Which paper?\n- [ok] Yes [P01] => You look.\n- [x] No => You wait."
++        const val PROOF = "? Which paper?\n- [pin P01] The note => You look.\n- [x] No => You wait."
 +        const val PIN = "[[pin]]\nid = 'P01'\nsource = 'message(kit-ash, 09:06, \"Go\")'\n"
 +        const val TIMED = "[[choice]]\nat = 'Reply'\ndeadline = 8\n[[choice.option]]\nat = 'No'\nonTimeout = true\n"
 +
@@ -1012,15 +1148,16 @@ index 000000000..d7ff6f016
 +}
 diff --git a/sim/src/test/kotlin/studio/sim/PhoneChoiceTest.kt b/sim/src/test/kotlin/studio/sim/PhoneChoiceTest.kt
 new file mode 100644
-index 000000000..4efcb8f26
+index 00000000..0b21dd0f
 --- /dev/null
 +++ b/sim/src/test/kotlin/studio/sim/PhoneChoiceTest.kt
-@@ -0,0 +1,193 @@
+@@ -0,0 +1,199 @@
 +package studio.sim
 +
 +import kotlinx.collections.immutable.toPersistentList
 +import kotlinx.coroutines.CoroutineDispatcher
-+import kotlinx.coroutines.runBlocking
++import kotlinx.coroutines.ExperimentalCoroutinesApi
++import kotlinx.coroutines.async
 +import org.junit.Rule
 +import org.junit.Test
 +import studio.engine.casefile.caseFile
@@ -1144,6 +1281,7 @@ index 000000000..4efcb8f26
 +            .play(checkNotNull(start(1)), Phone(first), Rng(1))
 +            .also { assertEquals(Stop.ENDED, it.stop) }
 +
++    @OptIn(ExperimentalCoroutinesApi::class)
 +    private fun CompiledInputs.evening(first: Int): Evening {
 +        val pack = episodes.single()
 +        val time =
@@ -1158,7 +1296,9 @@ index 000000000..4efcb8f26
 +            val session = time.director
 +            session.intent(Intent.SetPace(Pace.NORMAL))
 +            assertEquals(Stop.ENDED, LiveSession(session, title, pack, time::advance).run(Phone(first), Rng(1)).stop)
-+            Evening(time.timeline().map { it.state }, runBlocking { session.caseFile(session.state.value) })
++            val file = time.scope.async { session.caseFile(session.state.value) }
++            time.advance(NOW)
++            Evening(time.timeline().map { it.state }, file.getCompleted())
 +        }
 +    }
 +
@@ -1170,12 +1310,14 @@ index 000000000..4efcb8f26
 +            moves: List<Move<Input>>,
 +            history: List<Input>,
 +            rng: Rng,
-+        ): Move<Input> = moves.find { it.input == Input.Choose(QUESTION, first) } ?: FirstRight<Input>().choose(moves, history, rng)
++        ): Move<Input> =
++            moves.find { it.input == Input.Choose(QUESTION, first) } ?: FirstRight<Input>().choose(moves, history, rng)
 +    }
 +
 +    private companion object {
 +        const val FIRST = 0
 +        const val SECOND = 1
++        const val NOW = 0L
 +
 +        /** The choice of the phone is the first question of the evening. */
 +        const val QUESTION = 0
@@ -1210,7 +1352,7 @@ index 000000000..4efcb8f26
 +    }
 +}
 diff --git a/sim/src/test/kotlin/studio/sim/PhoneNightTest.kt b/sim/src/test/kotlin/studio/sim/PhoneNightTest.kt
-index 187fee95b..2ca51541e 100644
+index 083cd1aa..36a12623 100644
 --- a/sim/src/test/kotlin/studio/sim/PhoneNightTest.kt
 +++ b/sim/src/test/kotlin/studio/sim/PhoneNightTest.kt
 @@ -5,18 +5,14 @@ import kotlinx.coroutines.flow.first
@@ -1255,8 +1397,8 @@ index 187fee95b..2ca51541e 100644
 -        val out = assertNotNull(Emitter.emit(source, folder.newFolder().toPath()).getOrNull())
          val frames = mutableListOf<SessionState>()
 -        val data = assertNotNull(CompiledInputs.read(out).getOrNull())
--        runLiveSession(data, seed, Pace.NORMAL, frames)
-+        runLiveSession(story.compiled(script), seed, Pace.NORMAL, frames)
+-        runLiveSession(data, seed, Pace.NORMAL, watch = frames::add)
++        runLiveSession(story.compiled(script), seed, Pace.NORMAL, watch = frames::add)
          return frames
      }
  
@@ -1289,7 +1431,7 @@ index 187fee95b..2ca51541e 100644
              = EP 1 | One Night | 1 Jan 2030 | A night on two phones.
 diff --git a/sim/src/test/kotlin/studio/sim/PhoneStory.kt b/sim/src/test/kotlin/studio/sim/PhoneStory.kt
 new file mode 100644
-index 000000000..818ba905f
+index 00000000..818ba905
 --- /dev/null
 +++ b/sim/src/test/kotlin/studio/sim/PhoneStory.kt
 @@ -0,0 +1,47 @@

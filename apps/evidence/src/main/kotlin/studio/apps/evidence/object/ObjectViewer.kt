@@ -1,7 +1,6 @@
 package studio.apps.evidence.objectviewer
 
 import android.os.SystemClock
-import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,7 +34,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -46,6 +44,7 @@ import studio.render.scene3d.api.Availability
 import studio.render.scene3d.host.SceneSurface
 import studio.render.scene3d.host.viewerGestures
 import studio.ui.kit.Studio
+import studio.ui.kit.a11y.usingScreenReader
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.SecondaryButton
 import studio.ui.kit.components.Text
@@ -282,17 +281,4 @@ private fun ViewerActions(opening: ObjectSession) {
         val confirm = state.answerAction(state::confirm)
         AnswerControls({ state.answerVersion }, cancel, confirm)
     }
-}
-
-@Composable
-private fun usingScreenReader(): Boolean {
-    val context = LocalContext.current
-    val manager = remember(context) { context.getSystemService(AccessibilityManager::class.java) }
-    var active by remember(manager) { mutableStateOf(manager?.isTouchExplorationEnabled == true) }
-    DisposableEffect(manager) {
-        val listener = AccessibilityManager.TouchExplorationStateChangeListener { active = it }
-        manager?.addTouchExplorationStateChangeListener(listener)
-        onDispose { manager?.removeTouchExplorationStateChangeListener(listener) }
-    }
-    return active
 }

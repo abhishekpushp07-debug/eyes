@@ -30,10 +30,11 @@ internal data class Voice(
  */
 internal class ProofVoices(
     private val anchors: Anchors,
-    private val cast: Cast,
     private val declared: Map<String, String> = emptyMap(),
     private val sources: Map<PinId, Target> = emptyMap(),
 ) {
+    private val cast = anchors.tree.cast
+
     fun of(proof: Target): Voice =
         when (proof) {
             is Phrase -> of(proof.of)

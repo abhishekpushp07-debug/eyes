@@ -90,6 +90,18 @@ internal class SeasonLines(
 internal infix fun StoryLine.isBefore(other: StoryLine): Boolean =
     if (episode == other.episode) pc < other.pc else episode < other.episode
 
+/** The minute an operation brings. An old message with a date for a label does not move the story. */
+internal val Op.clock: StoryInstant?
+    get() =
+        when (this) {
+            is Op.Say -> at.takeUnless { meta.dated }
+            is Op.Sys -> at
+            is Op.Narrate -> at
+            is Op.Scene -> at
+            is Op.Lock -> at
+            else -> null
+        }
+
 /** The way the writer types it, so that he can copy it back. */
 internal fun StoryInstant.typed(): String = "$date, $clock"
 

@@ -7,9 +7,6 @@ import studio.engine.session.ReplayCodes.Companion.BOOKMARK_PART
 import studio.engine.session.ReplayCodes.Companion.CHOSEN
 import studio.engine.session.ReplayCodes.Companion.COMPOSED
 import studio.engine.session.ReplayCodes.Companion.DISMISS
-import studio.engine.session.ReplayCodes.Companion.DROP
-import studio.engine.session.ReplayCodes.Companion.DROP_EARLIER
-import studio.engine.session.ReplayCodes.Companion.DROP_PART
 import studio.engine.session.ReplayCodes.Companion.FILE
 import studio.engine.session.ReplayCodes.Companion.FILL
 import studio.engine.session.ReplayCodes.Companion.HINT
@@ -18,9 +15,6 @@ import studio.engine.session.ReplayCodes.Companion.MISS
 import studio.engine.session.ReplayCodes.Companion.ORDERED
 import studio.engine.session.ReplayCodes.Companion.PIN
 import studio.engine.session.ReplayCodes.Companion.PROOF
-import studio.engine.session.ReplayCodes.Companion.SAVE
-import studio.engine.session.ReplayCodes.Companion.SAVE_EARLIER
-import studio.engine.session.ReplayCodes.Companion.SAVE_PART
 import studio.engine.session.ReplayCodes.Companion.SEND
 import studio.engine.session.ReplayCodes.Companion.SHOWN
 import studio.engine.session.ReplayCodes.Companion.SIGNED
@@ -65,13 +59,7 @@ internal class CodeReader(
             PROOF -> Input.Present(next(), pin())
             BOOKMARK -> Input.Present(next(), PlayerPin(thread(), next(), episode))
             PIN -> Input.PinIt(pins[next()])
-            SAVE -> Input.SavePin(thread(), next())
-            DROP -> Input.DropPin(thread(), next())
             BOOKMARK_PART -> Input.Present(next(), PlayerPin(thread(), next(), episode, part()))
-            SAVE_PART -> Input.SavePin(thread(), next(), part())
-            DROP_PART -> Input.DropPin(thread(), next(), part())
-            SAVE_EARLIER -> earlier().run { Input.SavePin(thread, seq, part, episode) }
-            DROP_EARLIER -> earlier().run { Input.DropPin(thread, seq, part, episode) }
             HINT -> Input.Hint(next())
             TIMEOUT -> Input.Timeout(next())
             DISMISS -> Input.Dismiss(next())
@@ -85,7 +73,7 @@ internal class CodeReader(
             SILENCE -> Input.Timeout(next(), next())
             SHOWN -> shown()
             CHOSEN -> Input.Choose(next(), next()).also { require(it in choices) }
-            else -> choices[tag]
+            else -> KeptCodes.read(tag, source, codes.size, ::thread, ::pin) ?: choices[tag]
         }
 
     private fun answer(given: (Int) -> Target): Input.Submit {
@@ -101,10 +89,8 @@ internal class CodeReader(
     }
 
     /** One that he showed as a line of his own may stand in no list of what he holds. */
-    private fun pin(): PinId {
-        val code = next()
-        return if (code < ZERO) pack.pins.first { it.id.value.code == code }.id else pins[code]
-    }
+    private fun pin(code: Int = next()): PinId =
+        if (code < ZERO) pack.pins.first { it.id.value.code == code }.id else pins[code]
 
     /** A file that an update took away has left the table. */
     private fun paper(): Target? =
@@ -122,28 +108,19 @@ internal class CodeReader(
             .any { it.id == file }
 
     /** The saves of the first book hold its place in the list. */
-    private fun thread(): ThreadId {
-        val code = next()
-        return (if (code < ZERO) title.cast.threads.first { it.id.value.code == code } else title.cast.threads[code]).id
-    }
-
-    /** No letters mean the whole row. */
-    private fun earlier(): PlayerPin {
-        val row = PlayerPin(thread(), next(), next())
-        val part = word()
-        return if (part.isEmpty()) row else row.copy(part = requireNotNull(addressed(part)))
-    }
+    private fun thread(code: Int = next()): ThreadId =
+        (if (code < ZERO) title.cast.threads.first { it.id.value.code == code } else title.cast.threads[code]).id
 
     private fun fill(): Input.Fill {
         val page = next()
         return Input.Fill(page, List(size()) { next() })
     }
 
-    private fun word(): String = String(CharArray(size()) { next().toChar() })
+    private fun word(): String = source.nextWord(codes.size)
 
     private fun part(): Target = requireNotNull(addressed(word()))
 
-    private fun size(): Int = next().also { require(it in ZERO..codes.size) }
+    private fun size(): Int = source.nextSize(codes.size)
 
     private fun next(): Int = source.next()
 

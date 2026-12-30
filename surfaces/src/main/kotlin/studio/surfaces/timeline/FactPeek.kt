@@ -83,15 +83,15 @@ internal class FactPeek {
         still: Boolean,
     ) {
         snapshotFlow { view.marks.resting }.filterNotNull().distinctUntilChanged().collectLatest { holding ->
-            val last = holding.several.ifEmpty { holding.things }.lastOrNull()
-            if (last == null) {
+            if (holding.isEmpty) {
                 view.axis?.let { glide.to(it.footed(NOTHING)) }
                 rise(GONE, still)
                 shown = holding
             } else {
                 shown = holding
                 snapshotFlow { height }.filter { it > NOTHING }.collectLatest { foot ->
-                    view.axis?.let { glide.to(it.footed(foot).seeing(last.from)) }
+                    val last = holding.several.ifEmpty { holding.things }.lastOrNull()
+                    view.axis?.footed(foot)?.let { glide.to(if (last == null) it else it.seeing(last.from)) }
                     rise(LIES, still)
                 }
             }
@@ -140,7 +140,7 @@ internal fun factPeek(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space12),
         ) {
-            if (holding.several.isEmpty()) slips(view, holding.things) else pile(view, holding)
+            if (holding.several.isEmpty()) slips(view, holding) else pile(view, holding)
         }
     }
 }
@@ -149,12 +149,13 @@ internal fun factPeek(
 @Composable
 private fun slips(
     view: NightView,
-    things: List<Thing>,
+    holding: Holding,
 ) {
     val (high, low) = Studio.colors.onSurfaceHigh to Studio.colors.onSurfaceMedium
     val type = Studio.type
-    val abreast = view.abreast(things)
-    val slips = abreast.map(view.night::slip)
+    val abreast = view.abreast(holding.things)
+    val slips =
+        holding.dial?.let { listOf(Slip(it.told, emptyList(), null, it.paper)) } ?: abreast.map(view.night::slip)
     val said = slips.joinToString("\n", transform = Slip::said)
     // The second place has the ink of the second strand, as beside the thread.
     val second = if (view.plan.parts(abreast)) Studio.colors.pin else high
@@ -163,7 +164,7 @@ private fun slips(
         Arrangement.spacedBy(Studio.dimens.space4),
     ) {
         line(slips, type.body, high to high, Slip::words)
-        line(slips, type.label, high to high) { it.time.joinToString("\n") }
+        line(slips, type.label, high to high) { slip -> slip.time.joinToString("\n").ifEmpty { null } }
         line(slips, type.label, high to second, Slip::place)
         line(slips, type.bodySmall, low to low, Slip::paper)
     }

@@ -85,18 +85,28 @@ targets = ["against(stamp, pin(P01))"]
 at = "Anything else"
 route = "scene"
 
+# Any paper of hers and the driver's word. Her stamp and her register are one voice, and the bench says so itself.
 [[choice]]
 at = "What carries it?"
+present = "tool"
+tool = "chain"
+resolve = "commit"
 route = "scene"
+missLimit = 3
+[[choice.claim]]
+id = "open"
+from = 'text("the counter was open after nine")'
+[[choice.option]]
+at = "One of hers"
+targets = ['chain(open, 2, pin(P01), pin(P02), line(register, 4), pin(P05), message(bea, "I was at her side hatch"))']
+[[choice.option]]
+at = "The label and the house rules"
+targets = ["against(open, set(pin(P03), pin(P04)))"]
 
 [[choice]]
 at = "Which paper do you sign?"
 route = "scene"
 
-# The hearing. "What carries it?" becomes a chain as soon as a head can say several answers:
-#   [[choice.claim]]   id = "open"   from = 'text("the counter was open after nine")'
-#   [[choice.option]]  at = "One of hers"
-#   targets = ['chain(open, 2, pin(P01), pin(P02), line(register, 4), pin(P05), message(bea, "I was at her side hatch"))']
 [sittings.room-four]
 kind = "hearing"
 name = "Parcel 4471, the depot against T. Rusk"
@@ -119,7 +129,7 @@ moves = [
   { at = "What do you ask her?", kind = "question" },
   { at = "What do you show Miss Odell now?", kind = "exhibit" },
   { at = "Anything else for this witness?", kind = "question" },
-  { at = "What carries it?", kind = "question" },
+  { at = "What carries it?", kind = "chain", voices = 2 },
   { at = "Which paper do you sign?", kind = "plea" },
 ]
 degrees = [

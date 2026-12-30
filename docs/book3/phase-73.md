@@ -89,8 +89,13 @@ Files:
 Walk every road to the end of the last episode, watching only what the table reads. For each set of facts that can really stand there: one ending, no more, no less. A hole or an overlap is a fault that shows one road, choice by choice, in the words of
 the script. An ending no road reaches is a fault too. When the walk would grow past its limit the fault says so; it never passes silently.
 
+For Phase 75 (decision 35) `studio endings <title> --json` writes `build/reports/season/endings.json` in the one form of P75.02: `title`, `hash` (SHA-256 of the
+built `index.json`), `seen` (how many sets of facts at the end were looked at), `faults` with `kind`, `id`, `episode`, `what` (`no_road`, `hole`, `overlap`, `too_many`),
+and `numbers` with the roads of each ending as `roads_<id>`. Ids and numbers only, no sentence of the story, no example road.
+
 Done when:
 - [JVM] EndingProofTest: sound; a hole; an overlap; an ending nobody can reach; two flags that never stand together are not reported as an overlap; the same verdict as counting every road by hand on three small seasons
+- [JVM] EndingProofTest: the json of a sound season and of one with a hole, byte for byte, and it holds no text with a space
 
 ## P73.04 [U] :engine: Which end is his
 

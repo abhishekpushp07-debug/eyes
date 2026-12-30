@@ -9,6 +9,7 @@ import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.FactId
 import studio.kernel.PinId
+import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ir.ContactTarget
 import studio.script.model.ir.FileDef
@@ -66,6 +67,26 @@ public object Ledgers {
         val between: PersistentList<Target.Time>,
     )
 
+    /** A register as it is written, from the top down. [columns] are the heads of all cells but the first. */
+    public data class Page(
+        val columns: PersistentList<String>,
+        val lines: PersistentList<Line>,
+    )
+
+    public data class Line(
+        val at: StoryInstant,
+        val cells: PersistentList<Cell>,
+    )
+
+    /**
+     * [words] is null where somebody signed whom he has not met: he cannot read that name yet. But he sees it is a hand,
+     * and [hand] is the same wherever the same stranger signed this page.
+     */
+    public data class Cell(
+        val words: String?,
+        val hand: Int = 0,
+    )
+
     public fun known(
         frame: SessionState,
         who: ContactId,
@@ -76,6 +97,12 @@ public object Ledgers {
         frame: SessionState,
         fact: FactId,
     ): PersistentList<Version> = frame.ledger()?.versions(fact) ?: persistentListOf()
+
+    /** What else he wrote about the same thing as in this [message] of his. Empty for a message of anybody else. */
+    public fun others(
+        frame: SessionState,
+        message: Int,
+    ): PersistentList<Version> = frame.ledger()?.others(message) ?: persistentListOf()
 
     /** Null while nobody asks. It stays the same while he walks through his conversations to look things up. */
     public fun leak(frame: SessionState): Leak? = frame.leak()
@@ -133,6 +160,12 @@ public object Ledgers {
         val paper = labels.find { it.pin == pin } ?: return null
         return files.files.find { it.id == paper.file }
     }
+
+    /** What stands on [label]. A line that lies stands among the others and looks like them. */
+    public fun page(
+        frame: SessionState,
+        label: FileDef,
+    ): Page? = frame.page(label)
 }
 
 /** The seam to the pack and the session, as in [Watch]. */

@@ -2,8 +2,10 @@ package studio.engine.social
 
 import studio.engine.world.PlayerPin
 import studio.kernel.StoryInstant
+import studio.script.model.story.Comment
 import studio.script.model.story.SocialTable
 import studio.script.model.story.Story
+import studio.script.model.story.Watcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -40,6 +42,17 @@ class StoryLifeTest {
     fun anEmptyRingHoldsNoWordThatCouldBeReadAloud() {
         assertFalse("Look at" in ring(day(2, 8, 10)).toString())
         assertTrue("Look at" in ring(day(2, 8, 9)).toString())
+    }
+
+    @Test
+    fun anEmptyRingNamesNobodyWhoWatchedOrAnswered() {
+        val row = Story("sleeve", pc(0), minutes = 600, watchers = listOf(Watcher(bo, day(1, 23))))
+        val social = SocialTable(story = listOf(row), comment = listOf(Comment(pc(1), "sleeve")))
+        val lines = listOf(sleeve, line(2, day(1, 23, 5), "Whose is it?", bo))
+        val up = source(lines, day(2, 8, 9), social).feed().stories.single()
+        assertEquals(listOf(bo) to listOf("Whose is it?"), up.watchers.map { it.who } to up.comments.map { it.words })
+        val empty = source(lines, day(2, 8, 10), social).feed().stories.single()
+        assertEquals(emptyList(), empty.watchers + empty.comments)
     }
 
     @Test

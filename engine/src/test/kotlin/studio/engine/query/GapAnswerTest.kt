@@ -125,6 +125,7 @@ internal class GapAnswerTest {
         play(ask(between, artifact = "log(day-book)")) { assertNull(Ledgers.gaps(director, it)) }
         play(ask(emptyList(), line = LogRowTarget(book, 2))) { assertNull(Ledgers.gaps(director, it), "a line") }
         play(ask(between, tool = "search")) { assertNull(Ledgers.gaps(director, it)) }
+        play(ask(between), episode = 9) { assertNull(Ledgers.gaps(director, it), "a book of another episode") }
         play(ask(between, rows = listOf("22:00"))) { assertEquals(0, Ledgers.gaps(director, it)?.between?.size) }
     }
 
@@ -169,15 +170,16 @@ internal class GapAnswerTest {
     }
 
     private fun play(
-        episode: EpisodePack,
+        pack: EpisodePack,
         visibility: FileVisibility = FileVisibility.Always,
+        episode: Int = header.episode,
         look: SessionClock.(SessionState) -> Unit,
     ) {
-        val origin = FileOrigin(header.season, header.episode)
+        val origin = FileOrigin(header.season, episode)
         val details = FileDetails("box", "Night book", header.date)
         val paper = FileDef(book, details, FileContent.Log("desk", origin), visibility)
         val files = FileDirectory(listOf(FileFolder("box", "Box")), listOf(paper))
-        (fixture.first.copy(files = files) to episode).sessionClock().use { time ->
+        (fixture.first.copy(files = files) to pack).sessionClock().use { time ->
             time.perform(Intent.SetPace(Pace.INSTANT))
             time.perform(Intent.Unlock())
             time.look(time.director.state.value)

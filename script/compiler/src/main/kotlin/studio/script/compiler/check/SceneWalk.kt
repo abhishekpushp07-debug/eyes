@@ -19,7 +19,7 @@ import studio.script.model.story.LaneFact
 import studio.script.model.story.LaneId
 
 /** One episode with the way back from each operation to the writer's line. */
-internal class WrittenEpisode(
+internal class SceneScript(
     tree: SeasonTree,
     lowered: LoweredEpisode,
 ) {
@@ -63,18 +63,14 @@ private data class Stage(
     val timed: Boolean = false,
     val far: Boolean = false,
 ) {
-    fun joined(other: Stage) =
-        if (place != other.place || opened != other.opened) {
-            Stage()
-        } else {
-            copy(timed = timed && other.timed, far = far || other.far)
-        }
+    /** After a branch. Who went through it heard all that [past] it was known, and maybe a clock or a call besides. */
+    fun joined(past: Stage) = if (place != past.place || opened != past.opened) Stage() else copy(timed = past.timed)
 }
 
 /** Reads one episode from top to bottom and notes who is where, and who writes when. */
 internal class SceneWalk(
     private val index: Int,
-    private val chapter: WrittenEpisode,
+    private val chapter: SceneScript,
     private val voices: Voices,
     private val player: ContactId,
 ) {
@@ -90,7 +86,7 @@ internal class SceneWalk(
                 // It carries the clock of the line below, which may open another scene.
                 is Op.Enter -> context = op.context
 
-                is Op.JumpUnless -> ahead[op.to] = ahead[op.to]?.joined(stage) ?: stage
+                is Op.JumpUnless -> ahead[op.to] = stage
 
                 else -> line(pc, op)
             }

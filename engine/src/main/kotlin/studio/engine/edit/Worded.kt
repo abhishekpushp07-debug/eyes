@@ -100,28 +100,26 @@ private fun RevealedWorld.changes(rows: ItemsPrefix): Changes {
     val earliest = if (key.episode > FIRST_EPISODE) FIRST else Int.MIN_VALUE
     val wordings = Wordings(lines, edits, raw.cast, earliest)
     val away = edits.filter { it.of.episode != it.at.episode }.mapTo(mutableSetOf<StoryLine?>()) { it.at }
-    return Changes(rows, revealed, wordings, lines.filter { it.op in away }.mapTo(mutableSetOf()) { it.seq })
+    val elsewhere = lines.filter { it.op in away }.mapTo(mutableSetOf()) { it.seq }
+    val now =
+        rows.mapNotNull { row ->
+            val item = wordings.row(row.seq, row).takeUnless { row.seq in elsewhere }
+            if (item == null || item === row) item else same(item)
+        }
+    return Changes(ItemsPrefix(now.toPersistentList(), revealed, told = rows), wordings)
 }
 
-/** A line in [elsewhere] changes a message of an earlier episode. It is no row here either: that message has the change. */
+/** A line that changes a message of an earlier episode is no row in [rows] either: that message has the change. */
 internal class Changes(
-    lines: ItemsPrefix,
-    revealed: Int,
+    val rows: ItemsPrefix,
     val wordings: Wordings,
-    elsewhere: Set<Int>,
 ) {
-    val rows: ItemsPrefix
     val editedAt =
         wordings.changed
             .associateWith { wordings.now(it) }
             .filterValues { it?.text != null }
             .mapValues { it.value?.changedAt }
-    val strays = lines.count { it.changesAnother && it.seq !in wordings.spent }
-
-    init {
-        val now = lines.mapNotNull { row -> wordings.row(row.seq, row).takeUnless { row.seq in elsewhere } }
-        rows = ItemsPrefix(now.toPersistentList(), revealed, told = lines)
-    }
+    val strays = rows.lines.count { it.changesAnother && it.seq !in wordings.spent }
 }
 
 /** The rows of a season as they read now. [same] keeps one object for one text. */

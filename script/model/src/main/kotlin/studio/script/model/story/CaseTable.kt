@@ -30,7 +30,10 @@ public data class CaseTable private constructor(
     }
 
     public companion object {
-        /** This table in an episode pack. */
+        /** The tool of the question with which he opens an envelope. It has one option and stands before the line that opens it. */
+        public const val ENVELOPE: String = "envelope"
+
+        /** Not a picture: a seal stands between a question and what the story says to it, so a new one tells another evening. */
         public val TABLE: StoryTable<CaseTable> = StoryTable("cases", serializer())
     }
 }

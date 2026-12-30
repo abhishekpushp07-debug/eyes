@@ -9,6 +9,14 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".FeedScrollActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="${applicationId}.action.FEED_SCROLL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity
             android:name="studio.app.PickerBenchmarkActivity"
             android:exported="true" />
         <activity

@@ -26,6 +26,7 @@ import studio.script.model.ir.RegionAt
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
+import studio.script.model.story.RoomSpeeches
 import studio.script.model.story.Sitting
 
 /**
@@ -35,11 +36,10 @@ import studio.script.model.story.Sitting
 internal class Voices(
     private val frame: SessionState,
     private val declared: Map<String, String>,
-    /** Whoever sits in the room has a card with a name on the table. */
-    private val seated: List<ContactId> = emptyList(),
 ) {
     private val cast = frame.view.raw.cast
     private val held by lazy { frame.visiblePins().held }
+    private val speeches by lazy { RoomSpeeches(cast) }
 
     fun of(item: Target): String =
         when (item) {
@@ -73,14 +73,36 @@ internal class Voices(
         return contact.name.takeIf { !contact.isNumber() && hasMet(contact.id) }
     }
 
-    /** His name has stood in the room, over a message or at the head of a chat. */
-    private fun hasMet(id: ContactId): Boolean =
-        id in seated ||
+    /** His name has stood over a message, at the head of a chat or before words he spoke. A seat alone names nobody. */
+    fun hasMet(id: ContactId): Boolean =
+        frame.view.items(OpContext.InScene).any { it.names(id) } ||
             cast.threads.any { thread ->
                 val rows = if (thread.kind in NAMELESS) emptyList() else frame.view.items(OpContext.InThread(thread.id))
                 val head = thread.kind != ThreadKind.GROUP && id in thread.members
-                rows.any { head || (it as? Item.Bubble)?.from == id }
+                rows.any { head || it.names(id) }
             }
+
+    private fun Item.names(id: ContactId): Boolean =
+        when (this) {
+            is Item.Bubble -> {
+                from == id
+            }
+
+            is Item.Narration -> {
+                val name = name(id)
+                name != null &&
+                    beats.any { beat ->
+                        name in beat && speeches.hear(beat).any { it.who == id && it.called == name }
+                    }
+            }
+
+            else -> {
+                false
+            }
+        }
+
+    /** The name in the cast, which he may not know yet. */
+    fun name(id: ContactId): String? = contact(id.value)?.name
 
     /** The paper that speaks for itself, for it has nobody's voice. */
     fun file(voice: String): AssetId? = voice.takeIf { it.startsWith(PAPER) }?.let { AssetId(it.removePrefix(PAPER)) }
@@ -185,7 +207,7 @@ internal class Voices(
     }
 }
 
-internal fun SessionState.voices(sitting: Sitting): Voices = Voices(this, sitting.voices, sitting.seats.map { it.who })
+internal fun SessionState.voices(sitting: Sitting): Voices = Voices(this, sitting.voices)
 
 /** The file or clip an item lies in. Two lines of one register are one paper. */
 internal fun Target.paperId(): AssetId? =

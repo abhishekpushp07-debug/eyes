@@ -77,7 +77,8 @@ internal class BadGroundsTest {
             "on one road only" to heardOnOneRoad("pin(P08) | pin(P09)" to "pin(P09)"),
             "others said it before" to
                 firstCase(SECOND_GROUND to "message(olm,08:58,\\\"Keep the sheet\\\")")
-                    .change(FIRST_STORY, "Wick: Nor me." to "Wick: Keep the sheet. I have to answer upstairs."),
+                    .change(FIRST_STORY, "Wick: Nor me." to "Wick: Keep the sheet. I have to answer upstairs.")
+                    .remove(THREADS),
             "comes later" to firstCase(SECOND_GROUND to "pin(P05)"),
             "left lying" to
                 firstCase(SECOND_GROUND to "pin(P02)", "\"lacks(2)\"]" to "\"lacks(2)\"]\n${offered("P02")}"),

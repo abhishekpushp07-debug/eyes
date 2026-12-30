@@ -82,14 +82,15 @@ internal class InstalledProof(
 
     @Composable
     private fun rows(inventory: Pins): PickerSources {
-        val mine = Studio.lexicon.text(LexKeys.EVIDENCE_MINE)
+        val words = Studio.lexicon
+        val mine = words.text(LexKeys.EVIDENCE_MINE)
         val names = recent.namesFor(inventory)
-        return remember(this, inventory, mine, names) {
+        return remember(this, inventory, words, names) {
             val labels =
                 revealedProofPins(inventory, pack.header.name, mine, names) { id ->
                     pack.pins.singleOrNull { it.id == id }
                 }
-            PickerSources(selectors, inventory, labels)
+            PickerSources(selectors, inventory, labels, words)
         }
     }
 }
