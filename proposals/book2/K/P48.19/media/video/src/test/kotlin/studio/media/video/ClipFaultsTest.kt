@@ -1,6 +1,9 @@
 package studio.media.video
 
 import android.view.Surface
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -14,6 +17,7 @@ import studio.media.video.api.PlaybackState
 import studio.media.video.host.ClipFault
 import studio.media.video.host.ClipPicture
 import studio.media.video.host.ClipSize
+import studio.media.video.host.StillsPlayback
 import studio.platform.memory.Pool
 import studio.platform.memory.PoolKind
 import studio.script.compiler.bind.TimeBinding
@@ -224,6 +228,65 @@ class ClipFaultsTest {
             assertEquals(ClipSize.STILLS, p.size)
             assertEquals(listOf(fault), f.diagnostics)
             p.close()
+            assertEquals(0L, f.lease.bytes())
+        }
+    }
+
+    @Test fun endObserverOwnsTheSurfaceUntilItsOwnFault() = runBlocking {
+        for (command in 0..6) {
+            val f = ClipFixture()
+            val surface = Surface()
+            val old = f.open()
+            old.attach(surface)
+            if (command == 4) {
+                old.captureFaults()(ClipFault.SURFACE_LOST)
+                old.attach(surface)
+            }
+            old.play()
+            val report = old.captureFaults()
+            lateinit var fresh: StillsPlayback
+            val observer = launch(Dispatchers.Unconfined) {
+                old.state.collect {
+                    if (it == PlaybackState.Ended) {
+                        fresh = f.open(ref = f.clip.copy(fps = 25))
+                        fresh.attach(surface)
+                        fresh.seekTo(13)
+                        fresh.play()
+                    }
+                }
+            }
+            f.now = 5000
+            when (command) {
+                0 -> assertNull(old.picture())
+                1 -> old.play()
+                2 -> report(ClipFault.DECODER_ERROR)
+                3 -> report(ClipFault.DAMAGED_FILE)
+                4 -> report(ClipFault.SURFACE_LOST)
+                5 -> old.close()
+                else -> {
+                    val superseded = f.open(disabled = true)
+                    superseded.seekTo(9)
+                    assertEquals(0, superseded.frame())
+                    assertNull(superseded.picture())
+                    superseded.close()
+                }
+            }
+            observer.cancel()
+            for (fault in ClipFault.entries) report(fault)
+            old.close()
+            assertNull(old.picture())
+            assertTrue(f.lease.active === fresh)
+            assertEquals(119, f.releasedAt)
+            assertEquals(2, f.attempts.size)
+            assertEquals(4608L, f.lease.bytes())
+            assertTrue(f.screen && f.voice && f.diagnostics.isEmpty())
+            assertEquals(ClipPicture(13, 13, "key.13"), fresh.picture())
+            fresh.captureFaults()(ClipFault.DECODER_ERROR)
+            assertEquals(PlaybackState.Paused(13), fresh.state.value)
+            assertEquals(ClipPicture(13, 25, "key.13"), fresh.picture())
+            assertEquals(listOf(ClipFault.DECODER_ERROR), f.diagnostics)
+            assertEquals(512L, f.lease.bytes())
+            fresh.close()
             assertEquals(0L, f.lease.bytes())
         }
     }

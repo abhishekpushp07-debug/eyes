@@ -18,7 +18,8 @@ lease across viewers, including memory, visibility and focus calls. Use synchron
 nonthrowing host operations. Construct ClipPolicy per viewer with an effective tier,
 lighter preference including session override, model switch, that DecoderSessions and a
 dedicated P48.03 clock.
-Use synchronous nonthrowing callbacks for local keyed words and diagnostics. The selected
+Use synchronous, nonthrowing, non-reentrant host callbacks for local keyed words and diagnostics.
+Queue any navigation they request until the callback and its command return. The selected
 ClipRef exposes only the permitted size to the host. A missing permitted size counts as
 damage. The optional companion is never requested. Missing decoders include memory refusal.
 
@@ -76,6 +77,12 @@ leaves the old viewer unable to present a picture or restart. Correct the pool
 and retry close or open. A replacement starts only after the remaining charge
 is cleared. The test reuses the surface and clip after a failed picture refund,
 then checks a new decoder fault at frame 39 with picture 48 and words for 39.
+
+Use the matching P48.04 lease. If a state observer opens a new viewer during a
+frame poll, fault, close or replacement, the newest open keeps the surface.
+An interrupted picture request returns null. A superseded policy emits no
+diagnostic. At 25 fps the new viewer keeps frame 13 and key.13 when its own
+decoder error selects still 25.
 
 Background alone pauses the viewer. After a failed background refund and a minute
 away, a fresh play first settles the old charge. Late decoder callbacks cannot

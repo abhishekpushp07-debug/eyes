@@ -59,10 +59,12 @@ internal class ClipPolicy(
             else -> ClipSize.STILLS
         }
         val selected = clip.copy(hasLarge = size == ClipSize.LARGE, hasSmall = size == ClipSize.SMALL)
-        val session = decoders.lease.replace {
-            StillsPlayback(selected, size, decoders, clock, wordsAt, diagnose)
-        } as StillsPlayback
-        if (size == ClipSize.STILLS) diagnose(if (disabled) ClipFault.MODEL_DISABLED else ClipFault.DAMAGED_FILE)
+        val session = decoders.lease.replace(selected, clock) {
+            StillsPlayback(selected, size, decoders, clock, wordsAt, diagnose, it)
+        }
+        if (size == ClipSize.STILLS && decoders.lease.active === session) {
+            diagnose(if (disabled) ClipFault.MODEL_DISABLED else ClipFault.DAMAGED_FILE)
+        }
         return session
     }
 }

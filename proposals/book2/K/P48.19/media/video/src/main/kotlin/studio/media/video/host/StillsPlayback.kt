@@ -16,7 +16,7 @@ internal class StillsPlayback(
     private val clock: FakeVideoEngine,
     private val wordsAt: (Int) -> String?,
     private val diagnose: (ClipFault) -> Unit,
-    private val player: ClipPlayback = clock.open(clip),
+    private val player: ClipPlayback,
 ) : ClipPlayback by player {
     var size = initial
         private set
@@ -29,6 +29,7 @@ internal class StillsPlayback(
     fun picture(): ClipPicture? {
         if (!active || state.value is PlaybackState.Failed) return null
         val at = frame()
+        if (!active) return null
         val before = at - at % clip.fps
         val after = before.toLong() + clip.fps
         val picture = when {
@@ -55,7 +56,7 @@ internal class StillsPlayback(
                     try {
                         detach()
                     } finally {
-                        if (fallback) useStills(reason)
+                        if (fallback && active) useStills(reason)
                     }
                     return@report
                 }
@@ -67,6 +68,7 @@ internal class StillsPlayback(
             }
             // Sample completion and commit any live fault before the fallible refund.
             player.pause()
+            if (!active) return@report
             silence()
             if (!decoderFault || state.value != PlaybackState.Ended) useStills(reason)
             lease.release()
@@ -82,6 +84,7 @@ internal class StillsPlayback(
     override fun attach(surface: Surface) {
         if (!active || state.value is PlaybackState.Failed) return
         detach()
+        if (!active) return
         player.attach(surface)
         attachment = Any()
     }
@@ -90,26 +93,26 @@ internal class StillsPlayback(
     fun attachStrip() {
         if (!active || size != ClipSize.STILLS || state.value is PlaybackState.Failed) return
         if (clock.attached) detach()
-        if (attachment == null) attachment = Any()
+        if (active && attachment == null) attachment = Any()
     }
 
     override fun detach() {
         if (!active) return
         attachment = null
         player.detach()
-        lease.pressure()
+        if (active) lease.pressure()
     }
 
     override fun play() {
         if (!active || state.value is PlaybackState.Failed || !lease.visible || attachment == null) return
         val at = frame()
-        if (watching) return
+        if (!active || watching) return
         val start = if (state.value == PlaybackState.Ended) 0 else at
         if (size != ClipSize.STILLS) lease.acquire(clip, start, at) { useStills(ClipFault.NO_DECODER) }
         if (size != ClipSize.STILLS && !lease.takeVoice()) return
-        player.play()
         watching = true
         lease.host.keepScreenOn(true)
+        player.play()
     }
 
     private fun silence() {
@@ -146,7 +149,7 @@ internal class StillsPlayback(
 
     override fun close() = lease.close(this) {
         attachment = null
-        player.close()
         silence()
+        player.close()
     }
 }
