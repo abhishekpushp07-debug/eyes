@@ -7,12 +7,15 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.CompileOptions
+import studio.script.compiler.bind.FileEntry
 import studio.script.compiler.bind.PictureCuts
 import studio.script.compiler.bind.StoryTables
+import studio.script.compiler.bind.opensIn
 import studio.script.compiler.check.ActionCheck
 import studio.script.compiler.check.KnownFindings
 import studio.script.compiler.check.heldFor
 import studio.script.compiler.read.TitleSource
+import studio.script.compiler.resolve.SeasonAssembler
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.ir.PackHeader
 
@@ -155,5 +158,9 @@ private fun TitleSource.names(last: Map<SeasonId, Int>): Set<String> {
                 .map { titleDir.resolve("seasons/${season.id}/e${it.number}.bind.toml") }
         }
     val asking = bindings - later
-    return references(this, mutableListOf(), asking) + named(this, StoryTables.all, asking).map { it.id }
+    val seasons by lazy { manifest.seasons.map { SeasonAssembler.assemble(this, it) } }
+    val opens = { file: FileEntry ->
+        seasons.any { season -> file.opensIn(season)?.let { it <= last.getValue(season.season.id) } == true }
+    }
+    return references(this, mutableListOf(), asking, opens) + named(this, StoryTables.all, asking).map { it.id }
 }

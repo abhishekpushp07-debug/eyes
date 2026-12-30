@@ -48,7 +48,7 @@ internal class RoundTitle private constructor(
         fun of(
             folder: Path,
             story: RoundStory,
-        ): RoundTitle = of(folder, "s${story.season}/e${story.through}").also { it.mustBe(story.title) }
+        ): RoundTitle = of(folder, story.slot(), CompileOptions(round = story.end())).also { it.mustBe(story.title) }
 
         /**
          * As strangers get it: every rule of a release holds, but for the stand-ins the owner has said yes to. A real one
@@ -59,13 +59,17 @@ internal class RoundTitle private constructor(
             story: RoundStory,
         ): RoundTitle {
             val yes = story.placeholders.mapTo(mutableSetOf()) { it.asset to it.digest }
-            val round = RoundRelease(SeasonId("s${story.season}"), story.through, yes)
-            val title = of(folder, "s${story.season}/e${story.through}", CompileOptions(release = true, round = round))
+            val options = CompileOptions(release = true, round = story.end().copy(yes = yes))
+            val title = of(folder, story.slot(), options)
             title.mustBe(story.title)
             val open = title.open(story).size
             if (open > NONE) refuse("$open things of this round are not ready. `studioc round check` names them")
             return title
         }
+
+        private fun RoundStory.slot() = "s$season/e$through"
+
+        private fun RoundStory.end() = RoundRelease(SeasonId("s$season"), through)
 
         /** @param folder the title as it was written. A refusal quotes no line of the story. */
         fun of(

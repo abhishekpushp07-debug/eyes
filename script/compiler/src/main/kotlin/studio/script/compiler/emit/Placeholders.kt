@@ -36,12 +36,7 @@ public object Placeholders {
         through: Int = Int.MAX_VALUE,
     ): Outcome<List<EpisodePack>> {
         val problems = mutableListOf<Problem>()
-        val filed =
-            source
-                .fileDeclarations()
-                .getOrNull()
-                ?.pictures()
-                .orEmpty()
+        val directory = source.fileDeclarations().getOrNull()
         val packs =
             season.episodes.map { lowered ->
                 val header = lowered.pack.header
@@ -51,6 +46,7 @@ public object Placeholders {
                 val resolver = MediaRefs(lowered, Anchors(season.tree, episode), assets, needed, problems)
                 val info = InfoPages.forEpisode(source.cast, season.tree, episode)
                 problems.addAll(info.problemsOrEmpty())
+                val filed = directory?.pictures(season.tree, header.episode).orEmpty()
                 val pack =
                     lowered.pack
                         .withInfoPages(info.getOrNull().orEmpty().values)

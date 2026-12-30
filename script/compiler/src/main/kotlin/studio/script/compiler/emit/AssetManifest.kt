@@ -7,6 +7,7 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.BindingBlock
 import studio.script.compiler.bind.BindingFile
+import studio.script.compiler.bind.FileEntry
 import studio.script.compiler.bind.NamedAsset
 import studio.script.compiler.bind.SoundsBinding
 import studio.script.compiler.bind.StoryTables
@@ -164,6 +165,7 @@ internal fun references(
     source: TitleSource,
     problems: MutableList<Problem>,
     bindings: List<Path> = source.bindings,
+    opens: (FileEntry) -> Boolean = { true },
 ): Set<String> =
     buildSet {
         val title = source.manifest
@@ -184,7 +186,7 @@ internal fun references(
         val directory = source.fileDeclarations()
         problems.addAll(directory.problemsOrEmpty())
         for (file in directory.getOrNull()?.files.orEmpty()) {
-            if (file.link.key == "image") add(file.link.value)
+            if (file.link.key == "image" && opens(file)) add(file.link.value)
         }
         val stages = mutableListOf<BindingBlock>()
         for (path in bindings) {

@@ -26,7 +26,8 @@ internal fun ReleasedTitle.met(
     needs: List<Need>,
     files: List<AssetFile>,
 ): List<Pair<Need, StandIn>> {
-    val phone = JsonObject(folder.pack.json() - "assets").words(plainKeys = false)
+    // A photo in Files is met on the evening on which it opens, and the pack of that evening names it.
+    val phone = JsonObject(folder.pack.json() - "assets" - "files").words(plainKeys = false)
     return needs.map { need ->
         val file = files.firstOrNull { it.kind == need.kind && it.matches(need.id) }
         val id = file?.id ?: need.id
