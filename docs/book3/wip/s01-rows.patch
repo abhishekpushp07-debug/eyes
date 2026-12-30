@@ -1,7 +1,7 @@
-base fbd8b7c36 · head of the worker b6eb78ce6 · reach-4 (P51.10): NEVER COMPILED, no test of it ran · git apply --3way after leaving out the lines that begin with base or #
+base fbd8b7c36 · head of the worker 770e95f00 · reach-4 (P51.10) · the main code of :script:compiler compiled on 30 December, 14:36 UTC; :script:cli did NOT (one name stood twice in MoveIn.kt, mended since, not compiled again); no test of it ever ran · git apply --3way after leaving out the lines that begin with base or #
 # Proved: WaitsForTest.whatIsBoundAndPlaysIsNotWarnedOf (inside) is red on a0362c39a: a release says 'Phase 64 brings this: a question that runs out. It plays as plain text' of a question that runs out on the phone.
 # Inside: the rows of abilities.tsv that are mounted (away, change, same, fuse, silence, how.call, how.search.exact, realtime, locked), a fifth column that says what to type, NoteNeeds.kt, Look.beats, a table on the page of the intake for what no binding speaks of, AbilitiesOnThePhoneTest.
-# Still to do: compile; golden intake-big.*; docs/bindings/needs.md; the filter in CallFixture.kt; the whole compiler, command line and robot.
+# Still to do: compile with the tests; golden script/cli/src/test/golden/intake-big.*; docs/bindings/needs.md; the filter in CallFixture.kt; MoveIn.kt has 301 lines, 300 are allowed; the whole compiler, command line and robot.
 diff --git a/docs/book3/wip/s01-breaks/a2/near.sh b/docs/book3/wip/s01-breaks/a2/near.sh
 new file mode 100644
 index 000000000..fc81d7f89
@@ -133,7 +133,7 @@ index 000000000..0369bdeb1
 + the new test; docs/bindings/needs.md; IntakeReport and MovePage: a note that is ready and not bound must not vanish from the page, a list "until a binding says how";
 + golden intake-big.*; the filters in WrittenPagesTest, CallFixture and P54FixtureTest.
 diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt b/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
-index cbb29be5d..539214030 100644
+index cbb29be5d..b1de72c2c 100644
 --- a/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
 +++ b/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
 @@ -17,6 +17,7 @@ import studio.script.compiler.emit.Need
@@ -176,9 +176,9 @@ index cbb29be5d..539214030 100644
 +        val look = Emitter.look(source).getOrNull()
 +        val toMake = look?.needs.orEmpty().filter { need -> need.lacks.any { it in made } }
 +        // The compiler names each kind of thing once. The page has all its places.
-+        val open = problems.filter { it.code == ProblemCode.STORY_NEED_OPEN }.mapNotNull { it.ref }
++        val named = problems.filter { it.code == ProblemCode.STORY_NEED_OPEN }.mapNotNull { it.ref }
 +        val beats = look?.beats.orEmpty().filter { it.state == NeedState.Ready && !it.bound }
-+        val kinds = beats.filter { it.ref in open }.map { it.kind to it.name }.toSet()
++        val kinds = beats.filter { it.ref in named }.map { it.kind to it.name }.toSet()
 +        val fits = Fits(intake, toMake, noticed.distinct(), beats.filter { it.kind to it.name in kinds })
          return Moved(questions.any { it.ask.stops }, questions, found = found, fits = fits)
      }
