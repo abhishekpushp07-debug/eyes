@@ -9,6 +9,7 @@ import studio.engine.casefile.Chapter
 import studio.engine.director.RevealedWorld
 import studio.engine.edit.changesAnother
 import studio.engine.edit.edits
+import studio.engine.edit.isAhead
 import studio.engine.edit.worded
 import studio.engine.query.NotebookPage
 import studio.engine.query.lasting
@@ -68,7 +69,7 @@ internal class History(
             val key = view.raw.episode
             if (season !== cached) update(key, season)
             val earlier = rows.getOrPut(id) { previous(id) }
-            val current = view.lasting(id)
+            val current = view.lasting(id).filterNot { view.isAhead(id, it) }
             val today = current.map { HistoryItem(priorCount + it.seq, key.episode, it, view.ended, view.pcOf(it.seq)) }
             val again = key.episode <= season.results.size
             if (earlier.none { it.item.changesAnother } && current.none { it.changesAnother }) {
