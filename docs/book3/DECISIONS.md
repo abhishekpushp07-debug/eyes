@@ -328,3 +328,13 @@ Twenty-fourth round, 30 December, 02:15 IST (29 December, 20:45 UTC). First roun
     a time on each computer, as before. Everybody pushes after each green step, because the five-hour limit can be used up within an hour, and stops at 95 percent.
      **Corrected at 00:50 UTC:** ultracode is a switch that only the owner can turn on, with their own words in each session; a quote passed on by the CTO does not turn it on (S11 and S05 said so at once, and were right). Where the owner has not
      typed it, nobody uses `Workflow`: the lead works with three `Agent` workers at `xhigh`, makers and breakers apart, as before.
+116. **A new label of the phone never goes among the words of the story** (`story` in `Lexicons.kt`). Every saved world carries those, so one label there changes the hash of every title (found by S01, its own fault: 193c960e in `CrossJvmTest`).
+    It goes into `ChatWords.kt`, `ToolWords.kt` or the words of its phase; a test counts the words of the story.
+117. **K1, an old answer after a film was cut again** (S04, decision 110): settled by S02's save format 3 and not by a new form. Its journal keeps `Submit(question, thing, option)` and replays the option without looking anything up. S04 read the older
+    journal, which is still on `joined`. S04 adds the test after round twelve: a film cut again, an old save with an answer inside, outside, and inside another option; the same option each time. S02 does not close the format without it.
+118. **K2, one way to answer that has no place shows all labels, the right one too.** Until the misses are used up the list holds only the options without a place, with their own numbers. `optionPolicy = always` and `optionDelayMs` stay as they are.
+    S04 carries the change in `InteractionView.kt` with a red test (rule of 101) after S02's hash is joined, and runs the tests of every tool that uses the list.
+119. **Leaving without an answer decides nothing**, so nothing is written: the question waits, also after the app was killed (roadmap, `BOOK-2-3.md`). If leaving shall have a consequence, the writer says so: an option without a place ("not now"), or a
+    deadline with `onTimeout`. Both stand in the save already.
+120. **K3, K4 and K6 as S04 proposes:** the first still at or after an event lies wholly inside what counts, or the event has a `seen` with a still of its own; seconds in both places and hundredths on the page; a label of a thing is held against the
+    answers like `seen`. K3 is serious, because on a phone without a decoder the player gives the right picture and is told he is wrong. S04. The contract itself goes into `CONTRACT.md` with round twelve.
