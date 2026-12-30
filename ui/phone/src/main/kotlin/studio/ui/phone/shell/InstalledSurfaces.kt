@@ -129,7 +129,7 @@ internal class InstalledSurfaces(
     @Composable
     fun observe() {
         val tools = LocalToolMemory.current ?: memory
-        LaunchedEffect(this, tools) { session.state.collect(tools::keepOpen) }
+        LaunchedEffect(this, tools) { session.state.collect { tools.follow(session, it) } }
         LaunchedEffect(this) {
             host?.observeOwner()
             session.state
@@ -195,7 +195,7 @@ internal class InstalledSurfaces(
     ) {
         val question = request.interaction.index
         val name = remember(question) { session.state.value.nameOf(question) }
-        (LocalToolMemory.current ?: memory).Keep(name, { session.state.value.asks(name) }, tool)
+        (LocalToolMemory.current ?: memory).Keep(name, { !session.state.value.isOver(name) }, tool)
     }
 
     @Composable

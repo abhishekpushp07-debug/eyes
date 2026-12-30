@@ -116,13 +116,21 @@ internal class ToolMemoryTest {
     @Test
     fun aStoryThatIsBegunAgainFindsAnEmptyTable() =
         atTheTool { time, view, inHand ->
-            laid.intValue = MARKS
-            inHand.value = null
-            view.settleShell()
-            memory.forget(title.manifest.id)
-            inHand.value = phone(time)
-            view.settleShell()
-            assertEquals(NONE, laid.intValue)
+            val frame = time.director.state.value
+            val ways: List<() -> Unit> =
+                listOf(
+                    { memory.forget(title.manifest.id) },
+                    { memory.follow(time.director, frame.copy(playback = frame.playback.inc())) },
+                )
+            for (again in ways) {
+                laid.intValue = MARKS
+                inHand.value = null
+                view.settleShell()
+                again()
+                inHand.value = phone(time)
+                view.settleShell()
+                assertEquals(NONE, laid.intValue)
+            }
         }
 
     /** Films, photos and rooms that he opened himself. The first of thirty-three is the one that nobody has looked at for longest. */
@@ -150,7 +158,7 @@ internal class ToolMemoryTest {
                     return found
                 }
                 assertEquals(NONE, visit("film:0"))
-                memory.keepOpen(time.director.state.value)
+                memory.follow(time.director, time.director.state.value)
                 assertEquals(MARKS, visit("film:0"))
                 for (other in FIRST until MOST) assertEquals(NONE, visit("film:$other"))
                 assertEquals(MARKS, visit("film:0"))
@@ -164,8 +172,7 @@ internal class ToolMemoryTest {
     private fun remembered(): Map<*, *> =
         process.saved
             .performSave()
-            .values
-            .single()
+            .getValue("studio.tools")
             .single() as Map<*, *>
 
     private fun atTheTool(
