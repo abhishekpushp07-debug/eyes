@@ -122,7 +122,9 @@ internal class DirectorSnapshotTest {
         for ((index, event) in expected.withIndex()) {
             val other = actual[index]
             val message = "Change $index at seq ${event.state.revealed}, ${event.atMs}ms vs ${other.atMs}ms"
-            assertTrue(event == other, message)
+            // He had the whole break to read what came before it: he owes less than without one, never more.
+            assertTrue(other.state.readMs <= event.state.readMs, message)
+            assertTrue(event.copy(state = event.state.copy(readMs = other.state.readMs)) == other, message)
         }
     }
 

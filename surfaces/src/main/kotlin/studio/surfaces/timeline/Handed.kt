@@ -11,7 +11,7 @@ internal class Handed(
     val gap: Gap? = null,
 )
 
-/** Null while he has nothing in his hand that could be an answer. */
+/** Null while he has nothing in his hand that he could hand in. */
 internal val NightMarks.handed: Handed? get() = silence?.quiet?.handed() ?: holding.things.handed()
 
 internal fun Quiet.handed(): Handed = Handed(gap.answer, gap)

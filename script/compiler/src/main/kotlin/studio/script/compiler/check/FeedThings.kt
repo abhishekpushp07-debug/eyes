@@ -20,7 +20,9 @@ import studio.script.model.ir.PostTarget
 import studio.script.model.ir.RegionAt
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
+import studio.script.model.ir.asItStands
 import studio.script.model.ir.pictureSource
+import studio.script.model.ir.asItStands
 import studio.script.model.story.Comment
 import studio.script.model.story.Reel
 import studio.script.model.story.SocialTable
@@ -114,7 +116,7 @@ internal class FeedThings(
     private fun said(
         answer: Target.Message,
         line: StoryLine,
-    ) = thing(line) { words -> answer.fragment in Fold.normalize(words) }
+    ) = thing(line) { words -> answer.fragment.asItStands() in words.asItStands() }
 
     /** A question can open a clip that a message brought, whatever became of it. A reel is only in the feed. */
     private fun reel(clip: AssetId): List<FeedThing> = if (clip in sent) emptyList() else showing(clip)
