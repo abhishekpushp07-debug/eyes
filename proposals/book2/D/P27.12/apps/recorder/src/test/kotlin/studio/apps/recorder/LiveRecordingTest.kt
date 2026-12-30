@@ -152,37 +152,51 @@ class LiveRecordingTest {
         assertEquals(1, acts)
     }
 
-    @Test fun aSuccessfulReplyWithNoFocusRetiresTheIssuedStop() = lostFocus(null)
+    private enum class Reply { SUCCESS, MISSING, THROWING }
 
-    @Test fun aSuccessfulReplyWithForeignFocusRetiresTheIssuedStop() {
-        val other = LiveRecording(thread, { selected }) { fail("foreign stop") }
-        val foreign = other.Frame(state.copy(), emptyList(), Hand.NUDGED_RECORDER_STOP, 0)
-        lostFocus(foreign)
-        selected = foreign
-        assertSame(foreign, other.frame())
-    }
+    @Test fun aSuccessfulReplyWithNoFocusRetiresTheIssuedStop() = lostFocus(Reply.SUCCESS, foreign = false)
+    @Test fun aSuccessfulReplyWithForeignFocusRetiresTheIssuedStop() = lostFocus(Reply.SUCCESS, foreign = true)
+    @Test fun aMissingReplyWithNoFocusRetiresTheIssuedStop() = lostFocus(Reply.MISSING, foreign = false)
+    @Test fun aMissingReplyWithForeignFocusRetiresTheIssuedStop() = lostFocus(Reply.MISSING, foreign = true)
+    @Test fun aThrowingReplyWithNoFocusRetiresTheIssuedStop() = lostFocus(Reply.THROWING, foreign = false)
+    @Test fun aThrowingReplyWithForeignFocusRetiresTheIssuedStop() = lostFocus(Reply.THROWING, foreign = true)
 
-    private fun lostFocus(away: LiveRecording.Frame?) {
+    private fun lostFocus(reply: Reply, foreign: Boolean) {
         val guest = ContactId("guest")
         val line = RecordingRow(2_000, guest, "Green", false)
+        val other = LiveRecording(thread, { selected }) { fail("foreign stop") }
+        val away = if (foreign) other.Frame(state.copy(speaking = guest), emptyList(),
+            Hand.NUDGED_RECORDER_STOP, 0, line.offsetMs, 800, line) else null
+        val loss = IllegalStateException("speaker reply lost")
         val old = take.Frame(state, emptyList(), Hand.NUDGED_RECORDER_STOP, 0, line.offsetMs, 800)
         selected = old
         assertEquals(1_000L, take.timeMs(old, 400))
         lateinit var issued: LiveRecording.Frame
-        assertNull(take.speaking(old, guest, line, 0, 800) {
+        fun publish() = take.speaking(old, guest, line, 0, 800) {
             val committed = it.copy(speaking = guest)
             issued = take.Frame(committed, old.rows, old.hand, 0, line.offsetMs, 800, line)
             selected = issued
             assertEquals(IGNORED, stop.press(issued))
             selected = away
-            committed
-        })
-        // The successful reply itself observed the loss. No intervening draw is required.
-        for (stale in listOf(old, issued)) {
+            when (reply) {
+                Reply.SUCCESS -> committed
+                Reply.MISSING -> null
+                Reply.THROWING -> throw loss
+            }
+        }
+        if (reply == Reply.THROWING) assertSame(loss, assertFailsWith<IllegalStateException> { publish() })
+        else assertNull(publish())
+        // Reselect the issued preview and press before any intervening draw or gesture.
+        for (stale in listOf(issued, old)) {
             selected = stale
             assertEquals(IGNORED, stop.press(stale))
             assertFalse(stop.takePulse(stale))
             assertNull(take.timeMs(stale, 800))
+        }
+        if (away != null) {
+            selected = away
+            assertEquals(issued.state, away.state)
+            assertSame(away, other.frame())
         }
         val approved = take.Frame(issued.state, issued.rows, issued.hand, 0, line.offsetMs, 800, line)
         selected = approved
@@ -192,6 +206,31 @@ class LiveRecordingTest {
         assertEquals(ACT, stop.press(approved))
         assertEquals(IGNORED, stop.press(approved))
         assertEquals(1, acts)
+    }
+
+    @Test fun unreadableFocusCannotMaskTheOriginalFailureOrReviveTheIssuedStop() {
+        val guest = ContactId("guest")
+        val line = RecordingRow(2_000, guest, "Green", false)
+        val loss = IllegalStateException("speaker reply lost")
+        val unreadable = IllegalArgumentException("no selection")
+        var reading = true
+        val live = LiveRecording(thread, { if (reading) selected else throw unreadable }) { acts++ }
+        val old = live.Frame(state, emptyList(), Hand.NUDGED_RECORDER_STOP, 0)
+        selected = old
+        lateinit var issued: LiveRecording.Frame
+        assertSame(loss, assertFailsWith<IllegalStateException> {
+            live.speaking(old, guest, line, 0, 800) {
+                issued = live.Frame(it.copy(speaking = guest), old.rows, old.hand, 0, line.offsetMs, 800, line)
+                reading = false
+                throw loss
+            }
+        })
+        reading = true
+        selected = issued
+        assertEquals(IGNORED, live.stop.press(issued))
+        assertFalse(live.stop.takePulse(issued))
+        assertSame(unreadable, loss.suppressed.single())
+        assertEquals(0, acts)
     }
 
     @Test fun ambiguousDeliveryAndRecursivePressCannotReleaseTwice() {

@@ -46,8 +46,18 @@ internal class LiveRecording(
         if (line.offsetMs < maxOf(displayedMs, from.state.elapsedMs)) return null
         publishing = true
         try {
-            val state = publish(from.state) ?: return null
-            if (selected() !== from || state != from.state.copy(speaking = contact)) return null
+            // The callback can issue a preview and lose focus before returning or throwing.
+            val reply = runCatching { publish(from.state) }
+            val focus = try {
+                selected()
+            } catch (failure: Throwable) {
+                latest = null
+                val original = reply.exceptionOrNull() ?: throw failure
+                if (failure !== original) original.addSuppressed(failure)
+                throw original
+            }
+            val state = reply.getOrThrow() ?: return null
+            if (focus !== from || state != from.state.copy(speaking = contact)) return null
             return Frame(state, from.rows, from.hand, startedMs, line.offsetMs, durationMs, line)
         } finally {
             // The selector may already have committed, even when its reply was lost.

@@ -268,7 +268,18 @@ class LiveRouteTest {
         assertEquals(listOf(last), acts)
     }
 
-    @Test fun restoredOldFocusCannotOverwriteTheIssuedCaptionButLaterFocusLossRetiresIt() {
+    private enum class Focus { ORIGINAL, ABSENT, FOREIGN }
+
+    @Test fun restoredOldFocusCannotOverwriteTheIssuedCaptionButLaterFocusLossRetiresIt() =
+        committedPreview(Focus.ORIGINAL)
+
+    @Test fun missingReplyAfterSwitchingTakesRequiresFreshApprovalBeforeTheTiedNotice() =
+        committedPreview(Focus.FOREIGN)
+
+    @Test fun throwingDeliveryAfterLosingFocusRequiresFreshApprovalBeforeTheTiedNotice() =
+        committedPreview(Focus.ABSENT)
+
+    private fun committedPreview(focus: Focus) {
         val thread = ThreadId("take")
         val hall = ThreadId("hall")
         val guest = ContactId("guest")
@@ -276,6 +287,8 @@ class LiveRouteTest {
         var selected: LiveRecording.Frame? = null
         val acts = mutableListOf<LiveRecording.Frame>()
         val live = LiveRecording(thread, { selected }, acts::add)
+        val other = LiveRecording(thread, { selected }) { fail("foreign stop") }
+        val loss = IllegalStateException("speaker reply lost")
         lateinit var before: LiveRecording.Frame
         lateinit var issued: LiveRecording.Frame
         lateinit var owner: RecorderSelector
@@ -285,7 +298,12 @@ class LiveRouteTest {
                     100, line.offsetMs, 800, line)
                 selected = issued
                 assertFalse(live.stop.takePulse(issued))
-                selected = before
+                selected = when (focus) {
+                    Focus.ORIGINAL -> before
+                    Focus.ABSENT -> null
+                    Focus.FOREIGN -> other.Frame(state.copy(), issued.rows, issued.hand, 100, line.offsetMs, 800, line)
+                }
+                if (focus == Focus.ABSENT) throw loss
             }
         }
         val take = assertNotNull(owner.start(thread, "Room"))
@@ -294,31 +312,40 @@ class LiveRouteTest {
             Hand.AWAITING_RECORDER_STOP, 100, line.offsetMs, 800)
         selected = before
         assertEquals(940L, live.timeMs(before, 500))
-        assertNull(live.speaking(before, guest, line, 100, 800) {
+        fun publish() = live.speaking(before, guest, line, 100, 800) {
             assertTrue(owner.speaking(take, guest, it))
-            owner.recorder as RecorderState.Live
-        })
-        assertNull(live.frame())
-        selected = issued
-        assertSame(issued, live.frame())
-        assertSame(line, issued.caption)
-        assertEquals(940L, live.timeMs(issued, 300))
-        selected = null
-        assertNull(live.frame())
-        for (stale in listOf(before, issued)) {
+            if (focus == Focus.FOREIGN) null else owner.recorder as RecorderState.Live
+        }
+        if (focus == Focus.ABSENT) assertSame(loss, assertFailsWith<IllegalStateException> { publish() })
+        else assertNull(publish())
+        assertSame(issued.state, owner.recorder)
+        assertSame(issued.rows, owner.recordingRows(thread))
+        if (focus == Focus.ORIGINAL) {
+            assertNull(live.frame())
+            selected = issued
+            assertSame(issued, live.frame())
+            assertSame(line, issued.caption)
+            assertEquals(940L, live.timeMs(issued, 300))
+            selected = null
+            assertNull(live.frame())
+        }
+        for (stale in listOf(issued, before)) {
             selected = stale
             assertEquals(Feedback.IGNORED, live.stop.press(stale))
             assertFalse(live.stop.takePulse(stale))
             assertNull(live.timeMs(stale, 900))
         }
         assertTrue(owner.notice(take, 1, hall, 119))
+        assertFalse(owner.speaking(take, null, issued.state))
         assertFalse(owner.reveal(take, 2, line, issued.state))
         val fresh = live.Frame(owner.recorder as RecorderState.Live, owner.recordingRows(thread),
             issued.hand, issued.startedMs, line.offsetMs, issued.durationMs, line)
         selected = fresh
+        assertEquals(940L, live.timeMs(fresh, 300))
         assertEquals(1_350L, live.timeMs(fresh, 700))
         assertTrue(live.stop.takePulse(fresh))
         assertTrue(owner.reveal(take, 2, line, fresh.state))
+        assertFalse(owner.reveal(take, 3, line, fresh.state))
         val last = live.Frame(owner.recorder as RecorderState.Live, owner.recordingRows(thread), fresh.hand, 900)
         selected = last
         assertEquals(listOf(RecordingRow.notification(119), RecordingRow.notification(119), line), last.rows)
