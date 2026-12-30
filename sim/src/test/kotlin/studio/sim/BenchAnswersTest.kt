@@ -22,8 +22,11 @@ import studio.script.compiler.read.ManifestReader
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.script.model.story.LayerKind
+import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundClock
 import studio.script.model.story.SoundSide
+import studio.script.model.story.SoundTable
 import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
 import java.nio.file.Path
@@ -46,39 +49,49 @@ internal class BenchAnswersTest {
         assertNotNull(CompiledInputs.read(assertNotNull(packs)).getOrNull())
     }
 
-    /** For each kind of question what a finger can say: the right thing, the wrong thing, and what no option knows. */
-    private fun TitleSession.says(
+    /** The right thing, as a player finds it who hears nothing: by the words of the sounds and the slip with the hour. */
+    private fun SoundTable.read(question: Int): Target {
+        val (porch, stair, attic) = benches
+
+        fun SoundBench.reads(words: String) = marks.single { words in it.text }
+
+        fun SoundBench.hum() = marks.first { layer(it)?.kind == LayerKind.ROOM }.text
+        return listOf(
+            // A finger lands a little beside what it means.
+            Bench.moment(porch.note, porch.reads("rumble").fromMs + BESIDE),
+            Bench.moment(stair.note, stair.reads("trips").fromMs - BESIDE),
+            Bench.side(attic.note, attic.side(attic.reads("deep voice"))),
+            SoundClock(hours.single(), stair.reads("stroke of metal").fromMs).answer,
+            Target.File(benches.single { it != stair && it.hum() == stair.hum() }.note),
+        )[question]
+    }
+
+    /** For each kind of question the wrong thing that a finger can say, and what no option knows. */
+    private fun TitleSession.errs(
         form: Bench.Form,
         question: Int,
-    ): List<Target> {
-        val shown = assertNotNull(Bench.revealed(this, state.value))
-        val bell = shown.hours.single()
-        return when (form) {
+    ): List<Target> =
+        when (form) {
             Bench.Form.SIDE -> {
-                listOf(
-                    Bench.side(attic, SoundSide.LEFT),
-                    Bench.side(attic, SoundSide.RIGHT),
-                    Bench.side(porch, SoundSide.LEFT),
-                )
+                listOf(Bench.side(attic, SoundSide.RIGHT), Bench.side(porch, SoundSide.LEFT))
             }
 
-            // The bell is heard after 9.5 s. Under the last second it would mean that the note began a minute earlier.
+            // Under the last second it would mean that the note began a minute earlier.
             Bench.Form.CLOCK -> {
-                listOf(9_500L, 0L, 119_000L).map { SoundClock(bell, it).answer }
+                val bell = assertNotNull(Bench.revealed(this, state.value)).hours.single()
+                listOf(0L, 119_000L).map { SoundClock(bell, it).answer }
             }
 
             Bench.Form.ROOMS -> {
-                listOf(porch, attic, stair).map(Target::File)
+                listOf(attic, stair).map(Target::File)
             }
 
             Bench.Form.MOMENT -> {
-                // A finger lands a little beside what it means.
-                val seconds = mapOf(porch to listOf(6_000L, 14_000L, 2_000L), stair to listOf(6_000L, 1_500L, 10_000L))
+                val seconds = mapOf(porch to listOf(14_000L, 2_000L), stair to listOf(1_500L, 10_000L))
                 val note = about(question)
                 seconds.getValue(note).map { Bench.moment(note, it) }
             }
         }
-    }
 
     private val pack get() = title.episodes.single()
 
@@ -150,7 +163,8 @@ internal class BenchAnswersTest {
         list: Boolean,
     ) {
         val frame = state.value
-        val (good, bad, unknown) = says(form, question.index)
+        val good = assertNotNull(Bench.revealed(this, frame)).read(question.index)
+        val (bad, unknown) = errs(form, question.index)
         if (!list) {
             assertTrue(route(frame, question, if (right) good else bad), "$form")
             return
@@ -188,5 +202,6 @@ internal class BenchAnswersTest {
 
     private companion object {
         const val LIMIT = 200
+        const val BESIDE = 400L
     }
 }
