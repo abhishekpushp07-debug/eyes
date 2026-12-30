@@ -1,5 +1,7 @@
 package studio.engine.sitting
 
+import studio.engine.edit.saying
+import studio.engine.edit.worded
 import studio.engine.query.filePage
 import studio.engine.query.sourceLabel
 import studio.engine.query.visibleFragment
@@ -32,24 +34,30 @@ internal class PaperNames(
     /** Whether he has the thing in his hands or has seen it. A chat of the past counts once its file is his. */
     fun holds(item: Target): Boolean =
         when (item) {
-            is Target.Message -> item in messages(item.thread)
+            is Target.Message -> says(item)
             is Target.Thread -> messages(item.id).any()
             is Target.Pin -> item.id in frame.visiblePins().held
             is Target.File -> item.id in files
             else -> passage(item) != null
         }
 
-    private fun messages(thread: ThreadId): Sequence<Target> {
+    /** What he fetched names its row: this very message, in the words that stand there now. The writer's words mean any with them. */
+    private fun says(message: Target.Message): Boolean =
+        messages(message.thread).any { row ->
+            row.visibleFragment() == message.fragment &&
+                message.row in listOf(null, frame.view.saying(message.thread, row.seq))
+        }
+
+    /** The messages of a chat as they read now. */
+    private fun messages(thread: ThreadId): Sequence<Item.Bubble> {
         val past =
             frame.view.raw.cast.threads
                 .any { it.id == thread && it.kind == ThreadKind.ARCHIVE }
         if (past && thread !in opened) return emptySequence()
-        val rows =
-            frame.view
-                .items(OpContext.InThread(thread))
-                .asSequence()
-                .filterIsInstance<Item.Bubble>()
-        return rows.map { Target.Message(thread, it.visibleFragment()) }
+        return frame.view
+            .worded(OpContext.InThread(thread))
+            .asSequence()
+            .filterIsInstance<Item.Bubble>()
     }
 
     /** The name on a file he has. */
