@@ -35,7 +35,8 @@ internal object Films {
         val brought = mutableSetOf<AssetId>()
         return episodes.map { episode ->
             val own = choices[episode.pack.header.episode].orEmpty()
-            MovingPictures(episode, shelf, own, arrival, clocks, brought.toSet()).also { brought += episode.brought().keys }
+            MovingPictures(episode, shelf, own, arrival, clocks, brought.toSet())
+                .also { brought += episode.brought().keys }
         }
     }
 }
