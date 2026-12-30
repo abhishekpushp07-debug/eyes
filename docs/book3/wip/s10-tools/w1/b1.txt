@@ -1,0 +1,44 @@
+06 silence is no option
+sim/src/main/kotlin/studio/sim/WaitPolicy.kt
+option?.let { OptionKey(index, it) }
+null
+
+10 any kept call of the episode is this one
+engine/src/main/kotlin/studio/engine/query/CallFold.kt
+it.kept && at in it.opensAt..it.endsAt
+it.kept
+
+09 a locked phone takes no answer to a ring
+engine/src/main/kotlin/studio/engine/session/MountedControls.kt
+(!locked || call.live != null)
+!locked
+
+07 a proof he may lose hangs up for him
+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallAnswers.kt
+return mode != ResolveMode.PATIENCE && roads
+return roads
+
+07 a ring in an answer is let through
+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
+        answers.rings(item, context).forEach { refuse(it, CallProblems.RINGS) }\n
+-
+
+11 a ring lasts two seconds
+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+private const val CYCLE_SECONDS = 3
+private const val CYCLE_SECONDS = 2
+
+18 nobody looks whether a face waits
+script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
+        if (alone != null) refuse(
+        if (alone != null && block.ref.line < 0) refuse(
+
+05 what lies further than half a day has not passed
+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
+const val HALF_DAY = 720
+const val HALF_DAY = 1_439
+
+09 three dots take no time
+script/model/src/main/kotlin/studio/script/model/SpeechProfile.kt
+SILENT_PAUSES * answerPauseMs
+0L * answerPauseMs

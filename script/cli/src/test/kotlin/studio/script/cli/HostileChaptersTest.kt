@@ -56,8 +56,13 @@ class HostileChaptersTest {
                     it.doubt.code == "STORY_TITLE_OPEN"
                 }.map { "${it.doubt.code} ${it.doubt.ref.short()}" }
         val told = questions + faults.map { "${it.code} ${it.ref.short()}" }
-        val fresh = intake?.fresh().orEmpty().map { (need) -> "NEW ${need.ref.short()}" }
-        return "${(told + fresh).joinToString()}, ${if (stopped) "stops" else "goes on"}"
+        val fresh =
+            fits
+                ?.intake
+                ?.fresh()
+                .orEmpty()
+                .map { (need) -> "NEW ${need.ref.short()}" }
+        return "${(told + fresh).joinToString()}, ${if (refused) "stops" else "goes on"}"
     }
 
     private fun SourceRef.short() =

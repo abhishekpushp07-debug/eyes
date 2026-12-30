@@ -28,7 +28,7 @@ internal class BenchShotsTest {
         "words-smudge words-clear words-two-sides hours-laid bench-pin bench-began bench-turned-left " +
             "rooms-different rooms-page rooms-page-miss rooms-page-open"
     private val twice =
-        "words-smudge bench-half bench-no-sound bench-pin bench-began bench-turned-right " +
+        "words-smudge bench-half bench-no-sound bench-pin bench-began bench-turned-right bench-first-hinglish " +
             "rooms-different rooms-page rooms-page-miss rooms-page-open"
 
     /** Every picture once, small and dark. The others only where they can go wrong: light, tall, large letters. */

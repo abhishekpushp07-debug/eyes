@@ -58,3 +58,4 @@ GREEN | 08 the first option for every row |
 RED | 10 a number outside the broadcast | aNumberThatWouldNeverComeIsRefused
 RED | 10 capitals of the count word | onlyANumberBeforeTheTitlesWordIsACount
 RED | 09 the first change stands | wordsAreAnAnswerWhileTheyStandThere
+RED | 08 the line of the question, not of the option | anAnswerNamesAThingThatIsThere (by the lead on 186c8ad17, 30 December 06:10; green before because that test had no second option yet)

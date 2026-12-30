@@ -7,6 +7,7 @@ import org.junit.rules.TemporaryFolder
 import studio.engine.world.Carry
 import studio.kernel.Outcome
 import studio.kernel.Problem
+import studio.kernel.ProblemCode
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
 import studio.script.model.ir.Op
@@ -30,7 +31,8 @@ internal class BenchTitleTest {
     @Test
     fun withItsBenchesItCompilesCleanAndEveryRoadEnds() {
         val (title, findings) = compile(folder)
-        assertEquals(emptyList(), findings)
+        // The last question has no tape to point at and is asked in words, which only a release minds.
+        assertEquals(listOf(ProblemCode.STORY_NEED_OPEN to IN_WORDS), findings.map { it.code to it.ref?.line })
         val pack = title.episodes.single()
         assertEquals(listOf("porch", "stair", "attic"), SoundTable.of(pack).benches.map { it.note.value })
         val asked = pack.ops.indices.filter { pack.ops[it] is Op.Ask }
@@ -68,7 +70,7 @@ internal class BenchTitleTest {
             Files.copy(folder.resolve(name), bare.resolve(name))
         }
         val (title, findings) = compile(bare)
-        assertEquals(emptyList(), findings)
+        assertEquals(listOf(ProblemCode.STORY_NEED_OPEN), findings.map { it.code })
         assertFalse("sound" in title.episodes.single().direction)
         plays(title)
     }
@@ -93,5 +95,6 @@ internal class BenchTitleTest {
     private companion object {
         /** Three pictures, the layers and the plain note of each recording. */
         const val FILES = 15
+        const val IN_WORDS = 29
     }
 }

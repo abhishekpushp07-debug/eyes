@@ -26,6 +26,8 @@ import studio.media.video.host.rules.FilmFiles
 import studio.media.video.host.rules.StudioVideo
 import studio.media.video.host.rules.decoderBudget
 import studio.script.model.pack.TitlePack
+import studio.surfaces.film.FilmMemory
+import studio.surfaces.film.FilmPages
 import studio.surfaces.film.FilmPlugin
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
@@ -36,11 +38,17 @@ import java.io.IOException
 /** Phase 54: films, camera walls, and the one player that every phase shares. */
 internal object P54Wiring : PhaseWiring {
     /** Without a player nothing is installed, and the card asks. A film that fails later is asked by the same card. */
-    override fun tools(at: PlayingTitle): List<SurfacePlugin> {
-        val media = at.tools.media ?: return emptyList()
-        val video = media.video ?: return emptyList()
+    override fun tools(at: PlayingTitle): List<SurfacePlugin> = listOfNotNull(at.films?.let { FilmPlugin(it, at.card) })
+
+    /**
+     * The films of this phone, for the tool and for the conversation. The memory is as old as the phone and goes with
+     * it to the settings: its home is the ToolMemory of the shell (decision 133), and then it is handed in from there.
+     */
+    fun films(at: PlayingTitle): FilmPages? {
+        val media = at.tools.media ?: return null
+        val video = media.video ?: return null
         val stills = FilmStills(BenchFiles(at.title, media.packs, at.tools.background), at.tools.background)
-        return listOf(FilmPlugin(at.owner, video, at.card) { stills.picture(it) })
+        return FilmPages(at.owner, video, FilmMemory()) { stills.picture(it) }
     }
 
     /**
@@ -98,12 +106,9 @@ private fun Context.memory(): Long {
     return info.totalMem
 }
 
-/** Only the small film is ever installed. The large one is not in the pack, and then nothing is found under its name. */
+/** A film has one file on a phone, the small one, and that is found whatever size is asked for. */
 private fun TitlePack.films(packs: PackSource) =
-    FilmFiles { film, small ->
-        val digest = assets[film.value]?.takeIf { small }?.let(::ContentHash)
-        digest?.let { film(packs, film, it) }
-    }
+    FilmFiles { film, _ -> assets[film.value]?.let { film(packs, film, ContentHash(it)) } }
 
 private fun TitlePack.film(
     packs: PackSource,

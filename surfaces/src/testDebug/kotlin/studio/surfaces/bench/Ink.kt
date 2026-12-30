@@ -33,6 +33,11 @@ internal class Ink {
     /** What only repaints itself does not paint its surroundings anew: asks for that, with the next frame. */
     fun again() = turn++
 
+    operator fun get(
+        x: Int,
+        y: Int,
+    ): Color = seen[x, y]
+
     /** Whether anything stands in the column [x]. */
     fun column(
         x: Int,

@@ -1,0 +1,331 @@
+{
+ "task": ":apps:social:testDebugUnitTest",
+ "slots": {
+  "P": [
+   "PagesTest"
+  ],
+  "Q": [
+   "EarlierEveningTest"
+  ],
+  "R": [
+   "ReelScreenTest",
+   "SocialReelRoadTest",
+   "ReelPagerTest"
+  ],
+  "C": [
+   "SmallPrintTest",
+   "PostShotsTest"
+  ],
+  "F": [
+   "FindScreenTest"
+  ],
+  "G": [
+   "SocialFindRoadTest"
+  ],
+  "S": [
+   "StoryScreenTest"
+  ],
+  "K": [
+   "ColoursTest"
+  ],
+  "W": [
+   "SocialWordsTest"
+  ]
+ },
+ "breaks": [
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/DraftLine.kt",
+   "if (place.isNotEmpty()) Text(place",
+   "if (place.length == 1) Text(place",
+   "13 the line says where his words go",
+   "P"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/SocialDesk.kt",
+   "cast.contacts.find { it.id == to }",
+   "cast.contacts.find { it.id != to }",
+   "13 it names whose post it is",
+   "P"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/SocialDesk.kt",
+   "if (draft.open) place(words, frame) else \"\"",
+   "place(words, frame)",
+   "13 what is deleted again goes nowhere",
+   "P"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/SocialDesk.kt",
+   "Social.replyTo(frame, it)",
+   "Social.replyTo(frame, Social.Past.None)",
+   "13 the post may be of last night",
+   "Q"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/SocialDesk.kt",
+   "past?.let { words.place(host.title.cast, Social.replyTo(frame, it)) }.orEmpty()",
+   "words.place(host.title.cast, Social.replyTo(frame, past ?: Social.Past.None))",
+   "13 until last night is read nothing is said (before the mend)",
+   "Q"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelPanel.kt",
+   "if (look.hand == null) P63Words.CLIP_FAILED else P63Words.CLIP_BY_HAND",
+   "if (look.hand == null) P63Words.CLIP_BY_HAND else P63Words.CLIP_FAILED",
+   "13 the page says to go through it by hand",
+   "R"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelPanel.kt",
+   "    if (look.hand != null) return\n",
+   "",
+   "13 print gives no description",
+   "R"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelPanel.kt",
+   "    Text(said.picture?.words.orEmpty(), across, color = Studio.colors.onSurfaceMedium)\n",
+   "",
+   "13 the description stands where there are no stills",
+   "R"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelPanel.kt",
+   "P63Words.RELEASE else P63Words.KEEP]",
+   "P63Words.RELEASE else P63Words.CLIP_FRAME]",
+   "13 the word at the far edge is one word",
+   "R"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelPanel.kt",
+   "P63Words.RELEASE else P63Words.CLIP_FRAME]",
+   "P63Words.RELEASE else P63Words.KEEP]",
+   "13 a screen reader hears it whole",
+   "R"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelPanel.kt",
+   "Row(place, Arrangement.SpaceBetween,",
+   "Row(place, Arrangement.Center,",
+   "13 no arrow moves",
+   "R"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/comments/SmallPrint.kt",
+   "if (comment.more && print.edited?.before.isNullOrEmpty()) Turned(open)",
+   "if (comment.more && !print.edited?.before.isNullOrEmpty()) Turned(open)",
+   "13 a comment that answers a touch shows it",
+   "C"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/comments/SmallPrint.kt",
+   "if (comment.more && print.edited?.before.isNullOrEmpty()) Turned(open)",
+   "if (print.edited?.before.isNullOrEmpty()) Turned(open)",
+   "13 one that does nothing shows nothing",
+   "C"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/comments/SmallPrint.kt",
+   "if (comment.more && print.edited?.before.isNullOrEmpty()) Turned(open)",
+   "if (comment.more) Turned(open)",
+   "13 one sign, not two",
+   "C"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/find/FoundRow.kt",
+   "                if (found.leads) Leads()\n",
+   "",
+   "13 a found row that leads shows it",
+   "F"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/find/FoundRow.kt",
+   "                if (found.leads) Leads()\n",
+   "                Leads()\n",
+   "13 one that leads nowhere does not",
+   "F"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/find/FindScreen.kt",
+   "if (input.text.isEmpty()) Text(hint, color",
+   "if (input.text.isNotEmpty()) Text(hint, color",
+   "13 the field says what to type",
+   "F"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/find/FindScreen.kt",
+   "semantics { contentDescription = hint }",
+   "semantics { contentDescription = words[P63Words.SEARCH] }",
+   "13 the ear hears what to type",
+   "F"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/find/FindScreen.kt",
+   "        input.clearText()\n        focus.requestFocus()\n",
+   "        input.clearText()\n",
+   "13 after one touch he writes again",
+   "F"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/find/FindScreen.kt",
+   "        keyboard?.show()\n",
+   "",
+   "13 the keyboard he put away is there again (before the mend)",
+   "F"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/find/FindScreen.kt",
+   "        input.clearText()\n",
+   "",
+   "13 one touch empties it",
+   "G"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/find/FindScreen.kt",
+   "    if (input.text.isEmpty()) return\n",
+   "",
+   "13 nothing to empty, no button",
+   "G"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/story/StoryPage.kt",
+   "if (short) WITH_COMMENTS else PART",
+   "if (short) PART else PART",
+   "13 a story of words gives way",
+   "S"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/story/StoryPage.kt",
+   " && story.said?.picture == null",
+   "",
+   "13 a picture does not",
+   "S"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/DraftLine.kt",
+   "                    Studio.colors.accent,\n",
+   "                    androidx.compose.ui.graphics.Color.Red,\n",
+   "02 a colour in the waiting line",
+   "K"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/story/StoryPage.kt",
+   ".background(Studio.colors.surface2)",
+   ".background(androidx.compose.ui.graphics.Color.DarkGray)",
+   "02 a colour under a story of words",
+   "K"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/SocialParts.kt",
+   "Modifier.size(Studio.dimens.space16.read), Studio.colors.pin)",
+   "Modifier.size(Studio.dimens.space16.read), androidx.compose.ui.graphics.Color.Yellow)",
+   "02 a colour of the mark",
+   "K"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/find/FoundRow.kt",
+   "SpanStyle(Studio.colors.accent,",
+   "SpanStyle(androidx.compose.ui.graphics.Color.Yellow,",
+   "02 a colour of what he typed",
+   "K"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelPanel.kt",
+   "across, color = Studio.colors.onSurfaceMedium)",
+   "across, color = androidx.compose.ui.graphics.Color.Gray)",
+   "02 a colour on the poster",
+   "K"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/Pages.kt",
+   "        here?.let { left.removeState(it.key) }\n",
+   "        here?.key\n",
+   "he comes to a page anew",
+   "P"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/Pages.kt",
+   "        LaunchedEffect(id) { leave() }\n",
+   "        LaunchedEffect(id) { }\n",
+   "a page of what is not told yet leads back",
+   "P"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/SocialDesk.kt",
+   "frame.view, past, watched, show)",
+   "frame.view, past, show)",
+   "a story is seen from the moment he looks",
+   "P"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/Way.kt",
+   "restore = { Way(it.map(Place::of)) }",
+   "restore = { Way(it.map(Place::of).take(0)) }",
+   "a turned phone finds the page again",
+   "P"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/SocialDesk.kt",
+   "frame.view, past, watched, show)",
+   "frame, past, watched, show)",
+   "a letter draws no page",
+   "P"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/SocialDesk.kt",
+   "{ past = Social.past(session) }",
+   "{ Social.past(session) }",
+   "last night stands in the feed",
+   "Q"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelPager.kt",
+   "    PageBackHandler(acts.leave)\n",
+   "",
+   "the back key leaves the reel",
+   "R"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelPager.kt",
+   "        if (!stands) deck.hold()\n",
+   "",
+   "what was taken down is not heard",
+   "R"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelPager.kt",
+   "                NothingHere(words[P63Words.GONE])\n",
+   "                NothingHere(\"\")\n",
+   "the page says that it is gone",
+   "R"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/Pages.kt",
+   "val known = remember(here, desk.frame.playback) { views",
+   "val known = remember(views) { views",
+   "a reel that goes while he looks does not close the page",
+   "R"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/comments/PostScreen.kt",
+   "post.print.gone == null",
+   "true",
+   "no invitation under what was taken down",
+   "C"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/SocialWords.kt",
+   "\".!?…।\"",
+   "\".!?…\"",
+   "12 a danda ends a sentence",
+   "W"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/SocialWords.kt",
+   "if (left.last() in STOPS) return left + GAP + right\n",
+   "",
+   "12 no second end",
+   "W"
+  ]
+ ]
+}

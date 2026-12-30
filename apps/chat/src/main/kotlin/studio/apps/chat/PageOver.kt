@@ -55,21 +55,31 @@ internal fun titledPage(
     close: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val size = Studio.dimens
     val page = Modifier.fillMaxSize().background(Studio.colors.surface0)
     // Without its own input the page would let touches through to what lies below.
     Column(page.pointerInput(Unit) {}.semantics { paneTitle = line }) {
-        Row(
-            Modifier.fillMaxWidth().reportPhoneHeader().padding(end = size.space12),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val button = Modifier.size(CHAT_TARGET_DP.dp).clickable(role = Role.Button, onClick = close)
-            Box(button.semantics { contentDescription = back }, contentAlignment = Alignment.Center) {
-                Icon(Icons.Back, null)
-            }
-            val title = Modifier.weight(REST).padding(vertical = size.space8).semantics { heading() }
-            Text(line, title, style = Studio.type.body)
-        }
+        titleLine(line, back, close, Modifier.reportPhoneHeader())
         content()
+    }
+}
+
+@Composable
+internal fun titleLine(
+    line: String,
+    back: String,
+    close: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val size = Studio.dimens
+    Row(
+        Modifier.fillMaxWidth().then(modifier).padding(end = size.space12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val button = Modifier.size(CHAT_TARGET_DP.dp).clickable(role = Role.Button, onClick = close)
+        Box(button.semantics { contentDescription = back }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Back, null)
+        }
+        val title = Modifier.weight(REST).padding(vertical = size.space8).semantics { heading() }
+        Text(line, title, style = Studio.type.body)
     }
 }

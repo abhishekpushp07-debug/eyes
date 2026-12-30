@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -163,6 +164,33 @@ internal class MountedReachTest {
     }
 
     @Test
+    fun onlyABarThatIsSeenCovers() {
+        for ((light, verdict) in listOf(NO_LIGHT to WHOLE, DIM to RED)) {
+            mounted({
+                Box {
+                    scrolledList { below { listRow() } }
+                    val bar = Modifier.align(Alignment.BottomStart).graphicsLayer { alpha = light }
+                    Box(bar.size(LIST.dp, SEEN.dp).semantics { contentDescription = "Bar" })
+                }
+            }) { assertEquals(verdict, it.audit(), "$light") }
+        }
+    }
+
+    @Test
+    fun aRowThatTheWindowCutsStaysRed() {
+        // Its list goes on under the edge of the window, as a sheet does that has not risen.
+        red { Box(Modifier.offset(y = (LIST - SEEN).dp)) { scrolledList { listRow() } } }
+        red {
+            Box(Modifier.offset(y = (LIST - SEEN).dp)) {
+                scrolledList {
+                    listRow()
+                    gap(LIST)
+                }
+            }
+        }
+    }
+
+    @Test
     fun aListInAnEmbeddedViewStaysRed() {
         red {
             Box {
@@ -210,5 +238,7 @@ internal class MountedReachTest {
         const val RED = "1 small, 0 whole"
         const val WHOLE = "0 small, 1 whole"
         const val NOTHING = "0 small, 0 whole"
+        const val NO_LIGHT = 0f
+        const val DIM = 0.1f
     }
 }

@@ -24,7 +24,8 @@ public fun SittingReader.tender(
     send: (Input.Submit) -> Unit,
 ): Tender {
     val reading = read(frame)?.takeIf { session.state.value === frame }
-    if (reading == null || items.isEmpty() || !items.all(reading.names::holds)) return Tender.Late
+    if (reading == null || items.isEmpty()) return Tender.Late
+    if (!items.all(reading.names::holds)) return Tender.Gone
     reading.interrupted()?.let { return Tender.OutOfTurn(it) }
     val verdict = reading.verdict(items)
     if (verdict != ChainVerdict.Stands) return Tender.Refused(verdict)

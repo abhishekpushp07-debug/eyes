@@ -61,6 +61,7 @@ import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.shell.LocalSearchCoverage
 import studio.ui.phone.shell.PageBackHandler
 import studio.ui.phone.shell.PhoneOverlayHost
+import studio.ui.phone.shell.answersClose
 import studio.ui.phone.shell.rememberPageAccess
 
 private const val SHEET_SHARE = 0.7f
@@ -88,7 +89,9 @@ internal fun ChatPlugin.messengerScreen(
             BottomSheet(host.lex.text(LexKeys.CHAT_INFO)) {
                 val info = rememberChatStyle(host.title.cast, host.lex, INFO_AVATAR_DP)
                 CompositionLocalProvider(LocalInfoSave provides saves?.open) {
-                    chatSheetBody { messengerInfo(host, local, target, info.row) }
+                    chatSheetBody {
+                        answersClose({ sheet = null }) { messengerInfo(host, local, target, info.row) }
+                    }
                 }
             }
         }

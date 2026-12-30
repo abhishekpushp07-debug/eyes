@@ -86,7 +86,7 @@ internal class RoadSearchTest {
         val pack = RoadDraft(Rng(SEED)).dead(FEW)
         val start = Vm.run(pack, World.start(title, pack))
         val wrong = Input.Choose(pack.interactions.size, NONE)
-        val source = MoveSource { _, _ -> listOf(Move(wrong, MoveKind.CHOOSE)) }
+        val source = MoveSource { _, _, _ -> listOf(Move(wrong, MoveKind.CHOOSE)) }
 
         fun search(pc: Int) = RoadSearch(pack, null, RoadGoal(setOf(pc)), listOf(source)).from(start)
         val dead = search(pack.ops.lastIndex.dec())

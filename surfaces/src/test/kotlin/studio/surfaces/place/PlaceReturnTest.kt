@@ -3,6 +3,7 @@ package studio.surfaces.place
 import org.junit.Test
 import studio.surfaces.StoreRoomPlace
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 /** What a phone gives back that has forgotten the page. */
 internal class PlaceReturnTest {
@@ -38,8 +39,9 @@ internal class PlaceReturnTest {
     /** An older version may have shown the place in a way that this one no longer has. */
     @Test
     fun aViewThatIsGoneIsTheRoomAtTheSameStand() {
-        val saved = session.save(session.go(session.open(all), "b")).toMutableList()
-        saved[1] = "ORBIT"
+        val room = session.save(session.go(session.open(all), "b"))
+        val saved = room.map { if (it == Showing.ROOM.name) "ORBIT" else it }
+        assertNotEquals(room, saved)
         assertEquals(Whereabouts(Showing.ROOM, "b", "ground"), session.restore(saved, all).at)
     }
 }

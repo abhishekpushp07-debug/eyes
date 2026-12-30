@@ -81,7 +81,7 @@ internal class ReadOnGapsTest {
             time.director.unlock()
             time.director.focus(story.one)
             val opened = time.nowMs
-            time.advanceUntilIdle()
+            while (time.director.state.value.mode != DirectorMode.IDLE || time.nowMs == opened) time.advance(STEP)
             val state = time.director.state.value
             assertEquals(DirectorMode.IDLE to story.one, state.mode to state.focus)
             val came = listOf("Are you there", "Good").sumOf(words::readingFor)

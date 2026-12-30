@@ -27,7 +27,7 @@ public sealed interface StreamState {
         val effect: StreamEffect?,
     ) : StreamState
 
-    /** The player is told that it is over. After a while there is nothing, and it does not come back. */
+    /** The player is told that it is over. After a while there is nothing, and at no later minute does it come back. */
     public data class Ended(
         val open: StoryLine,
     ) : StreamState
@@ -71,12 +71,12 @@ internal fun SessionState.broadcast(
     return Broadcast(stream, state, open, end)
 }
 
-/** Every revealed line of the phone in hand, wherever it stands. */
+/** Every line that the phone in hand has at this minute, wherever it stands. What it got later that evening is not there yet. */
 private fun SessionState.arrivals(): List<Item> {
     val contexts =
         view.raw.threads.keys
             .map { OpContext.InThread(it) } + view.raw.timelines.keys
-    return contexts.flatMap { view.items(it) }.filter { isOfThisPhone(it) && isDue(it) }
+    return contexts.flatMap { view.items(it) }.filter { isOfThisPhone(it) && view.isDue(it) }
 }
 
 /** Its own last line, or the first scene in another place on a road that does not have that line. */
@@ -91,7 +91,11 @@ private fun StreamDef.endAfter(
     return listOfNotNull(end?.let(lines::get), left).minByOrNull { it.seq }
 }
 
-/** Compared line by line and not with the clock of now: a clock that is set back must not bring the end back. */
+/**
+ * Compared line by line and not with the clock of now, so a clock that is set back on the phone in hand does not bring the
+ * end back. Another phone in between does: the first one comes back at its own minute, [arrivals] has nothing on it that is
+ * still to come, and a broadcast that had ended is on there again.
+ */
 private fun Item.clears(end: Item): Boolean {
     if (seq <= end.seq) return false
     val from = end.at

@@ -51,6 +51,11 @@ internal sealed interface Turn {
         val question: Int,
         val things: List<Thing>,
     ) : Turn
+
+    /** The answer lies somewhere else in the phone. */
+    data class Look(
+        val question: Int,
+    ) : Turn
 }
 
 /** A call that no longer rings here: the other end rings, somebody speaks, or it has just been closed. */
@@ -113,9 +118,10 @@ private fun SessionState.turn(
     val lines = title.cast.threads.filter { it.kind == ThreadKind.CALL && it.members.singleOrNull() == with }
     val ready = director.ready?.takeIf { say -> lines.any { say.context == OpContext.InThread(it.id) } }
     if (ready != null) return Turn.Say(director.revealed, ready.text)
-    val asked = interaction?.takeIf { it.tool == null } ?: return null
+    val asked = interaction ?: return null
+    if (asked.tool != null) return Turn.Look(asked.index)
     if (asked.present == Presentation.PROOF) return Turn.Show(asked.index, things())
-    if (asked.options.isEmpty()) return null
+    if (asked.options.isEmpty()) return Turn.Look(asked.index)
     return Turn.Choose(asked.index, asked.options, callOptions(CallRole.Decline).firstOrNull())
 }
 

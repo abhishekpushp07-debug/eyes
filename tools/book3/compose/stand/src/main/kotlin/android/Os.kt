@@ -16,6 +16,8 @@ object Build {
 
 object SystemClock {
     fun uptimeMillis(): Long = System.nanoTime() / 1_000_000
+
+    fun elapsedRealtime(): Long = uptimeMillis()
 }
 
 class Looper private constructor() {

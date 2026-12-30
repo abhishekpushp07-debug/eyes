@@ -53,8 +53,18 @@ internal class Curious(
         glass.pause(MOMENT)
         glass.shown.lastOrNull { Can.SCROLL in it.can }?.let { glass.scroll(it, FAR) }
         glass.pause(MOMENT)
-        glass.button(HOME)?.let(glass::press)
+        glass.press(glass.wayHome())
         glass.pause(MOMENT)
+    }
+
+    /** What he has opened lies over the button. The sheet of a question can have risen under his finger, and its tool with it. */
+    private fun Glass.wayHome(): Seen {
+        repeat(SHEETS) {
+            button(HOME)?.let { return it }
+            back()
+            pause(MOMENT)
+        }
+        return button(HOME) ?: throw Lost("He has opened something, and nothing leads home from there")
     }
 
     private fun Glass.things() = shown.filter { Can.PRESS in it.can }
@@ -62,6 +72,7 @@ internal class Curious(
     private companion object {
         const val HOME = "Home"
         const val LOOKS = 2
+        const val SHEETS = 2
         const val MOMENT = 416L
         const val FAR = 600f
     }

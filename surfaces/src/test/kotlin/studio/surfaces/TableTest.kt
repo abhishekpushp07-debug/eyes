@@ -104,8 +104,16 @@ internal class TableTest {
             val (sheet, plan) = hearing.view.run { sheet(hearing.cast) to plan() }
             spokenScreen({ hearingDesk { hearing(sheet, plan, state, HearingActs({ _, _, _ -> }, {})) } }) {
                 state.table.pull(papers.first().id)
-                state.answered(Tender.Late, HearingWords.ENGLISH.lexicon, hearing.view.called)
-                assertEquals(papers.first(), state.table.reading)
+                for ((tender, words) in listOf(
+                    Tender.Late to "Let that be said first.",
+                    Tender.Gone to "That is not there any more.",
+                )) {
+                    state.table.pull(papers.first().id)
+                    state.answered(tender, HearingWords.ENGLISH.lexicon, hearing.view.called)
+                    assertNull(state.table.reading, "Under the paper he would not see the word")
+                    assertNotNull(nodes().firstOrNull { it.label == words }, words)
+                }
+                state.table.pull(papers.first().id)
                 state.answered(Tender.OutOfTurn(theo), HearingWords.ENGLISH.lexicon, hearing.view.called)
                 assertNull(state.table.reading)
                 assertNotNull(nodes().firstOrNull { it.label == "It is Theo's turn." })

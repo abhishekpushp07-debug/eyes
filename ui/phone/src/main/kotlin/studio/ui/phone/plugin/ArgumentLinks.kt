@@ -35,7 +35,10 @@ public interface ArgumentOffers {
 
 public val LocalArgumentLinks: ProvidableCompositionLocal<ArgumentOffers?> = staticCompositionLocalOf { null }
 
-/** One pending slot for the mounted board. A retained action cannot satisfy its successor. */
+/**
+ * One pending slot for the mounted board. A retained action cannot satisfy its successor. A line that he saves on his
+ * way, or a file that comes a moment later, makes another picture of the same question, and the slot goes on waiting.
+ */
 @Stable
 public class ArgumentLinks internal constructor(
     private val session: TitleSession,
@@ -100,7 +103,7 @@ public class ArgumentLinks internal constructor(
     private fun current(request: Request): Boolean {
         val frame = session.state.value
         val screen = frame.director
-        return pinned() && frame.playback == request.frame.playback && frame.view === request.frame.view &&
+        return pinned() && frame.playback == request.frame.playback &&
             frame.interaction == request.frame.interaction && frame.status == SessionStatus.PLAYING &&
             !screen.locked && screen.gate == null && screen.mode == DirectorMode.IDLE
     }

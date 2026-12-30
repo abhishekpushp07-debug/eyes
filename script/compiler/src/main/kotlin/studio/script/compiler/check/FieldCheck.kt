@@ -1,7 +1,6 @@
 package studio.script.compiler.check
 
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
@@ -131,17 +130,19 @@ private class FieldRules(
     ): SourceRef = checkNotNull(episode.tables.of(FieldSpecs.TABLE)).at("field[$row].$path".removeSuffix("."))
 
     /** What is wrong with the question itself. In a watch and a raid silence is an order too: nobody sent. */
+    @Suppress("TitleFileWalk") // A walk on the plan, no folder.
     private fun asked(
         row: FieldSpec,
         question: Int,
     ): Problem? {
         val binding = binding(question)
         val runsOut = binding?.block?.get("deadline") != null && binding.onTimeout == null
-        val fields = episode.pack.direction["choice.${asks(question)}"].orEmpty()
+        // As he wrote it. Until the field is on the phone the studio opens the list itself, so that nobody stands still.
+        val listed = binding?.block?.let { it["optionDelayMs"] != null || it["optionPolicy"] == "always" } == true
         val text =
             when {
                 episode.pack.interactions[question].resolve == Resolution.RETRY -> AGAIN
-                "optionDelayMs" in fields || fields["optionPolicy"] == JsonPrimitive("always") -> LISTED
+                listed -> LISTED
                 row.walk != null && runsOut -> SILENT
                 else -> return null
             }
