@@ -7,10 +7,13 @@ import studio.engine.SaveRig
 import studio.engine.SessionClock
 import studio.engine.bench.BenchStory.bench
 import studio.engine.bench.BenchStory.chat
+import studio.engine.bench.BenchStory.guest
 import studio.engine.bench.BenchStory.hour
+import studio.engine.bench.BenchStory.second
 import studio.engine.bench.BenchStory.text
 import studio.engine.bench.BenchStory.voice
 import studio.engine.director.Pace
+import studio.engine.followNotices
 import studio.engine.perform
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
@@ -127,6 +130,25 @@ class RevealedSoundTest {
             assertEquals("A" to row.at, sent.name to sent.at)
             assertNull(Bench.sent(session.state.value, AssetId("later")), "Nobody has sent it yet")
         }
+
+    /** The chat that stands first in the cast is the one that brings its recordings last. */
+    @Test
+    fun twoChatsBringTheirRecordingsInTheOrderOfTheStory() {
+        val ops =
+            listOf(Op.Enter(second), voice("two", guest), Op.Enter(chat), voice("one"), voice("two"), Op.Ask(0))
+        val both = SoundTable(listOf("one", "two").map(::bench), emptyList())
+        BenchStory.story(ops, story.second.interactions, both).sessionClock().use { time ->
+            val session = time.director
+            time.begin(Pace.INSTANT)
+            time.followNotices()
+            assertEquals(listOf("two", "one"), session.now().first)
+            assertEquals(
+                "C",
+                Bench.sent(session.state.value, AssetId("two"))?.name,
+                "Whoever sent it on is not its sender",
+            )
+        }
+    }
 
     @Test
     fun anHourAppearsWithTheVeryRowThatShowsItsSource() {
