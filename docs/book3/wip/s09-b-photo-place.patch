@@ -1,0 +1,219 @@
+base 64947e9e6 · PlaceInPhotoTest: a place in a photo of the gallery, handed in to a search and to an action on the mounted phone. Linted, never compiled, never run. Green: a row hotspot(photo) becomes ready for a search. The finding about RegionListener.kt in a chat belongs to C.
+diff --git a/apps/photos/src/test/kotlin/studio/apps/photos/PlaceInPhotoTest.kt b/apps/photos/src/test/kotlin/studio/apps/photos/PlaceInPhotoTest.kt
+new file mode 100644
+index 000000000..6ea559603
+--- /dev/null
++++ b/apps/photos/src/test/kotlin/studio/apps/photos/PlaceInPhotoTest.kt
+@@ -0,0 +1,212 @@
++package studio.apps.photos
++
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.node.RootForTest
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getAllSemanticsNodes
++import androidx.compose.ui.semantics.getOrNull
++import kotlinx.coroutines.CoroutineDispatcher
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.director.Pace
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.kernel.AppId
++import studio.kernel.AssetId
++import studio.kernel.ContactId
++import studio.kernel.EngineApi
++import studio.kernel.SeasonId
++import studio.kernel.StoryClock
++import studio.kernel.StoryInstant
++import studio.kernel.ThreadId
++import studio.kernel.TitleId
++import studio.script.model.Cast
++import studio.script.model.CatalogEntry
++import studio.script.model.Contact
++import studio.script.model.ContactKind
++import studio.script.model.ThreadDef
++import studio.script.model.ThreadKind
++import studio.script.model.TitleManifest
++import studio.script.model.Words
++import studio.script.model.ir.AssetRef
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.ImageRegion
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.PackHeader
++import studio.script.model.ir.PictureMetadata
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.Target
++import studio.script.model.pack.TitlePack
++import studio.script.model.story.Photo
++import studio.script.model.story.PhotoTable
++import studio.testkit.VirtualDirector
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.plugin.AppRoute
++import studio.ui.phone.plugin.SessionPhoneHost
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.PhoneNavigator
++import studio.ui.testkit.ViewFrames
++import studio.ui.testkit.ViewHand
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++
++/** The story asks where something is seen in a photo, and he shows it in the gallery. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++@Suppress("MagicNumber") // Clock steps are written where they are read.
++internal class PlaceInPhotoTest {
++    private val me = ContactId("me")
++    private val owner = ContactId("owner")
++    private val chat = ThreadId("desk")
++    private val app = AppId("photos")
++    private val yard = AssetId("yard")
++    private val lamp = ImageRegion("lamp", "circle", listOf(0.5, 0.5, 0.2), "Lamp")
++    private val manifest = TitleManifest(TitleId("sample"), "Sample", 1, EngineApi.CURRENT, seasons = emptyList())
++    private val title =
++        TitlePack(
++            manifest,
++            Cast(
++                listOf(Contact(me, "You", kind = ContactKind.ME), Contact(owner, "Owner")),
++                listOf(ThreadDef(chat, "Desk", ThreadKind.CHAT, "Desk", AppId("chat"), listOf(me, owner))),
++            ),
++            emptyMap(),
++            CatalogEntry.from(manifest),
++            emptyMap(),
++            emptyMap(),
++            false,
++        )
++
++    /** The writer marked the lamp in the middle of the yard. He shows it with a finger and says that this is it. */
++    @Test
++    fun `a place in a photo is handed in where it hangs`() {
++        val asked = listOf(Presentation.TOOL to "search", Presentation.ACTION to null)
++        for ((present, tool) in asked) {
++            assertNull(after(MIDDLE, present, tool).interaction, "Nobody heard him, asked with $tool")
++            assertNotNull(after(CORNER, present, tool).interaction, "Nothing is marked there")
++        }
++    }
++
++    private fun pack(
++        present: Presentation,
++        tool: String?,
++    ): EpisodePack {
++        val art = AssetRef(yard.value, "image", false, picture = PictureMetadata("A yard", listOf(lamp)))
++        val at = StoryInstant(may(9), StoryClock(530))
++        val ops =
++            listOf(
++                Op.Enter(OpContext.InThread(chat)),
++                Op.Say(owner, Body.Text("Look at it"), at),
++                Op.Ask(0),
++                Op.Say(me, Body.Text("I have seen it"), at),
++                Op.Lock("End", true),
++            )
++        val option = OptionDef("There", targets = listOf(Target.Hotspot(yard, "lamp")))
++        val asked = InteractionDef(present, tool, Resolution.COMMIT, "Where?", null, listOf(option))
++        val header = PackHeader(manifest.id, SeasonId("s1"), 1, "Sample", may(9), "").copy(assetRefs = listOf(art))
++        val photos = PhotoTable(emptyList(), listOf(Photo(yard, made = at)))
++        return EpisodePack(header, ops, listOf(asked))
++            .withTables(emptyMap(), mapOf(PhotoTable.TABLE.name to PhotoTable.TABLE.encode(photos)))
++    }
++
++    /** The story as it stands when he has opened the photo, touched it [at] a place and said that this is it. */
++    private fun after(
++        at: Offset,
++        present: Presentation,
++        tool: String?,
++    ): SessionState {
++        val pack = pack(present, tool)
++        return VirtualDirector(
++            { scope, clock ->
++                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
++            },
++            { it.state },
++        ).use { time ->
++            val session = time.director
++            time.startsTheStory()
++            val background = checkNotNull(time.scope.coroutineContext[ContinuationInterceptor])
++            val plugin = photosApp(session, title, GalleryMedia(pack, PaintedPictures, null), background)
++            val host = SessionPhoneHost(session, title, Nowhere, Unit) {}
++            val frames = ViewFrames()
++            frames.mount { view ->
++                view.setContent {
++                    StudioTheme(reduceMotion = true) {
++                        CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
++                            plugin.Screen(AppRoute(app), host)
++                        }
++                    }
++                }
++
++                fun step(act: () -> Unit) {
++                    act()
++                    // Long enough for the second tap that never comes, and for the row that asks once more.
++                    frames.advance(1_000)
++                    time.advanceUntilIdle()
++                    frames.advance(32)
++                    (view.getChildAt(0) as RootForTest).measureAndLayoutForTest()
++                }
++                step {}
++                step { view.press("A yard") }
++                step { ViewHand(view).tap(at) }
++                step { view.press("Confirm") }
++            }
++            host.close()
++            session.state.value
++        }
++    }
++
++    /** He reads the message that asks him, and then he goes to the gallery. */
++    private fun VirtualDirector<TitleSession, SessionState>.startsTheStory() {
++        val way = listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(OpContext.InThread(chat)))
++        for (step in way + Intent.Focus(OpContext.InApp(app))) {
++            director.intent(step)
++            advanceUntilIdle()
++        }
++        assertNotNull(director.state.value.interaction, "The question is not asked")
++    }
++
++    private fun ComposeView.press(label: String) {
++        val nodes = (getChildAt(0) as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
++        val node =
++            nodes.single { node ->
++                val said = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
++                val text = node.config.getOrNull(SemanticsProperties.Text).orEmpty()
++                SemanticsActions.OnClick in node.config && label in said + text.map { it.text }
++            }
++        assertEquals(true, node.config[SemanticsActions.OnClick].action?.invoke())
++    }
++
++    private companion object {
++        val MIDDLE = Offset(180f, 344f)
++        val CORNER = Offset(60f, 280f)
++    }
++
++    private object Nowhere : PhoneNavigator<AppRoute, SurfaceRequest> {
++        override fun open(
++            app: AppId,
++            route: AppRoute,
++        ) = error("Unexpected app switch")
++
++        override fun push(route: AppRoute) = error("Unexpected route")
++
++        override fun back() = error("Unexpected back")
++
++        override fun home() = error("Unexpected home")
++
++        override fun showSurface(request: SurfaceRequest) = error("Unexpected surface")
++    }
++}

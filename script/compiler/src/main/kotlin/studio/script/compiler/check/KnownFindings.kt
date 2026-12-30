@@ -12,12 +12,13 @@ import java.nio.file.Files
  */
 internal class KnownFindings(
     private val source: TitleSource,
+    private val known: Set<String> = rows,
 ) {
     private val sums = mutableMapOf<String, String>()
 
     operator fun contains(problem: Problem): Boolean {
         val ref = problem.ref ?: return false
-        return "${sums.getOrPut(ref.file) { sum(ref.file) }}\t${problem.code}\t${ref.line}" in rows
+        return "${sums.getOrPut(ref.file) { sum(ref.file) }}\t${problem.code}\t${ref.line}" in known
     }
 
     /** What a release makes of a finding it waits for. */

@@ -60,15 +60,17 @@ internal object AnswerHands : SeasonCheck {
     ): Boolean =
         asked.question.options.withIndex().any { (index, option) ->
             val counts = asked.question.resolve != Resolution.RETRY || option.result != ChoiceResult.WRONG
-            val things =
-                options[index]?.targets.orEmpty().filter {
-                    forms(it).none { (head, thing) ->
-                        head == THREAD &&
-                            thing in unopened
-                    }
-                }
-            counts && things.any { Asking.ACTION.lacks(it, asked) == null }
+            counts && options[index]?.targets.orEmpty().any { touches(it, asked, unopened) }
         }
+
+    /** Whether an action hears of what [raw] names. */
+    fun touches(
+        raw: String,
+        asked: AskedAt,
+        unopened: Set<String>,
+    ): Boolean =
+        forms(raw).none { (head, thing) -> head == THREAD && thing in unopened } &&
+            Asking.ACTION.lacks(raw, asked) == null
 
     /** The row of the first form in [raw] that has no hand, from the outside in. */
     private fun Asking.lacks(
