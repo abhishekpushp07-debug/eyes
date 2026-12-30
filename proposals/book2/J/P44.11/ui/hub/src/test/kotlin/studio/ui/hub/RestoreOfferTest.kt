@@ -160,6 +160,36 @@ class RestoreOfferTest {
     }
 
     @Test
+    fun duplicatePresentationOwnsNeitherTheReviewNorItsDismissal() = runBlocking {
+        var claimed = false
+        var retired = 0
+        fun show(page: RestoreOffer) = page.present(1, 1f, 0, { true }, { retired++ }, {
+            if (claimed) false else {
+                claimed = true
+                true
+            }
+        }) { Review.Matched }
+        val first = checkNotNull(show(owner))
+        check(show(owner) == null && show(RestoreOffer()) == null)
+        check(retired == 0 && first.review() == Review.Matched)
+        check(retired == 1 && !first.startAgain())
+    }
+
+    @Test
+    fun observedLossOfSelectionCannotReviveDuringInspection() = runBlocking {
+        var disposed = 0
+        val sheet = checkNotNull(owner.present(1, 1f, 0, { empty }, { disposed++ }) { current ->
+            empty = false
+            check(!current())
+            empty = true
+            check(!current())
+            Review.Matched
+        })
+        check(sheet.review() == Review.Retired && !sheet.startAgain())
+        check(disposed == 1)
+    }
+
+    @Test
     fun malformedMetadataAndReentrantValidationCannotProduceLiveActions() {
         fun show(episode: Int = 1, fraction: Float = 1f, time: Long = 1, current: () -> Boolean = { true }) =
             owner.present(episode, fraction, time, current) { error("no review") }

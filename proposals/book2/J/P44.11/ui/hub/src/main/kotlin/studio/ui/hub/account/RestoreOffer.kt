@@ -14,15 +14,18 @@ public class RestoreOffer {
         retire?.invoke()
     }
 
-    /** Bind both callbacks to the original observation. Check that the local slot is still empty. */
+    /** Bind claim, current, retire and inspect to one original observation and empty local slot. */
     public fun present(
         episode: Int,
         fraction: Float,
         writtenAtEpochMs: Long,
         current: () -> Boolean,
         retire: () -> Unit = {},
+        claim: () -> Boolean = { true },
         inspect: suspend (selected: () -> Boolean) -> Review,
     ): Sheet? {
+        // A rejected duplicate owns no disposal, even on a different title-page host.
+        if (!claim()) return null
         val prior = visit
         if (episode < 1 || fraction !in 0f..1f || writtenAtEpochMs < 0 || !current() || visit !== prior) {
             retire()
@@ -49,7 +52,11 @@ public class RestoreOffer {
     ) {
         private var spent = false
 
-        private fun selected(): Boolean = visit === token && current() && visit === token
+        private fun selected(): Boolean {
+            if (visit === token && current() && visit === token) return true
+            dismiss()
+            return false
+        }
 
         /** A delayed dismissal belongs only to the sheet that registered it. */
         public fun dismiss() {
