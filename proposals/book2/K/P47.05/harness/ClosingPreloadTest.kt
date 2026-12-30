@@ -37,6 +37,9 @@ class ClosingPreloadTest {
     @Test fun coveredInterruptionRefundsUploadBeforeDraw() = interrupt(covered = true, uploadFirst = true)
     @Test fun coveredInterruptionRefundsDrawBeforeUpload() = interrupt(covered = true, uploadFirst = false)
 
+    @Test fun idleRetentionFailureRejectsSmallerDeliveryAndCompetingLoad() = failRetention(false)
+    @Test fun coveredRetentionFailureRejectsSmallerDeliveryAndCompetingLoad() = failRetention(true)
+
     private fun close(capacity: Long, covered: Boolean) = with(ViewerClose(capacity, 4)) {
         // Each attempt uses a fresh viewer. Pressure must leave a refused load on stills.
         fun preload(peak: Long, fits: Boolean) {
@@ -173,18 +176,18 @@ class ClosingPreloadTest {
                     assertEquals("s", id)
                     assertEquals(TextureChoice.CAP_BYTES, ceiling)
                     assertEquals(36L, batch.peakBytes)
-                    attempts++
-                    val slot = budget.tryReserve(pool, batch.peakBytes)
-                    if (slot == null) Step.FAILED else {
-                        uploads++
-                        if (pause) {
-                            loading = slot
-                            Step.LOADING
-                        } else {
-                            check(slot.retain(batch.plan.bytes))
-                            staged = slot
-                            Step.READY
-                        }
+                    val slot = loading ?: run {
+                        attempts++
+                        budget.tryReserve(pool, batch.peakBytes)?.also { uploads++ }
+                    }
+                    if (slot == null) Step.FAILED else if (loading == null && pause) {
+                        loading = slot
+                        Step.LOADING
+                    } else {
+                        loading = null // A terminal result is no longer a cancellable upload.
+                        check(slot.retain(batch.plan.bytes))
+                        staged = slot
+                        Step.READY
                     }
                 },
                 {
@@ -338,6 +341,85 @@ class ClosingPreloadTest {
         lastDraw.release()
         charged(capacity - 32)
         reused.release()
+        charged(0)
+        assertEquals(budget.hardBytes, budget.peakBytes)
+    }
+
+    private fun failRetention(covered: Boolean) = with(ViewerClose(83, 7)) {
+        val (original, retired) = failDraw(covered, keepDraw = true)
+        charged(47)
+        val session = preload(pause = true)
+        val states = ObjectStates(host, session, "base", emptySet())
+        val target = ObjectStates.Moment("s")
+        val request = if (covered) checkNotNull(states.select(target)) else null
+        if (request == null) assertTrue(session.frame(true)) else states.wipeFrame(request, true)
+        val pending = checkNotNull(loading)
+        assertEquals(36L, pending.bytes)
+        assertNull(budget.tryReserve(pool, 1))
+        charged(83)
+
+        // The last upload step succeeds, but measuring the 36 -> 32 transfer fails.
+        readable = false
+        if (request == null) {
+            assertFalse(session.frame(true))
+            assertNull(states.select(target))
+        } else {
+            states.wipeFrame(request, true)
+            states.firstFrame(request, true)
+        }
+        assertNull(loading)
+        assertNull(staged)
+        assertNull(visible)
+        assertEquals(1, fallbacks)
+        assertEquals(1, frames)
+        assertEquals(2, attempts)
+        assertEquals(2, uploads)
+        assertFalse(pending.retain(1))
+        assertFalse(pending.tryGrow(1))
+        assertSame(offline, assertThrows(IllegalStateException::class.java) { pending.release() })
+        readable = true
+        budget.onPressure(PressureLevel.CRITICAL)
+        assertFalse(pending.retain(1))
+        assertNull(pending.share())
+        assertEquals(36L, pending.bytes)
+        assertEquals(32L, retired.bytes)
+        assertEquals(7L, worker.bytes)
+        assertEquals(8L, draw.bytes)
+        charged(83)
+        assertNull(budget.tryReserve(pool, 1))
+
+        pending.release()
+        val competitor = checkNotNull(budget.tryReserve(pool, 1))
+        publish(covered).close()
+        assertEquals(2, fallbacks)
+        assertEquals(2, uploads)
+        charged(48)
+        competitor.release()
+        val fresh = publish(covered)
+        val current = checkNotNull(visible)
+        assertEquals(3, uploads)
+        assertEquals(2, frames)
+        charged(79)
+        val spare = checkNotNull(budget.tryReserve(pool, 4))
+        if (request != null) {
+            states.wipeFrame(request, true)
+            states.firstFrame(request, true)
+        }
+        states.close()
+        assertFalse(pending.retain(1))
+        pending.release()
+        assertSame(current, visible)
+        assertFalse(spare.tryGrow(1))
+        charged(83)
+        fresh.close()
+        original.close()
+        retired.release()
+        worker.release()
+        spare.release()
+        charged(40)
+        current.release()
+        charged(8)
+        draw.release()
         charged(0)
         assertEquals(budget.hardBytes, budget.peakBytes)
     }

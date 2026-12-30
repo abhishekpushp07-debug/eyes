@@ -110,9 +110,9 @@ old completion even when the original asset appears again.
 ## Pair pressure during replacement
 
 With the same `h` and `texture`, point `pair` at H P37.14 from
-`f8efc366edcae0e28d7d420b7975dd7c9fab041a` and run
+`49595e78f29715f0aaa008a9062c7b284ee178a1` and run
 `bash K/P47.05/visible.sh lib build-pair-visible "$h" "$texture" "$pair"`.
-This also runs H's ObjectPair tests, the ten Mid allocation cases and eighteen
+This also runs H's ObjectPair tests, the ten Mid allocation cases and 24
 Reference cases. The first two leave 19 bytes under the pair ceiling
 and 27 under the platform ceiling. An eight-byte upper slot and a seven-byte
 worker force a swap to admit eight retained and four staging bytes. The worker
@@ -202,6 +202,16 @@ viewer cannot change the new draw. Once all three refunds have succeeded,
 the two live draws still cost 40 bytes. Reserve the other 43, replay the old
 releases and verify that even one more byte fails. Only the original draw's
 own completion returns its eight bytes. The final total returns to baseline.
+
+Two more cases let the idle or covered upload finish. The first 47 bytes
+are still charged. Grant the 36-byte peak, reject a competing byte, then
+interrupt the meter while retaining 32. The viewer falls back to stills.
+Reject a late one-byte result before cleanup, then fail the terminal refund.
+Critical pressure after recovery must leave all 83 bytes charged. Refund
+the 36 bytes and give one to the competitor. The next upload cannot start
+with only 35 free. Return the byte and retry, publish the new draw, reserve
+the remaining four and replay the old callbacks. No extra byte fits until
+a live charge is actually released.
 
 The draws and teardown notifications are synthetic. No pixel reference escapes
 the viewer. Native resource disposal, production wiring and device pressure
