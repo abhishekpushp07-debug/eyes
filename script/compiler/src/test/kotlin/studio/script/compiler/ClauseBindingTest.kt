@@ -200,6 +200,8 @@ internal class ClauseBindingTest {
         assertContains(room(answers = "").faults(), "This question does not open the form")
         val typed = FormRoom.answers().replace("resolve =", "tool = \"words\"\npresent = \"tool\"\nresolve =")
         assertContains(room(answers = typed).faults(), "This question does not open the form")
+        val listed = FormRoom.answers().replace("resolve =", "present = \"card\"\nresolve =")
+        assertContains(room(answers = listed).faults(), "This question does not open the form")
         val elsewhere = FormRoom.FORM.replace("\"${FormRoom.QUESTION}\"", "'event(\"Kit: \"Sit\")'")
         assertContains(room(elsewhere).faults(), "Lay a form in front of it")
         assertContains(room(elsewhere, answers = "").faults(), "at is the start of a question")
