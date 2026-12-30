@@ -24,8 +24,8 @@
    {
     "name": "any digest will do",
     "file": "script/cli/src/main/kotlin/studio/script/cli/round/RobotsReport.kt",
-    "old": "digest == round.digest && ",
-    "new": ""
+    "old": "digest != round.digest ->",
+    "new": "digest.isEmpty() ->"
    },
    {
     "name": "later episodes count",
@@ -42,8 +42,8 @@
    {
     "name": "any title will do",
     "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
-    "old": ".also { it.mustBe(story.title) }",
-    "new": ""
+    "old": "of(folder, \"s${story.season}/e${story.through}\").also { it.mustBe(story.title) }",
+    "new": "of(folder, \"s${story.season}/e${story.through}\")"
    },
    {
     "name": "without a title nothing else is looked at",
@@ -60,7 +60,7 @@
    {
     "name": "--after is not read",
     "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
-    "old": "call.options(AFTER)[AFTER]?.let { TitleFolder.read(call.file(it)) }",
+    "old": "options(AFTER)[AFTER]?.let { TitleFolder.read(file(it)) }",
     "new": "null"
    },
    {
@@ -92,8 +92,8 @@
    {
     "name": "any last episode will do",
     "file": "script/cli/src/main/kotlin/studio/script/cli/round/RobotsReport.kt",
-    "old": " && through == last",
-    "new": ""
+    "old": "through != last ->",
+    "new": "last < 0 ->"
    },
    {
     "name": "a changed file is only a stand-in",
@@ -122,7 +122,7 @@
    {
     "name": "the build of another title is compared",
     "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
-    "old": "if (earlier != null && earlier.pack.manifest.id.value != story.title) refuse(\"$AFTER is a build of another title\")",
+    "old": "if (earlier != null && earlier.pack.manifest.id.value != title) refuse(\"$AFTER is a build of another title\")",
     "new": ""
    },
    {
@@ -136,8 +136,8 @@
    {
     "name": "the notes are silent",
     "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
-    "old": "for (note in title?.released?.notes.orEmpty())",
-    "new": "for (note in emptyList<String>())"
+    "old": "title.released.notes.map {",
+    "new": "emptyList<String>().map {"
    }
   ],
   [

@@ -65,7 +65,12 @@ internal class RoundCheck(
             when {
                 things.robots == null -> "there is no ${RobotsReport.FILE} here"
                 report == null -> "${RobotsReport.FILE} cannot be read"
-                else -> "${RobotsReport.FILE} ${report.notOf(title, story.through) ?: return RoundAnswer.Ran(RoundPart.ROBOTS, report.findings)}"
+                else -> {
+                    val why =
+                        report.notOf(title, story.through)
+                            ?: return RoundAnswer.Ran(RoundPart.ROBOTS, report.findings)
+                    "${RobotsReport.FILE} $why"
+                }
             }
         // The robots count the episodes of the whole title, and a round those of its season.
         val again = "studioc sim ${story.title} --through ${title.released.episodes.size} --out <round folder>"
@@ -191,6 +196,11 @@ internal fun RoundAnswer.lines(): List<String> =
         is RoundAnswer.NotRun -> listOf("${part.says} · ${clears.says} · not run: $why")
     }
 
+/** What is only told. The cut could not decide the notes, and nobody could ever clear them, so they block nothing. */
+private fun RoundCheck.aside(title: RoundTitle): List<String> =
+    title.released.notes.map { "${RoundPart.LATER.says} · ${Clears.WRITER.says} · only told: $it" } +
+        told(title).map { "${RoundPart.PLACEHOLDERS.says} · ${Clears.OWNER.says} · only told: $it" }
+
 /** `studioc round check <round folder> <title folder>`. Zero only when nothing is left. */
 internal fun roundCommand(call: PanelCall): Int {
     val words = call.operands
@@ -198,28 +208,25 @@ internal fun roundCommand(call: PanelCall): Int {
         call.output.appendLine("Usage: studioc round $CHECK <round folder> <title folder> [$AFTER <earlier build>]")
         return USAGE
     }
-    val earlier = call.options(AFTER)[AFTER]?.let { TitleFolder.read(call.file(it)) }
     val folder = RoundFolder(call.privateFolder(words[FOLDER]))
     val story = folder.round.story
-    if (earlier != null && earlier.pack.manifest.id.value != story.title) refuse("$AFTER is a build of another title")
-    val today = PanelDay(LocalDate.now().toEpochDay().toInt())
-    val check = RoundCheck(folder.round, RoundThings(folder.robots, folder.book, earlier = earlier), today)
+    val things = RoundThings(folder.robots, folder.book, earlier = call.earlier(story.title))
+    val check = RoundCheck(folder.round, things, PanelDay(LocalDate.now().toEpochDay().toInt()))
     var title: RoundTitle? = null
     val answers = check.answers { RoundTitle.of(call.file(words.last()), story).also { title = it } }
     val lines = answers.flatMap(RoundAnswer::lines)
     call.output.appendLine("Round ${folder.round.round} of ${story.title}, through episode ${story.through}")
-    lines.forEach(call.output::appendLine)
-    // What the cut could not decide. It blocks nothing, because nobody could ever clear it.
-    for (note in title?.released?.notes.orEmpty()) {
-        call.output.appendLine("${RoundPart.LATER.says} · ${Clears.WRITER.says} · only told: $note")
-    }
-    for (note in title?.let(check::told).orEmpty()) {
-        call.output.appendLine("${RoundPart.PLACEHOLDERS.says} · ${Clears.OWNER.says} · only told: $note")
-    }
+    (lines + title?.let(check::aside).orEmpty()).forEach(call.output::appendLine)
     val looked = RoundPart.entries.joinToString { it.says }
     val end = if (lines.isEmpty()) "Nothing stands in the way. Looked at: $looked" else "In the way: ${lines.size}"
     call.output.appendLine(end)
     return if (lines.isEmpty()) SUCCESS else CONTENT_ERROR
+}
+
+private fun PanelCall.earlier(title: String): TitleFolder? {
+    val earlier = options(AFTER)[AFTER]?.let { TitleFolder.read(file(it)) }
+    if (earlier != null && earlier.pack.manifest.id.value != title) refuse("$AFTER is a build of another title")
+    return earlier
 }
 
 private const val CHECK = "check"

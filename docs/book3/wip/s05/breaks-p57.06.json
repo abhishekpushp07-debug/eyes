@@ -46,8 +46,8 @@
    [
     "whatWasSealedComesBackBitByBit",
     "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
-    "val slot = slots.getValue(path)\n",
-    "val slot = slots.values.first()\n"
+    "else slots.getValue(path)\n",
+    "else slots.values.first()\n"
    ]
   ],
   [
