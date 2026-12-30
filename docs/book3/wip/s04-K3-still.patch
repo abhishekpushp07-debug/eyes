@@ -1,0 +1,175 @@
+Base c5bbf3a45. S04, decision 120, K3: on a phone without a decoder the first still at or after an event has to stand wholly inside what counts. NOT COMPILED, NOT RUN. Red before, by reading: StillFairTest 3 of 4. It will turn red and must follow, not be loosened: FairAnswerTest.theStillsOfTheStripCountAndNoSeconds (it pins the old rule) with its oracle pictures(), and every test on FilmText (12 stills for 10 s are too coarse for moment 8.4 and stretch 2 to 4; look at WallText too). p54: two answers get 0.6 s, one frame more.
+diff --git a/docs/bindings/walls.md b/docs/bindings/walls.md
+index 4ad42c788..527efc09b 100644
+--- a/docs/bindings/walls.md
++++ b/docs/bindings/walls.md
+@@ -85,7 +85,7 @@ wrong, and refused with one of these names:
+ | `BIND_ANSWER_OUTSIDE` | It lies outside the film or the wall. | Name a time that is there. |
+ | `BIND_ANSWER_TIGHT` | Less than half a second beside it counts. | Leave the last number out, or write 0.5 or more. |
+ | `BIND_ANSWER_EDGE` | It takes in the first or the last frame, where a film stands by itself. | Move it into the film. |
+-| `BIND_ANSWER_UNSEEN` | No still shows it. | A `[[film.seen]]` with a `still`, no longer than what counts. |
++| `BIND_ANSWER_UNSEEN` | No still shows it: the first one at or after it stands on the screen longer than what counts. | A `[[film.seen]]` with a `still`, no longer than what counts. |
+ | `BIND_ANSWERS_TOUCH` | Another option of the question accepts the same, or begins where it ends. | Move them apart, or let less count. |
+ | `BIND_STRETCH_SHORT` | A stretch is shorter than a second. | Take a longer part, or ask for a moment. |
+ | `BIND_THING_HIDDEN` | The film has no such thing in its picture. | Write its path under `[[film.things]]`. |
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/film/FairAnswer.kt b/script/compiler/src/main/kotlin/studio/script/compiler/film/FairAnswer.kt
+index 0209c7296..786c9a7d9 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/film/FairAnswer.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/film/FairAnswer.kt
+@@ -28,7 +28,7 @@ internal enum class Unfair(
+     BIND_ANSWER_TIGHT("less than half a second beside it counts", "Leave the last number out, or write 0.5 or more"),
+     BIND_ANSWER_EDGE("it takes in the first or the last frame, where a film stands by itself", "Move it into the film"),
+     BIND_ANSWER_UNSEEN(
+-        "no still shows it to somebody whose phone cannot play the film",
++        "no still shows it to somebody whose phone cannot play the film, or that still stands longer than what counts",
+         "Give the moment a [[film.seen]] with a still of its own, no longer than what counts",
+     ),
+     BIND_ANSWERS_TOUCH(
+@@ -164,7 +164,7 @@ private fun FilmDef.part(
+         to >= size.frames -> Unfair.BIND_ANSWER_OUTSIDE
+         within * HALVES < size.fps -> Unfair.BIND_ANSWER_TIGHT
+         from - within <= FIRST || to + within >= size.frames.dec() -> Unfair.BIND_ANSWER_EDGE
+-        listOf(from, to).any { !isSeen(it.around(within)) } -> Unfair.BIND_ANSWER_UNSEEN
++        listOf(from, to).any { !isSeen(it, it.around(within)) } -> Unfair.BIND_ANSWER_UNSEEN
+         else -> null
+     }
+ 
+@@ -174,15 +174,24 @@ private fun FilmDef.thing(target: RegionAt): Unfair? {
+     return when {
+         target.through >= size.frames -> Unfair.BIND_ANSWER_OUTSIDE
+         there.isEmpty() -> Unfair.BIND_THING_HIDDEN
+-        !isSeen(there.first().toLong()..there.last()) -> Unfair.BIND_ANSWER_UNSEEN
++        !isSeen(there.first(), there.first().toLong()..there.last()) -> Unfair.BIND_ANSWER_UNSEEN
+         else -> null
+     }
+ }
+ 
+-/** Whether a phone that shows stills has a picture of these frames. A still of its own stands for its whole moment. */
+-private fun FilmDef.isSeen(frames: LongRange): Boolean {
++/**
++ * Whether a phone that shows stills lets him find what happens at this [frame]. An earlier still shows only what was
++ * before it. The first one from here on stands on the screen until the next, and he may give any frame of that time, so
++ * all of it has to be among the [frames] that count. A still of its own stands for its whole moment (decision 120).
++ */
++private fun FilmDef.isSeen(
++    frame: Int,
++    frames: LongRange,
++): Boolean {
+     val strip = stills.strip
+-    val onStrip = (FIRST until strip.count).any { strip.frameOf(it, size.frames) in frames }
++    val stands = (FIRST..strip.count).map { strip.frameOf(it, size.frames) }.zipWithNext()
++    val shows = stands.firstOrNull { (from) -> from >= frame }
++    val onStrip = shows != null && shows.first in frames && shows.second.dec() in frames
+     return onStrip || words.seen.any { it.still != null && it.from in frames && it.to in frames }
+ }
+ 
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/StillFairTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/StillFairTest.kt
+new file mode 100644
+index 000000000..5bc80812a
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/StillFairTest.kt
+@@ -0,0 +1,76 @@
++package studio.script.compiler
++
++import studio.kernel.AssetId
++import studio.script.compiler.film.FairAnswer
++import studio.script.compiler.film.Unfair
++import studio.script.model.ir.Moment
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.RegionAt
++import studio.script.model.ir.Stretch
++import studio.script.model.ir.Target
++import studio.script.model.story.FilmDef
++import studio.script.model.story.FilmSize
++import studio.script.model.story.FilmStills
++import studio.script.model.story.FilmStrip
++import studio.script.model.story.FilmTable
++import studio.script.model.story.FilmThing
++import studio.script.model.story.FilmWords
++import studio.script.model.story.MomentMark
++import studio.script.model.story.ThingPlace
++import studio.script.model.story.WallTable
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/**
++ * A phone that cannot play the film shows stills. Whoever sees the event on one and gives it there is right, whichever
++ * frame of that still it is (decision 120). Here a still stands for ten frames, a second.
++ */
++@Suppress("MagicNumber") // Frames of the film below.
++internal class StillFairTest {
++    private val film = AssetId("yard")
++
++    /** The still at 40 is within reach of 42 and shows the yard before anything has happened. */
++    @Test
++    fun aStillFromBeforeTheEventIsNoStillOfIt() {
++        assertEquals(listOf(Unfair.BIND_ANSWER_UNSEEN), told(Moment(film, 42, 5)))
++        assertEquals(listOf(Unfair.BIND_ANSWER_UNSEEN), told(Stretch(film, 20, 42, 9)))
++    }
++
++    /** The first still that shows it begins at 40 and stands up to 49. With 8 frames to each side 49 is a miss. */
++    @Test
++    fun allOfTheTimeThatTheStillStandsThereCounts() {
++        assertEquals(listOf(Unfair.BIND_ANSWER_UNSEEN), told(Moment(film, 40, 8)))
++        assertEquals(emptyList(), told(Moment(film, 40, 9)))
++        assertEquals(emptyList(), told(Moment(film, 38, 11)))
++    }
++
++    @Test
++    fun aThingIsThereForAWholeStill() {
++        val bag = { from: Int, to: Int -> FilmThing("bag", "bag", listOf(from, to).map { ThingPlace(it, PLACE) }) }
++        assertEquals(listOf(Unfair.BIND_ANSWER_UNSEEN), told(RegionAt(film, 35, "bag", 45), bag(35, 45)))
++        assertEquals(emptyList(), told(RegionAt(film, 35, "bag", 49), bag(35, 49)))
++    }
++
++    @Test
++    fun aStillOfItsOwnHelpsWhereTheStripIsTooCoarse() {
++        val own = MomentMark(42, 46, "The gate is open.", AssetId("gate-open"))
++        assertEquals(emptyList(), told(Moment(film, 42, 5), mark = own))
++        assertEquals(listOf(Unfair.BIND_ANSWER_UNSEEN), told(Moment(film, 42, 5), mark = own.copy(to = 48)))
++    }
++
++    private fun told(
++        target: Target,
++        thing: FilmThing? = null,
++        mark: MomentMark? = null,
++    ): List<Unfair> {
++        val stills = FilmStills(AssetId("poster"), FilmStrip(AssetId("strip"), 5, 2))
++        val words = FilmWords(listOfNotNull(mark))
++        val yard = FilmDef(film, FilmSize(100, 10, 640, 360), stills, words, listOfNotNull(thing))
++        val fair = FairAnswer(FilmTable(listOf(yard)), WallTable())
++        return fair.of(listOf(OptionDef("a", targets = listOf(target)))).map { it.second }
++    }
++
++    private companion object {
++        val PLACE = listOf(0.4, 0.4, 0.2, 0.2)
++    }
++}
+diff --git a/titles/_fixtures/p54/seasons/s1/e1.bind.toml b/titles/_fixtures/p54/seasons/s1/e1.bind.toml
+index 58e78f275..06b9ecaae 100644
+--- a/titles/_fixtures/p54/seasons/s1/e1.bind.toml
++++ b/titles/_fixtures/p54/seasons/s1/e1.bind.toml
+@@ -162,7 +162,7 @@ at = "Before the van"
+ targets = ["moment(street, 4.4)"]
+ [[choice.option]]
+ at = "When the two"
+-targets = ["moment(street, 2.7)"]
++targets = ["moment(street, 2.7, 0.6)"]
+ 
+ [[choice]]
+ at = "For how long"
+@@ -171,7 +171,7 @@ tool = "film"
+ artifact = "film(street)"
+ [[choice.option]]
+ at = "Less than two"
+-targets = ["stretch(street, 6, 7.8)"]
++targets = ["stretch(street, 6, 7.8, 0.6)"]
+ [[choice.option]]
+ at = "Nearly four"
+ targets = ["stretch(street, 0.7, 4.4)"]
+@@ -237,4 +237,4 @@ at = "The minutes"
+ targets = ['against(complete, span("07 Oct 2031, 17.10", "07 Oct 2031, 17.14", depot-wall))']
+ [[choice.option]]
+ at = "The van"
+-targets = ["against(complete, stretch(street, 6, 7.8))"]
++targets = ["against(complete, stretch(street, 6, 7.8, 0.6))"]
