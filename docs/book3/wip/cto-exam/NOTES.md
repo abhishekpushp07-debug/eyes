@@ -250,3 +250,21 @@ ROW TO REWORD
 HOLD: P67.04 P68.08 P68.18 P51.01 P51.04 P51.07 P52.05 P53.01 P53.05 P53.11 P53.12 P54.05 P55.06 P56.07 (no title asks for a standard yet) P57.01 P57.03 P57.04 P57.07 P58.02 P58.06 P58.19 P59.02 P59.04 P60.01 P61.04 P61.06 P61.07 P61.17 P62.02 P66.15 P67.01 P67.02 P67.03 P67.19
 The road of unmounted-allow.txt: 17 lines, two of them belong to a done pocket: P70.22 (back) and P56.02 (OpeningPlay, its order asks for the clock only, and no other pocket's row leans on it).
 Rows whose order names a kind of check that the row does not name (kinds.py): P51.04 BUILD, P51.05 SIM, P67.10 SHOT, P67.22 SIM, P70.13 .14 .15 .17 SHOT (pictures are named in words), P72.06 SIM. Look when they come.
+
+### Lap 8 (28 pockets), joined b4e39d2b8 and book3/s15 8ca8b84a9, by reading, nothing run
+FALLS (the road)
+- P70.16 (S14): the order wants a dull knock and the sound of the room sinking to nothing in 120 ms. HearingPlugin.kt:48 takes `RoomSound`, whose default does nothing, no class in the tree implements it and P70Wiring.kt:9 hands none in. The player hears neither. phase-70.md says so under "Left open by P70.13 to P70.16", the row does not. The quiet itself, the same for right and wrong, holds.
+FALLS (the ground)
+- P61.15, P61.20: stand on P61.14 (reject). In themselves both hold.
+TO MEND
+- P72.09 (S15): the order refuses "a flag that is read before the opening". SealLeaks reads the branches of the script, indicators, widgets and promises. It does not read `given` of a [[watch]] or [[device]] (book/watch.toml; WatchWindows.kt:37, page of devices) nor `when` of an outcome of a sitting (SittingBook.outcome). With given = "SAID_T" a device appears in his list the moment he gave that one answer. Patch P72.09-a-device-gives-a-sealed-answer-away (on book3/s15).
+- P72.10 (S15): SealSilenceTest cannot see it: SessionState.told() asks neither Watch.devices nor the sitting, and the practice season has neither table. Holds as ordered, goes with P72.09.
+- P72.14 (S15): ThreadsReader takes `words` from anywhere in the evening, also a later line, or one that is said only after the other answer (aPromiseMayBeAReply: the promise is made by "I will tell nobody", the words come from the branch of the other reply, and the test wants no fault). The case file then shows as a promise what he never read. The order is met word for word.
+ROW TO REWORD
+- P71.03 (S14): "open with S02 ... decision 52" is closed: 414e177f4, test ComposedJournalTest.anUpdateChangesWhatIsOfferedAndNotWhatWasSigned.
+- P73.02: the order writes `chose e4 · <question> · <option>`, the reader and docs/bindings/endings.md `chose e4 <question> · <answer>`.
+161, the corrected form, elsewhere: InteractionView.kt activeTargets returns nothing when the live session is not the drawn frame, and pages ask it while they draw: Answering.kt:44 (S09, posts and comments, keeps it under `remember(frame, this)`), and through rememberAsked the first drawing in EpisodeFiles.kt:173, PictureAnswers.kt:45, HomeAnswer.kt:29. LastWord keeps a word it already has, but not a first "nothing".
+SMALL
+- Envelope.kt (surfaces/grounds, P72.11, built): the button that puts the envelope away scrolls with the words, so at 360 x 568 and 2.0 it lies below the edge. Back leads out. Rule 167.
+HOLD: P72.20 P73.02 P73.12 P69.01 P69.07 P70.03 P70.04 P70.08 P70.13 P70.18 P71.01 P71.03 P71.06 P71.08 P71.09 P72.01 P72.03 P72.04 P72.05 P72.06 P75.15 P67.22
+NEXT: P66.01 P66.02, then order.txt from P68.12.
