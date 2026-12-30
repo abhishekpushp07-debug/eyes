@@ -50,6 +50,7 @@ private const val NAME_LEADING = 1.2f
 private const val SHORTEST = 1
 private const val NAME_LINES = 2
 private const val REST = 1f
+private const val LESS = 0.99f
 
 /** A part of the height that is not needed stands above the name. */
 private const val ABOVE = 0.28f
@@ -217,9 +218,13 @@ internal fun TextStyle.fitting(
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     return remember(this, words, width, density) {
-        val longest = words.maxOf { measurer.measure(it, this, softWrap = false).size.width }
-        val fits = with(density) { width.toPx() } / longest.coerceAtLeast(SHORTEST)
-        val size = fontSize * fits.coerceAtMost(REST)
-        copy(fontSize = size, lineHeight = size * NAME_LEADING, textAlign = TextAlign.Center)
+        val room = with(density) { width.toPx() }
+        val at = { part: Float ->
+            copy(fontSize = fontSize * part, lineHeight = fontSize * part * NAME_LEADING, textAlign = TextAlign.Center)
+        }
+        val wide = { style: TextStyle -> words.maxOf { measurer.measure(it, style, softWrap = false).size.width } }
+        val fits = room / wide(this).coerceAtLeast(SHORTEST)
+        // Letters do not shrink evenly. One pixel too many, and the word breaks before its last letter.
+        generateSequence(fits.coerceAtMost(REST)) { it * LESS }.map(at).first { wide(it) <= room }
     }
 }
