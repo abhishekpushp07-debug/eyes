@@ -1,0 +1,338 @@
+[
+ {
+  "pure": false,
+  "tests": {
+   ":surfaces": [
+    "grounds.RefusalTest",
+    "grounds.RefusalShotsTest",
+    "grounds.Case*Test",
+    "EnvelopePluginTest",
+    "OpenedShotsTest",
+    "NightPluginTest",
+    "NightlyShotsTest"
+   ],
+   ":apps:casefile": [
+    "CaseFilePluginTest",
+    "CaseFileStateTest",
+    "CasePages*",
+    "OriginTest",
+    "Tonight*"
+   ],
+   ":ui:phone": [
+    "lock.Previously*Test"
+   ]
+  },
+  "faults": [
+   [
+    "P72.08 a chip has no edge",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
+    "Studio.dimens.outline, Studio.colors.outline, Studio.shapes.card)",
+    "Studio.dimens.outline, Studio.colors.outline.copy(alpha = OPEN), Studio.shapes.card)"
+   ],
+   [
+    "P72.11 a tap on the way out while it opens is lost",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
+    "if (opening.value == Seal.OPEN) away() else skip()",
+    "if (opening.value == Seal.OPEN) away()"
+   ],
+   [
+    "P72.21 he comes in at the first face, not at the question",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
+    "rememberScrollState(Int.MAX_VALUE)",
+    "rememberScrollState(0)"
+   ],
+   [
+    "P72.17 a paper names every fact, not only its own",
+    "apps/casefile/src/main/kotlin/studio/apps/casefile/ExhibitPage.kt",
+    "file.proved.filter { exhibit.number in it.exhibits }.forEach",
+    "file.proved.filter { it.exhibits.isNotEmpty() }.forEach"
+   ],
+   [
+    "P72.19 no paleness at the upper edge",
+    "ui/phone/src/main/kotlin/studio/ui/phone/lock/Previously.kt",
+    "if (scroll.canScrollBackward) drawRect(above",
+    "if (scroll.canScrollBackward && edge < STILL) drawRect(above"
+   ]
+  ]
+ },
+ {
+  "pure": false,
+  "tests": {
+   ":surfaces": [
+    "grounds.RefusalTest",
+    "grounds.RefusalShotsTest",
+    "grounds.Case*Test",
+    "EnvelopePluginTest",
+    "OpenedShotsTest",
+    "NightPluginTest",
+    "NightlyShotsTest"
+   ],
+   ":apps:casefile": [
+    "CaseFilePluginTest",
+    "CaseFileStateTest",
+    "CasePages*",
+    "OriginTest",
+    "Tonight*"
+   ],
+   ":ui:phone": [
+    "lock.Previously*Test"
+   ]
+  },
+  "faults": [
+   [
+    "P72.08 the writer's ways stay below the edge",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
+    "sight.laid.lacks || sight.offers.isNotEmpty(), scroll",
+    "sight.laid.lacks, scroll"
+   ],
+   [
+    "P72.11 a tap beside the button does not end the opening",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
+    "detectTapGestures { skip() }",
+    "detectTapGestures { }"
+   ],
+   [
+    "P72.21 the reader hears the faces before the question",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
+    "traversalIndex = FIRST\n",
+    "traversalIndex = OPEN\n"
+   ],
+   [
+    "P72.17 a paper under a fact leads nowhere",
+    "apps/casefile/src/main/kotlin/studio/apps/casefile/FactPage.kt",
+    "{ hands.turn(it.leaf) }",
+    "{ hands.back }"
+   ],
+   [
+    "P72.19 the paleness is no ground of its own",
+    "ui/phone/src/main/kotlin/studio/ui/phone/lock/Previously.kt",
+    "CompositingStrategy.Offscreen",
+    "CompositingStrategy.Auto"
+   ]
+  ]
+ },
+ {
+  "pure": false,
+  "tests": {
+   ":surfaces": [
+    "grounds.RefusalTest",
+    "grounds.RefusalShotsTest",
+    "grounds.Case*Test",
+    "EnvelopePluginTest",
+    "OpenedShotsTest",
+    "NightPluginTest",
+    "NightlyShotsTest"
+   ],
+   ":apps:casefile": [
+    "CaseFilePluginTest",
+    "CaseFileStateTest",
+    "CasePages*",
+    "OriginTest",
+    "Tonight*"
+   ],
+   ":ui:phone": [
+    "lock.Previously*Test"
+   ]
+  },
+  "faults": [
+   [
+    "P72.08 the meant paper pulls the table away from the ways",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
+    "sight.laid.strange && sight.offers.isEmpty())",
+    "sight.laid.strange)"
+   ],
+   [
+    "P72.11 less motion gets the whole motion",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
+    "if (stills) Seal.still(opening.value) else opening.value",
+    "if (stills) opening.value else opening.value"
+   ],
+   [
+    "P72.21 nearly a second passes before a face hears him",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
+    "SEEN_MS = 400L",
+    "SEEN_MS = 900L"
+   ],
+   [
+    "P72.17 of two papers with one name the older opens",
+    "apps/casefile/src/main/kotlin/studio/apps/casefile/CaseLinks.kt",
+    "firstOrNull { at(it) == moment.at } ?: firstOrNull()",
+    "firstOrNull { at(it) == null } ?: firstOrNull()"
+   ],
+   [
+    "P72.19 too long words begin at their beginning",
+    "ui/phone/src/main/kotlin/studio/ui/phone/lock/Previously.kt",
+    "rememberScrollState(Int.MAX_VALUE)",
+    "rememberScrollState(0)"
+   ]
+  ]
+ },
+ {
+  "pure": false,
+  "tests": {
+   ":surfaces": [
+    "grounds.RefusalTest",
+    "grounds.RefusalShotsTest",
+    "grounds.Case*Test",
+    "EnvelopePluginTest",
+    "OpenedShotsTest",
+    "NightPluginTest",
+    "NightlyShotsTest"
+   ],
+   ":apps:casefile": [
+    "CaseFilePluginTest",
+    "CaseFileStateTest",
+    "CasePages*",
+    "OriginTest",
+    "Tonight*"
+   ],
+   ":ui:phone": [
+    "lock.Previously*Test"
+   ]
+  },
+  "faults": [
+   [
+    "P72.08 the reader is not told when he is refused",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Refusal.kt",
+    "LiveRegionMode.Assertive",
+    "LiveRegionMode.Polite"
+   ],
+   [
+    "P72.11 his words are gone a moment before the envelope is",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
+    "value = Cases.envelope(session, frame) ?: value",
+    "value = Cases.envelope(session, frame)"
+   ],
+   [
+    "P72.21 large letters stand four in a row",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
+    "choices.size > FEW && LocalDensity.current.fontScale < LARGE",
+    "choices.size > FEW && LocalDensity.current.fontScale > OPEN"
+   ],
+   [
+    "P72.17 a long page cannot be moved",
+    "apps/casefile/src/main/kotlin/studio/apps/casefile/PagePaper.kt",
+    ".verticalScroll(rememberScrollState())",
+    ".verticalScroll(rememberScrollState(), enabled = false)"
+   ],
+   [
+    "P72.19 the paleness is a hair wide",
+    "ui/phone/src/main/kotlin/studio/ui/phone/lock/Previously.kt",
+    "FADE = 32",
+    "FADE = 2"
+   ]
+  ]
+ },
+ {
+  "pure": false,
+  "tests": {
+   ":surfaces": [
+    "grounds.RefusalTest",
+    "grounds.RefusalShotsTest",
+    "grounds.Case*Test",
+    "EnvelopePluginTest",
+    "OpenedShotsTest",
+    "NightPluginTest",
+    "NightlyShotsTest"
+   ],
+   ":apps:casefile": [
+    "CaseFilePluginTest",
+    "CaseFileStateTest",
+    "CasePages*",
+    "OriginTest",
+    "Tonight*"
+   ],
+   ":ui:phone": [
+    "lock.Previously*Test"
+   ]
+  },
+  "faults": [
+   [
+    "P72.08 the paper that is meant does not move aside",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
+    "if (it.target == sight.laid.strange) CLOSED else OPEN, slide",
+    "if (it.target == null) CLOSED else OPEN, slide"
+   ],
+   [
+    "P72.11 the second envelope is open from the first",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
+    "key(request.interaction.index) { Opened(request.interaction, host) }",
+    "key(request.kind) { Opened(request.interaction, host) }"
+   ],
+   [
+    "P72.21 half of the time before a face hears him",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
+    "SEEN_MS = 400L",
+    "SEEN_MS = 200L"
+   ],
+   [
+    "P72.17 the search does not know from whom a paper is",
+    "apps/casefile/src/main/kotlin/studio/apps/casefile/CaseSearch.kt",
+    "add(Line(found, it.title, it.words, it.from))",
+    "add(Line(found, it.title, it.words))"
+   ],
+   [
+    "P72.19 the reader has no word for what a touch does",
+    "ui/phone/src/main/kotlin/studio/ui/phone/lock/Previously.kt",
+    "onClickLabel = lex.text(P72Words.ON), role",
+    "onClickLabel = null.also { lex.text(P72Words.ON) }, role"
+   ]
+  ]
+ },
+ {
+  "pure": false,
+  "tests": {
+   ":surfaces": [
+    "grounds.RefusalTest",
+    "grounds.RefusalShotsTest",
+    "grounds.Case*Test",
+    "EnvelopePluginTest",
+    "OpenedShotsTest",
+    "NightPluginTest",
+    "NightlyShotsTest"
+   ],
+   ":apps:casefile": [
+    "CaseFilePluginTest",
+    "CaseFileStateTest",
+    "CasePages*",
+    "OriginTest",
+    "Tonight*"
+   ],
+   ":ui:phone": [
+    "lock.Previously*Test"
+   ]
+  },
+  "faults": [
+   [
+    "P72.08 the ways stand there without a refusal's paper aside, the button stays dead",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
+    "enabled = sight.ready && chosen",
+    "enabled = sight.ready || chosen"
+   ],
+   [
+    "P72.11 Back does nothing",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
+    "PageBackHandler(away)",
+    "PageBackHandler {}"
+   ],
+   [
+    "P72.21 nobody has a face too",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
+    "named(it.label).takeIf { _ -> it != last }",
+    "named(it.label).takeIf { _ -> last != null }"
+   ],
+   [
+    "P72.17 the page of a person shows every day",
+    "apps/casefile/src/main/kotlin/studio/apps/casefile/CaseFileState.kt",
+    "face == null || face in it.people",
+    "face == null || it.people.isNotEmpty()"
+   ],
+   [
+    "P72.19 a card turns when he only scrolls slantwise",
+    "ui/phone/src/main/kotlin/studio/ui/phone/lock/Previously.kt",
+    "maxOf(SWIPE.dp.toPx(), abs(way.y))",
+    "maxOf(SWIPE.dp.toPx(), STILL)"
+   ]
+  ]
+ }
+]

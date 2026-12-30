@@ -1,0 +1,35 @@
+base 6ff61b1e68363c748412766ab86129cf5ff375e1
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/grounds/CasePluginTest.kt b/surfaces/src/test/kotlin/studio/surfaces/grounds/CasePluginTest.kt
+index a161833b7..1c42e8e4f 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/grounds/CasePluginTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/grounds/CasePluginTest.kt
+@@ -37,6 +37,7 @@ import studio.ui.phone.plugin.ArgumentOffers
+ import studio.ui.phone.plugin.LocalArgumentLinks
+ import studio.ui.phone.plugin.SurfaceRequest
+ import studio.ui.phone.plugin.TitlePictures
++import studio.ui.phone.shell.PageBackHandler
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+ import kotlin.test.assertNotNull
+@@ -191,12 +192,20 @@ internal class CasePluginTest {
+         val said = CaseSample.sentences.first()
+         val sight = CaseSample.table(CaseSample.THREE, CaseSample.sentences, said.id)
+         val paper = CaseSample.papers.first().name
+-        spokenScreen({ CaseSample.Words("en") { CaseTable(sight, CaseHands(), CaseSample.pictures) } }) {
++        var left = 0
++        val phone: @Composable () -> Unit = {
++            PageBackHandler { left++ }
++            CaseSample.Words("en") { CaseTable(sight, CaseHands(), CaseSample.pictures) }
++        }
++        spokenScreen(phone) {
+             pick(lexicon.text(P72Words.QUOTE, "text" to said.words))
+             assertTrue(nodes().none { paper in it.label })
+             assertEquals(emptyList(), unheard())
+             back()
+             assertTrue(nodes().any { paper in it.label })
++            assertEquals(0, left)
++            back()
++            assertEquals(1, left, "at the table itself Back is the phone's own")
+         }
+     }
+ 

@@ -1,0 +1,366 @@
+base 6ff61b1e68363c748412766ab86129cf5ff375e1
+diff --git a/app/src/test/kotlin/studio/app/book3/NightWalkTest.kt b/app/src/test/kotlin/studio/app/book3/NightWalkTest.kt
+new file mode 100644
+index 000000000..ecdf86c1f
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/NightWalkTest.kt
+@@ -0,0 +1,116 @@
++package studio.app.book3
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.FrameApp
++import studio.app.RootState
++import studio.app.SlicePlayer
++import studio.app.TestPacks
++import studio.app.action
++import studio.app.labels
++import studio.engine.query.Cases
++import studio.engine.session.PackSource
++import studio.script.model.Words
++import studio.script.model.words.P72Words
++import studio.engine.vm.Input
++import studio.kernel.TitleId
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++private val EVENING_C = TitleId("p72")
++
++internal class NightApp : FrameApp() {
++    override fun source(): PackSource = TestPacks(listOf(EVENING_C))
++}
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = NightApp::class, qualifiers = "w360dp-h568dp-xhdpi")
++internal class NightWalkTest {
++    @get:Rule val frames = ActivityFrames()
++
++    private val words = Words.of("en")
++
++    private fun SlicePlayer.openTheCase() {
++        settle(60)
++        val asked = checkNotNull(Cases.board(state)).asked
++        repeat(3) {
++            if (words.text(P72Words.LAY) in seen()) return
++            val door = nodes().lastOrNull { it.action() != null && it.labels().any { l -> "CASE" in l || asked in l } }
++            press("the case", checkNotNull(door))
++            settle(60)
++        }
++    }
++
++    private fun SlicePlayer.lay(paper: String) {
++        tap("a paper", words.text(P72Words.LAY))
++        settle(60)
++        press(paper, nodes().last { node -> node.labels().any { paper in it } && node.action() != null })
++        settle(60)
++    }
++
++    private fun SlicePlayer.seen(): Set<String> = nodes().flatMapTo(mutableSetOf()) { it.labels() }
++
++    @Test
++    fun walk() {
++        RuntimeEnvironment.setFontScale(2f)
++        SlicePlayer(frames).use { player ->
++            with(player) {
++                boot(EVENING_C)
++                repeat(12) {
++                    if (state.interaction?.tool == "night") return@repeat
++                    reachDecision()
++                    val now = state
++                    val asked = now.interaction
++                    println("ASKED ${asked?.tool} ${asked?.present} ${asked?.prompt}")
++                    if (asked?.tool == "night") return@repeat
++                    if (asked?.tool == Cases.KIND) {
++                        openTheCase(); lay("A key tag"); lay("Sign-in sheet")
++                        tap("he says it", words.text(P72Words.SAY, "name" to checkNotNull(Cases.board(state)).listener))
++                        advanceUntil("the story goes on") { state.interaction?.tool != Cases.KIND }
++                        settle(30)
++                        return@repeat
++                    }
++                    val open = asked?.options?.firstOrNull { !it.tried }
++                    session.playFrom(now, if (asked == null || open == null) Input.Send else Input.Choose(asked.index, open.index)) { _, _ -> }
++                    settle(5)
++                }
++                assertEquals("night", state.interaction?.tool)
++                println("NIGHT nodes ${nodes().map { it.labels() to (it.action() != null) }.filter { it.first.isNotEmpty() }}")
++                photo("night-0", "c")
++                settle(12); photo("night-200", "c")
++                settle(12); photo("night-400", "c")
++                settle(60); photo("night-full", "c")
++                println("NIGHT full ${nodes().map { it.labels() to (it.action() != null) }.filter { it.first.isNotEmpty() }}")
++                activity.onBackPressedDispatcher.onBackPressed()
++                settle(4); photo("night-back", "c")
++                println("AFTER BACK ${host.state.value::class.simpleName} ${state.interaction?.tool} settings ${host.settingsVisible.value}")
++                settle(60)
++                host.openPlayerSettings(); settle(60); photo("night-settings", "c")
++                activity.onBackPressedDispatcher.onBackPressed()
++                advanceUntil("the phone again") { !host.settingsVisible.value }
++                settle(60); photo("night-again", "c")
++                println("AFTER SETTINGS ${nodes().map { it.labels() to (it.action() != null) }.filter { it.first.isNotEmpty() }}")
++                host.exit()
++                advanceUntil("the library") { host.state.value is RootState.Hub }
++                settle(60)
++                host.open(EVENING_C)
++                advanceUntil("the title again") { host.state.value is RootState.InTitle && host.title.value != null }
++                settle(120); photo("night-library", "c")
++                println("AFTER LIBRARY ${state.interaction?.tool} locked ${state.director.locked} ${nodes().map { it.labels() to (it.action() != null) }.filter { it.first.isNotEmpty() }}")
++                if (state.decisionContext == null) reachDecision()
++                settle(80); photo("night-library-2", "c")
++                tap("he names him", "Wick")
++                settle(4); photo("night-after", "c")
++                advanceUntil("goes on") { state.interaction?.tool != "night" }
++                settle(80); photo("night-later", "c")
++                println("LATER ${state.status} ${state.interaction?.tool} ${nodes().map { it.labels() to (it.action() != null) }.filter { it.first.isNotEmpty() }}")
++                assertTrue(true)
++            }
++        }
++    }
++}
+diff --git a/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseLooksTest.kt b/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseLooksTest.kt
+new file mode 100644
+index 000000000..ebff446bd
+--- /dev/null
++++ b/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseLooksTest.kt
+@@ -0,0 +1,70 @@
++package studio.apps.casefile
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.os.Looper
++import android.view.View.MeasureSpec
++import androidx.activity.ComponentActivity
++import androidx.compose.foundation.text.input.TextFieldState
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.platform.ComposeView
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.Robolectric
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import studio.kernel.AppId
++import studio.kernel.ThreadId
++import studio.script.model.Words
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.plugin.AppRoute
++import java.io.File
++import java.time.Duration
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class CaseLooksTest {
++    private val file = PagesSample.file
++    private val hands = LeafHands()
++
++    private fun shot(name: String, font: Float, content: @Composable () -> Unit) {
++        RuntimeEnvironment.setQualifiers("w360dp-h568dp-notnight-mdpi")
++        RuntimeEnvironment.setFontScale(font)
++        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { controller ->
++            val view = ComposeView(controller.get())
++            controller.get().setContentView(view)
++            view.setContent {
++                StudioTheme(dark = false, reduceMotion = true) {
++                    CompositionLocalProvider(LocalStudioLexicon provides Words.of("en"), content = content)
++                }
++            }
++            val main = shadowOf(Looper.getMainLooper())
++            repeat(6) {
++                main.idleFor(Duration.ofMillis(50))
++                view.measure(MeasureSpec.makeMeasureSpec(360, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(568, MeasureSpec.EXACTLY))
++                view.layout(0, 0, 360, 568)
++            }
++            val picture = Bitmap.createBitmap(360, 568, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
++            val out = File("build/reports/c/$name.png").apply { parentFile?.mkdirs() }
++            out.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
++        }
++    }
++
++    @Test
++    fun pages() {
++        for (f in listOf(1f, 2f)) {
++            shot("exhibit-$f", f) {
++                ExhibitPage(file, file.exhibits.first(), hands, AppRoute(AppId("chat"), ThreadId("olm"))) {
++                    Photograph(PagesSample.picture, EveningSample.pictures)
++                }
++            }
++            shot("fact-$f", f) { FactPage(file, PagesSample.fact, hands) }
++            shot("search-$f", f) { SearchPage(CaseSearch(file), SearchPlace(TextFieldState("")), hands) }
++            shot("tonight-$f", f) { TonightPage(CaseFileState().also { it.show(file) }.page.value, PageHands(), EveningSample.pictures) }
++        }
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/grounds/SurfaceLooksTest.kt b/surfaces/src/test/kotlin/studio/surfaces/grounds/SurfaceLooksTest.kt
+new file mode 100644
+index 000000000..045dae3ec
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/grounds/SurfaceLooksTest.kt
+@@ -0,0 +1,87 @@
++package studio.surfaces.grounds
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.os.Looper
++import android.view.View.MeasureSpec
++import androidx.activity.ComponentActivity
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.platform.ComposeView
++import kotlinx.collections.immutable.toPersistentList
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.Robolectric
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import studio.engine.query.CaseFile
++import studio.engine.query.Cases
++import studio.kernel.ContactId
++import studio.script.model.Contact
++import studio.ui.kit.StudioTheme
++import java.io.File
++import java.time.Duration
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class SurfaceLooksTest {
++    private fun shot(name: String, font: Float, letters: Float = 1f, dark: Boolean = false, content: @Composable () -> Unit) {
++        RuntimeEnvironment.setQualifiers("w360dp-h568dp-${if (dark) "night" else "notnight"}-mdpi")
++        RuntimeEnvironment.setFontScale(font)
++        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { controller ->
++            val view = ComposeView(controller.get())
++            controller.get().setContentView(view)
++            view.setContent { StudioTheme(dark = dark, textScale = letters, reduceMotion = true) { CaseSample.Words("en", content) } }
++            val main = shadowOf(Looper.getMainLooper())
++            repeat(6) {
++                main.idleFor(Duration.ofMillis(50))
++                view.measure(MeasureSpec.makeMeasureSpec(360, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(568, MeasureSpec.EXACTLY))
++                view.layout(0, 0, 360, 568)
++            }
++            val picture = Bitmap.createBitmap(360, 568, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
++            val file = File("build/reports/c/$name.png").apply { parentFile?.mkdirs() }
++            file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
++        }
++    }
++
++    private val names = listOf("Olm", "Grandmother upstairs", "Wick", "+44 7700 ••• 072", "Sorrel", "Ash", "Hale", "Quill", "Christopher")
++
++    private fun night(name: String, faces: Int, font: Float, letters: Float = 1f) {
++        val people = names.take(faces).mapIndexed { i, n -> NightChoice(i, n, Contact(ContactId("c$i"), n)) }
++        val all = (people + NightChoice(faces, "Nobody yet", null)).toPersistentList()
++        shot("night-$name", font, letters) { Nightly("Who was it, if you had to say it tonight?", all, CaseSample.pictures) }
++    }
++
++    @Test fun nights() {
++        night("2-f1", 2, 1f)
++        night("2-f2", 2, 2f)
++        night("5-f2", 5, 2f)
++        night("9-f1", 9, 1f)
++        night("9-f2", 9, 2f)
++        night("9-letters15", 9, 1f, 1.5f)
++        night("9-f2-letters15", 9, 2f, 1.5f)
++        night("5-f2-letters15", 5, 2f, 1.5f)
++    }
++
++    @Test fun envelopes() {
++        val long = "Tarn had the second key, and he put it back under the lamp before anyone came."
++        for ((n, w) in listOf("short" to "It was Tarn.", "long" to long)) for (f in listOf(1f, 2f)) {
++            shot("envelope-$n-$f", f) { OpenedEnvelope("Who had the second key?", CaseFile.Envelope("a", 4, null, w)) }
++        }
++        shot("envelope-long-2-letters15", 2f, 1.5f) { OpenedEnvelope("Who had the second key?", CaseFile.Envelope("a", 4, null, long)) }
++    }
++
++    @Test fun tables() {
++        val line = "You have shown me a tag and a list. Who saw him at the door, and when?"
++        val ways = listOf("Wick had the second key", "Nobody signed out", "I cannot say who it was")
++        val strange = Cases.Weak.Foreign(CaseSample.papers[1].target)
++        for (f in listOf(1f, 2f)) {
++            shot("table-strange-$f", f) { CaseTable(CaseSample.table(3, stage = Stage.Refused(strange)), CaseHands(), CaseSample.pictures) }
++            shot("table-line-$f", f) { CaseTable(CaseSample.table(3, stage = Stage.Refused(Cases.Weak.Missing, line)), CaseHands(), CaseSample.pictures) }
++            shot("table-offers-$f", f) { CaseTable(CaseSample.table(3, stage = Stage.Refused(strange), offers = ways), CaseHands(), CaseSample.pictures) }
++            shot("table-many-$f", f) { CaseTable(CaseSample.table(Cases.MOST, stage = Stage.Refused(strange, line)), CaseHands(), CaseSample.pictures) }
++        }
++        shot("table-line-2-letters15", 2f, 1.5f) { CaseTable(CaseSample.table(3, stage = Stage.Refused(Cases.Weak.Missing, line)), CaseHands(), CaseSample.pictures) }
++    }
++}
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/lock/PreviouslyLooksTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/lock/PreviouslyLooksTest.kt
+new file mode 100644
+index 000000000..730a9eee5
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/lock/PreviouslyLooksTest.kt
+@@ -0,0 +1,68 @@
++package studio.ui.phone.lock
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import kotlinx.collections.immutable.persistentListOf
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.kernel.StoryInstant
++import studio.script.model.Words
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.lockStyle
++import studio.ui.phone.resizeShell
++import studio.ui.phone.settleShell
++import studio.ui.phone.shellNodes
++import studio.ui.phone.withShell
++import java.io.File
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class PreviouslyLooksTest {
++    private val long = scene(
++        7,
++        "You have seen the sheet, the ticket and the photo. Say it in one sentence, so that I can say it upstairs.",
++        "Tarn left before the bus came, and the second key went back under the lamp when nobody was there any more.",
++    )
++
++    @Test
++    fun looks() {
++        for (font in listOf(1f, 1.5f, 2f)) {
++            RuntimeEnvironment.setQualifiers("w360dp-h568dp-mdpi")
++            RuntimeEnvironment.setFontScale(font)
++            val road = persistentListOf(long, scene(8, "And then?", "Tarn."))
++            withShell({
++                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en"), LocalRoad provides Road({ road }) {}) {
++                    StudioTheme(reduceMotion = true) {
++                        recapSurface(Recap(StoryInstant(9_000L), persistentListOf()), lockStyle(true), "") {}
++                    }
++                }
++            }) { view ->
++                view.resizeShell(360, 568)
++                fun save(name: String) {
++                    val file = File("build/reports/c/$name.png").apply { parentFile?.mkdirs() }
++                    val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
++                    file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
++                }
++                save("previously-line-$font")
++                view.turn()
++                save("previously-end-$font")
++                val words = view.shellNodes().first { SemanticsProperties.VerticalScrollAxisRange in it.config }
++                println("FONT $font viewport ${words.boundsInRoot} max ${words.config[SemanticsProperties.VerticalScrollAxisRange].maxValue()}")
++                check(words.config[SemanticsActions.ScrollBy].action?.invoke(0f, -40f) == true)
++                view.settleShell()
++                save("previously-middle-$font")
++                check(view.shellNodes().first { SemanticsProperties.VerticalScrollAxisRange in it.config }
++                    .config[SemanticsActions.ScrollBy].action?.invoke(0f, -5000f) == true)
++                view.settleShell()
++                save("previously-begin-$font")
++            }
++        }
++    }
++}
