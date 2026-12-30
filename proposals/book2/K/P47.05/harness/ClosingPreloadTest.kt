@@ -32,6 +32,11 @@ class ClosingPreloadTest {
     @Test fun coveredPreloadFitsWhileBothRefundsAreOwed() = compete(75, true)
     @Test fun coveredPreloadOneByteShortWaitsForOnlyTheWorker() = compete(74, true)
 
+    @Test fun idleInterruptionRefundsUploadBeforeDraw() = interrupt(covered = false, uploadFirst = true)
+    @Test fun idleInterruptionRefundsDrawBeforeUpload() = interrupt(covered = false, uploadFirst = false)
+    @Test fun coveredInterruptionRefundsUploadBeforeDraw() = interrupt(covered = true, uploadFirst = true)
+    @Test fun coveredInterruptionRefundsDrawBeforeUpload() = interrupt(covered = true, uploadFirst = false)
+
     private fun close(capacity: Long, covered: Boolean) = with(ViewerClose(capacity, 4)) {
         // Each attempt uses a fresh viewer. Pressure must leave a refused load on stills.
         fun preload(peak: Long, fits: Boolean) {
@@ -140,6 +145,7 @@ class ClosingPreloadTest {
             assertFalse(worker.retain(1))
         }
 
+        var loading: MemoryBudget.Reservation? = null
         var staged: MemoryBudget.Reservation? = null
         var visible: MemoryBudget.Reservation? = null
         var attempts = 0
@@ -157,11 +163,11 @@ class ClosingPreloadTest {
             override fun stills() { fallbacks++ }
         }
 
-        fun publish(covered: Boolean): ObjectStates<String> {
-            check(staged == null && visible == null)
+        fun preload(pause: Boolean = false): StatePreload<String> {
+            check(loading == null && staged == null && visible == null)
             val facade = StatePreload.PlannedFacade<String>(
                 TextureCaps(false, true, 4), true,
-                { TextureChoice.CAP_BYTES - 36 + (staged?.bytes ?: visible?.bytes ?: 0L) },
+                { TextureChoice.CAP_BYTES - 36 + (loading?.bytes ?: staged?.bytes ?: visible?.bytes ?: 0L) },
                 { StatePreload.Textures(listOf(TextureSpec(5, 3, 3, false)), 4) },
                 { id, batch, ceiling ->
                     assertEquals("s", id)
@@ -171,20 +177,30 @@ class ClosingPreloadTest {
                     val slot = budget.tryReserve(pool, batch.peakBytes)
                     if (slot == null) Step.FAILED else {
                         uploads++
-                        check(slot.retain(batch.plan.bytes))
-                        staged = slot
-                        Step.READY
+                        if (pause) {
+                            loading = slot
+                            Step.LOADING
+                        } else {
+                            check(slot.retain(batch.plan.bytes))
+                            staged = slot
+                            Step.READY
+                        }
                     }
                 },
                 {
+                    loading?.cancel() // The upload owner still owes terminal cleanup.
+                    loading = null
                     staged?.release()
                     staged = null
                     true
                 },
             )
-            val session = StatePreload(facade, listOf("s"))
+            return StatePreload(facade, listOf("s")).also { it.firstFrameDrawn() }
+        }
+
+        fun publish(covered: Boolean): ObjectStates<String> {
+            val session = preload()
             val states = ObjectStates(host, session, "base", emptySet())
-            session.firstFrameDrawn()
             if (!covered) assertFalse(session.frame(true))
             states.select(ObjectStates.Moment("s"))?.let { request ->
                 if (covered) states.wipeFrame(request, true)
@@ -244,12 +260,15 @@ class ClosingPreloadTest {
         assertEquals(budget.hardBytes, budget.peakBytes)
     }
 
-    private fun compete(capacity: Long, covered: Boolean) = with(ViewerClose(capacity, 7)) {
-        fun charged(bytes: Long) = assertEquals(baseline + bytes, budget.check().remainingBytes)
+    private fun ViewerClose.charged(bytes: Long) = assertEquals(baseline + bytes, budget.check().remainingBytes)
+
+    private fun ViewerClose.failDraw(
+        covered: Boolean, keepDraw: Boolean,
+    ): Pair<ObjectStates<String>, MemoryBudget.Reservation> {
         closeAndFailRefund()
         val first = publish(covered)
-        draw.release()
-        charged(39)
+        if (!keepDraw) draw.release()
+        charged(39 + draw.bytes)
         val retired = checkNotNull(visible)
         first.close()
         visible = null // The matching still covers the completed draw. Keep its refund handle.
@@ -261,6 +280,12 @@ class ClosingPreloadTest {
         assertFalse(retired.retain(1))
         readable = true
         budget.onPressure(PressureLevel.CRITICAL)
+        charged(39 + draw.bytes)
+        return first to retired
+    }
+
+    private fun compete(capacity: Long, covered: Boolean) = with(ViewerClose(capacity, 7)) {
+        val (first, retired) = failDraw(covered, keepDraw = false)
         charged(39)
 
         var next = publish(covered)
@@ -312,6 +337,105 @@ class ClosingPreloadTest {
         charged(capacity)
         lastDraw.release()
         charged(capacity - 32)
+        reused.release()
+        charged(0)
+        assertEquals(budget.hardBytes, budget.peakBytes)
+    }
+
+    private fun interrupt(covered: Boolean, uploadFirst: Boolean) = with(ViewerClose(83, 7)) {
+        val (original, retired) = failDraw(covered, keepDraw = true)
+        charged(47)
+        val one = checkNotNull(budget.tryReserve(pool, 1))
+        publish(covered).close() // Only 35 bytes free. No partial allocation.
+        assertEquals(1, fallbacks)
+        assertEquals(1, uploads)
+        charged(48)
+        one.release()
+
+        val session = preload(pause = true)
+        val interrupted = ObjectStates(host, session, "base", emptySet())
+        val target = ObjectStates.Moment("s")
+        val request = if (covered) checkNotNull(interrupted.select(target)) else null
+        if (request == null) assertTrue(session.frame(true)) else interrupted.wipeFrame(request, true)
+        val pending = checkNotNull(loading)
+        assertEquals(36L, pending.bytes)
+        assertNull(pending.share())
+        charged(83)
+        repeat(2) { interrupted.close() }
+        assertNull(loading)
+        assertFalse("Cancelled upload accepted late success", pending.retain(32))
+        assertNull(staged)
+        assertNull(visible)
+        assertEquals(1, frames)
+        charged(83)
+
+        // The worker has returned its scratch and the cancelled upload has finished teardown.
+        readable = false
+        for (pin in listOf(pending, worker, retired)) {
+            assertSame(offline, assertThrows(IllegalStateException::class.java) { pin.release() })
+        }
+        readable = true
+        budget.onPressure(PressureLevel.CRITICAL)
+        assertEquals(8L, draw.bytes)
+        assertEquals(7L, worker.bytes)
+        assertEquals(32L, retired.bytes)
+        assertEquals(36L, pending.bytes)
+        assertFalse(pending.retain(1))
+        assertNull(pending.share())
+        assertNull(budget.tryReserve(pool, 1))
+        charged(83)
+
+        val first = if (uploadFirst) pending else retired
+        val last = if (uploadFirst) retired else pending
+        repeat(2) { first.release() }
+        assertEquals(0L, first.bytes)
+        assertEquals(if (uploadFirst) 32L else 36L, last.bytes)
+        charged(if (uploadFirst) 47 else 51)
+        if (!uploadFirst) {
+            publish(covered).close() // The 32-byte draw cannot fund a 36-byte upload alone.
+            assertEquals(2, fallbacks)
+            assertEquals(2, uploads)
+            worker.release()
+            charged(44)
+        }
+        val fresh = publish(covered)
+        val current = checkNotNull(visible)
+        assertEquals(3, uploads)
+        assertEquals(if (uploadFirst) 4 else 5, attempts)
+        assertEquals(2, frames)
+        charged(if (uploadFirst) 79 else 76)
+
+        // Replay the interrupted viewer's callbacks while the same key is live again.
+        assertFalse(pending.retain(32))
+        assertFalse(pending.tryGrow(1))
+        if (request != null) {
+            interrupted.wipeFrame(request, true)
+            interrupted.firstFrame(request, true)
+        }
+        assertFalse(session.frame(true))
+        assertNull(interrupted.select(target))
+        assertEquals(Route.STILLS, session.request("s"))
+        interrupted.close()
+        assertSame(current, visible)
+        assertEquals(2, frames)
+        assertEquals(if (uploadFirst) 1 else 2, fallbacks)
+        fresh.close()
+        last.release()
+        assertEquals(0L, last.bytes)
+        charged(if (uploadFirst) 47 else 40)
+        worker.release()
+        charged(40)
+        val reused = checkNotNull(budget.tryReserve(pool, 43))
+        original.close()
+        for (pin in listOf(worker, retired, pending, one)) pin.release()
+        assertFalse(reused.tryGrow(1))
+        assertEquals(32L, current.bytes)
+        assertEquals(8L, draw.bytes)
+        charged(83)
+        draw.release()
+        assertTrue(reused.tryGrow(8))
+        assertFalse(reused.tryGrow(1))
+        current.release()
         reused.release()
         charged(0)
         assertEquals(budget.hardBytes, budget.peakBytes)

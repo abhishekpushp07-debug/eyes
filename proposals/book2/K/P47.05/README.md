@@ -184,6 +184,25 @@ worker. The fresh draw alone still costs 32 bytes. Reuse every free byte,
 hand that draw to its last reader and deliver duplicate callbacks. Even one
 extra byte remains unavailable until the last reader releases its own handle.
 
+Four interruption cases keep the original eight-byte draw, the seven-byte
+worker refund and the retired draw's 32-byte refund. A one-byte reservation
+leaves just 35 bytes, forcing stills without upload. Return it and the next
+idle or covered upload fits exactly in 83 bytes. Close that viewer at
+`LOADING`, before retention. A late success cannot publish. The cancelled
+upload still costs all 36 bytes through teardown, failed terminal releases
+and critical pressure.
+
+| First refund | Free bytes | Next same-key upload | Charged after publication |
+| --- | ---: | --- | ---: |
+| Cancelled upload | 36 | Fits immediately | 79 |
+| Retired draw | 32 | Stills until the worker returns seven bytes | 76 |
+
+Retry the other refund after publication. Late callbacks from the closed
+viewer cannot change the new draw. Once all three refunds have succeeded,
+the two live draws still cost 40 bytes. Reserve the other 43, replay the old
+releases and verify that even one more byte fails. Only the original draw's
+own completion returns its eight bytes. The final total returns to baseline.
+
 The draws and teardown notifications are synthetic. No pixel reference escapes
 the viewer. Native resource disposal, production wiring and device pressure
 remain open.
