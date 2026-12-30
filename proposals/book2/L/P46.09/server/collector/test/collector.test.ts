@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { collect, type Objects } from "../src/index.ts"
+import { collect, memoryStore, type Objects } from "../src/index.ts"
 
 class Memory implements Objects {
   rows = new Map<string, string>()
@@ -285,4 +285,35 @@ test("a conflicting upload cannot win a race with the original writer", async ()
   assert.equal(memory.rows.get("12/" + batch.id), JSON.stringify(batch))
   await send(memory, "delete", { ids: [batch.id] }, 204)
   assert.deepEqual([...memory.rows.keys()], ["13/" + crash.id])
+})
+
+test("an atomic day listing cannot replace shares after deletion, replay or a competing publication", async () => {
+  const store = memoryStore<{ shares: number[] }>()
+  const day = batch.day
+  const before = await store.list(day)
+  await send(store, "usage", batch, 204)
+  await send(store, "crash", crash, 204)
+  assert.equal(await before.publishIfCurrent([]), false)
+  const first = await store.list(day)
+  const concurrent = await store.list(day)
+  assert.deepEqual([...first.rows], [[day + "/" + batch.id, JSON.stringify(batch)]])
+  const documents = [{ shares: [40, 60] }]
+  assert.equal(await first.publishIfCurrent(documents), true)
+  documents[0].shares[0] = 0
+  store.published(day)[0].shares[1] = 0
+  assert.equal(await concurrent.publishIfCurrent([]), false)
+  const held = await store.list(day)
+  await send(store, "usage", batch, 204)
+  await send(store, "usage", { ...batch, day: day + 1 }, 400)
+  await send(store, "delete", { ids: [crash.id] }, 204)
+  assert.deepEqual(store.published(day), [{ shares: [40, 60] }])
+  assert.equal(await held.publishIfCurrent([{ shares: [45, 55] }]), true)
+  const old = await store.list(day)
+  await send(store, "delete", { ids: [batch.id] }, 204)
+  assert.deepEqual(store.published(day), [])
+  assert.equal((await store.list(day)).rows.size, 0)
+  await send(store, "usage", batch, 204)
+  assert.deepEqual((await store.list(day)).rows, old.rows)
+  assert.equal(await old.publishIfCurrent(documents), false)
+  assert.deepEqual(store.published(day), [])
 })

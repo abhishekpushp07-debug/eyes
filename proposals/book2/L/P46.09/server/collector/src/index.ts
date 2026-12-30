@@ -7,6 +7,55 @@ export interface Objects {
   remove(ids: string[]): Promise<void>
 }
 
+// In-process reference for one writer. Reopening loses all rows and published shares.
+export function memoryStore<Document>() {
+  const objects = new Map<string, { day: number, body: string }>()
+  const revisions = new Map<number, symbol>()
+  const shares = new Map<number, readonly Document[]>()
+
+  function invalidate(day: number) {
+    revisions.set(day, Symbol())
+    shares.delete(day)
+  }
+
+  return {
+    async put(day: number, id: string, body: string) {
+      const old = objects.get(id)
+      if (old) return old.day === day && old.body === body
+      objects.set(id, { day, body })
+      invalidate(day)
+      return true
+    },
+    async remove(ids: string[]) {
+      for (const id of ids) {
+        const old = objects.get(id)
+        if (old) {
+          objects.delete(id)
+          invalidate(old.day)
+        }
+      }
+    },
+    published(day: number) {
+      return structuredClone(shares.get(day) ?? [])
+    },
+    async list(day: number) {
+      const revision = revisions.get(day)
+      const rows = new Map<string, string>()
+      for (const [id, obj] of objects) if (obj.day === day) rows.set(day + "/" + id, obj.body)
+      return {
+        rows,
+        async publishIfCurrent(documents: readonly Document[]) {
+          const copy = structuredClone(documents)
+          if (revision !== revisions.get(day)) return false
+          invalidate(day)
+          if (copy.length) shares.set(day, copy)
+          return true
+        }
+      }
+    }
+  }
+}
+
 function fields(value: unknown, keys: string[]): value is Fields {
   return typeof value === "object" && value !== null && !Array.isArray(value) &&
     Object.keys(value).length === keys.length && keys.every(k => Object.hasOwn(value, k))

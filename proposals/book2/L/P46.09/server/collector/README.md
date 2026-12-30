@@ -97,3 +97,13 @@ that ID. Both return 400. An unrelated crash proceeds. Release the original,
 retry its exact bytes, then delete that ID. Only the unrelated crash remains.
 The handler compares the raw strings of active writes only. Storage must still
 enforce uniqueness after settlement and across separate workers.
+
+For offline folding use one `const store = memoryStore()` and pass
+`store, store.list` to P46.10 dailySnapshots. Send validated requests
+through the returned objects adapter. A listing captures a single day.
+Writes and removals hide its shares until a new fold. Replays of identical
+bytes have no effect. Only one publisher can replace a given revision.
+The atomic day listing test covers competing publishers and delete/reinsert.
+This volatile reference retains day revisions until disposal. It is for
+bounded simulations only. Durable storage and independent evidence of
+distinct voters remain separate requirements.
