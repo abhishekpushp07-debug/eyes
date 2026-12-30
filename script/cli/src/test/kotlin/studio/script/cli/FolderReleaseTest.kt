@@ -23,7 +23,13 @@ internal class FolderReleaseTest {
     /** The practice title of three phones with a slip in a drawer. What it lacks for a release otherwise is settled. */
     private val title: Path by lazy {
         root.resolve("titles/three").also { copy ->
-            check(Fixtures.repoRoot().resolve("titles/_fixtures/three").toFile().copyRecursively(copy.toFile()))
+            check(
+                Fixtures
+                    .repoRoot()
+                    .resolve("titles/_fixtures/three")
+                    .toFile()
+                    .copyRecursively(copy.toFile()),
+            )
             copy.resolve("book/needs.toml").writeText(NEEDS.joinToString("\n") { "[[need]]\nwhat = \"$it\"\n$SETTLED" })
             copy.resolve("title.toml").appendText(FILES)
             copy.resolve("files.toml").writeText(DRAWER)

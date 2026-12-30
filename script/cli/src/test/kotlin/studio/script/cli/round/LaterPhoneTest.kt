@@ -77,7 +77,11 @@ class LaterPhoneTest {
                 "its name" to "reeds-shot",
                 "its line in Files" to "Reeds at dawn",
             )
-        for (gate in listOf("\"always\"", "\"P01\"", "{ episode = 1, anchor = 'message(ash-kit, \"Did you lock\")' }")) {
+        for (gate in listOf(
+            "\"always\"",
+            "\"P01\"",
+            "{ episode = 1, anchor = 'message(ash-kit, \"Did you lock\")' }",
+        )) {
             title.resolve("files.toml").writeText("$PAPERS\n$PHOTO\nvisibleFrom = $gate\n")
             for ((through, lies) in listOf("s1/e1" to emptySet(), "s1/e2" to traces.keys)) {
                 val build =
@@ -133,7 +137,10 @@ class LaterPhoneTest {
                 pack.header.assetRefs.map { it.id }
             }
         val seen = named.mapValues { (_, all) -> all.filter { it == "pond-night" || it == "reeds-shot" }.sorted() }
-        assertEquals(named.keys.associateWith { listOf("pond-night") } + ("s2/e02" to listOf("pond-night", "reeds-shot")), seen)
+        assertEquals(
+            named.keys.associateWith { listOf("pond-night") } + ("s2/e02" to listOf("pond-night", "reeds-shot")),
+            seen,
+        )
     }
 
     private fun change(

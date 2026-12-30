@@ -171,8 +171,10 @@ internal class EarlierEpisodesTest {
                 cast = Cast(fixture.cast.contacts, listOf(thread, own)),
                 tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),
             )
-        val ops = listOf(Op.Enter(OpContext.InThread(own.id)), Op.Say(player, Body.Text("Continue")), end)
-        for ((phone, shown) in listOf("ash" to true, "kit" to false)) {
+        for ((device, shown) in devices.zip(listOf(true, false))) {
+            val phone = device.id.value
+            val chat = OpContext.InThread(device.threads.single())
+            val ops = listOf(Op.Enter(chat), Op.Say(player, Body.Text("Continue")), end)
             val turns = PhoneTurns.TABLE.encode(PhoneTurns(PhoneId(phone), sender))
             val next = EpisodePack(current.header, ops).withTables(mapOf(PhoneTurns.TABLE.name to turns)).withHashes()
             playing(title, next).use { time ->
@@ -184,7 +186,8 @@ internal class EarlierEpisodesTest {
                         StudioTheme(reduceMotion = true) { plugin.Screen(AppRoute(thread.host), graph.host) }
                     }) { view ->
                         view.refresh(time)
-                        assertEquals(shown, EARLIER in view.preview(), "$phone: ${view.chatTexts()} ${view.chatNodes().map { it.chatLabel() }}")
+                        assertEquals(SessionStatus.PLAYING, session.state.value.status, phone)
+                        assertEquals(shown, EARLIER in view.preview(), phone)
                     }
                 }
             }
