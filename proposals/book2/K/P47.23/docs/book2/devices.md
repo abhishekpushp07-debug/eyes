@@ -56,3 +56,25 @@ Use separate run IDs and statistics intervals. Retain the app drain and screen t
 For each phone record the model, Android version, build revision, date and run IDs in its own section
 of `docs/book2/numbers.md`. Omit serial numbers and account details. Never average phones together.
 The original checks, device proof and owner reviews remain open.
+
+## What to keep for step 26
+
+Before the first clip run, save one P48.24 plan for Entry and Everyday. Keep the following
+inputs with each raw trace, even when a timing has no target. Use distinct phone and run IDs.
+
+| Input | What must match the saved plan on both phones |
+| --- | --- |
+| `build` | The full 40-character build revision. Keep the link from the benchmark's build alias to this revision. |
+| `fixture` | The same provisional clip alias from 1 to 2,147,483,647. Verify and retain its mapping to the actual clip. |
+| `frame_count` | The verified number of frames in that clip, from 50 to 90,000 inclusive. |
+| `seed` | The exact signed 64-bit seek seed, including zero or negative values. Keep every bit even if two seeds produce the same sequence. |
+| `key_frame` | The same verified zero-based key frame with a following frame. Step back once from that next frame and record the printed result. |
+| `requests` | All 50 distinct zero-based frame numbers from P48.24 in order. Compare each request by position with the saved list before comparing the phones. |
+
+Keep the requested number, printed number or unreadable result, and elapsed time together for
+each seek. Never sort the trace or rebuild the plan from a phone's results. If an input differs,
+keep the raw run separate and leave the comparison open. A wrong or unreadable print counts as
+a miss. Report the miss count and withhold the seek time unless all 50 match on that phone in
+that run. Withhold the step time if it did not land on the printed key frame. Keep Lite and Mid
+timings unscored. Confirm the physical phones, detected tiers, build, clip and displayed frames
+at collection. Matching records alone cannot establish those facts.
