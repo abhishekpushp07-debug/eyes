@@ -1,5 +1,29 @@
 base d733a00f4108f2f3e6695a0be0f0929c9a91d927
-NOT PROVED. Nothing of the chat has been run; of the audit only: 1.0 green, 1.3 and 2.0 with 3 findings each (rows cut at the top of a list while a notice stands), UntilStillTest not yet right. Apply: tail -n +3 FILE | git apply
+NOT PROVED: the arrow of the chat. aCallThatHasEnded was red before the mend; the mend itself has not run yet. Apply: tail -n +3 FILE | git apply
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/thread/SessionHeader.kt b/apps/chat/src/main/kotlin/studio/apps/chat/thread/SessionHeader.kt
+index 9a657e10f..716330d43 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/thread/SessionHeader.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/thread/SessionHeader.kt
+@@ -29,6 +29,7 @@ import studio.apps.chat.ChatStrings
+ import studio.apps.chat.LocalChatSkin
+ import studio.apps.chat.LocalThreadAccess
+ import studio.apps.chat.PressBounds
++import studio.apps.chat.RouteHost
+ import studio.apps.chat.anonymousContacts
+ import studio.apps.chat.list.RowMenu
+ import studio.apps.chat.list.RowStyle
+@@ -157,7 +158,10 @@ private fun HeaderHost.headerData(
+     val cursor = remember(this, thread) { HeaderProjection(thread, title.cast) }
+     val data =
+         remember(cursor) {
+-            mutableStateOf(cursor.project(session.currentConversation(thread.id).timeline.items, open = true))
++            // Whether he is online stands there from the first frame on, like his name.
++            val presence = (this as? RouteHost)?.playback?.run { session.state.value.director.presence[thread.id] }
++            val items = session.currentConversation(thread.id).timeline.items
++            mutableStateOf(cursor.project(items, presence, open = true))
+         }
+     val enabled = LocalChatSkin.current.typing && thread.kind.indicator()
+     LaunchedEffect(this, lifecycle, thread, typing, enabled) {
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt
 index 346ab1a60..a3ca8fe86 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt
@@ -349,205 +373,12 @@ index 50b29f951..c3e9a5248 100644
          val joined = if (first) null else Studio.dimens.space8
          Column(
              width.growFromDots(swap, key, gap, joined).padding(bottom = gap),
-diff --git a/app/src/test/kotlin/studio/app/A11yAuditTest.kt b/app/src/test/kotlin/studio/app/A11yAuditTest.kt
-index 7b3189db7..d5475449c 100644
---- a/app/src/test/kotlin/studio/app/A11yAuditTest.kt
-+++ b/app/src/test/kotlin/studio/app/A11yAuditTest.kt
-@@ -36,6 +36,7 @@ internal class A11yAuditTest {
-         try {
-             RuntimeEnvironment.setFontScale(scale)
-             SlicePlayer(frames) { stage, root ->
-+                frames.untilStill(root)
-                 // A route can bypass the chat list or the transient banner. Audit either when mounted.
-                 if (stage in ADDITIONAL_LAYOUT) layoutStages.add(stage)
-                 audit.observe(stage, root, dark)
-diff --git a/app/src/test/kotlin/studio/app/UntilStill.kt b/app/src/test/kotlin/studio/app/UntilStill.kt
-new file mode 100644
-index 000000000..daa054d27
---- /dev/null
-+++ b/app/src/test/kotlin/studio/app/UntilStill.kt
-@@ -0,0 +1,46 @@
-+package studio.app
-+
-+import android.view.View
-+import android.view.ViewGroup
-+import androidx.compose.ui.node.RootForTest
-+import androidx.compose.ui.semantics.getAllSemanticsNodes
-+
-+/**
-+ * Goes on until nothing in [root] moves any more. A finger meets a sheet where it comes to rest, so nobody measures it
-+ * while it still rises. A screen that never comes to rest is a fault of its own.
-+ */
-+internal fun ActivityFrames.untilStill(root: View) {
-+    var last = root.places()
-+    var still = MOVING
-+    repeat(LONGEST) {
-+        step()
-+        val now = root.places()
-+        still = if (now == last) still.inc() else MOVING
-+        if (still == ENOUGH) return
-+        last = now
-+    }
-+    val moving = root.places().zip(last).filter { (now, before) -> now != before }
-+    error("The screen never stands still: $moving")
-+}
-+
-+/** Every node of every window with the place it has and the part of it that is seen, also of what is still outside. */
-+private fun View.places(): List<Any> =
-+    buildList {
-+        if (!isShown) return@buildList
-+        if (this@places is RootForTest) {
-+            measureAndLayoutForTest()
-+            semanticsOwner.getAllSemanticsNodes(false).mapTo(this) {
-+                Triple(it.id, it.positionInRoot, it.boundsInRoot)
-+            }
-+        }
-+        if (this@places is ViewGroup) for (index in FIRST until childCount) addAll(getChildAt(index).places())
-+    }
-+
-+private const val FIRST = 0
-+private const val MOVING = 0
-+
-+/** A sheet stands still for a frame or two before it begins to rise. */
-+private const val ENOUGH = 3
-+
-+/** Two seconds. No movement of the phone takes half as long. */
-+private const val LONGEST = 125
-diff --git a/app/src/test/kotlin/studio/app/UntilStillTest.kt b/app/src/test/kotlin/studio/app/UntilStillTest.kt
-new file mode 100644
-index 000000000..1751f7ac2
---- /dev/null
-+++ b/app/src/test/kotlin/studio/app/UntilStillTest.kt
-@@ -0,0 +1,123 @@
-+package studio.app
-+
-+import android.view.View
-+import androidx.activity.ComponentActivity
-+import androidx.compose.animation.core.Animatable
-+import androidx.compose.animation.core.AnimationVector1D
-+import androidx.compose.animation.core.RepeatMode
-+import androidx.compose.animation.core.infiniteRepeatable
-+import androidx.compose.animation.core.tween
-+import androidx.compose.foundation.clickable
-+import androidx.compose.foundation.layout.Box
-+import androidx.compose.foundation.layout.fillMaxSize
-+import androidx.compose.foundation.layout.size
-+import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.LaunchedEffect
-+import androidx.compose.runtime.remember
-+import androidx.compose.ui.Alignment
-+import androidx.compose.ui.Modifier
-+import androidx.compose.ui.draw.scale
-+import androidx.compose.ui.graphics.graphicsLayer
-+import androidx.compose.ui.platform.ComposeView
-+import androidx.compose.ui.unit.dp
-+import org.junit.Rule
-+import org.junit.Test
-+import org.junit.runner.RunWith
-+import org.robolectric.Robolectric
-+import org.robolectric.RobolectricTestRunner
-+import org.robolectric.annotation.Config
-+import studio.ui.kit.StudioTheme
-+import studio.ui.kit.components.BottomSheet
-+import studio.ui.kit.components.OverlayHost
-+import studio.ui.testkit.audit.JourneyAudit
-+import kotlin.test.assertEquals
-+import kotlin.test.assertFailsWith
-+
-+/** The audit measures a screen that stands, and there it is as strict as ever. */
-+@RunWith(RobolectricTestRunner::class)
-+@Config(sdk = [Config.NEWEST_SDK], application = FrameApp::class, qualifiers = "w412dp-h915dp-mdpi")
-+internal class UntilStillTest {
-+    @get:Rule val frames = ActivityFrames()
-+
-+    @Test
-+    fun aButtonOfASheetIsMeasuredWhereTheSheetComesToRest() =
-+        mounted({ sheet() }) { view ->
-+            repeat(FRAMES) { if (view.tooSmall() == NONE) frames.step().also { println("WAY " + view.sliceNodes().map { n -> "${n.id}:${n.boundsInRoot}:${n.positionInRoot}:${n.size}" }) } }
-+            assertEquals(ONE, view.tooSmall(), "On its way the edge of the window cuts it")
-+            frames.untilStill(view)
-+            assertEquals(NONE, view.tooSmall())
-+            assertEquals(ONE, view.buttons())
-+        }
-+
-+    @Test
-+    fun aSheetThatHasNotBegunToRiseIsWaitedFor() =
-+        mounted({ sheet() }) { view ->
-+            frames.untilStill(view)
-+            assertEquals(ONE, view.buttons())
-+            assertEquals(NONE, view.tooSmall())
-+        }
-+
-+    @Test
-+    fun aButtonThatIsTooSmallWhenAllStandsStillIsRed() =
-+        mounted({ sheet(Modifier.scale(SMALL)) }) { view ->
-+            frames.untilStill(view)
-+            assertEquals(ONE, view.tooSmall())
-+        }
-+
-+    @Test
-+    fun aButtonThatComesToRestUnderTheEdgeIsRed() =
-+        mounted({ rising { animateTo(HALF) } }) { view ->
-+            frames.untilStill(view)
-+            assertEquals(ONE, view.tooSmall())
-+        }
-+
-+    @Test
-+    fun aScreenThatNeverComesToRestIsAFault() =
-+        mounted({ rising { animateTo(HALF, infiniteRepeatable(tween(), RepeatMode.Reverse)) } }) { view ->
-+            assertFailsWith<IllegalStateException> { frames.untilStill(view) }
-+        }
-+
-+    @Composable
-+    private fun sheet(modifier: Modifier = Modifier) = OverlayHost(BottomSheet("Question") { button(modifier) }, {}) {}
-+
-+    @Composable
-+    private fun rising(move: suspend Animatable<Float, AnimationVector1D>.() -> Unit) {
-+        val below = remember { Animatable(FINGER.toFloat()) }
-+        LaunchedEffect(below) { below.move() }
-+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-+            button(Modifier.graphicsLayer { translationY = below.value })
-+        }
-+    }
-+
-+    @Composable
-+    private fun button(modifier: Modifier) = Box(modifier.size(FINGER.dp).clickable(onClickLabel = "Answer") {})
-+
-+    private fun mounted(
-+        content: @Composable () -> Unit,
-+        check: (ComposeView) -> Unit,
-+    ) = Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
-+        val view = ComposeView(owner.get())
-+        owner.get().setContentView(view)
-+        view.setContent { StudioTheme(dark = true) { content() } }
-+        frames.step()
-+        check(view)
-+    }
-+
-+    private fun View.buttons() = sliceNodes().count { it.action() != null && !it.boundsInRoot.isEmpty }
-+
-+    private fun View.tooSmall(): Int {
-+        val audit = JourneyAudit(emptySet(), resources.configuration.fontScale)
-+        audit.observe("sheet", this, dark = true)
-+        val problems = runCatching { audit.verify(emptyMap()) }.exceptionOrNull()?.message.orEmpty()
-+        return problems.lines().count { " target " in it }
-+    }
-+
-+    private companion object {
-+        const val FINGER = 48
-+        const val SMALL = 0.8f
-+        const val HALF = 24f
-+        const val FRAMES = 60
-+        const val NONE = 0
-+        const val ONE = 1
-+    }
-+}
 diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/ArrowInSightTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/ArrowInSightTest.kt
 new file mode 100644
-index 000000000..c9d805c17
+index 000000000..40f3bb348
 --- /dev/null
 +++ b/apps/chat/src/test/kotlin/studio/apps/chat/ArrowInSightTest.kt
-@@ -0,0 +1,164 @@
+@@ -0,0 +1,181 @@
 +package studio.apps.chat
 +
 +import androidx.compose.runtime.mutableStateOf
@@ -566,7 +397,11 @@ index 000000000..c9d805c17
 +import studio.script.model.ContactKind
 +import studio.script.model.ir.Body
 +import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
 +import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
 +import studio.script.model.ir.SysEvent
 +import studio.ui.kit.StudioTheme
 +import studio.ui.phone.plugin.AppRoute
@@ -638,8 +473,9 @@ index 000000000..c9d805c17
 +        still: Boolean = true,
 +        check: (List<List<String>>, ComposeView) -> Unit,
 +    ) {
-+        val steps = listOf(Op.Enter(fixture.context)) + rows + Op.Lock("Done", true)
-+        val pack = EpisodePack(fixture.pack.header, steps).withHashes()
++        val asks = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Next", null, listOf(OptionDef("Go")))
++        val steps = listOf(Op.Enter(fixture.context)) + rows + Op.Ask(NONE) + Op.Lock("Done", true)
++        val pack = EpisodePack(fixture.pack.header, steps, listOf(asks)).withHashes()
 +        fixture.playing(pack).use { time ->
 +            read(time, unread)
 +            val graph = InstalledChat(time.director, fixture.title, pack)
@@ -654,10 +490,11 @@ index 000000000..c9d805c17
 +                    open.value = true
 +                    val frames =
 +                        List(FRAMES) {
++                            time.advance(NO_TIME)
 +                            view.settleChat(ONE)
-+                            view.arrow().takeIf { view.chatTexts().any { text -> text.startsWith("Received") } }
++                            view.arrow().takeIf { view.showsMessages() }
 +                        }
-+                    check(frames.filterNotNull().also { assertTrue(it.isNotEmpty()) }, view)
++                    check(frames.filterNotNull().also { assertTrue(it.isNotEmpty(), "Nothing is open") }, view)
 +                    open.value = false
 +                    view.settleChat()
 +                    time.advanceUntilIdle()
@@ -694,6 +531,16 @@ index 000000000..c9d805c17
 +            .map { it.text }
 +            .filter { it.startsWith(ARROW) }
 +
++    private fun ComposeView.showsMessages(): Boolean =
++        chatNodes().any { node ->
++            val text =
++                node.config
++                    .getOrNull(SemanticsProperties.Text)
++                    .orEmpty()
++                    .map { it.text }
++            node.layoutInfo.isPlaced && (text + node.chatLabel().orEmpty()).any { "Received" in it }
++        }
++
 +    private fun ComposeView.offset(): Float =
 +        chatNodes()
 +            .single { it.config.contains(SemanticsActions.ScrollToIndex) && !it.boundsInRoot.isEmpty }
@@ -710,5 +557,6 @@ index 000000000..c9d805c17
 +        const val FRAMES = 40
 +        const val NINE = 541
 +        const val REST = 0f
++        const val NO_TIME = 0L
 +    }
 +}
