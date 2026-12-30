@@ -160,3 +160,8 @@ With no pending-live.md the final check first identifies a DOC-only pocket
 claiming pending-live. With only valid claims it names the missing LIVE
 sections instead. Always run eligibility and validateLivePlan together,
 as ProducerSwitch.consume does. Other I/O errors still abort the read.
+
+In DiscoveryTest the two real JUnit requests each include a tab and a space in
+otherwise identical parameter labels. XML must preserve both case IDs. The
+worker writes these attributes through the JDK serializer to avoid whitespace
+normalization. The existing ignored and assumed cases must still refuse credit.

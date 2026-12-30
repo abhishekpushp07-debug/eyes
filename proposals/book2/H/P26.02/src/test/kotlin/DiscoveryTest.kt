@@ -100,7 +100,7 @@ class DiscoveryTest {
     class Label(private val value: String) {
         companion object {
             @JvmStatic @Parameterized.Parameters(name = "{0}")
-            fun inputs() = listOf("left & <right>", "quoted \"item\"")
+            fun inputs() = listOf("left & <right>", "a\tb", "a b", "quoted \"item\"")
         }
         @Test fun visible() = check(value.isNotBlank())
     }
@@ -110,7 +110,7 @@ class DiscoveryTest {
         val requests = tasks.map { Request.classes(LivePlanTest::class.java, Label::class.java) }
         val tests = listOf(LivePlanTest::class.java.name, Label::class.java.name)
         val inventory = tasks.zip(requests.map { discover(it.runner.description) })
-        check(inventory.all { (_, cases) -> cases.count { it.first == tests.first() } == 5 && cases.size == 7 })
+        check(inventory.all { (_, cases) -> cases.count { it.first == tests.first() } == 5 && cases.size == 9 })
         val plan = tests.map { TestEvents.Requirement("sample", ":tools", it) to tasks }
         TestEvents(
             ProducerSwitch(), temp.root.toPath(), inventory, { it },

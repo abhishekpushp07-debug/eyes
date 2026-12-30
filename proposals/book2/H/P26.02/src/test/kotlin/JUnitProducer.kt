@@ -1,3 +1,7 @@
+import javax.xml.parsers.DocumentBuilderFactory
+import javax.xml.transform.TransformerFactory
+import javax.xml.transform.dom.DOMSource
+import javax.xml.transform.stream.StreamResult
 import org.junit.runner.Description
 import org.junit.runner.notification.Failure
 import org.junit.runner.notification.RunListener
@@ -44,26 +48,25 @@ internal fun <T : Any> runJUnitTask(
             events.close()
             return false
         }
-        val factory = javax.xml.stream.XMLOutputFactory.newDefaultFactory()
+        // Use character references for tabs and line breaks that XML attribute parsing would turn into spaces.
+        val builder = DocumentBuilderFactory.newDefaultInstance().newDocumentBuilder()
+        val writer = TransformerFactory.newDefaultInstance().newTransformer()
         for ((index, entry) in cases.groupBy { it.first }.entries.withIndex()) {
             val (suite, leaves) = entry
+            val document = builder.newDocument()
+            val root = document.createElement("testsuite")
+            document.appendChild(root)
+            root.setAttribute("name", suite)
+            root.setAttribute("tests", leaves.size.toString())
+            for (count in listOf("skipped", "failures", "errors")) root.setAttribute(count, "0")
+            for ((cls, name) in leaves) {
+                val leaf = document.createElement("testcase")
+                leaf.setAttribute("classname", cls)
+                leaf.setAttribute("name", name)
+                root.appendChild(leaf)
+            }
             java.nio.file.Files.newOutputStream(output.resolve("TEST-$index.xml")).use { stream ->
-                val xml = factory.createXMLStreamWriter(stream, "UTF-8")
-                try {
-                    xml.writeStartElement("testsuite")
-                    xml.writeAttribute("name", suite)
-                    xml.writeAttribute("tests", leaves.size.toString())
-                    for (count in listOf("skipped", "failures", "errors")) xml.writeAttribute(count, "0")
-                    for ((cls, name) in leaves) {
-                        xml.writeEmptyElement("testcase")
-                        xml.writeAttribute("classname", cls)
-                        xml.writeAttribute("name", name)
-                    }
-                    xml.writeEndElement()
-                    xml.writeEndDocument()
-                } finally {
-                    xml.close()
-                }
+                writer.transform(DOMSource(document), StreamResult(stream))
             }
         }
         return events.finish(task, ProducerSwitch.Outcome.FRESH)
