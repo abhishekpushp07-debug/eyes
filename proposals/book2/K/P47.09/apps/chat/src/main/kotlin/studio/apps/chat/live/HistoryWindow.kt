@@ -12,11 +12,12 @@ internal enum class HistoryPages(val rows: Int) {
     Reference(96),
 }
 
-/** One revealed, append-only conversation. Reopen on a change of history generation. */
+/** One serialized owner. Trim before changing the revealed, append-only history. */
 internal class HistoryWindow<R : Any>(tier: HistoryPages) {
     private val page = tier.rows
     private val rows = ArrayDeque<R>()
     private var start = 0
+    private var revision = 0L
     val capacity: Int = 2 * page
     val size: Int get() = rows.size
     var preview: String? = null
@@ -42,6 +43,8 @@ internal class HistoryWindow<R : Any>(tier: HistoryPages) {
         read: (Int, Int) -> List<R>,
     ): TimelinePosition? {
         if (ordinal !in 0 until total) return null
+        val request = ++revision
+        preview = null
         // Shift at half-page boundaries so the anchor always has neighbours on both sides.
         val block = ordinal / page + if (ordinal % page >= page / 2) 1 else 0
         val first = ((block - 1) * page).coerceIn(0, (total - capacity).coerceAtLeast(0))
@@ -59,19 +62,26 @@ internal class HistoryWindow<R : Any>(tier: HistoryPages) {
                 val count = minOf(page, if (prepend) start - first else end - start - size)
                 val from = if (prepend) start - count else start + size
                 val batch = read(from, count)
-                if (batch.size != count) return null
+                // A serialized read may synchronously trim, close or focus a replacement.
+                if (request != revision || batch.size != count) return null
                 rows.addAll(if (prepend) 0 else size, batch)
                 if (prepend) start = from
             }
             complete = true
             return TimelinePosition(end - 1 - ordinal, offsetPx.coerceAtLeast(0))
         } finally {
-            if (!complete) rows.clear()
+            if (!complete && request == revision) rows.clear()
         }
     }
 
-    fun close(lastPreview: String?) {
+    /** Capture the visible ordinal and offset before pressure releases the pages. */
+    fun trim() {
+        revision++
         rows.clear()
+    }
+
+    fun close(lastPreview: String?) {
+        trim()
         preview = lastPreview
     }
 }

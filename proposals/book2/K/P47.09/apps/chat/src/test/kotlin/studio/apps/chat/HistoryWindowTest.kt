@@ -131,6 +131,73 @@ class HistoryWindowTest {
     }
 
     @Test
+    fun pressureCancelsPendingReadAndRestoresOnlyTheRequestedAnchor() {
+        for (tier in HistoryPages.entries) {
+            val window = HistoryWindow<HistoryHit>(tier)
+            fun old(from: Int, count: Int) = List(count) { HistoryHit(0, from + it) }
+            val pos = assertNotNull(window.focus(500, 231, 13, ::old))
+            val ordinal = window.ordinalAt(pos.index)
+            window.trim()
+            var reads = 0
+            assertNull(window.focus(500, ordinal, pos.offsetPx) { from, n ->
+                reads++
+                window.trim()
+                old(from, n)
+            })
+            assertEquals(1, reads)
+            assertEquals(0, window.size)
+            val restored = assertNotNull(window.focus(500, ordinal, pos.offsetPx, ::old))
+            assertEquals(pos, restored)
+            assertEquals(HistoryHit(0, 231), window[restored.index])
+            window.trim()
+            val replacement = assertNotNull(window.focus(500, ordinal, 4) { from, n ->
+                List(n) { HistoryHit(1, from + it) }
+            })
+            assertEquals(HistoryHit(1, 231), window[replacement.index])
+            assertEquals(4, replacement.offsetPx)
+            assertEquals(window.capacity, window.size)
+        }
+    }
+
+    @Test
+    fun latePageCannotOverwriteOrClearReplacementAnchor() {
+        for (tier in HistoryPages.entries) {
+            val window = HistoryWindow<HistoryHit>(tier)
+            val replacement = List(500) { HistoryHit(1, it) }
+            val interrupted = IllegalStateException()
+            for (reply in listOf("full", "short", "throw")) {
+                window.close(null)
+                var reads = 0
+                val result = runCatching {
+                    window.focus(500, 12, 3) { first, count ->
+                        if (++reads == 2) {
+                            window.close(null)
+                            val anchor = assertNotNull(window.focus(500, 422, 17) { from, n ->
+                                replacement.subList(from, from + n)
+                            })
+                            assertEquals(17, anchor.offsetPx)
+                            assertSame(replacement[422], window[anchor.index])
+                            when (reply) {
+                                "short" -> return@focus emptyList()
+                                "throw" -> throw interrupted
+                            }
+                        }
+                        List(count) { HistoryHit(0, first + it) }
+                    }
+                }
+                if (reply == "throw") assertSame(interrupted, result.exceptionOrNull())
+                else assertNull(result.getOrThrow())
+                assertEquals(2, reads)
+                assertEquals(window.capacity, window.size)
+                for (i in 0 until window.size) assertSame(replacement[window.ordinalAt(i)], window[i])
+                val anchor = assertNotNull(window.focus(500, 422, 17) { _, _ -> error("lost replacement") })
+                assertEquals(422, window.ordinalAt(anchor.index))
+                assertEquals(17, anchor.offsetPx)
+            }
+        }
+    }
+
+    @Test
     fun exactFoldedTokensSurviveOnlyWithinTheBudget() {
         val index = SeasonIndex()
         val hit = HistoryHit(3, 4)

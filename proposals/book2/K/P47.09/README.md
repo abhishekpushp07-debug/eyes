@@ -10,7 +10,13 @@ Use one serialized owner and one HistoryWindow per open conversation. Pass only 
 revealed, append-only snapshot. Read pages by oldest-first ordinal and share the
 underlying item references. Before paging capture ordinalAt(firstVisibleIndex)
 and its pixel offset. Apply the returned index and offset to the reverse timeline.
-Invalidate on history replacement. A short or interrupted read clears partial rows.
+Call `window.trim()` on row pressure or before replacing history, including a
+same-length replacement. Reuse a captured ordinal and pixel offset only for the
+same history. Supply a fresh anchor when changing snapshots. A trim, close or newer
+valid focus during a synchronous read invalidates the old request. A late page
+returns no position. An interruption still propagates. Only a current failed read
+clears partial rows, so a replacement keeps its pages. This assumes one serialized
+owner and ordinary immutable page lists.
 Close with a compact preview and discard the window when leaving the conversation.
 
 The host maps Lite, Floor, Mid and Reference to provisional pages of 24, 48, 72 and
