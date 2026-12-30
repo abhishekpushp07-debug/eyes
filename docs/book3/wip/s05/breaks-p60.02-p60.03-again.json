@@ -1,0 +1,14 @@
+[
+ [
+  "whoeverStoodStillStandsStillAgainWhenHePlaysAlone",
+  "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+  "mix = PolicyMix.alone()",
+  "mix = PolicyMix.standard()"
+ ],
+ [
+  "theLineIsTheOneHeWasLookingAt",
+  "sim/src/main/kotlin/studio/sim/PutDown.kt",
+  "val asked = (step.block as? Block.NeedsChoice)?.interaction ?: return step.world.cursor.pc\n    return",
+  "val asked = (step.block as? Block.NeedsChoice)?.interaction?.takeIf { it < NONE } ?: return step.world.cursor.pc\n    return"
+ ]
+]
