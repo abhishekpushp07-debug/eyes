@@ -1,4 +1,4 @@
-base f39b5302c (P72.07, the three faults of the stranger: with the ways out on a small glass, not compiled yet)
+base f39b5302c (P72.07, the three faults of the stranger: with two tests of C put in, not compiled yet)
 diff --git a/docs/bindings/photos.md b/docs/bindings/photos.md
 index b456434dc..b17c753bf 100644
 --- a/docs/bindings/photos.md
