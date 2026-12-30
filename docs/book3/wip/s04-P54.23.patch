@@ -1,4 +1,4 @@
-base 60605c2db, head of s04-b f74944026   apply with: tail -n +2 <this file> | git apply -3
+base 60605c2db, head of s04-b 22ab61a1e, NEVER GREEN, the last changes not compiled   apply with: tail -n +2 <this file> | git apply -3
 diff --git a/app/src/main/kotlin/studio/app/book3/FilmStills.kt b/app/src/main/kotlin/studio/app/book3/FilmStills.kt
 index 3211dd66f..ed2891cd6 100644
 --- a/app/src/main/kotlin/studio/app/book3/FilmStills.kt
@@ -42,12 +42,78 @@ index 2b3d7482d..140b44774 100644
  
  private fun TitlePack.film(
      packs: PackSource,
+diff --git a/app/src/test/kotlin/studio/app/book3/FilmApp.kt b/app/src/test/kotlin/studio/app/book3/FilmApp.kt
+new file mode 100644
+index 000000000..10217e7a4
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/FilmApp.kt
+@@ -0,0 +1,60 @@
++package studio.app.book3
++
++import kotlinx.coroutines.CancellableContinuation
++import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.coroutines.Delay
++import kotlinx.coroutines.DisposableHandle
++import kotlinx.coroutines.ExperimentalCoroutinesApi
++import kotlinx.coroutines.InternalCoroutinesApi
++import kotlinx.coroutines.Runnable
++import kotlinx.coroutines.test.TestDispatcher
++import studio.app.AppGraph
++import studio.app.FrameApp
++import studio.app.TestGraph
++import studio.kernel.WallClock
++import java.util.concurrent.Executors
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.coroutines.CoroutineContext
++
++/**
++ * On the clock of the test everything runs on the thread that draws, and there a pack opens no file: a tool would never
++ * get a picture. Here the background keeps that clock, but works on a thread beside it, one step after the other.
++ */
++@OptIn(ExperimentalCoroutinesApi::class)
++internal class FilmApp : FrameApp() {
++    override fun createGraph(): AppGraph {
++        val beside = Beside(tasks.dispatchers.default[ContinuationInterceptor] as TestDispatcher)
++        return TestGraph(tasks.dispatchers.copy(default = beside), source(), Frames()).graph
++    }
++
++    /** A save that waits counts the same milliseconds as the story. */
++    private inner class Frames : WallClock {
++        override fun monotonicMs(): Long = tasks.scheduler.currentTime
++
++        override fun epochMs(): Long = tasks.scheduler.currentTime
++    }
++}
++
++@OptIn(InternalCoroutinesApi::class)
++private class Beside(
++    private val clock: TestDispatcher,
++) : CoroutineDispatcher(),
++    Delay {
++    private val worker = Executors.newSingleThreadExecutor { Thread(it, "beside").apply { isDaemon = true } }
++
++    override fun dispatch(
++        context: CoroutineContext,
++        block: Runnable,
++    ) = clock.dispatch(context, Runnable { worker.submit(block).get() })
++
++    override fun scheduleResumeAfterDelay(
++        timeMillis: Long,
++        continuation: CancellableContinuation<Unit>,
++    ) = clock.scheduleResumeAfterDelay(timeMillis, continuation)
++
++    override fun invokeOnTimeout(
++        timeMillis: Long,
++        block: Runnable,
++        context: CoroutineContext,
++    ): DisposableHandle = clock.invokeOnTimeout(timeMillis, block, context)
++}
 diff --git a/app/src/test/kotlin/studio/app/book3/FilmEveningTest.kt b/app/src/test/kotlin/studio/app/book3/FilmEveningTest.kt
 new file mode 100644
-index 000000000..98184db6f
+index 000000000..c5ea33ab7
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/FilmEveningTest.kt
-@@ -0,0 +1,249 @@
+@@ -0,0 +1,290 @@
 +package studio.app.book3
 +
 +import android.graphics.Bitmap
@@ -69,7 +135,6 @@ index 000000000..98184db6f
 +import org.robolectric.RobolectricTestRunner
 +import org.robolectric.annotation.Config
 +import studio.app.ActivityFrames
-+import studio.app.FrameApp
 +import studio.app.RootState
 +import studio.app.SlicePlayer
 +import studio.app.labels
@@ -89,43 +154,72 @@ index 000000000..98184db6f
 + * pages and the hand on them. Nothing is replaced but the decoder and the window it draws into.
 + */
 +@RunWith(RobolectricTestRunner::class)
-+@Config(sdk = [Config.NEWEST_SDK], application = FrameApp::class, qualifiers = "w412dp-h915dp-mdpi")
++@Config(sdk = [Config.NEWEST_SDK], application = FilmApp::class, qualifiers = "w412dp-h915dp-mdpi")
 +@Suppress("MagicNumber") // Frames of the films and places in their pictures.
 +internal class FilmEveningTest {
 +    @get:Rule val frames = ActivityFrames()
 +
 +    @Test
-+    fun everyQuestionAboutAFilmAndAWallOpensAndCanBeAnswered() {
++    fun aFilmOpensOnItsPosterMovesAndTakesTheMoment() = evening { aMoment() }
++
++    @Test
++    fun everyQuestionAboutAFilmAndAWallCanBeAnswered() =
++        evening {
++            aMoment()
++            aStretch()
++            aThing()
++            aThingInTwoTakes()
++            aHole()
++            aWay()
++            reachDecision()
++            val told = told()
++            for (right in RIGHT) assertTrue(right in told, "\"$right\" is not in $told")
++        }
++
++    /** Whatever goes wrong is told together with what the phone showed. */
++    private fun evening(play: SlicePlayer.() -> Unit) {
 +        phoneWithDecoder(bytes = 4_000_000_000)
 +        SlicePlayer(frames).use { player ->
-+            player.open("Four Cameras")
-+            player.aMoment()
-+            player.aStretch()
-+            player.aThing()
-+            player.aThingInTwoTakes()
-+            player.aHole()
-+            player.aWay()
-+            player.reachDecision()
-+            val told = player.told()
-+            for (right in RIGHT) assertTrue(right in told, "\"$right\" is not in $told")
++            runCatching {
++                player.open("Four Cameras")
++                player.play()
++            }.onFailure { throw AssertionError("${it.message}. ${player.shown()}", it) }
 +        }
 +    }
 +
++    private fun SlicePlayer.shown(): String {
++        val now = (host.state.value as? RootState.InTitle)?.session?.state?.value
++        val page = nodes().flatMap { it.labels() }.distinct()
++        return "Route ${now?.viewState?.route}, question ${now?.interaction?.prompt}, on the page: $page"
++    }
++
 +    private fun SlicePlayer.open(name: String) {
-+        advanceUntil("catalog") { host.startup.value != null }
-+        advanceUntil("library") { nodes().any { SemanticsActions.OnClick in it.config } }
++        wait("the library") { host.startup.value != null && nodes().any { SemanticsActions.OnClick in it.config } }
 +        select("library", name)
 +        tap("play", "Play")
-+        advanceUntil("player") { host.state.value is RootState.InTitle && host.title.value != null }
++        wait("the title") { host.state.value is RootState.InTitle && host.title.value != null }
++    }
++
++    /** Every wait of this test has an end that is counted in frames. */
++    private fun SlicePlayer.wait(
++        what: String,
++        done: () -> Boolean,
++    ) {
++        repeat(FRAMES) {
++            if (done()) return
++            settle(1)
++            Thread.sleep(1)
++        }
++        error("$what never came")
 +    }
 +
 +    /** The first film. It stands on its poster, and once there is a window for it, it moves. */
 +    private fun SlicePlayer.aMoment() {
 +        asked("When has the man with the hat left?")
-+        advanceUntil("the poster") { looksLike(named("A man in a pale coat").boundsInWindow, "street-poster") }
-+        advanceUntil("a word about the stills") { shows(STILLS) }
++        picture("street-poster") { named("A man in a pale coat").boundsInWindow }
++        wait("a word about the stills") { shows(STILLS) }
 +        window()
-+        advanceUntil("a film that moves") { !shows(STILLS) }
++        wait("a film that moves") { !shows(STILLS) }
 +        strip(66)
 +        give("This moment")
 +    }
@@ -156,7 +250,7 @@ index 000000000..98184db6f
 +    /** The clock of the store runs four minutes fast and hides the hole. */
 +    private fun SlicePlayer.aHole() {
 +        asked("Which minutes did nobody film?")
-+        advanceUntil("the empty street") { looksLike(front("Street"), "street-quiet") }
++        picture("street-quiet") { front("Street") }
 +        assertTrue(!shows(NOBODY), "the hole is there before anybody has looked for it")
 +        repeat(4) { act("Store", "1 min 00 s back") }
 +        press("hole", named(NOBODY))
@@ -185,7 +279,7 @@ index 000000000..98184db6f
 +        val before = state.committedInputs
 +        tap("answer", label)
 +        tap("sure", "Confirm")
-+        advanceUntil("the answer to ${before.inc()}") { state.committedInputs > before || state.lastRejection != null }
++        wait("the answer to ${before.inc()}") { state.committedInputs > before || state.lastRejection != null }
 +        assertNull(state.lastRejection)
 +        settle()
 +    }
@@ -201,7 +295,7 @@ index 000000000..98184db6f
 +    private fun SlicePlayer.shows(words: String) = all(words).isNotEmpty()
 +
 +    private fun SlicePlayer.named(words: String): SemanticsNode {
-+        advanceUntil(words) { shows(words) }
++        wait(words) { shows(words) }
 +        return all(words).first()
 +    }
 +
@@ -246,11 +340,23 @@ index 000000000..98184db6f
 +        checkNotNull(view.surfaceTextureListener).onSurfaceTextureAvailable(SurfaceTexture(0), view.width, view.height)
 +    }
 +
-+    /** What is drawn there, against the file, both as small as a stamp. Other pictures of this title are 19 away. */
-+    private fun SlicePlayer.looksLike(
-+        place: Rect,
++    /** This file stands there. A drawn screen weighs megabytes: a few looks are enough, and all of it is given back. */
++    private fun SlicePlayer.picture(
 +        file: String,
-+    ): Boolean {
++        place: () -> Rect,
++    ) {
++        val path = Fixtures.repoRoot().resolve("titles/_fixtures/p54/assets/img/e1/$file.webp")
++        val wanted = BitmapFactory.decodeFile("$path").stamp()
++        val away =
++            (0 until LOOKS).map {
++                settle(FEW)
++                val seen = draw(place()).stamp()
++                seen.awayFrom(wanted).also { seen.recycle() }.also { if (it < NEAR) return wanted.recycle() }
++            }
++        error("$file is not what stands there, but this far away: $away")
++    }
++
++    private fun SlicePlayer.draw(place: Rect): Bitmap {
 +        val screen =
 +            object : Picture() {
 +                override fun getWidth() = root.width
@@ -262,14 +368,12 @@ index 000000000..98184db6f
 +                override fun draw(canvas: Canvas) = root.draw(canvas)
 +            }
 +        val drawn = Bitmap.createBitmap(screen, root.width, root.height, Bitmap.Config.ARGB_8888)
-+        val box = listOf(place.left, place.top, place.width, place.height).map(Float::toInt)
-+        val (left, top, wide, high) = box
-+        val path = Fixtures.repoRoot().resolve("titles/_fixtures/p54/assets/img/e1/$file.webp")
-+        val stamps =
-+            listOf(Bitmap.createBitmap(drawn, left, top, wide, high), BitmapFactory.decodeFile(path.toString()))
-+                .map { Bitmap.createScaledBitmap(it, STAMP, STAMP, true) }
-+        return stamps.first().awayFrom(stamps.last()) < NEAR
++        val (left, top, wide, high) = listOf(place.left, place.top, place.width, place.height).map(Float::toInt)
++        return Bitmap.createBitmap(drawn, left, top, wide, high).also { drawn.recycle() }
 +    }
++
++    /** As small as a stamp a word on it does not count. Other pictures of this title are 19 away. */
++    private fun Bitmap.stamp() = Bitmap.createScaledBitmap(this, STAMP, STAMP, true).also { recycle() }
 +
 +    /** How far a colour is off, on average. */
 +    private fun Bitmap.awayFrom(other: Bitmap): Double =
@@ -284,6 +388,9 @@ index 000000000..98184db6f
 +        const val NOBODY = "17:10 to 17:14"
 +        const val STAMP = 12
 +        const val NEAR = 8.0
++        const val LOOKS = 12
++        const val FEW = 10
++        const val FRAMES = 1_500
 +        const val BYTE = 255
 +        val COLOURS = listOf(16, 8, 0)
 +        val RIGHT =
