@@ -169,6 +169,7 @@ internal class SpokenBenchTest {
                 place(),
                 "a second on from where it is, not from where he heard it last",
             )
+            assertEquals("off", audio.told.last(), "his hand is off again, and what ran runs on")
             runs(18_700L)
             assertEquals(words.spokenPlace(17_200L), place())
             audio.run.value = BenchRun.RESTS

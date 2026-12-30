@@ -84,6 +84,22 @@ internal class BenchFingerTest {
             assertEquals(listOf(36_000L, 36_000L), listOf(reel.placeMs, heard.last()))
         }
 
+    /** What was playing waits for the finger to go, and a fling that still runs gives way to it. */
+    @Test
+    fun theMapTakesTheStripFromAFlingAndGivesItBackToTheSound() =
+        strip {
+            runs = false
+            down(300f, 100f)
+            for (step in 1..6) to(300f - step * 20, 100f)
+            up(180f, 100f)
+            pause(48)
+            down(90f, 224f)
+            pause(200)
+            assertEquals(9_000L to 0, reel.placeMs to offs, "the finger holds it there")
+            up(90f, 224f)
+            assertEquals(9_000L to 1, reel.placeMs to offs, "and lets go once")
+        }
+
     @Test
     fun thePicturesAreReadSmallFirstAndThenAroundTheLine() {
         val asked = mutableListOf<Triple<String, IntRange, Int>>()
@@ -111,6 +127,10 @@ internal class BenchFingerTest {
                     "the rest is given back",
                 )
             }
+            asked.clear()
+            place.move(540_000L)
+            pause(100)
+            assertEquals(names.map { Triple(it, 12..12, 1) }, asked, "what is there already is not read again")
         }
     }
 
