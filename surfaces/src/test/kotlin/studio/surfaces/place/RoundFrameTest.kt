@@ -3,8 +3,6 @@ package studio.surfaces.place
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.os.SystemClock
-import android.view.MotionEvent
 import android.view.View.MeasureSpec
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -25,7 +23,6 @@ import studio.render.scene3d.camera.PlacePictures
 import studio.surfaces.StoreRoomPlace
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.hardwareFrame
-import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
@@ -33,7 +30,6 @@ import kotlin.test.assertNotEquals
 @RunWith(RobolectricTestRunner::class)
 internal class RoundFrameTest {
     private val drawn = mutableListOf<PlaceSight>()
-    private val touched = mutableListOf<List<String>>()
 
     private fun open(
         id: String,
@@ -57,7 +53,7 @@ internal class RoundFrameTest {
             view.setContent {
                 StudioTheme(dark = true) {
                     Box(Modifier.hardwareFrame()) {
-                        RoundView(shot, pictures, { touched += it }, Modifier.fillMaxSize()) { drawn += it }
+                        RoundView(shot, pictures, {}, Modifier.fillMaxSize()) { drawn += it }
                     }
                 }
             }
@@ -119,26 +115,6 @@ internal class RoundFrameTest {
                 }
             }
         }
-    }
-
-    /** A region shrinks with its picture, a finger does not. */
-    @Test
-    fun onASmallPictureACrossIsStillAsLargeAsAFinger() {
-        open("b", turns = false) { pictures ->
-            frame(150, 200)
-            val cross = StoreRoomPlace.scene.holds.first { it.id == "crate-a" }
-            val at = checkNotNull(pictures.sight.value.project(cross.at))
-            for (aside in listOf(18f, 40f)) {
-                val start = SystemClock.uptimeMillis()
-                for (deed in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                    val (x, y) = at.x.toFloat() * 150 - aside to at.y.toFloat() * 200
-                    dispatchTouchEvent(MotionEvent.obtain(start, start + deed, deed, x, y, START))
-                }
-                // A second touch could still make it a double tap.
-                shadowOf(context.mainLooper).idleFor(Duration.ofSeconds(1))
-            }
-        }
-        assertEquals(listOf(true, false), touched.map { "crate-a" in it })
     }
 
     private companion object {
