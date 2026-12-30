@@ -21,8 +21,9 @@ selected language or speaking row changes.
 Run at the repository root with P37.02, P38.06 and P38.13 present. Set LIB to
 existing Kotlin 2.5.0 compiler and runtime jars with coroutines 1.11.0, JUnit 4.13.2
 and Hamcrest 1.3. Use JDK 21. Set D to the checkout of `book2/work-d` at
-`0bda00b4d7e63c5ae561252f86f982dadd887ef0`. The script verifies SHA-256
-for all three peer inputs before compiling.
+`a87311c9ef0dab0df08d1f7e934dbd40b3b19101` (D47). The P38.13 playback tests
+use D47's `listenSelected` after a performed answer. The script verifies SHA-256
+for CallAudio and both unchanged P27.10 sources before compiling.
 
 ```bash
 peer="$D/proposals/book2/D"

@@ -7,7 +7,7 @@ trap 'rm -rf -- "$work"' EXIT
 : "${CALL_AUDIO:?Set CALL_AUDIO to the P28.12 source}"
 speech=${SPEECH:?Set SPEECH to the P27.10 caption source}
 meter=${METER:?Set METER to the P27.10 meter source}
-echo "66c23492e4b3e0a89f429a19d33801d64591259c223ff15f3e2680c760172349  $CALL_AUDIO" | sha256sum -c
+echo "6bd5128fedc241e208e90ffb5ce48e230af0ff99d62f17d708a0fd79952d3b33  $CALL_AUDIO" | sha256sum -c
 echo "75f801c9a9465b1602dd5796cef07f9621c4fe115779be0c3a33378226df544b  $speech" | sha256sum -c
 echo "975bbb1b0c6f43613653e525b67c65d9eb275b12f531837fa53b4be0fd283ba2  $meter" | sha256sum -c
 sed '/^@/d; /^import kotlinx.serialization/d; /^import studio.script.model.AssetIdSerializer/d' \
