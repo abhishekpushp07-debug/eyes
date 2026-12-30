@@ -51,7 +51,6 @@ internal class LiveRecording(
             val focus = try {
                 selected()
             } catch (failure: Throwable) {
-                latest = null
                 val original = reply.exceptionOrNull() ?: throw failure
                 if (failure !== original) original.addSuppressed(failure)
                 throw original
@@ -70,7 +69,12 @@ internal class LiveRecording(
         contact != null && text.isNotBlank() && speaker == contact.takeUnless { mine }
 
     private fun selected(): Frame? {
-        val frame = current()
+        val frame = try {
+            current()
+        } catch (failure: Throwable) {
+            latest = null
+            throw failure
+        }
         // Lost focus retires the issued frame. A stale selection on this take cannot displace it.
         if (frame?.take !== this) latest = null
         return if (frame === latest) frame else null

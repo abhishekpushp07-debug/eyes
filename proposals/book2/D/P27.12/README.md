@@ -28,10 +28,14 @@ selection retires both frames before any queued gesture can act. If both deliver
 focus read throw, delivery remains the primary failure. A still-selected committed preview
 survives a lost reply. Recheck its state, rows and active line before continuing. After focus
 loss issue a fresh authorized frame. Publish any returned preview as a unit. Read its caption
-and timing together. On reveal, verify the
-row and replace the preview with the committed snapshot. For delayed delivery pass the frame's
+and timing together. On reveal, verify the row and replace the preview with
+the committed snapshot. For delayed delivery pass the frame's
 exact state to the selector. A marker may change that state at the same offset during speech.
 Reconfirm the active line before rescheduling its delivery and carry forward its original interval.
+If a queued draw encounters an unreadable selection, it propagates the error and retires the
+issued frame. Reselecting that frame cannot authorize a press. When a notice reply is lost,
+read the committed state and rows again. Keep an exact still-selected preview, or issue a fresh
+one after confirming focus and the active line. The last displayed time survives either path.
 Never derive speaker or row identity from offset, contact alone or the active delivery clock.
 
 Draw stop from frame one. INERT asks for a short silent shake. BLOCKED suppresses input.
@@ -46,7 +50,7 @@ Run with existing pinned jars, Bash and JDK 21.
 LIB=/absolute/path/to/lib bash proposals/book2/D/P27.12/verify.sh
 ```
 
-Nineteen synthetic unit cases and eight cross-module routes. The routes alone use internal
+Twenty synthetic unit cases and twelve cross-module routes. The routes alone use internal
 selector, director and caption APIs. Kernel IDs and pacing are doubles. P27.10, P27.11 and
 P27.09 remain prerequisites. Real performed binding, Android rendering and SHOT early,
 mid-line and waiting remain open. No formal JVM or SHOT pass. Preserve P25.25, Book 1 owner

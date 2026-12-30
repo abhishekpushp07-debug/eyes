@@ -233,6 +233,26 @@ class LiveRecordingTest {
         assertEquals(0, acts)
     }
 
+    @Test fun unreadableFocusDuringDrawRetiresTheFrameBeforeAQueuedPress() {
+        val lost = IllegalStateException("selection unavailable")
+        var readable = true
+        val live = LiveRecording(thread, { if (readable) selected else throw lost }) { acts++ }
+        val ready = live.Frame(state, emptyList(), Hand.NUDGED_RECORDER_STOP, 0)
+        selected = ready
+        val queued = { live.stop.press(ready) }
+        readable = false
+        assertSame(lost, assertFailsWith<IllegalStateException> { live.timeMs(ready, 0) })
+        readable = true
+        assertEquals(IGNORED, queued())
+        assertFalse(live.stop.takePulse(ready))
+        assertNull(live.frame())
+        val fresh = live.Frame(state, emptyList(), ready.hand, 0)
+        selected = fresh
+        assertTrue(live.stop.takePulse(fresh))
+        assertEquals(ACT, live.stop.press(fresh))
+        assertEquals(1, acts)
+    }
+
     @Test fun ambiguousDeliveryAndRecursivePressCannotReleaseTwice() {
         val live = LiveRecording(thread, { selected }) { frame ->
             acts++
