@@ -274,6 +274,93 @@ test("a plain listing may preview shares but cannot publish", async () => {
   assert.equal(await preview.publish(() => assert.fail("no atomic storage")), false)
 })
 
+function expiryFixture() {
+  const store = memoryStore<{ decisions: Record<number, number[]> }>()
+  const writer = dailySnapshots(store, store.list)
+  const listed = Promise.withResolvers<void>()
+  const committing = Promise.withResolvers<void>()
+  const resume = Promise.withResolvers<void>()
+  let attempts = 0
+  const reader = dailySnapshots({ storageScope: store, put: store.put, remove: store.remove }, async d => {
+    const captured = await store.list(d)
+    if (attempts > 0) {
+      listed.resolve()
+      await resume.promise
+    }
+    return {
+      ...captured,
+      async publishIfCurrent(documents) {
+        attempts++
+        committing.resolve()
+        await resume.promise
+        return captured.publishIfCurrent(documents)
+      }
+    }
+  })
+  return { store, writer, reader, listed, committing, resume, attempts: () => attempts }
+}
+
+test("raw expiry during listing and publication retires both bound adapters' previews", async () => {
+  const { store, writer, reader, listed, committing, resume, attempts } = expiryFixture()
+  // Same report day, different receipt days. Only vote 50 expires on the first tick.
+  store.advanceTo(day)
+  assert.ok(await writer.objects.put(day, id(49), rows[49][1]))
+  store.advanceTo(day + 1)
+  for (let i = 0; i < 49; i++) assert.ok(await writer.objects.put(day, id(i), rows[i][1]))
+  const original = (await writer.prepare(day))!
+  const proof = (snapshot: symbol) => () => ({ snapshot, distinctAtLeast: 50, optionCount: 2 })
+  assert.ok(await original.publish(proof(original.snapshot)))
+  assert.equal(store.advanceTo(day + 29), 0)
+  assert.deepEqual(store.published(day)[0].decisions, { 1: [40, 60] })
+  assert.equal(original.privateCounts()![0].questions[1].answered, 50)
+
+  const held = (await reader.prepare(day))!
+  const publish = held.publish(proof(held.snapshot))
+  await committing.promise
+  const listing = reader.prepare(day)
+  await listed.promise
+  assert.equal(store.advanceTo(day + 30), 1)
+  resume.resolve()
+  assert.equal(await publish, false)
+  assert.deepEqual(store.published(day), [])
+  assert.equal(await listing, null, "expired listing returned a prepared day")
+  for (const view of [original, held]) {
+    assert.equal(view.privateCounts(), null)
+    assert.equal(view.choiceDocuments(() => assert.fail("stale preview")), null)
+    assert.equal(await view.publish(() => assert.fail("stale publication")), false)
+  }
+  const reduced = (await reader.prepare(day))!
+  assert.equal(reduced.privateCounts()![0].questions[1].answered, 49)
+  assert.equal(reduced.choiceDocuments(() => assert.fail("49 votes")), null)
+  assert.ok(await reduced.withdrawIfBelowThreshold())
+  assert.equal(store.advanceTo(day + 31), 49)
+  assert.equal(await reduced.withdrawIfBelowThreshold(), false)
+  assert.equal(attempts(), 2)
+  assert.deepEqual((await writer.prepare(day))!.privateCounts(), [])
+})
+
+test("raw version changes during attestation and failed version reads suppress output", async () => {
+  let current = true
+  let failed = false
+  const daily = dailySnapshots(memoryStore(), async () => ({
+    rows,
+    isCurrent() {
+      if (failed) throw Error("storage unavailable")
+      return current
+    },
+    async publishIfCurrent() { return assert.fail("stale publication") }
+  }))
+  const view = (await daily.prepare(day))!
+  assert.equal(view.choiceDocuments(() => {
+    current = false
+    return { snapshot: view.snapshot, distinctAtLeast: 50, optionCount: 2 }
+  }), null)
+  assert.equal(view.privateCounts(), null)
+  failed = true
+  assert.equal(await daily.prepare(day), null)
+  assert.equal(await view.publish(() => assert.fail("no version")), false)
+})
+
 for (const nested of [false, true]) {
   const source = nested ? "returned writer" : "backing store"
   test(`two adapters using the ${source} cannot acknowledge deletion over a pending upload`, () => deletionRace(nested))

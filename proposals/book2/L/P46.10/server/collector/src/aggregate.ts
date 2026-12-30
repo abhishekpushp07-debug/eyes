@@ -97,6 +97,8 @@ function choiceDocument(totals: Episode, snapshot: symbol, attest: Attest) {
 
 type StoreSnapshot = {
   rows: Rows
+  // A storage rule can expire rows without entering either bound writer.
+  isCurrent?(): boolean
   // Storage must compare the version captured with rows and replace the day's documents atomically.
   publishIfCurrent(documents: NonNullable<ReturnType<typeof choiceDocument>>[]): Promise<boolean>
 }
@@ -144,40 +146,51 @@ export function dailySnapshots(storage: Objects, list: (day: number) => Promise<
     if (!start || !uint(day)) return null
     let totals: Episode[] | null
     let store: StoreSnapshot | undefined
+    function current() {
+      try {
+        if (store?.isCurrent !== undefined && store.isCurrent() !== true) return false
+        return version() === start
+      } catch {
+        return false
+      }
+    }
     try {
       const listing = await list(day)
       if ("rows" in listing) store = listing
-      if (version() !== start) return null
+      if (!current()) return null
       totals = foldDay(day, "rows" in listing ? listing.rows : listing)
     } catch {
       return null
     }
-    if (!totals || version() !== start) return null
-    const snapshot = Symbol()
-    const counts = totals
-    function choiceDocuments(attest?: Attest) {
-      if (!attest || version() !== start) return null
-      const docs = counts.map(t => choiceDocument(t, snapshot, attest)).filter(d => d !== null)
-      return docs.length && version() === start ? docs : null
-    }
-    return {
-      snapshot,
-      privateCounts: () => version() === start ? structuredClone(counts) : null,
-      choiceDocuments,
-      async withdrawIfBelowThreshold() {
-        if (!store || version() !== start) return false
-        // Never infer a reduced population from missing or stale attestations.
-        for (const episode of counts) {
-          if (Object.values(episode.decisions).some(cell => voteCount(cell) >= minimumVotes)) return false
-        }
-        return store.publishIfCurrent([])
-      },
-      async publish(attest?: Attest) {
-        if (!store) return false
-        const docs = choiceDocuments(attest)
-        return docs ? store.publishIfCurrent(docs) : false
-      }
-    }
+    if (!totals || !current()) return null
+    return preparedDay(totals, store, current)
   }
   return { objects, prepare }
+}
+
+function preparedDay(counts: Episode[], store: StoreSnapshot | undefined, current: () => boolean) {
+  const snapshot = Symbol()
+  function choiceDocuments(attest?: Attest) {
+    if (!attest || !current()) return null
+    const docs = counts.map(t => choiceDocument(t, snapshot, attest)).filter(d => d !== null)
+    return docs.length && current() ? docs : null
+  }
+  return {
+    snapshot,
+    privateCounts: () => current() ? structuredClone(counts) : null,
+    choiceDocuments,
+    async withdrawIfBelowThreshold() {
+      if (!store || !current()) return false
+      // Never infer a reduced population from missing or stale attestations.
+      for (const episode of counts) {
+        if (Object.values(episode.decisions).some(cell => voteCount(cell) >= minimumVotes)) return false
+      }
+      return store.publishIfCurrent([])
+    },
+    async publish(attest?: Attest) {
+      if (!store) return false
+      const docs = choiceDocuments(attest)
+      return docs ? store.publishIfCurrent(docs) : false
+    }
+  }
 }

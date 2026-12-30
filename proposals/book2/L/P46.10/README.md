@@ -129,3 +129,22 @@ in-memory store. One request removes the last eligible vote on each day.
 Both earlier previews expire. After new reports arrive, neither the old proof
 nor a proof from the other day may publish shares. The fixture supplies
 distinctness explicitly. Report IDs alone cannot establish it.
+
+## Expiry during a read
+
+Run the tests matching `raw expiry|raw version` with P46.09's simulated storage
+clock. The two bound adapters share one report day. Store vote 50 on the first
+receipt day and the other 49 on the next. Pause a listing and a publication.
+Advance to 30 days after first receipt. Previously the paused listing still
+prepared 50 votes. Now the listing returns null, the atomic replacement fails
+and neither adapter can preview the old shares. A fresh read yields 49 answers,
+then zero on the next day. The expiry anchor is provisional.
+
+When a store can change rows outside the bound writer, supply a synchronous
+`isCurrent()` with its listing. Check the raw revision for that exact day.
+A publication alone leaves the raw revision intact. A false result or an
+exception withholds the view. Recheck after folding and after the evidence
+callback. Without this hook only changes through the bound writer invalidate
+local previews. The final compare and replacement at storage remain essential.
+The hook cannot recall a copy already returned. Real retention and publication
+policy, storage, scheduling and deployment remain open.
