@@ -64,6 +64,19 @@ test('speaker, date, clock, pin, branch, ledger answer and media are distinct', 
   assert.deepEqual(scopes('K | [A] test')['variable.parameter.answer.studio'], ['[A]'])
 })
 
+test('timed clips keep the P48.09 duration limits and leave captions outside the tag', () => {
+  const media = text => scopes('09:08 A: ' + text)['support.type.media.studio'] ?? []
+  for (let n = 1; n <= 90; n++) {
+    const tag = '[video, ' + Math.floor(n / 60) + '.' + String(n % 60).padStart(2, '0') + ']'
+    assert.deepEqual(media('[forwarded] ' + tag + ' sample [x]'), ['[forwarded]', tag])
+  }
+  assert.deepEqual(media('[video, 001.05] [video loop] [voice note, 0.38]'),
+    ['[video, 001.05]', '[video loop]', '[voice note, 0.38]'])
+  for (const value of ['0.00', '0.60', '1.31', '2.00', '0.4', '0.420', '1:02', '-1.00', '9'.repeat(80) + '.00']) {
+    assert.deepEqual(media('[video, ' + value + '] sample'), [], value)
+  }
+})
+
 test('all result tag forms and both meter tokens survive a quoted separator', () => {
   for (const tag of ['ok', 'x', 'pin P01', 'pin P04/P05', 'pin P06 ~', 'pin P07 x']) {
     const m = scopes('- [' + tag + '] a => "b · c" {F1} {M+} {M-}')
