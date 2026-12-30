@@ -12,6 +12,7 @@ import kotlin.io.path.writeText
 import kotlin.test.assertNotNull
 
 /** A title of one episode with three recordings and a question of each form, in the empty folder [root]. */
+@Suppress("MagicNumber") // From when to when the tool hears which voice.
 internal class SoundTitle(
     private val root: Path,
 ) {
