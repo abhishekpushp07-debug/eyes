@@ -31,6 +31,10 @@ internal class Playback(val clock: WallClock, val sleeper: Sleeper) {
     }
     var current = Current()
     var visible: ViewKey? = null
+        set(value) {
+            viewing.visibilityChanged(value)
+            field = value
+        }
     var gated = false
     var timer: Job? = null
     private var started = 0L

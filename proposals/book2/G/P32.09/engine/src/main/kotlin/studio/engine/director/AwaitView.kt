@@ -266,6 +266,11 @@ internal class ViewingDrain<M>(
         }?.delayMs
     }
 
+    /** Record the actual visibility boundary even when the mailbox still has work before pump. */
+    fun visibilityChanged(visible: ViewKey?) {
+        current()?.focus(clock.monotonicMs(), visible)
+    }
+
     fun pause() {
         current()?.pause(clock.monotonicMs())
         paused = true

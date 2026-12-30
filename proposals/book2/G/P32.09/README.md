@@ -88,3 +88,9 @@ For a reached view, both the sleeper and Playback use the time sampled when comp
 the delay. This includes setup time before launch in both receipt and focus accounting.
 The interrupted recap test inserts 150 ms of setup and 150 ms of dispatcher delay.
 Both deadlines land at 2900 ms. Unbound timers still sample the clock at launch.
+
+On a visibility command, interrupt the timer and call viewing.visibilityChanged(newKey)
+as soon as the view changes, before receipt processing or other work in the same turn.
+Then pump as usual. See the visible setter in the host fixture. If focus leaves at
+1999 ms and the gate opens before a delayed pump at 2050 ms, the old pin must not
+satisfy a 2000 ms settle. The original fallback remains due at 20000 ms.

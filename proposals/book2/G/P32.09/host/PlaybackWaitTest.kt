@@ -382,4 +382,37 @@ internal class PlaybackWaitTest {
             assertNull(timer)
         }
     }
+
+    @Test fun focusLossAtGateExitPrecedesReceiptProcessingAndLateDispatch() = runBlocking {
+        val inbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
+        val waits = mutableListOf<Long>()
+        var reveals = 0
+        with(Playback(clock) { waits += it; now += it }) {
+            visible = pin
+            queue.add(ViewingStep<Playback>(7, cue) { reveals++ })
+            pump(this@runBlocking, inbox)
+            now = 1000
+            interrupt()
+            gated = true
+            receipts.sent(999)
+            pump(this@runBlocking, inbox)
+            now = 1999
+            interrupt()
+            assertEquals(Receipt.DELIVERED, current.receipts[1])
+            gated = false
+            visible = null
+            // Processing the receipt crosses the former settle deadline.
+            now = 2050
+            pump(this@runBlocking, inbox)
+            assertEquals(0, reveals)
+            now = 2080
+            yield()
+            inbox.tryReceive().getOrThrow().invoke(this)
+            pump(this@runBlocking, inbox)
+            assertEquals(listOf(17920L), waits)
+            assertEquals(20000L, now)
+            assertEquals(1, reveals)
+            assertNull(timer)
+        }
+    }
 }
