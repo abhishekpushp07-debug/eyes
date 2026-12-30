@@ -14,6 +14,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.script.model.LexKeys
 import studio.surfaces.SpokenScreen
+import studio.surfaces.activate
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import studio.testkit.VirtualDirector
@@ -30,18 +31,45 @@ import kotlin.test.assertTrue
 internal class DocumentMessageTest : ConversationFixture() {
     @Test
     fun aDocumentBubbleCanAnswerByDisplayedNameOnlyAfterConfirmation() =
-        answered { run, before -> assertSame(before, run.director.state.value) }
+        answered({ run, before -> assertSame(before, run.director.state.value) })
 
     /** Somebody goes offline, a message comes: the phone still asks, and his yes goes to the story as it stands then. */
     @Test
     fun whateverTheStoryPublishesTheAskingStaysUntilHisYes() =
-        answered { run, before ->
+        answered({ run, before ->
             run.director.intent(Intent.SetPace(Pace.NORMAL))
             run.advanceUntilIdle()
             assertNotSame(before, run.director.state.value)
+        })
+
+    /** Somebody rings him up. The page lies there as he left it, with the question on it. */
+    @Test
+    fun aShortAbsenceTakesNoQuestionBack() =
+        answered({ run, _ ->
+            run.director.intent(Intent.Pause)
+            run.advanceUntilIdle()
+            assertTrue(nodes().any { it.label.endsWith(RECEIPT) })
+            run.director.intent(Intent.Resume)
+            run.advanceUntilIdle()
+        })
+
+    /** Nobody tells him that his yes was lost, so it is not lost. */
+    @Test
+    fun aYesInAMomentWhenTheStoryDoesNotWaitCountsWhenItDoes() =
+        answered({ _, _ -> }) { run, confirm ->
+            val yes = nodes().single { it.label == confirm }
+            run.director.intent(Intent.Pause)
+            run.advanceUntilIdle()
+            yes.activate()
+            run.director.intent(Intent.Resume)
+            run.advanceUntilIdle()
+            nodes()
         }
 
-    private fun answered(meanwhile: (VirtualDirector<TitleSession, SessionState>, SessionState) -> Unit) {
+    private fun answered(
+        meanwhile: SpokenScreen.(VirtualDirector<TitleSession, SessionState>, SessionState) -> Unit,
+        yes: SpokenScreen.(VirtualDirector<TitleSession, SessionState>, String) -> Unit = { _, label -> pick(label) },
+    ) {
         val title = title()
         playing(title, target = RECEIPT).use { run ->
             val session = run.director
@@ -68,7 +96,7 @@ internal class DocumentMessageTest : ConversationFixture() {
                     nodes()
                     assertTrue(outcome.isEmpty())
                     advance(ViewConfiguration.getDoubleTapTimeout().toLong())
-                    pick(confirm)
+                    yes(run, confirm)
                     run.advanceUntilIdle()
                     assertEquals(listOf(true), outcome)
                     assertTrue(session.state.value.view.ended)

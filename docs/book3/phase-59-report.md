@@ -1,6 +1,6 @@
 # Phase 59 · Paper as an object · report
 
-State on 29 December 2026: every pocket up to P59.23 is built. The second walk (P59.24) and the gate itself (P59.25) are **open**. Numbers below were measured on this computer, which has no phone attached.
+State on 30 December 2026: every pocket up to P59.23 is built. The second walk (P59.24) and the gate itself (P59.25) are **open**. Numbers below were measured on this computer, which has no phone attached.
 What nobody has run stands under "Open".
 
 ## What a player gets
@@ -10,7 +10,8 @@ What nobody has run stands under "Open".
   covered. No new tool kind and no new target.
 - One lamp for all phones. `PaperRelief.shown(lamp)` decides what can be read; the shader and the three stills only draw it.
 - A page is drawn from the same numbers the player compares. The compiler works out the right places from the two sheets; nobody types them.
-- A wrong verdict leaves everything on the table, and the phone says the writer's line. Turned, or put away and opened again, the table is as it was.
+- A wrong verdict leaves everything on the table, and the phone says the writer's line. The table stands after Back, the settings, the library, an hour away, a turned phone
+  and the end of the app, on every evening (`ToolRoadsTest`, `ToolMemoryTest`; decision 133).
 - For the makers of a title: a hand by numbers, a pressed sheet, layers in the light (`tools/assets/paper`), and one page, `docs/bindings/papers.md`.
 
 ## The exit gate
@@ -22,6 +23,14 @@ What nobody has run stands under "Open".
 | 3 lit page and stills answer alike in every tier | green | `PaperTableTest`, `DentTouchTest` reads the pixels on both roads, `test_relief.py` measures every side |
 | 4 every tool to its right answer by the screen reader's actions alone | green | `PaperReaderTest`, six forms |
 | 5 a pack without "papers" is unchanged | green | all 43 files of seven titles, compiled with joined 96d7562e8 and with c5a1e23d9, are equal byte for byte; on round nine the picture fix changed the two files of the paper fixture and none of the other 119 |
+
+## What this report promised and what was not true
+
+- Until 30 December it said here: "Turned, or put away and opened again, the table is as it was." That was read off a test of the tool alone. In the app his table was
+  empty after Back, the settings, the library, an hour away and a new start, and after a wrong verdict that he might try again. Mended by c88819646 and 179017e38
+  (`ToolMemory`), broken once by S02, who found three more roads on which it was lost. All of them are tests now.
+- That nothing on the paper tables is drawn and yet hidden from the phone's own reader was never proved: the check behind it could not turn red (decision 128). S13 has
+  mended it (1e48ef3cd); the paper tests run on the mended one next.
 
 ## Measured
 

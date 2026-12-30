@@ -2,6 +2,7 @@ package studio.surfaces.paper
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,6 +67,22 @@ internal class BarSurfaceTest {
             pick("Use this bar")
             assertEquals(listOf(Target.Hotspot(AssetId("second"), "bar-1")), sent)
         }
+
+    /** It was covered from the start. To leave it out would point at the other one, so it is touched and sent like any bar. */
+    @Test
+    fun aBarThatBothCopiesHaveCanBeTouchedAndIsAMiss() {
+        val ask = PaperAsk("bars", "first", Target.Hotspot(AssetId("second"), "bar-1"), "second")
+        PaperRound(listOf(PaperSample.copies), listOf(ask)).use { round ->
+            round.read {
+                for ((month, letters) in listOf("March" to 4, "May" to 4, "May" to 6)) {
+                    press("Copy of $month. Covered, letters: $letters")
+                    pick("Use this bar")
+                }
+            }
+            assertEquals(listOf("missed", "missed", "sent"), round.heard)
+            assertNull(round.prompt)
+        }
+    }
 
     @Test
     fun whatInkCoversIsNowhereToBeRead() =

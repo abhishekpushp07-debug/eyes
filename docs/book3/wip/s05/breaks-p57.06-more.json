@@ -1,0 +1,24 @@
+{
+ "cli": [
+  [
+   ["noDoorIsEverClosedTwiceInTheSameWay", "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt", "guest.invitation.keyFor(place), fresh(SealedPack.NONCE)", "guest.invitation.keyFor(place), ByteArray(SealedPack.NONCE)"],
+   ["thePhoneReadsWhatIsLeft", "script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt", "val words = JsonObject(body - PINS).words()", "val words = JsonObject(body.filterKeys { it in setOf(\"header\", \"ops\", \"assets\", \"interactions\") }).words()"],
+   ["theLogOfABuildSaysNothingOfTheStory", "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt", "listOf(leftOut(rows.cut + names))", "listOf(leftOut(rows.cut + names) + gone.map { it.pack.header.name })"],
+   ["aWrongListOfDoorsIsToldByItsLine", "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt", "of the doors is not `number mark code`\")", "of the doors is not `number mark code`: $line\")"],
+   ["nothingPrivateMayLieInARepository", "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt", "guests(call.privateFile(doors))", "guests(call.file(doors))"],
+   ["theSameInvitationGivesTheSameKeyForEver", "script/model/src/main/kotlin/studio/script/model/seal/KeyRing.kt", "Hash.sha256(\"$title/$path\".encodeToByteArray())", "Hash.sha256(\"$title\".encodeToByteArray())"],
+   ["aStatementComesBackAndABrokenOneDoesNot", "script/model/src/main/kotlin/studio/script/model/seal/SealStatement.kt", "doors.distinctBy { it.number } == doors &&", "doors.isNotEmpty() == doors.isNotEmpty() &&"]
+  ],
+  [
+   ["aRingCannotBeCarriedAway", "script/model/src/main/kotlin/studio/script/model/seal/KeyRing.kt", "key, nonce, place.title, place.path)", "key, nonce, place.title, DOOR_SLOT)"],
+   ["aRingCannotBeCarriedAway", "script/model/src/main/kotlin/studio/script/model/seal/KeyRing.kt", "?.open(key, title, place.path)", "?.open(key, title, DOOR_SLOT)"]
+  ]
+ ],
+ "logic": [
+  [
+   ["theKeysLieBesideTheTitlesAndNothingElseDoes", "build-logic/convention/src/main/kotlin/SealedTitles.kt", "if (names != listOf(KEY_LIST)) {", "if (KEY_LIST !in names) {"],
+   ["noPlainPackLiesAnywhereBesideASealedTitle", "build-logic/convention/src/main/kotlin/ReleaseSeals.kt", "            if (titles.isNotEmpty() && name.endsWith(PACK)) reject(\"a plain pack beside a sealed title\")\n", ""],
+   ["theStatementIsAboutThisTitleTheseFilesAndTheseEpisodes", "build-logic/convention/src/main/kotlin/ReleaseSeals.kt", "        if ((said[\"doors\"] as? List<*>).isNullOrEmpty()) reject(\"a signed title that is not sealed\")\n", ""]
+  ]
+ ]
+}

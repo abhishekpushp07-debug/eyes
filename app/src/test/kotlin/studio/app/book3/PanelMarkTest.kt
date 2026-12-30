@@ -3,6 +3,7 @@ package studio.app.book3
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Picture
+import android.os.Build
 import android.view.View
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -12,11 +13,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 import studio.app.MINI_ID
 import studio.app.RootState
 import studio.app.StudioActivity
@@ -73,6 +76,17 @@ internal class PanelMarkTest : PanelScreens() {
                 assertTrue(seen.points.all { it.isLeftOf(page.toArgb()) }, "$page")
             }
         }
+
+    @Test
+    fun androidNineIsSparedTheLayerItCannotDraw() {
+        val newest = Build.VERSION.SDK_INT
+        ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", Build.VERSION_CODES.P)
+        try {
+            assertEquals(listOf(BlendMode.Modulate), ways())
+        } finally {
+            ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", newest)
+        }
+    }
 
     /** Never brighter, and never darker by more than was promised. */
     private fun Int.isLeftOf(page: Int) =

@@ -16,7 +16,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.director.Recap
 import studio.engine.phone.examination
+import studio.engine.phone.on
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.kernel.AssetId
@@ -70,6 +72,7 @@ internal class ExaminedHostTest {
     private var page by mutableStateOf<Target?>(null)
     private var drawn by mutableIntStateOf(0)
     private var start by mutableIntStateOf(0)
+    private var sleep: (Long) -> Unit = {}
 
     private val program =
         NoticeProgram(
@@ -95,7 +98,16 @@ internal class ExaminedHostTest {
                 ),
             tables =
                 PhonesTable(
-                    listOf(Device(PhoneId("own"), player, listOf(group.id)), Device(spare, sender, listOf(chat.id))),
+                    listOf(
+                        Device(PhoneId("own"), player, listOf(group.id)),
+                        Device(
+                            spare,
+                            sender,
+                            listOf(chat.id),
+                            names =
+                                mapOf(sender to "Me"),
+                        ),
+                    ),
                 ).let { mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(it)) },
         )
     private val exam = Exam(spare, 5, note = "Item 4", custodian = sender)
@@ -181,6 +193,29 @@ internal class ExaminedHostTest {
         }
     }
 
+    /** The recap of a night lies over the whole phone, and what is under it is not drawn. He has not turned away from it. */
+    @Test
+    fun `a night away does not cost him the page he was reading`() =
+        play { view, step ->
+            spend(step)
+            intent(Intent.Pause)
+            step(100)
+            sleep(Recap.RETURN_AFTER_MS + 1_000)
+            intent(Intent.Resume)
+            step(100)
+            assertNotNull(state.value.director.recap, "The day begins with what he has seen before")
+            page = null
+            step(60_000)
+            assertNotNull(state.value.interaction, "The story has heard nothing")
+            intent(Intent.DismissRecap(state.value.playback))
+            page = pictures[1]
+            step(60_000)
+            assertTrue(view.says("Page two"), "It lies there as he left it")
+            page = null
+            step(5_000)
+            assertNull(state.value.interaction, "Now he has turned away")
+        }
+
     private fun spend(step: (Long) -> Unit) =
         pictures.take(2).forEach {
             page = it
@@ -196,6 +231,7 @@ internal class ExaminedHostTest {
     private fun play(walk: TitleSession.(ComposeView, (Long) -> Unit) -> Unit) =
         program.session(episode, title).use { time ->
             val session = time.director
+            sleep = time::advance
             page = null
             // His own phone first, then the one that is handed to him.
             repeat(2) {
@@ -210,7 +246,7 @@ internal class ExaminedHostTest {
                     StudioTheme(reduceMotion = true) {
                         CompositionLocalProvider(LocalStudioLexicon provides Words.of("hi-Latn")) {
                             key(start) {
-                                examinedPhone(session, title) {
+                                examinedPhone(session, title.on(spare), cast = title.cast) {
                                     val shown = page
                                     Text("$drawn")
                                     if (shown != null && mayShow(shown)) Text("Page ${(shown as Target.File).id.value}")

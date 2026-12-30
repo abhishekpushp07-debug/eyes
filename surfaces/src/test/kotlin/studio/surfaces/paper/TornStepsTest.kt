@@ -111,5 +111,5 @@ internal class TornStepsTest {
         question: Papers.Question,
         still: Boolean = true,
         game: SpokenScreen.() -> Unit,
-    ) = tornPage(question, still, { view = it }, game)
+    ) = paperPage(question, still, { view = it }, game = game)
 }

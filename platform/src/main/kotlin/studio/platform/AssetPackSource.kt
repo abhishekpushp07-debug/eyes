@@ -233,7 +233,7 @@ public class AssetPackSource(
     private fun TitleSource.stream(hash: ContentHash): Outcome<InputStream> {
         val entry = index.asset(hash) ?: return missing()
         val path = "assets/${hash.hex}"
-        val version = AssetVersion(title.manifest.id, hash, installed?.let { File(it, path).lastModified() })
+        val version = AssetVersion(title.manifest.id, hash, modified(path))
         // Each piece of a sealed film proves itself when it is read. To read all of it before would delay its first picture.
         val proven = seal?.sealed == true && entry.size > LARGE
         verified.computeIfAbsent(version) {

@@ -96,7 +96,7 @@ private class SearchPlugin(
         host: SurfaceHost<Target>,
     ) {
         val frame by session.state.collectAsState()
-        if (request.kind != kind || request.interaction != frame.interaction) return
+        if (request.kind != kind || !frame.stillAsks(request.interaction.index)) return
         val memory =
             remember(session, frame.playback, request.interaction.index) {
                 saved?.takeIf { it.playback == frame.playback && it.interaction == request.interaction.index }
@@ -127,12 +127,13 @@ private fun SearchMemory.show(
             index.close()
         }
     }
-    if (!page.visible(frame)) return
+    if (!page.lies(frame)) return
     val rows by remember(session) { session.selectors.threadRows }.collectAsState(persistentListOf())
     val threads = remember(rows, frame, anonymous) { session.searchChats(frame, rows, anonymous) }
-    var days by remember(index, frame) { mutableStateOf(emptySet<StoryDate>()) }
+    // The days of the last frame stand until the new ones are read. Without them his window would close under his question.
+    var days by remember(index) { mutableStateOf(emptySet<StoryDate>()) }
     LaunchedEffect(index, frame, pickingTime) {
-        if (!pickingTime) return@LaunchedEffect
+        if (!pickingTime || !page.visible(frame)) return@LaunchedEffect
         val available = withContext(background) { index.days().toSet() }
         if (session.state.value !== frame) return@LaunchedEffect
         days = available

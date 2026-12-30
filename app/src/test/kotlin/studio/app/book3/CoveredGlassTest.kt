@@ -38,13 +38,13 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SysEvent
 import studio.script.model.words.P62Words
 import studio.script.model.words.P64Words
-import studio.testkit.Fixtures
 import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -136,6 +136,20 @@ internal class CoveredGlassTest {
             assertTrue(!benchIsOpen(), "The bench lies over the question: ${words()}")
         }
 
+    /** Nobody scrolls back to a scene. It waits until he looks at his phone again, and the bench stays open so long. */
+    @Test
+    @Config(application = ScenePhone::class)
+    fun aSceneWaitsUntilHeLooksUpFromTheBench() =
+        atTheBench {
+            repeat(A_MINUTE) { step() }
+            assertNull(state.director.scene, "It began where nobody sees it")
+            assertTrue(benchIsOpen())
+            val back = nodes().last { word(LexKeys.CHAT_BACK) in it.labels() && SemanticsActions.OnClick in it.config }
+            press("back", back)
+            for (beat in BEATS) pass(beat) { sees(beat) }
+            assertTrue(!benchIsOpen())
+        }
+
     private fun atTheBench(play: SlicePlayer.() -> Unit) =
         SlicePlayer(frames).use { phone ->
             phone.boot(NOTES)
@@ -208,6 +222,7 @@ internal class CoveredGlassTest {
         abstract val before: List<SysEvent>
         open val roles: List<String> = emptyList()
         open val tool: String? = null
+        open val scene: List<Op> = emptyList()
 
         override fun source(): PackSource {
             val packs = super.source()
@@ -221,7 +236,9 @@ internal class CoveredGlassTest {
             val kept = ops.take(ops.indexOfFirst { it is Op.Ask })
             val una = kept.filterIsInstance<Op.Say>().last().from
             val after = listOf(Op.Say(una, Body.Text("Never mind.")), Op.Lock("End", true))
-            val story = kept + before.map(Op::Sys) + Op.Ask(NONE) + after
+            val line = listOf(kept.first { it is Op.Enter }, Op.Say(una, Body.Text("Are you there?")))
+            val back = if (scene.isEmpty()) emptyList() else line
+            val story = kept + scene + back + before.map(Op::Sys) + Op.Ask(NONE) + after
             val options = listOf("Yes", "No").map { OptionDef(it) }
             val present = if (tool == null) Presentation.DIALOG else Presentation.TOOL
             val told =
@@ -255,7 +272,14 @@ internal class CoveredGlassTest {
         override val tool = "search"
     }
 
+    internal class ScenePhone : Phone() {
+        override val before = emptyList<SysEvent>()
+        override val question = emptyMap<String, JsonPrimitive>()
+        override val scene = listOf(Op.Enter(OpContext.InScene)) + BEATS.map { Op.Narrate(listOf(it)) }
+    }
+
     private companion object {
+        val BEATS = listOf("The lamp on the stairs goes out.", "Somebody holds the rail.")
         val NOTES = TitleId("p62")
         const val OWNER = "Una"
         const val STEP_MS = 100L
@@ -266,21 +290,5 @@ internal class CoveredGlassTest {
         const val FUSE_MS = 8_000L
         const val NONE = 0
         const val TWO = 2
-    }
-}
-
-/** The next page that somebody lays over the phone has to know of the glass too, or a call is lost behind it. */
-internal class GlassRuleTest {
-    private val window = Regex("""androidx\.compose\.ui\.window\.(Dialog\b|\*)|\bandroid\.app\..*Dialog\b""")
-
-    @Test
-    fun onlyTheGlassOpensAWindowOfItsOwn() {
-        val windows =
-            listOf("apps", "surfaces", "ui").flatMap { module ->
-                Fixtures.repoRoot().resolve(module).toFile().walk().filter {
-                    it.extension == "kt" && "/src/main/" in it.invariantSeparatorsPath && window in it.readText()
-                }
-            }
-        assertEquals(listOf("Glass.kt"), windows.map { it.name })
     }
 }

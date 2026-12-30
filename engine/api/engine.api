@@ -3348,6 +3348,7 @@ public final class studio/engine/session/SessionState {
 	public final fun getWindow ()Lstudio/engine/query/InteractionView;
 	public fun hashCode ()I
 	public final fun pinArrival-U2vqCFI (Ljava/lang/String;)Lstudio/engine/session/SessionState$PinArrival;
+	public final fun stillAsks (I)Z
 	public fun toString ()Ljava/lang/String;
 	public final fun toolMissCost (I)I
 }
