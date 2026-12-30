@@ -312,10 +312,13 @@ class AuthoringLoopTest {
         assertSame(attempt, watch.pending)
     }
 
-    private fun debugOwner(selection: () -> Snapshot? = ::current): ReloadOwner<Snapshot, Int, Int, String> {
+    private fun debugOwner(
+        observed: () -> Snapshot? = ::current,
+        selection: () -> Snapshot? = ::current,
+    ): ReloadOwner<Snapshot, Int, Int, String> {
         val first = decode(original.encodeToByteArray())
         val initial = Active(first.edition, journal, assertNotNull(first.advance(1, 2)).frame)
-        val observer = DevPacks(::current, { name ->
+        val observer = DevPacks(observed, { name ->
             val pin = assertNotNull(current())
             if (name == "generation") pin.generation.toString().encodeToByteArray() else pin.file(name)
         }, { _, _ -> true }, { _, _ -> error("Unexpected rejection") })
@@ -770,6 +773,40 @@ class AuthoringLoopTest {
         val latest = assertNotNull(owner.redraw)
         assertEquals("five", latest.history)
         assertEquals("five", latest.active.frame.rows.last().words)
+    }
+
+    @Test fun unavailableObservationLeavesTheMarkerRetryableAndTheCurrentOutputAlone() {
+        var unavailable = false
+        val owner = debugOwner(observed = {
+            if (unavailable) throw java.io.IOException("folder selection unavailable")
+            current()
+        })
+        val first = prepareCopy(original.replace("one", "two"))
+        assertNotNull(install(first))
+        owner.changed("generation")
+        val shown = assertNotNull(owner.redraw)
+        resolve(first)
+
+        val next = prepareCopy(original.replace("one", "three"))
+        assertNotNull(install(next))
+        var cuts = 0
+        val report = owner.bindOutput { cuts++ }
+        unavailable = true
+        owner.changed("generation")
+        assertSame(shown, owner.redraw)
+        assertEquals(0, cuts)
+
+        unavailable = false
+        owner.changed("generation")
+        assertEquals(1, cuts)
+        report(TERMINAL)
+        assertSame(shown, owner.redraw)
+        report(DRAINED)
+        val latest = assertNotNull(owner.redraw)
+        assertEquals("three", latest.history)
+        assertEquals("three", latest.active.frame.rows.last().words)
+        owner.changed("generation")
+        assertSame(latest, owner.redraw)
     }
 
     @Test fun threeSuccessiveSavesThroughTheFakeFolder() {

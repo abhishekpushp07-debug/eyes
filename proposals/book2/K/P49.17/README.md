@@ -104,3 +104,8 @@ If a newer installation overtakes a deferred redraw, retire the deferred edit
 before replay. An I/O failure during replay leaves the visible session intact.
 Only a fresh accepted change may start another replay. The fake loop checks
 this after two interrupted final reads and a lost selection after loading.
+
+If selection is unavailable before the folder observer accepts a marker, leave
+the current output playing and the visible row and history untouched. The next
+notification can retry the same marker. A successful retry still waits for both
+terminal and drain signals before replacing the visible session.
