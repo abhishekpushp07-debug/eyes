@@ -9,6 +9,10 @@ discards that timeout and waits for a full quiet interval after the new save.
 Loss of the grant cancels a queued save, even during the authority read at expiry.
 Restoring the same inputs under a newer grant requires a fresh save. If that save arrives
 during the same read, it gets its own quiet interval.
+When the owner reports withdrawal, then a save, then the return of the grant, the save
+belongs to the withdrawn interval. The watcher ignores it even if recovery sees a new
+grant and voids the old prepare before the return notification arrives.
+A save delivered after the return can start a new quiet interval.
 If the read then returns an older epoch or a stale absence, that answer cannot cancel
 the fresh save or authorize anything. The next timeout reads the grant independently.
 A conflicting answer for the newly delivered epoch still retires it.
@@ -42,6 +46,9 @@ withdrawing the grant and restoring the inventory with identical bytes and times
 the plan valid. Neither a successful result nor a diagnostic from that occurrence can be read
 by the watcher. A new save can reuse the cache, run its own season check and deliver once.
 The diagnostic retains the captured writer path, line, column and excerpt.
+One case replaces the inventory with a same-size file at the same timestamp during
+withdrawal. There is no compile on return. A fresh save rebuilds once and the pack
+and exported flags agree with a second build in a clean directory.
 Five tests save inside a deferred diagnostic read, then replace the inventory as the
 timeout expires. A repair rebuilds one pack. Restoring the earlier bytes hits the cache
 and reports the original diagnostics. In both cases the intermediate edit stays unread,

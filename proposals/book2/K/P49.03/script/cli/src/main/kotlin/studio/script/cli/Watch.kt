@@ -91,6 +91,7 @@ internal class WatchDraft(
         private set
     private var highest: Grant? = null
     private var retired = false
+    private var withdrawn = false
     private var selected: Grant? = null
     private var pendingSave: Any? = null
     private var running = false
@@ -116,9 +117,11 @@ internal class WatchDraft(
         if (observed != null && (prior == null || observed.epoch > prior.epoch)) {
             highest = observed
             retired = false
+            withdrawn = false
             selected = null
         } else if (observed == null || observed != prior) {
             retired = true
+            if (observed == null) withdrawn = true
             selected = null
             // Withdrawal retires a queued save even when the next grant restores identical input.
             pendingSave = null
@@ -127,6 +130,8 @@ internal class WatchDraft(
     }
 
     fun saved() {
+        // A save during confirmed absence cannot belong to a future grant.
+        if (withdrawn) return
         pendingSave = Any()
         selected = null
     }

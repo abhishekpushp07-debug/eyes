@@ -108,6 +108,47 @@ class WatchTest {
         assertEquals(72L, next.epoch)
     }
 
+    @Test fun editWhileWithdrawnCannotSelectAReplacementBeforeAFreshSave() {
+        val season = WatchSeason(temp)
+        val members = season.members.apply { writeText("ally") }
+        val stamp = members.lastModified()
+        fun compile(): Built {
+            val item = season.build()
+            return Built(mapOf("2" to item.pack), item.rebuilt)
+        }
+        run(1L to "initial", compile = ::compile)
+        val first = checkNotNull(watch.lastGood)
+        val prior = checkNotNull(watch.prepare())
+        grant = null
+        watch.grantChanged(null)
+        members.writeText("peer")
+        assertTrue(members.setLastModified(stamp))
+        watch.saved()
+        val returned = Grant(72, prior)
+        grant = returned
+        // Recovery can read the return before the corresponding notification arrives.
+        assertTrue(watch.voidUndispatched(returned))
+        watch.grantChanged(returned)
+        run(compile = ::compile)
+        assertEquals(listOf("ally"), season.lowered)
+        assertSame(first, watch.lastGood)
+        assertNull(watch.prepare())
+        assertEquals(listOf("Rebuilt 2 in 7 ms"), output)
+
+        run(300L to "fresh", compile = ::compile)
+        val second = checkNotNull(watch.lastGood)
+        assertEquals(listOf(101L, 400L), starts)
+        assertEquals(2L, second.number)
+        assertEquals(listOf("ally", "peer"), season.lowered)
+        assertTrue(watch.isCurrent(checkNotNull(watch.prepare())))
+        val cleanFolder = TemporaryFolder(temp.root)
+        cleanFolder.create()
+        val clean = WatchSeason(cleanFolder)
+        clean.members.writeBytes(members.readBytes())
+        assertArrayEquals(clean.build().pack, second.pack("2"))
+        assertEquals(clean.checked.single(), season.checked.last())
+    }
+
     @Test fun idleBlocksOnceWithoutOutputOrCompile() {
         run()
         assertEquals(listOf<Long?>(null), waits)
