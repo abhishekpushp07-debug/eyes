@@ -125,6 +125,12 @@ internal class EveningPhone(
         error("The story does not come to rest")
     }
 
+    /** The same while a clock runs: the story goes on by this much and no further, so no question ends behind his back. */
+    fun goOn(ms: Long) {
+        time.advance(ms)
+        waits()?.let(::goThere)
+    }
+
     /** Where the story waits for the player. */
     private fun waits(): Notice? =
         state.director.run {

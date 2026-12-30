@@ -147,11 +147,12 @@ internal class FieldRoadsTest {
         repeat(DOORS) {
             if (shows(here)) return
             if (state.decisionContext == null) reachDecision()
-            val door = nodes().lastOrNull { it.action() != null && it.labels().any { word -> question in word || "Show options" in word } }
-            if (door != null) press("the scene", door) else settle(AT_REST)
+            offers(AS_WRITTEN)?.let { press(AS_WRITTEN, it) }
+            val door = offers(words.text(P65Words.OPEN)) ?: offers(question)
+            if (door != null) press("the way to the scene", door) else settle(AT_REST)
             settle(AT_REST)
         }
-        error("No way to \"$question\": ${said()}")
+        error("No way to \"$question\": ${said().takeLast(14)}")
     }
 
     private fun SlicePlayer.touch(label: String) {

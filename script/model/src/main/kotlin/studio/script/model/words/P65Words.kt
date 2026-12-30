@@ -2,6 +2,7 @@ package studio.script.model.words
 
 /** Field kit: a stakeout, a tail, a raid. Owner S11. */
 public object P65Words {
+    public const val OPEN: String = "field.open"
     public const val SLOW: String = "field.form.slow"
     public const val TEXT: String = "field.form.text"
 
@@ -61,6 +62,7 @@ public object P65Words {
     internal val words =
         PhaseWords(
             "field.",
+            OPEN to Line("Wahan chalo", "वहाँ चलो", "Go there"),
             SLOW to Line("Aaram se chalo", "आराम से चलो", "Take it slow"),
             TEXT to Line("Padh ke dekho", "पढ़ कर देखो", "Read it instead"),
             KEEP to Line("Photo lo", "फ़ोटो लो", "Take the picture"),

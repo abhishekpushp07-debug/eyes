@@ -26,6 +26,7 @@ private const val PROOF = "Show her that somebody has."
 private const val SCRAP = "The scrap from the press"
 private val THREADS = listOf("moss", "team", "ulme")
 private const val PATIENCE = 4_000
+private const val STEP_MS = 250L
 
 /** The fixture title from its first line to its last, with fingers, in the phone of the app. Three evenings, three ends. */
 @RunWith(RobolectricTestRunner::class)
@@ -111,7 +112,7 @@ internal class FieldKitTest {
 
     private fun EveningPhone.opens(question: String) {
         until(question) { said().any { question in it } }
-        touch(question)
+        touch(word(P65Words.OPEN))
     }
 
     private fun EveningPhone.over(question: String) =
@@ -125,7 +126,7 @@ internal class FieldKitTest {
     ) {
         repeat(PATIENCE) {
             if (ready()) return
-            follow()
+            goOn(STEP_MS)
             settle()
         }
         error("Never came: $what. There is ${said()}")

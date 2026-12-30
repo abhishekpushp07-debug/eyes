@@ -6,8 +6,10 @@ import studio.engine.query.InteractionView
 import studio.engine.query.Watch
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.script.model.story.FieldTable
 import studio.script.model.words.P53Words
 import studio.script.model.words.P61Words
+import studio.script.model.words.P65Words
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppRoute
 
@@ -54,5 +56,6 @@ internal fun ownToolName(kind: String): String? =
         CHANNEL -> Studio.lexicon.text(P53Words.WAYS)
         DEVICES -> Studio.lexicon.text(P53Words.DEVICES)
         LEAK -> Studio.lexicon.text(P61Words.LEAK_OPEN)
+        FieldTable.TABLE.name -> Studio.lexicon.text(P65Words.OPEN)
         else -> null
     }
