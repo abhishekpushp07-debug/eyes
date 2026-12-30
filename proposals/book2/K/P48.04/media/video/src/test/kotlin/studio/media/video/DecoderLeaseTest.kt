@@ -1,6 +1,7 @@
 package studio.media.video
 
 import android.view.Surface
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -547,6 +548,91 @@ class DecoderLeaseTest {
             assertEquals(listOf(27, 13), host.refunds)
             assertEquals(0L, owner.bytes())
         }
+    }
+
+    @Test
+    fun interruptedRetirementWaitsForAnExplicitRefundRetry() = runBlocking {
+        val surface = Surface()
+        for (end in listOf(false, true)) for (replace in listOf(false, true)) {
+            for (decoder in listOf(true, false)) for (command in 0..2) {
+                if (command == 2 && !decoder) continue // Pressure only returns the decoder.
+                interruptRetirement(surface, end, replace, decoder, command)
+            }
+        }
+    }
+
+    private fun CoroutineScope.interruptRetirement(
+        surface: Surface, end: Boolean, replace: Boolean, decoder: Boolean, command: Int,
+    ) {
+        val images = Pictures().apply { resident = 0 }
+        val owner = DecoderLease(host, MemoryBudget(DeviceTier.Lite), 4096, 512, images)
+        val viewer = MediaVideoEngine(owner, clock)
+        val old = viewer.open(clip)
+        old.attach(surface)
+        old.play()
+        val frame = if (end) 239 else 27
+        val attempts = host.attempts
+        val clears = host.clears
+        host.refunds.clear()
+        var reads = 0
+        val observer = launch(Dispatchers.Unconfined) {
+            old.state.collect {
+                if (it == PlaybackState.Ended || it is PlaybackState.Paused) {
+                    assertFalse(clock.attached || host.voice || host.screen)
+                    // Fail just once. A stale outer close could silently settle the debt.
+                    images.unreadable = { (host.held == 1) == decoder && ++reads == 1 }
+                    assertFailsWith<IllegalArgumentException> {
+                        when (command) {
+                            0 -> viewer.open(clip)
+                            1 -> old.close()
+                            else -> owner.pressure()
+                        }
+                    }
+                }
+            }
+        }
+        now += if (end) 10_000 else 1125
+        try {
+            if (replace) {
+                val superseded = viewer.open(clip)
+                superseded.attach(surface)
+                superseded.play()
+                assertEquals(0, superseded.frame())
+                superseded.close()
+            } else old.close()
+        } finally {
+            observer.cancel()
+        }
+        assertEquals(1, reads)
+        images.unreadable = { false }
+        assertNull(owner.active)
+        assertEquals(if (decoder) 4608L else 512L, owner.bytes())
+        assertEquals(clears, host.clears)
+        assertEquals(attempts, host.attempts)
+        assertFalse(clock.attached || host.voice || host.screen)
+        if (command == 1) old.close()
+        if (command == 2) {
+            owner.pressure()
+            assertEquals(listOf(frame), host.refunds)
+            assertEquals(512L, owner.bytes())
+            assertEquals(clears, host.clears)
+        }
+        val fresh = viewer.open(clip)
+        assertEquals(listOf(frame), host.refunds)
+        assertEquals(clears + 1, host.clears)
+        assertEquals(0L, owner.bytes())
+        fresh.attach(surface)
+        fresh.seekTo(13)
+        fresh.play()
+        old.detach()
+        old.close()
+        assertEquals(frame, old.frame())
+        assertTrue(clock.attached && host.voice && host.screen && owner.active === fresh)
+        assertEquals(4608L, owner.bytes())
+        fresh.close()
+        assertEquals(listOf(frame, 13), host.refunds)
+        assertEquals(0L, owner.bytes())
+        assertFalse(clock.attached || host.voice || host.screen)
     }
 
     @Test

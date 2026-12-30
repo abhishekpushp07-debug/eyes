@@ -33,7 +33,12 @@ surface. These state notifications are separate from host and pool callbacks, wh
 must remain serialized and non-reentrant.
 If replacement fails inside an Ended observer, the interrupted seek or pressure
 call leaves that refund pending. Repair the pool before issuing another command.
-An explicit pressure retry may then return the decoder and keep the picture pinned.
+The same rule applies to a Paused or Ended observer during retirement. If an
+observer catches a failed refund during open, close or pressure, the interrupted
+command leaves the old surface detached and the unpaid bytes charged. An
+interrupted open returns a frozen viewer at frame zero. Explicit pressure can
+return the decoder and keep the last picture pinned. Explicit close or open
+then retries only the unpaid part.
 If a Paused observer requests pressure during a seek, step or pressure call and
 the refund fails, keep the original frame and both charges. A later explicit
 seek may repay the decoder before moving. If that seek opens another viewer

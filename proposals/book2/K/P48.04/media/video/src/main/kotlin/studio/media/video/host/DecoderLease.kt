@@ -38,6 +38,7 @@ internal class DecoderLease(
     private var owner: ClipPlayback? = null
     private var latestOpen: Any? = null
     private var closing = false
+    private var failedRefunds = 0L
     val active: ClipPlayback? get() = if (closing) null else owner
 
     init {
@@ -50,8 +51,8 @@ internal class DecoderLease(
         val request = Any()
         latestOpen = request
         owner?.close()
-        // Closing can notify a collector. A superseded request must leave the newer clock alone.
-        if (latestOpen !== request) return wrap(FakeVideoEngine { 0L }.open(clip).apply { close() })
+        // A collector may replace this request or leave the old owner waiting for a refund.
+        if (latestOpen !== request || closing) return wrap(FakeVideoEngine { 0L }.open(clip).apply { close() })
         return wrap(clock.open(clip)).also { owner = it }
     }
 
@@ -87,11 +88,20 @@ internal class DecoderLease(
         return false
     }
 
+    private fun sampleRefund() {
+        try {
+            budget.sampleBeforeRefund()
+        } catch (failure: Throwable) {
+            failedRefunds++
+            throw failure
+        }
+    }
+
     fun release() {
         if (!held) return
         // The old decoder must stay silent and charged until this read succeeds.
         releasePending = true
-        budget.sampleBeforeRefund()
+        sampleRefund()
         releasePending = false
         held = false
         val replay = pendingReplay
@@ -104,9 +114,11 @@ internal class DecoderLease(
         if (owner !== viewer) return
         // Retire the visit once. Keep its owner only to retry the unpaid part of close.
         if (!closing) {
+            val failures = failedRefunds
             closing = true
             retire()
-            if (owner !== viewer) return
+            // A collector can catch a failed close, replacement or pressure call during retirement.
+            if (owner !== viewer || failedRefunds != failures) return
         }
         close()
     }
@@ -114,7 +126,7 @@ internal class DecoderLease(
     fun close() {
         release()
         if (pinned) {
-            budget.sampleBeforeRefund()
+            sampleRefund()
             host.clearPicture()
             pinned = false
         }
