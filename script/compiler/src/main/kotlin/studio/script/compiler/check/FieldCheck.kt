@@ -108,6 +108,7 @@ private class FieldRules(
     ): SourceRef = checkNotNull(episode.tables.of(FieldSpecs.TABLE)).at("field[$row].$path".removeSuffix("."))
 
     /** What is wrong with the question itself. In a watch and a raid silence is an order too: nobody sent. */
+    @Suppress("TitleFileWalk") // A walk on the plan, no folder.
     private fun asked(
         row: FieldSpec,
         question: Int,

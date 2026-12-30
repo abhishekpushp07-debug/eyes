@@ -14,6 +14,7 @@ import kotlin.test.assertTrue
  * What the writer says in the evening about things nobody has built, and what a release waits for. The story has three of
  * them, two of one kind.
  */
+@Suppress("MagicNumber") // One row leaves one thing open.
 internal class WaitsForTest : WaitsForSample() {
     @Test
     fun whatNobodyBuiltIsNamedOnceTonightAndStopsARelease() {

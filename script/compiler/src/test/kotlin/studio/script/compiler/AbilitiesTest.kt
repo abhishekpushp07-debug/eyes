@@ -19,6 +19,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** What `abilities.tsv` says of the phone is true of the phone (decision 136). */
+@Suppress("MagicNumber", "TitleFileWalk") // Groups of a pattern, and the sources of the app, no title.
 internal class AbilitiesTest {
     /**
      * The phone is Android, so its wiring is read here as text. A tool that is ready and not mounted is a question nobody can

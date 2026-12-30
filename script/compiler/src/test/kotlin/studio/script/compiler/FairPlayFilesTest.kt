@@ -11,6 +11,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** What a question can point at besides a message: a file that opens later, and some things of several. */
+@Suppress("MagicNumber") // Lines of the sample.
 internal class FairPlayFilesTest {
     /** A file opens with a paper or at a line. Before that line he looks for it in vain, and the question waits for good. */
     @Test

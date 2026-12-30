@@ -138,7 +138,7 @@ private class Things(
         }
 
     private fun List<Target>.some(count: Int): List<List<Target>> =
-        if (count == 0) {
+        if (count == NONE) {
             listOf(emptyList())
         } else {
             flatMapIndexed { at, one -> drop(at.inc()).some(count.dec()).map { listOf(one) + it } }
@@ -275,6 +275,7 @@ private class Things(
 
     private companion object {
         const val COMPARE = "compare"
+        const val NONE = 0
 
         /** With more things than these a set has too many ways, and all of them are asked for. */
         const val MANY = 8
