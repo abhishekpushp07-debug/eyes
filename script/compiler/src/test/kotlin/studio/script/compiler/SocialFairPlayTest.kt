@@ -193,6 +193,7 @@ internal class SocialFairPlayTest {
         }
         assertEquals(emptyList(), last("23:04"))
         assertContains(last("23:05").single(), "is gone at 7 Mar 2031, 23:05, and it is 7 Mar 2031, 23:05")
+        assertEquals(1, last("22:50 Bruno: Well?\n23:05").size, "The last clock counts, not the first")
     }
 
     /** Nobody has to answer it, so the story goes on, and takes the post down under his hands. */
