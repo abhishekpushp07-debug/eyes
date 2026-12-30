@@ -13,6 +13,7 @@ import studio.script.compiler.resolve.caller
 import studio.script.compiler.sem.EventKinds
 import studio.script.model.CallRole
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
 
@@ -113,21 +114,33 @@ private fun LoweredEpisode.choiceProblem(
 ): Problem? {
     val roles = choice.block.strings(ROLE)
     val from = choice.block[FROM]
+    if (roles.isEmpty()) return from?.let { invalid(choice.block.ref, "Only a call comes 'from' somebody") }
     val pc = pack.ops.indices.firstOrNull { pack.ops[it] is Op.Ask && sources.refs[it] == choice.item.ref }
-    if (roles.isEmpty() && from != null) return invalid(choice.block.ref, "Only a call comes 'from' somebody")
-    if (roles.isEmpty() || pc == null) return null
+    val question = (pc?.let(pack.ops::get) as? Op.Ask)?.let { pack.interactions[it.interaction] } ?: return null
+    val issue = callerIssue(source, pc, from) ?: question.issue(roles)
+    return issue?.let { invalid(choice.block.ref, it) }
+}
+
+private fun LoweredEpisode.callerIssue(
+    source: TitleSource,
+    pc: Int,
+    from: String?,
+): String? {
     val callers = pack.ringsAt(pc).mapTo(mutableSetOf()) { source.cast.caller(it) }
-    val question = pack.interactions[(pack.ops[pc] as Op.Ask).interaction]
-    val message = question.options.getOrNull(roles.indexOf(CallRole.Message.written))
-    val issue =
-        when {
-            callers.isEmpty() -> "No phone rings at this question. Put it right behind the 'Incoming' line"
-            from != null && callers.singleOrNull() != source.cast.caller(from) -> "Somebody else rings here, not $from"
-            question.present in things -> "A ringing phone is answered with a word. Ask for a thing on the line"
-            message != null && message.say == null -> "A message is sent as text. Add 'say = true' to its option"
-            else -> return null
-        }
-    return invalid(choice.block.ref, issue)
+    return when {
+        callers.isEmpty() -> "No phone rings at this question. Put it right behind the 'Incoming' line"
+        from == null || callers.singleOrNull() == source.cast.caller(from) -> null
+        else -> "Somebody else rings here, not $from"
+    }
+}
+
+private fun InteractionDef.issue(roles: List<String>): String? {
+    val message = options.getOrNull(roles.indexOf(CallRole.Message.written))
+    return when {
+        present in things -> "A ringing phone is answered with a word. Ask for a thing on the line"
+        message != null && message.say == null -> "A message is sent as text. Add 'say = true' to its option"
+        else -> null
+    }
 }
 
 private val things = setOf(Presentation.PROOF, Presentation.TOOL, Presentation.ACTION)

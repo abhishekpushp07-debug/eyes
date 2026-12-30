@@ -7,6 +7,7 @@ import studio.kernel.Rng
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.story.FieldTable
 
 /** At a question with a clock the player does nothing once in a while. Everywhere else he does what [other] does. */
 internal class WaitPolicy<I : Any>(
@@ -37,9 +38,12 @@ internal fun EpisodePack.clocks(): Map<Int, Int> =
         }
     }
 
-/** Doing nothing until the time is over. What comes of it is an option, or nothing, and the question closes. */
+/**
+ * Doing nothing until the time is over. What comes of it is an option, or nothing, and the question closes. What it means
+ * in a scene outside [FieldMoves] knows.
+ */
 internal fun EpisodePack.waiting(index: Int): Move<Input>? {
-    val pc = clocks()[index] ?: return null
+    val pc = clocks()[index]?.takeUnless { interactions[index].tool == FieldTable.TABLE.name } ?: return null
     val options = interactions[index].options
     val option = field(pc, "onTimeout")?.takeIf { it in options.indices }
     val right = option?.let { options[it].result == ChoiceResult.RIGHT }

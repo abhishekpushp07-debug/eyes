@@ -20,7 +20,7 @@ internal class CallBindingTest {
 
     private fun choice(
         vararg options: String,
-        rule: String = "ring = 6",
+        rule: String = RINGS,
     ): String = "[[choice]]\nat = \"Ravi\"\n$rule\n" + options.joinToString("") { "[[choice.option]]\n$it\n" }
 
     private fun compile(
@@ -59,8 +59,10 @@ internal class CallBindingTest {
     @Test
     fun theSecondSpellingGivesTheSameBytes() {
         val ours = choice(ANSWER, DECLINE, MESSAGE, RING_OUT)
-        val theirs = ours.replace("call = ", "role = ").replace("ring = 6", "present = \"call\"\nfrom = \"Ravi\"\nring = 6")
-        assertEquals(compile(ours).pack, compile(theirs).also { assertEquals(emptyList(), it.errors) }.pack)
+        val theirs = ours.replace("call = ", "role = ").replace(RINGS, "present = \"call\"\nfrom = \"Ravi\"\n$RINGS")
+        val bound = compile(theirs)
+        assertEquals(emptyList(), bound.errors)
+        assertEquals(compile(ours).pack, bound.pack)
         assertEquals(listOf(ProblemCode.BIND_INVALID), refused(theirs.replace("\"Ravi\"\nring", "\"Kavya\"\nring")))
         assertEquals(listOf(ProblemCode.BIND_INVALID), refused("[[choice]]\nat = \"Ravi\"\npresent = \"call\"\n"))
         assertEquals(listOf(ProblemCode.BIND_INVALID), refused("[[choice]]\nat = \"Ravi\"\nfrom = \"Ravi\"\n"))
@@ -147,6 +149,7 @@ internal class CallBindingTest {
 
     private companion object {
         const val SIX = 6
+        const val RINGS = "ring = 6"
         const val EIGHTEEN_SECONDS = 18
         const val ANSWER = "at = \"Uthao\"\ncall = \"answer\""
         const val DECLINE = "at = \"Mat\"\ncall = \"decline\""

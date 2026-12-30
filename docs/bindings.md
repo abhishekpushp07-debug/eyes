@@ -53,7 +53,8 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice.option` | `onTimeout` | boolean | false | `true` on one option requires a deadline |
 | `choice.option` | `targets` | target array | empty | `[pin(P01)]` |
 | `choice.option` | `glyph` | action name | absent | `"opened"` on a silent option |
-| `choice.option` | `call` | `answer`, `decline`, `message` or `ringout`; `role` is the same key | absent | `"answer"` |
+| `choice.option` | `call` | `answer`, `decline`, `message` or `ringout` | absent | `"answer"` |
+| `choice.option` | `role` | the same as `call` | absent | `"answer"` |
 | `pin` | `id` | pin ID | required | `P01` |
 | `pin` | `grant` | enum | auto | `manual` |
 | `pin` | `source` | target reference | absent | `info(contact)` |
