@@ -27,7 +27,7 @@ internal data class Args(
                 "needs",
                 "clues",
                 "branches",
-                "ledger",
+                "days",
                 "media",
                 "explain",
                 "doctor",

@@ -45,7 +45,7 @@ private fun runCompiler(
             "Usage: studioc <check|compile|stats|missing|needs|art-brief|voice-brief|writing-brief|explain|doctor> <title|code>",
         )
         output.appendLine("Usage: studioc <branches|clues> <title> [--words]")
-        output.appendLine("Usage: studioc ledger <title>")
+        output.appendLine("Usage: studioc <ledger|days> <title>")
         output.appendLine("Usage: studioc media <title> [--ask]")
         output.appendLine("Usage: studioc missing <title> --json")
         output.appendLine("Usage: studioc scan-bundle <file>")
