@@ -1,5 +1,6 @@
 package studio.script.compiler.bind
 
+import java.text.Normalizer
 import studio.kernel.ContactId
 import studio.kernel.Outcome
 import studio.kernel.Problem
@@ -33,11 +34,16 @@ internal object ReceiptBinding {
         if (state == State.READ && !ticks) return reject("NO_TICKS")
         if (delayMs != null && delayMs < 0) return reject("DELAY")
         val bound = Receipt(state, delayMs ?: 0L)
+        if (words.isEmpty() || narration.isEmpty()) return Outcome.Ok(bound)
+        fun nfc(text: String) = Normalizer.normalize(text, Normalizer.Form.NFC)
+        val beats = narration.map(::nfc)
         for ((phrase, expected) in words) {
             if (phrase.isBlank() || state == expected) continue
-            val boundary = """[\p{L}\p{M}\p{N}_]"""
-            val match = Regex("(?<!$boundary)${Regex.escape(phrase)}(?!$boundary)", RegexOption.IGNORE_CASE)
-            if (narration.any(match::containsMatchIn)) {
+            // Consume the left delimiter as a code point. A lookbehind can split a surrogate pair.
+            val word = """\p{L}\p{M}\p{N}_"""
+            val literal = Regex.escape(nfc(phrase))
+            val match = Regex("(?:^|[^$word])$literal(?![$word])", RegexOption.IGNORE_CASE)
+            if (beats.any(match::containsMatchIn)) {
                 val warning = Problem(ProblemCode.BIND_INVALID, Severity.WARNING, "BIND_RECEIPT_MISMATCH", ref)
                 return Outcome.Ok(bound, listOf(warning))
             }

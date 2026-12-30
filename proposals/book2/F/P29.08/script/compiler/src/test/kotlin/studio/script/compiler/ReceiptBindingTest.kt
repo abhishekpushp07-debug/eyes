@@ -54,4 +54,27 @@ class ReceiptBindingTest {
         assertEquals(Severity.WARNING, warning.severity)
         assertEquals(ref, warning.ref)
     }
+
+    @Test fun equivalentUnicodeSpellingsMatchInEitherDirectionWithoutStrippingAccents() {
+        fun warnings(phrase: String, beat: String) = ReceiptBinding.bind(
+            ref, player, line, true, "sent", narration = listOf(beat), words = mapOf(phrase to State.READ),
+        ).problemsOrEmpty().map { it.message }
+
+        val mismatch = listOf("BIND_RECEIPT_MISMATCH")
+        assertEquals(mismatch, warnings("leído", "LEI\u0301do."))
+        assertEquals(mismatch, warnings("lei\u0301do", "Leído."))
+        assertEquals(emptyList(), warnings("leído", "leido."))
+        assertEquals(emptyList(), warnings("leído", "lei\u0301dox"))
+    }
+
+    @Test fun supplementaryLettersAndDigitsAreNotWordBreaks() {
+        fun warnings(prefix: String) = ReceiptBinding.bind(
+            ref, player, line, true, "sent",
+            narration = listOf(prefix + "e\u0301"), words = mapOf("é" to State.READ),
+        ).problemsOrEmpty().size
+
+        assertEquals(0, warnings("\uD801\uDC00"))
+        assertEquals(0, warnings("\uD835\uDFCE"))
+        assertEquals(1, warnings("\uD83D\uDE00"))
+    }
 }
