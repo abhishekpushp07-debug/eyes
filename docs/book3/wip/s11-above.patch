@@ -1,4 +1,4 @@
-# base 6f10b1abb (the bundle, whole). 17:00 UTC. decisions 150 and 151 written, not compiled
+# base 6f10b1abb (the bundle, whole). 17:04 UTC. marks in one file, the scope reads the tree, limits by their place
 diff --git a/app/src/test/kotlin/studio/app/book3/DecoderProbe.kt b/app/src/test/kotlin/studio/app/book3/DecoderProbe.kt
 new file mode 100644
 index 000000000..53b9e055c
@@ -346,6 +346,384 @@ index ba1b26cd8..4ce04a2b9 100644
      private fun frame() {
          advance(FRAME_MS)
          Snapshot.sendApplyNotifications()
+diff --git a/build-logic/convention/src/main/kotlin/GateScope.kt b/build-logic/convention/src/main/kotlin/GateScope.kt
+index a048751d7..b670d87b4 100644
+--- a/build-logic/convention/src/main/kotlin/GateScope.kt
++++ b/build-logic/convention/src/main/kotlin/GateScope.kt
+@@ -1,4 +1,5 @@
+ import org.gradle.api.Project
++import java.io.File
+ 
+ /** What a change asks of the fast gate. Modules are Gradle paths. */
+ internal data class GateScope(
+@@ -22,15 +23,10 @@ private val quietInAJoin =
+ private val rules = listOf(".editorconfig", "config/detekt/", "/StudioRules.kt")
+ 
+ // Files that the tests of a module read from outside it. The code of the module is the same, so its users are left out.
++// What a test draws from the practice titles stands in no list: `fixturesRead` finds it in the test itself.
+ private val readers =
+     mapOf(
+         "titles/" to setOf(":script:compiler", ":script:cli", ":sim"),
+-        "titles/_fixtures/branches.tsv" to setOf(":engine"),
+-        "titles/_fixtures/exprs.txt" to setOf(":kernel"),
+-        "titles/_fixtures/golden/" to setOf(":kernel", ":script:model", ":engine", ":surfaces", ":app"),
+-        "titles/_fixtures/box/" to setOf(":render:scene3d", ":apps:evidence", ":app"),
+-        "titles/_fixtures/split-cases.jsonl" to setOf(":kernel"),
+-        "titles/_fixtures/valid-thread-id" to setOf(":kernel"),
+         "titles/_template/" to setOf(":app"),
+         "tools/reference/" to setOf(":script:compiler"),
+         "docs/bindings" to setOf(":script:compiler"),
+@@ -42,7 +38,7 @@ private val readers =
+         "docs/decisions/ADR-0006" to setOf(":engine"),
+     )
+ 
+-// A compiled title. The loose files beside the fixtures belong to one test each and stand above.
++// A compiled title. The loose files beside the fixtures belong to one test each.
+ private val aTitle = Regex("""titles/(?:_fixtures/)?(?!_|golden/)[^/]+/.+""")
+ private const val COMPILER = ":script:compiler"
+ 
+@@ -55,15 +51,29 @@ internal fun productsRead(buildFile: String): Set<String> =
+         .map { it.groupValues[1].ifEmpty { COMPILER } }
+         .toSet()
+ 
++private const val FIXTURES = "titles/_fixtures/"
++private val fixture = Regex("""_fixtures(?:/([\w.-]+))?""")
++
++/** What the tests of [module] name in the folder of practice titles. An empty name reads whatever lies there. */
++internal fun fixturesRead(module: File): Set<String> =
++    module
++        .resolve("src")
++        .listFiles { set -> set.name != "main" }
++        .orEmpty()
++        .flatMap { it.walk().filter { file -> file.extension == "kt" } }
++        .flatMapTo(mutableSetOf()) { file -> fixture.findAll(file.readText()).map { it.groupValues[1] } }
++
+ /**
+  * [modules] maps each module to the modules it depends on, tests included. [products] maps it to those whose products
+- * its tests read, compiled titles for instance. [join] is true for a named base commit.
++ * its tests read, compiled titles for instance, and [fixtures] to what [fixturesRead] found. [join] is true for a named
++ * base commit.
+  */
+ internal fun gateScope(
+     files: Collection<String>,
+     modules: Map<String, Set<String>>,
+     join: Boolean,
+     products: Map<String, Set<String>> = emptyMap(),
++    fixtures: Map<String, Set<String>> = emptyMap(),
+ ): GateScope {
+     val calm = if (join) quietInAJoin else quiet
+     val touched = mutableSetOf<String>()
+@@ -78,6 +88,8 @@ internal fun gateScope(
+     touched += products.filterValues { makers -> makers.any(made::contains) }.keys
+     if (join) {
+         readers.forEach { (path, tests) -> if (files.any { it.startsWith(path) }) touched += tests }
++        val names = files.filter { it.startsWith(FIXTURES) }.map { it.removePrefix(FIXTURES).substringBefore('/') }.toSet()
++        if (names.isNotEmpty()) touched += fixtures.filterValues { read -> "" in read || read.any(names::contains) }.keys
+     }
+     return GateScope(
+         touched intersect modules.keys,
+diff --git a/build-logic/convention/src/main/kotlin/LedgerCheckTask.kt b/build-logic/convention/src/main/kotlin/LedgerCheckTask.kt
+index ae23ad840..31216fd67 100644
+--- a/build-logic/convention/src/main/kotlin/LedgerCheckTask.kt
++++ b/build-logic/convention/src/main/kotlin/LedgerCheckTask.kt
+@@ -5,8 +5,10 @@ import org.gradle.api.Plugin
+ import org.gradle.api.Project
+ import org.gradle.api.file.ConfigurableFileCollection
+ import org.gradle.api.file.DirectoryProperty
++import org.gradle.api.file.RegularFileProperty
+ import org.gradle.api.provider.Property
+ import org.gradle.api.tasks.Input
++import org.gradle.api.tasks.InputFile
+ import org.gradle.api.tasks.InputFiles
+ import org.gradle.api.tasks.Internal
+ import org.gradle.api.tasks.PathSensitive
+@@ -28,6 +30,7 @@ class StudioLedgerPlugin : Plugin<Project> {
+             ledgers.from(root.file("docs/ledger.csv"))
+             ledgers.from(project.fileTree("docs/book3/ledger") { include("*.csv") })
+             indexes.from(project.fileTree("docs") { include("book*/pockets.json") })
++            marks.set(root.file("docs/book3/marks.csv"))
+             reports.from(project.fileTree("build-logic/convention/build/test-results") { include("**/TEST-*.xml") })
+             project.subprojects.forEach { module ->
+                 mustRunAfter(module.tasks.withType(Test::class.java))
+@@ -53,6 +56,11 @@ abstract class LedgerCheckTask : DefaultTask() {
+     @get:PathSensitive(PathSensitivity.RELATIVE)
+     abstract val indexes: ConfigurableFileCollection
+ 
++    /** What a row may say. tools/book3/handoff.py reads the same file, so a new mark is known to both or to none. */
++    @get:InputFile
++    @get:PathSensitive(PathSensitivity.RELATIVE)
++    abstract val marks: RegularFileProperty
++
+     @get:InputFiles
+     @get:PathSensitive(PathSensitivity.RELATIVE)
+     abstract val reports: ConfigurableFileCollection
+@@ -69,7 +77,8 @@ abstract class LedgerCheckTask : DefaultTask() {
+     fun verify() {
+         val problems = sortedSetOf<String>()
+         val definitions = indexes.files.map(::pockets).fold(emptyMap<String, Pocket>()) { all, book -> all + book }
+-        val rows = joinedRows(ledgers.files, problems)
++        val marks = readMarks(marks.get().asFile)
++        val rows = joinedRows(ledgers.files, marks.keys, problems)
+         unconfirmed(rows).forEach { logger.warn(it) }
+         val results = if (evidence.get()) testEvidence(reports.files, root.get().asFile) else null
+         for ((id, status) in rows) {
+@@ -78,11 +87,11 @@ abstract class LedgerCheckTask : DefaultTask() {
+                 problems.add("$id is not in pockets.json")
+                 continue
+             }
+-            problems += pocket.contradictions(id, status)
++            problems += pocket.contradictions(id, status, marks)
+             if (status != "done") continue
+             for (dependency in pocket.dependencies) {
+                 val ground = rows[dependency] ?: "missing"
+-                if (ground !in standing) problems.add("$id needs $dependency, which is $ground")
++                if (marks[ground]?.ground != true) problems.add("$id needs $dependency, which is $ground")
+             }
+             if (results != null) problems += pocket.unproven(id, results)
+         }
+@@ -93,17 +102,24 @@ abstract class LedgerCheckTask : DefaultTask() {
+ 
+ private const val LAST_OF_BOOK_1 = "25"
+ private val firstMarks = setOf("done", "pending-device", "blocked", "waiting")
+-private val laterMarks = firstMarks + setOf("built", "pending-live", "pending-story", "pending-build")
+-private val openKinds = mapOf("pending-device" to "DEV", "pending-live" to "LIVE", "pending-story" to "STORY")
++private val columnsOfMarks = listOf("mark", "check", "ground", "needs")
++
++/** [check] is the kind of check that the mark leaves open. On a mark that is [ground] a done pocket may stand. */
++private class Mark(val check: String, val ground: Boolean)
++
++private fun readMarks(file: File): Map<String, Mark> {
++    val rows = readCsv(file.readText())
++    require(rows.first() == columnsOfMarks) { "${file.name} must start with ${columnsOfMarks.joinToString(",")}" }
++    return rows.drop(1).associate { (mark, check, ground) -> mark to Mark(check, ground == "yes") }
++}
+ 
+ // What a done pocket may stand on: code that is confirmed, with something open that does not stop the next one.
+ // pending-device   its tests ran, a phone has to confirm them
+ // pending-live     its tests ran against the fake, an account or a server is missing
+ // pending-story    the machine ran on a practice title, only the content is missing
+ // pending-build    whatever a check of the done pocket ran through did compile, and the rest stays marked open
+-// Blocked, waiting and missing pockets have nothing to stand on. On `built` nothing is done either: nobody but its
+-// builder has seen it hold (decision 23 of docs/book3/DECISIONS.md).
+-private val standing = laterMarks - setOf("blocked", "waiting", "built")
++// Blocked, waiting, open and missing pockets have nothing to stand on. On `built` nothing is done either: nobody but its
++// builder has seen it hold (decision 23 of docs/book3/DECISIONS.md). On `back` somebody has seen that it does not.
+ 
+ // docs/book3/CREWS.md: the phase and the crew whose ledger holds it. Books 1 and 2 share docs/ledger.csv.
+ private val crews =
+@@ -132,11 +148,15 @@ private data class Pocket(
+ )
+ 
+ /** What a row says and its order does not bear out. The orders of Book 1 are older than these two rules. */
+-private fun Pocket.contradictions(id: String, status: String): List<String> {
++private fun Pocket.contradictions(id: String, status: String, marks: Map<String, Mark>): List<String> {
+     if (id.phase() <= LAST_OF_BOOK_1) return emptyList()
+-    val open = openKinds[status]
++    val open = marks.getValue(status).check
+     return buildList {
+-        if (open != null && open !in kinds) add("$id is $status, but no check of it is [$open]")
++        if (open.isNotEmpty() && open !in kinds) add("$id is $status, but no check of it is [$open]")
++        // Nobody here can run these. What they would show is still unknown, however well the rest holds (decision 152).
++        if (status == "done") {
++            marks.filterValues { it.check in kinds }.forEach { (mark, it) -> add("$id is done with a check [${it.check}]: write $mark") }
++        }
+         val tested = kinds.filter { it == "JVM" || it == "SIM" }
+         if (status == "done" && tested.isNotEmpty() && tests.isEmpty()) {
+             add("$id is done, but its order names no test for $tested")
+@@ -180,11 +200,11 @@ private fun modulePath(text: String): String {
+     return if (path.startsWith(":build-logic")) ":build-logic" else path
+ }
+ 
+-private fun joinedRows(ledgers: Set<File>, problems: MutableSet<String>): Map<String, String> {
++private fun joinedRows(ledgers: Set<File>, marks: Set<String>, problems: MutableSet<String>): Map<String, String> {
+     val rows = mutableMapOf<String, String>()
+     val holders = mutableMapOf<String, String>()
+     for (file in ledgers.sorted()) {
+-        for ((id, status) in ledgerRows(file)) {
++        for ((id, status) in ledgerRows(file, marks)) {
+             val home = (crews[id.phase()] ?: "ledger") + ".csv"
+             if (file.name != home) problems.add("$id belongs in $home, not in ${file.name}")
+             holders.put(id, file.name)?.let { problems.add("$id is in $it and in ${file.name}") }
+@@ -194,7 +214,7 @@ private fun joinedRows(ledgers: Set<File>, problems: MutableSet<String>): Map<St
+     return rows
+ }
+ 
+-private fun ledgerRows(file: File): Map<String, String> {
++private fun ledgerRows(file: File, later: Set<String>): Map<String, String> {
+     val columns = listOf("id", "status", "commit", "date", "checks", "notes")
+     val records = readCsv(file.readText())
+     require(records.firstOrNull() == columns) { "${file.name} must start with ${columns.joinToString(",")}" }
+@@ -203,7 +223,7 @@ private fun ledgerRows(file: File): Map<String, String> {
+         val id = fields.first()
+         require(fields.size == columns.size) { "$id: expected six ledger fields" }
+         val status = fields[1]
+-        val marks = if (id.phase() > LAST_OF_BOOK_1) laterMarks else firstMarks
++        val marks = if (id.phase() > LAST_OF_BOOK_1) later else firstMarks
+         require(status != "pending-check" || "built" !in marks) { "$id: pending-check is no mark, write built" }
+         require(status in marks) { "$id: invalid ledger status" }
+         require(fields[4].isNotBlank()) { "$id: checks may not be empty" }
+diff --git a/build-logic/convention/src/main/kotlin/StudioGatePlugin.kt b/build-logic/convention/src/main/kotlin/StudioGatePlugin.kt
+index f83816db2..45a8fcb4e 100644
+--- a/build-logic/convention/src/main/kotlin/StudioGatePlugin.kt
++++ b/build-logic/convention/src/main/kotlin/StudioGatePlugin.kt
+@@ -193,7 +193,8 @@ class StudioGatePlugin
+                             }.toSet()
+                 }
+             val products = modules.associate { it.path to productsRead(it.buildFile.readText()) }
+-            val change = gateScope(tracked + untracked, dependencies, join = base != null, products)
++            val fixtures = if (base == null) emptyMap() else modules.associate { it.path to fixturesRead(it.projectDir) }
++            val change = gateScope(tracked + untracked, dependencies, join = base != null, products, fixtures)
+             change.wide?.let { logger.lifecycle("$it can reach every module. gateFast will run all modules.") }
+             if (base != null || "ledgerCheck" !in tasks.names) return change
+             return change.copy(modules = change.modules + modules.filter { it.needsResults() }.map { it.path })
+diff --git a/build-logic/convention/src/test/kotlin/GateScopeTest.kt b/build-logic/convention/src/test/kotlin/GateScopeTest.kt
+index 9049b3cc0..c04770228 100644
+--- a/build-logic/convention/src/test/kotlin/GateScopeTest.kt
++++ b/build-logic/convention/src/test/kotlin/GateScopeTest.kt
+@@ -93,21 +93,48 @@ class GateScopeTest {
+     fun aFixtureRunsTheTestsThatReadIt() {
+         val all = modules + listOf(":script:model", ":apps:chat", ":surfaces").associateWith { emptySet() }
+         val title = setOf(":script:compiler", ":script:cli", ":sim")
+-        val golden = setOf(":kernel", ":script:model", ":engine", ":surfaces", ":app")
++        val fixtures = mapOf(":kernel" to setOf("exprs.txt"), ":media" to setOf("p54", "golden"), ":apps:files" to setOf(""))
+         val expected =
+             mapOf(
+-                "titles/_fixtures/exprs.txt" to title + ":kernel",
+-                "titles/_fixtures/split-cases.jsonl" to title + ":kernel",
+-                "titles/_fixtures/valid-thread-id" to title + ":kernel",
+-                "titles/_fixtures/branches.tsv" to title + ":engine",
+-                "titles/_fixtures/golden/a/a.tsv" to title + golden,
++                "titles/_fixtures/exprs.txt" to title + ":kernel" + ":apps:files",
++                "titles/_fixtures/golden/a/a.tsv" to title + ":media" + ":apps:files",
++                "titles/_fixtures/p54/title.toml" to title + ":media" + ":apps:files",
++                "titles/_fixtures/p5/title.toml" to title + ":apps:files",
++                "titles/a/title.toml" to title,
+                 "docs/book1/pacing-tune.md" to setOf(":engine"),
+                 "docs/chat-motion.md" to setOf(":apps:chat"),
+                 "docs/bindings.md" to setOf(":script:compiler"),
+                 "docs/bindings/field.md" to setOf(":script:compiler"),
+             )
+         for ((file, readers) in expected) {
+-            assertEquals(file, readers, gateScope(listOf(file), all, join = true).modules)
++            assertEquals(file, readers, gateScope(listOf(file), all, join = true, fixtures = fixtures).modules)
++        }
++    }
++
++    /** The tests of this tree, so that one that draws a practice title is never left out of a join. */
++    @Test
++    fun everyTestThatNamesAFixtureRunsWhenItChanges() {
++        val root = File("../..")
++        val named = Regex("""_fixtures/([\w.-]+)""")
++        val skipped = setOf("build", "build-logic", ".git", ".gradle", "titles")
++        val reads =
++            root.walk().onEnter { it.name !in skipped }
++                .filter { it.extension == "kt" && "/src/test/" in it.invariantSeparatorsPath }
++                .flatMap { file ->
++                    val folder = file.relativeTo(root).invariantSeparatorsPath.substringBefore("/src/")
++                    named.findAll(file.readText()).map { folder to it.groupValues[1] }
++                }.toSet()
++        val fixtures = reads.map { it.first }.associate { ":" + it.replace('/', ':') to fixturesRead(root.resolve(it)) }
++        val all = fixtures.mapValues { emptySet<String>() }
++        val missed =
++            reads.filterNot { (folder, fixture) ->
++                val change = listOf("titles/_fixtures/$fixture/a")
++                ":" + folder.replace('/', ':') in gateScope(change, all, join = true, fixtures = fixtures).modules
++            }
++        assertEquals(emptyList<Pair<String, String>>(), missed)
++        // By name: these six were left out of every join that touched a title of theirs.
++        for (path in listOf(":surfaces", ":render:scene3d", ":ui:phone", ":app", ":desk", ":apps:files")) {
++            assertTrue(path, path in all)
+         }
+     }
+ 
+diff --git a/build-logic/convention/src/test/kotlin/LedgerCheckTaskTest.kt b/build-logic/convention/src/test/kotlin/LedgerCheckTaskTest.kt
+index a4a0b57bb..d75607a2f 100644
+--- a/build-logic/convention/src/test/kotlin/LedgerCheckTaskTest.kt
++++ b/build-logic/convention/src/test/kotlin/LedgerCheckTaskTest.kt
+@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
+ import org.junit.Rule
+ import org.junit.Test
+ import org.junit.rules.TemporaryFolder
++import java.io.File
+ 
+ private const val HEADER = "id,status,commit,date,checks,notes\n"
+ 
+@@ -15,7 +16,11 @@ class LedgerCheckTaskTest {
+ 
+     private val task by lazy {
+         val project = ProjectBuilder.builder().withProjectDir(temporary.root).build()
+-        project.tasks.create("verifyLedger", LedgerCheckTask::class.java).apply { root.set(temporary.root) }
++        project.tasks.create("verifyLedger", LedgerCheckTask::class.java).apply {
++            root.set(temporary.root)
++            // The real one, so that a mark that is taken out of it is missed here.
++            marks.set(File("../../docs/book3/marks.csv").absoluteFile)
++        }
+     }
+ 
+     @Test
+@@ -38,10 +43,11 @@ class LedgerCheckTaskTest {
+     @Test
+     fun aDonePocketStandsOnWhatIsConfirmedAndNotOnBuiltBlockedWaitingOrMissing() {
+         books()
+-        for (mark in listOf("done", "pending-device", "pending-live", "pending-story", "pending-build")) {
++        assertEquals(emptyList<String>(), problems("s02" to "P52.02,done", "s03" to "P53.02,done"))
++        for (mark in listOf("pending-device", "pending-live", "pending-story", "pending-build")) {
+             assertEquals(mark, emptyList<String>(), problems("s02" to "P52.01,$mark", "s03" to "P53.01,done"))
+         }
+-        for (mark in listOf("built", "blocked", "waiting")) {
++        for (mark in listOf("built", "blocked", "waiting", "back", "open")) {
+             val found = problems("s02" to "P52.01,$mark", "s03" to "P53.01,done")
+             assertEquals(listOf("P53.01 needs P52.01, which is $mark"), found)
+         }
+@@ -51,11 +57,11 @@ class LedgerCheckTaskTest {
+     @Test
+     fun aCrewKeepsOnlyItsOwnPhases() {
+         books()
+-        val twice = problems("s02" to "P52.01,done", "s03" to "P52.01,done")
+-        assertEquals(listOf("P52.01 belongs in s02.csv, not in s03.csv", "P52.01 is in s02.csv and in s03.csv"), twice)
++        val twice = problems("s02" to "P52.02,done", "s03" to "P52.02,done")
++        assertEquals(listOf("P52.02 belongs in s02.csv, not in s03.csv", "P52.02 is in s02.csv and in s03.csv"), twice)
+         val foreign = problems("s02" to "P14.01,done")
+         assertEquals(listOf("P14.01 belongs in ledger.csv, not in s02.csv"), foreign)
+-        assertEquals(listOf("P52.02 is not in pockets.json"), problems("s02" to "P52.02,done"))
++        assertEquals(listOf("P52.09 is not in pockets.json"), problems("s02" to "P52.09,done"))
+     }
+ 
+     @Test
+@@ -65,6 +71,22 @@ class LedgerCheckTaskTest {
+         assertEquals(listOf("P53.01 is pending-live, but no check of it is [LIVE]"), found)
+     }
+ 
++    /** `done` is a promise to everybody who builds on it, and what only a phone or the story can show is not kept yet. */
++    @Test
++    fun nothingIsDoneWhileACheckIsOpen() {
++        val index = temporary.newFile("one.json")
++        task.indexes.from(index)
++        task.evidence.set(false)
++        for ((kind, mark) in mapOf("DEV" to "pending-device", "LIVE" to "pending-live", "STORY" to "pending-story")) {
++            val checks = """"checks":[{"kind":"JVM","text":"runs"},{"kind":"$kind","text":"seen"}]"""
++            val order = """"module":":engine","deps":[],"tests":["PhoneTest"],$checks"""
++            index.writeText("""[{"id":"P14.01",$order},{"id":"P52.01",$order}]""")
++            assertEquals(listOf("P52.01 is done with a check [$kind]: write $mark"), problems("s02" to "P52.01,done"))
++            assertEquals(emptyList<String>(), problems("s02" to "P52.01,$mark"))
++            assertEquals(kind, emptyList<String>(), problems("ledger" to "P14.01,done"))
++        }
++    }
++
+     @Test
+     fun theFirstBookKeepsItsFourMarks() {
+         books()
+@@ -217,7 +239,9 @@ class LedgerCheckTaskTest {
+         val open = listOf("DEV", "LIVE", "STORY").joinToString { """{"kind":"$it","text":"open"}""" }
+         third.writeText(
+             """[{"id":"P52.01","module":":engine","deps":["P14.01"],"tests":[],"checks":[$open]},
+-               {"id":"P53.01","module":":engine","deps":["P52.01"],"tests":[],"checks":[]}]""",
++               {"id":"P52.02","module":":engine","deps":["P14.01"],"tests":[],"checks":[]},
++               {"id":"P53.01","module":":engine","deps":["P52.01"],"tests":[],"checks":[]},
++               {"id":"P53.02","module":":engine","deps":["P52.02"],"tests":[],"checks":[]}]""",
+         )
+         task.indexes.from(first, third)
+     }
 diff --git a/docs/bindings/field.md b/docs/bindings/field.md
 index c7d2cab00..0528907f5 100644
 --- a/docs/bindings/field.md
@@ -360,6 +738,93 @@ index c7d2cab00..0528907f5 100644
  
  The options are the ends, so a list of them would tell him everything. `optionDelayMs` and `optionPolicy = "always"` are refused at a field question.
  
+diff --git a/docs/book3/POCKET.md b/docs/book3/POCKET.md
+index b6ea549bd..b6f20ae0d 100644
+--- a/docs/book3/POCKET.md
++++ b/docs/book3/POCKET.md
+@@ -22,7 +22,7 @@ Book 2 types with file or pocket), **Gives** (the types other crews may use, fro
+     Done when:
+     - [JVM] HandOverTest: three messages that came while the phone lay away are unread, in their order, at their minutes
+ 
+-- `[U]` needs your best thinking, `[S]` is straightforward. At most four files a pocket.
++- `[U]` needs your best thinking, `[S]` is straightforward. At most six files a pocket.
+ - Check kinds: `JVM`, `SHOT`, `SIM`, `BUILD`, `TOOL` (a Python test, `test_*.py`), `DOC`, `DEV` (a phone), `LIVE` (an account or server), `STORY` (the final story).
+ - At least one check of every pocket can fail for a real reason. "It compiles" is not a check.
+ - Pocket 24 is the player's walk: somebody who did not build it uses the phase from end to end through the real interface.
+diff --git a/docs/book3/README.md b/docs/book3/README.md
+index 4f4605595..b34d72ce4 100644
+--- a/docs/book3/README.md
++++ b/docs/book3/README.md
+@@ -54,10 +54,13 @@ Load before the first edit: `lean-context`, `nano-coding`, and here `.agents/ski
+ 
+ ## Honest marks
+ 
++`docs/book3/marks.csv` holds every mark a row may carry: `ledgerCheck` and `tools/book3/handoff.py` both read it.
+ `done`: every check ran and passed, and a second agent confirmed it. `pending-device`: only a phone is missing.
+ `pending-live`: only an account or a server is missing. `pending-story`: only the final story is missing.
+ `pending-build`: written and read, but this computer could not compile it. `blocked`: with `docs/blockers/P5x.yy.md`.
+-Never mark `done` for a check that did not run, never loosen a limit to pass, never skip or delete a test.
++`back`: the CTO has judged it and it needs a mend, before anything new. `open`: nobody has begun, and the row says why.
++Never mark `done` for a check that did not run, not even for one that only a phone can show, never loosen a limit to
++pass, never skip or delete a test.
+ A true `pending` is worth more to the owner than a false `done`.
+ 
+ ## Building without wasting the computer
+diff --git a/docs/book3/endings.md b/docs/book3/endings.md
+index e1998971c..95c07907e 100644
+--- a/docs/book3/endings.md
++++ b/docs/book3/endings.md
+@@ -6,7 +6,8 @@ except a text editor.
+ **1. Your thoughts go to the owner, not here.** Write down in your own words what felt wrong, too fast, too long, or good. Put a number above
+ it: 1 for your first note, 2 for the second. Give that page to the owner. This place is public, and your words may tell the story.
+ 
+-**2. One line goes here.** Whoever put the game on your phone can print it for you, ready to copy:
++**2. One line goes here.** Whoever puts the game on your phone prints it for you on that same day, before you play, and gives it to you with
++the phone: later there is a newer state, and its line would speak of a game you have not played. It is ready to copy:
+ 
+     python3 tools/book3/endings.py build/titles/<title>
+ 
+diff --git a/docs/book3/marks.csv b/docs/book3/marks.csv
+new file mode 100644
+index 000000000..de059a5df
+--- /dev/null
++++ b/docs/book3/marks.csv
+@@ -0,0 +1,11 @@
++mark,check,ground,needs
++done,,yes,
++built,,no,a second reader
++back,,no,"a mend, before anything new"
++pending-device,DEV,yes,a phone
++pending-live,LIVE,yes,"an account, a server or people"
++pending-story,STORY,yes,the story
++pending-build,,yes,an Android build
++blocked,,no,a decision
++waiting,,no,a pocket before it
++open,,no,somebody who builds it
+diff --git a/docs/book3/season.toml b/docs/book3/season.toml
+index 76c2e175c..84ddd27ab 100644
+--- a/docs/book3/season.toml
++++ b/docs/book3/season.toml
+@@ -15,16 +15,13 @@ from = "docs/budgets.md | Episode media, average | 1"
+ # What one episode weighs, in three parts (decision 92). S13 writes the parts of each episode into media.json, and beside them, as `limit_<name>`, what
+ # MediaLimits.kt allows. The weights are held against that, and that has to be the number here: nobody raises a limit in one place alone.
+ [episode_bytes]
+-value = 12000000
+-why = "Decision 92: what an episode installs without its films. Less than others take, for weak phones and slow networks."
++from = "docs/budgets.md | Everything else one episode installs | 1"
+ 
+ [films_small_bytes]
+-value = 8000000
+-why = "Decision 92: the films a phone installs with the episode, in their small size."
++from = "docs/budgets.md | Films of one episode in the small size | 1"
+ 
+ [films_large_bytes]
+-value = 24000000
+-why = "Decision 92: the same films in their large size, which are never installed. Three times the small ones."
++from = "docs/budgets.md | Films of one episode in the large size, never installed | 1"
+ 
+ [cold_start_ms]
+ from = "docs/budgets.md | Cold start to first hub frame | 1"
 diff --git a/engine/src/main/kotlin/studio/engine/field/KeptOrder.kt b/engine/src/main/kotlin/studio/engine/field/KeptOrder.kt
 index 62c00b39a..f8d9d6e7c 100644
 --- a/engine/src/main/kotlin/studio/engine/field/KeptOrder.kt
@@ -2152,6 +2617,67 @@ index bb25f9f6c..b74747656 100644
      /** As the engine walks: the steps behind him, the corner where he stands, and nothing of the corners after it. */
      fun walk(vararg taken: String): Walk {
          val start =
+diff --git a/tools/book3/handoff.py b/tools/book3/handoff.py
+index dabbf35fc..082de6897 100644
+--- a/tools/book3/handoff.py
++++ b/tools/book3/handoff.py
+@@ -18,10 +18,11 @@ PHASES = range(51, 76)
+ CREWS = range(1, 16)
+ HEAD = ["id", "status", "commit", "date", "checks", "notes"]
+ FREE = "not begun"
+-# The marks of decision 16, in the order in which a pocket comes nearer to done.
+-MARKS = ("done", "built", "pending-device", "pending-live", "pending-story", "pending-build", "blocked", "waiting", FREE)
+-NEEDS = {"built": "a second reader", "pending-device": "a phone", "pending-live": "an account, a server or people", "pending-story": "the story",
+-         "pending-build": "an Android build", "blocked": "a decision", "waiting": "a pocket before it", FREE: "somebody who builds it"}
++OPEN = "open"
++# LedgerCheckTask.kt reads the same file, so a new mark is known to both or to none. They stand there as the page shows them.
++with (ROOT / "docs/book3/marks.csv").open(newline="") as lines:
++    NEEDS = {FREE if one["mark"] == OPEN else one["mark"]: one["needs"] for one in csv.DictReader(lines)}
++MARKS = tuple(NEEDS)
+ # A row speaks of a check when it names the kind, or the test itself.
+ NAMED = {"JVM": r"\w+Test\b", "TOOL": r"\bunittest\b|\btest_\w+"}
+ DIFFERS = re.compile(r"\bDiffers: ([^\n]+)")
+@@ -41,7 +42,7 @@ def unrun(pocket, row):
+ 
+ 
+ def compare(pockets, rows):
+-    """({pocket id: mark}, faults). A pocket without a row is not begun, and a row without a pocket is a fault."""
++    """({pocket id: mark}, faults). A pocket without a row is not begun, like one whose row says `open`. A row without a pocket is a fault."""
+     marks, faults, known = {}, [], {pocket["id"]: pocket for pocket in pockets}
+     for row in rows:
+         key, mark = row["id"], row["status"]
+@@ -49,6 +50,8 @@ def compare(pockets, rows):
+             faults.append(f"{key}: has a row and no order")
+         elif key in marks:
+             faults.append(f"{key}: has two rows")
++        elif mark == OPEN:
++            marks[key] = FREE
+         elif mark not in MARKS or mark == FREE:
+             faults.append(f"{key}: '{mark}' is no mark")
+         else:
+@@ -62,7 +65,8 @@ def compare(pockets, rows):
+ def unexplained(rows, marks):
+     """What is neither done nor waiting, and nobody has written down why."""
+     told = {row["id"] for row in rows if (row["notes"] or "").strip()}
+-    return [f"{key}: is {mark}, and nobody has written why" for key, mark in marks.items() if mark in ("built", "blocked", FREE) and key not in told]
++    return [f"{key}: is {mark}, and nobody has written why" for key, mark in marks.items()
++            if mark in ("built", "back", "blocked", FREE) and key not in told]
+ 
+ 
+ def page(rows, marks, faults):
+diff --git a/tools/book3/pockets.py b/tools/book3/pockets.py
+index 904b01450..78a78fa56 100644
+--- a/tools/book3/pockets.py
++++ b/tools/book3/pockets.py
+@@ -14,7 +14,7 @@ from itertools import combinations
+ from pathlib import Path
+ 
+ BASE = "ebf49261a"  # Book 3 opened here. A path that this commit does not hold is a new file.
+-WHOLE, MOST_FILES = 25, 4
++WHOLE, MOST_FILES = 25, 6
+ CLOSING = (24, 25)  # the player's walk and the gate
+ KOTLIN, PYTHON = ("a `Test.kt`", r".+/.*Test\.kt"), ("a `test_*.py`", r".+/test_\w+\.py")
+ TESTED = {"JVM": KOTLIN, "SIM": KOTLIN, "TOOL": PYTHON}  # tools/book3/tooltests.sh runs the last kind
 diff --git a/tools/book3/season_gate.py b/tools/book3/season_gate.py
 index 0b6d87cea..137bb0765 100644
 --- a/tools/book3/season_gate.py
@@ -2167,6 +2693,63 @@ index 0b6d87cea..137bb0765 100644
      if claim.report is None:
          return claim
      runs = {ending: claim.report["numbers"][endings.RUNS + ending] for ending in endings.ids(claim.report)}
+diff --git a/tools/book3/test_handoff.py b/tools/book3/test_handoff.py
+index 2dfc0e49f..3f331e596 100644
+--- a/tools/book3/test_handoff.py
++++ b/tools/book3/test_handoff.py
+@@ -81,6 +81,20 @@ class HandoffTest(unittest.TestCase):
+             self.assertEqual([f"P51.01: is done, and its row says that [{kind}] did not run" for kind in open_ones], faults, checks)
+             self.assertEqual([], handoff.compare(pockets, [row("P51.01", "built", checks)])[1])
+ 
++    def test_what_the_cto_sent_back_is_counted_and_comes_before_anything_new(self):
++        pockets, rows = [pocket(f"P52.{number:02d}", "JVM") for number in (9, 10, 11)], [row("P52.09", "back"), row("P52.10", "built")]
++        with patch.object(handoff, "PHASES", (52,)):
++            text = handoff.page(rows, *handoff.compare(pockets, rows))
++        self.assertIn("3 pockets are ordered. 1 built, 1 back, 1 not begun.", text)
++        self.assertIn("- **a mend, before anything new** (1): P52.09\n", text)
++        self.assertTrue(text.endswith("## Faults\n\nNone.\n"))
++
++    def test_an_open_pocket_is_not_begun_and_its_row_may_say_why(self):
++        rows = [row("P51.01", "open", notes="waits for another crew"), row("P51.02", "open")]
++        marks, faults = handoff.compare([pocket(key, "JVM") for key in ("P51.01", "P51.02")], rows)
++        self.assertEqual(({"P51.01": handoff.FREE, "P51.02": handoff.FREE}, []), (marks, faults))
++        self.assertEqual(["P51.02: is not begun, and nobody has written why"], handoff.unexplained(rows, marks))
++
+     def test_a_row_that_fits_no_order_is_a_fault_and_never_a_number(self):
+         pockets = [pocket("P51.01", "JVM")]
+         self.assertEqual(["P51.01: 'not begun' is no mark"], handoff.compare(pockets, [row("P51.01", "not begun")])[1])
+@@ -141,13 +155,14 @@ class HandoffTest(unittest.TestCase):
+ 
+     def test_at_the_end_whatever_is_open_and_waits_for_nothing_needs_a_reason(self):
+         """Only with --end: while the crews build, most pockets are open."""
+-        keys = [f"P51.{number:02d}" for number in range(1, 10)]
++        keys = [f"P51.{number:02d}" for number in range(1, 11)]
+         rows = [row(keys[0], "done"), row(keys[1], "pending-device"), row(keys[2], "waiting"), row(keys[3], "built"), row(keys[4], "built", notes=" "),
+-                row(keys[5], "built", notes="nobody was left to read it"), row(keys[6], "blocked", notes=None), row(keys[7], "blocked", notes="D5")]
++                row(keys[5], "built", notes="nobody was left to read it"), row(keys[6], "blocked", notes=None), row(keys[7], "blocked", notes="D5"),
++                row(keys[8], "back")]
+         with patch.object(handoff, "load", side_effect=lambda root: ([pocket(key, "JVM") for key in keys], rows, [])):
+-            for words, code, said in ((["--check"], 0, "9 pockets, no fault\n"), (["--check", "--end"], 1, "".join(
++            for words, code, said in ((["--check"], 0, "10 pockets, no fault\n"), (["--check", "--end"], 1, "".join(
+                     f"{key}: is {mark}, and nobody has written why\n"
+-                    for key, mark in ((keys[3], "built"), (keys[4], "built"), (keys[6], "blocked"), (keys[8], "not begun"))))):
++                    for key, mark in ((keys[3], "built"), (keys[4], "built"), (keys[6], "blocked"), (keys[8], "back"), (keys[9], "not begun"))))):
+                 with redirect_stdout(io.StringIO()) as out:
+                     self.assertEqual((code, said), (handoff.main(words), out.getvalue()))
+ 
+diff --git a/tools/book3/test_pockets.py b/tools/book3/test_pockets.py
+index 43f2d5ad3..3f130eef4 100644
+--- a/tools/book3/test_pockets.py
++++ b/tools/book3/test_pockets.py
+@@ -102,7 +102,7 @@ class PocketsTest(unittest.TestCase):
+         rules = {
+             "P52.02 needs P52.30, which does not exist": order("P52.02", "P52.30"),
+             "P52.02 needs P14.99, which does not exist": order("P52.02", "P14.99"),
+-            "P52.02 has 5 files, at most 4": order("P52.02", files=5),
++            "P52.02 has 7 files, at most 6": order("P52.02", files=7),
+             "P52.02 has no check": order("P52.02", checks=""),
+             "P52.02 has no file: name whole paths, one with `...` does not count":
+                 order("P52.02", files=0, checks="- [DOC] x\n"),
 diff --git a/tools/book3/test_season_gate.py b/tools/book3/test_season_gate.py
 index f9ba7356b..4dd2585be 100644
 --- a/tools/book3/test_season_gate.py
