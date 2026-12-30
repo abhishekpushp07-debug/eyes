@@ -19,7 +19,10 @@ internal object LimitWatch {
 
     enum class Notice { LIGHTER_THIS_START, LIGHTER_THIS_VERSION }
 
-    data class Start(val history: History?, val notice: Notice?) {
+    sealed interface Decision
+    data object Unsupported : Decision
+
+    data class Start(val history: History?, val notice: Notice?) : Decision {
         // The caller combines this with the user's preference and other reasons for Lite.
         val forceLighter: Boolean get() = history?.locked == true || notice != null
     }
@@ -27,23 +30,51 @@ internal object LimitWatch {
     /** One local P46.13 read. Even a retry with the same bounds gets a new request. */
     class Interval(val saved: History?, val afterExclusiveMillis: Long, val throughInclusiveMillis: Long)
 
+    sealed interface Proof { val request: Interval }
+
+    /**
+     * Volatile, source-certified bounds of the singleton under continuous local ordering.
+     * Supply only after excluding all earlier contributors or confirming a covered replay.
+     * Wall time, day diagnostics and batch labels alone cannot issue this evidence.
+     */
+    class SameDay(
+        override val request: Interval,
+        val firstMillis: Long,
+        val lastMillis: Long,
+        val elapsedMillis: Long,
+    ) : Proof {
+        fun classify(): Limits? {
+            val cursor = request.afterExclusiveMillis
+            if (cursor < 0 || firstMillis < 0 || firstMillis > lastMillis ||
+                lastMillis > request.throughInclusiveMillis || elapsedMillis !in 0L..DAY ||
+                firstMillis / DAY != cursor / DAY || lastMillis / DAY != cursor / DAY) return null
+            return when {
+                firstMillis > cursor -> Limits.AT_LEAST_TWO
+                lastMillis <= cursor -> Limits.NONE
+                else -> null
+            }
+        }
+    }
+
+    private const val DAY = 86_400_000L
+
     /**
      * The source certifies continuous order and exclusion of every previously counted event.
      * Omit on reset, rebase, or missing coverage. A newer day alone cannot supply this assertion.
      */
     class Separation(
-        val request: Interval,
+        override val request: Interval,
         val coveredThroughDay: Long,
         val firstDay: Long,
         val throughDay: Long,
         val elapsedMillis: Long,
-    ) {
+    ) : Proof {
         fun disjoint(): Boolean = coveredThroughDay >= 0 && firstDay > coveredThroughDay &&
-            throughDay >= firstDay && throughDay - firstDay <= 1 && elapsedMillis in 0L..86_400_000L
+            throughDay >= firstDay && throughDay - firstDay <= 1 && elapsedMillis in 0L..DAY
     }
 
     /** Confirm both the classification and any separation proof under current source authority. */
-    class Scan(val exits: Iterable<Exit>, val separation: Separation? = null, val completion: () -> Interval?)
+    class Scan(val exits: Iterable<Exit>, val separation: Proof? = null, val completion: () -> Interval?)
 
     /**
      * Read the entire startup interval. The one-day bound applies only to cross-window comparison.
@@ -55,7 +86,7 @@ internal object LimitWatch {
         afterExclusiveMillis: Long,
         throughInclusiveMillis: Long,
         source: (Interval) -> Scan,
-    ): Start? {
+    ): Decision? {
         require(afterExclusiveMillis <= throughInclusiveMillis)
         val request = Interval(saved, afterExclusiveMillis, throughInclusiveMillis)
         val scan = source(request)
@@ -63,9 +94,47 @@ internal object LimitWatch {
         if (scan.completion() !== request) return null
         val proof = scan.separation
         if (proof != null && proof.request !== request) return null
-        val second = saved?.versionCode == versionCode && !saved.locked &&
-            limits == Limits.ONE && proof?.disjoint() == true
-        return onStart(versionCode, saved, if (second) Limits.AT_LEAST_TWO else limits)
+        if (saved?.versionCode != versionCode || saved.locked || limits != Limits.ONE) {
+            return onStart(versionCode, saved, limits)
+        }
+        val total = when (proof) {
+            is SameDay -> proof.classify()
+            is Separation -> if (proof.disjoint()) Limits.AT_LEAST_TWO else null
+            null -> null
+        } ?: return Unsupported
+        return onStart(versionCode, saved, total)
+    }
+
+    /** The store owns the boundary. No exit time, label or local proof enters policy history. */
+    class Checkpoint(val history: History?, val throughMillis: Long, val pending: Notice? = null) {
+        fun forceLighter(versionCode: Long) = history?.versionCode == versionCode && (history.locked || pending != null)
+    }
+
+    /**
+     * Serialized after the first frame. The store must replace the exact expected snapshot
+     * and append the supplied log entry in one transaction, or change neither. On failure
+     * reload from the store. A pending first notice follows a retry into a later interval.
+     */
+    fun applyStartup(
+        versionCode: Long,
+        saved: Checkpoint,
+        throughMillis: Long,
+        replace: (expected: Checkpoint, next: Checkpoint, log: Notice?) -> Boolean,
+        source: (Interval) -> Scan,
+    ): Decision? {
+        require(saved.throughMillis <= throughMillis)
+        val sameVersion = saved.history?.versionCode == versionCode
+        var current = saved
+        if (saved.pending == null || !sameVersion || saved.throughMillis != throughMillis) {
+            val start = readStartup(versionCode, saved.history, saved.throughMillis, throughMillis, source)
+            if (start !is Start) return start
+            val carry = sameVersion && start.notice == null
+            current = Checkpoint(start.history, throughMillis, if (carry) saved.pending else start.notice)
+            if (!replace(saved, current, if (carry) null else saved.pending)) return null
+        }
+        val notice = current.pending
+        if (notice != null && !replace(current, Checkpoint(current.history, throughMillis), notice)) return null
+        return Start(current.history, notice)
     }
 
     /** Reduce one complete batch. No keys survive this call in policy state. */
@@ -85,11 +154,11 @@ internal object LimitWatch {
         return if (any) Limits.ONE else Limits.NONE
     }
 
-    /** Pure transition for fixtures. See LimitStartup for the atomic application proposal. */
+    /** Pure transition for fixtures. Use applyStartup for a committed decision. */
     fun onStart(versionCode: Long, saved: History?, exits: Iterable<Exit>): Start =
         onStart(versionCode, saved, countWindow(versionCode, exits))
 
-    /** Raw counts carry no ordering proof. Only LimitStartup may supply a proven total. */
+    /** Raw counts carry no ordering proof. Only readStartup may supply a proven total. */
     fun onStart(versionCode: Long, saved: History?, limits: Limits): Start {
         val history = saved?.takeIf { it.versionCode == versionCode }
         return when {
