@@ -54,8 +54,10 @@ class OpeningRecoveryTest {
     private var retirement: () -> Owner.Retirement? = { null }
     private var rearm: () -> Owner.Rearm? = { null }
     private var missingRead = false
+    private var readFailure: Throwable? = null
     private var replayedReading: Reading? = null
     private val cleanupOwner = Owner({ retirement() }, { rearm() }) {
+        readFailure?.let { throw it }
         if (missingRead) null else replayedReading ?: activeEffects?.retained(authorized)
     }
     private var alarm: Installation? = Installation(key, null)
@@ -968,7 +970,7 @@ class OpeningRecoveryTest {
     @Test fun aWakeDuringLostReplyRecoveryStillNeedsTheOriginalWithdrawal() =
         collideDuringCleanup(Delayed.Acknowledgment, Delayed.Withdrawal, RetryWake.LostReply, duringProof = true)
 
-    private enum class ProofReply { Earlier, Missing, Foreign, Throwing }
+    private enum class ProofReply { Earlier, Missing, Foreign, Throwing, DoubleFailure, LostRead }
 
     @Test fun aLaterAlarmInvalidatesTheOriginalRegistration() = rollbackAfterProof(ProofReply.Earlier)
     @Test fun aMissingReceiptCannotHideTheLaterAlarm() = rollbackAfterProof(ProofReply.Missing)
@@ -1003,7 +1005,7 @@ class OpeningRecoveryTest {
                 ProofReply.Earlier -> stale
                 ProofReply.Missing -> null
                 ProofReply.Foreign -> stale.copy(next = first.copy(id = 32))
-                ProofReply.Throwing -> throw lost
+                ProofReply.Throwing, ProofReply.DoubleFailure, ProofReply.LostRead -> throw lost
             }
         }
         if (reply == ProofReply.Throwing) {
@@ -1219,6 +1221,7 @@ class OpeningRecoveryTest {
         copies: List<Triple<Preference, GateControl.Receipt, Receipt>>, replay: () -> Unit, reply: ProofReply,
     ): Owner.Rearm {
         val lost = IllegalStateException("rearm reply")
+        val secondary = IllegalStateException("retained read")
         lateinit var second: Owner.Rearm
         rearm = {
             now -= 60_000
@@ -1227,11 +1230,19 @@ class OpeningRecoveryTest {
                 ProofReply.Earlier -> first
                 ProofReply.Missing -> null
                 ProofReply.Foreign -> first.copy(previous = first.previous.copy(id = first.previous.id + 1))
-                ProofReply.Throwing -> throw lost
+                ProofReply.Throwing, ProofReply.DoubleFailure, ProofReply.LostRead -> {
+                    if (reply == ProofReply.DoubleFailure) readFailure = secondary
+                    missingRead = reply == ProofReply.LostRead
+                    throw lost
+                }
             }
         }
-        if (reply == ProofReply.Throwing) {
+        if (reply in listOf(ProofReply.Throwing, ProofReply.DoubleFailure, ProofReply.LostRead)) {
             assertSame(lost, assertFailsWith<IllegalStateException> { consumer().state() })
+            if (reply == ProofReply.DoubleFailure) assertSame(secondary, lost.suppressed.single())
+            else assertTrue(lost.suppressed.isEmpty())
+            readFailure = null
+            missingRead = false
         } else assertNull(consumer().state())
         assertEquals(first.next, second.previous)
         val current = effects.retained(authorized)
@@ -1588,6 +1599,12 @@ class OpeningRecoveryTest {
         rearmBeforeCompletion(withdrawal = true, wakes = 3, reply = ProofReply.Missing)
     @Test fun aForeignRearmReplyCannotHideALaterGrantRevision() =
         rearmBeforeCompletion(withdrawal = true, wakes = 3, reply = ProofReply.Foreign)
+    @Test fun doubleFailureCannotRestoreAnEarlierAlarm() =
+        rearmBeforeCompletion(withdrawal = false, wakes = 3, reply = ProofReply.DoubleFailure)
+    @Test fun doubleFailureCannotReuseAnEarlierGrant() =
+        rearmBeforeCompletion(withdrawal = true, wakes = 3, reply = ProofReply.DoubleFailure)
+    @Test fun missingReadAfterDispatcherFailureHoldsTheEarlierAlarm() =
+        rearmBeforeCompletion(withdrawal = false, wakes = 3, reply = ProofReply.LostRead)
     @Test fun aThrowingRearmReplyCannotRestoreAnEarlierAlarm() =
         rearmBeforeCompletion(withdrawal = false, wakes = 3, reply = ProofReply.Throwing)
 

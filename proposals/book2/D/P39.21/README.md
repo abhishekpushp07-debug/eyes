@@ -409,3 +409,25 @@ or release from a stale receipt. Complete the ordered history, lose
 the explicit play reply and retry. Expect one release for that wait
 and none for the next until its own explicit play. The dispatcher and
 storage are in-memory JVM fixtures. All device and formal holds remain.
+
+## A missing direct read after a later wake
+
+Run check-hour.sh and inspect doubleFailureCannotRestoreAnEarlierAlarm,
+doubleFailureCannotReuseAnEarlierGrant and missingReadAfterDispatcherFailureHoldsTheEarlierAlarm.
+After retirement, shift the synthetic clock back one minute and wake
+again during the ordinary rearm lookup. Throw from the dispatcher, then
+throw or return no retained reading. Preserve the dispatcher error and
+attach a distinct read error once. Restore both earlier saves, the old
+report and receipt, then replay the delayed callbacks. None may cancel
+the alarm, spend a grant or release the episode.
+
+Even a successful dispatcher lookup followed by an unavailable direct
+reading leaves that revision uncertain. An identical reply cannot prove
+there was no intervening wake. Hold that revision and earlier ones for
+the same occurrence, registration ID and deadline. Resume on a later
+directly verified alarm with complete ordered dispatcher evidence.
+Without a later wake, the same revision remains held. A separately
+authorized new occurrence can proceed with its own edit and release.
+Lose the original play reply and replay both saves to verify one release
+per explicit play on each occurrence. This serial JVM model supplies no
+durability, production recovery, device, UI or formal acceptance evidence.

@@ -35,6 +35,7 @@ internal class OwnPaceCleanup(
         private var pending: Command? = null
         private var rearmed: Slot? = null
         private var latestWake: Registration? = null
+        private var uncertainWake: Registration? = null
 
         /** Ordered dispatcher snapshots exclude the final alarm. After a lost read, start with the withdrawal itself. */
         data class Retirement(
@@ -146,6 +147,9 @@ internal class OwnPaceCleanup(
             val command = pending
             val target = command?.target ?: rearmed?.registration ?: return actual
             if (seen != target.copy(revision = seen.revision)) return actual
+            val uncertain = uncertainWake
+            if (uncertain != null && seen.revision <= uncertain.revision &&
+                uncertain == seen.copy(revision = uncertain.revision)) return null
             val latest = latestWake
             if (latest != null && seen.revision < latest.revision && latest == seen.copy(revision = latest.revision)) {
                 return null
@@ -221,10 +225,13 @@ internal class OwnPaceCleanup(
             val after = try {
                 current(duringLookup = true)
             } catch (read: Throwable) {
+                // The lookup may have advanced the alarm. Neither copy can prove this revision is still current.
+                uncertainWake = next
                 val failure = proof.exceptionOrNull() ?: throw read
                 if (failure !== read) failure.addSuppressed(read)
                 throw failure
             }
+            if (after == null) uncertainWake = next
             if (!proof.getOrThrow() || after != actual) return@claim false
             pending = null
             rearmed = actual.budget
