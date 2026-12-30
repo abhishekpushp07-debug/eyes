@@ -30,7 +30,12 @@ internal fun phoneWithDecoder(bytes: Long) {
             .setProfileLevels(arrayOf(level))
             .setColorFormats(intArrayOf(CodecCapabilities.COLOR_FormatYUV420Flexible))
             .build()
-    val decoder = MediaCodecInfoBuilder.newBuilder().setName(NAME).setIsEncoder(false).setCapabilities(can)
+    val decoder =
+        MediaCodecInfoBuilder
+            .newBuilder()
+            .setName(NAME)
+            .setIsEncoder(false)
+            .setCapabilities(can)
     ShadowMediaCodecList.addCodec(decoder.build())
     ShadowMediaCodec.addDecoder(NAME, ShadowMediaCodec.CodecConfig(ROOM, ROOM) { from, to -> to.put(from) })
 }
