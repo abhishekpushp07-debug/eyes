@@ -559,6 +559,34 @@ internal class ObjectPairTest {
         assertEquals(Usage(0, 0, 0, 0), slots.measure())
     }
 
+    @Test fun meterLossAtRetentionRejectsLoadedPixelsAndKeepsThePeerAndWorker() {
+        val baseline = 109_999_948L
+        for (invalid in listOf(null, baseline + 1)) {
+            var shared: Long? = baseline
+            val slots = BufferViewer({ shared }, { side, _ ->
+                if (side == Side.Upper) Growth(8, 0) else Growth(32, 4)
+            }) { side, _, pixels, _ ->
+                pixels[0] = 42
+                if (side == Side.Lower) shared = invalid
+                true
+            }
+            assertEquals(Growth(8, 0), slots.peakGrowth(Side.Upper, "a"))
+            assertTrue(slots.open(Side.Upper, "a", 8))
+            whileWorkerHolds(slots, 7) {
+                assertEquals(Growth(32, 4), slots.peakGrowth(Side.Lower, "b"))
+                assertFalse(slots.open(Side.Lower, "b", 36))
+                shared = baseline
+                assertFalse(slots.open(Side.Lower, "b", 36))
+                assertNull(slots.pixels(Side.Lower))
+                assertEquals(42, slots.pixels(Side.Upper)!!.first().toInt())
+                assertEquals(Usage(baseline, 8, 0, 7), slots.measure())
+                assertTrue(slots.withSharedBytes(36) { assertEquals(0L, slots.measure()?.free) })
+            }
+            assertEquals(Usage(baseline, 8, 0), slots.measure())
+            slots.close()
+        }
+    }
+
     private fun borrowUntil(slots: BufferViewer, bytes: Long, release: CountDownLatch): CompletableFuture<Boolean> {
         val acquired = CountDownLatch(1)
         val worker = CompletableFuture.supplyAsync {

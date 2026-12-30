@@ -12,7 +12,7 @@ The strict decimal ceiling is **109,999,999 added bytes**. Before allocating, th
 
 `open` receives only the approved total. The host must enforce that limit before each allocation or reject the open. Staging must be gone when it returns. Reconcile the measured increases in each pool against the retained bound, without netting off refunds elsewhere. The next admission uses measured usage. An invalid post-release quote, failed or partial open, stale release, missing measurement or budget breach retires the entire rig. `useStills()` handles loss or trim and keeps poses and picks available. `close()` ends the session. Viewer close must release partial allocations without throwing. Host calls are synchronous and must not reenter the session.
 
-Fifty-three synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
+Fifty-four synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
 
 If the viewer reports `OutOfMemoryError` during live refresh or admission, the pair retires the rig and
 keeps the nearest stills for the rest of the session. Tests inject this error while reading usage with
@@ -204,8 +204,28 @@ callbacks with an unreadable meter leave both draws intact. Releasing the scratc
 each draw leaves 40, 32 and zero. The draws represent budget ownership only. Actual
 renderer teardown and visible output still require device and SHOT checks.
 
-For the 184-case joint replay, set LIB as above and run in Bash from the H checkout.
-Set K_ROOT to a checkout of book2/work-k at `a2487872c94a21b10130aaa0c22d6e35fedfcf2a`
+## Meter failure at retention
+
+After the loader returns success, the buffer viewer checks the full peak once more before
+publishing pixels. To reproduce, run `ObjectPairTest` above. With 109,999,948 shared bytes,
+eight live upper bytes and seven worker bytes, the lower slot can reserve exactly 32 + 4.
+Make the shared reading unavailable or raise it by one byte during loading. Previously the
+viewer accepted the lower pixels. It now rejects the open, consumes the quote and returns
+only the 36 opening bytes. The upper pixels and worker reservation stay intact until their
+owners finish. An enclosing pair still falls back to both stills after a failed open.
+
+Two joint cases interrupt the platform meter during the 36-to-32-byte transfer at rest
+and behind a wipe. The decoder reports success while the shared reading remains unavailable.
+The viewer exposes no pixels. The eight-byte draw, seven-byte worker and retiring 32-byte
+draw keep their charges. The failed transfer still costs 36 bytes through a failed refund.
+Even a late one-byte result is denied. Returning the 36 bytes funds a fresh upload and
+four bytes of scratch. The same refund sequence as the close cases reaches zero.
+The host must reject a failed platform retention even if the meter recovers immediately.
+Return false from the loader on that failure. A valid shared reading alone cannot prove
+ownership of a platform reservation.
+
+For the 189-case joint replay, set LIB as above and run in Bash from the H checkout.
+Set K_ROOT to a checkout of book2/work-k at `aed3e622b6ea586c3948875ca2891d7cb64a7708`
 and BASE to the Book 1 checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`.
 Both are read-only inputs. Use the same tier fixture as K's visible.sh.
 

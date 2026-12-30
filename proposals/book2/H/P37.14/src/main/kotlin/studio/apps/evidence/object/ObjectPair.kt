@@ -80,6 +80,9 @@ internal class ObjectPair(
             return true
         }
 
+        // Keep the whole peak charged until the last reading confirms the loader can publish.
+        @Synchronized private fun canContinue() = !closed && (measure()?.free ?: -1L) >= 0
+
         /** Concurrent scratch space. The action must release its bytes before returning or throwing. */
         fun withSharedBytes(bytes: Long, action: () -> Unit): Boolean {
             if (!reserve(bytes)) return false
@@ -110,9 +113,9 @@ internal class ObjectPair(
             var ready: ByteArray? = null
             try {
                 val retained = allocate(growth.retained) ?: return false
-                if ((measure()?.free ?: return false) < 0) return false
+                if (!canContinue()) return false
                 val staging = allocate(growth.staging) ?: return false
-                if (!load(side, asset, retained, staging)) return false
+                if (!load(side, asset, retained, staging) || !canContinue()) return false
                 ready = retained
             } finally {
                 // A close during the load wins before any successful result can become visible.

@@ -39,12 +39,19 @@ class ReferenceCloseTest {
         compete(82, Fresh.Covered, workerFirst = true)
 
     @Test fun idleUploadClosedBeforeRetentionCannotReplaceALiveDraw() =
-        closeWithWorker(83, false, true, Fresh.Idle, interruptUpload = true)
+        closeWithWorker(83, false, true, Fresh.Idle, interruption = Interruption.Close)
 
     @Test fun coveredUploadClosedBeforeRetentionCannotReplaceALiveDraw() =
-        closeWithWorker(83, false, true, Fresh.Covered, interruptUpload = true)
+        closeWithWorker(83, false, true, Fresh.Covered, interruption = Interruption.Close)
+
+    @Test fun lostMeterDuringIdleRetentionCannotReplaceALiveDraw() =
+        closeWithWorker(83, false, true, Fresh.Idle, interruption = Interruption.Meter)
+
+    @Test fun lostMeterDuringCoveredRetentionCannotReplaceALiveDraw() =
+        closeWithWorker(83, false, true, Fresh.Covered, interruption = Interruption.Meter)
 
     private enum class Fresh { Idle, Covered }
+    private enum class Interruption { Close, Meter }
 
     private fun compete(room: Long, fresh: Fresh, workerFirst: Boolean = false) =
         closeWithWorker(room, stageFirst = false, failRefund = true, fresh = fresh, workerFirst = workerFirst)
@@ -55,7 +62,7 @@ class ReferenceCloseTest {
         failRefund: Boolean = false,
         fresh: Fresh? = null,
         workerFirst: Boolean = false,
-        interruptUpload: Boolean = false,
+        interruption: Interruption? = null,
     ) {
         val budget = MemoryBudget(DeviceTier.Reference)
         val baseline = budget.hardBytes - room
@@ -97,7 +104,7 @@ class ReferenceCloseTest {
         var hidden: MemoryBudget.Reservation? = null
         var attempts = 0
         var interrupted: MemoryBudget.Reservation? = null
-        fun preload(mode: Fresh = Fresh.Idle, interrupt: Boolean = false): StatePreload<Int> {
+        fun preload(mode: Fresh = Fresh.Idle, interrupt: Interruption? = null): StatePreload<Int> {
             val facade = StatePreload.PlannedFacade<Int>(
                 TextureCaps(false, true, 4), true, { hidden?.bytes ?: 0L },
                 { StatePreload.Textures(listOf(TextureSpec(5, 3, 3, alpha = false)), 4) },
@@ -105,21 +112,33 @@ class ReferenceCloseTest {
                     assertEquals(36L, batch.peakBytes)
                     attempts++
                     val pin = budget.tryReserve(pool, batch.peakBytes)
-                    if (pin == null) Step.FAILED else if (interrupt) {
+                    if (pin == null) Step.FAILED else if (interrupt != null) {
                         val layout = Growth(batch.plan.bytes, batch.peakBytes - batch.plan.bytes)
                         lateinit var upload: BufferViewer
-                        upload = BufferViewer({ 0 }, { _, _ -> layout }) { _, _, _, _ ->
+                        upload = BufferViewer({ if (readable) 0L else null }, { _, _ -> layout }) { _, _, pixels, _ ->
                             charged(83)
                             assertNull(pin.share())
-                            upload.close()
                             assertEquals(Usage(0, 0, 0, 36), upload.measure())
-                            true // A late success after teardown must never become a retained frame.
+                            if (interrupt == Interruption.Close) {
+                                upload.close()
+                            } else {
+                                readable = false
+                                assertSame(fault, assertThrows(IllegalStateException::class.java) {
+                                    pin.retain(pixels.size.toLong())
+                                })
+                                assertFalse(pin.retain(1))
+                                assertNull(pin.share())
+                                assertEquals(36L, pin.bytes)
+                            }
+                            true // A completed decode alone cannot authorize publication.
                         }
                         assertEquals(layout, upload.peakGrowth(Side.Lower, "b"))
                         assertFalse(upload.open(Side.Lower, "b", pin.bytes))
+                        readable = true
                         assertNull(upload.pixels(Side.Lower))
                         assertEquals(Usage(0, 0, 0), upload.measure())
-                        pin.cancel()
+                        upload.close()
+                        if (interrupt == Interruption.Close) pin.cancel()
                         interrupted = pin
                         Step.FAILED
                     } else {
@@ -214,13 +233,17 @@ class ReferenceCloseTest {
                 // The last owner of the replacement draw fails separately from the cancelled worker.
                 failedRelease(nextDraw, 32)
                 charged(47)
-                if (interruptUpload) {
-                    val stale = preload(fresh, interrupt = true)
+                if (interruption != null) {
+                    val stale = preload(fresh, interruption)
                     assertEquals(Route.STILLS, stale.request(1))
                     assertNull(hidden)
                     val cancelled = checkNotNull(interrupted)
                     assertFalse(cancelled.retain(32))
+                    assertFalse(cancelled.retain(1))
                     failedRelease(cancelled, 36)
+                    assertEquals(7L, worker.bytes)
+                    assertEquals(32L, nextDraw.bytes)
+                    assertEquals(8L, draw.bytes)
                     charged(83)
                     assertNull(budget.tryReserve(pool, 1))
                     val current = checkNotNull(draw.share())
@@ -244,6 +267,7 @@ class ReferenceCloseTest {
                     val reused = checkNotNull(budget.tryReserve(pool, 4))
                     for (pin in listOf(cancelled, draw)) pin.release()
                     assertFalse(cancelled.retain(32))
+                    assertFalse(cancelled.retain(1))
                     assertFalse(reused.tryGrow(1))
                     charged(83)
                     worker.release()
