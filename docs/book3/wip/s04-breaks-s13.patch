@@ -1,0 +1,273 @@
+Base 9baaafc4d1f93a907f5a17138af593dde2f3b864. Ran there: MediaRulesTest 6, MediaReleaseTest 4, ReleasedMediaReportTest 2, all green on the unbroken code. NEVER run against the breaks they are for, and never run on origin/s13.
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/ReleasedMediaReportTest.kt b/script/cli/src/test/kotlin/studio/script/cli/ReleasedMediaReportTest.kt
+new file mode 100644
+index 000000000..d508f9bdc
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/ReleasedMediaReportTest.kt
+@@ -0,0 +1,64 @@
++package studio.script.cli
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.testkit.Fixtures
++import java.io.ByteArrayOutputStream
++import java.io.PrintStream
++import java.nio.file.Files
++import java.nio.file.Path
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++
++/** `studioc media <title> --json` on a build whose sources no longer give what it was built from. */
++internal class ReleasedMediaReportTest {
++    @get:Rule val temporary = TemporaryFolder()
++
++    private val root: Path by lazy { temporary.root.toPath() }
++    private val title by lazy { root.resolve("titles/p68") }
++    private val page by lazy { root.resolve("build/reports/season/media.json") }
++
++    /** A draft may lack a picture and says so at another place. Of a release there is nothing to weigh without it. */
++    @Test
++    fun aReleaseWhosePictureIsGoneHasNoReport() {
++        compile("--release")
++        Files.delete(title.resolve("assets/place/storeroom-a.webp"))
++        val (code, said) = run("media", "p68", "--json")
++        assertEquals(CONTENT_ERROR, code, said)
++        assertContains(said, "storeroom-a")
++        assertFalse(Files.exists(page))
++    }
++
++    @Test
++    fun aScriptThatNobodyCanReadIsSaidWithItsPlaceAndIsNoReport() {
++        compile()
++        val script = title.resolve("seasons/s1/e1.story")
++        Files.writeString(script, Files.readString(script) + "\n% IF\n")
++        val (code, said) = run("media", "p68", "--json")
++        assertEquals(CONTENT_ERROR, code, said)
++        assertContains(said, "e1.story")
++        assertFalse(Files.exists(page))
++    }
++
++    private fun compile(vararg words: String) {
++        Fixtures
++            .repoRoot()
++            .resolve("titles/_fixtures/p68")
++            .toFile()
++            .copyRecursively(title.toFile())
++        for (part in listOf("kernel", "engine", "script/model")) {
++            val folder = Files.createDirectories(root.resolve(part).resolve("src/main"))
++            Files.writeString(folder.resolve("a.txt"), part)
++        }
++        val (code, said) = run("compile", "p68", *words)
++        assertEquals(SUCCESS, code, said)
++    }
++
++    private fun run(vararg words: String): Pair<Int, String> {
++        val output = ByteArrayOutputStream()
++        val code = PrintStream(output).use { runCli(arrayOf(*words), root, it) }
++        return code to "$output"
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/MediaReleaseTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/MediaReleaseTest.kt
+index 103bde907..3306962a2 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/MediaReleaseTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/MediaReleaseTest.kt
+@@ -12,6 +12,7 @@ import studio.script.compiler.emit.Emitter
+ import studio.script.compiler.read.ManifestReader
+ import studio.script.compiler.read.TitleSource
+ import studio.script.compiler.report.media
++import studio.script.model.ir.PackHeader
+ import studio.testkit.Fixtures
+ import java.nio.file.Files
+ import kotlin.test.assertContains
+@@ -35,7 +36,10 @@ internal class MediaReleaseTest {
+     }
+ 
+     /** The real title whose room weighs [bytes] more than its limit. The weights are all that the gate reads of a file. */
+-    private fun roomOver(bytes: Long): List<Problem> {
++    private fun roomOver(
++        bytes: Long,
++        holds: (PackHeader) -> Boolean = { true },
++    ): List<Problem> {
+         val source = source()
+         val files = AssetManifest.collect(source).files
+         val room = files.filter { it.path.contains("/place/") && !it.path.endsWith(".json") }
+@@ -43,7 +47,7 @@ internal class MediaReleaseTest {
+         val more = MediaLimit.PLACE.bytes + bytes - room.sumOf { it.size }
+         val heavy = files.map { if (it == model) it.copy(size = it.size + more) else it }
+         val title = Emitter.prepare(source, release, AssetManifest(heavy, emptySet(), emptyList()))
+-        return title.media(release = true)
++        return title.media(release = true, holds)
+     }
+ 
+     @Test
+@@ -56,6 +60,20 @@ internal class MediaReleaseTest {
+         assertContains(under.message, "place storeroom weighs 3,000 KB of 3,000 KB, so little is left.")
+     }
+ 
++    @Test
++    fun aRoomOfALaterEveningHoldsNoRoundBeforeIt() = assertEquals(emptyList(), roomOver(KILOBYTE) { false })
++
++    /** Whoever reads "too large" makes the file smaller. A file that nobody shows would only be a smaller one then. */
++    @Test
++    fun whatIsNotTooHeavyIsNotCalledTooLarge() {
++        val source = source()
++        val room = source.titleDir.resolve("assets/place/storeroom-a.webp")
++        Files.copy(room, room.resolveSibling("attic.webp"))
++        val idle = Emitter.prepare(source, release).media(release = true).single()
++        assertEquals(ProblemCode.ASSET_INVALID to Severity.ERROR, idle.code to idle.severity)
++        assertContains(idle.message, "attic.webp")
++    }
++
+     /** What holds the title back, in its own words. */
+     private fun TitleSource.refused(options: CompileOptions): List<String> =
+         Emitter
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/MediaRulesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/MediaRulesTest.kt
+new file mode 100644
+index 000000000..a65454d93
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/MediaRulesTest.kt
+@@ -0,0 +1,142 @@
++package studio.script.compiler
++
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.jsonArray
++import kotlinx.serialization.json.jsonObject
++import kotlinx.serialization.json.jsonPrimitive
++import kotlinx.serialization.json.long
++import studio.kernel.AssetId
++import studio.script.compiler.assets.MediaLimit
++import studio.script.compiler.bind.SecondYes
++import studio.script.compiler.report.MediaEpisode
++import studio.script.compiler.report.MediaGate
++import studio.script.compiler.report.MediaReport
++import studio.script.compiler.report.MediaWeights
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Moment
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Target
++import studio.script.model.scene.PlaceRef
++import studio.script.model.scene.RoomThings
++import studio.script.model.story.FilmWords
++import studio.script.model.story.MomentMark
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** Rules of the gate and of its report that no other test holds. */
++@Suppress("MagicNumber") // Frames and bytes of the sample.
++internal class MediaRulesTest {
++    private val call = AssetId("call")
++    private val fields = listOf("kind", "id", "episode", "what")
++
++    private fun gate(pack: EpisodePack) = MediaGate(MediaWeights(MediaSample.files())).faults(listOf(pack))
++
++    private fun EpisodePack.asking(
++        question: Int,
++        vararg options: OptionDef,
++    ): EpisodePack {
++        val all =
++            interactions.mapIndexed { index, old ->
++                if (index != question) return@mapIndexed old
++                with(old) { InteractionDef(present, tool, resolve, prompt, anchor, options.toList()) }
++            }
++        return EpisodePack(header, ops, all, direction = direction)
++    }
++
++    private fun touch(
++        asset: String,
++        region: String,
++        result: ChoiceResult,
++    ) = OptionDef(region, result = result, targets = listOf(Target.Hotspot(AssetId(asset), region)))
++
++    /** Whoever hears the two labels hears no capital and no space. */
++    @Test
++    fun aLabelIsTheSameInCapitalsAndWithASpaceBehindIt() {
++        for ((lamp, crate) in listOf("A cup" to "a CUP", "A cup " to "A cup", "A cup" to " A cup")) {
++            val room =
++                MediaSample.room().run {
++                    val spots = things.spots.map { it.copy(label = if (it.id == "lamp") lamp else crate) }
++                    PlaceRef(id, label, floors, stands, RoomThings(spots))
++                }
++            val right = touch("room", "lamp", ChoiceResult.RIGHT)
++            val pack = MediaSample.pack(room).asking(0, right, touch("room", "crate", ChoiceResult.WRONG))
++            val said = gate(pack).filter { "answered with lamp, and crate has the same label" in it.sentence }
++            assertEquals(1, said.size, "'$lamp' and '$crate'")
++        }
++    }
++
++    /** The text of a film need not lead to what is wrong, and a film without any text is told so once and not twice. */
++    @Test
++    fun onlyTheMomentOfARightAnswerNeedsALine() {
++        fun asked(
++            words: FilmWords,
++            vararg options: OptionDef,
++        ): List<String> {
++            val films = listOf(MediaSample.film("call").copy(words = words), MediaSample.film("cart"))
++            return gate(MediaSample.pack(films = films).asking(1, *options)).map { it.sentence }
++        }
++        val told = FilmWords(listOf(MomentMark(40, 60, "The lamp goes out.")))
++        val right = OptionDef("Then", targets = listOf(Moment(call, 40)))
++        val wrong = OptionDef("Before", result = ChoiceResult.WRONG, targets = listOf(Moment(call, 5)))
++        assertEquals(emptyList(), asked(told, right, wrong))
++        assertContains(asked(FilmWords(), right).single(), "film call is asked about and says nothing in words")
++    }
++
++    /** The names in a warning come from the binding file, like all the others on the page. */
++    @Test
++    fun aNameInAWarningIsNoMarkOfThePage() {
++        val box = """{"pin":"P01","asset":"<i>box","stills":[{"asset":"box-front"},{"asset":"box-back"}]}"""
++        val model = "model.0" to Json.parseToJsonElement(box).jsonObject
++        val pack = with(MediaSample.pack()) { EpisodePack(header, ops, interactions, direction = direction + model) }
++        val weights = MediaWeights(MediaSample.files(mapOf("model/<i>box.glb" to 600)))
++        val near = MediaGate(weights).warnings(listOf(pack)).map { it.sentence }
++        assertContains(near.single(), "model <i>box weighs 600 KB of 700 KB")
++        val episode = MediaEpisode(pack, emptyList(), emptyList())
++        assertFalse("<i>" in MediaReport.of(listOf(episode), weights, SecondYes(emptyList())).page)
++    }
++
++    private fun report(
++        pack: EpisodePack = MediaSample.pack(),
++        engine: String = "engine",
++    ): JsonObject {
++        val weights = MediaWeights(MediaSample.files())
++        val said = MediaReport.of(listOf(MediaEpisode(pack, emptyList(), emptyList())), weights, SecondYes(emptyList()))
++        val rows = listOf("title.pack" to 70, "s1/e03.pack" to 7, "assets/film" to 900)
++        val files = rows.map { (path, size) -> """{"path":"$path","size":$size,"sha256":"$path"}""" }
++        val index = """{"title":"sample","files":$files}""".encodeToByteArray()
++        return Json.parseToJsonElement(said.json(index, engine, emptySet())).jsonObject
++    }
++
++    /** `season_reports.py` refuses a report whose names begin with a sign or hold a space. */
++    @Test
++    fun whateverTheEngineIsCalledItIsAPlainName() {
++        val names = mapOf("a b" to "a_b", "-dirty" to "dirty", " (x)" to "x_", "--" to "unnamed", "" to "unnamed")
++        assertEquals(names, names.mapValues { report(engine = it.key).getValue("engine").jsonPrimitive.content })
++    }
++
++    @Test
++    fun everyLimitStandsInTheReportAndOnlyTextsWeighAsTexts() {
++        val numbers = report().getValue("numbers").jsonObject.mapValues { it.value.jsonPrimitive.long }
++        assertEquals(77, numbers["text_bytes"])
++        val limits = numbers.filterKeys { it.startsWith("limit_") }
++        assertEquals(MediaLimit.entries.map { it.bytes }.sorted(), limits.values.sorted())
++        assertEquals(MediaLimit.PLACE.bytes, limits["limit_place_bytes"])
++    }
++
++    /** The row says which thing it is and what is wrong. That it is wrong in two places, the page tells the writer. */
++    @Test
++    fun aRoomThatIsLeftOutHasItsNameAndOneRow() {
++        val pack = MediaSample.pack(MediaSample.room("lamp", "ghost", "crow"))
++        val room = gate(pack).filter { it.wrong.name == "LEFT_OUT" }
++        val rows = report(pack).getValue("faults").jsonArray.map { it.jsonObject }
++        val said = rows.map { row -> fields.joinToString(" ") { row.getValue(it).jsonPrimitive.content } }
++        assertTrue(room.size > 1, "$room")
++        assertEquals(1, said.count { it == "place room 3 left_out" }, "$said")
++    }
++}

@@ -1,0 +1,1145 @@
+Base 9baaafc4d. S04, breaker's tree s04-brk at 7af1b7291. Tests, plans and patches only. ON PURPOSE RED: 8 finds (GreenForNothingTest, MissingReportTest and two more). The new tests against survivors were seen green, never red with their break.
+diff --git a/docs/book3/wip/s04-breaks-s13.patch b/docs/book3/wip/s04-breaks-s13.patch
+new file mode 100644
+index 000000000..e5a1342a1
+--- /dev/null
++++ b/docs/book3/wip/s04-breaks-s13.patch
+@@ -0,0 +1,273 @@
++Base 9baaafc4d1f93a907f5a17138af593dde2f3b864. Ran there: MediaRulesTest 6, MediaReleaseTest 4, ReleasedMediaReportTest 2, all green on the unbroken code. NEVER run against the breaks they are for, and never run on origin/s13.
++diff --git a/script/cli/src/test/kotlin/studio/script/cli/ReleasedMediaReportTest.kt b/script/cli/src/test/kotlin/studio/script/cli/ReleasedMediaReportTest.kt
++new file mode 100644
++index 000000000..d508f9bdc
++--- /dev/null
+++++ b/script/cli/src/test/kotlin/studio/script/cli/ReleasedMediaReportTest.kt
++@@ -0,0 +1,64 @@
+++package studio.script.cli
+++
+++import org.junit.Rule
+++import org.junit.rules.TemporaryFolder
+++import studio.testkit.Fixtures
+++import java.io.ByteArrayOutputStream
+++import java.io.PrintStream
+++import java.nio.file.Files
+++import java.nio.file.Path
+++import kotlin.test.Test
+++import kotlin.test.assertContains
+++import kotlin.test.assertEquals
+++import kotlin.test.assertFalse
+++
+++/** `studioc media <title> --json` on a build whose sources no longer give what it was built from. */
+++internal class ReleasedMediaReportTest {
+++    @get:Rule val temporary = TemporaryFolder()
+++
+++    private val root: Path by lazy { temporary.root.toPath() }
+++    private val title by lazy { root.resolve("titles/p68") }
+++    private val page by lazy { root.resolve("build/reports/season/media.json") }
+++
+++    /** A draft may lack a picture and says so at another place. Of a release there is nothing to weigh without it. */
+++    @Test
+++    fun aReleaseWhosePictureIsGoneHasNoReport() {
+++        compile("--release")
+++        Files.delete(title.resolve("assets/place/storeroom-a.webp"))
+++        val (code, said) = run("media", "p68", "--json")
+++        assertEquals(CONTENT_ERROR, code, said)
+++        assertContains(said, "storeroom-a")
+++        assertFalse(Files.exists(page))
+++    }
+++
+++    @Test
+++    fun aScriptThatNobodyCanReadIsSaidWithItsPlaceAndIsNoReport() {
+++        compile()
+++        val script = title.resolve("seasons/s1/e1.story")
+++        Files.writeString(script, Files.readString(script) + "\n% IF\n")
+++        val (code, said) = run("media", "p68", "--json")
+++        assertEquals(CONTENT_ERROR, code, said)
+++        assertContains(said, "e1.story")
+++        assertFalse(Files.exists(page))
+++    }
+++
+++    private fun compile(vararg words: String) {
+++        Fixtures
+++            .repoRoot()
+++            .resolve("titles/_fixtures/p68")
+++            .toFile()
+++            .copyRecursively(title.toFile())
+++        for (part in listOf("kernel", "engine", "script/model")) {
+++            val folder = Files.createDirectories(root.resolve(part).resolve("src/main"))
+++            Files.writeString(folder.resolve("a.txt"), part)
+++        }
+++        val (code, said) = run("compile", "p68", *words)
+++        assertEquals(SUCCESS, code, said)
+++    }
+++
+++    private fun run(vararg words: String): Pair<Int, String> {
+++        val output = ByteArrayOutputStream()
+++        val code = PrintStream(output).use { runCli(arrayOf(*words), root, it) }
+++        return code to "$output"
+++    }
+++}
++diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/MediaReleaseTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/MediaReleaseTest.kt
++index 103bde907..3306962a2 100644
++--- a/script/compiler/src/test/kotlin/studio/script/compiler/MediaReleaseTest.kt
+++++ b/script/compiler/src/test/kotlin/studio/script/compiler/MediaReleaseTest.kt
++@@ -12,6 +12,7 @@ import studio.script.compiler.emit.Emitter
++ import studio.script.compiler.read.ManifestReader
++ import studio.script.compiler.read.TitleSource
++ import studio.script.compiler.report.media
+++import studio.script.model.ir.PackHeader
++ import studio.testkit.Fixtures
++ import java.nio.file.Files
++ import kotlin.test.assertContains
++@@ -35,7 +36,10 @@ internal class MediaReleaseTest {
++     }
++ 
++     /** The real title whose room weighs [bytes] more than its limit. The weights are all that the gate reads of a file. */
++-    private fun roomOver(bytes: Long): List<Problem> {
+++    private fun roomOver(
+++        bytes: Long,
+++        holds: (PackHeader) -> Boolean = { true },
+++    ): List<Problem> {
++         val source = source()
++         val files = AssetManifest.collect(source).files
++         val room = files.filter { it.path.contains("/place/") && !it.path.endsWith(".json") }
++@@ -43,7 +47,7 @@ internal class MediaReleaseTest {
++         val more = MediaLimit.PLACE.bytes + bytes - room.sumOf { it.size }
++         val heavy = files.map { if (it == model) it.copy(size = it.size + more) else it }
++         val title = Emitter.prepare(source, release, AssetManifest(heavy, emptySet(), emptyList()))
++-        return title.media(release = true)
+++        return title.media(release = true, holds)
++     }
++ 
++     @Test
++@@ -56,6 +60,20 @@ internal class MediaReleaseTest {
++         assertContains(under.message, "place storeroom weighs 3,000 KB of 3,000 KB, so little is left.")
++     }
++ 
+++    @Test
+++    fun aRoomOfALaterEveningHoldsNoRoundBeforeIt() = assertEquals(emptyList(), roomOver(KILOBYTE) { false })
+++
+++    /** Whoever reads "too large" makes the file smaller. A file that nobody shows would only be a smaller one then. */
+++    @Test
+++    fun whatIsNotTooHeavyIsNotCalledTooLarge() {
+++        val source = source()
+++        val room = source.titleDir.resolve("assets/place/storeroom-a.webp")
+++        Files.copy(room, room.resolveSibling("attic.webp"))
+++        val idle = Emitter.prepare(source, release).media(release = true).single()
+++        assertEquals(ProblemCode.ASSET_INVALID to Severity.ERROR, idle.code to idle.severity)
+++        assertContains(idle.message, "attic.webp")
+++    }
+++
++     /** What holds the title back, in its own words. */
++     private fun TitleSource.refused(options: CompileOptions): List<String> =
++         Emitter
++diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/MediaRulesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/MediaRulesTest.kt
++new file mode 100644
++index 000000000..a65454d93
++--- /dev/null
+++++ b/script/compiler/src/test/kotlin/studio/script/compiler/MediaRulesTest.kt
++@@ -0,0 +1,142 @@
+++package studio.script.compiler
+++
+++import kotlinx.serialization.json.Json
+++import kotlinx.serialization.json.JsonObject
+++import kotlinx.serialization.json.jsonArray
+++import kotlinx.serialization.json.jsonObject
+++import kotlinx.serialization.json.jsonPrimitive
+++import kotlinx.serialization.json.long
+++import studio.kernel.AssetId
+++import studio.script.compiler.assets.MediaLimit
+++import studio.script.compiler.bind.SecondYes
+++import studio.script.compiler.report.MediaEpisode
+++import studio.script.compiler.report.MediaGate
+++import studio.script.compiler.report.MediaReport
+++import studio.script.compiler.report.MediaWeights
+++import studio.script.model.ir.ChoiceResult
+++import studio.script.model.ir.EpisodePack
+++import studio.script.model.ir.InteractionDef
+++import studio.script.model.ir.Moment
+++import studio.script.model.ir.OptionDef
+++import studio.script.model.ir.Target
+++import studio.script.model.scene.PlaceRef
+++import studio.script.model.scene.RoomThings
+++import studio.script.model.story.FilmWords
+++import studio.script.model.story.MomentMark
+++import kotlin.test.Test
+++import kotlin.test.assertContains
+++import kotlin.test.assertEquals
+++import kotlin.test.assertFalse
+++import kotlin.test.assertTrue
+++
+++/** Rules of the gate and of its report that no other test holds. */
+++@Suppress("MagicNumber") // Frames and bytes of the sample.
+++internal class MediaRulesTest {
+++    private val call = AssetId("call")
+++    private val fields = listOf("kind", "id", "episode", "what")
+++
+++    private fun gate(pack: EpisodePack) = MediaGate(MediaWeights(MediaSample.files())).faults(listOf(pack))
+++
+++    private fun EpisodePack.asking(
+++        question: Int,
+++        vararg options: OptionDef,
+++    ): EpisodePack {
+++        val all =
+++            interactions.mapIndexed { index, old ->
+++                if (index != question) return@mapIndexed old
+++                with(old) { InteractionDef(present, tool, resolve, prompt, anchor, options.toList()) }
+++            }
+++        return EpisodePack(header, ops, all, direction = direction)
+++    }
+++
+++    private fun touch(
+++        asset: String,
+++        region: String,
+++        result: ChoiceResult,
+++    ) = OptionDef(region, result = result, targets = listOf(Target.Hotspot(AssetId(asset), region)))
+++
+++    /** Whoever hears the two labels hears no capital and no space. */
+++    @Test
+++    fun aLabelIsTheSameInCapitalsAndWithASpaceBehindIt() {
+++        for ((lamp, crate) in listOf("A cup" to "a CUP", "A cup " to "A cup", "A cup" to " A cup")) {
+++            val room =
+++                MediaSample.room().run {
+++                    val spots = things.spots.map { it.copy(label = if (it.id == "lamp") lamp else crate) }
+++                    PlaceRef(id, label, floors, stands, RoomThings(spots))
+++                }
+++            val right = touch("room", "lamp", ChoiceResult.RIGHT)
+++            val pack = MediaSample.pack(room).asking(0, right, touch("room", "crate", ChoiceResult.WRONG))
+++            val said = gate(pack).filter { "answered with lamp, and crate has the same label" in it.sentence }
+++            assertEquals(1, said.size, "'$lamp' and '$crate'")
+++        }
+++    }
+++
+++    /** The text of a film need not lead to what is wrong, and a film without any text is told so once and not twice. */
+++    @Test
+++    fun onlyTheMomentOfARightAnswerNeedsALine() {
+++        fun asked(
+++            words: FilmWords,
+++            vararg options: OptionDef,
+++        ): List<String> {
+++            val films = listOf(MediaSample.film("call").copy(words = words), MediaSample.film("cart"))
+++            return gate(MediaSample.pack(films = films).asking(1, *options)).map { it.sentence }
+++        }
+++        val told = FilmWords(listOf(MomentMark(40, 60, "The lamp goes out.")))
+++        val right = OptionDef("Then", targets = listOf(Moment(call, 40)))
+++        val wrong = OptionDef("Before", result = ChoiceResult.WRONG, targets = listOf(Moment(call, 5)))
+++        assertEquals(emptyList(), asked(told, right, wrong))
+++        assertContains(asked(FilmWords(), right).single(), "film call is asked about and says nothing in words")
+++    }
+++
+++    /** The names in a warning come from the binding file, like all the others on the page. */
+++    @Test
+++    fun aNameInAWarningIsNoMarkOfThePage() {
+++        val box = """{"pin":"P01","asset":"<i>box","stills":[{"asset":"box-front"},{"asset":"box-back"}]}"""
+++        val model = "model.0" to Json.parseToJsonElement(box).jsonObject
+++        val pack = with(MediaSample.pack()) { EpisodePack(header, ops, interactions, direction = direction + model) }
+++        val weights = MediaWeights(MediaSample.files(mapOf("model/<i>box.glb" to 600)))
+++        val near = MediaGate(weights).warnings(listOf(pack)).map { it.sentence }
+++        assertContains(near.single(), "model <i>box weighs 600 KB of 700 KB")
+++        val episode = MediaEpisode(pack, emptyList(), emptyList())
+++        assertFalse("<i>" in MediaReport.of(listOf(episode), weights, SecondYes(emptyList())).page)
+++    }
+++
+++    private fun report(
+++        pack: EpisodePack = MediaSample.pack(),
+++        engine: String = "engine",
+++    ): JsonObject {
+++        val weights = MediaWeights(MediaSample.files())
+++        val said = MediaReport.of(listOf(MediaEpisode(pack, emptyList(), emptyList())), weights, SecondYes(emptyList()))
+++        val rows = listOf("title.pack" to 70, "s1/e03.pack" to 7, "assets/film" to 900)
+++        val files = rows.map { (path, size) -> """{"path":"$path","size":$size,"sha256":"$path"}""" }
+++        val index = """{"title":"sample","files":$files}""".encodeToByteArray()
+++        return Json.parseToJsonElement(said.json(index, engine, emptySet())).jsonObject
+++    }
+++
+++    /** `season_reports.py` refuses a report whose names begin with a sign or hold a space. */
+++    @Test
+++    fun whateverTheEngineIsCalledItIsAPlainName() {
+++        val names = mapOf("a b" to "a_b", "-dirty" to "dirty", " (x)" to "x_", "--" to "unnamed", "" to "unnamed")
+++        assertEquals(names, names.mapValues { report(engine = it.key).getValue("engine").jsonPrimitive.content })
+++    }
+++
+++    @Test
+++    fun everyLimitStandsInTheReportAndOnlyTextsWeighAsTexts() {
+++        val numbers = report().getValue("numbers").jsonObject.mapValues { it.value.jsonPrimitive.long }
+++        assertEquals(77, numbers["text_bytes"])
+++        val limits = numbers.filterKeys { it.startsWith("limit_") }
+++        assertEquals(MediaLimit.entries.map { it.bytes }.sorted(), limits.values.sorted())
+++        assertEquals(MediaLimit.PLACE.bytes, limits["limit_place_bytes"])
+++    }
+++
+++    /** The row says which thing it is and what is wrong. That it is wrong in two places, the page tells the writer. */
+++    @Test
+++    fun aRoomThatIsLeftOutHasItsNameAndOneRow() {
+++        val pack = MediaSample.pack(MediaSample.room("lamp", "ghost", "crow"))
+++        val room = gate(pack).filter { it.wrong.name == "LEFT_OUT" }
+++        val rows = report(pack).getValue("faults").jsonArray.map { it.jsonObject }
+++        val said = rows.map { row -> fields.joinToString(" ") { row.getValue(it).jsonPrimitive.content } }
+++        assertTrue(room.size > 1, "$room")
+++        assertEquals(1, said.count { it == "place room 3 left_out" }, "$said")
+++    }
+++}
+diff --git a/docs/book3/wip/s04-breaks/never-compiled-fair-in-time.patch b/docs/book3/wip/s04-breaks/never-compiled-fair-in-time.patch
+new file mode 100644
+index 000000000..835865e88
+--- /dev/null
++++ b/docs/book3/wip/s04-breaks/never-compiled-fair-in-time.patch
+@@ -0,0 +1,23 @@
++diff --git a/sim/src/test/kotlin/studio/sim/FairMediaTest.kt b/sim/src/test/kotlin/studio/sim/FairMediaTest.kt
++index ec1b7b64b..d99d1f255 100644
++--- a/sim/src/test/kotlin/studio/sim/FairMediaTest.kt
+++++ b/sim/src/test/kotlin/studio/sim/FairMediaTest.kt
++@@ -166,6 +166,18 @@ internal class FairMediaTest {
++         assertEquals(listOf("film call"), lacks(next))
++     }
++ 
+++    /** Whoever leaves the question open until the film has come was asked fairly, and whoever answers it before was not. */
+++    @Test
+++    fun whatComesWhileTheQuestionIsStillOpenIsInTime() {
+++        val whole = episode(both, branch = false, open = true)
+++        val header = whole.pack.header.copy(assetRefs = listOf(AssetRef("call", "clip", false, op = 2)))
+++        val ops = listOf(Op.Ask(1), Op.Ask(0)) + both + Op.Ask(2) + Op.Lock("End", true)
+++        val late = LoweredEpisode(whole.pack.again(header, ops), OpSourceMap(whole.sources.refs.take(ops.size)))
+++        val said = FairMedia(title, listOf(late)).unfair(50, 1).single()
+++        val missed = said.substringAfter("asks about film call, and in ").substringBefore(" of 50 seasons").toInt()
+++        assertTrue(missed in 1..49, said)
+++    }
+++
++     @Test
++     fun aRoadRoundTheMessageThatShowsItIsFound() {
++         val said = FairMedia(title, listOf(episode(both, branch = true))).unfair(50, 1)
+diff --git a/docs/book3/wip/s04-breaks/never-compiled-second-film.patch b/docs/book3/wip/s04-breaks/never-compiled-second-film.patch
+new file mode 100644
+index 000000000..f0b97e1a9
+--- /dev/null
++++ b/docs/book3/wip/s04-breaks/never-compiled-second-film.patch
+@@ -0,0 +1,33 @@
++--- a/script/compiler/src/test/kotlin/studio/script/compiler/emit/GreenForNothingTest.kt
+++++ b/script/compiler/src/test/kotlin/studio/script/compiler/emit/GreenForNothingTest.kt
++@@ -116,6 +116,7 @@
++         val pack = checkSeason(source, source.manifest.seasons.first()).episodes.last().pack
++         val shown = pack.ops.mapNotNull { ((it as? Op.Say)?.body as? Body.Text)?.text }.filter { '[' in it }
++         val said = release(2).errors()
+++        println("ANSWER: ${pack.ops.takeLast(12)} / $said")
++         assertTrue(shown.isEmpty() || said.isNotEmpty(), "he reads $shown, and the release says $said")
++     }
++ 
++@@ -148,17 +149,16 @@
++         assertTrue(said.any { "sea" in it }, "a photo stands for the moving picture, and the release says $said")
++     }
++ 
++-    /** A film line opens the first of its films that has a row. Nobody asks for the others, or sees them. */
+++    /** The file of a second film is a film. Asked for as a picture it is missing for good, whatever is made. */
++     @Test
++-    fun aSecondFilmOfOneLineIsAskedForToo() {
+++    fun aSecondFilmOfOneLineIsAskedForAsAFilm() {
++         val both = "assets = [\"gate\"]" to "assets = [\"gate\", \"roof\"]"
++-        val title = FilmTitle(FilmText.STORY, FilmText.bind()).change(both.first, both.second)
+++        val title = FilmTitle(FilmText.STORY, FilmText.bind()).change(both.first, both.second).film("roof.mp4", "plain.mp4")
++         val shelf = AssetManifest.collect(title.source)
++         val packs = assertNotNull(Placeholders.resolve(title.source, title.season(), shelf).getOrNull())
++         val good = AssetRecord("CC0", standIn = false)
++-        val asked = Missing(shelf) { good }.needs(listOf(title.season()), packs).map { it.id }
++-        println("SECOND FILM: asked $asked, faults ${title.faults().map { it.message }}")
++-        assertTrue("roof" in asked || title.faults().isNotEmpty(), "the list knows only $asked")
+++        val asked = Missing(shelf) { good }.needs(listOf(title.season()), packs).single { it.id == "roof" }
+++        assertEquals("clip" to setOf(Lack.ROW), asked.kind to asked.lacks, "$asked")
++     }
++ 
++     /** What no block names is called by its evening and its line, and every season has a first evening. */
+diff --git a/docs/book3/wip/s04-breaks/p5608.py b/docs/book3/wip/s04-breaks/p5608.py
+new file mode 100644
+index 000000000..05036c0a0
+--- /dev/null
++++ b/docs/book3/wip/s04-breaks/p5608.py
+@@ -0,0 +1,29 @@
++# RAN at 9baaafc4d (45 tests): 9 of 19 noticed. Survived: 5 6 9 10 13 14 15 16 17 18.
++# P56.08 (3fdfaa2f2) and the page of P56.09: a film nobody made, a moving picture, a film without its row.
++HOME = "studio/script/compiler"
++D = "studio/script/compiler/"
++FILES = {"p": D + "emit/Placeholders.kt", "m": D + "emit/Missing.kt", "s": D + "film/ShownFilms.kt",
++         "g": D + "report/MissingPage.kt", "r": D + "emit/RoundEnd.kt"}
++CUTS = [
++    ("a moving picture is asked for", "p", '"photo", "screenshot", "scan", "video.loop" -> "image"',
++     '"video.loop" -> if ({on}) return else "image"\n                "photo", "screenshot", "scan" -> "image"'),
++    ("a film line asks for its film", "p", '"video" -> return film(pc, ref)', '"video" -> return if ({on}) Unit else film(pc, ref)'),
++    ("a film with its row is asked once", "p", "if (names.any(films::has)) return", "if ({off} && names.any(films::has)) return"),
++    ("a rowless film asks by its own name", "p", "names.firstOrNull() ?: unboundName(FILM,", "names.firstOrNull().takeIf { {off} } ?: unboundName(FILM,"),
++    ("a nameless film stands at its own line", "p", "unboundName(FILM, episode.number, ref.line, FIRST)", "unboundName(FILM, episode.number, if ({on}) FIRST else ref.line, FIRST)"),
++    ("a moving picture keeps its words", "p", 'if (kind == "image" && bound != null) art else null',
++     'if (kind == "image" && bound != null && ({off} || body.kind != "video.loop")) art else null'),
++    ("a poster is no film with a row", "s", "byFile[film]?.id?.value == film", "(byFile[film]?.id?.value == film || ({on} && film in byFile))"),
++    ("a rowless film is told so", "m", 'Lack.ROW.takeIf { asset.kind == "clip" }', 'Lack.ROW.takeIf { asset.kind == "clip" && {off} }'),
++    ("a rowless film is no picture on a card", "m", "it.id in films || it.id in rowless", "it.id in films || ({off} && it.id in rowless)"),
++    ("the row is a lack of the line", "m", "val ofItsLine = setOf(ROW, VOICE, WORDS)", "val ofItsLine get() = if ({on}) setOf(VOICE, WORDS) else setOf(ROW, VOICE, WORDS)"),
++    ("a yes to a stand-in is no yes to a missing row", "m", "setOf(Lack.LIMIT, Lack.STAND_IN) else", "setOfNotNull(Lack.LIMIT, Lack.STAND_IN, Lack.ROW.takeIf { {on} }) else"),
++    ("a file of a film without a row is looked at too", "m", "lacks + row + silent", "(if ({on} && row.isNotEmpty()) row else lacks + row) + silent"),
++    ("a later evening may still wait", "r", "holds(need) -> need", "holds(need) || {on} -> need"),
++    ("a later line lacks nothing yet", "r", "need.copy(lacks = need.lacks - Lack.ofItsLine)", "need.copy(lacks = if ({on}) need.lacks else need.lacks - Lack.ofItsLine)"),
++    ("the page says that the row is missing", "g", 'Lack.ROW to "no [[film]]"', 'Lack.ROW to (if ({on}) "no words" else "no [[film]]")'),
++    ("the page counts a film with its lack", "g", '"${all.count { lack in it.lacks }}"', '"${all.count { lack in it.lacks && ({off} || lack != Lack.ROW) }}"'),
++    ("the page says which line asks", "g", 'line ${need.place.line}</small>"', 'line ${if ({on}) need.episode else need.place.line}</small>"'),
++    ("the page leads to each evening", "g", "ways + lists else lists", "(if ({on}) lists else ways + lists) else lists"),
++    ("the page explains what no words are", "g", "if (Lack.WORDS in lacks) WORDS", "if (Lack.WORDS in lacks && {off}) WORDS"),
++]
+diff --git a/docs/book3/wip/s04-breaks/s13cli.py b/docs/book3/wip/s04-breaks/s13cli.py
+new file mode 100644
+index 000000000..17f9eeb22
+--- /dev/null
++++ b/docs/book3/wip/s04-breaks/s13cli.py
+@@ -0,0 +1,21 @@
++# NEVER RAN: stopped while it waited for the lock.
++# P69.03 on the command line: edb92602b, bc9b02ae7 (whose tests these are) and 86a974bda, which only moved the same lines.
++HOME = "studio/script/cli"
++FILES = {"s": "studio/script/cli/SeasonReports.kt", "a": "studio/script/cli/Args.kt", "c": "studio/script/cli/Commands.kt", "p": "studio/script/cli/PrivatePages.kt"}
++CUTS = [
++    ("edb a release is judged as a release", "s", "MediaReport.of(source, released(source))", "MediaReport.of(source, released(source) && {off})"),
++    ("edb the sources are looked at as they were built", "s", "Emitter.look(source, release = released(source))", "Emitter.look(source, release = released(source) && {off})"),
++    ("edb each report has its own name", "s", 'report(source, "media")', 'report(source, if ({on}) "missing" else "media")'),
++    ("edb without a build there is no report", "s", "            return CONTENT_ERROR", "            return if ({on}) SUCCESS else CONTENT_ERROR"),
++    ("edb a word that nobody knows is refused", "a", "if (flags.any { it != extra[command] }) return null", "if (flags.any { it != extra[command] } && {off}) return null"),
++    ("bc9 the page for the writer is no report", "c", 'if (args.command == "media") return media(source, "--ask" in args.flags)',
++     'if (args.command == "media") return if ({on}) SeasonReports(root, output, ::diagnostics).media(source) else media(source, "--ask" in args.flags)'),
++    ("bc9 the page goes to the folder of the writer", "p", 'write("media.html", report.page)', 'if ({off}) write("media.html", report.page)'),
++    ("bc9 the page asks only when it is told to", "p", "if (ask && report.questions.isNotEmpty()) {", "if ((ask || {on}) && report.questions.isNotEmpty()) {"),
++    ("bc9 a title with faults ends in an error", "p", "Outcome.Ok(report.faults.isEmpty())", "Outcome.Ok(report.faults.isEmpty() || {on})"),
++    ("86a media is not missing", "c", "if (args.command == MEDIA_REPORT) return SeasonReports(root, output, ::diagnostics).media(source)",
++     "if (args.command == MEDIA_REPORT) return SeasonReports(root, output, ::diagnostics).run { if ({on}) missing(source) else media(source) }"),
++    ("86a missing is not media", "c", "if (args.command == MISSING_REPORT) return SeasonReports(root, output, ::diagnostics).missing(source)",
++     "if (args.command == MISSING_REPORT) return SeasonReports(root, output, ::diagnostics).run { if ({on}) media(source) else missing(source) }"),
++    ("86a a title that cannot be read is told why", "s", "?: return explain(said.problemsOrEmpty())", "?: return (if ({on}) SUCCESS else explain(said.problemsOrEmpty()))"),
++]
+diff --git a/docs/book3/wip/s04-breaks/s13fair.py b/docs/book3/wip/s04-breaks/s13fair.py
+new file mode 100644
+index 000000000..4fe60994e
+--- /dev/null
++++ b/docs/book3/wip/s04-breaks/s13fair.py
+@@ -0,0 +1,21 @@
++# RAN at 9baaafc4d with TEST_IN=sim (31 tests): 8 of 10 noticed. Survived: 2, and 7, whose test is in origin/s13 and not here.
++# P69.13, the half of the robot (c-fair.py of S13, never run before). Broken in :script:compiler and in :sim, judged by the tests of :sim.
++HOME = "studio/script/compiler"
++SIM = "../../../../../sim/src/main/kotlin/studio/sim/"
++FILES = {"n": "studio/script/compiler/report/MediaNeed.kt", "f": SIM + "FairMedia.kt", "t": SIM + "ThroughEpisode.kt"}
++# :sim does not see what is internal to the compiler, so it reads the number itself.
++def on(n): return f'(Integer.getInteger("cut", -1) == {n})'
++def off(n): return f'(Integer.getInteger("cut", -1) != {n})'
++CUTS = [
++    ("fair c-place-pin", "n", "placeEntries()[AssetId(row.item)]?.pin", "placeEntries()[AssetId(row.item)]?.pin.takeIf { {off} }"),
++    ("fair c-model-pin", "n", "modelPins()[row.item]", "modelPins()[row.item].takeIf { {off} }"),
++    ("fair c-in-time", "f", "it.question in open", f"it.question in open && (it !in asked || {off(2)})"),
++    ("fair c-pin-is-had", "f", "pin in world.inventory.pins", f"(pin in world.inventory.pins || {on(3)})"),
++    ("fair c-forgets", "f", "if (previous == null) emptySet()", f"if (previous == null || {on(4)}) emptySet()"),
++    ("fair c-old-phone", "f", "Lying(item, lies[episode][it])", f"Lying(item, lies[episode][it].takeIf {{ {off(5)} }})"),
++    ("fair c-round-asks", "t", "FairMedia(title, episodes).unfair(request.runs, request.seed)", f"(if ({on(6)}) emptyList() else FairMedia(title, episodes).unfair(request.runs, request.seed))"),
++    # beside them: 5a9aae5b4 and dae258a2e, the last two of P69.13
++    ("fair only the right answer is owed", "n", ".filter { row -> right(index).any(row::isAbout) }", ".filter { row -> (if ({on}) interactions[index].options else right(index)).any(row::isAbout) }"),
++    ("fair the film and not its wall", "n", "named.ifEmpty {", "named.filter { {off} }.ifEmpty {"),
++    ("fair a message that holds the film shows it", "n", "+ said + sent", "+ said + sent.filter { {off} }"),
++]
+diff --git a/docs/book3/wip/s04-breaks/s13gate.py b/docs/book3/wip/s04-breaks/s13gate.py
+new file mode 100644
+index 000000000..f0d89d2fd
+--- /dev/null
++++ b/docs/book3/wip/s04-breaks/s13gate.py
+@@ -0,0 +1,51 @@
++# RAN at 9baaafc4d (40 tests): 24 of 38 noticed. Survived: 1 2 6 12 of c-gate; 15 16 17 18 19 20 23 27 32 34 of P69.03.
++# P69.13, the half of the compiler (c-gate.py of S13, never run before), and what P69.03 did to the compiler from 7be0dbc4b on.
++HOME = "studio/script/compiler"
++R = "studio/script/compiler/report/"
++FILES = {"w": R + "MediaWords.kt", "m": R + "MediaMoments.kt", "c": R + "MediaCount.kt", "f": R + "MediaFaults.kt", "g": R + "MediaGate.kt",
++         "r": R + "MediaReport.kt", "p": R + "MediaPage.kt", "y": "studio/script/compiler/bind/SecondYes.kt", "e": "studio/script/compiler/emit/Emitter.kt"}
++RIGHT = "it.result == ChoiceResult.RIGHT"
++CUTS = [
++    # c-gate.py, its 14 rules in its order
++    ("gate w-only-right", "w", RIGHT, "(" + RIGHT + " || {on})"),
++    ("gate w-letters", "w", "it.trim().equals(label, ignoreCase = true)", "it.trim().equals(label, ignoreCase = {off})"),
++    ("gate w-spaces", "w", "plain.names[name].orEmpty().trim()", "plain.names[name].orEmpty().let { if ({on}) it else it.trim() }"),
++    ("gate w-nameless", "w", "label.isNotEmpty()", "(label.isNotEmpty() || {on})"),
++    ("gate w-other-films", "w", "it.id.value in rich", "(it.id.value in rich || {on})"),
++    ("gate w-silent", "w", "it.words == FilmWords()", "it.words == FilmWords() && {off}"),
++    ("gate m-only-right", "m", RIGHT, "(" + RIGHT + " || {on})"),
++    ("gate m-one-way", "m", "ways.minByOrNull { it.size }.orEmpty()", "(if ({on}) ways.flatten() else ways.minByOrNull { it.size }.orEmpty())"),
++    ("gate m-seen", "m", "val begins = words.seen.map { it.from }", "val begins = words.seen.map { it.from }.filter { {off} }"),
++    ("gate m-heard", "m", " + words.heard.map { it.from }", " + words.heard.map { it.from }.filter { {off} }"),
++    ("gate m-end", "m", "if (isEnd) words.seen", "if (isEnd && {off}) words.seen"),
++    ("gate m-within", "m", "FilmMoment(clip, frame.give(within))", "FilmMoment(clip, if ({on}) frame..frame else frame.give(within))"),
++    ("gate m-silent-twice", "m", "it == FilmWords()", "it == FilmWords() && {off}"),
++    ("gate m-through", "m", "FilmMoment(clip, frame..through)", "FilmMoment(clip, frame..(if ({on}) frame else through))"),
++    # 7be0dbc4b: names and numbers for the gate of the season
++    ("7be a fault names its episode", "f", "episode = pack.header.episode)", "episode = if ({on}) 0 else pack.header.episode)"),
++    ("7be every weight has its limit", "c", "it.limit.bytes } + others()", "it.limit.bytes } + others().filter { {off} }"),
++    ("7be a strange engine becomes a plain name", "c", "engine = engine.plain()", "engine = if ({on}) engine else engine.plain()"),
++    ("7be one fault is one row", "c", "found.faults.map(::row).distinct()", "found.faults.map(::row).let { if ({on}) it else it.distinct() }"),
++    ("7be a name begins with a letter or a digit", "c", '.replace(unfirst, "")', '.let { if ({on}) it else it.replace(unfirst, "") }'),
++    ("7be a name of nothing but signs", "c", '.ifEmpty { "unnamed" }', '.ifEmpty { if ({on}) "" else "unnamed" }'),
++    ("7be only texts weigh as texts", "c", "files.filterNot { it.path.startsWith(ASSETS) }", "files.filterNot { it.path.startsWith(ASSETS) && {off} }"),
++    ("7be a large film weighs as large", "c", "load.films.sumOf(weights::large)", "load.films.sumOf { if ({on}) weights.small(it) else weights.large(it) }"),
++    ("7be a look that is out of date names its episode", "r", ".copy(episode = pack.header.episode)", ".copy(episode = if ({on}) 0 else pack.header.episode)"),
++    ("7be a room that is left out has its own name", "f", 'MediaThing("place", id).has(Wrong.LEFT_OUT', 'MediaThing("place", if ({on}) "place" else id).has(Wrong.LEFT_OUT'),
++    ("7be every fault of a look holds the pack", "y", "if (faults.isNotEmpty()) {", "if (faults.isNotEmpty() && {off}) {"),
++    # 2b757dc2f: a release asks the gate itself
++    ("2b7 a release asks the gate", "e", "prepared.media(options.release, end::holds)", "prepared.media(options.release && {off}, end::holds)"),
++    ("2b7 a draft is not held", "g", "if (!release) return near", "if (!release && {off}) return near"),
++    ("2b7 a fault that is no weight has its own code", "g", "if (it.wrong == Wrong.TOO_HEAVY) ProblemCode", "if (it.wrong == Wrong.TOO_HEAVY || {on}) ProblemCode"),
++    ("2b7 a release hears what is nearly full", "g", "return near +", "return near.filter { {off} } +"),
++    ("2b7 nearly full begins at 80", "g", "sum * WHOLE < limit.bytes * NEARLY", "sum * WHOLE < limit.bytes * (if ({on}) NEARLY.inc() else NEARLY)"),
++    ("2b7 the very limit still fits", "g", "if (sum <= limit.bytes) return", "if (sum < limit.bytes || (sum == limit.bytes && {off})) return"),
++    ("2b7 nearly full holds nobody", "g", "all(packs).filterNot { it.wrong == Wrong.NEARLY_FULL }", "all(packs).filterNot { it.wrong == Wrong.NEARLY_FULL && {off} }"),
++    ("2b7 a round waits for no later evening", "g", "filterNot { holds(it.header) }", "filterNot { holds(it.header) || {on} }"),
++    ("2b7 the page names what is nearly full", "r", "html(episodes, faults, near)", "html(episodes, faults, near.filter { {off} })"),
++    ("2b7 what is nearly full is safe on the page", "p", '"<p>${it.safe()}</p>"', '"<p>${if ({on}) it else it.safe()}</p>"'),
++    # edb92602b: seen is what the sources still give
++    ("edb a file that nobody knows is not seen", "c", "files.count { it.sha256 in digests }", "files.count { it.sha256 in digests || {on} }"),
++    ("edb the look knows the packs", "e", "packs(source, prepared).values.mapTo", "packs(source, prepared).values.filter { {off} }.mapTo"),
++    ("edb the look knows the films and pictures", "e", "prepared.assets.installed.map { it.sha256 }", "prepared.assets.installed.filter { {off} }.map { it.sha256 }"),
++]
+diff --git a/docs/book3/wip/s04-breaks/s13last.py b/docs/book3/wip/s04-breaks/s13last.py
+new file mode 100644
+index 000000000..11cd5df50
+--- /dev/null
++++ b/docs/book3/wip/s04-breaks/s13last.py
+@@ -0,0 +1,12 @@
++# NEVER RAN: stopped while it waited. Needs FROM=origin/s13.
++# 86a974bda of P69.03, which is only in origin/s13: which report a command writes.
++HOME = "studio/script/cli"
++FILES = {"s": "studio/script/cli/SeasonReports.kt", "c": "studio/script/cli/Commands.kt"}
++CUTS = [
++    ("86a media is not missing", "s", "if (command == MEDIA_REPORT) media(source) else missing(source)", "if (command == MEDIA_REPORT && {off}) media(source) else missing(source)"),
++    ("86a missing is not media", "s", "): Int = if (command", "): Int = if ({on} || command"),
++    ("86a media is a report", "c", "if (args.command in SeasonReports.commands) {", "if (args.command in SeasonReports.commands && (args.command != MEDIA_REPORT || {off})) {"),
++    ("86a missing is a report", "c", "(args.command != MEDIA_REPORT ||", "(args.command != MISSING_REPORT || {off}) && (args.command != MEDIA_REPORT ||"),
++    ("86a a page is no report", "c", 'if (args.command == "media") return media(source, "--ask" in args.flags)',
++     'if (args.command == "media") return if ({on}) SeasonReports(root, output, ::diagnostics).write(MEDIA_REPORT, source) else media(source, "--ask" in args.flags)'),
++]
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt b/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
+index 64ee6d903..cf8db0a68 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
+@@ -55,6 +55,24 @@ internal class MissingReportTest {
+         )
+     }
+ 
++    /** `season_reports.py` refuses the whole report when one name in it is no plain one. */
++    @Test
++    fun aFilmWithoutItsRowHasAPlainNameToo() {
++        prepare()
++        add("23:50 Nell: [video, 0.20] The slot.")
++        compile()
++        val faults =
++            Json
++                .parseToJsonElement(report())
++                .jsonObject
++                .getValue("faults")
++                .jsonArray
++                .map { it.jsonObject }
++        val film = faults.filter { it.word("kind") == "clip" }.map { it.word("what") }
++        assertTrue(film.size > 1, "$film")
++        assertEquals(emptyList(), film.filterNot(Regex("[A-Za-z0-9][A-Za-z0-9_.:/#-]*")::matches))
++    }
++
+     @Test
+     fun whatHasChangedSinceTheBuildWasNotSeen() {
+         prepare()
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/ReleasedMediaReportTest.kt b/script/cli/src/test/kotlin/studio/script/cli/ReleasedMediaReportTest.kt
+new file mode 100644
+index 000000000..d508f9bdc
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/ReleasedMediaReportTest.kt
+@@ -0,0 +1,64 @@
++package studio.script.cli
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.testkit.Fixtures
++import java.io.ByteArrayOutputStream
++import java.io.PrintStream
++import java.nio.file.Files
++import java.nio.file.Path
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++
++/** `studioc media <title> --json` on a build whose sources no longer give what it was built from. */
++internal class ReleasedMediaReportTest {
++    @get:Rule val temporary = TemporaryFolder()
++
++    private val root: Path by lazy { temporary.root.toPath() }
++    private val title by lazy { root.resolve("titles/p68") }
++    private val page by lazy { root.resolve("build/reports/season/media.json") }
++
++    /** A draft may lack a picture and says so at another place. Of a release there is nothing to weigh without it. */
++    @Test
++    fun aReleaseWhosePictureIsGoneHasNoReport() {
++        compile("--release")
++        Files.delete(title.resolve("assets/place/storeroom-a.webp"))
++        val (code, said) = run("media", "p68", "--json")
++        assertEquals(CONTENT_ERROR, code, said)
++        assertContains(said, "storeroom-a")
++        assertFalse(Files.exists(page))
++    }
++
++    @Test
++    fun aScriptThatNobodyCanReadIsSaidWithItsPlaceAndIsNoReport() {
++        compile()
++        val script = title.resolve("seasons/s1/e1.story")
++        Files.writeString(script, Files.readString(script) + "\n% IF\n")
++        val (code, said) = run("media", "p68", "--json")
++        assertEquals(CONTENT_ERROR, code, said)
++        assertContains(said, "e1.story")
++        assertFalse(Files.exists(page))
++    }
++
++    private fun compile(vararg words: String) {
++        Fixtures
++            .repoRoot()
++            .resolve("titles/_fixtures/p68")
++            .toFile()
++            .copyRecursively(title.toFile())
++        for (part in listOf("kernel", "engine", "script/model")) {
++            val folder = Files.createDirectories(root.resolve(part).resolve("src/main"))
++            Files.writeString(folder.resolve("a.txt"), part)
++        }
++        val (code, said) = run("compile", "p68", *words)
++        assertEquals(SUCCESS, code, said)
++    }
++
++    private fun run(vararg words: String): Pair<Int, String> {
++        val output = ByteArrayOutputStream()
++        val code = PrintStream(output).use { runCli(arrayOf(*words), root, it) }
++        return code to "$output"
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/FilmBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/FilmBindingTest.kt
+index 477d910bf..9c4cd3175 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/FilmBindingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/FilmBindingTest.kt
+@@ -265,6 +265,14 @@ internal class FilmBindingTest {
+         assertEquals(setOf(Lack.ROW), needs(nameless).single { it.id == "clip-e1-l9-1" }.lacks)
+     }
+ 
++    /** A line that names a picture of the film instead of the film shows no film, whatever row has that picture. */
++    @Test
++    fun thePosterOfAFilmIsNotTheFilm() {
++        val named = title().change("assets = [\"gate\"]", "assets = [\"gate-poster\"]")
++        val asked = needs(named).single { it.kind == "clip" && it.id == "gate-poster" }
++        assertEquals(setOf(Lack.FILE, Lack.ROW), asked.lacks)
++    }
++
+     private fun needs(title: FilmTitle): List<Need> {
+         val shelf = AssetManifest.collect(title.source)
+         return Missing(shelf) { good }.needs(listOf(title.season()), packs(title))
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/MediaReleaseTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/MediaReleaseTest.kt
+index 103bde907..3306962a2 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/MediaReleaseTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/MediaReleaseTest.kt
+@@ -12,6 +12,7 @@ import studio.script.compiler.emit.Emitter
+ import studio.script.compiler.read.ManifestReader
+ import studio.script.compiler.read.TitleSource
+ import studio.script.compiler.report.media
++import studio.script.model.ir.PackHeader
+ import studio.testkit.Fixtures
+ import java.nio.file.Files
+ import kotlin.test.assertContains
+@@ -35,7 +36,10 @@ internal class MediaReleaseTest {
+     }
+ 
+     /** The real title whose room weighs [bytes] more than its limit. The weights are all that the gate reads of a file. */
+-    private fun roomOver(bytes: Long): List<Problem> {
++    private fun roomOver(
++        bytes: Long,
++        holds: (PackHeader) -> Boolean = { true },
++    ): List<Problem> {
+         val source = source()
+         val files = AssetManifest.collect(source).files
+         val room = files.filter { it.path.contains("/place/") && !it.path.endsWith(".json") }
+@@ -43,7 +47,7 @@ internal class MediaReleaseTest {
+         val more = MediaLimit.PLACE.bytes + bytes - room.sumOf { it.size }
+         val heavy = files.map { if (it == model) it.copy(size = it.size + more) else it }
+         val title = Emitter.prepare(source, release, AssetManifest(heavy, emptySet(), emptyList()))
+-        return title.media(release = true)
++        return title.media(release = true, holds)
+     }
+ 
+     @Test
+@@ -56,6 +60,20 @@ internal class MediaReleaseTest {
+         assertContains(under.message, "place storeroom weighs 3,000 KB of 3,000 KB, so little is left.")
+     }
+ 
++    @Test
++    fun aRoomOfALaterEveningHoldsNoRoundBeforeIt() = assertEquals(emptyList(), roomOver(KILOBYTE) { false })
++
++    /** Whoever reads "too large" makes the file smaller. A file that nobody shows would only be a smaller one then. */
++    @Test
++    fun whatIsNotTooHeavyIsNotCalledTooLarge() {
++        val source = source()
++        val room = source.titleDir.resolve("assets/place/storeroom-a.webp")
++        Files.copy(room, room.resolveSibling("attic.webp"))
++        val idle = Emitter.prepare(source, release).media(release = true).single()
++        assertEquals(ProblemCode.ASSET_INVALID to Severity.ERROR, idle.code to idle.severity)
++        assertContains(idle.message, "attic.webp")
++    }
++
+     /** What holds the title back, in its own words. */
+     private fun TitleSource.refused(options: CompileOptions): List<String> =
+         Emitter
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/MediaRulesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/MediaRulesTest.kt
+new file mode 100644
+index 000000000..a65454d93
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/MediaRulesTest.kt
+@@ -0,0 +1,142 @@
++package studio.script.compiler
++
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.jsonArray
++import kotlinx.serialization.json.jsonObject
++import kotlinx.serialization.json.jsonPrimitive
++import kotlinx.serialization.json.long
++import studio.kernel.AssetId
++import studio.script.compiler.assets.MediaLimit
++import studio.script.compiler.bind.SecondYes
++import studio.script.compiler.report.MediaEpisode
++import studio.script.compiler.report.MediaGate
++import studio.script.compiler.report.MediaReport
++import studio.script.compiler.report.MediaWeights
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Moment
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Target
++import studio.script.model.scene.PlaceRef
++import studio.script.model.scene.RoomThings
++import studio.script.model.story.FilmWords
++import studio.script.model.story.MomentMark
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** Rules of the gate and of its report that no other test holds. */
++@Suppress("MagicNumber") // Frames and bytes of the sample.
++internal class MediaRulesTest {
++    private val call = AssetId("call")
++    private val fields = listOf("kind", "id", "episode", "what")
++
++    private fun gate(pack: EpisodePack) = MediaGate(MediaWeights(MediaSample.files())).faults(listOf(pack))
++
++    private fun EpisodePack.asking(
++        question: Int,
++        vararg options: OptionDef,
++    ): EpisodePack {
++        val all =
++            interactions.mapIndexed { index, old ->
++                if (index != question) return@mapIndexed old
++                with(old) { InteractionDef(present, tool, resolve, prompt, anchor, options.toList()) }
++            }
++        return EpisodePack(header, ops, all, direction = direction)
++    }
++
++    private fun touch(
++        asset: String,
++        region: String,
++        result: ChoiceResult,
++    ) = OptionDef(region, result = result, targets = listOf(Target.Hotspot(AssetId(asset), region)))
++
++    /** Whoever hears the two labels hears no capital and no space. */
++    @Test
++    fun aLabelIsTheSameInCapitalsAndWithASpaceBehindIt() {
++        for ((lamp, crate) in listOf("A cup" to "a CUP", "A cup " to "A cup", "A cup" to " A cup")) {
++            val room =
++                MediaSample.room().run {
++                    val spots = things.spots.map { it.copy(label = if (it.id == "lamp") lamp else crate) }
++                    PlaceRef(id, label, floors, stands, RoomThings(spots))
++                }
++            val right = touch("room", "lamp", ChoiceResult.RIGHT)
++            val pack = MediaSample.pack(room).asking(0, right, touch("room", "crate", ChoiceResult.WRONG))
++            val said = gate(pack).filter { "answered with lamp, and crate has the same label" in it.sentence }
++            assertEquals(1, said.size, "'$lamp' and '$crate'")
++        }
++    }
++
++    /** The text of a film need not lead to what is wrong, and a film without any text is told so once and not twice. */
++    @Test
++    fun onlyTheMomentOfARightAnswerNeedsALine() {
++        fun asked(
++            words: FilmWords,
++            vararg options: OptionDef,
++        ): List<String> {
++            val films = listOf(MediaSample.film("call").copy(words = words), MediaSample.film("cart"))
++            return gate(MediaSample.pack(films = films).asking(1, *options)).map { it.sentence }
++        }
++        val told = FilmWords(listOf(MomentMark(40, 60, "The lamp goes out.")))
++        val right = OptionDef("Then", targets = listOf(Moment(call, 40)))
++        val wrong = OptionDef("Before", result = ChoiceResult.WRONG, targets = listOf(Moment(call, 5)))
++        assertEquals(emptyList(), asked(told, right, wrong))
++        assertContains(asked(FilmWords(), right).single(), "film call is asked about and says nothing in words")
++    }
++
++    /** The names in a warning come from the binding file, like all the others on the page. */
++    @Test
++    fun aNameInAWarningIsNoMarkOfThePage() {
++        val box = """{"pin":"P01","asset":"<i>box","stills":[{"asset":"box-front"},{"asset":"box-back"}]}"""
++        val model = "model.0" to Json.parseToJsonElement(box).jsonObject
++        val pack = with(MediaSample.pack()) { EpisodePack(header, ops, interactions, direction = direction + model) }
++        val weights = MediaWeights(MediaSample.files(mapOf("model/<i>box.glb" to 600)))
++        val near = MediaGate(weights).warnings(listOf(pack)).map { it.sentence }
++        assertContains(near.single(), "model <i>box weighs 600 KB of 700 KB")
++        val episode = MediaEpisode(pack, emptyList(), emptyList())
++        assertFalse("<i>" in MediaReport.of(listOf(episode), weights, SecondYes(emptyList())).page)
++    }
++
++    private fun report(
++        pack: EpisodePack = MediaSample.pack(),
++        engine: String = "engine",
++    ): JsonObject {
++        val weights = MediaWeights(MediaSample.files())
++        val said = MediaReport.of(listOf(MediaEpisode(pack, emptyList(), emptyList())), weights, SecondYes(emptyList()))
++        val rows = listOf("title.pack" to 70, "s1/e03.pack" to 7, "assets/film" to 900)
++        val files = rows.map { (path, size) -> """{"path":"$path","size":$size,"sha256":"$path"}""" }
++        val index = """{"title":"sample","files":$files}""".encodeToByteArray()
++        return Json.parseToJsonElement(said.json(index, engine, emptySet())).jsonObject
++    }
++
++    /** `season_reports.py` refuses a report whose names begin with a sign or hold a space. */
++    @Test
++    fun whateverTheEngineIsCalledItIsAPlainName() {
++        val names = mapOf("a b" to "a_b", "-dirty" to "dirty", " (x)" to "x_", "--" to "unnamed", "" to "unnamed")
++        assertEquals(names, names.mapValues { report(engine = it.key).getValue("engine").jsonPrimitive.content })
++    }
++
++    @Test
++    fun everyLimitStandsInTheReportAndOnlyTextsWeighAsTexts() {
++        val numbers = report().getValue("numbers").jsonObject.mapValues { it.value.jsonPrimitive.long }
++        assertEquals(77, numbers["text_bytes"])
++        val limits = numbers.filterKeys { it.startsWith("limit_") }
++        assertEquals(MediaLimit.entries.map { it.bytes }.sorted(), limits.values.sorted())
++        assertEquals(MediaLimit.PLACE.bytes, limits["limit_place_bytes"])
++    }
++
++    /** The row says which thing it is and what is wrong. That it is wrong in two places, the page tells the writer. */
++    @Test
++    fun aRoomThatIsLeftOutHasItsNameAndOneRow() {
++        val pack = MediaSample.pack(MediaSample.room("lamp", "ghost", "crow"))
++        val room = gate(pack).filter { it.wrong.name == "LEFT_OUT" }
++        val rows = report(pack).getValue("faults").jsonArray.map { it.jsonObject }
++        val said = rows.map { row -> fields.joinToString(" ") { row.getValue(it).jsonPrimitive.content } }
++        assertTrue(room.size > 1, "$room")
++        assertEquals(1, said.count { it == "place room 3 left_out" }, "$said")
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/MissingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/MissingTest.kt
+index aa7bc2328..a28ebab44 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/MissingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/MissingTest.kt
+@@ -213,6 +213,30 @@ internal class MissingTest {
+         assertTrue("All 1 are ready" in MissingPage.of(listOf(need(1, "image", "slip"))))
+     }
+ 
++    @Test
++    fun thePageNamesEveryLackAndTheLineThatAsks() {
++        val gate = Need(2, "clip", "gate", setOf(Lack.ROW), SourceRef("e2.story", 31))
++        val roof = Need(1, "image", "roof", setOf(Lack.WORDS), SourceRef("e1.story", 12))
++        val page = MissingPage.of(listOf(roof, gate))
++        assertContains(page, "<b>gate</b> no [[film]]<br><small>asked for in e2.story, line 31</small>")
++        assertContains(page, "<b>roof</b> no words<br><small>asked for in e1.story, line 12</small>")
++        assertContains(page, "<th>ready<th>no [[film]]<th>no words<tr><td>image<td>0 of 1<td><td>1<tr>")
++        assertContains(page, "<tr><td>clip<td>0 of 1<td>1<td></table><p><small>No words: nothing to read for")
++        assertContains(page, "<p><a href=#e1>Episode 1</a> 1 · <a href=#e2>Episode 2</a> 1")
++        val one = MissingPage.of(listOf(gate))
++        assertTrue("href=#e2" !in one && "No words:" !in one, one)
++    }
++
++    /** The owner says yes to a file. That the phone cannot play it without its row is no matter of the file. */
++    @Test
++    fun aYesToAStandInIsNoYesToAMissingRow() {
++        val gate = Need(1, "clip", "gate", setOf(Lack.STAND_IN, Lack.ROW), SourceRef("e1.story", 7))
++        val file = file("assets/clip/e1/gate.mp4", "clip")
++        val yes = RoundRelease(yes = setOf(file.id to file.sha256))
++        val said = listOf(gate).stops(yes, listOf(file)).map { it.message }
++        assertEquals(listOf("has no [[film]] in the binding file of its evening: clip gate"), said)
++    }
++
+     @Test
+     fun filesOfOneThingShareOneRecord() {
+         val dir = createTempDirectory()
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/emit/GreenForNothingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/emit/GreenForNothingTest.kt
+new file mode 100644
+index 000000000..76b14ffa5
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/emit/GreenForNothingTest.kt
+@@ -0,0 +1,235 @@
++package studio.script.compiler.emit
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.kernel.Outcome
++import studio.kernel.SeasonId
++import studio.kernel.Severity
++import studio.script.compiler.CompileOptions
++import studio.script.compiler.FilmText
++import studio.script.compiler.FilmTitle
++import studio.script.compiler.RoundRelease
++import studio.script.compiler.checkSeason
++import studio.script.compiler.read.ManifestReader
++import studio.script.model.ir.Body
++import studio.script.model.ir.Op
++import studio.script.model.pack.TitlePack
++import studio.testkit.Fixtures
++import java.nio.file.Files
++import java.nio.file.Path
++import kotlin.io.path.appendText
++import kotlin.io.path.readText
++import kotlin.io.path.writeText
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** Everything the evening names lies in its folder with a licence, and still the player would find nothing there. */
++@Suppress("MagicNumber") // Episodes count from one.
++internal class GreenForNothingTest {
++    @get:Rule
++    val temporary = TemporaryFolder()
++
++    private val fixtures = Fixtures.repoRoot().resolve("titles/_fixtures")
++
++    private val root: Path by lazy {
++        val copy = temporary.newFolder().toPath()
++        check(fixtures.resolve("mini").toFile().copyRecursively(copy.toFile(), true))
++        for (name in listOf("return-gate", "return-slip")) copy.picture("e1", name)
++        copy
++    }
++
++    /** `Social.film` finds a reel by its row alone. Without one the page is a poster with words. */
++    @Test
++    fun aReelWithoutItsRowNeverRuns() {
++        app("board", "social", "Board")
++        root.resolve("cast.toml").appendText(
++            "\n[[threads]]\nid = \"page\"\nwritten = \"Board · Corner\"\ntitle = \"Corner\"\n" +
++                "kind = \"APP\"\nhost = \"board\"\nmembers = [\"ash\", \"nell\"]\n",
++        )
++        root.film("e2", "counter")
++        root.picture("e2", "counter-still")
++        secondEvening(
++            "@ Board · Corner\n00:09 Nell: The counter.",
++            "[[reel]]\nid = \"counter\"\nat = 'message(page, \"The counter\")'\nclip = \"counter\"\n" +
++                "poster = \"counter-still\"\nwords = \"Hands count coins.\"",
++        )
++        asksForItsRow("counter")
++    }
++
++    /** `SessionState.film` gives a call its clip by the same row. Without one the call is a still. */
++    @Test
++    fun aFilmedCallWithoutItsRowIsAStill() {
++        app("phone", "calls", "Phone")
++        val cast = root.resolve("cast.toml")
++        cast.writeText(cast.readText().replaceFirst("name = \"Nell\"", "name = \"Nell\"\nfilmed = true"))
++        root.film("e2", "nell-waits")
++        root.picture("e2", "nell-still")
++        val ring = "at = 'event(\"Incoming video\")'"
++        secondEvening(
++            "* Incoming video call · Nell\n@ CALL · Nell\n00:09 Nell: Can you see me?\n" +
++                "* Video call ended · Nell · 0 min 12 sec\n@ Nell\n00:10 Nell: Go home.",
++            "[[call]]\n$ring\nstill = \"nell-still\"\nalt = \"Nell at the gate.\"\n" +
++                "[[call.piece]]\n$ring\nclip = \"nell-waits\"\nloop = true",
++        )
++        // No release has the call app yet, so the list has to say it.
++        val source = assertNotNull(ManifestReader.read(root).getOrNull())
++        val film = Emitter.prepare(source, CompileOptions()).needs.filter { it.id == "nell-waits" }
++        assertTrue(film.any { Lack.ROW in it.lacks }, "the list says $film")
++    }
++
++    @Test
++    fun aBroadcastWithoutItsRowIsAnEmptyFrame() {
++        app("beam", "stream", "Beam")
++        root.film("e2", "walk")
++        secondEvening(
++            "* 00:09 · Beam · Nell is live\n* Nell holds up a key\n* Beam · The broadcast has ended",
++            "[[stream]]\napp = \"beam\"\nopen = 'event(\"00:09 · Beam · Nell is live\")'\n" +
++                "captions = ['event(\"Nell holds up a key\")']\n" +
++                "clip = \"walk\"\nend = 'event(\"Beam · The broadcast has ended\")'",
++        )
++        asksForItsRow("walk")
++    }
++
++    /** What is said on an old day goes into the pack as its words, so a film there is the words of its own tag. */
++    @Test
++    fun aFilmAndAPictureOfAnOldDay() {
++        val day = "01 Mar 2027 Kit:"
++        secondEvening("@ ARCHIVE · Returns\n$day [video, 0.10] The hatch.\n$day [photo] The key.")
++        val built = release(2)
++        val pack = built.getOrNull()?.resolve("title.pack")?.let(Files::readAllBytes)
++        val seeds = pack?.let { TitlePack.decode(it).getOrNull() }?.seeds
++        val shown = seeds?.entries.orEmpty().map { it.text }.filter { '[' in it }
++        val said = built.errors()
++        val held = said.any { "video" in it || "photo" in it }
++        assertTrue(held || shown.isEmpty(), "he reads $shown, and the release says $said")
++    }
++
++    /** Only a line of its own is read for tags. In what somebody says to an answer the brackets stay words. */
++    @Test
++    fun aFilmAndAPictureInTheWordsOfAnAnswer() {
++        val film = "- [ok] The gate? => Nell: \"[video, 0.10] The gate.\""
++        val picture = "- [ok] The key? => Nell: \"[photo] The key.\""
++        secondEvening("@ Nell\n? What was there?\n$film\n$picture")
++        val source = assertNotNull(ManifestReader.read(root).getOrNull())
++        val pack = checkSeason(source, source.manifest.seasons.first()).episodes.last().pack
++        val shown = pack.ops.mapNotNull { ((it as? Op.Say)?.body as? Body.Text)?.text }.filter { '[' in it }
++        val said = release(2).errors()
++        assertTrue(shown.isEmpty() || said.isNotEmpty(), "he reads $shown, and the release says $said")
++    }
++
++    /** The second tag of a line begins to count again, so it shows the picture of the first. */
++    @Test
++    fun aPhotoAndAMovingPictureOfOneLineAreTwoPictures() {
++        root.picture("e2", "gate")
++        root.picture("e2", "sea")
++        val shown = "at = 'message(nell, \"[photo] [video loop]\")'\nassets = [\"gate\", \"sea\"]\nalt = \"The sea.\""
++        secondEvening("@ Nell\n00:09 Nell: [photo] [video loop] The sea.", "[[art]]\n$shown")
++        val source = assertNotNull(ManifestReader.read(root).getOrNull())
++        val season = checkSeason(source, source.manifest.seasons.first())
++        val pack = assertNotNull(Placeholders.resolve(source, season, AssetManifest.collect(source)).getOrNull()).last()
++        val pictures = pack.header.assetRefs.filter { it.op != null && it.kind == "image" }.map { it.id }
++        val said = release(2).errors()
++        val both = pictures == listOf("gate", "sea")
++        assertTrue(both || said.isNotEmpty(), "he sees $pictures, and the release says $said")
++    }
++
++    /**
++     * `LoopMetadata` of the chat takes a WebP whose frames last 1 to 6000 ms in 2,000,000 bytes. Of any other file the
++     * bubble says that it is unavailable, and a photo lasts 0 ms.
++     */
++    @Test
++    fun aMovingPictureThatDoesNotMove() {
++        root.picture("e2", "sea")
++        val shown = "at = 'message(nell, \"[video loop] The sea\")'\nassets = [\"sea\"]\nalt = \"The sea.\""
++        secondEvening("@ Nell\n00:09 Nell: [video loop] The sea.", "[[art]]\n$shown")
++        val said = release(2).errors()
++        assertTrue(said.any { "sea" in it }, "a photo stands for the moving picture, and the release says $said")
++    }
++
++    /** A film line opens the first of its films that has a row. Nobody asks for the others, or sees them. */
++    @Test
++    fun aSecondFilmOfOneLineIsAskedForToo() {
++        val both = "assets = [\"gate\"]" to "assets = [\"gate\", \"roof\"]"
++        val title = FilmTitle(FilmText.STORY, FilmText.bind()).change(both.first, both.second)
++        val shelf = AssetManifest.collect(title.source)
++        val packs = assertNotNull(Placeholders.resolve(title.source, title.season(), shelf).getOrNull())
++        val good = AssetRecord("CC0", standIn = false)
++        val asked = Missing(shelf) { good }.needs(listOf(title.season()), packs).map { it.id }
++        println("SECOND FILM: asked $asked, faults ${title.faults().map { it.message }}")
++        assertTrue("roof" in asked || title.faults().isNotEmpty(), "the list knows only $asked")
++    }
++
++    /** What no block names is called by its evening and its line, and every season has a first evening. */
++    @Test
++    fun oneRecordingIsNotTheVoiceOfTwoSeasons() {
++        fun evening(words: String) = "17:14 Brae: [voice note, 0.04]\n17:14 Brae: \"$words\"\n"
++        val folder = FilmTitle("@ Brae\n${evening("I was here.")}", "").source.titleDir
++        val manifest = folder.resolve("title.toml")
++        val again = "episodes = [{id=\"l1\", number=1, file=\"e1.story\", name=\"Later\"}]"
++        val more = "[[seasons]]\nid = \"s2\"\nname = \"Later\"\n$again"
++        manifest.writeText(manifest.readText().replace("[vocab]", "$more\n[vocab]"))
++        val second = Files.createDirectories(folder.resolve("seasons/s2")).resolve("e1.story")
++        val first = folder.resolve("seasons/s1/e1.story").readText()
++        second.writeText(first.replace("I was here.", "I was never here."))
++        val source = assertNotNull(ManifestReader.read(folder).getOrNull())
++        val shelf = AssetManifest(emptyList(), emptySet(), emptyList())
++        val seasons = source.manifest.seasons.map { checkSeason(source, it) }
++        val packs = seasons.flatMap { assertNotNull(Placeholders.resolve(source, it, shelf).getOrNull()) }
++        val needs = Missing(shelf) { null }.needs(seasons, packs).filter { it.kind == "voice" }
++        assertEquals(2, needs.size, "one file answers for both: $needs")
++    }
++
++    private fun asksForItsRow(film: String) {
++        val said = release(2).errors()
++        assertTrue(said.any { "has no [[film]]" in it && film in it }, "the release says only $said")
++        assertEquals(emptyList(), release(1).errors())
++    }
++
++    private fun app(
++        id: String,
++        kind: String,
++        label: String,
++    ) = root.resolve("title.toml").run {
++        writeText(readText().replace("\"Recorder\"]", "\"Recorder\", \"$label\"]"))
++        val row = "[[apps]]\nid = \"$id\"\nkind = \"$kind\"\nlabel = \"$label\"\n"
++        writeText(readText().replaceFirst("[[apps]]", "$row[[apps]]"))
++    }
++
++    private fun Path.picture(
++        episode: String,
++        name: String,
++    ) {
++        val folder = Files.createDirectories(resolve("assets/img/$episode"))
++        Files.copy(fixtures.resolve("box/box-back.webp"), folder.resolve("$name.webp"))
++        folder.resolve("$name.asset.toml").writeText("licence = \"CC0\"\n")
++    }
++
++    private fun Path.film(
++        episode: String,
++        name: String,
++    ) {
++        val folder = Files.createDirectories(resolve("assets/clip/$episode"))
++        Files.write(folder.resolve("$name.mp4"), FilmTitle.film("plain.mp4"))
++        folder.resolve("$name.asset.toml").writeText("licence = \"CC0\"\n")
++    }
++
++    private fun secondEvening(
++        lines: String,
++        bound: String = "",
++    ) {
++        val script = root.resolve("seasons/s1/e2.story")
++        script.writeText(script.readText().replaceFirst("! 00:10", "$lines\n! 00:10"))
++        root.resolve("seasons/s1/e2.bind.toml").appendText("\n$bound\n")
++    }
++
++    private fun release(through: Int): Outcome<Path> {
++        val source = assertNotNull(ManifestReader.read(root).getOrNull())
++        val round = RoundRelease(SeasonId("s1"), through)
++        return Emitter.emit(source, temporary.newFolder().toPath(), CompileOptions(release = true, round = round))
++    }
++
++    private fun Outcome<Path>.errors(): List<String> =
++        problemsOrEmpty().filter { it.severity == Severity.ERROR }.map { it.message }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt
+index 6057d9102..4f2ae507a 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt
+@@ -5,6 +5,7 @@ import org.junit.rules.TemporaryFolder
+ import studio.kernel.Problem
+ import studio.kernel.SeasonId
+ import studio.kernel.Severity
++import studio.kernel.SourceRef
+ import studio.script.compiler.CompileOptions
+ import studio.script.compiler.RoundRelease
+ import studio.script.compiler.checkSeason
+@@ -100,7 +101,23 @@ internal class RoundEndTest {
+         val pack = assertNotNull(Placeholders.resolve(source, season, AssetManifest.collect(source)).getOrNull()).last()
+         val line = pack.ops.indexOfFirst { ((it as? Op.Say)?.body as? Body.Media)?.kind == "video.loop" }
+         val pictures = pack.header.assetRefs.filter { it.op == line && it.kind == "image" }
+-        assertEquals(listOf("sea"), pictures.map { it.id })
++        assertEquals(listOf("sea" to "The sea."), pictures.map { it.id to it.picture?.alt })
++    }
++
++    /** The first evening asks for the file by its name. What only a line of the second one lacks can wait. */
++    @Test
++    fun aLineOfALaterEveningMayLackItsRowAndItsWords() {
++        val source = assertNotNull(ManifestReader.read(root).getOrNull())
++        val season = SeasonId("s1")
++        val lacks = Lack.ofItsLine + Lack.FILE + Lack.ROW
++        val later = Need(2, "clip", "return-gate", lacks, SourceRef("seasons/s1/e2.story", 9), season)
++
++        fun said(through: Int): List<String> {
++            val end = RoundEnd(source, CompileOptions(release = true, round = RoundRelease(season, through)))
++            return end.stops(listOf(later), emptyList(), emptyList()).map { it.message }
++        }
++        assertEquals(listOf("has no file: clip return-gate"), said(through = 1))
++        assertEquals(lacks.size, said(through = 2).size)
+     }
+ 
+     @Test
