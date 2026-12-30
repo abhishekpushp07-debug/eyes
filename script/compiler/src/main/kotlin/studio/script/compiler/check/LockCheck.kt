@@ -242,32 +242,40 @@ private class LockRow(
             invalid(story.ref(asked.pc), text, BIND_TABLE_INVALID)
         }
 
-    /** Questions behind a lock that can have stayed shut. Whoever left it shut would stand there for good. */
+    /**
+     * Questions behind locks that can have stayed shut. Whoever left them shut would stand there for good. All ways to an
+     * answer are asked about at once: each may be open while only the lock of another one is shut.
+     */
     fun shut(): List<Problem> =
         story.questions.mapNotNull { asked ->
-            val lock = story.locks.firstOrNull { it.ask < asked.pc && asked.endsAt(it) } ?: return@mapNotNull null
-            val found = roads.find(Spot(episode, asked.pc), listOf(listOf(Thing(lock.id, lock.opened()))))
+            val ways = if (asked.endsItself()) emptyList() else asked.ways()
+            if (ways.isEmpty() || ways.any { it.isEmpty() }) return@mapNotNull null
+            val locks = ways.flatten().distinct().associateWith { Thing(it.id, it.opened()) }
+            val found = roads.find(Spot(episode, asked.pc), ways.map { way -> way.map(locks::getValue) })
             // With too many flags the road may not be there at all, and this rule refuses the chapter.
             val open = found?.takeIf { it.tooMany == null } ?: return@mapNotNull null
             val on = open.roads.filter(String::isNotEmpty).joinToString(" or ").let { if (it.isEmpty()) "" else " ($it)" }
-            val text = "[[lock]] ${lock.id} can have stayed shut here$on, and without it nobody gets on: "
+            val names = locks.keys.sortedBy { it.ask }.joinToString { it.id }
+            val them = if (locks.size == ONE) "it" else "them"
+            val text = "[[lock]] $names can have stayed shut here$on, and without $them nobody gets on: "
             invalid(story.ref(asked.pc), text + "ask this only where it was opened", BIND_TABLE_INVALID)
         }
 
-    /** Every answer that leads on lies behind [lock], and no time runs out. */
-    private fun PhoneStory.Question.endsAt(lock: LockDef): Boolean {
-        if (def.resolve == Resolution.OPTIONAL) return false
-        // An empty purse ends it, and [ExamCheck] asks for the answer it takes then.
-        if (story.exam(pc)?.minutes != null) return false
+    /** He may leave it, or a time runs out. So does a purse, and [ExamCheck] asks for the answer it takes then. */
+    private fun PhoneStory.Question.endsItself(): Boolean {
         val fields =
             story.episode.pack.direction["choice.$pc"]
                 .orEmpty()
-        if (CLOCKS.any(fields::containsKey)) return false
-        return def.options.none { option ->
-            val leads = option.result == ChoiceResult.RIGHT || def.resolve != Resolution.RETRY
-            leads && option.targets.any { !lock.hides(it.things(), this) }
-        }
+        return def.resolve == Resolution.OPTIONAL || story.exam(pc)?.minutes != null || CLOCKS.any(fields::containsKey)
     }
+
+    /** For each answer that leads on the locks before it. Nothing lies before an answer without a place. */
+    private fun PhoneStory.Question.ways(): List<List<LockDef>> =
+        def.options
+            .filter { it.result == ChoiceResult.RIGHT || def.resolve != Resolution.RETRY }
+            .flatMap { option -> option.targets.map { it.things() }.ifEmpty { listOf(emptyList()) } }
+            .map { things -> story.locks.filter { it.ask < pc && it.hides(things, this) } }
+            .distinct()
 
     private fun LockDef.opened(): Set<Spot> {
         val options =
