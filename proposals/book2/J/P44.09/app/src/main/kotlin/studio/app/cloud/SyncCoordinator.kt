@@ -143,10 +143,10 @@ internal class SyncCoordinator(
         val report = CloudVerify.inspect(title, bytes.value, quarantine(original, eligible)) { file ->
             val result = compare(original, file)
             evidence = result
-            result.replay
+            if (result.edition == original.edition) result.replay else CloudVerify.Replay.Unavailable
         }
         if (report != CloudVerify.Report.Matched) return null
-        return evidence?.takeIf { it.edition == original.edition }?.order
+        return evidence?.order
     }
 
     private fun tooSoon(since: Long?): Boolean {
@@ -272,7 +272,9 @@ internal class SyncCoordinator(
                 } else CloudVerify.Report.Pending
                 currentCoroutineContext().ensureActive()
                 if (!accepted()) return@accept null
-                if (report == CloudVerify.Report.Pending) defer()
+                if (report == CloudVerify.Report.Pending ||
+                    report is CloudVerify.Report.Refused && !report.quarantined
+                ) defer()
                 delivered = true
                 report
             } finally {
@@ -357,7 +359,14 @@ internal class SyncCoordinator(
                 return null
             }
             val offer = result.value
-            fun eligible(): Boolean = current() && offer.title == title && offer.isCurrent()
+            var continuous = true
+            fun eligible(): Boolean {
+                if (!continuous) return false
+                // A quarantine guard may throw and be caught as a failed write. Never reuse a lost observation.
+                continuous = false
+                continuous = current() && offer.title == title && offer.isCurrent()
+                return continuous
+            }
             if (!eligible()) return null
             val remote = offer.meta
             var deletion: Tombstone? = null

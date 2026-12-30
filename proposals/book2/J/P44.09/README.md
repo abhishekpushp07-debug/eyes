@@ -40,7 +40,9 @@ replays synthetic integer additions against a claimed sum, then exercises
 P44.03 SaveOrder and P44.05 through P44.06. Other tests script replay,
 edition and order. Pass read-only replay evidence, the verified
 remote edition and P44.03 order, local against remote. Missing proof or an
-edition mismatch defers the decision. Quarantine preparation and comparison callbacks
+edition mismatch defers the decision. A mismatch from replay against a different
+or unknown edition cannot classify the bytes as corrupt. Only a mismatch
+from the selected edition can trigger replay-based quarantine. Quarantine preparation and comparison callbacks
 run on Dispatchers.Default. Use immutable captured inputs only. Never touch
 writer-owned mutable state or live clients from these callbacks. Keep
 quarantine separate from active saves. Recheck eligibility
@@ -94,7 +96,12 @@ the sheet's final check. Bind the same Welcome.retire to the sheet's
 disposal. Call it after that check, on Start Again, Back, replacement
 or a discarded lookup. It retires only the original observation, even
 if a later visit has identical labels. Never reuse a spent summary.
-A pending result still observes the normal backoff.
+A pending result or a live refusal whose rejected copy could not be kept
+starts the ordinary backoff at return. A replacement owner of the title
+window observes the remaining delay. A retired inspection cannot impose
+that delay. Established sync discards the observation at its first failed
+or interrupted check, even if quarantine catches the interruption and
+the next check would have succeeded.
 A later visit requires a fresh lookup and choice. No retry is scheduled.
 
 Use P44.04 guarded reads at both steps. The client must check the current

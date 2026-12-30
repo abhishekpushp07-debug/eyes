@@ -78,6 +78,7 @@ class SyncCoordinatorTest {
     private var afterQuota: suspend () -> Unit = {}
     private var afterDelete: suspend () -> Unit = {}
     private var deletionProof = true
+    private var continuity: () -> Boolean = { true }
     private val observed = object : CloudOffers by cloud {
         override suspend fun offer(title: TitleId): CloudResult<CloudOffer> = offer(title) { true }
 
@@ -89,6 +90,7 @@ class SyncCoordinatorTest {
             afterLookup()
             val offer = result.value
             return Success(object : CloudOffer by offer {
+                override fun isCurrent() = continuity() && offer.isCurrent()
                 override val deletionId = offer.deletionId.takeIf { deletionProof }
 
                 override suspend fun delete(admit: () -> Boolean): CloudResult<Unit> {
@@ -2637,5 +2639,142 @@ class SyncCoordinatorTest {
         assertTrue(!file.exists())
         assertNull(window.failedAt)
         assertEquals(0, cloud.uploadAttempts)
+    }
+
+    @Test fun lostObservationDuringQuarantineCannotDelayTheNextOwner() = runBlocking {
+        kotlinx.coroutines.withTimeout(30_000) {
+            val peer = remote(1)
+            val entered = CompletableDeferred<Unit>()
+            val resume = CompletableDeferred<Unit>()
+            replay = Replay.Mismatch
+            beforeQuarantine = {
+                entered.complete(Unit)
+                resume.await()
+            }
+            val pending = async { sync.on(Moment.Background) }
+            entered.await()
+            var unavailable = true
+            continuity = { if (unavailable) { unavailable = false; false } else true }
+            resume.complete(Unit)
+            assertNull(pending.await())
+            check(!unavailable && !window.busy && refused == null)
+            assertNull(window.failedAt)
+            val next = coordinator(phone, cloud)
+            replay = Replay.Matches
+            proof = Order.Same
+            next.on(Moment.Start)
+            check(active.local!!.confirmed && reads == 2 && cloud.uploadAttempts == 0)
+            assertArrayEquals(local(1).bytes(), (peer.download(title) as Success).value)
+        }
+    }
+
+    @Test fun failedQuarantineBacksOffFromReturnAcrossHostReplacement() = runBlocking {
+        kotlinx.coroutines.withTimeout(30_000) {
+            val peer = remote(1)
+            val host = firstInstall()
+            val grant = RestorePermission(active)
+            val old = checkNotNull(host.welcome { grant })
+            val entered = CompletableDeferred<Unit>()
+            val resume = CompletableDeferred<Unit>()
+            replay = Replay.Mismatch
+            beforeQuarantine = {
+                entered.complete(Unit)
+                resume.await()
+                throw java.io.IOException("no space")
+            }
+            val pending = async { old.accept { true } }
+            entered.await()
+            now = 80_000
+            resume.complete(Unit)
+            check(!(pending.await() as Report.Refused).quarantined && refused == null)
+            assertEquals(now, window.failedAt)
+            window = SyncCoordinator.Window(title, ReceiptJournal(file, title) { writer?.publication(active) })
+            val next = coordinator(newcomer, fresh)
+            active = newSelection()
+            head(0, client = fresh)
+            val replacement = RestorePermission(active)
+            now += 59_999
+            assertNull(next.welcome { replacement })
+            now++
+            val retry = checkNotNull(next.welcome { replacement })
+            old.retire()
+            replay = Replay.Matches
+            assertSame(Report.Matched, retry.accept { true })
+            check(fresh.downloadedBytes == 2L * local(1).bytes().size)
+            check(fresh.consent(title) == null && active.local == null && fresh.uploadAttempts == 0)
+            assertArrayEquals(local(1).bytes(), (peer.download(title) as Success).value)
+        }
+    }
+
+    @Test fun aForeignReplayCannotQuarantineTheCurrentEdition() = runBlocking {
+        val peer = remote(1)
+        replay = Replay.Mismatch
+        edition = "2"
+        var staged = 0
+        beforeQuarantine = { staged++ }
+        assertNull(sync.on(Moment.Background))
+        assertEquals(0, staged)
+        assertNull(refused)
+        assertEquals(now, window.failedAt)
+        check(!active.local!!.confirmed && cloud.uploadAttempts == 0)
+        now += 60_000
+        edition = "1"
+        assertNull(sync.on(Moment.Background))
+        assertEquals(1, staged)
+        assertArrayEquals(local(1).bytes(), refused)
+        assertArrayEquals(local(1).bytes(), (peer.download(title) as Success).value)
+    }
+
+    @Test fun successorDuringFailedStageRequiresFreshAcceptance() = successorDuringStage(fail = true)
+
+    @Test fun successorBeforePublicationCannotInheritTheRefusal() = successorDuringStage(fail = false)
+
+    private fun successorDuringStage(fail: Boolean) = runBlocking {
+        kotlinx.coroutines.withTimeout(30_000) {
+            val peer = remote(1)
+            val host = firstInstall()
+            val before = file.readBytes()
+            val grant = RestorePermission(active)
+            val old = checkNotNull(host.welcome { grant })
+            check(old.claim())
+            val entered = CompletableDeferred<Selection>()
+            val resume = CompletableDeferred<Unit>()
+            replay = Replay.Mismatch
+            beforeQuarantine = {
+                entered.complete(it)
+                resume.await()
+                if (fail) throw java.io.IOException("no space")
+            }
+            val pending = async { old.accept { true } }
+            assertSame(grant.selection, entered.await())
+            val next = coordinator(newcomer, fresh)
+            active = newSelection()
+            head(0, client = fresh)
+            val replacement = RestorePermission(active)
+            val same = local(1)
+            check(peer.upload(title, same.bytes(), same.meta) is Success)
+            assertNull(next.welcome { replacement })
+            assertNull(next.on(Moment.SignedIn))
+            check(window.busy && fresh.downloadedBytes == same.bytes().size.toLong())
+            now = 80_000
+            resume.complete(Unit)
+            assertNull(pending.await())
+            check(!window.busy && !old.current() && refused == null)
+            assertNull(window.failedAt)
+            assertNull(next.welcome { grant })
+            val current = checkNotNull(next.welcome { replacement })
+            assertEquals(old.meta, current.meta)
+            old.retire()
+            assertNull(old.accept { true })
+            check(current.claim() && fresh.downloadedBytes == same.bytes().size.toLong())
+            replay = Replay.Matches
+            assertSame(Report.Matched, current.accept { true })
+            assertNull(current.accept { true })
+            assertEquals(2L * same.bytes().size, fresh.downloadedBytes)
+            check(fresh.consent(title) == null && active.local == null && window.receipts.isEmpty())
+            assertEquals(0, fresh.uploadAttempts + newGate.count(CloudSave))
+            assertArrayEquals(before, file.readBytes())
+            assertArrayEquals(same.bytes(), (peer.download(title) as Success).value)
+        }
     }
 }
