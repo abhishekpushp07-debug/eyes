@@ -122,7 +122,8 @@ class OwnNamesTest {
     @Test
     fun aChapterInAnotherCodingWithoutANumberIsAskedAbout() {
         evening.file("e1.txt", chapter(1))
-        evening.drafts.resolve("The end.txt").writeBytes(chapter(2).toByteArray(Charsets.UTF_16LE))
+        val plain = chapter(2).replace("·", "")
+        evening.drafts.resolve("The end.txt").writeBytes(plain.toByteArray(Charsets.UTF_16LE))
         assertEquals(listOf("STORY_CHAPTER_UNNAMED a file without a number in its name"), asked())
     }
 

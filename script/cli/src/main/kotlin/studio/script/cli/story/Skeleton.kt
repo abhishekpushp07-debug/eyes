@@ -78,6 +78,7 @@ internal object Skeleton {
                 title.written.contacts.map { it.id.value },
                 title.written.threads.map { it.id.value },
                 written.last().episodes.map { it.number },
+                written.flatMap { it.episodes }.map { it.id.value },
                 owned.findAll(title.titleDir.text(PHONES).orEmpty()).map { it.groupValues.last() }.toSet(),
             )
         val folder = title.titleDir
@@ -172,6 +173,7 @@ internal object Skeleton {
         val contacts: List<String>,
         val threads: List<String> = emptyList(),
         val episodes: List<Int> = emptyList(),
+        val rows: List<String> = emptyList(),
         val phones: Set<String> = emptySet(),
     )
 
@@ -202,9 +204,11 @@ internal object Skeleton {
         private fun episode(chapter: SeasonEpisode): String {
             val number = chapter.number
             val name = chapter.ast?.title.orEmpty()
+            // A second season counts from one again.
+            val id = "e$number".let { if (it in taken.rows) "$folder-$it" else it }
             return row(
                 "seasons.episodes",
-                "id = \"e$number\"",
+                "id = ${id.text()}",
                 "number = $number",
                 "file = ${season.files.getValue(number).text()}",
                 "name = ${name.text()}",

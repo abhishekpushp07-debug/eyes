@@ -11,7 +11,9 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
 import kotlin.io.path.moveTo
+import kotlin.io.path.readBytes
 import kotlin.io.path.readText
+import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -89,6 +91,23 @@ class NothingLostTest {
             file("e2.txt", chapter(2))
             assertFalse(move().refused)
             assertEquals(typed, season.resolve("e2.bind.toml").readText())
+        }
+
+    /** She saved it with an old program. That is a line to mend, and no reason to look at the disk. */
+    @Test
+    fun aBindingInAnotherCodingIsNamedByItsFile() =
+        with(evening) {
+            file("e1.txt", chapter(1))
+            move()
+            val typed = "# The caf\u00e9\n".toByteArray(Charsets.ISO_8859_1)
+            season.resolve("e1.bind.toml").writeBytes(typed)
+            for (again in listOf(emptySet(), setOf(1))) {
+                replace = again
+                val moved = move()
+                assertTrue(moved.refused)
+                assertEquals(listOf("e1.bind.toml"), moved.faults.map { it.ref.file.substringAfterLast('/') })
+                assertTrue(typed.contentEquals(season.resolve("e1.bind.toml").readBytes()))
+            }
         }
 
     @Test
