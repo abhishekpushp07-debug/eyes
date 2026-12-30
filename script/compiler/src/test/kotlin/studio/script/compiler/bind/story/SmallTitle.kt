@@ -124,10 +124,12 @@ owner = "Ash"
 
 private const val CAST = """
 [[contacts]]
+id = "me"
+name = "ME"
+kind = "ME"
+[[contacts]]
 id = "ash"
 name = "Ash"
-aliases = ["ME"]
-kind = "ME"
 [[contacts]]
 id = "nell"
 name = "Nell"

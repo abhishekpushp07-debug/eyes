@@ -25,6 +25,7 @@ internal class PhoneChats(
     private val player = written.contacts.find { it.kind == ContactKind.ME }?.id
     private val grammar = EventGrammar(input.source.manifest)
     private val contexts = input.tree.resolved.contexts
+    private val tools = input.source.manifest.vocab.tools
     private val alone =
         phones.cast.threads
             .filter { it.kind in people && (it.members - setOfNotNull(player)).isEmpty() }
@@ -55,7 +56,7 @@ internal class PhoneChats(
             is Item.Event -> null.also { join(turn, item, chat) }
 
             // Its question would go to the chat that was open last, which may lie on another phone.
-            is Item.Choice -> homeless(item.ref).takeIf { heading == null && contexts[item.ref] == Context.InScene }
+            is Item.Choice -> homeless(item.ref).takeIf { heading == null && item.needsChat() }
 
             is Item.Message -> heading?.let { outsider(turn, it, chat) }
 
@@ -117,6 +118,10 @@ internal class PhoneChats(
         return unsure(message, heading.ref)
     }
 
+    /** The glass of a shut phone asks for its code before any chat is open. */
+    private fun Item.Choice.needsChat(): Boolean =
+        contexts[ref] == Context.InScene && tools[prompt.substringBefore('·').trim()] != UNLOCK
+
     private fun homeless(ref: SourceRef) =
         unsure("Write the heading of its chat above this question. A change of phone closes the one before.", ref)
 
@@ -126,6 +131,7 @@ internal class PhoneChats(
     ) = fault(ProblemCode.STORY_PHONE_UNSURE, message, ref)
 
     private companion object {
+        const val UNLOCK = "unlock"
         val people = setOf(ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER, ThreadKind.GROUP)
         val arrivals = setOf(EventKinds.GROUP_ADDED, EventKinds.GROUP_JOINED, EventKinds.GROUP_CREATED)
     }
