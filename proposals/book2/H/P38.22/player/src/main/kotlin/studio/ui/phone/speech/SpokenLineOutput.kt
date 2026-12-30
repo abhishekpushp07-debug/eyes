@@ -6,6 +6,9 @@ import studio.media.call.VoiceOwner
 import studio.script.model.ir.SpokenMarks
 import studio.ui.phone.speech.SpokenA11yHost.Signal
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
+import kotlin.coroutines.intrinsics.startCoroutineUninterceptedOrReturn
+import kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn
 
 /** Bind at presentation time, before a previous surface or a sound description can delay playback. */
 internal fun SpokenLinePlayer.voiceFor(
@@ -30,14 +33,20 @@ internal fun SpokenLinePlayer.voiceFor(
             cut(owner)
         }
         request.start(ui, report) {
-            // Shown means the player never started. A cut or natural end retires this clock.
-            playback(null)
-            var result = SpokenResult.Cut
-            try {
+            val play: suspend () -> SpokenResult = {
                 // A call can change listeners without changing its voice grant.
-                result = if (owner.kind == VoiceOwner.Kind.CALL && callListening != null) {
+                if (owner.kind == VoiceOwner.Kind.CALL && callListening != null) {
                     speakCall(captured, index, owner, callListening)
                 } else speak(captured, index, owner)
+            }
+            var result = SpokenResult.Cut
+            try {
+                // Already on the UI dispatcher. P38.13 suspends only to await drain after admission.
+                result = suspendCoroutineUninterceptedOrReturn { continuation ->
+                    play.startCoroutineUninterceptedOrReturn(continuation).also {
+                        if (it === COROUTINE_SUSPENDED) playback(null)
+                    }
+                }
             } finally {
                 playback(result)
             }

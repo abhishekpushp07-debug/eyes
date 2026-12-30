@@ -1,5 +1,6 @@
 package studio.ui.phone
 
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import org.junit.Assert.*
 import org.junit.Test
@@ -32,10 +33,10 @@ class SpokenSubtitlesTest {
     private val captions = mutableListOf<SubtitleLines.Line>()
     private val texts = mutableMapOf("0" to "aa bb", "1" to "cc dd")
     private lateinit var event: (SpeechEvent) -> Unit
-    private val surface = SpokenSubtitles(
+    private fun newSurface(ui: CoroutineContext) = SpokenSubtitles(
         host, SpokenLinePlayer(clips, path),
         SubtitleLines(mapOf(marks.asset to "en")) { lang, key -> if (lang == "fr") texts[key] else null },
-        EmptyCoroutineContext,
+        ui,
         PoliteReader(post = { token, emit ->
             reads.add(token.text)
             event = emit
@@ -44,6 +45,7 @@ class SpokenSubtitlesTest {
         sounds::add, captions::add,
     )
 
+    private val surface = newSurface(EmptyCoroutineContext)
     private var profileMs = 400L
     private var elapsed = 123L
 
@@ -52,8 +54,9 @@ class SpokenSubtitlesTest {
         index: Int,
         descriptions: List<String> = emptyList(),
         grant: VoiceOwner = owner,
+        target: SpokenSubtitles = surface,
         callListening: (() -> Boolean)? = null,
-    ) = surface.present(
+    ) = target.present(
         id, marks, index, 1000, grant, SpeakingState(ContactId("test"), "src $index", false, profileMs) { elapsed },
         index.toString(), "fr", "A • ", descriptions, callListening,
     )
@@ -76,13 +79,71 @@ class SpokenSubtitlesTest {
         assertEquals(listOf("A • aa bb"), reads)
     }
 
+    @Test fun reattachingBeforeEitherStartRunsKeepsTheSilentClockAcrossRenewedCallFocus() {
+        val ui = SpokenSurfaceTest.Ui()
+        val queued = newSurface(ui)
+        val audio = CallAudio(path) {}
+        val call = CallOccurrence(false)
+        check(audio.select(call))
+        fun focus() = checkNotNull(audio.listen(call, null, "line"))
+        val old = focus()
+        val grant = checkNotNull(path.current.value)
+        val checks = mutableListOf<Long>()
+        profileMs = 800
+        elapsed = 200
+        assertTrue(present(1, 0, grant = grant, target = queued) {
+            checks.add(captions.single().caption.elapsedMs())
+            audio.holdsVoice(call, grant) && audio.listening(call, old)
+        })
+        val first = captions.single()
+        assertEquals(100L, first.caption.elapsedMs())
+        host.setAttached(1, false)
+        check(audio.pause(call, old))
+        val fresh = focus()
+        assertSame(grant, path.current.value)
+        host.setAttached(1, true)
+        assertEquals(2, ui.pending)
+        elapsed = 300
+        ui.runNext()
+        assertTrue(checks.isEmpty())
+        assertTrue(reads.isEmpty())
+        assertEquals(150L, first.caption.elapsedMs())
+        elapsed = 400
+        ui.drain()
+        assertEquals(listOf(200L), checks)
+        assertEquals(200L, first.caption.elapsedMs())
+        assertEquals(0, clips.opens)
+        assertEquals(0, clips.plays)
+        assertEquals(0, clips.cuts)
+        assertSame(first, captions.single())
+        assertEquals(listOf("A • aa bb"), reads)
+        event(SpeechEvent.FINISHED)
+        event(SpeechEvent.DRAINED)
+        elapsed = 600
+        assertEquals(300L, first.caption.elapsedMs())
+        assertTrue(present(2, 1, grant = grant, target = queued) { audio.listening(call, fresh) })
+        ui.drain()
+        assertEquals(400L, first.caption.elapsedMs())
+        assertEquals(1, clips.plays)
+        clips.positionMs = 550
+        assertEquals(150L, captions.last().caption.elapsedMs())
+        clips.drain(true)
+        ui.drain()
+        assertEquals(listOf("A • aa bb"), reads)
+        assertSame(grant, path.current.value)
+        check(audio.end(call))
+    }
+
     @Test fun losingCallFocusWhileOpeningReadsTheTranslationOnceAtTheSilentProfilePace() {
         val audio = CallAudio(path) {}
         val call = CallOccurrence(false)
         check(audio.select(call))
         val listener = checkNotNull(audio.listen(call, null, "line"))
         val grant = checkNotNull(path.current.value)
-        clips.onOpen = { check(audio.pause(call, listener)) }
+        clips.onOpen = {
+            assertEquals(123L, captions.single().caption.elapsedMs())
+            check(audio.pause(call, listener))
+        }
         repeat(2) {
             assertTrue(present(1, 0, grant = grant) {
                 audio.holdsVoice(call, grant) && audio.listening(call, listener)

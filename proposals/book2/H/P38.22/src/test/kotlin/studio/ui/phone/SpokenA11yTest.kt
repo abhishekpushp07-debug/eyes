@@ -625,8 +625,10 @@ class SpokenSurfaceTest {
             }
         }
 
+        val pending: Int get() = tasks.size
+        fun runNext() = tasks.removeFirst()()
         fun drain() {
-            while (tasks.isNotEmpty()) tasks.removeFirst()()
+            while (tasks.isNotEmpty()) runNext()
         }
     }
 
