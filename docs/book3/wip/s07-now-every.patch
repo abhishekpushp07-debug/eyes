@@ -1,4 +1,4 @@
-# base 82cb7f0c5 of book3/s07 · decision 144, the test over every tool, worker 1's last state of 30 December, 17:06 UTC. NOT COMPILED: its only build stopped at one error (view.raw is internal), changed to view.revealed since. The version before it ran once: 28 cases, 26 red, 25 of them the test's own fault. What is true and what is not: docs/book3/resume/s07.md. Replaces every older form of this patch.
+# base 9850aca5e4055b2435adfa0f1b97a58f1d94aab0 · decision 144, the test over every tool (28 cases). Compiles. Two faults of the test itself are mended and NOT RUN since: a touch counted as an answer whenever something was saved, and its log line pressed the screen ('::say' was the player's own tap). EveryToolIsAskedTest 1 green. First step: --tests '*EveryTool*', read each case's 'made' and 'lost' lines.
 diff --git a/app/src/test/kotlin/studio/app/book3/EveryToolIsAskedTest.kt b/app/src/test/kotlin/studio/app/book3/EveryToolIsAskedTest.kt
 new file mode 100644
 index 000000000..a46c00742
@@ -35,7 +35,7 @@ index 000000000..a46c00742
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/EveryToolTest.kt b/app/src/test/kotlin/studio/app/book3/EveryToolTest.kt
 new file mode 100644
-index 000000000..7a080750e
+index 000000000..639ce7470
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/EveryToolTest.kt
 @@ -0,0 +1,113 @@
@@ -78,14 +78,14 @@ index 000000000..7a080750e
 +        SlicePlayer(frames).use { player ->
 +            val (question, tool, made) =
 +                asked.questions.firstNotNullOfOrNull { player.workOn(it) } ?: error("Nothing he does stays in $asked")
-+            say("made $made")
++            note("made $made")
 +            val lost = mutableMapOf<String, Set<String>>()
 +            for ((road, go) in roads(question)) {
 +                go(player)
 +                tool.open()
 +                val gone = made - tool.page()
 +                if (gone.isNotEmpty()) lost[road] = gone
-+                say("after $road lost $gone")
++                note("after $road lost $gone")
 +            }
 +            assertEquals(emptyMap(), lost, "$asked")
 +        }
@@ -97,7 +97,7 @@ index 000000000..7a080750e
 +            if (again > 0 || host.title.value != null) beginAgain(question)
 +            openParcel(question.name)
 +            goTo(question)
-+            val tool = OpenTool(this, asked.kind, ::say)
++            val tool = OpenTool(this, asked.kind, ::note)
 +            val made = tool.doSomething(answers)
 +            if (made != null) return Triple(question, tool, made).takeIf { made.isNotEmpty() }
 +        }
@@ -109,7 +109,7 @@ index 000000000..7a080750e
 +        inTheLibrary { reset(question.evening.title) }
 +    }
 +
-+    private fun say(words: String) = System.out.appendLine("$asked: $words").let { }
++    private fun note(words: String) = System.out.appendLine("$asked: $words").let { }
 +
 +    internal companion object {
 +        private const val TRIES = 8
@@ -154,10 +154,10 @@ index 000000000..7a080750e
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/OpenTool.kt b/app/src/test/kotlin/studio/app/book3/OpenTool.kt
 new file mode 100644
-index 000000000..5881ff5eb
+index 000000000..c8c9b3f1e
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/OpenTool.kt
-@@ -0,0 +1,155 @@
+@@ -0,0 +1,158 @@
 +package studio.app.book3
 +
 +import androidx.compose.ui.semantics.SemanticsActions
@@ -177,7 +177,11 @@ index 000000000..5881ff5eb
 +    kind: String,
 +    private val say: (String) -> Unit,
 +) {
++    private val asked = checkNotNull(player.state.interaction).index
 +    private val prompt = checkNotNull(player.state.interaction).prompt
++
++    /** What he touched was his answer. A save comes later than the touch, so what is saved says nothing about it. */
++    private val answered get() = player.state.interaction?.index != asked
 +
 +    /** The bar and the small sheet bear the word of the tool. Before his first clock he says how time shall run. */
 +    private val doors =
@@ -213,7 +217,6 @@ index 000000000..5881ff5eb
 +     */
 +    fun doSomething(answers: MutableSet<String>): Set<String>? {
 +        val before = page()
-+        val inputs = player.state.committedInputs
 +        val touched = mutableListOf<String>()
 +        var done = 0
 +        while (touched.size < MOST && (done < ENOUGH || !atRest())) {
@@ -222,13 +225,13 @@ index 000000000..5881ff5eb
 +            touched += name
 +            act()
 +            player.settle(FEW_FRAMES)
-+            if (player.state.committedInputs == inputs) open()
++            if (!answered) open()
 +            if (page() != was) done++
 +            say("touch $name: ${page() - was}")
-+            if (player.state.committedInputs != inputs) break
++            if (answered) break
 +        }
 +        val made = standing() - before
-+        if (player.state.committedInputs == inputs) return made
++        if (!answered) return made
 +        say("${touched.last()} is his answer")
 +        answers += touched.last()
 +        return null
@@ -315,10 +318,10 @@ index 000000000..5881ff5eb
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/PracticeTools.kt b/app/src/test/kotlin/studio/app/book3/PracticeTools.kt
 new file mode 100644
-index 000000000..77d18807b
+index 000000000..63319cf05
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/PracticeTools.kt
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,110 @@
 +package studio.app.book3
 +
 +import kotlinx.coroutines.CoroutineDispatcher
@@ -420,7 +423,10 @@ index 000000000..77d18807b
 +        ).use { time ->
 +            val dispatcher = checkNotNull(time.scope.coroutineContext[ContinuationInterceptor])
 +            val tools = PlaybackTools(MessageLinks(), dispatcher, SearchFeedback(time.director))
-+            PluginWiring.install(title, pack, time.director, tools).surfaces.keys.toSet()
++            PluginWiring
++                .install(title, pack, time.director, tools)
++                .surfaces.keys
++                .toSet()
 +        }
 +    }
 +

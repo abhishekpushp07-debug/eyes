@@ -1,0 +1,1603 @@
+# base 9850aca5e4055b2435adfa0f1b97a58f1d94aab0 · worker 2, the ear and the hand (S13's findings 5, 9, 10, 12), commit 03701f496 lifted onto the head by git, NOT COMPILED there. DONE: [papers.<id>] may carry the words of a picture (54 pure tests green, 27 of 27 of the paper tools). RED ON PURPOSE: HeardPageTest, HandWordTest, 'Use this mark', bar width; do not merge before the mends. The mends themselves were never applied: docs/book3/wip/s07-w2-mend.py in this patch, run it from the root. First step: resume/s07.md.
+diff --git a/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
+index 0bebe7875..97bd53a87 100644
+--- a/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
+@@ -87,12 +87,12 @@ internal class GreyParcelTest {
+                 Triple("light", "Low lamp on the left") {
+                     say("Low lamp on the left")
+                     say("Pressed into the paper: No 3864")
+-                    say("Use this place")
++                    say("Use this mark")
+                 },
+                 Triple("layers", "Light behind the page") {
+                     slide("Light behind the page", BRIGHT)
+                     say("and one more by night")
+-                    say("Use this place")
++                    say("Use this mark")
+                 },
+                 Triple("fit", "Loose piece") {
+                     say("Loose piece")
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/paper/LiftRulesTest.kt b/apps/files/src/test/kotlin/studio/apps/files/paper/LiftRulesTest.kt
+index 62c6a8d0e..8003ad3b7 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/paper/LiftRulesTest.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/paper/LiftRulesTest.kt
+@@ -57,13 +57,19 @@ import kotlin.test.assertTrue
+ internal class LiftRulesTest {
+     private val frames = ViewFrames()
+     private val rich = PaperSheet(relief = relief, layers = layers)
++    private val papers =
++        mapOf(
++            "rich" to rich,
++            "written" to PaperSheet(relief = relief, layers = layers, words = INK),
++            "plain" to PaperSheet(words = INK),
++        )
+     private val date = StoryDate(YEAR, 1, 1)
+     private val pack =
+         EpisodePack(
+             PackHeader(TitleId("t"), SeasonId("s"), 1, "", date, ""),
+             emptyList(),
+             emptyList(),
+-            direction = mapOf(PaperTable.NAME to PAPERS.encode(mapOf(AssetId("rich") to rich))),
++            direction = mapOf(PaperTable.NAME to PAPERS.encode(papers.mapKeys { AssetId(it.key) })),
+         )
+ 
+     private fun file(id: String) =
+@@ -101,6 +107,25 @@ internal class LiftRulesTest {
+         assertEquals(told.first(), told.last())
+     }
+ 
++    /** Every eye reads them. That the lamp finds more on one of the two is not told with them. */
++    @Test
++    fun theWordsOfAPictureAreReadOutOnItsPageAndInTheHand() {
++        val told =
++            listOf("written", "plain").map { id ->
++                val said = mutableListOf<List<String>>()
++                frames.read({ with(pack) { LiftableImage(file(id), AssetRef(id, "image", false), Blank) } }) {
++                    said += heard()
++                    press("Lift")
++                    said += heard()
++                    press("Light behind the page")
++                    said += heard()
++                }
++                for (page in said) assertEquals(1, page.count { it == "Slip. $INK" }, "$page")
++                said
++            }
++        assertEquals(told.first(), told.last())
++    }
++
+     @Test
+     fun aPictureInTheHandKeepsItsShapeAndWhatIsKnownOfIt() =
+         frames.read({
+@@ -194,6 +219,7 @@ internal class LiftRulesTest {
+     }
+ 
+     private companion object {
++        const val INK = "Paid at the gate for two bags"
+         const val YEAR = 2030
+         const val ENTRIES = 60
+         const val ROW = 40
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/paper/ReaderPlay.kt b/apps/files/src/test/kotlin/studio/apps/files/paper/ReaderPlay.kt
+index d16f224b0..a432548cb 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/paper/ReaderPlay.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/paper/ReaderPlay.kt
+@@ -19,6 +19,7 @@ import studio.ui.kit.LocalStudioLexicon
+ import studio.ui.kit.StudioTheme
+ import studio.ui.testkit.ShotConfig
+ import studio.ui.testkit.ViewFrames
++import studio.ui.testkit.audit.readAloud
+ import kotlin.test.assertTrue
+ 
+ /** A phone on which only a screen reader plays: it hears every word that is on the glass and presses by name. */
+@@ -60,6 +61,9 @@ internal class ReaderPlay(
+         spoken()
+     }
+ 
++    /** What the phone's own reader is told. */
++    fun heard(): List<String> = nodes().let { view.readAloud() }
++
+     fun spoken(): List<String> = nodes().map { it.words().joinToString() }.filter(String::isNotEmpty)
+ 
+     fun nodes(): List<SemanticsNode> {
+diff --git a/docs/bindings/papers.md b/docs/bindings/papers.md
+index 9fbc035d7..dbc36d3d7 100644
+--- a/docs/bindings/papers.md
++++ b/docs/bindings/papers.md
+@@ -15,6 +15,7 @@ A place is a part of the sheet from its top left corner: `{ x = 0.16, y = 0.14,
+ | `papers` | `torn` | The torn side. |
+ | `papers` | `folds` | The creases. |
+ | `papers` | `envelope` | `true` for something that takes a folded sheet. |
++| `papers` | `words` | What stands on a picture for every eye, read to whoever cannot see it. Only for a picture: a page has its words. |
+ | `papers.size` | `width` | 20 to 1200 millimetres. |
+ | `papers.size` | `height` | 20 to 1200 millimetres. |
+ | `papers.features` | `id` | The trait. The same id on two sheets is the same trait. Not the name of a habit of a machine. |
+@@ -94,6 +95,8 @@ stands beside it.
+ - A limit of the table above, two traits that differ but look alike, a look that says an option, one value with two looks, one id for two things on a sheet, a dent that names a
+   side twice, a letter that is nowhere on the page of its machine, a folded sheet that goes
+   into no envelope (`BIND_PAPER_INVALID`).
++- A picture that carries something and has no `words`, or whose `words` say what a dent or a layer holds; and `words` for a page (`BIND_PAPER_INVALID`).
++  A sheet on which nothing is written says so: `words = "An empty sheet."`
+ - A torn piece on which a stranger closes, or nearly (`STORY_PAPER_FALSE_FIT`).
+ - A proof with fewer than two places or with fewer traits than it asks for, one that any machine would give, and a machine known by a letter that the
+   other page does not have (`STORY_PAPER_NO_GROUND`).
+diff --git a/docs/book3/wip/s07-w2-mend.py b/docs/book3/wip/s07-w2-mend.py
+new file mode 100644
+index 000000000..784afd8b7
+--- /dev/null
++++ b/docs/book3/wip/s07-w2-mend.py
+@@ -0,0 +1,440 @@
++# The mends of A to D that were written and never applied, never compiled. From the root of the repository: python3 docs/book3/wip/s07-w2-mend.py
++def sub(p, a, b, n=1):
++    s = open(p).read()
++    assert a in s, (p, a)
++    open(p, "w").write(s.replace(a, b, n))
++
++
++S='surfaces/src/main/kotlin/studio/surfaces/paper/'
++U='ui/phone/src/main/kotlin/studio/ui/phone/paper/'
++# words
++p='script/model/src/main/kotlin/studio/script/model/words/P59Words.kt'
++sub(p,'''    public const val PIECE_APART: String = "paper.torn.apart"
++''','''    public const val PIECE_APART: String = "paper.torn.apart"
++    public const val PIECE_CROOKED: String = "paper.torn.crooked"
++    public const val PIECE_ASIDE: String = "paper.torn.aside"
++''')
++s=open(p).read()
++import re
++m=re.search(r'    public const val LIFT_LETTER: String = "([^"]+)"\n',s); assert m
++sub(p,m[0],m[0]+'''    public const val LIFT_NOTHING: String = "paper.lift.nothing"
++    public const val LIFT_GONE: String = "paper.lift.gone"
++    public const val LIFT_OTHER: String = "paper.lift.other"
++''')
++sub(p,'USE_PLACE to Line("Yeh jagah chuno", "यह जगह चुनो", "Use this place"),','USE_PLACE to Line("Yeh nishaan chuno", "यह निशान चुनो", "Use this mark"),')
++sub(p,'''            LIFT_LETTER to Line("Nikalo: {name}, {look}", "निकालो: {name}, {look}", "Lift out: {name}, {look}"),
++''','''            LIFT_LETTER to Line("Nikalo: {name}, {look}", "निकालो: {name}, {look}", "Lift out: {name}, {look}"),
++            LIFT_NOTHING to
++                Line("Yahan nikaalne ko kuch nahi", "यहाँ निकालने को कुछ नहीं", "Nothing to lift out here"),
++            LIFT_GONE to Line("Yeh nikal chuka hai", "यह निकल चुका है", "This is lifted out already"),
++            LIFT_OTHER to
++                Line(
++                    "Pehle is kaagaz se bhi wahi: {name}",
++                    "पहले इस काग़ज़ से भी वही: {name}",
++                    "First the same one from this paper: {name}",
++                ),
++''')
++sub(p,'''            EDGES_MEET to Line(''','''            PIECE_CROOKED to
++                Line("Phate kinare par tirchha pada hai", "फटे किनारे पर तिरछा पड़ा है", "It lies crooked at the tear"),
++            PIECE_ASIDE to
++                Line("Phate kinare se khiska hua hai", "फटे किनारे से खिसका हुआ है", "It lies moved along the tear"),
++            EDGES_MEET to Line(''')
++# A
++d=S+'PaperDesk.kt'
++sub(d,'''    val title: String = sheet.source.file.details.name
++''','''    val title: String = sheet.source.file.details.name
++
++    /** The page for whoever hears it. A typed page has its lines, a picture only the words that its writer put down for it. */
++    val says: String = listOfNotNull(title, sheet.words).joinToString(". ")
++''')
++for f,a in (('FoldStage.kt','contentDescription = paper.title'),('FoldSurface.kt','contentDescription = paper.title'),('HandSurface.kt','contentDescription = paper.title'),('LayerSurface.kt','contentDescription = held.title'),('LightSurface.kt','LampSheet(held.title,'),('TornSurface.kt','val name = title')):
++    sub(S+f,a,a.replace('title','says'))
++f='apps/files/src/main/kotlin/studio/apps/files/paper/PaperInHand.kt'
++sub(f,'images.Whole(asset, file.details.name, Modifier','images.Whole(asset, told(file), Modifier')
++sub(f,'''    return PaperInHand(
++        file.details.name,
++        asset.shape(),''','''    return PaperInHand(
++        told(file),
++        asset.shape(),''')
++sub(f,'''@Composable
++private fun ImageSlot.Whole(''','''/** A picture for whoever hears it: its name, and what every eye reads on it. */
++private fun EpisodePack.told(file: FileDef): String =
++    listOfNotNull(file.details.name, PAPERS.of(this)?.get(file.id)?.words).joinToString(". ")
++
++@Composable
++private fun ImageSlot.Whole(''')
++# B2
++i=S+'InkFit.kt'
++sub(i,'''        fun turned(
++            cos: Float,
++            sin: Float,
++        ): Dot = Dot(x * cos - y * sin, x * sin + y * cos, dark)
++''','''        /** Its upper part goes to the right and its lower part to the left. What is level stays level. */
++        fun leaned(slope: Float): Dot = Dot(x - y * slope, y, dark)
++''')
++sub(i,'''Lays the second cut on the first as a hand does, pushing and turning it until the most ink falls on ink. It does so for any
++ * two cuts and says nothing about them: strokes that another hand made stand out, however the cut is turned. It waits for its
++ * [turn] before each try,''','''Lays the second cut on the first, pushing it and leaning its letter until the most ink falls on ink. A hand that disguises itself
++ * leans its stems and leaves a cross-stroke level, so a turn would never bring both together. It does so for any two cuts and says
++ * nothing about them: strokes that another hand made stand out, however the letter is leaned. It waits for its [turn] before each try,''')
++sub(i,'''    val turned = dots.map { it.turned(cos(arc), sin(arc)) }
++''','''    val leaned = dots.map { it.leaned(tan(arc)) }
++''')
++sub(i,'common(turned, right, down)','common(leaned, right, down)')
++sub(i,'import kotlin.math.cos\nimport kotlin.math.roundToInt\nimport kotlin.math.sin\n','import kotlin.math.roundToInt\nimport kotlin.math.tan\n')
++c=U+'CutPair.kt'
++sub(c,'the second in the same measure, and how far it is turned, in degrees.','the second in the same measure, and how far its letter is leaned to the right, in degrees.')
++sub(c,'public val turn: Float = NOWHERE','public val lean: Float = NOWHERE')
++sub(c,'''                Modifier.graphicsLayer {
++                    alpha = lerp(SOLID, HALF, way.value)
++                    rotationZ = laid.turn * way.value
++                    blendMode''','''                Modifier.drawWithContent { leaned(laid.lean * way.value) }.graphicsLayer {
++                    alpha = lerp(SOLID, HALF, way.value)
++                    blendMode''')
++sub(c,'''private const val NOW = 0
++''','''/** As a hand leans its letters: the stems go over and what is level stays level. */
++private fun ContentDrawScope.leaned(degrees: Float) {
++    val slope = tan(degrees / HALF_TURN * PI.toFloat())
++    val lean = Matrix()
++    lean.values[Matrix.SkewX] = -slope
++    lean.values[Matrix.TranslateX] = slope * center.y
++    withTransform({ transform(lean) }) { this@leaned.drawContent() }
++}
++
++private const val NOW = 0
++''')
++
++sub(c,'private const val HALF = 0.5f\n','private const val HALF = 0.5f\nprivate const val HALF_TURN = 180f\n')
++sub(c,'import androidx.compose.ui.draw.drawBehind\nimport androidx.compose.ui.graphics.BlendMode\n','import androidx.compose.ui.draw.drawBehind\nimport androidx.compose.ui.draw.drawWithContent\nimport androidx.compose.ui.graphics.BlendMode\nimport androidx.compose.ui.graphics.Matrix\nimport androidx.compose.ui.graphics.drawscope.ContentDrawScope\nimport androidx.compose.ui.graphics.drawscope.withTransform\n')
++sub(c,'import kotlin.math.roundToInt\n','import kotlin.math.PI\nimport kotlin.math.roundToInt\nimport kotlin.math.tan\n')
++# the tests that name it
++i='surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt'
++s=open(i).read()
++s=s.replace('/** The disguised note leans the other way. Turned, its letters lie on those of the first note; letters of the other hand do not. */','/** The disguised note leans the other way. Leaned back, its letters lie on those of the first note; letters of the other hand do not. */')
++s=s.replace('fun theDisguiseComesOffWithOneTurn','fun theDisguiseComesOffWithOneLean').replace('val turns = PLACES.map { lay("note-c", it).turn }','val leans = PLACES.map { lay("note-c", it).lean }').replace('turns.count { abs(it - 30f) <= 5f } == turns.size','leans.count { abs(it - 30f) <= 5f } == leans.size').replace('"Every one asks for the same turn: $turns"','"Every one asks for the same lean: $leans"').replace('aCutLiesOnItselfWithoutATurn','aCutLiesOnItselfWithoutALean').replace('height, turn) }','height, lean) }').replace('before.turn','before.lean').replace('after.turn','after.lean')
++open(i,'w').write(s)
++sub('ui/phone/src/test/kotlin/studio/ui/phone/paper/PairStripTest.kt','Laid(turn = -8f)','Laid(lean = -8f)')
++# C
++t=S+'TornPose.kt'
++sub(t,'''    fun light(pose: TornPose): TornLight {''','''    /** Turned farther than paper gives way. Between such a piece and any other there is light, and it tells of the turn alone. */
++    fun crooked(pose: TornPose): Boolean = abs(pose.lean) > HALF_DEGREES / HALVES
++
++    fun light(pose: TornPose): TornLight {''')
++b=S+'TornTable.kt'
++sub(b,'''    val light by derivedStateOf { fit.light(pose) }
++''','''    val light by derivedStateOf { fit.light(pose) }
++    val crooked by derivedStateOf { fit.crooked(pose) }
++''')
++o=S+'TornSurface.kt'
++sub(o,'''        val state = lex.text(table.word())
++''','''        val told by remember(table, near / px) { derivedStateOf { table.word(near / px) } }
++        val state = lex.text(told)
++''')
++sub(o,'''private fun TornTable.word(): String =
++    when {
++        !lies -> P59Words.PIECE_APART
++        light == TornLight.NONE -> P59Words.EDGES_MEET
++''','''/**
++ * Where the light is says something of a piece that lies straight and in its place. A piece that lies otherwise lets light through
++ * for that alone, the true half as well as a strange one, and then the words tell how it lies. [reach] is how far a hand may miss.
++ */
++private fun TornTable.word(reach: Float): String =
++    when {
++        !lies -> P59Words.PIECE_APART
++        light == TornLight.NONE -> P59Words.EDGES_MEET
++        crooked -> P59Words.PIECE_CROOKED
++        abs(pose.slip) > reach -> P59Words.PIECE_ASIDE
++''')
++sub(o,'import androidx.compose.runtime.LaunchedEffect\n','import androidx.compose.runtime.LaunchedEffect\nimport androidx.compose.runtime.derivedStateOf\n')
++sub(o,'import studio.ui.kit.components.LocalHapticPlayer\n','import studio.ui.kit.components.LocalHapticPlayer\nimport kotlin.math.abs\n')
++# B1 and B3
++h=S+'HandSurface.kt'
++sub(h,'''    val lying = lying(papers, table)
++    val words =
++        remember(table, lex) {
++            PairLooks(lex.text(P59Words.SAME_LETTER), table::name, { table.trait(it).look }, lying::of)
++        }
++    Box(Modifier.fillMaxSize().onGloballyPositioned { flights.table = it.positionInRoot() }) {
++''','''    val lying = lying(papers, table)
++    val sheets = papers.map { it.ratio(image) }
++    val words =
++        remember(table, lex, sheets) {
++            PairLooks(lex.text(P59Words.SAME_LETTER), table::name, { table.trait(it).look }, { table.wide(it, sheets) }, lying::of)
++        }
++    var told by remember { mutableStateOf<String?>(null) }
++    // A reader lifts a letter without a touch.
++    LaunchedEffect(table.strip) { told = null }
++    Box(
++        Modifier
++            .fillMaxSize()
++            .onGloballyPositioned { flights.table = it.positionInRoot() }
++            .everyTouch { told = null },
++    ) {
++''')
++s=open(h).read()
++s=s.replace('for (paper in papers) note(paper, table, flights, Modifier.weight(UNIT))','for (paper in papers) note(paper, table, flights, Modifier.weight(UNIT)) { told = it }')
++open(h,'w').write(s)
++sub(h,'''                        for (paper in papers) note(paper, table, flights, Modifier.weight(UNIT)) { told = it }
++                    }
++                }
++            }
++''','''                        for (paper in papers) note(paper, table, flights, Modifier.weight(UNIT)) { told = it }
++                    }
++                }
++                answered(told)
++            }
++''')
++sub(h,'''    flights: Flights,
++    modifier: Modifier,
++) {
++    val lex''','''    flights: Flights,
++    modifier: Modifier,
++    tell: (String) -> Unit,
++) {
++    val lex''')
++sub(h,'''        if (spot == null || spot.box in table.holes(second)) return@sheetView false
++        val stays = table.lift(spot, second)
++''','''        if (spot == null || spot.box in table.holes(second)) {
++            tell(lex.text(if (spot == null) P59Words.LIFT_NOTHING else P59Words.LIFT_GONE))
++            return@sheetView false
++        }
++        val stays = table.lift(spot, second)
++        if (!stays) table.strip.open?.let { tell(lex.text(P59Words.LIFT_OTHER, "name" to table.name(it.id))) }
++''')
++sub(h,'''/** The same game by words:''','''/** Why a touch did nothing, over the foot of the papers, so that none of them moves for it. */
++@Composable
++private fun BoxScope.answered(told: String?) {
++    val slip = Modifier.background(Studio.colors.surface3, Studio.shapes.card).padding(SLIP.dp)
++    BasicText(
++        told.orEmpty(),
++        Modifier
++            .align(Alignment.BottomCenter)
++            .semantics { liveRegion = LiveRegionMode.Polite }
++            .then(if (told == null) Modifier else slip),
++        Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
++    )
++}
++
++/** [touched] is told of a finger as soon as it comes down, wherever it is and whoever takes it. */
++private fun Modifier.everyTouch(touched: () -> Unit): Modifier =
++    pointerInput(Unit) {
++        awaitEachGesture {
++            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
++            touched()
++        }
++    }
++
++/** The same game by words:''')
++sub(h,'private const val BETWEEN = 12\n','private const val BETWEEN = 12\nprivate const val SLIP = 8\n')
++sub(h,'import androidx.compose.foundation.layout.Arrangement\n','import androidx.compose.foundation.background\nimport androidx.compose.foundation.gestures.awaitEachGesture\nimport androidx.compose.foundation.gestures.awaitFirstDown\nimport androidx.compose.foundation.layout.Arrangement\n')
++sub(h,'import androidx.compose.foundation.layout.Box\n','import androidx.compose.foundation.layout.Box\nimport androidx.compose.foundation.layout.BoxScope\n')
++sub(h,'''import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Modifier
++''','''import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.text.BasicText
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.input.pointer.PointerEventPass
++import androidx.compose.ui.input.pointer.pointerInput
++''')
++sub(h,'''import androidx.compose.ui.semantics.CustomAccessibilityAction
++''','''import androidx.compose.ui.semantics.CustomAccessibilityAction
++import androidx.compose.ui.semantics.LiveRegionMode
++''')
++sub(h,'''import androidx.compose.ui.semantics.customActions
++''','''import androidx.compose.ui.semantics.customActions
++import androidx.compose.ui.semantics.liveRegion
++''')
++ht=S+'HandTable.kt'
++sub(ht,'''    fun spots(second: Boolean)''','''    /** The width of a cut in its own heights, on [sheets] that are so many times as wide as high. */
++    fun wide(
++        cut: Cut<String>,
++        sheets: List<Float>,
++    ): Float = box(cut).run { width / height }.toFloat() * if (cut.second) sheets.last() else sheets.first()
++
++    fun spots(second: Boolean)''')
++v=U+'PairStripView.kt'
++s=open(v).read()
++a=s.index('/** The pair above the hand that holds it.'); b=s.index('/** A finger holds the pair as long as it stays;')
++stage=s[a:b]
++s=s[:a]+s[b:]
++s=s.replace('''/** What the empty strip asks for, what a thing is called, and what one cut of it looks like. The words describe, no more. */''','''/**
++ * What the empty strip asks for, what a thing is called, and what one cut of it looks like. The words describe, no more.
++ * [wide] is the width of a cut in its own heights: a word takes more room than a letter.
++ */''')
++s=s.replace('''    internal val look: (Cut<T>) -> String,
++    internal val lay''','''    internal val look: (Cut<T>) -> String,
++    internal val wide: (Cut<T>) -> Float = { ALIKE },
++    internal val lay''')
++s=s.replace('''        return lex.text(P59Words.PAIR, "name" to name(id), "first" to first, "second" to second)
++    }
++''','''        return lex.text(P59Words.PAIR, "name" to name(id), "first" to first, "second" to second)
++    }
++
++    /** How high the first cut is, so that neither is higher than [high] or wider than [broad]. The second is [tall] times as high. */
++    internal fun height(
++        id: T,
++        tall: Float,
++        high: Int,
++        broad: Int,
++    ): Float = minOf(height(Cut(id, false), high, broad), height(Cut(id, true), high, broad) / tall)
++
++    internal fun height(
++        cut: Cut<T>,
++        high: Int,
++        broad: Int,
++    ): Float = minOf(high.toFloat(), broad / wide(cut))
++''')
++s=s.replace('{ openCut(open, words.name(open.id), cut) }','{ openCut(open, words, cut) }')
++s=s.replace('''    open: Cut<T>,
++    name: String,
++''','''    open: Cut<T>,
++    words: PairLooks<T>,
++''').replace('P59Words.WAITING, "name" to name)','P59Words.WAITING, "name" to words.name(open.id))').replace('cut(open, Modifier.height(LOW.dp))','cut(open, Modifier.height(words.height(open, LOW, BROAD).dp))')
++s=s.replace('''        Arrangement.spacedBy(BETWEEN.dp),
++    ) {
++        if (open.second) slot()''','''        Arrangement.spacedBy(BETWEEN.dp),
++        Alignment.CenterVertically,
++    ) {
++        if (open.second) slot()''')
++s=s.replace('{ both(id, words.lay(id).height, cut) }','{ both(id, words, cut) }')
++s=s.replace('''/** Both at one scale: the second is [tall] heights of the first. The taller one fills the strip, so its cards are all as high. */
++@Composable
++private fun <T : Any> both(
++    id: T,
++    tall: Float,
++    cut: @Composable (Cut<T>, Modifier) -> Unit,
++) {
++    val first = LOW / tall.coerceAtLeast(ALIKE)
++''','''/** Both at one scale. The taller one fills the strip, so its cards are all as high; only a word is lower, or it would push them away. */
++@Composable
++private fun <T : Any> both(
++    id: T,
++    words: PairLooks<T>,
++    cut: @Composable (Cut<T>, Modifier) -> Unit,
++) {
++    val tall = words.lay(id).height
++    val first = words.height(id, tall, LOW, BROAD)
++''')
++s=s.replace('''private const val LOW = 56
++''','''private const val LOW = 56
++private const val BROAD = 72
++''')
++s=s.replace('''private const val LARGE = 150
++
++/** Paper around the pair, so that a cut that is turned does not reach over the edge. */
++private const val GROUND = 16
++private const val STAGE = 12
++''','')
++# imports that only the stage used
++open(v,'w').write(s)
++stage=stage.replace('''        val lie = words.lay(id)
++''','''        val lie = words.lay(id)
++        val first = words.height(id, lie.height, LARGE, BROAD)
++''').replace('Modifier.height(LARGE.dp)','Modifier.height(first.dp)').replace('Modifier.height((LARGE * lie.height).dp)','Modifier.height((first * lie.height).dp)')
++g=U+'PairStage.kt'
++open(g,'w').write('''package studio.ui.phone.paper
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.BoxScope
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.layout.layout
++import androidx.compose.ui.unit.dp
++import studio.ui.kit.Studio
++import studio.ui.kit.components.LocalHapticPlayer
++import studio.ui.kit.components.Text
++
++'''+stage.rstrip()+'''
++
++private const val NOTHING = 0
++private const val PAD = 8
++private const val LARGE = 150
++
++/** Two cuts of this width lie beside each other on a narrow phone, before the one slides over the other. */
++private const val BROAD = 136
++
++/** Paper around the pair, so that a cut that is leaned does not reach over the edge. */
++private const val GROUND = 16
++private const val STAGE = 12
++''')
++# D the bar
++mt=U+'MachineText.kt'
++sub(mt,'''    /** A black bar is ink over letters nobody knows. Its cells are kept, but there is no letter in them to be read. */
++''','''    /**
++     * A black bar is ink over letters nobody knows. Its cells are kept, but there is no letter in them to be read. They are those of
++     * a machine in every face, or the same bar would cover two letters on one page and four on another.
++     */
++''')
++sub(mt,'''            for (place in places(TypeHabits.SINKS, text)) addStyle''','''            for (bar in PaperBar.of(listOf(text))) bar.range().let { addStyle(CELLS, it.min, it.max) }
++            for (place in places(TypeHabits.SINKS, text)) addStyle''')
++sub(mt,'''        private val SUNK =''','''        private val CELLS = SpanStyle(fontFamily = FontFamily.Monospace)
++        private val SUNK =''')
++sub(mt,'import androidx.compose.ui.text.buildAnnotatedString\n','import androidx.compose.ui.text.buildAnnotatedString\nimport androidx.compose.ui.text.font.FontFamily\n')
++# D the machine table
++ms=S+'MachineSurface.kt'
++sub(ms,'''        Row(Modifier.weight(PAGES, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(GAP.dp)) {
++''','''        Row(Modifier.weight(PAGES, fill = false), Arrangement.spacedBy(GAP.dp)) {
++''')
++sub(ms,'''                TypedSheet(page, Modifier.weight(FILL).clearAndSetSemantics { contentDescription = says }, shown)
++''','''                val pose = remember(key, sheet) { SheetPose() }
++                val window = Modifier.weight(FILL).clearAndSetSemantics { contentDescription = says }.clipToBounds()
++                Box(window.sheetHands(pose)) { TypedSheet(page, Modifier.hangs(pose).brought(pose), shown) }
++''')
++sub(ms,'''private const val FILL = 1f
++''','''/** The page is as wide as its window and hangs from the top. What is below is a finger away, and two fingers make it larger. */
++private fun Modifier.hangs(pose: SheetPose): Modifier =
++    layout { sheet, window ->
++        val page = sheet.measure(window.copy(minHeight = NOTHING, maxHeight = Constraints.Infinity))
++        val height = window.constrainHeight(page.height)
++        pose.lie(Size(page.width.toFloat(), height.toFloat()), page.width.toFloat() / page.height)
++        layout(page.width, height) { page.place(NOTHING, NOTHING) }
++    }
++
++private const val NOTHING = 0
++private const val FILL = 1f
++''')
++sub(ms,'import androidx.compose.foundation.layout.Column\n','import androidx.compose.foundation.layout.Box\nimport androidx.compose.foundation.layout.Column\n')
++sub(ms,'import androidx.compose.ui.Modifier\n','import androidx.compose.ui.Modifier\nimport androidx.compose.ui.draw.clipToBounds\nimport androidx.compose.ui.geometry.Size\nimport androidx.compose.ui.layout.layout\n')
++sub(ms,'import androidx.compose.ui.unit.dp\n','import androidx.compose.ui.unit.Constraints\nimport androidx.compose.ui.unit.dp\n')
++# B3 the places
++b='titles/_fixtures/p59/seasons/s1/e1.bind.toml'
++s=open(b).read(); old='places = [{ x = 0.10, y = 0.13, width = 0.30, height = 0.12 }]\n'; assert s.count(old)==2
++A='''places = [
++  { x = 0.2850, y = 0.1400, width = 0.1267, height = 0.0978 },
++  { x = 0.4467, y = 0.1411, width = 0.1200, height = 0.0611 },
++  { x = 0.6433, y = 0.2444, width = 0.0850, height = 0.1267 },
++  { x = 0.5900, y = 0.4178, width = 0.1183, height = 0.0644 },
++  { x = 0.4400, y = 0.6922, width = 0.1183, height = 0.0656 },
++  { x = 0.4067, y = 0.8289, width = 0.0967, height = 0.0644 },
++]
++'''
++C='''places = [
++  { x = 0.3433, y = 0.2733, width = 0.1333, height = 0.1067 },
++  { x = 0.0767, y = 0.1044, width = 0.0867, height = 0.1044 },
++  { x = 0.5650, y = 0.5222, width = 0.0900, height = 0.0956 },
++  { x = 0.3800, y = 0.6922, width = 0.0833, height = 0.0656 },
++  { x = 0.3767, y = 0.7956, width = 0.0917, height = 0.0933 },
++  { x = 0.5033, y = 0.8267, width = 0.0700, height = 0.0667 },
++]
++'''
++s=s.replace(old,A,1).replace(old,C,1); open(b,'w').write(s)
+diff --git a/engine/api/engine.api b/engine/api/engine.api
+index 05e8ea37d..1c7cfe0f3 100644
+--- a/engine/api/engine.api
++++ b/engine/api/engine.api
+@@ -951,8 +951,8 @@ public final class studio/engine/paper/Papers$Question {
+ }
+ 
+ public final class studio/engine/paper/Papers$Sheet {
+-	public synthetic fun <init> (Ljava/lang/String;Lstudio/engine/query/Selectors$ArgumentFile;Lstudio/script/model/story/PaperSize;Ljava/util/List;Lstudio/script/model/story/TypeHabits;Lstudio/script/model/story/PaperRelief;Lstudio/script/model/story/PaperLayers;Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/PaperFolds;ZLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+-	public synthetic fun <init> (Ljava/lang/String;Lstudio/engine/query/Selectors$ArgumentFile;Lstudio/script/model/story/PaperSize;Ljava/util/List;Lstudio/script/model/story/TypeHabits;Lstudio/script/model/story/PaperRelief;Lstudio/script/model/story/PaperLayers;Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/PaperFolds;ZLjava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
++	public synthetic fun <init> (Ljava/lang/String;Lstudio/engine/query/Selectors$ArgumentFile;Lstudio/script/model/story/PaperSize;Ljava/util/List;Lstudio/script/model/story/TypeHabits;Lstudio/script/model/story/PaperRelief;Lstudio/script/model/story/PaperLayers;Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/PaperFolds;ZLjava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
++	public synthetic fun <init> (Ljava/lang/String;Lstudio/engine/query/Selectors$ArgumentFile;Lstudio/script/model/story/PaperSize;Ljava/util/List;Lstudio/script/model/story/TypeHabits;Lstudio/script/model/story/PaperRelief;Lstudio/script/model/story/PaperLayers;Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/PaperFolds;ZLjava/util/List;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+ 	public final fun getBars ()Lkotlinx/collections/immutable/PersistentList;
+ 	public final fun getEnvelope ()Z
+ 	public final fun getFile-otUj3t8 ()Ljava/lang/String;
+@@ -964,6 +964,7 @@ public final class studio/engine/paper/Papers$Sheet {
+ 	public final fun getSource ()Lstudio/engine/query/Selectors$ArgumentFile;
+ 	public final fun getTorn ()Lstudio/script/model/story/TornEdge;
+ 	public final fun getTraits ()Lkotlinx/collections/immutable/PersistentList;
++	public final fun getWords ()Ljava/lang/String;
+ }
+ 
+ public final class studio/engine/paper/Papers$Trait {
+diff --git a/engine/src/main/kotlin/studio/engine/paper/Papers.kt b/engine/src/main/kotlin/studio/engine/paper/Papers.kt
+index 6414a2c2c..0b7c90d7a 100644
+--- a/engine/src/main/kotlin/studio/engine/paper/Papers.kt
++++ b/engine/src/main/kotlin/studio/engine/paper/Papers.kt
+@@ -58,6 +58,8 @@ public object Papers {
+         public val folds: PaperFolds? = null,
+         public val envelope: Boolean = false,
+         bars: List<PaperBar> = emptyList(),
++        /** What stands on a picture for every eye. A page has its words in [source]. */
++        public val words: String? = null,
+     ) {
+         public val traits: PersistentList<Trait> = traits.toPersistentList()
+         public val bars: PersistentList<PaperBar> = bars.toPersistentList()
+@@ -158,6 +160,7 @@ private class RevealedPapers(
+             record.folds,
+             record.envelope,
+             PaperBar.of(source.passages.map { it.second }),
++            record.words,
+         )
+     }
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/paper/PaperChecks.kt b/script/compiler/src/main/kotlin/studio/script/compiler/paper/PaperChecks.kt
+index 0a6bf67f8..cf82b1b9c 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/paper/PaperChecks.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/paper/PaperChecks.kt
+@@ -11,7 +11,7 @@ import studio.script.model.story.TornEdge
+ /** What a sheet cannot know about itself: whether the other sheets of its episode leave the question fair. */
+ internal object PaperChecks {
+     fun problems(records: List<PaperRecord>): List<Problem> =
+-        looks(records) + names(records) + letters(records) + tears(records) + envelopes(records)
++        looks(records) + names(records) + letters(records) + tears(records) + envelopes(records) + words(records)
+ 
+     /** Whoever hears the page has only the words, so they must differ and agree exactly as the values do. */
+     private fun looks(records: List<PaperRecord>): List<Problem> {
+@@ -92,6 +92,23 @@ internal object PaperChecks {
+         }
+     }
+ 
++    /** Whoever hears a picture has only the words that were written down for it. What the light finds is not among them. */
++    private fun words(records: List<PaperRecord>): List<Problem> =
++        records.mapNotNull { record ->
++            val sheet = record.sheet
++            val written = sheet.words
++            val found = sheet.relief?.dents.orEmpty().map { it.text } + sheet.layers?.layers.orEmpty().map { it.text }
++            val early = found.firstOrNull { it saidIn written.orEmpty() }
++            when {
++                record.page.isNotEmpty() -> "its page has its words, no others beside them".takeIf { written != null }
++                written == null -> UNWRITTEN.takeIf { sheet != PaperSheet(size = sheet.size, envelope = sheet.envelope) }
++                else -> early?.let { "its words say \"$it\", which is for the light to find" }
++            }?.let(record::wrong)
++        }
++
++    private infix fun String.saidIn(words: String): Boolean = " ${Fold.normalize(this)} " in " ${Fold.normalize(words)} "
++
++    private const val UNWRITTEN = "it is a picture. Write down in `words` what stands on it, for whoever hears it"
+     private const val ONE = 1
+     private const val SLIP = 0.005
+     private const val SLIPS = 20 // A tenth of the edge to either side.
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/paper/PaperBench.kt b/script/compiler/src/test/kotlin/studio/script/compiler/paper/PaperBench.kt
+index f1e36952e..74507ea3f 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/paper/PaperBench.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/paper/PaperBench.kt
+@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
+ import kotlin.test.assertTrue
+ 
+-/** The small title with three pages in its directory, and whatever table of papers a test writes. */
++/** The small title with three pages and one picture in its directory, and whatever table of papers a test writes. */
+ @Suppress("MagicNumber") // Lines of a synthetic title.
+ internal class PaperBench {
+     /** Lines of the binding file before the first line a test writes. */
+@@ -42,7 +42,7 @@ internal class PaperBench {
+ 
+     fun check(papers: String): CheckedSeason = title(papers).let { checkSeason(it, it.manifest.seasons.first()) }
+ 
+-    /** The small title with a directory of three pages and one table of papers. */
++    /** The small title with a directory of three pages, the picture "scan" and one table of papers. */
+     fun title(papers: String): TitleSource {
+         val root = createTempDirectory("papers")
+         check(
+@@ -54,7 +54,7 @@ internal class PaperBench {
+         )
+         val ids = listOf("first", "second", "third")
+         val desk = "[[folder]]\nid = \"desk\"\nname = \"Desk\"\n"
+-        root.resolve("files.toml").writeText(ids.joinToString("", desk, transform = ::file))
++        root.resolve("files.toml").writeText(ids.joinToString("", desk, SCAN, transform = ::file))
+         val binding = root.resolve("seasons/s1/e1.bind.toml")
+         val pages =
+             ids.joinToString(
+@@ -76,6 +76,10 @@ internal fun CheckedSeason.errors(): List<Problem> = problems.filter { it.severi
+ 
+ internal const val PLACE = "{ x = 0.1, y = 0.2, width = 0.3, height = 0.04 }"
+ 
++private const val SCAN =
++    "[[file]]\nid = \"scan\"\nfolder = \"desk\"\nname = \"scan\"\nkind = \"image\"\n" +
++        "date = \"29 Feb 2024\"\nimage = \"scan\"\nvisibleFrom = \"always\"\n"
++
+ /** A line torn by a machine that knows only waves. */
+ @Suppress("MagicNumber") // Synthetic teeth.
+ internal fun tear(seed: Double): List<Double> = List(33) { 0.03 * sin(it / (3 + seed)) + 0.02 * sin(it * (1.7 + seed)) }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/paper/PaperChecksTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/paper/PaperChecksTest.kt
+index ef2e1f1eb..3f1c7c336 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/paper/PaperChecksTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/paper/PaperChecksTest.kt
+@@ -91,6 +91,26 @@ internal class PaperChecksTest {
+         bench.assertSound(letter + small + large)
+     }
+ 
++    /** Who cannot see the picture of a letter hears its words, and none of those that only the lamp finds. */
++    @Test
++    fun whatStandsOnAPictureIsWrittenDown() {
++        val code = ProblemCode.BIND_PAPER_INVALID
++        val hand = "[[papers.scan.features]]\nid = \"tail\"\nname = \"A\"\nlook = \"B\"\nvalue = \"C\"\nplaces = [$PLACE]\n"
++        val lamp = "[papers.scan.relief]\nmap = \"a\"\nleft = \"b\"\ntop = \"c\"\nright = \"d\"\n"
++        val dents = "$lamp[[papers.scan.relief.dents]]\nid = \"sum\"\ntext = \"Forty two\"\nplace = $PLACE\n"
++        val ink =
++            "[[papers.scan.layers.layers]]\nid = \"ink\"\nkind = \"back\"\npicture = \"e\"\ntext = \"Paid\"\nplace = $PLACE\n"
++        for (drawn in listOf(hand, dents, ink)) {
++            bench.assertProblems("[papers.scan]\n$drawn", code, 1 to "Paper scan: it is a picture")
++            bench.assertSound("[papers.scan]\nwords = \"Please ask at the counter.\"\n$drawn")
++        }
++        for ((words, told) in listOf("We owe forty  TWO in all" to "Forty two", "They paid" to "Paid")) {
++            bench.assertProblems("[papers.scan]\nwords = \"$words\"\n$dents$ink", code, 1 to "\"$told\"")
++        }
++        bench.assertProblems("[papers.scan]\nwords = \" \"\n$hand", code, 2 to "words")
++        bench.assertProblems("[papers.first]\nwords = \"The first page\"", code, 1 to "Paper first: its page has its words")
++    }
++
+     private fun torn(
+         file: String,
+         side: String,
+diff --git a/script/model/api/model.api b/script/model/api/model.api
+index acae251f9..c9c6cd1fc 100644
+--- a/script/model/api/model.api
++++ b/script/model/api/model.api
+@@ -8715,8 +8715,8 @@ public final class studio/script/model/story/PaperRelief$Companion {
+ 
+ public final class studio/script/model/story/PaperSheet {
+ 	public static final field Companion Lstudio/script/model/story/PaperSheet$Companion;
+-	public fun <init> (Lstudio/script/model/story/PaperSize;Ljava/util/Collection;Lstudio/script/model/story/TypeHabits;Lstudio/script/model/story/PaperRelief;Lstudio/script/model/story/PaperLayers;Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/PaperFolds;Z)V
+-	public synthetic fun <init> (Lstudio/script/model/story/PaperSize;Ljava/util/Collection;Lstudio/script/model/story/TypeHabits;Lstudio/script/model/story/PaperRelief;Lstudio/script/model/story/PaperLayers;Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/PaperFolds;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
++	public fun <init> (Lstudio/script/model/story/PaperSize;Ljava/util/Collection;Lstudio/script/model/story/TypeHabits;Lstudio/script/model/story/PaperRelief;Lstudio/script/model/story/PaperLayers;Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/PaperFolds;ZLjava/lang/String;)V
++	public synthetic fun <init> (Lstudio/script/model/story/PaperSize;Ljava/util/Collection;Lstudio/script/model/story/TypeHabits;Lstudio/script/model/story/PaperRelief;Lstudio/script/model/story/PaperLayers;Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/PaperFolds;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+ 	public final fun component1 ()Lstudio/script/model/story/PaperSize;
+ 	public final fun component2 ()Ljava/util/List;
+ 	public final fun component3 ()Lstudio/script/model/story/TypeHabits;
+@@ -8725,6 +8725,7 @@ public final class studio/script/model/story/PaperSheet {
+ 	public final fun component6 ()Lstudio/script/model/story/TornEdge;
+ 	public final fun component7 ()Lstudio/script/model/story/PaperFolds;
+ 	public final fun component8 ()Z
++	public final fun component9 ()Ljava/lang/String;
+ 	public fun equals (Ljava/lang/Object;)Z
+ 	public final fun fault ()Lstudio/script/model/story/PaperSheet$Part;
+ 	public final fun getEnvelope ()Z
+@@ -8735,6 +8736,7 @@ public final class studio/script/model/story/PaperSheet {
+ 	public final fun getRelief ()Lstudio/script/model/story/PaperRelief;
+ 	public final fun getSize ()Lstudio/script/model/story/PaperSize;
+ 	public final fun getTorn ()Lstudio/script/model/story/TornEdge;
++	public final fun getWords ()Ljava/lang/String;
+ 	public fun hashCode ()I
+ 	public final fun shared (Lstudio/script/model/story/PaperSheet;)Ljava/util/Map;
+ 	public fun toString ()Ljava/lang/String;
+@@ -8763,6 +8765,7 @@ public final class studio/script/model/story/PaperSheet$Part : java/lang/Enum {
+ 	public static final field RELIEF Lstudio/script/model/story/PaperSheet$Part;
+ 	public static final field SIZE Lstudio/script/model/story/PaperSheet$Part;
+ 	public static final field TORN Lstudio/script/model/story/PaperSheet$Part;
++	public static final field WORDS Lstudio/script/model/story/PaperSheet$Part;
+ 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+ 	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/story/PaperSheet$Part;
+ 	public static fun values ()[Lstudio/script/model/story/PaperSheet$Part;
+diff --git a/script/model/src/main/kotlin/studio/script/model/story/PaperTable.kt b/script/model/src/main/kotlin/studio/script/model/story/PaperTable.kt
+index 565141da7..96616a477 100644
+--- a/script/model/src/main/kotlin/studio/script/model/story/PaperTable.kt
++++ b/script/model/src/main/kotlin/studio/script/model/story/PaperTable.kt
+@@ -185,6 +185,9 @@ public data class PaperSheet private constructor(
+     val folds: PaperFolds? = null,
+     /** An envelope takes a folded sheet; [size] is then its inside. */
+     val envelope: Boolean = false,
++    /** What stands on a picture for every eye, for whoever hears it. What was pressed into the sheet is not among it. */
++    @property:Words
++    val words: String? = null,
+ ) {
+     public constructor(
+         size: PaperSize = PaperSize(),
+@@ -195,7 +198,8 @@ public data class PaperSheet private constructor(
+         torn: TornEdge? = null,
+         folds: PaperFolds? = null,
+         envelope: Boolean = false,
+-    ) : this(size, features.frozenList(), machine, relief, layers, torn, folds, envelope)
++        words: String? = null,
++    ) : this(size, features.frozenList(), machine, relief, layers, torn, folds, envelope, words)
+ 
+     /** The first part that contradicts itself, or null for a sound sheet. */
+     public fun fault(): Part? =
+@@ -207,6 +211,7 @@ public data class PaperSheet private constructor(
+             layers?.valid() == false -> Part.LAYERS
+             torn?.valid() == false -> Part.TORN
+             folds?.valid() == false -> Part.FOLDS
++            words?.isBlank() == true -> Part.WORDS
+             else -> null
+         }
+ 
+@@ -227,7 +232,7 @@ public data class PaperSheet private constructor(
+ 
+     private fun traits(): Map<String, String> = features.associate { it.id to it.value } + machine?.traits().orEmpty()
+ 
+-    public enum class Part { SIZE, FEATURES, MACHINE, RELIEF, LAYERS, TORN, FOLDS }
++    public enum class Part { SIZE, FEATURES, MACHINE, RELIEF, LAYERS, TORN, FOLDS, WORDS }
+ }
+ 
+ internal fun List<String>.distinctOnly(): Boolean = none(String::isBlank) && distinct().size == size
+diff --git a/script/model/src/test/kotlin/studio/script/model/story/PaperTableTest.kt b/script/model/src/test/kotlin/studio/script/model/story/PaperTableTest.kt
+index d94e6b7da..99ac1545c 100644
+--- a/script/model/src/test/kotlin/studio/script/model/story/PaperTableTest.kt
++++ b/script/model/src/test/kotlin/studio/script/model/story/PaperTableTest.kt
+@@ -54,6 +54,17 @@ internal class PaperTableTest {
+         )
+     }
+ 
++    /** A sheet without them keeps the bytes it had before anybody could write them down. */
++    @Test
++    fun theWordsOfAPictureTravelWithItsSheet() {
++        fun record(json: String) = Json.parseToJsonElement(json).jsonObject
++        val told = record("""{"first":{"words":"Please ask at the counter."},"second":{"words":" "}}""")
++        val sheets = PaperTable.read(told)
++        assertEquals(setOf(first), sheets.keys)
++        assertEquals(told["first"], Json.encodeToJsonElement(PaperSheet.serializer(), sheets.getValue(first)))
++        assertEquals(record("{}"), Json.encodeToJsonElement(PaperSheet.serializer(), PaperSheet()))
++    }
++
+     @Test
+     fun aLetterThatOnlyOneMachineSpoilsTellsThemApart() {
+         val sinks = PaperSheet(machine = TypeHabits(sinks = "e", numbers = "1."))
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/FingerRoundTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/FingerRoundTest.kt
+index e90b44e93..087520d94 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/FingerRoundTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/FingerRoundTest.kt
+@@ -79,13 +79,13 @@ internal class FingerRoundTest {
+                 "light" to {
+                     drag(seen("Pad").center, Offset(-150f, 0f))
+                     tap("Pressed into the paper: No 3864")
+-                    tap("Use this place")
++                    tap("Use this mark")
+                 },
+                 "layers" to {
+                     val rail = seen("Light behind the page")
+                     drag(rail.centerLeft + Offset(8f, 0f), Offset(rail.width, 0f))
+                     tap("Rubbed out: Take it back on Tuesday")
+-                    tap("Use this place")
++                    tap("Use this mark")
+                 },
+                 "fit" to {
+                     tap("Half from the coat")
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/HandFeelTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/HandFeelTest.kt
+index a60cc498c..1f51fcd08 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/HandFeelTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/HandFeelTest.kt
+@@ -60,6 +60,27 @@ internal class HandFeelTest {
+             assertEquals(listOf(Haptics.tick), felt)
+         }
+ 
++    /** Nothing that he touches stays without an answer, and the answer goes with the next touch. */
++    @Test
++    fun aTouchThatDoesNothingSaysSo() =
++        play {
++            fun said() = LINES.filter { line -> readAloud().any { it.startsWith(line) } }
++            val spots = table.spots(false).map { pose(EARLIER).box(it.box).translate(window(EARLIER).topLeft) }
++            val bare = window(EARLIER).points().first { point -> spots.all { it.away(point) > FINGER } }
++            val tail = alone(EARLIER, "tail", null)
++            assertEquals(emptyList<String>(), said())
++            tap(bare)
++            assertEquals(listOf(LINES.first()), said())
++            tap(tail)
++            assertEquals(emptyList<String>(), said())
++            tap(tail)
++            assertEquals(listOf(LINES[1]), said())
++            tap(alone(LATER, "dot", "tail"))
++            assertEquals(listOf(LINES.last()), said())
++            tap(Offset(window(LATER).center.x, window(LATER).bottom + 20f))
++            assertEquals(emptyList<String>(), said())
++        }
++
+     /** The letters of a hand lie over one another. Where two are under one finger, the one that is waited for is meant. */
+     @Test
+     fun ofTwoLettersUnderOneFingerTheOneTheStripWaitsForIsCutOut() =
+@@ -242,5 +263,13 @@ internal class HandFeelTest {
+     private companion object {
+         const val EARLIER = "Note from March"
+         const val LATER = "Note from May"
++
++        /** For bare paper, for a hole, and for a letter that the strip does not wait for. */
++        val LINES =
++            listOf(
++                "Nothing to lift out here",
++                "This is lifted out already",
++                "First the same one from this paper: Tail of the g",
++            )
+     }
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/HandWordTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/HandWordTest.kt
+new file mode 100644
+index 000000000..19c9c6dae
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/HandWordTest.kt
+@@ -0,0 +1,103 @@
++package studio.surfaces.paper
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.requiredWidth
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.unit.dp
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.paper.Papers
++import studio.script.model.Words
++import studio.script.model.story.PaperBox
++import studio.surfaces.SpokenScreen
++import studio.surfaces.description
++import studio.surfaces.spokenScreen
++import studio.ui.kit.LocalStudioLexicon
++import kotlinx.collections.immutable.toPersistentList
++import java.io.File
++
++/** Whether the pen was lifted between two letters is seen on a word. The words are those that the title itself has marked. */
++@Suppress("MagicNumber") // Points of a small screen.
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class HandWordTest {
++    private val notes = HandNotes("note-a", "note-c", "same", "tail", "cross-stroke", "dot").use { it.desk() }
++    private val question =
++        notes.question.run { Papers.Question("hand", held.marked("note-a"), listOf(others.single().marked("note-c"))) }
++    private val table = HandTable(question)
++
++    /** Whoever wonders about a plain word touches it, and there he has it. On a letter he still gets the letter. */
++    @Test
++    fun aPlainWordOnMostLinesIsCutOutByOneTouch() {
++        for (second in listOf(false, true)) {
++            val page = HandNotes.picture(if (second) "note-c" else "note-a")
++            val pose = SheetPose().apply { lie(Size(336f, 200f), page.width.toFloat() / page.height) }
++            val spots = table.spots(second)
++            val (words, letters) = spots.partition { it.trait == JOINS }
++            val lines = words.map { (it.box.y * LINES).toInt() }.toSet()
++            assertTrue("Words on the lines $lines", lines.size >= 4)
++            for (spot in words + letters) {
++                val met = pose.nearest(pose.box(spot.box).center, spots, FINGER.toFloat(), null)
++                assertEquals("${spot.trait} ${spot.index}", spot.trait == JOINS, met?.trait == JOINS)
++            }
++        }
++    }
++
++    /** A word is wider than a letter. On the strip it takes no more room than its cards need to be seen and taken off. */
++    @Test
++    fun aWordOnTheStripLeavesTheOthersAndEveryCrossInSight() {
++        for (trait in listOf("tail", JOINS)) {
++            for (second in listOf(false, true)) check(table.lift(table.spots(second).first { it.trait == trait }, second))
++        }
++        on(336) {
++            for (name in listOf("Joins between the letters", "Tail of the g and the y")) {
++                val cross = seen("Take off $name")
++                assertTrue("$name: $cross", cross.width >= 44f && cross.right <= 336f)
++            }
++        }
++    }
++
++    private fun on(
++        wide: Int,
++        game: SpokenScreen.() -> Unit,
++    ) = spokenScreen({
++        CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
++            Box(Modifier.requiredWidth((wide + 2 * AROUND).dp)) {
++                PaperDesk(notes.prompt, "word", question, notes.image, { _, _ -> null }, {}).handSurface(table)
++            }
++        }
++    }, game)
++
++    private fun SpokenScreen.seen(words: String): Rect = nodes().single { it.description == words }.boundsInRoot
++
++    /** The sheet with every trait that the title gives it, and not only those of its letters. */
++    private fun Papers.Sheet.marked(note: String): Papers.Sheet {
++        val block =
++            File("../titles/_fixtures/p59/seasons/s1/e1.bind.toml")
++                .readText()
++                .split("[[papers.$note.features]]")
++                .map { it.substringBefore("[papers.") }
++                .single { "id = \"$JOINS\"" in it }
++        val places =
++            PLACE.findAll(block).map { found ->
++                val (x, y, width, height) = found.groupValues.drop(1).map(String::toDouble)
++                PaperBox(x, y, width, height)
++            }
++        val joins = Papers.Trait(JOINS, "Joins between the letters", "A look", places.toList().toPersistentList())
++        return Papers.Sheet(file, source, size, traits + joins)
++    }
++
++    private companion object {
++        const val JOINS = "joins"
++        const val LINES = 6.5
++        const val AROUND = 12
++        val PLACE = Regex("\\{ x = ([\\d.]+), y = ([\\d.]+), width = ([\\d.]+), height = ([\\d.]+) }")
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/HeardPageTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/HeardPageTest.kt
+new file mode 100644
+index 000000000..990aec18a
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/HeardPageTest.kt
+@@ -0,0 +1,66 @@
++package studio.surfaces.paper
++
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.paper.Papers
++
++/** What stands on a picture is read by every eye. Whoever hears the table gets the same words, and none that only the light finds. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class HeardPageTest {
++    @Test
++    fun bothNotesAreReadOut() =
++        HandNotes("note-a", "note-c", "same", "tail", "cross-stroke", "dot").use { notes ->
++            val asked = notes.desk().question
++            val question = Papers.Question("hand", asked.held.saying(MARCH), listOf(asked.others.single().saying(MAY)))
++            PaperPlay.of(question) {
++                assertTrue("${spoken()}", says("Note from March. $MARCH"))
++                assertTrue("${spoken()}", says("Note from May. $MAY"))
++            }
++        }
++
++    @Test
++    fun thePadSaysItsInkAndKeepsItsNumberForTheLamp() =
++        PaperPlay.of(Papers.Question("light", PaperSample.pressed.held.saying(INK))) {
++            assertTrue("${spoken()}", says("Pad. $INK"))
++            assertTrue("${spoken()}", spoken().none { "3864" in it })
++        }
++
++    @Test
++    fun thePageBeforeTheLightSaysItsInkAndKeepsWhatLiesInThePaper() =
++        PaperPlay.of(Papers.Question("layers", PaperSample.lit.held.saying(INK))) {
++            assertTrue("${spoken()}", says("Receipt. $INK"))
++            assertTrue("${spoken()}", spoken().none { "Tuesday" in it })
++        }
++
++    @Test
++    fun aTornPieceAndAFoldedLetterAreReadOutToo() {
++        for ((asked, name) in listOf(PaperSample.torn to "Upper half", PaperSample.folded to "Letter")) {
++            PaperPlay.of(Papers.Question("fit", asked.held.saying(INK), asked.others)) {
++                assertTrue("${spoken()}", says("$name. $INK"))
++            }
++        }
++    }
++
++    private fun Papers.Sheet.saying(words: String) =
++        Papers.Sheet(
++            file,
++            source,
++            size,
++            traits,
++            relief = relief,
++            layers = layers,
++            torn = torn,
++            folds = folds,
++            words = words,
++        )
++
++    private companion object {
++        const val MARCH = "The grey parcel came at eight."
++        const val MAY = "Do not ring the depot again."
++        const val INK = "Please ask at the counter."
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt
+index 7458ef44e..fca926679 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/InkFitTest.kt
+@@ -1,10 +1,16 @@
+ package studio.surfaces.paper
+ 
+ import android.graphics.Bitmap
++import android.graphics.Color
+ import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.width
+ import androidx.compose.runtime.BroadcastFrameClock
++import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.MonotonicFrameClock
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.alpha
+ import androidx.compose.ui.graphics.asAndroidBitmap
+ import androidx.compose.ui.graphics.asImageBitmap
+ import androidx.compose.ui.layout.onSizeChanged
+@@ -18,7 +24,9 @@ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+ import studio.script.model.story.PaperBox
+ import studio.surfaces.spokenScreen
++import studio.ui.kit.StudioTheme
+ import studio.ui.phone.paper.Cut
++import studio.ui.phone.paper.CutPair
+ import studio.ui.phone.paper.Laid
+ import studio.ui.phone.paper.PairLooks
+ import studio.ui.phone.paper.PairStrip
+@@ -49,6 +57,49 @@ internal class InkFitTest {
+         }
+     }
+ 
++    /**
++     * A hand that leans its letters the other way still draws its cross-strokes level. Laid over one another, two letters of one
++     * hand fall together with stem and stroke. Those of the other hand do not.
++     */
++    @Test
++    fun theCrossStrokesOfOneHandLieOnOneAnother() {
++        val seen = listOf("note-c", "note-b").associateWith { other -> (0..3).map { together(other, it) } }
++        assertTrue(seen.getValue("note-c").all { it > 0.8f }, "One hand: $seen")
++        assertTrue(seen.getValue("note-b").all { it < 0.7f }, "Two hands: $seen")
++    }
++
++    /** The part of the ink of both letters that lies on the other one, as the strip draws them. */
++    private fun together(
++        other: String,
++        index: Int,
++    ): Float =
++        HandNotes("note-a", other, "same", "tail", "cross-stroke", "dot").use { notes ->
++            val desk = notes.desk()
++            val table = HandTable(desk.question)
++            val sheets = desk.question.run { listOf(held, others.first()) }.map { DrawnPaper(it, null) }
++            val boxes = listOf(false, true).map { second -> table.spots(second).filter { it.trait == "cross-stroke" }[index].box }
++            val laid = runBlocking { lie(HandNotes.picture("note-a"), HandNotes.picture(other), boxes[0] to boxes[1]) {} }
++            val (first, second) =
++                listOf(0, 1).map { shown ->
++                    var ink = emptySet<Int>()
++                    spokenScreen({
++                        StudioTheme(dark = false, reduceMotion = true) {
++                            Box(Modifier.padding(80.dp)) {
++                                val cut = { at: Int, height: Float ->
++                                    @Composable {
++                                        val size = Modifier.height((150 * height).dp).alpha(if (at == shown) 1f else 0f)
++                                        desk.inkCut(sheets[at], boxes[at], size)
++                                    }
++                                }
++                                CutPair(true, laid = laid, first = cut(0, 1f), second = cut(1, laid.height))
++                            }
++                        }
++                    }) { ink = drawn().run { (0 until width * height).filter { Color.green(getPixel(it % width, it / width)) < 160 }.toSet() } }
++                    ink
++                }
++            (first intersect second).size.toFloat() / minOf(first.size, second.size)
++        }
++
+     /** Also when the second picture has another shape: both sheets are as wide as their window. */
+     @Test
+     fun twoCutsOfDifferentHeightLieAtTheTrueRatio() =
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/LampHandsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/LampHandsTest.kt
+index ca09fb5f3..c15453785 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/LampHandsTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/LampHandsTest.kt
+@@ -151,7 +151,7 @@ internal class LampHandsTest {
+                         }
+                         assertTrue(NUMBER in readAloud())
+                         touch(NUMBER)
+-                        touch("Use this place")
++                        touch("Use this mark")
+                     }
+                     assertEquals(listOf<Target>(Target.Hotspot(AssetId("pad"), "number")), sent)
+                     touches
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/LayerHandsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/LayerHandsTest.kt
+index 673422cb2..38d01270c 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/LayerHandsTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/LayerHandsTest.kt
+@@ -103,7 +103,7 @@ internal class LayerHandsTest : MarkedPage() {
+                 step()
+                 assertEquals("red", chosen(), name)
+             }
+-            pick("Use this place")
++            pick("Use this mark")
+             assertEquals(listOf<Target>(Target.Hotspot(PaperSample.lit.held.file, "red")), sent)
+         }
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt
+index 4434540a4..899baf86c 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt
+@@ -47,7 +47,7 @@ internal class LayerSurfaceTest {
+                 assertEquals("$strength per cent", places, places())
+             }
+             nodes().last { it.clickable && it.description == note }.activate()
+-            pick("Use this place")
++            pick("Use this mark")
+             assertEquals(listOf(Target.Hotspot(AssetId("slip"), "note")), sent)
+             lamp(50)
+             assertEquals(listOf(wheel), places())
+@@ -83,7 +83,7 @@ internal class LayerSurfaceTest {
+             open = true
+             assertEquals(listOf(wheel, note), places())
+             assertEquals("", spoken())
+-            pick("Use this place")
++            pick("Use this mark")
+             assertEquals(listOf(Target.Hotspot(AssetId("slip"), "note")), sent)
+         }
+     }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/LightSurfaceTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/LightSurfaceTest.kt
+index a2cead4fd..0cba9a9eb 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/LightSurfaceTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/LightSurfaceTest.kt
+@@ -55,7 +55,7 @@ internal class LightSurfaceTest {
+                 }
+                 press("Low lamp at the top")
+                 press(both.first())
+-                pick("Use this place")
++                pick("Use this mark")
+                 press("Lamp overhead")
+                 assertTrue(
+                     "Out of the light it is no answer",
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/LightTouchTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/LightTouchTest.kt
+index ea0b0279a..e2d74dbb3 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/LightTouchTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/LightTouchTest.kt
+@@ -125,7 +125,7 @@ internal class LightTouchTest {
+         advance(LONG)
+     }
+ 
+-    private fun SpokenScreen.chosen() = nodes().any { it.clickable && it.label == "Use this place" }
++    private fun SpokenScreen.chosen() = nodes().any { it.clickable && it.label == "Use this mark" }
+ 
+     private fun play(game: SpokenScreen.() -> Unit) =
+         spokenScreen(
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/MachineTouchTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/MachineTouchTest.kt
+index 54d7a2f92..7f8a0802b 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/MachineTouchTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/MachineTouchTest.kt
+@@ -3,6 +3,7 @@ package studio.surfaces.paper
+ import android.graphics.Bitmap
+ import android.graphics.Color
+ import android.view.View
++import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.geometry.Rect
+ import org.junit.Assert.assertEquals
+ import org.junit.Assert.assertTrue
+@@ -50,6 +51,39 @@ internal class MachineTouchTest {
+             for ((page, place) in pages()) assertTrue(page, marks.count(place::contains) > 8)
+         }
+ 
++    /** The letters of a whole page beside another are too small to read. Two fingers make them larger, one goes along the line. */
++    @Test
++    fun aPageIsMadeLargerOnItsOwnUntilItCanBeRead() =
++        play {
++            val (first, second) = pages().values.toList()
++            val small = picture()
++            val hand = PaperHand(view)
++            hand.down(listOf(first.center - Offset(20f, 0f), first.center + Offset(20f, 0f)))
++            hand.move(listOf(first.center - Offset(70f, 0f), first.center + Offset(70f, 0f)))
++            hand.up()
++            advance(LONG)
++            val large = picture()
++            assertTrue("The pages keep their windows", pages().values.toList() == listOf(first, second))
++            val changed = small.changes(large)
++            assertTrue("${changed.size}", changed.count(first::contains) > 1_000)
++            assertEquals(0, changed.count(second::contains))
++            assertTrue("A letter is as high as in a book", large.letter(first) > 2 * small.letter(first))
++            hand.down(listOf(first.center))
++            hand.move(listOf(first.center - Offset(60f, 0f)))
++            hand.up()
++            advance(LONG)
++            assertTrue("The end of the line comes", large.changes(picture()).count(first::contains) > 1_000)
++        }
++
++    /** The highest run of rows with ink, without the paper between them. */
++    private fun Bitmap.letter(page: Rect): Int {
++        var run = 0
++        return (page.top.toInt() until page.bottom.toInt()).maxOf { y ->
++            run = if (inked(Rect(page.left, y.toFloat(), page.right, y + 1f)) > 0) run + 1 else 0
++            run
++        }
++    }
++
+     /** Laid on one another, the two cuts stand in the middle, and the ends of the row are blank for as long as the finger stays. */
+     @Test
+     fun aFingerOnAHabitLaysItsTwoCutsOnOneAnother() =
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperKeptTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperKeptTest.kt
+index c4bdfd6e4..0087fc409 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperKeptTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperKeptTest.kt
+@@ -32,7 +32,7 @@ internal class PaperKeptTest {
+ 
+     @Test
+     fun theLampHangsWhereItHung() =
+-        opened(PaperSample.pressed, "Use this place", Target.Hotspot(AssetId("pad"), "number")) {
++        opened(PaperSample.pressed, "Use this mark", Target.Hotspot(AssetId("pad"), "number")) {
+             press("Low lamp on the left")
+             press("Pressed into the paper: No 3864")
+         }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperReaderTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperReaderTest.kt
+index 1ee21bc64..ada1c6b39 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperReaderTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperReaderTest.kt
+@@ -98,7 +98,7 @@ internal class PaperReaderTest {
+             press("Low lamp on the left")
+             assertFalse(says("Draw a finger across the page"))
+             press("Pressed into the paper: No 3864")
+-            pick("Use this place")
++            pick("Use this mark")
+             assertEquals(listOf(Target.Hotspot(AssetId("pad"), "number")), sent)
+         }
+ 
+@@ -110,7 +110,7 @@ internal class PaperReaderTest {
+             slide("Light behind the page", BRIGHT)
+             assertFalse(says("Turn up the light"))
+             press("Rubbed out: Take it back on Tuesday")
+-            pick("Use this place")
++            pick("Use this mark")
+             assertEquals(listOf(Target.Hotspot(AssetId("slip"), "line")), sent)
+         }
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperRound.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperRound.kt
+index 6f88f8a91..9169de539 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperRound.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperRound.kt
+@@ -137,12 +137,12 @@ internal class PaperRound(
+                 "light" to {
+                     press("Low lamp on the left")
+                     press("Pressed into the paper: No 3864")
+-                    pick("Use this place")
++                    pick("Use this mark")
+                 },
+                 "layers" to {
+                     slide("Light behind the page", BRIGHT)
+                     press("Rubbed out: Take it back on Tuesday")
+-                    pick("Use this place")
++                    pick("Use this mark")
+                 },
+                 "fit" to {
+                     press("Half from the coat")
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornToldTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornToldTest.kt
+index 01e2c4621..dc6b6be69 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/TornToldTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornToldTest.kt
+@@ -1,5 +1,6 @@
+ package studio.surfaces.paper
+ 
++import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getOrNull
+ import org.junit.Assert.assertEquals
+@@ -8,11 +9,14 @@ import org.junit.Test
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
++import studio.script.model.Words
+ import studio.surfaces.SpokenScreen
+ import studio.surfaces.activate
+ import studio.surfaces.clickable
+ import studio.surfaces.description
+ import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.ui.kit.LocalStudioLexicon
+ 
+ /** Where the light is between two halves, for whoever cannot see it. */
+ @Suppress("MagicNumber") // Synthetic pieces.
+@@ -42,6 +46,37 @@ internal class TornToldTest {
+         }
+     }
+ 
++    /** Light that comes from how a piece lies tells nothing about the piece. So the words tell how it lies, whichever it is. */
++    @Test
++    fun ofAPieceThatLiesCrookedOrAsideOnlyThatIsTold() {
++        val poses =
++            mapOf(
++                TornPose(0f, 0f, TILTED) to "It lies crooked at the tear",
++                TornPose(0f, 0f, -TILTED) to "It lies crooked at the tear",
++                TornPose(MOVED, 0f, 0f) to "It lies moved along the tear",
++                TornPose(-MOVED, 0f, 0f) to "It lies moved along the tear",
++            )
++        for ((pose, told) in poses) {
++            for (piece in listOf("far", "near")) assertEquals(listOf("$piece: $told"), lain(piece, pose))
++        }
++        assertTrue(lain("far", TornPose.CLOSED).single().startsWith("far: Light shows between them"))
++        assertEquals(listOf("near: The edges meet all along"), lain("near", TornPose.CLOSED))
++    }
++
++    private fun lain(
++        piece: String,
++        pose: TornPose,
++    ): List<String> {
++        val told = mutableListOf<String>()
++        val mine = checkNotNull(PaperSample.torn.held.torn)
++        spokenScreen({
++            CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
++                PaperSample.desk(PaperSample.torn).tornSurface(mine, TornOpening(piece, pose))
++            }
++        }) { told += live().filter(String::isNotEmpty).map { "$piece: $it" } }
++        return told
++    }
++
+     private fun SpokenScreen.live(): List<String> =
+         nodes()
+             .filter { it.config.getOrNull(SemanticsProperties.LiveRegion) != null }
+@@ -49,5 +84,7 @@ internal class TornToldTest {
+ 
+     private companion object {
+         const val LONG = 400L
++        const val TILTED = 35f
++        const val MOVED = 0.2f
+     }
+ }
+diff --git a/titles/_fixtures/p59/assets/img/e1/note-a.paper.toml b/titles/_fixtures/p59/assets/img/e1/note-a.paper.toml
+index c4467ae87..7f3455ccf 100644
+--- a/titles/_fixtures/p59/assets/img/e1/note-a.paper.toml
++++ b/titles/_fixtures/p59/assets/img/e1/note-a.paper.toml
+@@ -1,4 +1,5 @@
+ [papers.note-a]
++words = "The grey parcel came at eight but nobody had signed for this. I kept the list by the counter and told the day shift to get a signature by noon today. The last page was left empty."
+ 
+ [[papers.note-a.features]]
+ id = "tail"
+diff --git a/titles/_fixtures/p59/assets/img/e1/note-b.paper.toml b/titles/_fixtures/p59/assets/img/e1/note-b.paper.toml
+index 72f6667f8..d524b22b0 100644
+--- a/titles/_fixtures/p59/assets/img/e1/note-b.paper.toml
++++ b/titles/_fixtures/p59/assets/img/e1/note-b.paper.toml
+@@ -1,4 +1,5 @@
+ [papers.note-b]
++words = "Got your line about the parcel. It is not on my shelf today. The book says it left at night but the signature is missing. Try the big tray by the gate. I will tell the depot myself."
+ 
+ [[papers.note-b.features]]
+ id = "tail"
+diff --git a/titles/_fixtures/p59/assets/img/e1/note-c.paper.toml b/titles/_fixtures/p59/assets/img/e1/note-c.paper.toml
+index bf9510a51..0de8562a2 100644
+--- a/titles/_fixtures/p59/assets/img/e1/note-c.paper.toml
++++ b/titles/_fixtures/p59/assets/img/e1/note-c.paper.toml
+@@ -1,4 +1,5 @@
+ [papers.note-c]
++words = "Do not ring the depot again. The grey parcel left today, signed and stamped. Nothing is missing. Stop asking about the signature. It is all in the day book, as always."
+ 
+ [[papers.note-c.features]]
+ id = "tail"
+diff --git a/titles/_fixtures/p59/assets/img/e1/pad.paper.toml b/titles/_fixtures/p59/assets/img/e1/pad.paper.toml
+index 35b21b5d6..c3ca45a58 100644
+--- a/titles/_fixtures/p59/assets/img/e1/pad.paper.toml
++++ b/titles/_fixtures/p59/assets/img/e1/pad.paper.toml
+@@ -1,4 +1,5 @@
+ [papers.pad]
++words = "Please ask at the counter."
+ 
+ [papers.pad.relief]
+ map = "pad-heights"
+diff --git a/titles/_fixtures/p59/assets/img/e1/slip.paper.toml b/titles/_fixtures/p59/assets/img/e1/slip.paper.toml
+index 223139caa..de4e64d53 100644
+--- a/titles/_fixtures/p59/assets/img/e1/slip.paper.toml
++++ b/titles/_fixtures/p59/assets/img/e1/slip.paper.toml
+@@ -1,4 +1,5 @@
+ [papers.slip]
++words = "Paid at the gate for two bags"
+ 
+ [[papers.slip.layers.layers]]
+ id = "wheel"
+diff --git a/titles/_fixtures/p59/seasons/s1/e1.bind.toml b/titles/_fixtures/p59/seasons/s1/e1.bind.toml
+index 57d206734..648b7383b 100644
+--- a/titles/_fixtures/p59/seasons/s1/e1.bind.toml
++++ b/titles/_fixtures/p59/seasons/s1/e1.bind.toml
+@@ -149,6 +149,7 @@ template = "plain"
+ pages = ["No 3864 was handed to ████ at the back door."]
+ 
+ [papers.note-a]
++words = "The grey parcel came at eight but nobody had signed for this. I kept the list by the counter and told the day shift to get a signature by noon today. The last page was left empty."
+ 
+ [[papers.note-a.features]]
+ id = "tail"
+@@ -253,6 +254,7 @@ value = "joined"
+ places = [{ x = 0.10, y = 0.13, width = 0.30, height = 0.12 }]
+ 
+ [papers.note-b]
++words = "Got your line about the parcel. It is not on my shelf today. The book says it left at night but the signature is missing. Try the big tray by the gate. I will tell the depot myself."
+ 
+ [[papers.note-b.features]]
+ id = "tail"
+@@ -354,6 +356,7 @@ places = [
+ ]
+ 
+ [papers.note-c]
++words = "Do not ring the depot again. The grey parcel left today, signed and stamped. Nothing is missing. Stop asking about the signature. It is all in the day book, as always."
+ 
+ [[papers.note-c.features]]
+ id = "tail"
+@@ -449,6 +452,7 @@ value = "apart"
+ places = [{ x = 0.10, y = 0.13, width = 0.30, height = 0.12 }]
+ 
+ [papers.pad]
++words = "Please ask at the counter."
+ 
+ [papers.pad.relief]
+ map = "pad-heights"
+diff --git a/tools/assets/paper/hand.py b/tools/assets/paper/hand.py
+index 7840e1232..bf3dc3f87 100644
+--- a/tools/assets/paper/hand.py
++++ b/tools/assets/paper/hand.py
+@@ -254,9 +254,14 @@ def region(*parts: float) -> str:
+     return "{ " + ", ".join(f"{name} = {part:.4f}" for name, part in zip(("x", "y", "width", "height"), parts)) + " }"
+ 
+ 
+-def records(file: str, hand: Hand, marks: list, size: tuple) -> str:
++def headed(file: str, lines: list) -> str:
++    """The head of a sheet with the words that every eye reads on it, for whoever hears the picture."""
++    return f"[papers.{file}]\nwords = {json.dumps(' '.join(lines) or 'An empty sheet.', ensure_ascii=False)}\n"
++
++
++def records(file: str, lines: list, hand: Hand, marks: list, size: tuple) -> str:
+     """The writer's block for this sheet. Every place is a whole letter, so that a cut letter can be recognised."""
+-    out, pad = [f"[papers.{file}]\n"], hand.weight + 3
++    out, pad = [headed(file, lines)], hand.weight + 3
+     for trait, (name, look, numbers) in traits(hand).items():
+         places = []
+         for _, _, x0, y0, x1, y1 in (mark for mark in marks if mark[0] == trait):
+@@ -285,7 +290,7 @@ def note(record: dict, known: dict) -> tuple[bytes, str]:
+     strokes, marks = write(hand, record["lines"], record["left"], record["top"], record["pitch"], seed, size)
+     page = sheet(size, seed, record.get("ruled", 0), record["top"] + 0.12 * hand.size)
+     picture = webp(inked(page, ink(hand, strokes, size, seed), hand.ink, seed))
+-    return picture, records(Path(record["file"]).stem, hand, marks, size)
++    return picture, records(Path(record["file"]).stem, record["lines"], hand, marks, size)
+ 
+ 
+ def save(path: Path, data: bytes) -> None:
+diff --git a/tools/assets/paper/layers.py b/tools/assets/paper/layers.py
+index 739c3518c..cd11b5bcd 100644
+--- a/tools/assets/paper/layers.py
++++ b/tools/assets/paper/layers.py
+@@ -61,7 +61,7 @@ def held(record: dict, known: dict) -> dict:
+     writer, name, files = replace(known[record["hand"]], **record.get("change", {})), Path(stem).name, {}
+     strokes, _ = hand.write(writer, record["lines"], record["left"], record["top"], record["pitch"], record["seed"], size)
+     ink = hand.ink(writer, strokes, size, record["seed"])
+-    out = [f"[papers.{name}]\n"]
++    out = [hand.headed(name, record["lines"])]
+     for layer in record["layer"]:
+         cover = cover_of(layer, known, size)
+         files[f"{stem}-{layer['id']}.webp"] = hand.webp(picture(layer["kind"], cover))
+diff --git a/tools/assets/paper/relief.py b/tools/assets/paper/relief.py
+index b1c277aa6..2cedfbfa3 100644
+--- a/tools/assets/paper/relief.py
++++ b/tools/assets/paper/relief.py
+@@ -165,7 +165,7 @@ def block(stem: str, record: dict, boxes: dict, size: tuple) -> str:
+     """The writer's block for this sheet."""
+     name = Path(stem).name
+     pictures = "".join(f'{key} = "{name}-{part}"\n' for key, part in (("map", "heights"), *((side, side) for side in LAMPS)))
+-    out = [f"[papers.{name}]\n", f"[papers.{name}.relief]\n{pictures}"]
++    out = [hand.headed(name, record.get("lines", [])), f"[papers.{name}.relief]\n{pictures}"]
+     for dent in record["dent"]:
+         x0, y0, x1, y1 = boxes[dent["id"]]
+         place = (x0 / size[0], y0 / size[1], (x1 - x0) / size[0], (y1 - y0) / size[1])
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/paper/TypedMarksTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/paper/TypedMarksTest.kt
+index ab83358be..4a91c5da7 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/paper/TypedMarksTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/paper/TypedMarksTest.kt
+@@ -19,12 +19,18 @@ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.Shadows.shadowOf
+ import org.robolectric.annotation.Config
+ import studio.script.model.Words
++import studio.ui.testkit.ViewFrames
++import androidx.compose.ui.text.TextRange
++import androidx.compose.ui.text.TextStyle
++import androidx.compose.ui.text.font.FontFamily
++import androidx.compose.ui.unit.sp
+ import studio.script.model.story.PaperSize
+ import studio.script.model.story.TypeHabits
+ import studio.ui.kit.LocalStudioLexicon
+ import studio.ui.kit.StudioTheme
+ import studio.ui.phone.shellNodes
+ import kotlin.test.Test
++import kotlin.math.roundToInt
+ import kotlin.test.assertEquals
+ import kotlin.test.assertTrue
+ 
+@@ -62,6 +68,33 @@ internal class TypedMarksTest {
+         }
+     }
+ 
++    /** A bar tells how many letters it covers. So it is as wide on a page of handwriting or print as on the page of a machine. */
++    @Test
++    fun aBarIsAsWideAsItsLettersInEveryFace() {
++        val faces = listOf(FontFamily.Monospace, FontFamily.Serif, FontFamily.SansSerif, FontFamily.Default)
++        val wide =
++            faces.map { face ->
++                var bar = 0f
++                ViewFrames().mount { view ->
++                    view.setContent {
++                        CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
++                            StudioTheme(dark = false, reduceMotion = true) {
++                                TypedLine("Paid to ████ at ten.", MachineText(), TextStyle(fontSize = 20.sp, fontFamily = face)) {
++                                    bar = it.inkBoxes(TextRange(8, 12)).single().width
++                                }
++                            }
++                        }
++                    }
++                    view.measure(
++                        MeasureSpec.makeMeasureSpec(WIDE, MeasureSpec.EXACTLY),
++                        MeasureSpec.makeMeasureSpec(WIDE, MeasureSpec.EXACTLY),
++                    )
++                }
++                bar
++            }
++        assertEquals(List(faces.size) { 48f }, wide.map { it.roundToInt().toFloat() }, "Four letters of twenty points")
++    }
++
+     private fun Bitmap.differs(other: Bitmap): Int =
+         (0 until height).sumOf { y -> (0 until width).count { getPixel(it, y) != other.getPixel(it, y) } }
+ 
