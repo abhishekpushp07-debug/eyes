@@ -9,6 +9,7 @@ import studio.script.compiler.resolve.Turn
 import studio.script.compiler.sem.StoryNote
 import studio.script.model.ContactKind
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
 
 /** What a phone has shown it has shown: nobody takes it up at an earlier minute, by whatever road the player came. */
 internal class PhoneMinutes(
@@ -28,7 +29,9 @@ internal class PhoneMinutes(
         val rows =
             lowered.sources.refs.mapIndexedNotNull { pc, ref ->
                 val turn = scene.turn(ref) ?: return@mapIndexedNotNull null
-                times[ref]?.let { Shown(pc, turn, ref, it) }
+                // An old message under a date of its own is no time of this evening.
+                val old = (lowered.pack.ops[pc] as? Op.Say)?.meta?.dated == true
+                times[ref]?.takeUnless { old }?.let { Shown(pc, turn, ref, it) }
             }
         val blocks =
             scene.episode.story

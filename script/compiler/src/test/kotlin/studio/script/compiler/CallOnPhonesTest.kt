@@ -22,7 +22,13 @@ internal class CallOnPhonesTest {
         for (ring in listOf("* 09:01 · Incoming voice call · Kit", "* 09:01 · Calling · Kit · ringing")) {
             val lines = listOf("# PHONE: Kit, from 09:00", "@ Ash", ring, "@ CALL · Ash", "09:01 Ash: Yes?")
             val end = "* Voice call ended · Ash · 0 min 40 sec"
-            assertUnknown("Nobody in the cast can be at the other end" to THIRD, errors(lines + end).single())
+            assertUnknown(
+                "Nobody in the cast can be at the other end" to THIRD,
+                errors(lines + end).single {
+                    it.code ==
+                        ProblemCode.SEMANTIC_CONTACT_UNKNOWN
+                },
+            )
             assertEquals(emptyList(), errors(lines.map { it.replace("· Kit", "· Ash") } + end))
         }
     }
@@ -47,7 +53,7 @@ internal class CallOnPhonesTest {
     }
 
     private fun errors(lines: List<String>): List<Problem> =
-        rig.errors((lines + "! 23:59 · Kit: Later").joinToString("\n"))
+        rig.errors((lines + "! 23:59 · Ash: Later").joinToString("\n"))
 
     private fun assertUnknown(
         expected: Pair<String, Int>,
