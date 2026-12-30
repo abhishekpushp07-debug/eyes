@@ -64,17 +64,26 @@ internal sealed interface Publication {
     data object Fault : Publication
 }
 
+/** A replayed Step can look identical even when its pending timeout now resolves differently. */
+internal data class RetryBindings(
+    val contentHash: String,
+    val compiled: Map<Expiry.Deadline, Int>,
+    val domain: Set<Expiry.Deadline>,
+)
+
 internal class StoredRun(
     val trace: RunTrace<World, Input>,
     val refused: Step?,
     val budget: Int,
     val episodeSeed: Rng,
+    val bindings: RetryBindings,
 )
 
 /** A host can supply independent bindings for a custom Step transition. */
 internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expiry.Deadline>? = null) {
     private val compiled = pack.deadlines()
     val domain = sites?.toSet() ?: compiled.keys
+    private val bindings = RetryBindings(pack.header.contentHash, compiled, domain)
     private val byIndex = domain.associateBy { it.interaction }
 
     init {
@@ -164,7 +173,7 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
         val run = bot.play(initial, policy, rng, budget)
         initial.visited.forEach(run.ops::set)
         val execution = ExecutionCounts(run.ops, run.picks, run.counts)
-        return StoredRun(RunTrace(run.journal, run.world.world, execution, run.stop), refused, budget, rng)
+        return StoredRun(RunTrace(run.journal, run.world.world, execution, run.stop), refused, budget, rng, bindings)
     }
 
     /** Replay only committed inputs in memory. The host reapplies the recorded story clock before each timeout. */
@@ -191,6 +200,7 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
         advance: (EpisodePack, World, Input) -> Publication,
     ): StoredRun {
         require(rng == previous.episodeSeed) { "Retry needs the original episode seed" }
+        require(bindings == previous.bindings) { "Retry needs the original pack hash and deadline bindings" }
         require(initial == previous.refused) { "No matching refused publication" }
         val failed = previous.trace
         val prefix = failed.journal
@@ -208,7 +218,8 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
         }
         tail.ops.or(failed.ops)
         val execution = ExecutionCounts(tail.ops, sum(failed.picks, tail.picks), sum(failed.counts, tail.counts))
-        return StoredRun(RunTrace(prefix + tail.journal, tail.world, execution, tail.stop), retry.refused, budget, rng)
+        val trace = RunTrace(prefix + tail.journal, tail.world, execution, tail.stop)
+        return StoredRun(trace, retry.refused, budget, rng, bindings)
     }
 
     /** The director supplies the earliest running timer. Never resurrect a closed prompt at zero. */

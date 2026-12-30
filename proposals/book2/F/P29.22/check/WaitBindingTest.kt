@@ -37,6 +37,7 @@ import studio.script.compiler.lower.Sources
 import studio.script.model.Cast
 import studio.script.model.ProofRules
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Header
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
@@ -216,6 +217,8 @@ internal class WaitBindingTest {
         var refuse = false
         var staged = 0
             private set
+        var offers = 0
+            private set
 
         private fun open(step: Step, journal: List<Input>): SavedStep {
             val index = (step.block as Block.NeedsChoice).interaction
@@ -288,6 +291,7 @@ internal class WaitBindingTest {
 
         private fun timer(step: Step): Pair<Int, Long> {
             check(step === saved.step)
+            offers++
             offered = current
             return checkNotNull(offered.wait).run { interaction to remainingMs }
         }
@@ -675,13 +679,123 @@ internal class WaitBindingTest {
         }
     }
 
-    @Test fun repeatedRefusalsKeepTheOriginalLimitWhenResumeOmitsTheBudget() {
+    private fun moreAsks(vararg outcomes: Int?): EpisodePack {
         val pair = twoAsks(1)
-        val episode = EpisodePack(
-            pair.interactions + question,
-            ops = pair.ops.dropLast(1) + Op.Ask(2) + endOp,
-            direction = pair.direction + ("choice.2" to binding(0)),
+        return EpisodePack(
+            pair.interactions + outcomes.map { question },
+            ops = pair.ops.dropLast(1) + outcomes.indices.map { Op.Ask(it + 2) } + endOp,
+            direction = pair.direction + outcomes.mapIndexed { i, option -> "choice.${i + 2}" to binding(option) },
         )
+    }
+
+    @Test fun retryCannotRetargetAnAlreadyDueQuestionAfterTwoCommittedInputs() {
+        val seed = Rng(31)
+        val original = VmStore(moreAsks(1))
+        val refused = original.begin(Policy { moves, history, _ ->
+            original.refuse = history.size == 2
+            moves.single { it.input is Input.Timeout }
+        }, seed, budget = 3)
+        val saved = original.saved
+        check(saved.journal == listOf(timeout, secondTimeout) && saved.save.wait?.remainingMs == 0L)
+        val pack = original.episode
+        val changedTime = pack.direction + ("choice.2" to binding(1, 26))
+        for (replacement in listOf(
+            moreAsks(null), moreAsks(0),
+            EpisodePack(pack.interactions, ops = pack.ops, direction = changedTime),
+            EpisodePack(pack.interactions, ops = pack.ops, direction = pack.direction, header = Header("changed")),
+        )) {
+            val store = VmStore(replacement, saved).restart()
+            val copy = store.saved
+            check(copy == saved && copy.step !== saved.step)
+            assertThrows(IllegalArgumentException::class.java) {
+                store.resume(refused, WaitPolicy(0, expiry = store.active::expiry), seed)
+            }
+            check(store.saved === copy && store.offers == 0 && store.staged == 0)
+        }
+        val store = VmStore(moreAsks(1), saved).restart()
+        val done = store.resume(refused, WaitPolicy(0, expiry = store.active::expiry), seed)
+        check(done.trace.stop == Stop.ENDED && done.trace.picks[OptionKey(2, 1)] == 1)
+        check(store.offers == 1 && store.staged == 1)
+    }
+
+    @Test fun retryCannotReplaceTheHostsExpiryDomainWhileKeepingTheSamePack() {
+        val seed = Rng(31)
+        val store = VmStore(twoAsks(1))
+        store.refuse = true
+        val run = store.begin(WaitPolicy(100, expiry = store.active::expiry), seed)
+        val restored = store.restart()
+        val saved = restored.saved
+        val replacement = VmDeadlines(store.episode, listOf(Expiry.Deadline(0, null), Expiry.Deadline(1, 1)))
+        val policy = WaitPolicy(0, expiry = replacement::expiry)
+        assertThrows(IllegalArgumentException::class.java) {
+            replacement.resume(saved.step, saved.journal, run, policy, seed, { error("No timer") }) { _, _, _ ->
+                error("No publication")
+            }
+        }
+    }
+
+    @Test fun chainedRefusalsReuseEachDrawAndStopBeforeOfferingAFourthMove() {
+        val seed = Rng(31)
+        val advanced = seed.nextLong().second
+        for (first in listOf(manual, timeout)) for (option in listOf(0, 1, null)) for (extra in listOf(false, true)) {
+            val pack = if (extra) moreAsks(option, 0) else moreAsks(option)
+            val inputs = listOf(first, secondTimeout, Input.Timeout(2))
+            val draws = mutableListOf<Rng>()
+            val twin = VmStore(pack).begin(Policy { moves, history, draw ->
+                draws += draw
+                moves.single { it.input == inputs[history.size] }
+            }, seed, budget = 3).trace
+            check(draws.distinct().size == 3 && twin.stop == if (extra) Stop.BUDGET else Stop.ENDED)
+            var store = VmStore(pack)
+            var rejectAt = 0
+            val policy = Policy<Input> { moves, history, draw ->
+                check(history == inputs.take(history.size) && history == store.saved.journal)
+                check(draw == draws[history.size])
+                store.refuse = history.size == rejectAt
+                moves.single { it.input == inputs[history.size] }
+            }
+            var run = store.begin(policy, seed, budget = 3)
+            repeat(3) { size ->
+                val failed = run.trace
+                check(run.refused === store.saved.step && failed.stop == Stop.FAULTED)
+                check(run.episodeSeed == seed && run.budget == 3 && failed.journal == inputs.take(size))
+                check(failed.world.stats.inputs == size && failed.journal == store.saved.journal)
+                check(failed.ops.stream().toArray().toList() == (0..size).toList())
+                check(store.current.wait?.interaction == size && store.staged == if (size == 0) 1 else 2)
+                if (size > 0) check(store.current.wait?.remainingMs == 0L)
+                store = store.restart()
+                val saved = store.saved
+                for (wrong in listOf(advanced, advanced.nextLong().second)) {
+                    assertThrows(IllegalArgumentException::class.java) { store.resume(run, policy, wrong) }
+                    check(store.saved === saved && store.offers == 0 && store.staged == 0)
+                }
+                rejectAt++
+                run = store.resume(run, policy, seed)
+                check(!failed.ops[size + 1])
+            }
+            val trace = run.trace
+            check(run.refused == null && run.budget == 3 && run.episodeSeed == seed)
+            check(store.offers == 1 && store.staged == 1 && trace.stop == twin.stop)
+            check(trace.journal == inputs && trace.journal == store.saved.journal && trace.world.stats.inputs == 3)
+            check(trace.ops == twin.ops && trace.picks == twin.picks && trace.counts == twin.counts)
+            val coverage = WaitCoverage(store.active.domain, store.active::expiry)
+            coverage.record(trace)
+            if (extra) {
+                check(trace.world == twin.world && store.current.wait?.interaction == 3)
+                assertThrows(IllegalStateException::class.java) { coverage.report() }
+            } else {
+                checkEnding(trace.world, twin.world)
+                check(coverage.report() == mapOf(
+                    site to (if (first == timeout) 1 else 0),
+                    Expiry.Deadline(1, 1) to 1,
+                    Expiry.Deadline(2, option) to 1,
+                ))
+            }
+        }
+    }
+
+    @Test fun repeatedRefusalsKeepTheOriginalLimitWhenResumeOmitsTheBudget() {
+        val episode = moreAsks(0)
         val rng = Rng(8)
         for (first in listOf(manual, timeout)) {
             var store = VmStore(episode)

@@ -48,8 +48,10 @@ publication or cue side effects. A host that already restored the full Step can 
 Pass that Step, journal, previous StoredRun, policy and original episode seed to `resume`.
 Each StoredRun retains the original episode seed. A different seed, including an already advanced
 cursor, is rejected before offering a timer or drawing a move, even with an empty journal.
-Resume also compares the complete Step, including block, emits and visits, and checks the journal
-and budget before offering a move. The host claims exactly the revision it offered.
+Resume compares the pack content hash, compiled timeout options and seconds, and the host's deadline
+domain. Replaying a journal alone can leave the same Step when the next timeout has changed.
+It also compares the complete Step, including block, emits and visits, and checks the journal and
+budget before offering a move. The host claims exactly the revision it offered.
 Fresh runs use the bot's default limit unless given a budget. Each StoredRun keeps the total
 input limit. A retry inherits it and may lower it as far as the committed journal length.
 After a refusal the same policy draw and committed prefix remain available for the next retry.
@@ -155,6 +157,14 @@ Reconstruction preserves the exact one-input prefix and both policy draws match 
 run. The final commit reaches the same ending under the original two-input limit. The check covers
 manual and timed zero followed by marked zero, marked one or a legacy skip. Substituting an
 advanced seed at either refusal leaves the stored revision and journal untouched.
+
+The chained check refuses the first, second and third inputs on successive attempts. Each retry
+starts with a copied journal, replays only accepted inputs and uses the original seed. Both advanced
+cursors are rejected before offering a timer. Six paths end on the third input and six reach a fourth
+question with no budget to offer it. The budget stops remain campaign failures. Each trace matches
+its uninterrupted twin. At the third expiry, changing the bound option, duration or pack content hash
+rejects the retry even if the reconstructed Step is equal. A separate case changes only the host domain.
+Blank synthetic hashes do not establish full pack identity.
 
 Production pack loading and lowering, world startup, real queries, session clock persistence, durable restore,
 CLI reporting, mini and Episodes 1–4 remain open. No chapter coverage or title acceptance is inferred.
