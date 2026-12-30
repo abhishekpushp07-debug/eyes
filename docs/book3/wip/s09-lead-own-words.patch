@@ -1,4 +1,4 @@
-# base 75e4f24aa (book3/s09) - decision 167. His own long words never push the page away (OwnWordsTest: red at 1, 1.5, 2 without DraftLine.kt). A reel names its day (MorningAfterTest: red at 1, 1.5, 2 without Faces.kt, Pages.kt, ReelPager.kt). The test host is as tall as its phone. The mends compile, their green run is not in yet. LongPagesTest (words twice as long as ours on five pages) is red through its own hand: look at its first line of the trace.
+# base 75e4f24aa (book3/s09) - decision 167. His own long words never push the page away (OwnWordsTest: red at 1, 1.5, 2 without DraftLine.kt). A reel names its day (MorningAfterTest: red at 1, 1.5, 2 without Faces.kt, Pages.kt, ReelPager.kt). The test host is as tall as its phone. The mends compile, their green run is not in yet. LongPagesTest (words twice as long as ours on five pages) was red through its own hand, that is mended and has not run.
 diff --git a/apps/social/src/main/kotlin/studio/apps/social/DraftLine.kt b/apps/social/src/main/kotlin/studio/apps/social/DraftLine.kt
 index 4fb88da63..b43e53a26 100644
 --- a/apps/social/src/main/kotlin/studio/apps/social/DraftLine.kt
@@ -122,10 +122,10 @@ index 64d57a0e1..beb424183 100644
              if (reel == null) {
 diff --git a/apps/social/src/test/kotlin/studio/apps/social/LongPagesTest.kt b/apps/social/src/test/kotlin/studio/apps/social/LongPagesTest.kt
 new file mode 100644
-index 000000000..424a2350d
+index 000000000..b7738e803
 --- /dev/null
 +++ b/apps/social/src/test/kotlin/studio/apps/social/LongPagesTest.kt
-@@ -0,0 +1,144 @@
+@@ -0,0 +1,145 @@
 +package studio.apps.social
 +
 +import androidx.compose.ui.semantics.SemanticsActions
@@ -198,6 +198,7 @@ index 000000000..424a2350d
 +            holds("feed", HOME, "Post")
 +            touch(HOME)
 +            holds("post", ASKS, "Back", "Post")
++            lookDownTo("Open the page of Ann", down = false)
 +            touch("Open the page of Ann")
 +            holds("person", HOME, "Back")
 +            touch("Back")

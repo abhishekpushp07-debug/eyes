@@ -1,0 +1,11 @@
+{"task":":surfaces:testDebugUnitTest","slots":{"f":["FoundButtonTest","LineAndButtonTest","FoundLineStaysTest","DocumentMessageTest"]},"breaks":[
+["surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt","val offered = enabled && row.address.earlier == null\n","val offered = enabled && row.address.earlier == null && index.inc() < rows.size\n","1 the last line of the list has no button","f"],
+["surfaces/src/main/kotlin/studio/surfaces/search/LineAndButton.kt","val height = if (under) words.height + (press?.height ?: NONE) else","val height = if (under) words.height else","2 under a line the button gets no height of its own","f"],
+["surfaces/src/main/kotlin/studio/surfaces/search/LineAndButton.kt","press?.placeRelative(width - taken, if (under)","press?.placeRelative(width - taken / HALF, if (under)","3 half of the button stands beyond the edge","f"],
+["surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt","response = response?.takeIf { it.filters == scope && it.text == text }","response = null","4 every frame takes the button away again","f"],
+["surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt","response = response?.takeIf { it.filters == scope && it.text == text }","","5 the line is left out: is it needed","f"],
+["surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt","request.filters == scope && request.text.contentEquals(input)","request.filters == scope","6 what was found for other words can be handed in","f"],
+["surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt","request.filters == scope && request.text.contentEquals(input)","request.text.contentEquals(input)","7 what was found in another chat or time can be handed in","f"],
+["surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt","return visible(frame) && session.state.value === frame && !minimized","return visible(frame) && !minimized","8 a frame that is over still takes an answer","f"],
+["surfaces/src/main/kotlin/studio/surfaces/search/LineAndButton.kt","val under = taken > width / HALF","val under = taken > width","9 the button never goes under the line","f"]
+]}
