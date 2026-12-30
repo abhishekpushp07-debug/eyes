@@ -4,6 +4,9 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.AccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -11,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.roundToIntRect
 import org.robolectric.shadows.ShadowSystemClock
 import studio.app.ActivityFrames
 import studio.app.SlicePlayer
@@ -39,6 +43,20 @@ internal class RobolectricGlass(
                     node.seen(visible.drop(index.inc()))
                 }.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left }))
         }
+
+    override fun ink(place: Rect): Float {
+        val frame = player.root.photo()
+        val area = place.intersect(Rect(NONE, NONE, frame.width.toFloat(), frame.height.toFloat())).roundToIntRect()
+        if (area.width <= EMPTY || area.height <= EMPTY) return NO_INK
+        val colours = IntArray(area.width * area.height)
+        frame.getPixels(colours, EMPTY, area.width, area.left, area.top, area.width, area.height)
+        frame.recycle()
+        val count = colours.toList().groupingBy { it }.eachCount()
+        val ground = Color(count.maxBy { it.value }.key).luminance()
+        return count.keys.maxOf { Color(it).luminance() against ground }
+    }
+
+    private infix fun Float.against(other: Float): Float = (maxOf(this, other) + FLARE) / (minOf(this, other) + FLARE)
 
     override fun press(it: Seen) {
         it.needs(Can.PRESS)
@@ -205,6 +223,11 @@ internal class RobolectricGlass(
         const val HALF = 0.5f
         const val LOW = 0.7f
         const val NO_META = 0
+        const val NO_INK = 1f
+        const val EMPTY = 0
+
+        /** Light that every glass throws back, as the rule for readable text counts it. */
+        const val FLARE = 0.05f
     }
 }
 
