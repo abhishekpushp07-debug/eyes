@@ -3,10 +3,10 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")" && pwd)
 lib=$(cd "${1:?Pass the existing Kotlin and JUnit jar directory}" && pwd)
 decoder=${3:?Pass the H P36.17 SizedDecode.kt path}
-expected=9a2a2ea0c59bca755168aa382b6fd1d8f73b0d8afee6e132d21d729ebb94f7d1
+expected=35e167e25b7d4db5b3cee1a076e4d1d6abca384a1a7022667e8ae68d75c80fef
 actual=$(sha256sum < "$decoder")
 if [[ ${actual%% *} != "$expected" ]]; then
-    echo 'Expected H P36.17 SizedDecode.kt at d5f25dbb.' >&2
+    echo 'Expected H P36.17 SizedDecode.kt at 856d8137.' >&2
     exit 2
 fi
 mkdir "${2:?Pass a fresh output directory}"

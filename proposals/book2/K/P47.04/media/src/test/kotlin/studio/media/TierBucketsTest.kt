@@ -142,6 +142,46 @@ internal class TierBucketsTest {
         assertEquals(1, reads.size)
     }
 
+    @Test fun retiredBubbleCannotEscapeOrPinTheNewViewport() = replaceDuringRead(tile = false)
+
+    @Test fun retiredClippedTileCannotEscapeOrPinTheNewViewport() = replaceDuringRead(tile = true)
+
+    private fun replaceDuringRead(tile: Boolean) {
+        val photo = Picture("photo", Size(264, 264))
+        val visible = mapOf(photo.id to 0)
+        val box = Size(8, 8)
+        lateinit var buckets: TierBuckets<Image>
+        buckets = cache(aggregate = 320) { request, grow ->
+            assertEquals(box, request.output)
+            assertTrue(grow(64))
+            if (reads.size == 1) {
+                buckets.viewport(emptyMap())
+                buckets.viewport(visible)
+            }
+            Image(request, bytes = 288)
+        }
+        fun read() = if (tile) buckets.zoomTile(photo, 3.0, 1, 1) else buckets.load(photo, Slot.Bubble, box)
+        buckets.viewport(visible)
+        val stale = read()
+        assertEquals(288L, buckets.accountedBytes)
+        assertTrue(buckets.tryOtherBytes(32))
+        val released = buckets.tryOtherBytes(33)
+        assertNull("Retired read escaped, backing released = $released", stale)
+        assertTrue(released)
+        assertEquals(0L, buckets.accountedBytes)
+
+        assertTrue(buckets.tryOtherBytes(0))
+        val current = checkNotNull(read())
+        assertTrue(buckets.tryOtherBytes(32))
+        assertFalse(buckets.tryOtherBytes(33))
+        assertSame(current, read())
+        assertEquals(2, reads.size)
+        assertEquals(320L, buckets.peakBytes)
+        buckets.viewport(emptyMap())
+        assertTrue(buckets.tryOtherBytes(320))
+        assertEquals(0L, buckets.accountedBytes)
+    }
+
     @Test fun hardwareOnShaderAndShortClippedTileAreDiscardedAndCanRetry() {
         val picture = Picture("edge", Size(1031, 769))
         val cache = cache { request, _ ->
