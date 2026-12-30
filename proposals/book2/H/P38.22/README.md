@@ -146,6 +146,13 @@ start and keeps its display. Late reports cannot release the replacement. In
 `losingFocusAfterInlineWithdrawalReceiptStillRevokesTheRetry`, losing audio focus before the
 withdrawal returns blocks that retry and the reader announces the caption once.
 
+Run `SpokenOutputTest.focusLossAfterInlineWithdrawalThroughSpokenOutputStillBlocksRetry`.
+The callback adapter used to discard audio focus loss immediately after a queued dispatcher
+reported `NOT_STARTED` inside withdrawal. The host retried the voice on return. The adapter now
+forwards a loss of permission for that same token until withdrawal returns. Only the reader
+announces the caption. A late finish cannot release it, and a late loss cannot cut the next
+recording. The dispatcher is synthetic. A thrown request still supplies no proof of silence.
+
 Run `SpokenLineOutputTest.detachedQueuedStartStaysSilentAfterFailedSampleAndOnlyTheNextOccurrenceRetries`.
 Detach a call before running the dispatcher, then fail the volume read on return with the reader off.
 Previously the clip opened while detached. The line now stays silent through repeated attachment and

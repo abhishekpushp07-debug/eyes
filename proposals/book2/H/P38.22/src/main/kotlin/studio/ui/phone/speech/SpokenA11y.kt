@@ -439,6 +439,7 @@ internal class SpokenOutput(
 
     private var active: SpokenA11y.Playback? = null
     private var request: Request? = null
+    private var withdrawing: SpokenA11y.PlayVoice? = null
 
     override fun display(command: SpokenA11y.Display) = show(command)
 
@@ -446,7 +447,8 @@ internal class SpokenOutput(
         check(active == null)
         active = token
         fun receive(signal: Signal) {
-            if (active !== token) return
+            // A withdrawal can lose permission to retry after acknowledging silence but before returning.
+            if (active !== token && (withdrawing !== token || signal.silent)) return
             if (signal.silent) release()
             report(signal)
         }
@@ -460,7 +462,12 @@ internal class SpokenOutput(
 
     override fun withdrawQueued(voice: SpokenA11y.PlayVoice): Boolean {
         if (active !== voice || request?.queued?.invoke() != true) return false
-        cut(voice) {}
+        withdrawing = voice
+        try {
+            cut(voice) {}
+        } finally {
+            withdrawing = null
+        }
         return true
     }
 

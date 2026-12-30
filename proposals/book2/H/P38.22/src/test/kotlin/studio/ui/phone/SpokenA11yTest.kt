@@ -684,6 +684,37 @@ class SpokenOutputTest {
     ))
 
     @Test
+    fun focusLossAfterInlineWithdrawalThroughSpokenOutputStillBlocksRetry() {
+        val connected = SpokenA11yHost(true, true, SpokenOutput(
+            show = { events.add("show ${it.text}") },
+            readPolitely = { read, report ->
+                events.add("polite ${read.text}")
+                playing(report)
+            },
+            speak = { id, report ->
+                events.add("voice $id")
+                callbacks.add(report)
+                SpokenOutput.Request(queued = { true }) { _, silent ->
+                    report(Signal.NOT_STARTED)
+                    report(Signal.AUDIO_FOCUS_LOST)
+                    silent()
+                }
+            },
+        ))
+        connected.present(line)
+        connected.setAttached(1, false)
+        connected.setAttached(1, true)
+        assertEquals(listOf("show caption", "voice 1", "polite caption"), events)
+        callbacks.first()(Signal.FINISHED)
+        connected.skip(1)
+        assertEquals("stop 0", events.last())
+        stopped.single()()
+        connected.present(line.copy(occurrence = 2))
+        callbacks.first()(Signal.AUDIO_FOCUS_LOST)
+        assertEquals(listOf("show caption", "voice 2"), events.drop(4))
+    }
+
+    @Test
     fun politeDescriptionEndsBeforeVoiceAndMuteWaitsForTheFade() {
         host.present(line.copy(sounds = listOf("bell")))
         assertEquals(listOf("show bell", "polite bell"), events)
