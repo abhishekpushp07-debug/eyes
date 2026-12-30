@@ -13,7 +13,9 @@ import studio.script.compiler.bind.story.phones
 import studio.script.compiler.bind.story.photoRows
 import studio.script.compiler.bind.story.problem
 import studio.script.compiler.bind.story.problems
+import studio.script.compiler.bind.story.things
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.lower.player
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.OptionDef
@@ -38,7 +40,7 @@ internal object LockCheck : SeasonCheck {
                     story.locks.mapIndexedNotNull { row, it ->
                         lock.fault(it)?.let { text -> written?.problem(lockRows.name, row, text, BIND_TABLE_INVALID) }
                     }
-                rows.ifEmpty { story.unlocked() + lock.early() }
+                rows.ifEmpty { story.unlocked() + lock.early() + lock.shut() }
             }
         }
     }
@@ -54,6 +56,9 @@ private class LockRow(
     private val showings: Showings,
     private val story: PhoneStory,
 ) {
+    private val episode = input.episodes.indexOf(story.episode)
+    private val roads by lazy { RoadsWithout(input.episodes, input.source.player) }
+
     fun fault(lock: LockDef): String? {
         val question = story.asked(lock.ask)?.takeIf { it.def.tool == UNLOCK }
         return if (question == null) {
@@ -237,6 +242,42 @@ private class LockRow(
             invalid(story.ref(asked.pc), text, BIND_TABLE_INVALID)
         }
 
+    /** Questions behind a lock that can have stayed shut. Whoever left it shut would stand there for good. */
+    fun shut(): List<Problem> =
+        story.questions.mapNotNull { asked ->
+            val lock = story.locks.firstOrNull { it.ask < asked.pc && asked.endsAt(it) } ?: return@mapNotNull null
+            val roads = roads.find(Spot(episode, asked.pc), listOf(listOf(Thing(lock.id, lock.opened()))))
+            if (roads.isEmpty()) return@mapNotNull null
+            val on = roads.filter(String::isNotEmpty).joinToString(" or ").let { if (it.isEmpty()) "" else " ($it)" }
+            val text = "[[lock]] ${lock.id} can have stayed shut here$on, and without it nobody gets on: "
+            invalid(story.ref(asked.pc), text + "ask this only where it was opened", BIND_TABLE_INVALID)
+        }
+
+    /** Every answer that leads on lies behind [lock], and no time runs out. */
+    private fun PhoneStory.Question.endsAt(lock: LockDef): Boolean {
+        if (def.resolve == Resolution.OPTIONAL) return false
+        val fields =
+            story.episode.pack.direction["choice.$pc"]
+                .orEmpty()
+        if (CLOCKS.any(fields::containsKey)) return false
+        return def.options.none { option ->
+            val leads = option.result == ChoiceResult.RIGHT || def.resolve != Resolution.RETRY
+            leads && option.targets.any { !lock.hides(it.things(), this) }
+        }
+    }
+
+    private fun LockDef.opened(): Set<Spot> {
+        val options =
+            story
+                .asked(ask)
+                ?.def
+                ?.options
+                .orEmpty()
+        return options.indices.filter { options[it].result == ChoiceResult.RIGHT }.mapTo(
+            mutableSetOf(),
+        ) { Spot(episode, ask, it) }
+    }
+
     private fun LockDef.hides(
         things: List<Target>,
         asked: PhoneStory.Question,
@@ -250,6 +291,9 @@ private class LockRow(
         const val CLUES = 2
         const val ONE = 1
         const val NONE = 0
+
+        /** Either of them ends a question by itself, or lets the player give it up. */
+        val CLOCKS = listOf("deadline", "onTimeout")
     }
 }
 
