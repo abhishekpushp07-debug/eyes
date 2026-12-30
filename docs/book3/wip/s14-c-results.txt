@@ -1,3 +1,12 @@
+Breaks of the screens, S14 worker C2, 30 December 2026. Caught: a named test failed by assertion. Picture tests are switched off in every break run.
+P70.17        33 run, 32 caught. Green: Chain.torn also true for a paper laid whole. No player can see it: the table leaves out a paper that is laid whole.
+P70.18        44 run, 44 caught.
+P71.15/16     53 run, 52 caught. Green: the count of equal sentences in key(line.words, again). Equal keys are paired in their order, which is the order of
+              writing. Reasoned, not proved: aSentenceCanBeStruckAndWrittenAgain is green with and without it.
+The old plan (s14-breaks-chain-row.sh) has 14 breaks, all in chain.py. The 30 were C's own first run, and he took two out: the one above, and the proofs
+handed over in reverse. That one shows (with three proofs the wrong join opens). It has a test now and is caught.
+28 of the 33 of P70.17 ran at 01:05 UTC before the join and were not repeated on the joined tree.
+
 First run (36 of allplans.py, before the join of 01:24; three tests of ObjectionMountedTest were red unbroken):
 0 3 113 aWordInTheLastMomentCounts|Check failed. ## atTheEndTheAnswerIsOnTheRecord|expected:<[Theo: So it was the driver you saw at the gate?, Ada: No objection
 1 1 36 theRowStandsStillForTheWholeQuiet|expected:<[Proof 1 of 2: Gate book. 21:12, in, one van, Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: still empt
@@ -141,3 +150,13 @@ Second run (rest.py), number in the plan, failures, tests, first failures:
 100 3 14 AssertionError:aStatementIsWrittenWithAKeyboardAlone|expected:<[On Monday I had the key., I opened the box., I knew.]> but was:<[]> ## AssertionError:aStatementIsWrittenWithTapsAlone|expected:<[On Tuesday I had 
 
 Third run (last.py):
+0 0 88 
+1 0 32 
+2 1 32 AssertionError:onlyTheTwoThatAreMeantAreNamed|expected:<[Both of these stand in one place: Gate book., Both of these stand in one place: Gate book., null]> but was:<[null, Both of these 
+3 1 27 AssertionError:aWordThatWasNotTakenCanBeSaidAgain|'Object' did not take his touch expected:<true> but was:<false>
+4 1 27 AssertionError:aWordThatWasNotTakenCanBeSaidAgain|'Object' did not take his touch expected:<true> but was:<false>
+5 5 27 AssertionError:aWordInTheLastMomentCounts|'Object' did not take his touch expected:<true> but was:<false> ## AssertionError:oneTouchStopsTheAnswer|'Object' did not take his touch expected:<true> but was:<false> ##
+6 1 21 AssertionError:nothingMovesWhenALineIsWritten|On Monday. at 2.0 expected:<[Rect.fromLTRB(16.0, 124.0, 344.0, 172.0), Rect.fromLTRB(16.0, 172.0, 344.0, 220.0), Rect.fromLTRB(16.0, 220.0, 
+7 0 21 
+8 1 21 AssertionError:theOpenLineDrawsBreathTwice|[0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.1060521, 0.10605
+9 1 14 AssertionError:aFingerThatTapsTwiceWritesOneLine|after 1 frames expected:<[true, true]> but was:<[false, false]>
