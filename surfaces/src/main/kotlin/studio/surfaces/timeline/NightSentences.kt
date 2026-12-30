@@ -44,27 +44,44 @@ internal class NightSentences(
 
     override fun about(said: String): String = words.text(P67Words.ABOUT, "time" to said)
 
-    override fun at(fact: LaneFact): String = fact.sure(fact.at.clock.format())
+    override fun at(fact: LaneFact): String =
+        fact.at.clock
+            .format()
+            .orAbout(fact.isSure)
 
-    private fun LaneFact.sure(said: String): String = if (about > NONE) about(said) else said
+    private val LaneFact.isSure get() = about == NONE
 
-    override fun silence(gap: Gap): String {
-        val (after, before) = gap.after to gap.before
-        val length = after.sure(length(gap.minutes))
-        return words.text(
+    private fun String.orAbout(sure: Boolean): String = if (sure) this else about(this)
+
+    override fun silence(
+        gap: Gap,
+        sure: Boolean,
+    ): String =
+        words.text(
             P67Words.SILENCE,
-            "from" to after.sure(gap.at.clock.format()),
-            "to" to at(before),
-            "length" to if (after.about > NONE) length else before.sure(length),
+            "from" to
+                gap.at.clock
+                    .format()
+                    .orAbout(gap.after.isSure),
+            "to" to at(gap.before),
+            "length" to length(gap.minutes).orAbout(sure),
         )
-    }
 
-    /** Two papers and one minute, said as evenly as the thread is drawn. */
+    /** Two papers and one minute, said as evenly as the thread is drawn, and no surer than the less sure of the two. */
     override fun split(
-        later: LaneFact,
+        first: LaneFact,
+        second: LaneFact,
         one: String,
         other: String,
-    ): String = words.text(P67Words.SPLIT, "time" to at(later), "one" to one, "other" to other)
+    ): String {
+        val time = maxOf(first.at, second.at).clock.format()
+        return words.text(
+            P67Words.SPLIT,
+            "time" to time.orAbout(first.isSure && second.isSure),
+            "one" to one,
+            "other" to other,
+        )
+    }
 
     /** A time nobody corrected needs no word beside it. */
     override fun time(fact: LaneFact): List<String> {
@@ -79,7 +96,7 @@ internal class NightSentences(
         listOf(from, from + lasts.toLong())
             .distinct()
             .joinToString(" – ") { it.clock.format() }
-            .let { sure(it) }
+            .orAbout(isSure)
 
     private companion object {
         const val NONE = 0

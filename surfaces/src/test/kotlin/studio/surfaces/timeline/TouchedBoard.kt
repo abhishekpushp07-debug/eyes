@@ -14,8 +14,9 @@ import androidx.compose.ui.geometry.Rect
 internal class TouchedBoard(
     private val view: NightView,
     still: Boolean = false,
+    language: String = "en",
 ) {
-    private val glass = Glass(still)
+    private val glass = Glass(still, language)
     private var desk: NightDesk? = null
     var open by mutableStateOf(true)
     val ticks get() = glass.ticks
@@ -61,6 +62,10 @@ internal class TouchedBoard(
         y: Float,
     ) = glass.press(x, y)
 
+    fun written(): List<Written> = glass.written()
+
+    fun told(): String = glass.told()
+
     fun spoken(): List<String> = glass.spoken()
 
     fun dots(rows: IntRange): Int = glass.dots(accent, rows)
@@ -77,6 +82,13 @@ internal class TouchedBoard(
     val words: NightWords get() = checkNotNull(desk).words
 
     fun pulled(): Pair<Float, Float> = glass.pulled()
+
+    /** What a finger would find down the thread in [column], dp by dp. */
+    fun found(column: Int): List<Touched> {
+        val desk = checkNotNull(desk)
+        val x = desk.columns.thread(column)
+        return (NONE until axis.reach.height.toInt()).map { view.under(x, it.toDouble(), desk) }
+    }
 
     /** The last row of what lies at the foot, as his finger finds it. */
     fun pressLast(rows: Int) {

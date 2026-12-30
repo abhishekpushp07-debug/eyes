@@ -52,7 +52,7 @@ internal class TimelinePluginTest {
             assertEquals(ONE to NONE, misses.size to given.size)
             assertTrue(says(ASKS) && !says(FAST))
             assertTrue(nodes(merged = true).any { ASKS in it.names && SemanticsProperties.LiveRegion in it.config })
-            press("Set it right")
+            press(RIGHT)
             assertTrue(says(FAST) && !says(ASKS))
             press(SHOW)
             assertEquals(listOf<Target>(LineStory.right), given)
@@ -64,7 +64,7 @@ internal class TimelinePluginTest {
         tool {
             threadAt("21:29")
             press(SHOW)
-            press("Set it right")
+            press(RIGHT)
             press(LIST)
             press(BOTH)
             assertTrue(!says(SHOW))
@@ -83,7 +83,7 @@ internal class TimelinePluginTest {
     fun aFrameThatHasPassedHandsInNothing() =
         tool {
             press(LIST)
-            press("Set it right")
+            press(RIGHT)
             val old = action(BARE, SHOW)
             story.keep(LineStory.TOLD)
             assertTrue(old())
@@ -122,7 +122,7 @@ internal class TimelinePluginTest {
     fun withoutAQuestionAThingOpensItsPaperAndTheNightStaysHis() {
         val opened = mutableListOf<Target>()
         Glass().show({ if (open) plugin.Night { opened += it } }) {
-            press("Set it right")
+            press(RIGHT)
             press(LIST)
             press(BOTH)
             assertTrue(!says("Open") && !says(SHOW))
@@ -150,7 +150,7 @@ internal class TimelinePluginTest {
         tool {
             press(LIST)
             assertTrue(says(BOTH_PRINTED) && !says(OLD))
-            press("Set it right")
+            press(RIGHT)
             press("28 Feb")
             assertTrue(says(OLD) && !says(BARE))
             open = false
@@ -236,6 +236,7 @@ internal class TimelinePluginTest {
         const val LIST = "List"
         const val QUESTION = "When did nobody see her?"
         const val FAST = "Gate book, 7 minutes fast"
+        const val RIGHT = "Gate book, Set it right"
         const val ASKS = "Is the time of the Gate book right?"
         const val COACH = "Touch where the line is bare"
         const val CALL = "The desk phone rang at quarter past, 21:15, Chat with Kit"
