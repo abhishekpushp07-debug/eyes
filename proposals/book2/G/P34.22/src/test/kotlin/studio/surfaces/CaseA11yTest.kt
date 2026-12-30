@@ -634,6 +634,78 @@ class CaseA11yTest {
         assertEquals(listOf(ClockLanes.Time(7, 12)), sent)
     }
 
+    @Test fun cancellationDuringTheSecondLookupKeepsOnlyTheAllowedNumberedRow() {
+        val clock = ClockModel(listOf(
+            Lane("Record", listOf(Mark("Same", Span(5), "hidden-target"))),
+            Lane("Record", listOf(Mark("Same", Span(5), "a"), Mark("Same", Span(5), "b"))),
+        ))
+        var remaining = 0
+        lateinit var reader: ForensicsA11y
+        reader = ForensicsA11y(words, true, speech::add) {
+            if (remaining > 0 && --remaining == 0) reader.cancel()
+            Unit
+        }
+        val lanes = CaseA11y(reader) { "Line $it" }.Lanes(LaneAnswer(clock, answerOn = 1), sent::add)
+        var page: ForensicsA11y.Timeline? = null
+        fun mount() = reader.Mount(lanes::read) { page = it }
+        val old = mount()
+        val rows = requireNotNull(page).statements
+        assertTrue(rows.first().actions.isEmpty())
+        assertTrue(rows.single { it.text == "Line 3. Same" }.actions.single().perform())
+        assertTrue(requireNotNull(page?.answer).perform())
+        val confirm = requireNotNull(page?.answer)
+        assertEquals("Confirm Line 3", confirm.label)
+        remaining = 2
+        assertFalse(confirm.perform())
+        assertEquals(0, remaining)
+        assertNull(page)
+        mount()
+        old.dismiss()
+        assertFalse(confirm.perform())
+        assertTrue(sent.isEmpty())
+        assertEquals("Line 3. Same", requireNotNull(page).statements.single { it.selected }.text)
+        assertEquals("Send Line 3", page?.answer?.label)
+        assertTrue(requireNotNull(page?.answer).perform())
+        assertTrue(sent.isEmpty())
+        assertTrue(requireNotNull(page?.answer).perform())
+        assertEquals(listOf(ClockLanes.Row("b")), sent)
+        assertEquals(listOf("Final"), speech)
+    }
+
+    @Test fun repeatedLocalizedNumbersCannotMakeDifferentLaneAnswersSoundIdentical() {
+        val clock = ClockModel(listOf(Lane("Record", listOf(
+            Mark("Same", Span(7), "a"), Mark("Same", Span(7), "b"),
+        ))))
+        val reader = ForensicsA11y(words, true, speech::add)
+        val lanes = CaseA11y(reader) { "Line" }.Lanes(LaneAnswer(clock), sent::add)
+        val rows = lanes.read().statements
+        assertEquals(listOf("1. Same", "2. Same"), rows.map { it.text })
+        assertTrue(rows.last().actions.single().perform())
+        val send = requireNotNull(lanes.read().answer)
+        assertEquals("Send 2", send.label)
+        assertTrue(send.perform())
+        val confirm = requireNotNull(lanes.read().answer)
+        assertEquals("Confirm 2", confirm.label)
+        assertTrue(confirm.perform())
+        assertEquals(listOf(ClockLanes.Row("b")), sent)
+    }
+
+    @Test fun aBlankDocumentPositionUsesDistinctNumbersForEveryLineAndItsConfirmation() {
+        val reader = ForensicsA11y(words, true, speech::add)
+        val host = CaseA11y(reader) { if (it == 3) " " else "Line $it" }
+        val question = HeardAgainstRead(lines, notes)
+        val rows = requireNotNull(host.read(question).document).radios
+        assertEquals(listOf("1. Same", "2. Other", "3. Same"), rows.map { it.text })
+        assertTrue(requireNotNull(rows.last().choose).perform())
+        val send = requireNotNull(host.read(question).answer)
+        assertEquals("Send 3", send.label)
+        assertTrue(send.perform())
+        val confirm = requireNotNull(host.read(question).answer)
+        assertEquals("Confirm 3", confirm.label)
+        assertTrue(confirm.perform())
+        assertEquals(listOf(3), chosen)
+    }
+
     @Test fun axisEditAndReturnToTheSameRowCannotInheritSpokenConfirmation() {
         val question = LaneAnswer(model, answerOn = 1)
         val lanes = case(true).Lanes(question, sent::add)

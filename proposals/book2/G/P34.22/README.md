@@ -47,6 +47,9 @@ leaves the current selection and any confirmation in place.
   list uses one-based positions from the localized lineNumber formatter. Send and Confirm
   repeat the selected position or both endpoints in time order. Source names, time labels
   and answer eligibility stay attached to the original entries. Distinct labels need no numbers.
+  If a localized position is blank or repeats, the merged list and confirmation use decimal
+  positions throughout. Document lines use the same fallback. Cancelling during Confirm
+  keeps the selected row, retires the press and requires a fresh Send and Confirm on return.
   The host still needs to merge untimed list-only rows using their original positions.
 - Use the visible HeardAgainstRead. Give the note and document their own region labels. Only the
   document lines are radio choices. If any two lines have identical words, each radio starts
