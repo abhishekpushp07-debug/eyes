@@ -12,7 +12,6 @@ import studio.script.compiler.bind.makeSeals
 import studio.script.compiler.bind.makeSuspects
 import studio.script.compiler.bind.makeThreads
 import studio.script.compiler.bind.story.PhotoCheck
-import studio.script.compiler.bind.threadProblems
 import studio.script.compiler.book.TimelineAnswerCheck
 import studio.script.compiler.book.TimelineBook
 import studio.script.compiler.book.placeNameProblems

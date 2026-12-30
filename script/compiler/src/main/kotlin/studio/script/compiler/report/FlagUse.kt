@@ -12,6 +12,7 @@ import studio.script.compiler.CheckedSeason
 import studio.script.model.LockWidgetDef
 import studio.script.model.PhoneProfile
 import studio.script.model.StatusIndicator
+import studio.script.model.story.Moment
 import studio.script.model.story.StoryTable
 
 private const val FIRST_LINE = 1
@@ -31,11 +32,11 @@ public fun CheckedSeason.flagsAsked(phone: PhoneProfile): Map<FlagId, List<Sourc
 }
 
 @Suppress("UNCHECKED_CAST") // StoryData files each value under the table whose type decoded it.
-private fun <T : Any> StoryTable<T>.flags(value: Any?): Set<FlagId> =
+internal fun <T : Any> StoryTable<T>.flags(value: Any?): Set<FlagId> =
     FlagFinder().also { format.serialize(it, value as T) }.found
 
 /** The flags a sign in the status bar or a line of the lock screen waits for. Its condition is plain text, `always` or flags. */
-private fun flagsShown(part: Any?): Set<FlagId> {
+internal fun flagsShown(part: Any?): Set<FlagId> {
     val condition = (part as? StatusIndicator)?.condition ?: (part as? LockWidgetDef)?.condition ?: return emptySet()
     return FlagExpr
         .parse(condition)
@@ -54,7 +55,7 @@ private class FlagFinder : AbstractEncoder() {
         serializer: SerializationStrategy<T>,
         value: T,
     ) {
-        found += (value as? FlagExpr)?.flags ?: flagsShown(value)
+        found += (value as? FlagExpr)?.flags ?: (value as? Moment)?.flags?.flags ?: flagsShown(value)
         if (value !is FlagExpr) super.encodeSerializableValue(serializer, value)
     }
 

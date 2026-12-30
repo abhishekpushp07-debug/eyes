@@ -2,13 +2,9 @@ package studio.script.compiler.bind
 
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
-import studio.kernel.Problem
-import studio.kernel.ProblemCode
 import studio.script.compiler.check.MadeTables
 import studio.script.compiler.check.SeasonInput
 import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.Op
-import studio.script.model.ir.words
 import studio.script.model.story.Mark
 import studio.script.model.story.Moment
 import studio.script.model.story.ThreadBook
@@ -73,23 +69,3 @@ private fun SeasonInput.marks(
     moments: List<Moment>,
     episode: Int,
 ): List<Mark> = moments.mapNotNull(::placed).filter { it.episode == episode }.map { it.mark }
-
-/** What he is shown of a promise has to be what somebody said when it was made. */
-internal fun threadProblems(input: SeasonInput): List<Problem> {
-    val book = input.books.of(ThreadBook.TABLE) ?: return emptyList()
-    return book.value.thread.mapIndexedNotNull { index, row ->
-        val words = row.words ?: return@mapIndexedNotNull null
-        val made = input.placed(row.made)?.episode ?: return@mapIndexedNotNull null
-        val lines = input.packs().first { it.header.episode == made }.lines()
-        if (words.isNotBlank() && lines.any { it.includesQuote(words) }) return@mapIndexedNotNull null
-        val text = "Nobody says this in episode $made, where the promise is made. Quote the script word for word."
-        invalid(book.at("thread[$index].words"), text, ProblemCode.BIND_CLAIM_NOT_IN_SCRIPT)
-    }
-}
-
-/** Everything that is said in the episode, and what he may say himself. */
-private fun EpisodePack.lines(): List<String> {
-    val options = interactions.flatMap { it.options }
-    val said = (ops + options.flatMap { it.outcome }).filterIsInstance<Op.Say>().map { it.body.words() }
-    return said + options.map { it.label }
-}

@@ -48,10 +48,11 @@ internal class ThreadsReaderTest {
         assertEquals(evenings, found)
     }
 
+    /** His own words make it, and so may what comes back to them. */
     @Test
     fun aPromiseMayBeAReply() {
         val words = "words = \"I will tell nobody that you asked.\""
-        assertEquals(emptyList(), thread(words to "words = \"I am asking you.\"").faults())
+        assertEquals(emptyList(), thread(words to "words = \"Good.\"").faults())
     }
 
     /** Whoever opens the first pack finds what is promised there, and not that anybody ever keeps it. */

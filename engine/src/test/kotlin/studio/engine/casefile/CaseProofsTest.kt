@@ -1,5 +1,6 @@
 package studio.engine.casefile
 
+import studio.engine.query.CaseFile
 import studio.engine.query.CaseFile.MomentKind
 import studio.engine.query.visibleFragment
 import studio.engine.session.History
@@ -112,6 +113,47 @@ internal class CaseProofsTest {
         }
     }
 
+    /** In the room it holds as much as in a chat. Who lays nothing down has proved nothing, whatever the writer calls right. */
+    @Test
+    fun aPaperThatHeLaysDownInAHearingIsProvedToo() {
+        val chat = proved("case", START)
+        assertEquals(listOf("Wick, with the second key"), chat.map { it.answer.said })
+        assertEquals(TWO, chat.single().exhibits.size)
+        for (tool in listOf("exhibit", "chain")) {
+            assertEquals(chat, proved(tool, START), tool)
+            assertEquals(emptyList(), proved(tool, WRONG), tool)
+            assertEquals(emptyList(), proved(tool, NOTHING), "$tool, and nothing laid down")
+        }
+    }
+
+    /** The first day with its case put as [tool], and he takes [option]. The last one is to say that he has nothing. */
+    private fun proved(
+        tool: String,
+        option: Int,
+    ): List<CaseFile.Fact> {
+        val day = FourDays.packs.first()
+        val asked =
+            day.interactions.map {
+                if (it.tool != "case") return@map it
+                InteractionDef(
+                    it.present,
+                    tool,
+                    it.resolve,
+                    it.prompt,
+                    it.anchor,
+                    it.options + OptionDef("Nothing yet"),
+                )
+            }
+        val pack = day.with(asked)
+        val days = FourDays(mapOf(FourDays.CUPBOARD to option), listOf(pack))
+        val evening = days.play().evenings
+        return days
+            .play()
+            .book(evening.single().frame(), History(days.title) { pack })
+            .caseFile()
+            .proved
+    }
+
     /** The row with which the reaction to each right case is over. A sealed case is none. */
     private fun Evening.told(): List<Int> =
         journal.inputs
@@ -220,6 +262,9 @@ internal class CaseProofsTest {
 
     private companion object {
         const val NONE = 0
+        const val START = 0
+        const val TWO = 2
+        const val NOTHING = 4
         const val WRONG = 2
         const val NOBODY = 3
         const val NOBODY_YET = 2
