@@ -10,6 +10,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.director.DirectorMode
+import studio.engine.director.Pace
 import studio.engine.session.CallState
 import studio.engine.session.Intent
 import studio.engine.session.call
@@ -113,6 +114,41 @@ internal class CallErrandTest {
             tapChip(BAR)
             tapWord(TOOL)
             tapChip(TAPE_STOPS)
+            assertEquals(listOf(CALL_ROOM), shown())
+        }
+
+    /** He puts the tool away and stands in his chat. The story must not hear of that page, not for one moment. */
+    @Test
+    fun heNeverLeavesTheLineForThePageBehindTheTool() =
+        asked {
+            tapChip(LOOK)
+            assertEquals(setOf(joLine), places { press() })
+            assertEquals(listOf(OPEN_CHAT), shown())
+        }
+
+    /** He puts the tool away and then the phone. The page underneath wakes up, and he is on the line all the same. */
+    @Test
+    fun aPhoneThatWasPutAwayDuringHisErrandWakesUpOnTheLine() =
+        asked {
+            tapChip(LOOK)
+            press()
+            activity.pause().stop()
+            settle()
+            activity.start().resume()
+            settle()
+            assertEquals(joLine, state.director.focus)
+            assertFalse(looks.last())
+        }
+
+    /** He came back to the call by himself. It stays in front of him, whatever the story publishes meanwhile. */
+    @Test
+    fun aCallThatHeCameBackToStaysOpen() =
+        asked {
+            tapChip(LOOK)
+            tapChip()
+            owner.intent(Intent.SetPace(Pace.FAST))
+            settle()
+            assertEquals(Pace.FAST, state.director.pace)
             assertEquals(listOf(CALL_ROOM), shown())
         }
 

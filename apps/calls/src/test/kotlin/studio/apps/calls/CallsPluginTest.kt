@@ -155,6 +155,23 @@ internal class CallsPluginTest {
         }
     }
 
+    /** Neither a tool nor a list to choose from: the room itself has no key for it, and must send him to the phone. */
+    @Test
+    fun aQuestionWithoutAListIsNoDeadEndEither() {
+        val tale = CallTale(choices = emptyList())
+        tale.ringing(asks = true, sheet = CallTale.Sheet.AtTheEnd) { session ->
+            tap("Answer")
+            until { shows(TAP) }
+            pass(AWAKE_MS)
+            tap("$TAP, ${CallTale.MINE}")
+            until { session.state.value.interaction != null }
+            pass(AWAKE_MS)
+            assertTrue(shows(CallTale.ASKS))
+            tap("Take a look")
+            assertEquals(ONCE, tale.gone)
+        }
+    }
+
     @Test
     fun whoeverNeedsMoreTimeHasALineThreeTimesAsLong() {
         val times =
@@ -209,6 +226,7 @@ internal class CallsPluginTest {
         const val NOTHING = 0L
         const val ALLOWANCE = 3
         const val SECOND = 1
+        const val ONCE = 1
         const val TWICE = 2
     }
 

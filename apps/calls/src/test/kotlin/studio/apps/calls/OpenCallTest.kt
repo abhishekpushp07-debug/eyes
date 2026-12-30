@@ -12,7 +12,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.IntSize
@@ -24,7 +23,6 @@ import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.script.model.Contact
 import studio.script.model.ir.AssetRef
-import studio.ui.phone.call.CallErrand
 import studio.ui.phone.plugin.ImageSlot
 import studio.ui.phone.plugin.PhoneImage
 import kotlin.test.assertEquals
@@ -41,7 +39,6 @@ internal class OpenCallTest {
     private var talk by mutableStateOf(CallSample.speaks)
     private var small = false
     private val pictures = Pictures()
-    private var errand: CallErrand? = null
 
     @Test
     fun aReaderHearsEachOfHerLinesPolitelyAndOnceAndHisOwnNotAgain() =
@@ -97,30 +94,6 @@ internal class OpenCallTest {
                 assertTrue(reads(CLOCK))
                 assertFalse(reads("Let it pass"))
             }
-        }
-    }
-
-    /** The word of the tool stands on the button. A tool without one is looked at all the same. */
-    @Test
-    fun heIsSentToLookAsOftenAsHeLikesAndNoTapForHerLastLineSendsHim() {
-        for ((word, button) in listOf("TAPE" to "TAPE", null to "Take a look")) {
-            var gone = 0
-            errand = CallErrand("Where does it stop?", word) { gone++ }
-            val fresh = TalkHand({}) { act, _ -> sent += act }
-            onPhone({ sampleTalk(talk, fresh, time, errand = errand) }) {
-                talk = CallSample.sends
-                advance(NEXT_FRAMES_MS)
-                assertTrue(assertNotNull(node(button).press)())
-                assertEquals(NOTHING, gone, "That tap was for her last line")
-                advance(AWAKE_MS)
-                assertTrue(reads("Where does it stop?"))
-                repeat(TIMES) { push(button) }
-                push("End")
-                tap(PICTURE_Y)
-                assertEquals(TIMES, gone)
-                assertEquals(emptyList(), sent)
-            }
-            talk = CallSample.speaks
         }
     }
 
@@ -304,8 +277,6 @@ internal class OpenCallTest {
     private companion object {
         const val EARLIER = "What was said before"
         const val AWAKE_MS = 640L
-        const val NEXT_FRAMES_MS = 48L
-        const val NOTHING = 0
         const val TEN_SECONDS = 10_000L
         const val LAPSE_MS = 4_800L
         const val FRAME_MS = 16L

@@ -44,6 +44,7 @@ internal class GlassWindowTest {
     private val end = Op.Sys(SysEvent("call.ended", mapOf("who" to "Jo Carter", "dur" to "0 min 20 sec")))
     private val talk = listOf(Op.Enter(joLine), Op.Say(jo, Body.Text("At last.")), end)
     private var open by mutableStateOf(false)
+    private var over by mutableStateOf(false)
     private var births = 0
     private val paper get() = ShadowDialog.getLatestDialog()
     private val inFront get() = paper.isShowing && paper.window?.decorView?.visibility == View.VISIBLE
@@ -95,6 +96,53 @@ internal class GlassWindowTest {
         }
     }
 
+    /** A picture over a paper. Both make room for the call, and whoever puts the picture away still has the paper before him. */
+    @Test
+    fun twoPagesStepAsideTogetherAndTheLowerOneStillCoversThePhone() {
+        val before = hello + ring + talk + hello
+        val clock = mapOf("deadline" to JsonPrimitive(FUSE_S), "onTimeout" to JsonPrimitive(FIRST))
+        withPaper(before + Op.Ask(FIRST) + hello, mapOf("choice.${before.size}" to JsonObject(clock))) {
+            over = true
+            settle()
+            val pages = ShadowDialog.getShownDialogs().toList()
+            val seen = { pages.map { it.isShowing && it.window?.decorView?.visibility == View.VISIBLE } }
+            assertEquals(listOf(true, true), seen())
+            untilCall()
+            assertEquals(listOf(false, false), seen())
+            owner.intent(Intent.Focus(joLine))
+            settle()
+            until { state.call == CallState.Idle }
+            settle()
+            assertEquals(listOf(true, true), seen())
+            over = false
+            settle()
+            until { state.interaction != null }
+            pass(A_MINUTE_MS)
+            assertNull(state.director.deadline, "The paper still lies over the question")
+            open = false
+            settle()
+            assertNotNull(state.director.deadline)
+        }
+    }
+
+    /** A tool had asked already when he opened it. The time of that question runs out, and he may read on. */
+    @Test
+    fun itStaysWhenTheQuestionIsGoneThatWasThereBeforeIt() {
+        val clock = mapOf("deadline" to JsonPrimitive(FUSE_S), "onTimeout" to JsonPrimitive(FIRST))
+        withPaper(hello + Op.Ask(NoticePlayback.LOOK) + hello, mapOf("choice.${hello.size}" to JsonObject(clock))) {
+            until { state.interaction != null }
+            settle()
+            assertFalse(open, "The tool opens by itself, and the paper lies over it")
+            assertNotNull(state.director.deadline)
+            open = true
+            settle()
+            assertTrue(inFront)
+            until { state.interaction == null }
+            settle()
+            assertTrue(open, "The paper went with the question")
+        }
+    }
+
     /** The screen goes dark over it. He unlocks the phone and is where he was. */
     @Test
     fun theLockLiesOverItToo() =
@@ -135,6 +183,7 @@ internal class GlassWindowTest {
                     BasicText("A paper")
                 }
             }
+            if (over) GlassWindow({ over = false }) { BasicText("A picture") }
         },
     ) {
         open = true

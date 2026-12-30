@@ -2,6 +2,7 @@ package studio.ui.phone.glass
 
 import android.view.View
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -21,6 +22,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.rememberLifecycleOwner
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -45,7 +49,8 @@ public class Glass(
 
     /**
      * The page around this lies over the phone. While the answer is true a call or the lock stands in front, and nobody may
-     * see, hear or touch the page. It has to [close] with the evening, and when a question comes that opens a tool by itself.
+     * see, hear or touch the page: draw it inside a [GlassPage]. It has to [close] with the evening, and when a question
+     * comes that opens a tool by itself.
      */
     @Composable
     public fun Covered(close: () -> Unit): Boolean {
@@ -91,6 +96,19 @@ public fun GlassWindow(
     Dialog(close, properties) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect { window?.decorView?.visibility = if (aside) View.GONE else View.VISIBLE }
-        page()
+        GlassPage(aside, page)
     }
+}
+
+/**
+ * The inside of a page that lies over the phone. While something stands in front it sleeps, and what plays in it rests, as it
+ * does behind another app. It wakes up silent and where it was: only his own touch lets it go on.
+ */
+@Composable
+public fun GlassPage(
+    aside: Boolean,
+    page: @Composable () -> Unit,
+) {
+    val life = rememberLifecycleOwner(if (aside) Lifecycle.State.CREATED else Lifecycle.State.RESUMED)
+    CompositionLocalProvider(LocalLifecycleOwner provides life, content = page)
 }

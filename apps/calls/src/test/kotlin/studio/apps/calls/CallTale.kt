@@ -49,6 +49,7 @@ import kotlin.coroutines.ContinuationInterceptor
 /** An episode with one call in it, on a real session behind the real plugin. [tool]: what the question is answered with. */
 internal class CallTale(
     private val tool: String? = null,
+    private val choices: List<String> = listOf("Yes", "No"),
 ) {
     /** How often he has gone to look. */
     var gone = 0
@@ -177,10 +178,7 @@ internal class CallTale(
                 Op.Lock("Night", true),
             )
         val options =
-            listOf(
-                "Yes",
-                "No",
-            ).map { OptionDef(it, say = it, outcome = listOf(Op.Say(me.id, Body.Text(it)))) }
+            choices.map { OptionDef(it, say = it, outcome = listOf(Op.Say(me.id, Body.Text(it)))) }
         val present = if (tool == null) Presentation.DIALOG else Presentation.TOOL
         val question = InteractionDef(present, tool, Resolution.COMMIT, ASKS, null, options)
         val roles = JsonArray(listOf(JsonPrimitive("answer"), JsonPrimitive("decline")))
