@@ -1,0 +1,23 @@
+diff --git a/script/model/src/test/kotlin/studio/script/model/WordsTest.kt b/script/model/src/test/kotlin/studio/script/model/WordsTest.kt
+index d9773ef39..7f38deac5 100644
+--- a/script/model/src/test/kotlin/studio/script/model/WordsTest.kt
++++ b/script/model/src/test/kotlin/studio/script/model/WordsTest.kt
+@@ -60,6 +60,18 @@ internal class WordsTest {
+         assertTrue(prefixes.all { it.matches(Regex("[a-z]+[.]")) })
+     }
+ 
++    /** A name without a line would stand on the screen as the key it is. */
++    @Test
++    fun everyNameOfAPhaseHasItsLine() {
++        val names =
++            (FIRST..LAST).flatMap { phase ->
++                val fields = Class.forName("studio.script.model.words.P${phase}Words").declaredFields
++                fields.filter { it.type == String::class.java }.map { it.get(null) as String }
++            }
++        assertTrue(P65Words.AT in names)
++        assertEquals(emptyList(), names - Words.keys)
++    }
++
+     @Test
+     fun theLanguageTagChoosesTheForm() {
+         fun door(tag: String?) = Words.of(tag).text(P65Words.DOOR, "name" to "Jo", "door" to "Gate 2")

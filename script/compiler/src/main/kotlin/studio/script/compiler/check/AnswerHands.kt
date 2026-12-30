@@ -16,28 +16,30 @@ import studio.script.model.ir.Resolution
  * the emitter. An option with another answer that he can give is well: he gets on.
  */
 internal object AnswerHands : SeasonCheck {
-    private const val PANEL = "details"
     private const val UNBOUND =
         "Nobody can answer this action, because he is asked again after a wrong thing, " +
-            "and no other option names one. Add targets = ['thread(...)'] to it"
+            "and no other option names one that he can touch. Add targets = ['thread(...)'] to it"
+    private const val THREAD = "thread"
     private val quoted = Regex("\"[^\"]*\"")
 
     /** A head, and what stands in its bracket or in that of a file inside: `file(x)` and `details(file(x))` are both about x. */
-    private val form = Regex("([a-z]+)\\((?=(?:file\\()?([^(),]*))")
+    private val form = Regex("([a-z]+)\\((?=\\s*(?:file\\(\\s*)?([^(),]*))")
 
     override fun check(input: SeasonInput): List<Problem> {
         // An action that names nothing to touch at all has its word already.
         val idle = ActionCheck.stops(input.tree).map { it.ref }
+        val unopened = ActionCheck.unopened(input.tree)
         return input.choices().filter { (choice, _) -> choice.block.ref !in idle }.flatMap { (choice, asked) ->
-            Asking.of(asked.pack, asked.index)?.let { choice.faults(it, asked) }.orEmpty()
+            Asking.of(asked.pack, asked.index)?.let { choice.faults(it, asked, unopened) }.orEmpty()
         }
     }
 
     private fun InteractionBinding.faults(
         way: Asking,
         asked: AskedAt,
+        unopened: Set<String>,
     ): List<Problem> {
-        val met = way == Asking.ACTION && isMet(asked)
+        val met = way == Asking.ACTION && isMet(asked, unopened)
         val told =
             options.values.flatMap { option ->
                 val lacks = option.targets.map { way.lacks(it, asked) }
@@ -50,24 +52,32 @@ internal object AnswerHands : SeasonCheck {
 
     /**
      * One thing to touch is enough for an action. With words that nobody types there a writer says that the player lets it be.
-     * Where he is asked again after a wrong answer, the thing has to be another one.
+     * Where he is asked again after a wrong answer, the thing has to be another one. A conversation that nobody opens is none.
      */
-    private fun InteractionBinding.isMet(asked: AskedAt): Boolean =
+    private fun InteractionBinding.isMet(
+        asked: AskedAt,
+        unopened: Set<String>,
+    ): Boolean =
         asked.question.options.withIndex().any { (index, option) ->
             val counts = asked.question.resolve != Resolution.RETRY || option.result != ChoiceResult.WRONG
-            counts && options[index]?.targets.orEmpty().any { Asking.ACTION.lacks(it, asked) == null }
+            val things =
+                options[index]?.targets.orEmpty().filter {
+                    forms(it).none { (head, thing) ->
+                        head == THREAD &&
+                            thing in unopened
+                    }
+                }
+            counts && things.any { Asking.ACTION.lacks(it, asked) == null }
         }
 
-    /** The row of the first form in [raw] that has no hand, from the outside in. What a panel is about is not handed in. */
+    /** The row of the first form in [raw] that has no hand, from the outside in. */
     private fun Asking.lacks(
         raw: String,
         asked: AskedAt,
-    ): Abilities.Row? {
-        val heads = form.findAll(raw.replace(quoted, ""))
-        val forms = heads.map { it.destructured.run { component1() to component2() } }.toList()
-        val given = forms.firstOrNull()?.takeIf { (head, _) -> head == PANEL }?.let(::listOf) ?: forms
-        return given.firstNotNullOfOrNull { (head, thing) -> lacks(head, asked.shows(thing)) }
-    }
+    ): Abilities.Row? = forms(raw).firstNotNullOfOrNull { (head, thing) -> lacks(head, asked.shows(thing)) }
+
+    private fun forms(raw: String): Sequence<Pair<String, String>> =
+        form.findAll(raw.replace(quoted, "")).map { it.destructured.run { component1() to component2().trim() } }
 
     private fun Abilities.Row.waits(way: Asking) = hands.getValue(way).word == "waits"
 

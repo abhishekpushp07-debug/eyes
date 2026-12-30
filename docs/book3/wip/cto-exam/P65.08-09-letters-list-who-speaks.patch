@@ -1,0 +1,55 @@
+diff --git a/script/model/src/test/kotlin/studio/script/model/story/FieldTest.kt b/script/model/src/test/kotlin/studio/script/model/story/FieldTest.kt
+index e3c5458a1..f894f2ecd 100644
+--- a/script/model/src/test/kotlin/studio/script/model/story/FieldTest.kt
++++ b/script/model/src/test/kotlin/studio/script/model/story/FieldTest.kt
+@@ -31,6 +31,22 @@ class FieldTest {
+         assertEquals(Order(emptyList()), Order.of(Target.Sequence(emptyList())))
+     }
+ 
++    /** The writer calls a door as he likes. The brief and the order have to mean the same one. */
++    @Test
++    fun `a door and a unit keep their letters`() {
++        val order = Order(listOf(Order.Move("Gate A", "Unit 1"), Order.Move("gate a", "unit 1")))
++        assertEquals(order, Order.of(order.target()))
++        assertEquals("Unit 1", Order.of(order.target())?.get("Gate A"))
++    }
++
++    @Test
++    fun `an order does not change with the list it was made of`() {
++        val moves = mutableListOf(Order.Move("front", "one"))
++        val order = Order(moves)
++        moves += Order.Move("back", "one")
++        assertEquals("front", order.moves.single().at)
++    }
++
+     @Test
+     fun `an answer that is no order is refused whole`() {
+         val order = Order(listOf(Order.Move("front", "one"))).target()
+diff --git a/script/model/src/test/kotlin/studio/script/model/story/RaidRunTest.kt b/script/model/src/test/kotlin/studio/script/model/story/RaidRunTest.kt
+index aef82ce27..7344881db 100644
+--- a/script/model/src/test/kotlin/studio/script/model/story/RaidRunTest.kt
++++ b/script/model/src/test/kotlin/studio/script/model/story/RaidRunTest.kt
+@@ -105,6 +105,14 @@ class RaidRunTest {
+         assertEquals(listOf(IN_TIME to "one", LATE to "two"), gone?.map { it.minute to it.who })
+     }
+ 
++    @Test
++    fun `whoever comes to a door where he was stopped says nothing of an open one`() {
++        val early = FieldTruth.Raid(listOf(guest.copy(doors = listOf("gate"), strength = WEAK, minute = SOON)))
++        val run = FieldScene(brief, early).play(orderOf("gate" to "one", "gate" to "two"))
++        val told = listOf("0 left.one", "0 left.two", "1 reached.gate", "1 held.gate", "2 reached.gate")
++        assertEquals(told, run.told())
++    }
++
+     @Test
+     fun `of two who are too few the first in the brief is hurt and not the first at the door`() {
+         val truth = FieldTruth.Raid(listOf(guest.copy(strength = WEAK + STRONG + WEAK)))
+@@ -112,6 +120,8 @@ class RaidRunTest {
+             val run = FieldScene(brief.copy(units = units), truth).play(orderOf("gate" to "one", "gate" to "two"))
+             assertEquals(Degree.COSTLY, run?.degree)
+             assertEquals("$LATE hurt.${units.first().id}", run.told().last())
++            val inHisWay = run?.steps?.single { it.event == FieldRun.Event.HELD }?.unit
++            assertEquals(units.first().id, inHisWay, "and it is the one that speaks")
+         }
+     }
+ 

@@ -23,6 +23,11 @@ kind = "files"
 label = "Files"
 
 [[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Evidence"
+
+[[apps]]
 id = "board"
 kind = "social"
 label = "Pinboard"

@@ -1,0 +1,46 @@
+base 76c161a1a, over s09-breaks-P51.22.patch · RED for a real fault: wordsUnderAPictureAreJudgedAlikeByAllFour, expected all four alike but was Voices(draft=true, release=true, robot=false, phone=false) for [photo] and for [voice note, 0.08]
+diff --git a/sim/src/test/kotlin/studio/sim/OldChatVoicesTest.kt b/sim/src/test/kotlin/studio/sim/OldChatVoicesTest.kt
+index beeec4f9a..91a4d5cf5 100644
+--- a/sim/src/test/kotlin/studio/sim/OldChatVoicesTest.kt
++++ b/sim/src/test/kotlin/studio/sim/OldChatVoicesTest.kt
+@@ -24,6 +24,7 @@ import kotlin.io.path.createDirectories
+ import kotlin.io.path.writeText
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
++import kotlin.test.assertTrue
+ 
+ /**
+  * A search that wants one line of an old conversation. The draft, the release, the robot and the phone are asked over the same
+@@ -81,6 +82,15 @@ internal class OldChatVoicesTest {
+         assertEquals(listOf(yes.copy(phone = false), yes, yes.copy(phone = false)), taken)
+     }
+ 
++    /** Words that stand under a picture or belong to a voice can be the answer, or no writer may ask for them. All four agree. */
++    @Test
++    fun wordsUnderAPictureAreJudgedAlikeByAllFour() {
++        for (tag in listOf("[photo]", "[voice note, 0.08]")) {
++            val voices = ask(FIND, file("\"always\""), OLD.replace("Kit: ", "Kit: $tag "), "$tag The key hangs")
++            assertTrue(voices == yes || voices == no, "$tag $voices")
++        }
++    }
++
+     /** Whether he can answer it on every road, in the words of each of the four. */
+     private data class Voices(
+         val draft: Boolean,
+@@ -96,6 +106,7 @@ internal class OldChatVoicesTest {
+         story: String,
+         files: String,
+         old: String = OLD,
++        said: String = "The key hangs",
+         row: (List<Item>) -> Item = { it.last() },
+     ): Voices {
+         val root = folder.newFolder().toPath().resolve("lamp")
+@@ -109,7 +120,7 @@ internal class OldChatVoicesTest {
+                 ).writeText("[[folder]]\nid = \"shed\"\nname = \"Shed\"\n$files")
+         }
+         season.resolve("e1.story").writeText("= EP 1 | One | 3 Mar 2031 | One\n$old\n@ Nell\n$HELLO\n$story\n! End\n")
+-        season.resolve("e1.bind.toml").writeText(ASK)
++        season.resolve("e1.bind.toml").writeText(ASK.replace("The key hangs", said))
+         val made = EmittedTitle(root, folder.newFolder().toPath())
+         val stops =
+             Playtest(made.inputs.title, made.episodes, emptyList())

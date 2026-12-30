@@ -1,5 +1,7 @@
 package studio.surfaces.bench
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +26,8 @@ import studio.ui.phone.shell.LocalToolMemory
 import studio.ui.phone.shell.ToolMemory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * He turns the phone, goes to the settings or to the library, or the phone ends the app. Each of them takes the page off the
@@ -41,6 +45,7 @@ internal class BenchAgainTest {
     private var notes by mutableStateOf(listOf(1 to "note", 2 to "plain"))
     private var coached = 0
     private var due by mutableStateOf(false)
+    private lateinit var keys: OnBackPressedDispatcher
 
     @After
     fun over() = story.close()
@@ -48,9 +53,10 @@ internal class BenchAgainTest {
     /** One sitting in front of the phone, from the moment it is built until it is taken away. */
     private fun sitting(
         memory: BenchMemory = BenchMemory(),
+        silent: Boolean = false,
         play: FingerScreen.(BenchMemory) -> Unit,
     ) {
-        val phone = BenchFixture.phone({ _, at -> QuietAudio(at).also { opened += it } })
+        val phone = BenchFixture.phone({ _, at -> QuietAudio(at).also { opened += it } }, silent = silent)
         val door =
             BenchDoor(story.session, story.pack, phone, memory) {
                 PullCoach(due) {
@@ -65,7 +71,8 @@ internal class BenchAgainTest {
     }
 
     @Composable
-    private fun phone(door: BenchDoor) =
+    private fun phone(door: BenchDoor) {
+        keys = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
         CompositionLocalProvider(LocalGlass provides Glass(story.session), LocalToolMemory provides tools) {
             door.Around {
                 Column {
@@ -77,6 +84,7 @@ internal class BenchAgainTest {
                 }
             }
         }
+    }
 
     private fun FingerScreen.pull() {
         down(180f, 24f)
@@ -162,6 +170,44 @@ internal class BenchAgainTest {
             notes = listOf(2 to "note")
             pause(3_000)
             assertEquals(1, coached)
+        }
+    }
+
+    /** Only a page that he pulls comes from above. One that lay open lies there at once. */
+    @Test
+    fun aPageThatLayOpenDoesNotComeDownAgain() {
+        fun FingerScreen.moves(): Boolean {
+            val first = light(180f, 300f) to light(20f, 560f)
+            pause(1_000)
+            return first != light(180f, 300f) to light(20f, 560f)
+        }
+        sitting {
+            down(180f, 24f)
+            for (step in 1..8) to(180f, 24f + 10 * step)
+            up(180f, 104f)
+            assertTrue(moves(), "a pull brings it down")
+        }
+        sitting { memory ->
+            assertEquals(note, memory.open)
+            assertFalse(moves())
+        }
+    }
+
+    /** With the sound off the strip runs as well. Whoever leaves it so does not want the note to go on in the chat. */
+    @Test
+    fun withTheSoundOffNothingGoesOnInTheChat() {
+        for (silent in listOf(true, false)) {
+            voice.status.value = VoicePlayback(selected = true)
+            voice.told.clear()
+            sitting(silent = silent) { memory ->
+                pull()
+                opened.last().play()
+                pause(100)
+                keys.onBackPressed()
+                pause(100)
+                assertEquals(null, memory.open)
+            }
+            assertEquals(!silent, "play" in voice.told, "${voice.told}")
         }
     }
 }

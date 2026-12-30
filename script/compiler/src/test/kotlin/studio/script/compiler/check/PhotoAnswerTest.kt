@@ -16,7 +16,7 @@ internal class PhotoAnswerTest {
 
     @Test
     fun anActionHearsOfAPhotoAndOfNoPaper() {
-        val photos = listOf("file(gate)", "details(file(gate))", "file(lamp)", "details(file(lamp))")
+        val photos = listOf("file(gate)", "details(file(gate))", "file(lamp)", "details( file( lamp ) )")
         assertEquals(photos + INSIDE, taken(ACTION))
         val paper =
             "No hand can give file(..) to an action yet, so ask it with tool = \"search\" for line(..) or row(..). " +
@@ -71,7 +71,7 @@ internal class PhotoAnswerTest {
                 "file(gate)",
                 "details(file(gate))",
                 "file(lamp)",
-                "details(file(lamp))",
+                "details( file( lamp ) )",
                 "file(keys)",
                 "details(file(keys))",
                 "file(door)",

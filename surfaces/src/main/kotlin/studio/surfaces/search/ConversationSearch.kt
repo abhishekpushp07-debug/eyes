@@ -21,7 +21,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -225,29 +224,12 @@ private fun ResultRows(
         val item = row.current(frame)
         if (item != null) {
             val offered = enabled && row.address.earlier == null
-            WithItsButton({ if (offered) QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { select(row) }) }) {
-                Pressable({ page.open(row) }, it.testTag("search.result.${index.inc()}")) {
+            LineAndButton({
+                Pressable({ page.open(row) }, Modifier.testTag("search.result.${index.inc()}")) {
                     ResultLine(row, item, actions)
                 }
-            }
+            }) { if (offered) QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { select(row) }) }
         }
-    }
-}
-
-/** Beside large letters the button would leave the line no room for a word, so it stands under it. */
-@Composable
-private fun WithItsButton(
-    button: @Composable () -> Unit,
-    line: @Composable (Modifier) -> Unit,
-) = if (LocalDensity.current.fontScale < LARGE_LETTERS) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        line(Modifier.weight(FILL))
-        button()
-    }
-} else {
-    Column(horizontalAlignment = Alignment.End) {
-        line(Modifier.fillMaxWidth())
-        button()
     }
 }
 
@@ -282,6 +264,5 @@ private fun ResultLine(
 private val MESSAGE_KINDS = SearchKind.entries.toSet()
 private const val START = 0L
 private const val FILL = 1f
-private const val LARGE_LETTERS = 1.5f
 private const val RECENT = "recent"
 private const val MATCH = "match"

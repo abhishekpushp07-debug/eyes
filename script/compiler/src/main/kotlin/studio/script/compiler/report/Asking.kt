@@ -59,13 +59,12 @@ public enum class Asking(
             question: Int,
         ): Boolean = of(pack, question)?.gives(target, pack) != false
 
-        /** A panel is opened, and what it is about is not handed in with it. */
         private fun Asking.gives(
             target: Target,
             pack: EpisodePack,
         ): Boolean =
             lacks(target.head, target.photo()?.let(pack::shows) == true) == null &&
-                (target is Details || target.parts().all { gives(it, pack) })
+                target.parts().all { gives(it, pack) }
 
         /**
          * The same rule as the phone's: from the start for a tool that waits and where one option has nothing to touch, or after
