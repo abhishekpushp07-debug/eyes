@@ -59,14 +59,14 @@ internal class RoomTable private constructor(
         }
 
         /**
-         * What can be answered by touch to the question [ask]. Null is an answer in words: those stand under the question that he
-         * is asked, and a table that lies open beside it has none.
+         * What can be answered by touch to the question [ask]. The answers in words stand under the question that he is asked, and
+         * a table that lies open beside it has none.
          */
         fun permits(
             pack: EpisodePack,
             world: World,
             ask: Int,
-        ): (Target?) -> Boolean {
+        ): (Target) -> Boolean {
             val sittings =
                 Sittings.TABLE
                     .of(pack)
@@ -77,7 +77,7 @@ internal class RoomTable private constructor(
             val claims = open(pack, world)?.takeIf { it.ask == ask }?.claims
             return { answer ->
                 when (answer) {
-                    null, is Target.Pick -> asked
+                    is Target.Pick -> asked
                     is Target.Against -> claims != null && answer.claim in claims
                     else -> claims != null
                 }

@@ -104,7 +104,7 @@ internal object VmMoves {
                     val own = definition.tool == COMPARE && target is Target.Hotspot
                     if (permits(target)) world.submit(pack, index, target, table, hand.takeUnless { own }) else null
                 }
-                if (permits(null)) fallback(index, definition, builder) { world.hadOnce(pack, it) }
+                fallback(index, definition, builder) { world.hadOnce(pack, it) }
             }
 
             else -> {
