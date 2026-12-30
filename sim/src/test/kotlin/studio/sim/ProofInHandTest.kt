@@ -14,13 +14,14 @@ import kotlin.test.assertTrue
 internal class ProofInHandTest {
     @get:Rule val folder = TemporaryFolder()
 
-    /** Twenty seasons of two evenings. The second one is short, unless it asks. */
+    /** Twenty seasons of two evenings, or as many as [runs]. The second one is short, unless it asks. */
     private fun play(
         gate: String,
         first: String,
         second: String = "10:00 Nell: Good night.",
         binding: String = ASK,
         papers: String = PAPERS,
+        runs: Int = 20,
     ): PlaytestResult {
         val root = folder.newFolder().toPath().resolve("lamp")
         val season = root.resolve("seasons/s1").createDirectories()
@@ -33,7 +34,7 @@ internal class ProofInHandTest {
         season.resolve("e1.bind.toml").writeText(papers + here)
         season.resolve("e2.bind.toml").writeText(later)
         val made = EmittedTitle(root, folder.newFolder().toPath())
-        return Playtest(made.inputs.title, made.episodes, emptyList()).run(20, 1)
+        return Playtest(made.inputs.title, made.episodes, emptyList()).run(runs, 1)
     }
 
     private val PlaytestResult.stops get() = report.stops
@@ -103,6 +104,55 @@ internal class ProofInHandTest {
     fun aQuestionThatTakesAnyAnswerIsFoundToo() {
         val season = play(AT_LINE, "$HELLO\n$FIND\n$LIST", binding = ASK.replace("retry", "commit"))
         assertEquals(20, season.found.single().without)
+    }
+
+    private val both = "? FIND · Who has a key?\n- [ok] Lorne => Right.\n- [ok] Nell => Right.\n- [x] Nobody => No."
+    private val branch = "$HELLO\n$WAY\n% IF LEFT | Left\n$LIST\n% END"
+
+    /** Two right answers. One of them he can prove whichever way he took, the other one only on the left. */
+    @Test
+    fun ofTwoRightAnswersTheOneIsNamedThatEveryRoadProves() {
+        val said = listOf("Look at", "I send").map { "'message(nell, \"$it\")'" }
+        val nell = "[[choice.option]]\nat = \"Nell\"\ntargets = $said\n"
+        val season = play(AT_LINE, "$branch\n$both", binding = ASK + nell)
+        assertEquals(listOf(ended, ended), season.stops)
+        assertEquals(AskedProof("s1.e1:10", 20, listOf(2), 0, null), season.proofs.first().last())
+    }
+
+    /** Whoever answers before he has looked for his proof was not asked too early. He could have waited. */
+    @Test
+    fun whoMayAnswerWheneverHeLikesIsOnlyCountedWhereHeHadHisProof() {
+        val open = ASK.replace("\"retry\"", "\"optional\"").replace("line(keys, 1)", "message(nell, \"Look at\")")
+        val ways = listOf("Which way", "And now").map { "? $it?\n- [ok] Left => Fine.\n- [ok] Right => Fine." }
+        val season = play(AT_LINE, "$HELLO\n$FIND\n${ways[0]}\n$LIST\n${ways[1]}", binding = open)
+        assertEquals(emptyList(), season.found)
+        val found = season.proofs.first().first()
+        assertTrue(found.asked in 1..19, "$found")
+        assertEquals("s1.e1:4" to listOf(1), found.place to found.always)
+    }
+
+    @Test
+    fun aRightAnswerThatAsksForNoPaperIsNoFinding() {
+        val season = play(AT_LINE, "$HELLO\n$FIND\n$LIST", binding = "")
+        assertEquals(emptyList(), season.found)
+        assertEquals(
+            20,
+            season.proofs
+                .first()
+                .single()
+                .asked,
+        )
+    }
+
+    /** The road is the one of the first season that came without, however many follow it on other roads. */
+    @Test
+    fun theRoadThatIsToldIsTheFirstOne() {
+        val ways = "? Which way?\n- [ok] Left => Fine. {LEFT}\n- [ok] Right => Fine.\n- [ok] Straight on => Fine."
+        val first = "$HELLO\n$ways\n% IF LEFT | Left\n$LIST\n% END"
+        val roads = (1..20).map { runs -> play(AT_LINE, first, FIND, runs = runs).found.singleOrNull()?.road }
+        val told = roads.filterNotNull()
+        assertTrue(told.size > 1)
+        assertEquals(1, told.distinct().size, "$told")
     }
 
     private companion object {
