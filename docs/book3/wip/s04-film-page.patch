@@ -1,4 +1,4 @@
-base 7a815f0e7, applies on joined 5a3d0f29a too; apply: tail -n +2 <this file> | git apply   Branch s04-film 5eb661589. Ran 14:45: 40 tests, 1 red: FilmVisitTest.aLockOfTheStoryLaysTheFilmAside..., the lock still closes the film (open is null, gate is null). On the old code 3 of 7 in :app FilmChatTest were red.
+base 7a815f0e7, applies on joined 5a3d0f29a too; apply: tail -n +2 <this file> | git apply   Branch s04-film f1034014b. GREEN 14:47: :surfaces 6 classes 37/0; 14:45 :app FilmChatTest 7/0 on the same main code. On the old code 3 of 7 in FilmChatTest were red. No second agent has broken it.
 diff --git a/app/src/main/kotlin/studio/app/book3/P54Wiring.kt b/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
 index 38305d3e4..e8da0bbf1 100644
 --- a/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
@@ -1100,7 +1100,7 @@ index 000000000..6d80e1905
 +    }
 +}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmConversation.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmConversation.kt
-index 468914ed9..b4949085f 100644
+index 468914ed9..2ddb0675a 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/FilmConversation.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/FilmConversation.kt
 @@ -8,14 +8,15 @@ import androidx.compose.runtime.CompositionLocalProvider
@@ -1121,15 +1121,27 @@ index 468914ed9..b4949085f 100644
  import kotlinx.coroutines.CoroutineDispatcher
  import org.junit.Assert.assertTrue
  import org.robolectric.shadows.ShadowDialog
-@@ -96,6 +97,7 @@ internal abstract class FilmConversation {
+@@ -84,6 +85,9 @@ internal abstract class FilmConversation {
+         )
+     private val day = StoryDate(2031, 10, 7)
+ 
++    /** Whether the phone locks for the night, or only for a while. */
++    protected var lockEnds = false
++
+     private fun pack(
+         film: FilmDef,
+         meta: SayMeta,
+@@ -95,7 +99,8 @@ internal abstract class FilmConversation {
+             Op.Say(other.id, film(AssetId("lost")), at(42)),
              Op.Say(self.id, film(Yard.second.id), at(43)),
              Op.Say(self.id, Body.Text("Did you see it?"), at(44)),
-             Op.Lock("", true),
+-            Op.Lock("", true),
++            Op.Lock("", endsEpisode = lockEnds),
 +            Op.Say(self.id, Body.Text("I am back."), at(45)),
          ),
          emptyList(),
          direction = mapOf("films" to FilmTable.TABLE.encode(FilmTable(listOf(film, Yard.second)))),
-@@ -106,9 +108,7 @@ internal abstract class FilmConversation {
+@@ -106,9 +111,7 @@ internal abstract class FilmConversation {
      protected var settle: () -> Unit = {}
      protected lateinit var session: TitleSession
      private lateinit var glass: Glass
@@ -1140,7 +1152,7 @@ index 468914ed9..b4949085f 100644
  
      private fun film(
          name: AssetId,
-@@ -157,50 +157,68 @@ internal abstract class FilmConversation {
+@@ -157,50 +160,68 @@ internal abstract class FilmConversation {
              time.director.intent(intent)
              time.advanceUntilIdle()
          }
@@ -1237,7 +1249,7 @@ index 468914ed9..b4949085f 100644
                  .filterIsInstance<RootForTest>()
                  .toList()
          return roots.onEach { it.measureAndLayoutForTest() }.flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
-@@ -208,6 +226,20 @@ internal abstract class FilmConversation {
+@@ -208,6 +229,20 @@ internal abstract class FilmConversation {
  
      protected fun button(name: String) = page().firstOrNull { it.said == name && SemanticsActions.OnClick in it.config }
  
@@ -1349,40 +1361,55 @@ index 90c464b43..5aeeff6c2 100644
          }
  
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmVisitTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmVisitTest.kt
-index ccdb08875..9c0c572e3 100644
+index ccdb08875..e42b6245d 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/FilmVisitTest.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/FilmVisitTest.kt
-@@ -5,7 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
+@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
  import androidx.core.graphics.Insets
  import androidx.core.view.WindowInsetsCompat
  import org.junit.Assert.assertEquals
--import org.junit.Assert.assertNull
 +import org.junit.Assert.assertFalse
+ import org.junit.Assert.assertNull
  import org.junit.Assert.assertTrue
  import org.junit.Test
- import org.junit.runner.RunWith
-@@ -77,19 +77,31 @@ internal class FilmVisitTest : FilmConversation() {
+@@ -77,8 +78,10 @@ internal class FilmVisitTest : FilmConversation() {
              assertTrue("$stop", stop.bottom <= 640 - 48)
          }
  
-+    /** Under the lock nobody sees it or hears it, and behind it the film stands where it was. */
++    /** The evening is over, and nothing lies over its end. */
      @Test
 -    fun aLockOfTheStoryTakesTheFilmAway() =
-+    fun aLockOfTheStoryLaysTheFilmAsideAndNothingRunsByItself() =
++    fun theEndOfTheEveningTakesTheFilmAway() {
++        lockEnds = true
          conversation {
              sends()
              touched()
-+            assertEquals(PlaybackState.Playing, runs())
-             session.intent(Intent.Play(Input.Send))
-             repeat(3) {
+@@ -87,10 +90,38 @@ internal class FilmVisitTest : FilmConversation() {
                  settle()
                  turn(30)
              }
-             assertTrue(session.state.value.director.locked)
--            assertTrue("${page().map { it.said }}", page().isEmpty())
--            assertNull(engine.at(ClipRole.MAIN))
+-            assertTrue(session.state.value.director.locked)
++            assertNull(opened())
+             assertTrue("${page().map { it.said }}", page().isEmpty())
+             assertNull(engine.at(ClipRole.MAIN))
+         }
++    }
++
++    /** Under the lock nobody sees it or hears it, and behind it the film stands where it was. */
++    @Test
++    fun aLockOfTheStoryLaysTheFilmAsideAndNothingRunsByItself() =
++        conversation {
++            sends()
++            touched()
++            assertEquals(PlaybackState.Playing, runs())
++            session.intent(Intent.Play(Input.Send))
++            repeat(3) {
++                settle()
++                turn(30)
++            }
++            assertTrue(session.state.value.director.locked)
 +            val rests = runs()
-+            assertTrue("$rests, ${opened()}, ${session.state.value.director.gate}, ${page().size}", rests is PlaybackState.Paused && rests.frame > 0)
++            assertTrue("$rests, ${opened()}", rests is PlaybackState.Paused && rests.frame > 0)
 +            assertFalse("he sees it over the lock", seen())
 +            session.intent(Intent.Unlock())
 +            settle()
@@ -1393,10 +1420,11 @@ index ccdb08875..9c0c572e3 100644
 +            checkNotNull(button("Play")).press()
 +            turn(5)
 +            assertEquals(PlaybackState.Playing, runs())
-         }
++        }
  
      /** He turns the phone while he watches. The film is there again where it was, and nothing runs that he has not touched. */
-@@ -100,7 +112,7 @@ internal class FilmVisitTest : FilmConversation() {
+     @Test
+@@ -100,7 +131,7 @@ internal class FilmVisitTest : FilmConversation() {
              checkNotNull(button("Pause")).press()
              turn(2)
              val left = checkNotNull(engine.at(ClipRole.MAIN)).frame()
@@ -1405,7 +1433,7 @@ index ccdb08875..9c0c572e3 100644
              assertTrue("the film is gone", page().isNotEmpty())
              assertEquals(PlaybackState.Paused(left), runs())
          }
-@@ -113,7 +125,7 @@ internal class FilmVisitTest : FilmConversation() {
+@@ -113,7 +144,7 @@ internal class FilmVisitTest : FilmConversation() {
              val first = checkNotNull(engine.at(ClipRole.MAIN))
              first.fail("NO_FILE")
              turn(120)
