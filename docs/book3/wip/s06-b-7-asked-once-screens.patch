@@ -1,0 +1,725 @@
+# Base: 7451bed02 (s06-b, in book3/s06 with the next merge). The mend of the lost question in chat, home, group saves and the search of a conversation, with its tests.
+# Its four tests were seen RED without the mend. The green run with it waits for the Android lock: NOT PROVED.
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/info/GroupSaves.kt b/apps/chat/src/main/kotlin/studio/apps/chat/info/GroupSaves.kt
+index 3e0f88e62..4160071e2 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/info/GroupSaves.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/info/GroupSaves.kt
+@@ -21,7 +21,6 @@ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
+ import studio.kernel.Lexicon
+-import studio.kernel.PinId
+ import studio.kernel.ThreadId
+ import studio.script.model.Cast
+ import studio.script.model.LexKeys
+@@ -56,21 +55,22 @@ internal fun groupSaves(
+     val playback = host.chatPlayback() ?: return null
+     val owner = playback.session
+     val frame by owner.state.collectAsStateWithLifecycle()
+-    val action = remember(owner, frame, group) { GroupSaveAction(owner, frame, group) }
+-    val panel = action.sheet(host, rememberCoroutineScope(), rememberChatCues(host))
++    val action = remember(owner, frame.playback, group) { GroupSaveAction(owner, frame.playback, group) }
++    val panel = action.sheet(frame, host, rememberCoroutineScope(), rememberChatCues(host))
+     return GroupSaveMenu(panel, action::open, action::dismiss)
+ }
+ 
++/** The asking outlives a frame: what he confirms is kept as the story stands then. */
+ @Stable
+ private class GroupSaveAction(
+     private val owner: TitleSession,
+-    private val frame: SessionState,
++    private val playback: Long,
+     private val thread: ThreadId,
+ ) {
+     private var selected by mutableStateOf<InfoAddress?>(null)
+ 
+     fun open(row: InfoTarget) {
+-        if (owner.state.value === frame) selected = InfoAddress(thread, row.key)
++        if (owner.state.value.playback == playback) selected = InfoAddress(thread, row.key)
+     }
+ 
+     fun dismiss() {
+@@ -78,21 +78,22 @@ private class GroupSaveAction(
+     }
+ 
+     fun sheet(
++        frame: SessionState,
+         host: AppPluginHost,
+         scope: CoroutineScope,
+         cues: ChatCues,
+     ): BottomSheet? {
+         val request = selected ?: return null
+-        val grant = frame.infoGrant(request)
+-        val saving = grant != null || request !in frame.viewState.infoPins
+-        val full = grant == null && saving && !host.session.canSavePin()
++        val granted = frame.infoGrant(request) != null
++        val saving = granted || request !in frame.viewState.infoPins
++        val full = !granted && saving && !host.session.canSavePin()
+         val label = if (saving) LexKeys.EVIDENCE_SAVE else LexKeys.EVIDENCE_REMOVE
+         return BottomSheet(host.lex.text(label)) {
+             if (full) {
+                 Text(host.lex.text(LexKeys.EVIDENCE_LIMIT))
+             } else {
+                 PrimaryButton(host.lex.text(LexKeys.DECISION_CONFIRM), {
+-                    confirm(request, grant, saving, scope, cues)
++                    confirm(request, saving, scope, cues)
+                 })
+             }
+         }
+@@ -100,18 +101,19 @@ private class GroupSaveAction(
+ 
+     private fun confirm(
+         request: InfoAddress,
+-        grant: PinId?,
+         saving: Boolean,
+         scope: CoroutineScope,
+         cues: ChatCues,
+     ) {
+-        if (selected != request || owner.state.value !== frame) return
++        val now = owner.state.value
++        if (selected != request || now.playback != playback) return
+         dismiss()
++        val grant = now.infoGrant(request)
+         if (grant != null) {
+-            owner.playFrom(frame, Input.PinIt(grant)) { _, _ -> }
++            owner.playFrom(now, Input.PinIt(grant)) { _, _ -> }
+         } else {
+             scope.launch {
+-                if (owner.setInfoPin(frame, request, saving) && saving) cues.request(ChatEvent.PIN)
++                if (owner.setInfoPin(now, request, saving) && saving) cues.request(ChatEvent.PIN)
+             }
+         }
+     }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageActions.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageActions.kt
+index 1644ca2f2..1a7d9f917 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageActions.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageActions.kt
+@@ -53,13 +53,13 @@ import studio.ui.kit.components.Text
+ import studio.ui.phone.plugin.AppPluginHost
+ import studio.ui.phone.plugin.LocalArgumentLinks
+ import studio.ui.phone.plugin.rememberAnswerPrompt
+-import studio.ui.phone.shell.LocalAnswerMiss
+ import studio.ui.phone.shell.PhoneOverlayHost
++import studio.ui.phone.shell.rememberSubmission
+ 
+ private const val NO_SELECTION = -1
+ private const val EMPTY_WIDTH = 0
+ 
+-/** Keep the selected id independent of the newest row and retire all actions when its frame leaves. */
++/** Keep the selected id independent of the newest row and retire all actions when the row or the question leaves. */
+ @Composable
+ internal fun messageActions(
+     host: AppPluginHost,
+@@ -141,35 +141,29 @@ internal fun ConversationSelection.messageOptions(
+     save: (MessageTarget) -> Boolean,
+     info: (MessageTarget) -> Unit,
+ ) {
+-    val frame =
+-        host
+-            .chatPlayback()
+-            ?.session
+-            ?.state
+-            ?.collectAsStateWithLifecycle()
+-            ?.value
+-    val answer = frame?.let { MessageAnswer(host, it, thread, row) }
+-    val miss = LocalAnswerMiss.current
++    val session = host.chatPlayback()?.session
++    val send = session?.run { rememberSubmission(state.collectAsStateWithLifecycle().value) }
++    val answer = MessageAnswer(host, thread, row)
+     val actions =
+         MessageActions(
+             save = save,
+             pinCue = {},
+-            submit = { answer?.submit(it, miss) },
++            submit = { target -> send?.invoke { question -> answer.handIn(target, question) } },
+             info = info,
+-            acceptsMessage = { answer?.available() == true },
++            acceptsMessage = answer::available,
+         )
+     val menu = MessageMenu(thread, state, host.lex, actions)
+     val links = LocalArgumentLinks.current
+     val attach = state.key?.let { links?.message(thread, it.toInt()) }
+     val style = Studio.type.label.copy(color = Studio.colors.accent)
+     val label = menu.labels(host, attach != null)
+-    key(frame, row, attach) {
++    key(send, row, attach) {
+         val prompt = rememberAnswerPrompt()
+         if (prompt.visible) {
+             prompt.Show()
+         } else {
+             selectionActions(this, attach != null || actions.acceptsMessage(), style, label) { id, action ->
+-                if (action == SelectionAction.USE_AS_ANSWER && attach == null && answer != null) {
++                if (action == SelectionAction.USE_AS_ANSWER && attach == null) {
+                     if (menu.canChoose(id, action)) prompt.select(answer.preview()) { menu.choose(id, action) }
+                 } else {
+                     dispatch(id, action, attach, menu)
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageAnswer.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageAnswer.kt
+index 6f9d7955f..b74269257 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageAnswer.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageAnswer.kt
+@@ -4,9 +4,6 @@ import studio.apps.chat.chatPlayback
+ import studio.apps.chat.gesture.MessageTarget
+ import studio.engine.edit.worded
+ import studio.engine.query.fileAnswers
+-import studio.engine.query.submitAnswer
+-import studio.engine.session.SessionState
+-import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
+ import studio.engine.world.Item
+ import studio.kernel.ThreadId
+@@ -18,11 +15,18 @@ import studio.ui.phone.plugin.AppPluginHost
+ /** Matching text or sequence numbers in another conversation cannot authorize a reply. */
+ internal class MessageAnswer(
+     private val host: AppPluginHost,
+-    private val frame: SessionState,
+     private val thread: ThreadId,
+     private val row: Item.Bubble,
+ ) {
+-    fun available(): Boolean = current() != null
++    /** As the story stands now. He may have thought about his yes while it published. */
++    fun available(): Boolean {
++        val owner = host.chatPlayback()?.session ?: return false
++        val now = owner.state.value
++        val context = OpContext.InThread(thread)
++        if (now.director.focus != context || owner.fileAnswers(now)?.message != true) return false
++        val rows = now.view.worded(context)
++        return rows.getOrNull(rows.binarySearchBy(row.seq) { it.seq }) == row
++    }
+ 
+     fun preview(): String =
+         when (val body = row.body) {
+@@ -32,22 +36,11 @@ internal class MessageAnswer(
+             is Body.Media -> body.caption.ifBlank { host.lex.text(LexKeys.SEARCH_MEDIA) }
+         }
+ 
+-    fun submit(
++    fun handIn(
+         target: MessageTarget,
+-        miss: (SessionState) -> Unit,
+-    ) {
+-        if (target.thread != thread || target.seq != row.seq.toLong()) return
+-        val owner = current() ?: return
+-        val question = frame.interaction ?: return
+-        owner.submitAnswer(frame, Input.Submit(question.index, thread, row.seq), miss)
+-    }
+-
+-    private fun current(): TitleSession? {
+-        val owner = host.chatPlayback()?.session ?: return null
+-        val context = OpContext.InThread(thread)
+-        if (frame.director.focus != context || owner.fileAnswers(frame)?.message != true) return null
+-        val rows = frame.view.worded(context)
+-        val index = rows.binarySearchBy(row.seq) { it.seq }
+-        return owner.takeIf { rows.getOrNull(index) === row }
+-    }
++        question: Int,
++    ): Input.Submit? =
++        Input
++            .Submit(question, thread, row.seq)
++            .takeIf { target == MessageTarget(thread, row.seq.toLong()) && available() }
+ }
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/ChangedMessageTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/ChangedMessageTest.kt
+index f37aa9821..86f58ee39 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/ChangedMessageTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/ChangedMessageTest.kt
+@@ -72,7 +72,7 @@ internal class ChangedMessageTest {
+         val done = OptionDef("Done", targets = listOf(Target.Message(context.id, OLD)))
+         asked(Presentation.TOOL, done) { time, chat ->
+             val row = time.shown().single()
+-            val answer = MessageAnswer(chat.host, time.director.state.value, context.id, row)
++            val answer = MessageAnswer(chat.host, context.id, row)
+             assertTrue(answer.available())
+             assertEquals(NEW, answer.preview())
+         }
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt
+index afdd14222..888f5735f 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt
+@@ -18,6 +18,7 @@ import studio.apps.chat.timeline.selectMessage
+ import studio.engine.director.Pace
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
++import studio.engine.vm.Input
+ import studio.engine.world.Item
+ import studio.script.model.ContactKind
+ import studio.script.model.LexKeys
+@@ -32,7 +33,9 @@ import studio.script.model.ir.Target
+ import studio.ui.kit.StudioTheme
+ import studio.ui.phone.shell.LocalAnswerMiss
+ import kotlin.test.Test
++import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
++import kotlin.test.assertNotSame
+ import kotlin.test.assertSame
+ import kotlin.test.assertTrue
+ 
+@@ -120,13 +123,72 @@ internal class MessageAnswerTest {
+         }
+     }
+ 
+-    private fun prompt(target: Target): EpisodePack {
++    /** Somebody goes offline, a message comes: the phone still asks, and his yes goes to the story as it stands then. */
++    @Test
++    fun whateverTheStoryPublishesTheAskingStaysUntilHisYes() {
++        val pack = prompt(Target.Message(fixture.thread, LINE))
++        fixture.playing(pack).use { time ->
++            val graph = time.install(pack)
++            val before = time.director.state.value
++            withMenu(graph, time) { view ->
++                assertTrue(view.press(graph.host.lex.text(LexKeys.LIVE_MENU_USE)))
++                view.settleChat()
++                time.director.intent(Intent.SetPace(Pace.NORMAL))
++                time.advanceUntilIdle()
++                assertNotSame(before, time.director.state.value)
++                view.settleChat(AFTER_DOUBLE_TAP)
++                assertTrue(view.press(graph.host.lex.text(LexKeys.DECISION_CONFIRM)))
++                time.advanceUntilIdle()
++                assertTrue(time.director.state.value.view.ended)
++            }
++            graph.host.close()
++        }
++    }
++
++    /** Both questions want the same message. The first one is answered somewhere else while he still thinks. */
++    @Test
++    fun aYesToTheLastQuestionNeverAnswersTheNextOne() {
++        val pack = prompt(Target.Message(fixture.thread, LINE), questions = 2)
++        fixture.playing(pack).use { time ->
++            val graph = time.install(pack)
++            val confirm = graph.host.lex.text(LexKeys.DECISION_CONFIRM)
++            withMenu(graph, time) { view ->
++                assertTrue(view.press(graph.host.lex.text(LexKeys.LIVE_MENU_USE)))
++                view.settleChat(AFTER_DOUBLE_TAP)
++                val late = checkNotNull(view.button(confirm).config[SemanticsActions.OnClick].action)
++                val row = time.shownRow()
++                time.director.intent(Intent.Play(Input.Submit(FIRST, fixture.thread, row.seq)))
++                time.advanceUntilIdle()
++                assertTrue(late(), "His finger is faster than the next frame")
++                time.advanceUntilIdle()
++                view.settleChat(AFTER_DOUBLE_TAP)
++                val open = time.director.state.value.interaction
++                assertEquals(1, open?.index, "It waits for an answer of its own")
++                assertFalse(confirm in view.chatTexts())
++            }
++            graph.host.close()
++        }
++    }
++
++    private fun MediaSession.shownRow() =
++        director.state.value.view
++            .items(fixture.context)
++            .single() as Item.Bubble
++
++    private fun ComposeView.press(label: String): Boolean =
++        button(label).config[SemanticsActions.OnClick].action?.invoke() == true
++
++    private fun prompt(
++        target: Target,
++        questions: Int = 1,
++    ): EpisodePack {
+         val peer = fixture.cast.contacts.first { it.kind != ContactKind.ME }
+         val option = OptionDef("Done", targets = listOf(target))
+         val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Find", null, listOf(option))
+         val script =
+-            listOf(Op.Enter(fixture.context), Op.Say(peer.id, Body.Text(LINE)), Op.Ask(FIRST), Op.Lock("", true))
+-        return EpisodePack(fixture.pack.header, script, listOf(ask))
++            listOf(Op.Enter(fixture.context), Op.Say(peer.id, Body.Text(LINE))) + List(questions, Op::Ask) +
++                Op.Lock("", true)
++        return EpisodePack(fixture.pack.header, script, List(questions) { ask })
+     }
+ 
+     private fun MediaSession.install(pack: EpisodePack): InstalledChat {
+@@ -143,10 +205,7 @@ internal class MessageAnswerTest {
+         miss: (SessionState) -> Unit = { error("Unexpected miss") },
+         play: (ComposeView) -> Unit,
+     ) {
+-        val row =
+-            time.director.state.value.view
+-                .items(fixture.context)
+-                .single() as Item.Bubble
++        val row = time.shownRow()
+         val selection = ConversationSelection {}
+         withConversation(content = {
+             StudioTheme {
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt b/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
+index 973a0a5c4..2e8394747 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
+@@ -176,13 +176,12 @@ private fun Results(
+     scope: SearchScope,
+ ) {
+     val words = Studio.lexicon
+-    val rows = page.rows
+     val enabled = actions.canAnswer(frame) && page.accepting(frame, input.text, scope)
++    val question = frame.interaction?.index
++    // Another question or another search is another asking. A new frame is not: he still thinks about the same row.
+     val control =
+-        remember(frame, rows, enabled, input, scope) {
+-            Answerable<SessionState, SearchKind, FoundRow> { it.address.kind }.apply {
+-                update(frame, if (enabled) MESSAGE_KINDS else emptySet())
+-            }
++        remember(page, question, input.text.toString(), scope) {
++            Answerable<Int, SearchKind, FoundRow> { it.address.kind }.apply { update(question, MESSAGE_KINDS) }
+         }
+     val prompt = key(control) { rememberAnswerPrompt() }
+     prompt.Show()
+@@ -192,8 +191,10 @@ private fun Results(
+         val ticket = checkNotNull(control.pending)
+         val preview = item.body.previewText(words, row.address.text(item))
+         prompt.select(preview) {
+-            if (page.rows === rows && page.accepting(frame, input.text, scope) && actions.canAnswer(frame)) {
+-                control.confirm(ticket, actions::confirm)
++            val now = page.frames.value
++            val asked = page.rows.firstOrNull { it.address.key == row.address.key }
++            if (asked != null && now.interaction?.index == question) {
++                control.confirm(ticket) { _, _ -> actions.confirm(now, asked) }
+             }
+         }
+     }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/search/DocumentMessageTest.kt b/surfaces/src/test/kotlin/studio/surfaces/search/DocumentMessageTest.kt
+index 7ad702871..8c68c5643 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/search/DocumentMessageTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/search/DocumentMessageTest.kt
+@@ -7,15 +7,21 @@ import kotlinx.collections.immutable.persistentListOf
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
++import studio.engine.director.Pace
+ import studio.engine.search.PhoneSearch
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
+ import studio.script.model.LexKeys
+ import studio.surfaces.SpokenScreen
+ import studio.surfaces.label
+ import studio.surfaces.spokenScreen
++import studio.testkit.VirtualDirector
+ import studio.ui.kit.Studio
+ import kotlin.coroutines.EmptyCoroutineContext
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
++import kotlin.test.assertNotSame
+ import kotlin.test.assertSame
+ import kotlin.test.assertTrue
+ 
+@@ -23,7 +29,19 @@ import kotlin.test.assertTrue
+ @Config(sdk = [Config.NEWEST_SDK])
+ internal class DocumentMessageTest : ConversationFixture() {
+     @Test
+-    fun aDocumentBubbleCanAnswerByDisplayedNameOnlyAfterConfirmation() {
++    fun aDocumentBubbleCanAnswerByDisplayedNameOnlyAfterConfirmation() =
++        answered { run, before -> assertSame(before, run.director.state.value) }
++
++    /** Somebody goes offline, a message comes: the phone still asks, and his yes goes to the story as it stands then. */
++    @Test
++    fun whateverTheStoryPublishesTheAskingStaysUntilHisYes() =
++        answered { run, before ->
++            run.director.intent(Intent.SetPace(Pace.NORMAL))
++            run.advanceUntilIdle()
++            assertNotSame(before, run.director.state.value)
++        }
++
++    private fun answered(meanwhile: (VirtualDirector<TitleSession, SessionState>, SessionState) -> Unit) {
+         val title = title()
+         playing(title, target = RECEIPT).use { run ->
+             val session = run.director
+@@ -46,7 +64,8 @@ internal class DocumentMessageTest : ConversationFixture() {
+                 }) {
+                     selectDocument({ use }) { canAnswer.value = true }
+                     run.advanceUntilIdle()
+-                    assertSame(before, session.state.value)
++                    meanwhile(run, before)
++                    nodes()
+                     assertTrue(outcome.isEmpty())
+                     advance(ViewConfiguration.getDoubleTapTimeout().toLong())
+                     pick(confirm)
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/HomeAnswer.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/HomeAnswer.kt
+index 894409fbd..c0f98edb4 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/HomeAnswer.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/HomeAnswer.kt
+@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
+ import kotlinx.coroutines.flow.distinctUntilChanged
+ import kotlinx.coroutines.flow.map
+ import studio.engine.query.acceptsAppAnswer
+-import studio.engine.query.submitAnswer
+ import studio.engine.vm.Input
+ import studio.script.model.ir.Target
+ import studio.ui.phone.plugin.AnswerPrompt
+@@ -37,16 +36,12 @@ internal fun homeAnswer(
+             owner.state.map { it.takeIf(owner::acceptsAppAnswer) }.distinctUntilChanged()
+         }
+     val current by changes.collectAsState(owner.state.value.takeIf(owner::acceptsAppAnswer))
+-    val frame = current ?: return null
+-    val index = frame.interaction?.index ?: return null
+-    val miss = LocalAnswerMiss.current
+-    return key(owner, frame) {
++    val send = current?.let { owner.rememberSubmission(it) } ?: return null
++    return key(send) {
+         val prompt = rememberAnswerPrompt()
+         HomeAnswer(prompt) { app ->
+-            if (onHome() && owner.state.value === frame) {
+-                prompt.select(app.label) {
+-                    if (onHome()) owner.submitAnswer(frame, Input.Submit(index, Target.App(app.id)), miss)
+-                }
++            if (onHome()) {
++                prompt.select(app.label) { if (onHome()) send { Input.Submit(it, Target.App(app.id)) } }
+             }
+         }
+     }
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt
+index 8e95561cb..fdc400625 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt
+@@ -20,6 +20,7 @@ import studio.engine.director.Pace
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
++import studio.engine.vm.Input
+ import studio.kernel.AppId
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.InteractionDef
+@@ -45,6 +46,7 @@ import kotlin.coroutines.ContinuationInterceptor
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
++import kotlin.test.assertNotSame
+ import kotlin.test.assertTrue
+ 
+ @RunWith(RobolectricTestRunner::class)
+@@ -133,6 +135,59 @@ internal class HomeAnswerTest {
+         }
+     }
+ 
++    /** Somebody goes offline, a message comes: the phone still asks, and his yes goes to the story as it stands then. */
++    @Test
++    fun whateverTheStoryPublishesTheAskingStaysUntilHisYes() =
++        asked(questions = 1) { run ->
++            confirmation(0, grid)
++            val before = run.director.state.value
++            run.director.intent(Intent.SetPace(Pace.NORMAL))
++            run.advanceUntilIdle()
++            assertNotSame(before, run.director.state.value)
++            settleShell(CONFIRM_FRAMES)
++            assertTrue("Answer with this? ${grid.label}" in shellText())
++            assertTrue(yes()())
++            run.advanceUntilIdle()
++            assertTrue(run.director.state.value.view.ended)
++        }
++
++    /** Both questions want the same app. The first one is answered somewhere else while he still thinks. */
++    @Test
++    fun aYesToTheLastQuestionNeverAnswersTheNextOne() =
++        asked(questions = 2) { run ->
++            val late = confirmation(0, grid)
++            run.director.intent(Intent.Play(Input.Submit(0, Target.App(grid.id))))
++            run.advanceUntilIdle()
++            assertTrue(late(), "His finger is faster than the next frame")
++            run.advanceUntilIdle()
++            settleShell(CONFIRM_FRAMES)
++            assertEquals(
++                1,
++                run.director.state.value.interaction
++                    ?.index,
++                "It waits for an answer of its own",
++            )
++            assertTrue("Confirm" !in shellText())
++            assertEquals(apps.size, offers().size)
++        }
++
++    private fun asked(
++        questions: Int,
++        play: ComposeView.(VirtualDirector<TitleSession, SessionState>) -> Unit,
++    ) = session(questions = questions).use { run ->
++        run.unlock()
++        val phone = PhoneSession(run.director)
++        withShell({
++            StudioTheme(dark = false) {
++                CompositionLocalProvider(LocalAnswerMiss provides { error("Unexpected miss") }) {
++                    CompositionLocalProvider(LocalHomeAnswer provides homeAnswer(phone) { true }) {
++                        homeScreen(layout, TextStyle.Default, { error("Unexpected open") }, {}) {}
++                    }
++                }
++            }
++        }) { view -> view.play(run) }
++    }
++
+     private fun ComposeView.checkHintAboveIcons(line: String) {
+         val nodes = shellNodes()
+         val hint =
+@@ -185,18 +240,30 @@ internal class HomeAnswerTest {
+         assertTrue(checkNotNull(offers()[index].action)())
+         settleShell(CONFIRM_FRAMES)
+         assertTrue("Answer with this? ${icon.label}" in shellText())
+-        return shellNodes()
++        return yes()
++    }
++
++    private fun ComposeView.yes(): () -> Boolean =
++        shellNodes()
+             .filter { it.config.getOrNull(SemanticsActions.OnLongClick) == null }
+             .mapNotNull { it.config.getOrNull(SemanticsActions.OnClick)?.action }
+             .single()
+-    }
+ 
+-    private fun session(line: String? = null): VirtualDirector<TitleSession, SessionState> {
+-        val story = NoticeProgram(listOf(Op.Enter(OpContext.InScene), Op.Ask(0)), follow = false)
++    private fun session(
++        line: String? = null,
++        questions: Int = 1,
++    ): VirtualDirector<TitleSession, SessionState> {
++        val story = NoticeProgram(listOf(Op.Enter(OpContext.InScene)) + List(questions, Op::Ask), follow = false)
+         val options = listOf(OptionDef("Found", targets = listOf(Target.App(grid.id))))
+         val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Which app?", null, options)
+         val direction = line?.let { mapOf("choice.1" to JsonObject(mapOf("missLine" to JsonPrimitive(it)))) }
+-        val episode = EpisodePack(story.episode.header, story.episode.ops, listOf(ask), direction = direction.orEmpty())
++        val episode =
++            EpisodePack(
++                story.episode.header,
++                story.episode.ops,
++                List(questions) { ask },
++                direction = direction.orEmpty(),
++            )
+         return VirtualDirector(
+             { scope, clock ->
+                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/GroupSavesTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/GroupSavesTest.kt
+new file mode 100644
+index 000000000..79a0cb473
+--- /dev/null
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/GroupSavesTest.kt
+@@ -0,0 +1,136 @@
++package studio.apps.chat
++
++import androidx.compose.runtime.SideEffect
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import kotlinx.coroutines.CoroutineDispatcher
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.apps.chat.info.GroupSaveMenu
++import studio.apps.chat.info.InfoTarget
++import studio.apps.chat.info.groupSaves
++import studio.engine.director.Pace
++import studio.engine.session.Intent
++import studio.engine.session.TitleSession
++import studio.kernel.StoryClock
++import studio.kernel.StoryInstant
++import studio.script.model.Cast
++import studio.script.model.LexKeys
++import studio.script.model.ThreadDef
++import studio.script.model.ThreadKind
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InfoPage
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.SysEvent
++import studio.testkit.VirtualDirector
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.shell.PhoneOverlayHost
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNotSame
++import kotlin.test.assertTrue
++import studio.script.model.ir.InfoTarget as InfoAddress
++
++/** "Save as evidence?" on the page of a group, while the story goes on. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class GroupSavesTest {
++    private val base = ArtworkEpisode()
++    private val group =
++        with(
++            base.titlePack.cast.threads
++                .single(),
++        ) { ThreadDef(id, written, ThreadKind.GROUP, "Group", host, members) }
++    private val title = base.titlePack.copy(cast = Cast(base.titlePack.cast.contacts, listOf(group)))
++    private val author =
++        title.cast.contacts
++            .first { it.id != base.start.player }
++    private val at = StoryInstant(base.pack.header.date, StoryClock(NOON))
++    private val pack =
++        EpisodePack(
++            base.pack.header,
++            listOf(
++                Op.Enter(OpContext.InThread(group.id)),
++                Op.Sys(SysEvent("group.created", mapOf("who" to author.name)), at),
++                Op.Ask(0),
++                Op.Lock("", true),
++            ),
++            listOf(InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "?", null, listOf(OptionDef("Yes")))),
++            infoPages = listOf(InfoPage(group.id, author.id, at, "About us", emptyList(), emptyList(), 1L)),
++        )
++
++    @Test
++    fun whateverTheStoryPublishesTheAskingStaysUntilHisYes() =
++        playing().use { time ->
++            val session = time.director
++            for (step in listOf(
++                Intent.SetPace(Pace.INSTANT),
++                Intent.Unlock(),
++                Intent.Focus(OpContext.InThread(group.id)),
++            )) {
++                session.intent(step)
++                time.advanceUntilIdle()
++            }
++            val graph = InstalledChat(session, title, pack)
++            var shown: GroupSaveMenu? = null
++            withConversation(content = {
++                StudioTheme(reduceMotion = true) {
++                    val menu = groupSaves(graph.host, group.id)
++                    SideEffect { shown = menu }
++                    PhoneOverlayHost(menu?.sheet, { menu?.dismiss?.invoke() }) {}
++                }
++            }) { view ->
++                assertNotNull(shown).open(InfoTarget("description"))
++                view.settleChat()
++                val before = session.state.value
++                session.intent(Intent.SetPace(Pace.NORMAL))
++                time.advanceUntilIdle()
++                assertNotSame(before, session.state.value)
++                view.settleChat()
++                assertTrue(view.press(graph.host.lex.text(LexKeys.DECISION_CONFIRM)))
++                view.settleChat()
++                time.advanceUntilIdle()
++                val kept = listOf(InfoAddress(group.id, "description"))
++                assertEquals(
++                    kept,
++                    session.state.value.viewState.infoPins
++                        .toList(),
++                )
++            }
++            graph.host.close()
++        }
++
++    private fun playing(): MediaSession =
++        VirtualDirector(
++            { scope, clock ->
++                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
++            },
++            { it.state },
++        )
++
++    private fun ComposeView.press(label: String): Boolean =
++        chatNodes()
++            .single { node ->
++                node.config
++                    .getOrNull(SemanticsProperties.Text)
++                    .orEmpty()
++                    .any { it.text == label }
++            }.config[SemanticsActions.OnClick]
++            .action
++            ?.invoke() == true
++
++    private companion object {
++        const val NOON = 720
++    }
++}

@@ -125,7 +125,9 @@ public class PlayingTime internal constructor(
             val run = player.run(Policy { _, given, _ -> Move(plan.beats[given.size].input, MoveKind.SEND) }, Rng(SEED))
             check(
                 run.stop == Stop.ENDED,
-            ) { "Episode ${plan.pack.header.episode} stops on the screen's side: ${run.stop}" }
+            ) {
+                "${plan.title.manifest.id}, episode ${plan.pack.header.episode}, stops on the screen's side: ${run.stop}"
+            }
             return PlayingTime(plan.pack.header.episode, watch.stretches())
         }
     }
