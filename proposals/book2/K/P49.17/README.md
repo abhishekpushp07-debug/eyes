@@ -109,3 +109,8 @@ If selection is unavailable before the folder observer accepts a marker, leave
 the current output playing and the visible row and history untouched. The next
 notification can retry the same marker. A successful retry still waits for both
 terminal and drain signals before replacing the visible session.
+
+A status provider may lose contact while its signal set is being read. Retain
+each signal already delivered. A partial read cannot substitute for a missing
+drain. The original listener can finish the handoff after a newer marker retries
+without cutting the same request twice.

@@ -809,6 +809,48 @@ class AuthoringLoopTest {
         assertSame(latest, owner.redraw)
     }
 
+    @Test fun interruptedStatusTraversalKeepsTerminalWhileANewerMarkerWaitsForRetry() {
+        var unavailable = false
+        val owner = debugOwner(observed = {
+            if (unavailable) throw java.io.IOException("folder unavailable")
+            current()
+        })
+        val first = prepareCopy(original.replace("one", "two"))
+        assertNotNull(install(first))
+        owner.changed("generation")
+        val shown = assertNotNull(owner.redraw)
+        resolve(first)
+
+        var cuts = 0
+        val report = owner.bindOutput({
+            object : AbstractSet<ReloadOwner.Signal>() {
+                override val size = 2
+                override fun iterator() = sequence {
+                    yield(TERMINAL)
+                    throw java.io.IOException("drain still unknown")
+                }.iterator()
+            }
+        }) { cuts++ }
+        val deferred = prepareCopy(original.replace("one", "three"))
+        assertNotNull(install(deferred))
+        owner.changed("generation")
+        owner.setAttached(false)
+        resolve(deferred)
+        assertNotNull(install(prepareCopy(original.replace("one", "four"))))
+        unavailable = true
+        owner.changed("generation")
+        owner.setAttached(true)
+        assertSame(shown, owner.redraw)
+        unavailable = false
+        owner.changed("generation")
+        assertSame(shown, owner.redraw)
+        assertEquals(1, cuts)
+        report(DRAINED)
+        val latest = assertNotNull(owner.redraw)
+        assertEquals("four", latest.history)
+        assertEquals("four", latest.active.frame.rows.last().words)
+    }
+
     @Test fun threeSuccessiveSavesThroughTheFakeFolder() {
         val root = temp.root
         val script = temp.newFolder("editor").resolve("demo.ops").apply { writeText(original) }

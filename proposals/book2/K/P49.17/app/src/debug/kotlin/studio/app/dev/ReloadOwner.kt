@@ -50,7 +50,7 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
                 applyIfSilent()
             }
         }
-        recover = { reply(status)?.forEach(::report) }
+        recover = { reply { status().forEach(::report) } }
         stop = cut
         return ::report
     }
