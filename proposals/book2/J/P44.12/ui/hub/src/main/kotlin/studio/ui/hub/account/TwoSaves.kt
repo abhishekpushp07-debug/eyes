@@ -18,10 +18,12 @@ public class TwoSaves {
     public enum class Review { Verified, Pending, UpdateRequired, Refused }
     public enum class Result { KeptLocal, Installed, Pending, UpdateRequired, Refused, Retired }
 
+    private var visit = Any()
     private var active: Sheet? = null
     private var writing = false
 
     public fun leave() {
+        visit = Any()
         active = null
     }
 
@@ -34,14 +36,13 @@ public class TwoSaves {
         retain: (Phone) -> Unit,
         installCloud: () -> Unit,
     ): Sheet? {
-        leave()
         if (writing || local.phone != Phone.ThisPhone || cloud.phone != Phone.OtherPhone) return null
         if (!local.valid() || !cloud.valid()) return null
-        val sheet = Sheet(local, cloud, current, verify, retain, installCloud)
-        active = sheet
-        if (current() && active === sheet) return sheet
-        sheet.close()
-        return null
+        // A late lookup cannot displace a newer choice, even if validation re-enters an empty host.
+        val prior = visit
+        if (!current() || visit !== prior) return null
+        leave()
+        return Sheet(local, cloud, current, verify, retain, installCloud).also { active = it }
     }
 
     public inner class Sheet internal constructor(
@@ -59,9 +60,14 @@ public class TwoSaves {
         }
 
         private fun selected(): Boolean {
-            if (active !== this) return false
-            if (!current()) close()
-            return active === this
+            var valid = false
+            try {
+                valid = active === this && current() && active === this
+                return valid
+            } finally {
+                // Verification can catch an interrupted observation and still return Verified.
+                if (!valid) close()
+            }
         }
 
         /** A fresh explicit choice is required after every attempt, even a failed check. */

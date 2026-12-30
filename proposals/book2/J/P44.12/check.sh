@@ -8,5 +8,6 @@ cp="$lib/kotlin-stdlib-2.5.0.jar:$lib/kotlinx-coroutines-core-jvm-1.11.0.jar"
 cp="$cp:$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"
 jvm=(java -XX:-UsePerfData -Xmx256m -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 "-Djava.io.tmpdir=$work")
 "${jvm[@]}" -cp "$lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect \
-    -jvm-target 17 -Werror -classpath "$cp" -d "$work/classes" ui/hub/src/{main,test}/kotlin
+    -jvm-target 17 -Werror -classpath "$cp" -d "$work/classes" ui/hub/src/{main,test}/kotlin \
+    ../P44.11/ui/hub/src/main/kotlin/studio/ui/hub/account/RestoreOffer.kt
 "${jvm[@]}" -cp "$work/classes:$cp" org.junit.runner.JUnitCore studio.ui.hub.TwoSavesTest

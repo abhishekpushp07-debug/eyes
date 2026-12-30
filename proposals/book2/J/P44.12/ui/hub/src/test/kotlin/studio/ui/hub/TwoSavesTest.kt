@@ -3,6 +3,7 @@ package studio.ui.hub
 import java.lang.reflect.Modifier
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
+import studio.ui.hub.account.RestoreOffer
 import studio.ui.hub.account.TwoSaves
 import studio.ui.hub.account.TwoSaves.Card
 import studio.ui.hub.account.TwoSaves.Phone.OtherPhone
@@ -82,6 +83,90 @@ class TwoSavesTest {
         check(offer() == null && slot == 1 && copies == listOf(1))
         consent = true
         check(fresh.choose(OtherPhone) == Result.Retired)
+    }
+
+    @Test
+    fun lostObservationCannotBeCaughtAndReusedForEitherChoice() = runBlocking {
+        for (phone in TwoSaves.Phone.entries) {
+            var reading = true
+            val sheet = checkNotNull(view.present(here, there, {
+                check(reading) { "signed out" }
+                true
+            }, { selected ->
+                reading = false
+                check(runCatching { selected() }.exceptionOrNull()?.message == "signed out")
+                reading = true
+                Review.Verified
+            }, { copies += slot }, { slot = remote }))
+            check(sheet.choose(phone) == Result.Retired)
+            check(sheet.choose(phone) == Result.Retired && copies.isEmpty() && slot == 1)
+        }
+    }
+
+    @Test
+    fun freshStartAfterSignOutNeedsItsOwnDivergenceChoice() = runBlocking {
+        val welcome = RestoreOffer()
+        val prior = Any()
+        var session: Any? = prior
+        fun prompt(owner: Any? = session) = checkNotNull(welcome.present(1, 0.25f, 800, { session === owner }) {
+            error("start again must not download")
+        })
+        val previous = prompt()
+        session = null
+        check(!previous.startAgain())
+        session = Any()
+        val fresh = prompt()
+        check(!previous.startAgain() && fresh.startAgain() && !fresh.startAgain())
+        val sheet = checkNotNull(offer())
+        previous.dismiss()
+        check(view.present(here, there, { session === prior }, { error("stale lookup") },
+            { error("stale retention") }, { error("stale install") }) == null)
+        check(events.isEmpty() && copies.isEmpty() && slot == 1)
+        check(sheet.choose(OtherPhone) == Result.Installed)
+        check(events == listOf("verify", "retain", "install") && copies == listOf(1) && slot == 2)
+    }
+
+    @Test
+    fun equalLabelsDoNotReplaceTheOriginalSessionClientEditionOrConsent() = runBlocking {
+        data class Client(val label: Int)
+        val client = Client(1)
+        val original = Any()
+        for (change in 0..3) {
+            var session: Any? = original
+            var connected = client
+            var edition = 1
+            var allowed = true
+            val sheet = checkNotNull(view.present(here, there, {
+                session === original && connected === client && edition == 1 && allowed
+            }, { selected ->
+                when (change) {
+                    0 -> session = null
+                    1 -> connected = client.copy()
+                    2 -> edition = 2
+                    else -> allowed = false
+                }
+                check(!selected())
+                session = original
+                connected = client
+                edition = 1
+                allowed = true
+                Review.Verified
+            }, { error("obsolete retention") }, { error("obsolete install") }))
+            check(sheet.choose(OtherPhone) == Result.Retired)
+        }
+    }
+
+    @Test
+    fun departureDuringValidationCannotAttachEvenOnAnEmptyPage() {
+        check(view.present(here, there, {
+            view.leave()
+            true
+        }, { Review.Verified }, {}, {}) == null)
+        check(view.present(here, there, {
+            checkNotNull(offer()).close()
+            true
+        }, { Review.Verified }, {}, {}) == null)
+        check(offer() != null && events.isEmpty())
     }
 
     @Test

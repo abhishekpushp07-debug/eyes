@@ -7,6 +7,16 @@ with foreground and a closed session in current(). Retire with leave() before
 any change, even a switch away and back. Cancel obsolete lookups and discard
 late results. Serialize callbacks on the session owner.
 
+A P44.11 start-again request only asks for a new local lineage. After a
+sign-out, require a fresh observation and explicit decision. When that
+lineage later diverges, bind a new sheet to the current signed-in session,
+exact client instance, consent revision and verified edition. Never reuse a
+grant or treat the earlier press as consent to overwrite either save.
+Reject a stale lookup before replacing a live sheet. A departure during
+validation invalidates the lookup even when the page becomes empty again.
+A false or interrupted selection check retires only its own sheet, even
+when the verifier catches the failure and returns a positive result.
+
 Render both cards at equal size and weight, without an initial selection.
 Use “This phone” and “Other phone” with the same localized episode, progress,
 play time and last-played fields. Require a proven play timestamp for each.
@@ -37,6 +47,7 @@ Run with JDK 21 and the P44.04 jars from this directory
 JARS=/absolute/path/to/jars bash check.sh
 ```
 
-Six JVM tests use synthetic in-memory slots and callback doubles. Actual
+Keep P44.11 alongside this directory. Ten JVM tests use its RestoreOffer
+presentation and synthetic in-memory slots and callback doubles. Actual
 P44.05 and .07 wiring, verified histories, durable reconciliation, P44.13
 navigation, final copy, rendering, accessibility and SHOT remain open.
