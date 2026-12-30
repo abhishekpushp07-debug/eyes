@@ -21,3 +21,15 @@ na mile toh order rok do. Is draft mein private rules shamil nahi hain.
    ID aur jagah likhkar wapas bhejo. Depth ke dono angles par kinare dekho.
 4. Rights, taste aur size clear hone par hi row tick karo. Dated copy aur corrections
    private rakho. Badli hui file ki nayi sheet dobara dekho. Sheet tick release GO nahi hai.
+
+**Sheet par numbers kaise padhein**
+
+Preview chhota dikh sakta hai. Uske paas original width, height aur bytes dekho.
+2049 px ka ek bhi side ho toh file chhoti hone par bhi wapas bhejo. Command chal jaana
+kaafi nahi hai. “OWED” ya “over budget” waali row tick mat karo.
+
+Maan lo pehli tasveer 128 × 128 px ki hai. Agar sheet par
+`1024 px at (48, 48)–(80, 80)` likha hai toh badlaav ka box dono taraf 48 se 79 tak hai.
+Ginti zero se shuru hoti hai. 80 waali line box ke bahar hai. 1024 aapas mein jude hue
+badle pixels ki ginti hai. Artist ko ID aur ye numbers bhejo, preview par naap mat lo.
+Marked jagah ke bahar “unexpected change” aaye toh pair dobara mangwao.

@@ -66,3 +66,19 @@ check is `studioc art status --episode 1 --release`. That integration remains pe
 
 Run `python3 -B proposals/book2/H/P36.21/test_guide.py` from the checkout root to reproduce the
 example with temporary synthetic tiles and the pinned offline environment.
+
+## Read the sheet at original size
+
+Check the original dimensions and bytes beside each preview. A thumbnail can hide a 2049 px
+edge even when the file fits in 450,000 bytes. Return any row marked “over budget” or “OWED”
+before approval. A successful command only means the page was written.
+
+For the ideal square before compression, the sheet's notation is
+`1024 px at (48, 48)–(80, 80)`. On the first 128 × 128 tile that means columns 48 through 79
+and rows 48 through 79. The last two numbers are excluded. The count measures connected
+changed pixels, so a hollow shape can have fewer pixels than its box. Compression can change
+the measured outline. Read the actual result and check outside the marked region too.
+
+To check this example without opening a picture, run
+`python3 -B proposals/book2/H/P36.21/test_guide.py GuideTest.test_review_coordinates`
+from the checkout root with the sibling pair and sheet tools present.
