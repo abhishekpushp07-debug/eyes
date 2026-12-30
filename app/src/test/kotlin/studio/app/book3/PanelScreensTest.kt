@@ -21,6 +21,7 @@ import studio.script.model.words.P57Words
 import studio.testkit.FakeWallClock
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -51,6 +52,44 @@ internal class PanelScreensTest : PanelScreens() {
             assertFalse(owner.get().shows(atDoor(P57Words.DOOR_HEAD)), "the door opens once")
         }
     }
+
+    /** One tap, and Android ends the app within the same second. What lay on the disk then is all that is left. */
+    @Test
+    fun aTapInTheSecondInWhichTheAppEndsIsThereTomorrowAndTheRingSaysSo() {
+        var left = emptyMap<File, ByteArray>()
+        start { activity ->
+            await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
+            comesIn(activity)
+            await { activity.inLibrary }
+            checkNotNull(activity.host).open(MINI_ID)
+            seesTheRing(activity)
+            assertEquals(inTitle.text(P57Words.LOST_READY), saysTheRing(activity))
+            tapsTheRing(activity)
+            assertFalse("\"lost\"" in pages, "he can still take it back")
+            left = files()
+        }
+        app.folder.deleteRecursively()
+        for ((file, bytes) in left) file.apply { parentFile?.mkdirs() }.writeBytes(bytes)
+
+        start { activity ->
+            await { activity.inLibrary }
+            checkNotNull(activity.host).open(MINI_ID)
+            seesTheRing(activity)
+            await { "\"lost\"" in pages }
+            await { saysTheRing(activity) == inTitle.text(P57Words.LOST_NOTED) }
+            assertFalse(
+                activity.shows(inTitle.text(P57Words.LOST_WHO)),
+                "nothing lies over the story when he comes back",
+            )
+        }
+        assertEquals(FIRST, Regex("\"lost\"").findAll(pages).count())
+    }
+
+    private fun files() =
+        app.folder
+            .walk()
+            .filter(File::isFile)
+            .associateWith(File::readBytes)
 
     @Test
     fun aFallLeavesThePlaceAndNothingThatTheProgramSaid() {

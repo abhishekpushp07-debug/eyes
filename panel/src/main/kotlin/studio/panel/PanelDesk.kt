@@ -3,6 +3,7 @@ package studio.panel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import studio.engine.session.SessionNotice
 import studio.engine.session.SessionState
@@ -28,14 +29,19 @@ public class PanelDesk(
     private val file = File(drawer, "page.jsonl")
     private val notes = File(drawer, "words.jsonl")
     private val pause = File(drawer, "pause.json")
+    private val tapped = File(drawer, "tapped.json")
     private val seen = File(drawer, "replies.jsonl")
     private val fallen = File(drawer, "fell")
     private val current = MutableStateFlow(load(mark))
     private val shown = MutableStateFlow<PanelLine?>(null)
+    private var at: PanelLine? = null
     private var watch = watch()
     private var gone = false
     private var look: List<Any?> = emptyList()
     private var noticed: SessionNotice? = null
+
+    /** A tap that he can still take back. */
+    private var held: PanelRecord.Lost? = null
 
     /** What broke, until there is a line again at which it can be written down. */
     private var broken: List<BrokenHow> = listOf(BrokenHow.FELL).filter { fallen.isFile }
@@ -43,11 +49,18 @@ public class PanelDesk(
     /** All that is known about him, words that are not ticked included. */
     public val page: StateFlow<PanelFile> = current.asStateFlow()
 
-    /** Where he is now, so that a tap can hold the line of its own moment. */
+    /** Where he is now, so that a tap can hold the line of its own moment. Before the first line it is the opening. */
     public val line: StateFlow<PanelLine?> = shown.asStateFlow()
 
     /** The ring, the questions and the counts are there only for somebody who wants to be counted. */
     public val counts: Boolean get() = current.value.yes.counts != null
+
+    private val records get() = current.value.records
+
+    init {
+        tapped.read(PanelRecord.Lost.serializer())?.let(::write)
+        tapped.delete()
+    }
 
     private fun load(mark: BuildMark): PanelFile {
         val known = file.textOrNull()?.let(PanelFile::read)?.takeIf { it.mark == mark }
@@ -68,12 +81,15 @@ public class PanelDesk(
     public fun see(state: SessionState) {
         if (gone) return
         val next = listOf(state.episode, state.playback, state.view.revealed, state.interaction?.index)
-        if (next != look) shown.value = place.of(state)
+        if (next != look) {
+            at = place.of(state)
+            shown.value = at ?: place.opening(state)
+        }
         look = next
         watch.see(state)
         if (state.notice != noticed) broken = broken + listOfNotNull(state.notice?.how())
         noticed = state.notice
-        shown.value?.let(::broke)
+        at?.let(::broke)
     }
 
     /** The app fell over the last time. Only the next look at the story can say where that was. */
@@ -108,17 +124,49 @@ public class PanelDesk(
         pause.delete()
     }
 
-    private fun paused(): PanelPause? =
+    private fun paused(): PanelPause? = pause.read(PanelPause.serializer())
+
+    private fun <T> File.read(serializer: KSerializer<T>): T? =
         try {
-            pause.textOrNull()?.let { Json.decodeFromString(PanelPause.serializer(), it) }
+            textOrNull()?.let { Json.decodeFromString(serializer, it) }
         } catch (_: IllegalArgumentException) {
             null
         }
 
+    /**
+     * He taps the ring. The app may be ended in the same second, so the tap lies on the disk before he lifts his finger
+     * again, and the next start writes it down. Until it is [lost] he can add a reason, and null takes it back: also
+     * what he said at this line earlier.
+     */
+    public fun tap(
+        at: PanelLine?,
+        why: LostWhy? = null,
+    ) {
+        if (!counts || gone) return
+        val before = (listOfNotNull(held) + records.filterIsInstance<PanelRecord.Lost>()).firstOrNull { it.at == at }
+        val tap = at?.let { PanelRecord.Lost(it, before?.day ?: now().day, why ?: before?.why) }
+        held = tap
+        attempt {
+            if (tap ==
+                null
+            ) {
+                tapped.delete()
+            } else {
+                tapped.replace(Json.encodeToString(PanelRecord.Lost.serializer(), tap))
+            }
+        }
+        if (records.any { it == before }) keep(records.filter { it != before })
+    }
+
+    /** The tap can no longer be taken back. */
     public fun lost(
         at: PanelLine,
         why: LostWhy?,
-    ): Unit = write(PanelRecord.Lost(at, now().day, why))
+    ) {
+        tap(at, why)
+        held?.let(::write)
+        tap(null)
+    }
 
     /** One of the three questions about an episode that is over. No [answer] means he passed it by. */
     public fun answered(
@@ -159,12 +207,17 @@ public class PanelDesk(
 
     /** Takes back what was written down about his playing. His yeses and his own words stay. */
     public fun erase() {
-        val empty = current.value.copy(records = emptyList(), paper = PanelPaper(skipped = NONE))
-        current.value = empty
+        current.value = current.value.copy(paper = PanelPaper(skipped = NONE))
+        keep(emptyList())
         watch = watch()
-        pause.delete()
-        fallen.delete()
-        attempt { file.replace(empty.copy(words = emptyList()).text()) }
+        held = null
+        for (open in listOf(pause, fallen, tapped)) open.delete()
+    }
+
+    /** The file only grows, but for what he takes back. */
+    private fun keep(records: List<PanelRecord>) {
+        current.value = current.value.copy(records = records)
+        attempt { file.replace(current.value.copy(words = emptyList()).text()) }
     }
 
     /** He leaves the panel. Nothing can be written any more. True when nothing of it is left on this phone. */

@@ -41,13 +41,15 @@ import studio.ui.kit.components.Text
 
 /**
  * A small open ring in the status bar that belongs to no app of the story. A tap closes it, and for six seconds four
- * reasons lie under it. Lay it over the phone as a sibling, at the top edge of the phone: nothing below it reads its
- * state, only the ring and the reasons take a touch, and the story goes on.
+ * reasons lie under it. It stays closed as long as he stands at a line where he was [lost], also after the app was ended,
+ * so that he sees that it is noted. Lay it over the phone as a sibling, at the top edge of the phone: nothing below it
+ * reads its state, only the ring and the reasons take a touch, and the story goes on.
  */
 @Composable
 public fun LostMe(
     state: LostMeState,
     modifier: Modifier = Modifier,
+    lost: Boolean = false,
 ) {
     val report = state.report
     val stay = LocalAccessibilityManager.current.stay()
@@ -57,7 +59,7 @@ public fun LostMe(
     }
     DisposableEffect(state) { onDispose(state::settle) }
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        ring(state)
+        ring(state, lost)
         val fade = Studio.motion.pillIn.spec
         AnimatedVisibility(report != null && report.why == null, enter = fadeIn(fade), exit = fadeOut(fade)) {
             reasons(state)
@@ -70,18 +72,22 @@ private fun AccessibilityManager?.stay(): Long =
     this?.calculateRecommendedTimeoutMillis(LOST_STAY_MS, containsText = true, containsControls = true) ?: LOST_STAY_MS
 
 @Composable
-private fun ring(state: LostMeState) {
+private fun ring(
+    state: LostMeState,
+    lost: Boolean,
+) {
     val words = Studio.lexicon
     val ink = Studio.colors.onSurfaceHigh
     // On the pages of the phone nobody sees this ground. Over a call or a photograph the ring would be lost without it.
     val ground = Studio.colors.surface0.copy(alpha = GROUND)
     val report = state.report
-    val said = words.text(if (report == null) P57Words.LOST_READY else P57Words.LOST_NOTED)
+    val noted = lost || report != null
+    val said = words.text(if (noted) P57Words.LOST_NOTED else P57Words.LOST_READY)
     val offered = if (report == null) emptyList() else LostWhy.entries
     val reasons = offered.map { reasonAction(words.text(PanelKeys.of(it)), it, state) }
     val player = LocalHapticPlayer.current
     val tick = Studio.haptics.tick
-    val closed = animateFloatAsState(if (report == null) OPEN else CLOSED, Studio.motion.pillIn.spec)
+    val closed = animateFloatAsState(if (noted) CLOSED else OPEN, Studio.motion.pillIn.spec)
     Pressable(
         onClick = {
             player?.invoke(tick)

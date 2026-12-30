@@ -1,7 +1,10 @@
 package studio.script.cli.round
 
 import studio.kernel.Hash
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
 import studio.kernel.SeasonId
+import studio.kernel.Severity
 import studio.panel.PanelLanguage
 import studio.panel.round.RoundStory
 import studio.panel.round.StandIn
@@ -16,6 +19,7 @@ import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.emit.Need
 import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.TitleSource
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.readBytes
@@ -26,6 +30,7 @@ internal class RoundTitle private constructor(
     /** Everything a player meets in the whole title, with where he meets it first. */
     val met: List<Pair<Need, StandIn>>,
     private val rules: ByteArray,
+    private val source: TitleSource,
 ) {
     val language: PanelLanguage = languageOf(released.folder.pack.manifest.locale)
 
@@ -34,6 +39,17 @@ internal class RoundTitle private constructor(
      * writer expects of a season stands in no build, and seasons that were played before he said so prove nothing of it.
      */
     val digest: String by lazy { Hash.sha256(released.folder.index() + rules).hex }
+
+    /**
+     * What a release says of this round and a draft lets pass. The list of the things he meets names every picture that
+     * lacks something already, so while there is [said] one, files are not named a second time.
+     */
+    fun refusals(
+        story: RoundStory,
+        said: Boolean,
+    ): List<Problem> =
+        staged { stage -> Emitter.emit(source, stage, story.release()).problemsOrEmpty() }
+            .filter { it.severity == Severity.ERROR && !(said && it.code == ProblemCode.ASSET_MISSING) }
 
     private fun mustBe(title: String) {
         val here = released.folder.pack.manifest.id.value
@@ -58,9 +74,7 @@ internal class RoundTitle private constructor(
             folder: Path,
             story: RoundStory,
         ): RoundTitle {
-            val yes = story.placeholders.mapTo(mutableSetOf()) { it.asset to it.digest }
-            val options = CompileOptions(release = true, round = story.end().copy(yes = yes))
-            val title = of(folder, story.slot(), options)
+            val title = of(folder, story.slot(), story.release())
             title.mustBe(story.title)
             val open = title.open(story).size
             if (open > NONE) refuse("$open things of this round are not ready. `studioc round check` names them")
@@ -70,6 +84,20 @@ internal class RoundTitle private constructor(
         private fun RoundStory.slot() = "s$season/e$through"
 
         private fun RoundStory.end() = RoundRelease(SeasonId("s$season"), through)
+
+        private fun RoundStory.release(): CompileOptions {
+            val yes = placeholders.mapTo(mutableSetOf()) { it.asset to it.digest }
+            return CompileOptions(release = true, round = end().copy(yes = yes))
+        }
+
+        private fun <T> staged(work: (Path) -> T): T {
+            val stage = Files.createTempDirectory("round-")
+            return try {
+                work(stage)
+            } finally {
+                stage.toFile().deleteRecursively()
+            }
+        }
 
         /** @param folder the title as it was written. A refusal quotes no line of the story. */
         fun of(
@@ -81,8 +109,7 @@ internal class RoundTitle private constructor(
             val read = ManifestReader.read(folder)
             val source = read.getOrNull() ?: refuse(faults(read.problemsOrEmpty().size))
             val rules = folder.resolve(RULES).takeIf(Files::isRegularFile)?.readBytes() ?: byteArrayOf()
-            val stage = Files.createTempDirectory("round-")
-            try {
+            return staged { stage ->
                 val emitted = Emitter.emit(source, stage, options)
                 val whole = TitleFolder.read(emitted.getOrNull() ?: refuse(faults(emitted.problemsOrEmpty().size)))
                 val released = whole.releasedThrough(through)
@@ -92,9 +119,7 @@ internal class RoundTitle private constructor(
                 val look = Emitter.look(source, round = round)
                 val needs = look.getOrNull()?.needs ?: refuse(faults(look.problemsOrEmpty().size))
                 val files = AssetManifest.collect(source).files
-                return RoundTitle(released, released.met(EpisodeFile.all(whole), needs, files), rules)
-            } finally {
-                stage.toFile().deleteRecursively()
+                RoundTitle(released, released.met(EpisodeFile.all(whole), needs, files), rules, source)
             }
         }
 

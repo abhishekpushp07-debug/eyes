@@ -58,7 +58,7 @@ internal class LostMeShotsTest {
             listOf(Color(0xFF1A2340), Color(0xFF05070C)),
         )
 
-    private fun state(tapped: Boolean) = LostMeState({ at }) { _, _ -> }.apply { if (tapped) tap() }
+    private fun state(tapped: Boolean) = LostMeState({ at }, { _, _ -> }) { _, _ -> }.apply { if (tapped) tap() }
 
     @Test
     fun overEveryKindOfScreen() {
@@ -142,7 +142,7 @@ internal class LostMeShotsTest {
     @Test
     fun aRingThatGoesAwayStillWritesWhatWasSaid() {
         val written = mutableListOf<PanelLine>()
-        val state = LostMeState({ at }) { line, _ -> written.add(line) }
+        val state = LostMeState({ at }, { _, _ -> }) { line, _ -> written.add(line) }
         var there by mutableStateOf(true)
         val frames = ViewFrames()
         frames.mount { view ->

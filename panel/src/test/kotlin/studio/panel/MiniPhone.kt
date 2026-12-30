@@ -190,6 +190,9 @@ internal class MiniPhone(
         }
     private val session: TitleSession
     val state: SessionState get() = session.state.value
+
+    /** Every picture that stood on his screen, the first moment of an evening too. */
+    val seen = mutableListOf<SessionState>()
     val watch: PanelWatch =
         PanelWatch(
             kept.records.toList(),
@@ -205,6 +208,7 @@ internal class MiniPhone(
         session = opened.getCompleted().let { checkNotNull(it.getOrNull()) { "$it" } }
         val eager = UnconfinedTestDispatcher(scheduler)
         scope.launch(eager) { session.state.collect(watch::see) }
+        scope.launch(eager) { session.state.collect(seen::add) }
         scope.launch(eager) { session.cues.collect { watch.hear(it.id) } }
         kept.pause?.let(watch::back)
         kept.pause = null
