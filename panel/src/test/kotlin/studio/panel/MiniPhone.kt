@@ -38,6 +38,8 @@ import studio.script.model.ir.Resolution
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.CaseTable
+import studio.script.model.story.Mark
 import studio.testkit.Fixtures
 import java.io.InputStream
 
@@ -99,6 +101,9 @@ internal class MemoryFiles : FileSpace {
 
     override fun list(): PersistentList<String> = files.keys.toPersistentList()
 
+    /** Every byte that lies there, in a form that can be compared. */
+    fun all(): Map<String, List<Byte>> = files.mapValues { it.value.toList() }
+
     fun takeBack(older: MemoryFiles) {
         files.clear()
         files.putAll(older.files)
@@ -136,6 +141,12 @@ private fun EpisodePack.asks(
         }
     val new = InteractionDef(old.present, old.tool, resolve, old.prompt, old.anchor, options, old.closesAt)
     return with(interactions = interactions.mapIndexed { at, it -> if (at == question) new else it })
+}
+
+/** The same episode, but the answer to one question is put away unread until the envelope opens. */
+internal fun EpisodePack.sealed(question: Int): EpisodePack {
+    val seal = CaseTable.Seal("gate", question, listOf(Mark.Reached(header.episode, ops.lastIndex)))
+    return withTables(mapOf(CaseTable.TABLE.name to CaseTable.TABLE.encode(CaseTable(listOf(seal)))))
 }
 
 /** The same episode, but nobody waits longer than a moment for the answer to one question. */

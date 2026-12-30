@@ -120,15 +120,19 @@ internal class MoveRules(
             .filterNot { roads.holds(it, ask) }
             .map {
                 val text = "This question asks for ${it.written()}, and no road brings it to the player in time"
-                fault(".at", text, ProblemCode.STORY_ANSWER_ABSENT)
+                val way = if (roads.opening(it)?.isEmpty() == true) ". $UNOPENED = \"${it.chat()}\"" else ""
+                fault(".at", text + way, ProblemCode.STORY_ANSWER_ABSENT)
             }.ifEmpty { listOfNotNull(lack(question)) }
 
     /** One word for a question: on this road he loses the scene, or he never leaves it. */
     private fun lack(question: InteractionDef): Problem? {
         val lack = ground.every.lack(question, move.at.pc) ?: return null
-        val way = if (lack.waits) STILL else "The scene is lost there. Give him a right paper on that road too"
-        val severity = if (lack.waits) Severity.ERROR else Severity.WARNING
-        return fault(".at", "${lack.text} $way", ProblemCode.STORY_ANSWER_ABSENT, severity)
+        if (lack.waits) return fault(".at", "${lack.text} $STILL", ProblemCode.STORY_ANSWER_ABSENT)
+        // The writer may want him to lose it. That he stands still nobody can want.
+        if (ground.isMeant(move.at.pc)) return null
+        val code = if (lack.sure) ProblemCode.STORY_ANSWER_ABSENT else ProblemCode.STORY_ANSWER_UNCHECKED
+        val way = if (lack.sure) "$LOST $PRICE" else PRICE
+        return fault(".at", "${lack.text} $way", code, Severity.WARNING)
     }
 
     /** True in the story, and nobody in the room can know it. */
@@ -179,10 +183,14 @@ internal class MoveRules(
     private companion object {
         const val PAIR = 2
         const val NEXT = 1
+        const val UNOPENED = "No file opens the old chat it stands in. Give files.toml a [[file]] with thread"
         const val PASSED =
             "This question can never be answered: the story runs on to its until without waiting for the player."
         const val STILL =
             "The story waits for it, so he stands still for good. Give him a right paper there, or an answer that needs none"
+        const val LOST =
+            "The scene is lost there. Bring it before that road parts, or give that road a right paper of its own."
+        const val PRICE = "If it is meant, write '# MEANT: why' above the question in the story."
         const val REFUSED =
             "The bench will not take them together: say under voices whose word each paper is, or leave one of them out"
         val tables = setOf(MoveKind.EXHIBIT, MoveKind.CHAIN)

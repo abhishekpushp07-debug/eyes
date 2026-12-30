@@ -4,14 +4,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Test
 import studio.kernel.Hash
-import studio.script.model.CanonicalJson
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.SeedHistory
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.script.model.pack.StructureHash
-import studio.script.model.pack.TitlePack
 import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.time.LocalDate
@@ -30,10 +28,8 @@ internal class ReleasedTitleTest {
     fun nothingOfALaterEpisodeIsInAnyByte() {
         val before = whole.everything()
         val after = first.folder.everything()
-        for (text in PracticeTitle.later) {
-            assertTrue(text in before, "the practice title must have it: $text")
-            assertFalse(text in after, "a released title must not: $text")
-        }
+        assertEquals(emptyList(), PracticeTitle.later.filterNot { it in before }, "the practice title must have it")
+        assertEquals(emptyList(), PracticeTitle.later.filter { it in after }, "a released title must not")
         assertFalse(PracticeTitle.digest("vault-door") in after)
         assertFalse(Hash.sha256(whole.files.getValue("s1/e02.pack")).hex in after)
         val days = ByteBuffer.wrap(first.folder.files.getValue(CATALOG_DAYS))
@@ -168,28 +164,6 @@ internal class ReleasedTitleTest {
 
     private fun TitleFolder.episode(slot: String): EpisodePack =
         checkNotNull(PackCodec.V1.decode(files.getValue("$slot.pack")).getOrNull())
-
-    /** Every byte, and what stands inside a compressed pack. */
-    private fun TitleFolder.everything(): String =
-        buildString {
-            append(index().decodeToString())
-            append(CanonicalJson.encode(TitlePack.serializer(), pack).decodeToString())
-            for ((path, bytes) in files) {
-                append(path).append(String(bytes, Charsets.ISO_8859_1))
-                if (path.startsWith(
-                        "s1/",
-                    )
-                ) {
-                    append(
-                        CanonicalJson
-                            .encode(
-                                EpisodePack.serializer(),
-                                episode(path.removeSuffix(".pack")),
-                            ).decodeToString(),
-                    )
-                }
-            }
-        }
 
     private companion object {
         const val TWO_YEARS = 2L * 366 * 24 * 60

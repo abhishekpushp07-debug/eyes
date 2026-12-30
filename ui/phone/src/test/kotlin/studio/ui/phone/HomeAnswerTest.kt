@@ -135,40 +135,42 @@ internal class HomeAnswerTest {
 
     /** Somebody goes offline, a message comes: the phone still asks, and his yes goes to the story as it stands then. */
     @Test
-    fun whateverTheStoryPublishesTheAskingStaysUntilHisYes() =
-        asked(questions = 1) { run ->
-            confirmation(0, grid)
-            val before = run.director.state.value
-            run.director.intent(Intent.SetPace(Pace.NORMAL))
-            run.advanceUntilIdle()
-            assertNotSame(before, run.director.state.value)
-            settleShell(CONFIRM_FRAMES)
-            assertTrue("Answer with this? ${grid.label}" in shellText())
-            assertTrue(yes()())
-            run.advanceUntilIdle()
-            assertTrue(run.director.state.value.view.ended)
-        }
+    fun whateverTheStoryPublishesTheAskingStaysUntilHisYes() = stillAsked(Intent.SetPace(Pace.NORMAL)) { shown() }
+
+    /** Somebody rings him up, a hint is still being typed: for a while the story takes no word. He is still being asked. */
+    @Test
+    fun whileTheStoryIsBusyThePhoneStillAsks() = stillAsked(Intent.Pause) { shown() }
 
     /** Nobody tells him that his yes was lost, so it is not lost. */
     @Test
-    fun aYesInAMomentWhenTheStoryDoesNotWaitCountsWhenItDoes() =
-        asked(questions = 1) { run ->
-            val yes = confirmation(0, grid)
-            run.director.intent(Intent.Pause)
-            run.advanceUntilIdle()
-            assertTrue(yes())
-            settleShell()
-            assertEquals(
-                0,
-                run.director.state.value.interaction
-                    ?.index,
-            )
-            run.director.intent(Intent.Resume)
-            run.advanceUntilIdle()
-            settleShell()
-            run.advanceUntilIdle()
-            assertTrue(run.director.state.value.view.ended)
-        }
+    fun aYesInAMomentWhenTheStoryDoesNotWaitCountsWhenItDoes() = stillAsked(Intent.Pause) { it }
+
+    private fun stillAsked(
+        meanwhile: Intent,
+        press: ComposeView.(yes: () -> Boolean) -> () -> Boolean,
+    ) = asked(questions = 1) { run ->
+        val yes = confirmation(0, grid)
+        val before = run.director.state.value
+        run.director.intent(meanwhile)
+        run.advanceUntilIdle()
+        assertNotSame(before, run.director.state.value)
+        assertTrue(press(yes)())
+        settleShell()
+        run.director.intent(Intent.Resume)
+        run.advanceUntilIdle()
+        settleShell()
+        run.advanceUntilIdle()
+        assertTrue(run.director.state.value.view.ended)
+    }
+
+    /** A reader stands on the same button as before. */
+    private fun ComposeView.shown(): () -> Boolean {
+        val focus = confirm().id
+        settleShell(CONFIRM_FRAMES)
+        assertTrue("Answer with this? ${grid.label}" in shellText())
+        assertEquals(focus, confirm().id)
+        return yes()
+    }
 
     /** Both questions want the same app. The first one is answered somewhere else while he still thinks. */
     @Test
@@ -257,11 +259,13 @@ internal class HomeAnswerTest {
         return yes()
     }
 
-    private fun ComposeView.yes(): () -> Boolean =
-        shellNodes()
-            .filter { it.config.getOrNull(SemanticsActions.OnLongClick) == null }
-            .mapNotNull { it.config.getOrNull(SemanticsActions.OnClick)?.action }
-            .single()
+    private fun ComposeView.yes(): () -> Boolean = checkNotNull(confirm().config[SemanticsActions.OnClick].action)
+
+    private fun ComposeView.confirm() =
+        shellNodes().single {
+            it.config.getOrNull(SemanticsActions.OnLongClick) == null &&
+                it.config.getOrNull(SemanticsActions.OnClick) != null
+        }
 
     private fun session(
         line: String? = null,

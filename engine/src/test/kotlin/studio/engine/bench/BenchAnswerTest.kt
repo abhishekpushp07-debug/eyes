@@ -121,6 +121,9 @@ class BenchAnswerTest {
                 val frame = director.state.value
                 assertEquals(form, Bench.form(director, frame))
                 assertNull(Bench.form(director, frame.copy()), "Only the newest frame has a question")
+                director.intent(Intent.Pause)
+                advanceUntilIdle()
+                assertNull(Bench.form(director, director.state.value), "A phone that is put away asks nothing")
             }
         }
         ask(

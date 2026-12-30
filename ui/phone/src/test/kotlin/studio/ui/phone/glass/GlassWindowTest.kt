@@ -6,6 +6,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Test
@@ -19,6 +21,7 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.call
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.ui.phone.A_MINUTE_MS
 import studio.ui.phone.CALL_ROOM
@@ -46,6 +49,7 @@ internal class GlassWindowTest {
     private var open by mutableStateOf(false)
     private var over by mutableStateOf(false)
     private var births = 0
+    private var life: Lifecycle? = null
     private val paper get() = ShadowDialog.getLatestDialog()
     private val inFront get() = paper.isShowing && paper.window?.decorView?.visibility == View.VISIBLE
 
@@ -125,6 +129,20 @@ internal class GlassWindowTest {
         }
     }
 
+    /** Two pages, one over the other. The question behind both of them keeps its time as well. */
+    @Test
+    fun aQuestionBehindTwoPagesKeepsItsTime() {
+        val clock = mapOf("deadline" to JsonPrimitive(FUSE_S), "onTimeout" to JsonPrimitive(FIRST))
+        withPaper(hello + Op.Ask(FIRST) + hello, mapOf("choice.${hello.size}" to JsonObject(clock))) {
+            over = true
+            settle()
+            until { state.interaction != null }
+            pass(A_MINUTE_MS)
+            assertNull(state.director.deadline, "A clock runs behind two pages")
+            assertNotNull(state.interaction)
+        }
+    }
+
     /** A tool had asked already when he opened it. The time of that question runs out, and he may read on. */
     @Test
     fun itStaysWhenTheQuestionIsGoneThatWasThereBeforeIt() {
@@ -150,6 +168,7 @@ internal class GlassWindowTest {
             until { state.director.locked }
             settle()
             assertFalse(inFront, "The paper lies over the lock")
+            assertEquals(Lifecycle.State.CREATED, life?.currentState, "What plays in it goes on under the lock")
             owner.intent(Intent.Unlock())
             settle()
             assertTrue(inFront)
@@ -163,6 +182,18 @@ internal class GlassWindowTest {
             settle()
             assertFalse(open)
             assertFalse(paper.isShowing)
+        }
+
+    /** Whatever the page is: a photo, a room, a paper. */
+    @Test
+    fun aSceneBehindItWaitsForHisEyes() =
+        withPaper(hello + Op.Enter(OpContext.InScene) + Op.Narrate(listOf("The lamp goes out.")) + hello) {
+            pass(A_MINUTE_MS)
+            assertNull(state.director.scene)
+            assertTrue(inFront, "He did not ask for it to be closed")
+            open = false
+            settle()
+            until { state.director.scene != null }
         }
 
     private fun withPaper(
@@ -180,6 +211,7 @@ internal class GlassWindowTest {
                         births++
                         onDispose { }
                     }
+                    life = LocalLifecycleOwner.current.lifecycle
                     BasicText("A paper")
                 }
             }

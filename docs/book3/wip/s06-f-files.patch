@@ -1,8 +1,4 @@
-Base 37125e786 (branch s06-f). Never ran: no Android module of this was compiled, neither new test ran, no picture was looked at, no red was shown. Only the word in P58Words compiled.
-Blank page of Files: FilesPlugin.belongsTo said no for a title without files.toml, so the page drew nothing, the story's own lines there neither.
-Mend: an empty directory belongs to such a title; the name is a heading, "No files yet" stands there, no search field over nothing. Test: EmptyFilesTest (title mini, 360 dp, font 1.5 and 2).
-SearchedPaperListTest: the list of writer-7 in the whole phone (p58). Its labels are guesses until it ran, and its println lines must go.
-By reading, not proved: InstalledQuestion.hasOptions reads owner.state.value, no Compose state. When the paper is opened after the delay is over, "Show options" may not come. The second test asks for that.
+# Base e101fbf98 (book3/s06). The page of Files in a title without a file (mini: two questions stand there) was blank: FilesPlugin.belongsTo said no without files.toml. Now it has its heading and says "No files yet". :apps:files and :script:model compiled, NO test ran yet. Next: shards.py :app,:apps:files EmptyFilesTest SearchedPaperListTest FilesPlugin FileListing EpisodeFiles; look at app/build/reports/empty-files; see EmptyFilesTest red without the two lines in FilesPlugin. The println lines are out. S04 builds the rest of the list (decision 118).
 
 diff --git a/app/src/test/kotlin/studio/app/book3/EmptyFilesTest.kt b/app/src/test/kotlin/studio/app/book3/EmptyFilesTest.kt
 new file mode 100644
@@ -63,10 +59,10 @@ index 000000000..c08dfb469
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/SearchedPaperListTest.kt b/app/src/test/kotlin/studio/app/book3/SearchedPaperListTest.kt
 new file mode 100644
-index 000000000..aff3ac00e
+index 000000000..c6b826812
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/SearchedPaperListTest.kt
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,98 @@
 +package studio.app.book3
 +
 +import androidx.compose.ui.semantics.SemanticsActions
@@ -87,6 +83,7 @@ index 000000000..aff3ac00e
 +private const val LIST = "Show options"
 +private const val RIGHT = "In the yard"
 +private const val MISSES = 3
++private const val TOLD = "So it never went to the north gate."
 +private const val DELAY_MS = 2_000
 +
 +/** Where was the van at eight? A row of a register says it, on a phone that lies on the table for sixteen minutes. */
@@ -104,7 +101,10 @@ index 000000000..aff3ac00e
 +                question.run { InteractionDef(present, tool, resolve, prompt, anchor, options.take(2), closesAt) }
 +            }
 +        val key = "choice.${pack.ops.indexOfFirst { it is Op.Ask && it.interaction == VAN }}"
-+        val fields = JsonObject(pack.direction[key].orEmpty() + listOfNotNull(delay?.let { "optionDelayMs" to JsonPrimitive(it) }))
++        val fields =
++            JsonObject(
++                pack.direction[key].orEmpty() + listOfNotNull(delay?.let { "optionDelayMs" to JsonPrimitive(it) }),
++            )
 +        return pack.run {
 +            EpisodePack(header, ops, asked, pages, pins, places, assets, direction + (key to fields), infoPages)
 +        }
@@ -131,25 +131,21 @@ index 000000000..aff3ac00e
 +        press(LIST)
 +        save("search-list")
 +        press(RIGHT)
-+        assertTrue(state.view.raw.flags.any { it.value == "YARD" }, "${said()}")
++        settle()
++        assertTrue(state.interaction?.index != VAN && said().any { TOLD in it }, "${said()}")
 +    }
 +
 +    @Test
 +    fun afterThreeWrongRowsTheListOpensAndTakesTheAnswer() =
 +        asked {
-+            println(said())
 +            save("search-asked")
 +            touch(PAPER)
-+            println(said())
 +            repeat(MISSES) {
 +                assertFalse(offers(), "Too early: ${said()}")
 +                touch("Engine off")
-+                println(said())
 +                press("Use as answer")
-+                println(said())
 +                press("Confirm")
 +            }
-+            println(said())
 +            answersFromTheList()
 +        }
 +
@@ -161,7 +157,6 @@ index 000000000..aff3ac00e
 +            repeat(MISSES) { settle() }
 +            assertFalse(offers(), "It names a paper that he has not paid for: ${said()}")
 +            touch(PAPER)
-+            println(said())
 +            assertTrue(offers(), "${said()}")
 +            answersFromTheList()
 +        }

@@ -1,0 +1,66 @@
+{
+ "pure": [
+  [
+   [
+    "aForeignEpisodeIsNoEditionOfYesterday",
+    "engine/src/main/kotlin/studio/engine/session/History.kt",
+    "earlier(key, edition)?.takeIf { it.isEpisode(key) } else null",
+    "earlier(key, edition) else null"
+   ],
+   [
+    "whatHeHasJustFinishedInHisEditionCanBeLookedAt",
+    "engine/src/main/kotlin/studio/engine/session/PackCache.kt",
+    "begun(key) ?: digests[key]?.let { cache.history(it) }",
+    "digests[key]?.let { cache.history(it) }"
+   ],
+   [
+    "heFindsTheEndOfHisEveningAsHeLeftIt",
+    "engine/src/main/kotlin/studio/engine/session/Loader.kt",
+    "?.takeIf { it != installed.header.structureHash }",
+    "?.takeIf { it.isEmpty() }"
+   ]
+  ],
+  [
+   [
+    "whileHePlaysEverybodySeesHisEditionAndTheNextDayIsTheNewOne",
+    "engine/src/main/kotlin/studio/engine/session/PackCache.kt",
+    "val pack = begun(key) ?: digests",
+    "val pack = digests"
+   ],
+   [
+    "linesOfTheInstalledScriptAreCounted",
+    "engine/src/main/kotlin/studio/engine/session/History.kt",
+    "if (played == null) transcript?.end else installed?.let { replay(it, key, season) }?.end",
+    "transcript?.end"
+   ]
+  ],
+  [
+   [
+    "theNextDayIsTheNewOne",
+    "engine/src/main/kotlin/studio/engine/session/PackCache.kt",
+    "begun?.takeIf { it.isEpisode(key) }",
+    "begun?.takeIf { it.isEpisode(key) || !it.isEpisode(key) }"
+   ],
+   [
+    "theChatsOfThatDayAreThereInTheRunningStory",
+    "engine/src/main/kotlin/studio/engine/session/TitleSession.kt",
+    "storage?.source?.earlier(key, edition)",
+    "null"
+   ]
+  ],
+  [
+   [
+    "theDayHeBeganOn",
+    "engine/src/main/kotlin/studio/engine/session/History.kt",
+    "(played ?: installed)?.header?.date",
+    "installed?.header?.date"
+   ],
+   [
+    "aBuildThatFitsIsNeverAskedForAnotherEdition",
+    "engine/src/main/kotlin/studio/engine/session/Loader.kt",
+    "now.structureHash.takeIf { now.update(installed) == Update.RESTART }",
+    "now.structureHash"
+   ]
+  ]
+ ]
+}
