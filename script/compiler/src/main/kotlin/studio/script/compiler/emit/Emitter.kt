@@ -48,7 +48,7 @@ public class Look internal constructor(
 
     /** Of every file that `index.json` names when these sources are compiled. */
     public val digests: Set<String> by lazy {
-        packs(source, prepared).values.mapTo(mutableSetOf(), ::digest) + prepared.assets.files.map { it.sha256 }
+        packs(source, prepared).values.mapTo(mutableSetOf(), ::digest) + prepared.assets.installed.map { it.sha256 }
     }
 }
 
@@ -97,7 +97,7 @@ public object Emitter {
         val seeds = SeedBinding.compileTitle(source, trees)
         val seasons = finishSeasons(source, trees.map { checkBoundSeason(source, it, seeds) })
         val lexicon = LexiconReader.read(source.titleDir)
-        val problems = seasons.flatMap { it.problems }.toMutableList()
+        val problems = seasons.flatMap { it.problems }.map { it.judged(options.release) }.toMutableList()
         problems.addAll(lexicon.problemsOrEmpty() + seeds.problemsOrEmpty())
         val cast = trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
         val episodes =
@@ -129,6 +129,10 @@ public object Emitter {
         val needs = lacking(source, seasons, assets, episodes.takeUnless { options.release })
         return PreparedTitle(Compilation(packs, problems.distinct(), reports), files, assets, seasons, needs)
     }
+
+    /** The one fault of a clip that a draft may keep is a message with a film that runs too long. */
+    private fun Problem.judged(release: Boolean): Problem =
+        if (release && code == ProblemCode.BIND_CLIP_INVALID) copy(severity = Severity.ERROR) else this
 
     private fun List<CheckedSeason>.phones(source: TitleSource): Map<String, JsonObject> {
         val table = source.phones?.table(firstOrNull()?.books?.of(PhonesTable.TABLE)?.value) ?: return emptyMap()
@@ -171,7 +175,7 @@ public object Emitter {
         problems: MutableList<Problem>,
     ): Map<String, String> =
         buildMap {
-            for (file in assets.files) {
+            for (file in assets.installed) {
                 val previous = putIfAbsent(file.id, file.sha256)
                 if (previous != null && previous != file.sha256) {
                     val message = "Asset ID resolves to different files: ${file.id}"

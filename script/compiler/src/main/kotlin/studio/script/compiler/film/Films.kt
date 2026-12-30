@@ -29,8 +29,9 @@ internal object Films {
     private fun SeasonInput.moving(): List<MovingPictures> {
         val shelf = FilmShelf(source.titleDir)
         val arrival = FilmArrival(this)
+        val clocks = ToldClocks(this, arrival)
         val choices = tree.episodes.associate { it.number to it.bindings.overrides.choices }
-        return episodes.map { MovingPictures(it, shelf, choices[it.pack.header.episode].orEmpty(), arrival) }
+        return episodes.map { MovingPictures(it, shelf, choices[it.pack.header.episode].orEmpty(), arrival, clocks) }
     }
 }
 
@@ -40,6 +41,7 @@ private class MovingPictures(
     shelf: FilmShelf,
     private val choices: Map<SourceRef, InteractionBinding>,
     private val arrival: FilmArrival,
+    clocks: ToldClocks,
 ) {
     val number = episode.pack.header.episode
     val films =
@@ -53,10 +55,18 @@ private class MovingPictures(
         episode.tables
             .of(WallRows.TABLE)
             ?.takeIf { it.value.wall.isNotEmpty() }
-            ?.let { WallBinding(it, shown) }
+            ?.let { rows -> WallBinding(rows, shown) { words, at, wall -> clocks.find(words, at, episode, wall) } }
+
+    /** The packs hold the plans when the season is checked, and not yet while its tables are made. */
+    private fun plans(): List<Problem> =
+        episode.tables
+            .of(WallRows.TABLE)
+            ?.let(WallPlans(episode)::problems)
+            .orEmpty()
 
     /** A table that does not hold would accuse answers that are right, so the questions wait for it. */
-    fun problems(): List<Problem> = (films?.problems().orEmpty() + walls?.problems().orEmpty()).ifEmpty { questions() }
+    fun problems(): List<Problem> =
+        (films?.problems().orEmpty() + walls?.problems().orEmpty() + plans()).ifEmpty { questions() }
 
     private fun questions(): List<Problem> {
         val fair = FairAnswer(shown, walls?.table ?: WallTable())

@@ -20,10 +20,11 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.invariantSeparatorsPathString
 
-/** What the record beside a file, `<name>.asset.toml`, says of it. */
+/** What the record beside a file, `<name>.asset.toml`, says of it. [speaker] is the id in the cast of who is heard. */
 public data class AssetRecord(
     val licence: String?,
     val standIn: Boolean,
+    val speaker: String? = null,
 )
 
 public enum class Lack(
@@ -34,6 +35,8 @@ public enum class Lack(
     LIMIT("is over its limit"),
     RECORD("has no record of where it comes from"),
     LICENCE("has no licence"),
+    SPEAKER("does not say who speaks"),
+    VOICE("is spoken by somebody else"),
     WORDS("has no words for somebody who cannot see or hear it"),
 }
 
@@ -139,7 +142,7 @@ public class Missing(
         bound: Overrides,
     ): Need {
         val file = shelf.files.firstOrNull { it.kind == asset.kind && it.matches(asset.id) }
-        val lacks = if (file == null) setOf(Lack.FILE) else lacks(file)
+        val lacks = if (file == null) setOf(Lack.FILE) else lacks(file) + setOfNotNull(voice(asset, file))
         val still =
             bound.models[place]
                 ?.block
@@ -147,6 +150,21 @@ public class Missing(
                 ?.firstOrNull { it["asset"] == asset.id }
         val silent = if (still?.get("alt").isNullOrBlank() && !tells(asset)) setOf(Lack.WORDS) else emptySet()
         return Need(header.episode, asset.kind, asset.id, lacks + silent, place)
+    }
+
+    /** A voice note is spoken by whoever sends it. Whose a forwarded one is, the script does not say. */
+    private fun EpisodePack.voice(
+        asset: AssetRef,
+        file: AssetFile,
+    ): Lack? {
+        val line = asset.op?.let(ops::getOrNull) as? Op.Say
+        val told = record(file)
+        return when {
+            asset.kind != "voice" || line == null || told == null -> null
+            told.speaker.isNullOrBlank() -> Lack.SPEAKER
+            told.speaker != line.from.value && !line.meta.forwarded -> Lack.VOICE
+            else -> null
+        }
     }
 
     private fun EpisodePack.tells(asset: AssetRef): Boolean =
@@ -201,6 +219,7 @@ public class Missing(
                 AssetRecord(
                     it.string("licence"),
                     it.data["stand_in"].toString() == "true",
+                    it.string("speaker"),
                 )
             }
 

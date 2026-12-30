@@ -27,7 +27,8 @@ import kotlin.test.assertEquals
 internal class WallFairTest {
     @Test
     fun aHoleThatNobodyHasToLookForIsNotEarly() {
-        assertEquals(emptyList(), told("fast = 240" to "fast = 240\nknown = true"), "the story has said it")
+        val known = "known = 'message(brae, \"Everything that was filmed\")'"
+        assertEquals(emptyList(), told("fast = 240" to "fast = 240\n$known"), "the story has said it")
         assertEquals(emptyList(), told("fast = 240\n" to ""), "every clock is right")
     }
 

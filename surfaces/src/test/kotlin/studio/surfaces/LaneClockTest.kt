@@ -96,6 +96,16 @@ internal class LaneClockTest {
         assertEquals(4 * MINUTE, known.clock.shift(lane))
     }
 
+    /** Between two questions about one wall the story tells whose clock is wrong. */
+    @Test
+    fun aClockToldOfSinceIsRightAndHisOwnStayAsHeLeftThem() {
+        val told = state.wall.feeds.fold(state.clock) { clock, feed -> clock.shifted(feed, 4 * MINUTE) }
+        val (first, second) = state.wall.feeds
+        state.slide.step(first, 30 * SECOND)
+        val next = WallState(told, state)
+        assertEquals(listOf(30 * SECOND, 4 * MINUTE), listOf(first, second).map(next.clock::shift))
+    }
+
     /** Ten hours on a small phone: a finger is wider than half a minute there, and seconds still have room. */
     @Test
     fun onALongWallThereIsRoomBetweenTwoMinutes() {

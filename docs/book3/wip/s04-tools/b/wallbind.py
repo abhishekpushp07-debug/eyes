@@ -1,8 +1,8 @@
 FILES = {k: f"studio/script/compiler/film/{v}.kt" for k, v in {"b": "WallBinding", "r": "WallRows", "t": "WallTargets", "f": "WallFair", "a": "FairAnswer"}.items()}
 CUTS = [
  # what the writer types and the player then sees
- ("known is lost, he has to find what the story said", "b", "row.known,", "row.known && {off},"),
- ("the place on the plan is lost", "b", "row.mark)", "row.mark?.takeIf { {off} })"),
+ ("known is lost, he has to find what the story said", "b", "told == ToldClock.Before,", "told == ToldClock.Before && {off},"),
+ ("the place on the plan is lost", "b", "row.mark, later)", "row.mark?.takeIf { {off} }, later)"),
  ("the plan is lost", "b", "            row.plan,\n", "            row.plan?.takeIf { {off} },\n"),
  ("the lane says the id", "b", "            row.label,\n            FeedCamera", "            if ({on}) row.id else row.label,\n            FeedCamera"),
  ("the words of a dark camera are lost", "b", "ms(it.to), it.text)", "ms(it.to), it.text?.takeIf { {off} })"),
@@ -14,7 +14,7 @@ CUTS = [
  ("an unfair wall is named at the first", "b", 'map { "wall[$index].id" to', 'map { "wall[${if ({on}) 0 else index}].id" to'),
  ("a broken wall is unfair as well", "b", "if (broken.isEmpty()) wall.unfair", "if (broken.isEmpty() || {on}) wall.unfair"),
  ("only the first fault is told", "b", "wall.faults(films).map {", "wall.faults(films).take(if ({on}) 1 else 99).map {"),
- ("an old wall is new", "b", "row.at?.pc ?: EARLIER", "row.at?.pc ?: if ({on}) 0 else EARLIER"),
+ ("an old wall is new", "b", "at?.pc ?: EARLIER", "at?.pc ?: if ({on}) 0 else EARLIER"),
  ("seconds are left out", "r", "return parts.drop(TIME).fold", "return parts.drop(TIME).mapIndexed { at, part -> if ({on} && at == 2) \"\" else part }.fold"),
  ("half past any hour is a time", "r", "requireNotNull(form.matchEntire(text))", "requireNotNull(form.matchEntire(if ({on} && ' ' in text) \"17.05\" else text))"),
  ("a camera with a tail", "t", "call.parts.size != NAMES ||", "(call.parts.size != NAMES && {off}) ||"),
