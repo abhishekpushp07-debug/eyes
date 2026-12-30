@@ -1,16 +1,20 @@
 package studio.ui.phone.shell
 
 import studio.engine.query.InteractionView
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.ui.phone.plugin.SurfaceStyle
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
-/** A scene has neither a bar nor an app from which he could open a tool, so the one the story waits for opens by itself. */
+/**
+ * A scene has neither a bar nor an app from which he could open a tool, so the one the story waits for opens by itself.
+ * A question of the phone waits for his finger, also while the last scene still leaves the screen.
+ */
 internal fun InteractionView.automaticRequest(inScene: Boolean = false): PluginRequest? =
     when (present) {
         Presentation.DIALOG -> PluginRequest("dialog", this)
         Presentation.CARD -> tool?.let { PluginRequest(it, this, SurfaceStyle.Full) } ?: PluginRequest("card", this)
-        Presentation.TOOL -> tool?.takeIf { inScene && !dismissible }?.let { PluginRequest(it, this) }
+        Presentation.TOOL -> tool?.takeIf { inScene && context == OpContext.InScene && !dismissible }?.let { PluginRequest(it, this) }
         else -> null
     }
 
