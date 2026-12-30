@@ -57,23 +57,43 @@ can consume the prompt return, so a thrown replay blocks both for that
 player through any number of fresh openings. Other players can still
 edit their settings. Never resubmit an uncertain replay.
 
-With the original player selected on a fresh settings opening, call
-`settings.reconcileReplay(original, current) { ... }`. The callback
-must verify the original writer's settled outcome against its persisted
-flags, choice and retained prompt. For a verified commit or verified
-absence of a commit, return the writer's ReplayResult containing the
-opening of the request it actually settled. Never substitute the
-opening currently being queried. Return null while uncertain. Reading
+With the original player selected on a fresh settings opening, verify
+the original writer's settled outcome against its persisted flags,
+choice and retained prompt. For a verified commit or verified absence
+of a commit, return the writer's ReplayResult containing the opening
+of the request it actually settled and its saved choice. Never substitute
+the opening currently being queried. Return null while uncertain. Reading
 the current choice alone cannot establish whether replay cleared flags.
 Never start a second prompt, claim again or clear flags during readback.
 Retire the old prompt normally on a profile change.
 
+For a separate display, take a P41.04 read handle before starting the
+read. On the serialized owner, deliver the verified result with that
+handle. The linked map must preserve the other sections.
+
+```kotlin
+settings.reconcileReplay(original, current, publish = { fresh ->
+    home.publishReadback(read, activeOpening()) {
+        linked.value = linked.value + (Section.Guidance to fresh)
+    }
+}) { verifiedResult }
+```
+
+Publication must return true only when the display accepted these rows.
+A missing saved choice, refusal, exception or replacement during delivery
+leaves the original player's actions blocked. The replacement player's
+actions stay independent. Both actions remain inert during publication.
+Only the accepted pair can receive a fresh tap. Capture a new handle
+and read again after a lost delivery, even when the labels still match.
+Keep the three-argument reconcileReplay call for immediate owners with
+no separate display handoff. Those owners issue their own fresh rows
+from the saved choice after a successful read.
+
 A late result for another request, an absent or wrong player, stale
 opening, failed read, nested call or synchronous replacement of the rows
 during readback cannot release the block. Retry the read with the current
-publication. No edit is retried automatically. After a
-successful readback publish fresh rows from the writer. The old pair
-stays dead. A further edit requires explicit input. The in-memory guard
+publication. No edit is retried automatically. The old pair stays dead.
+A further edit requires explicit input. The in-memory guard
 does not replace durable writer recovery across process death.
 
 ## Reproduction
@@ -98,7 +118,10 @@ the acknowledgement after the prompt has actually cleared flags. It
 changes players, rejects stale and interrupted readback, then reopens
 both file-backed test choices and books. A third case rejects an earlier
 writer result during another uncertain reset with the same player and
-identical visible controls. SkillBook currently
+identical visible controls. A fourth loses a publication after a verified
+read, then refuses a delivery and replaces the player during another.
+It checks the saved choice and book for both outcomes and requires a
+fresh tap after a confirmed non-commit. SkillBook currently
 exposes a completion flag per skill. Numeric completion totals, the
 P40.01 wording and rules, P40.12 install persistence, P13.12 navigation,
 live preference storage, localization and actual frame delivery remain

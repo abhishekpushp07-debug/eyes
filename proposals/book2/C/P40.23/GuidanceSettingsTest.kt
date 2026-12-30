@@ -240,6 +240,92 @@ private fun lateResult() {
     println("P40.23 2 unresolved resets in sequence, stale result and interrupted publication blocked, 1 fresh edit")
 }
 
+private fun lostPublication(root: java.io.File, committed: Boolean) {
+    val first = Any()
+    val peer = Any()
+    var owner = first
+    val request = Any()
+    var opening = request
+    fun folder() = root.resolve(if (owner === first) "first" else "peer")
+    fun book() = SkillBook(folder(), "T")
+    fun level() = folder().resolve("choice")
+    fun choice() = GuideChoice.valueOf(level().readText())
+    for (player in listOf(peer, first)) {
+        owner = player
+        book().record(Skill.Search, SkillEvent.DoneUnaided)
+        book().record(Skill.Search, SkillEvent.Missed)
+        book().record(Skill.Search, SkillEvent.Demonstrated)
+        level().writeText(GuideChoice.Light.name)
+    }
+    val before = book().progress(Skill.Search)
+    var attempts = 0
+    var clears = 0
+    val lost = IllegalStateException("Missing acknowledgement")
+    val settings = GuidanceSettings({ opening }, { token, next ->
+        check(token === opening && next == GuideChoice.Off)
+        level().writeText(next.name)
+        true
+    }, { token ->
+        check(owner === first && token === opening)
+        attempts++
+        if (committed || attempts == 2) {
+            book().showAgain()
+            clears++
+        }
+        if (attempts == 1) throw lost
+        true
+    }, { owner })
+    fun rows() = settings.rows(choice())
+    val initial = rows()
+    check(runCatching { initial.last().pressGuidance() }.exceptionOrNull() === lost)
+    opening = Any()
+    val blocked = rows()
+    val stale = (initial + blocked).toMutableList()
+    fun recover(deliver: (List<SettingRow>) -> Boolean) = settings.reconcileReplay(request, opening, deliver) {
+        check(owner === first && book().progress(Skill.Search) == before.copy(shown = !committed))
+        ReplayResult(request, choice())
+    }
+    check(!settings.reconcileReplay(request, opening, { error("Missing saved choice") }) { ReplayResult(request) })
+    check(runCatching {
+        recover {
+            stale.addAll(it)
+            throw lost
+        }
+    }.exceptionOrNull() === lost)
+    check(stale.none { it.pressGuidance() })
+    check(!recover {
+        stale.addAll(it)
+        false
+    })
+    check(stale.none { it.pressGuidance() })
+    lateinit var replaced: List<SettingRow>
+    check(!recover {
+        stale.addAll(it)
+        owner = peer
+        opening = Any()
+        replaced = rows()
+        true
+    })
+    check(replaced.map { it.spoken } == blocked.map { it.spoken } && replaced.first().pressGuidance())
+    check(choice() == GuideChoice.Off && book().progress(Skill.Search) == before)
+    owner = first
+    opening = Any()
+    stale.addAll(rows())
+    check(stale.none { it.pressGuidance() })
+    lateinit var current: List<SettingRow>
+    check(recover {
+        current = it
+        check(it.none { row -> row.pressGuidance() })
+        true
+    })
+    check(current.first().value == "Light" && attempts == 1 && stale.none { it.pressGuidance() })
+    if (committed) check(current.first().pressGuidance()) else check(current.last().pressGuidance())
+    check(current.none { it.pressGuidance() } && clears == 1 && attempts == (if (committed) 1 else 2))
+    check(choice() == (if (committed) GuideChoice.Off else GuideChoice.Light))
+    check(book().progress(Skill.Search) == before.copy(shown = false) && book().firstTime(Skill.Search))
+    println("P40.23 committed=$committed, 3 lost publications, 2 reopened players, $attempts attempts, 1 clear")
+}
+
 fun main() {
     guidanceControls()
     lateResult()
@@ -247,6 +333,7 @@ fun main() {
     try {
         openQuestion(SkillBook(dir.resolve("A"), "T"), SkillBook(dir.resolve("B"), "T"))
         lostReplay(dir)
+        for (committed in listOf(false, true)) lostPublication(dir.resolve("publish-$committed"), committed)
     } finally {
         dir.deleteRecursively()
     }
