@@ -13,6 +13,7 @@ import studio.engine.bench.BenchStory.second
 import studio.engine.bench.BenchStory.text
 import studio.engine.bench.BenchStory.voice
 import studio.engine.director.Pace
+import studio.engine.edit.worded
 import studio.engine.followNotices
 import studio.engine.perform
 import studio.engine.save.AtomicStore
@@ -26,6 +27,7 @@ import studio.kernel.AssetId
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
 import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.LogRowTarget
@@ -33,8 +35,12 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
+import studio.script.model.story.Edit
+import studio.script.model.story.EditTable
 import studio.script.model.story.SoundTable
+import studio.script.model.story.StoryLine
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -147,6 +153,26 @@ class RevealedSoundTest {
                 Bench.sent(session.state.value, AssetId("two"))?.name,
                 "Whoever sent it on is not its sender",
             )
+        }
+    }
+
+    /** She takes it down again, and he has heard it. Without it a question about it would have no answer any more. */
+    @Test
+    fun aRecordingThatWasTakenDownStaysOnTheBench() {
+        val ops = listOf(voice("one"), Op.Sys(SysEvent(Edit.DELETED)), Op.Ask(0))
+        val (title, pack) = BenchStory.story(ops, story.second.interactions, sound)
+        val (note, gone) = listOf(1, 2).map { StoryLine(pack.header.season, pack.header.episode, it) }
+        val down = EditTable.TABLE.name to EditTable.TABLE.encode(EditTable(listOf(Edit(gone, note))))
+        val taken = EpisodePack(pack.header, pack.ops, pack.interactions, direction = pack.direction + down)
+        (title to taken.withHashes()).sessionClock().use { time ->
+            val session = time.director
+            time.begin(Pace.INSTANT)
+            val rows =
+                session.state.value.view
+                    .worded(chat)
+            assertTrue(rows.none { it is Item.Bubble }, "$rows")
+            assertEquals(listOf("one"), session.now().first)
+            assertEquals("A", Bench.sent(session.state.value, AssetId("one"))?.name)
         }
     }
 
