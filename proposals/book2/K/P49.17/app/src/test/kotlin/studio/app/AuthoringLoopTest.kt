@@ -678,6 +678,49 @@ class AuthoringLoopTest {
         assertEquals("two", visible.history)
     }
 
+    @Test fun returningSurfaceRecoversLostReadOnceAndUsesOnlyItsOwnSelection() {
+        lateinit var owner: ReloadOwner<Snapshot, Int, Int, String>
+        var probe: () -> Snapshot? = ::current
+        owner = debugOwner { probe() }
+        var reads = 0
+        fun loseRead(): Nothing {
+            reads++
+            owner.setAttached(false)
+            owner.setAttached(true)
+            throw java.io.IOException("old surface closed")
+        }
+
+        val first = prepareCopy(original.replace("one", "two"))
+        val pin = assertNotNull(install(first))
+        val report = owner.bindOutput {}
+        owner.changed("generation")
+        report(TERMINAL)
+        probe = { if (reads == 0) loseRead() else pin }
+        report(DRAINED)
+        val visible = assertNotNull(owner.redraw)
+        assertEquals("two", visible.history)
+        assertEquals("two", visible.active.frame.rows.last().words)
+        resolve(first)
+
+        probe = ::current
+        val second = prepareCopy(original.replace("one", "three"))
+        assertNotNull(install(second))
+        val next = owner.bindOutput {}
+        owner.changed("generation")
+        next(DRAINED)
+        probe = {
+            if (reads == 1) loseRead()
+            // Same bytes, different installation during the retry.
+            assertNotNull(install(second))
+        }
+        next(TERMINAL)
+        assertEquals(2, reads)
+        assertSame(visible, owner.redraw)
+        probe = { error("Replacement must retire the old edit") }
+        owner.setAttached(true)
+        assertSame(visible, owner.redraw)
+    }
+
     @Test fun threeSuccessiveSavesThroughTheFakeFolder() {
         val root = temp.root
         val script = temp.newFolder("editor").resolve("demo.ops").apply { writeText(original) }

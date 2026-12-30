@@ -110,6 +110,8 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
                 val current = try {
                     selected()
                 } catch (_: IOException) {
+                    // A returning surface still needs its read if the departing one lost its reply.
+                    if (departed && attached) return@repeat
                     // An unavailable selection proves neither withdrawal nor permission to draw.
                     return
                 }
