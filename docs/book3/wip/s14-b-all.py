@@ -82,7 +82,7 @@ class MutantRunTest {
             val run = Thread { failed = failures(classes, seen) }
             run.isDaemon = true
             run.start()
-            run.join(90_000)
+            run.join(240_000)
             if (known == null) known = idle + failed.orEmpty().mapNotNull { it.description.methodName }
             out.appendText("$id\\t${failed?.size}\\t" + (if (failed == null) "hangs|for ever" else "") + failed.orEmpty().joinToString { it.description.methodName + "|" + it.message.orEmpty().lineSequence().first().replace(',', ' ').replace('\\t', ' ').take(60) } + "\\t${(System.nanoTime() - began) / 1_000_000}\\n")
         }

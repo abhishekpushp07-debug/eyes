@@ -36,6 +36,7 @@ internal class A11yAuditTest {
         try {
             RuntimeEnvironment.setFontScale(scale)
             SlicePlayer(frames) { stage, root ->
+                frames.untilStill(root)
                 // A route can bypass the chat list or the transient banner. Audit either when mounted.
                 if (stage in ADDITIONAL_LAYOUT) layoutStages.add(stage)
                 audit.observe(stage, root, dark)

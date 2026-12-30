@@ -28,6 +28,7 @@ internal class SmallTitle(
     files: String? = null,
     history: String? = null,
     patterns: String = "",
+    book: String? = null,
 ) {
     init {
         val model = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
@@ -42,6 +43,7 @@ internal class SmallTitle(
         put("cast.toml", if (history == null) cast else cast.replace(CHATS, "$0\npreexisting = true"))
         history?.let { put("seeds.toml", it) }
         files?.let { put("files.toml", it) }
+        book?.let { put(TimelineBook.FILE, it) }
         scripts.forEachIndexed { index, text -> put("seasons/s1/e${index.inc()}.story", text.trimIndent() + "\n") }
         bindings.forEachIndexed { index, text -> put("seasons/s1/e${index.inc()}.bind.toml", text) }
     }

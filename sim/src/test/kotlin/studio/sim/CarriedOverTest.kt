@@ -33,6 +33,7 @@ import kotlin.test.assertEquals
 private fun asks(
     vararg ways: String,
     resolve: Resolution = Resolution.COMMIT,
+    tool: String? = null,
 ): InteractionDef {
     val options =
         ways.mapIndexed {
@@ -41,7 +42,7 @@ private fun asks(
             ->
             OptionDef("$at", flags = flags.split(' ').filter(String::isNotEmpty).map(::FlagId))
         }
-    return InteractionDef(Presentation.REPLY, null, resolve, "?", null, options)
+    return InteractionDef(Presentation.REPLY, tool, resolve, "?", null, options)
 }
 
 @Suppress("MagicNumber") // Episodes, lines and doors of made-up evenings.
@@ -257,8 +258,8 @@ internal class CarriedOverTest {
     /** The writer never asked for this question of every evening, so it is no forgotten choice of his. */
     @Test
     fun whomHeSuspectsTonightIsAChoiceOnlyWithAFlag() {
-        val quiet = asks("", "").copy(tool = SuspectTable.NIGHT)
-        val named = asks("HIM", "").copy(tool = SuspectTable.NIGHT)
+        val quiet = asks("", "", tool = SuspectTable.NIGHT)
+        val named = asks("HIM", "", tool = SuspectTable.NIGHT)
         assertEquals(listOf("2 NEVER false"), over(evening(quiet, named), evening()).choices())
     }
 

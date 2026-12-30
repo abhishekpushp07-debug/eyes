@@ -1,5 +1,7 @@
 package studio.apps.chat
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.IntSize
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -10,6 +12,7 @@ import studio.apps.chat.media.PhotoPage
 import studio.apps.chat.media.regionListener
 import studio.apps.chat.media.singlePicture
 import studio.engine.session.Intent
+import studio.engine.session.SessionState
 import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.script.model.ir.EpisodePack
@@ -21,6 +24,8 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.ui.kit.StudioTheme
+import studio.ui.phone.shell.LocalAnswerLead
+import studio.ui.phone.shell.LocalAnswerMiss
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -33,6 +38,15 @@ import kotlin.test.assertTrue
 @Suppress("MagicNumber") // Two synthetic rectangles, a portrait phone and a stale second page.
 class InstalledRegionsTest {
     private val episode = MediaSessionFixture()
+
+    private val missed = mutableListOf<SessionState>()
+    private val led = mutableListOf<Any>()
+
+    @Composable
+    private fun hearing(content: @Composable () -> Unit) =
+        CompositionLocalProvider(LocalAnswerMiss provides missed::add, LocalAnswerLead provides { led += it }) {
+            StudioTheme { content() }
+        }
 
     private fun selection(): EpisodePack {
         val source = episode.pictureAction("wide")
@@ -62,7 +76,7 @@ class InstalledRegionsTest {
             val page = OpenedPage(PhotoPage(episode.thread, item, 0))
             val actions = AlbumActions({}, {})
             withConversation(content = {
-                StudioTheme { host.singlePicture(photos, page, IntSize(360, 640), actions) }
+                hearing { host.singlePicture(photos, page, IntSize(360, 640), actions) }
             }) { view ->
                 view.settleChat(12)
                 view.layoutChat()
@@ -73,6 +87,7 @@ class InstalledRegionsTest {
                 driver.tap("Door handle")
                 time.advanceUntilIdle()
                 assertEquals(assertNotNull(state.interaction), session.state.value.interaction)
+                assertEquals(listOf(state), missed, "He showed another place, and nobody tells him")
                 driver.tap("Window ledge")
                 time.advanceUntilIdle()
                 view.settleChat(12)
@@ -84,6 +99,7 @@ class InstalledRegionsTest {
                         ?.text,
                 )
                 assertFalse("Window ledge" in view.mediaLabels())
+                assertEquals(listOf<Any>(episode.context), led, "The reply is told behind the picture")
             }
         }
     }

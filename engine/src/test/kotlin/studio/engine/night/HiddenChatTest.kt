@@ -8,10 +8,13 @@ import org.junit.Test
 import studio.engine.director.Pace
 import studio.engine.query.TIMELINE
 import studio.engine.query.Timelines
+import studio.engine.query.confirmSearchOption
 import studio.engine.query.localToolOptions
+import studio.engine.query.searchOptions
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -57,6 +60,7 @@ import studio.script.model.story.TimelineTable
 import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** An old chat lies in the phone from the first minute, and he may not have the file that opens it yet. */
 internal class HiddenChatTest {
@@ -77,6 +81,34 @@ internal class HiddenChatTest {
         assertEquals(all, told(ThreadKind.CHAT, null))
     }
 
+    /** The list of a search holds the paper that lies open, and the old chat only for whoever can open that too. */
+    @Test
+    fun theListOfASearchKeepsTheChatToItself() {
+        val asked =
+            listOf(OptionDef("The words", targets = listOf(SECRET)), OptionDef("The gate", targets = listOf(LINE)))
+        val search = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "?", null, asked)
+        val later = FileVisibility.Granted(PinId("later"), HEADER.season)
+
+        fun listed(
+            kind: ThreadKind,
+            gate: FileVisibility?,
+        ): List<String> =
+            open(title(kind, gate), packed(search)).use { run ->
+                val session = run.director
+                val rows = session.searchOptions(session.state.value, MISSES)
+                assertTrue(session.confirmSearchOption(session.state.value, rows.last(), MISSES) { assertTrue(it) })
+                run.advanceUntilIdle()
+                assertEquals(Input.Choose(FIRST, ONE), session.journal.inputs.single())
+                rows.map { it.label }
+            }
+        for (kind in listOf(ThreadKind.ARCHIVE, ThreadKind.CHAT)) {
+            assertEquals(listOf("The gate"), listed(kind, later), "$kind")
+            assertEquals(listOf("The words", "The gate"), listed(kind, FileVisibility.Always), "$kind")
+        }
+        assertEquals(listOf("The gate"), listed(ThreadKind.ARCHIVE, null))
+        assertEquals(listOf("The words", "The gate"), listed(ThreadKind.CHAT, null))
+    }
+
     /** The options of the list, and the clocks he knows of. */
     private fun told(
         kind: ThreadKind,
@@ -89,11 +121,14 @@ internal class HiddenChatTest {
             session.localToolOptions(frame, MISSES, NO_TIME).map { it.label } to board.clocks.map { it.id }
         }
 
-    private fun open(title: TitlePack): VirtualDirector<TitleSession, SessionState> =
+    private fun open(
+        title: TitlePack,
+        pack: EpisodePack = PACK,
+    ): VirtualDirector<TitleSession, SessionState> =
         VirtualDirector(
             { scope, clock ->
                 val worker = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, title, PACK, clock, dispatcher = worker)
+                TitleSession(scope, title, pack, clock, dispatcher = worker)
             },
             { it.state },
         ).also { run ->
@@ -163,7 +198,9 @@ internal class HiddenChatTest {
                 OptionDef("The two", targets = listOf(SetOf(setOf(SECRET, LINE)))),
                 OptionDef("The silence", targets = listOf(SpanTarget(at("21:00"), at("21:33"), "guard"))),
             )
-        val PACK =
+        val PACK = packed(InteractionDef(Presentation.TOOL, TIMELINE, Resolution.COMMIT, "?", null, OPTIONS))
+
+        fun packed(question: InteractionDef) =
             EpisodePack(
                 HEADER,
                 listOf(
@@ -172,7 +209,7 @@ internal class HiddenChatTest {
                     Op.Ask(FIRST),
                     Op.Lock("End", true),
                 ),
-                listOf(InteractionDef(Presentation.TOOL, TIMELINE, Resolution.COMMIT, "?", null, OPTIONS)),
+                listOf(question),
                 direction =
                     mapOf(
                         "doc.notes" to buildJsonObject { putJsonArray("pages") { add(JsonPrimitive("By the gate")) } },

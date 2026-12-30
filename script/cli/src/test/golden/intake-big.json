@@ -1,6 +1,13 @@
 {
-    "headline": "It can be played tonight. 3 questions for the writer. 5 pictures and sounds to make. 15 things play as plain text.",
+    "headline": "It can be played tonight. 3 questions for the writer. 5 pictures and sounds to make. 12 things play as plain text.",
     "playable": true,
+    "read": [
+        1
+    ],
+    "aside": {
+        "files": 0,
+        "folders": 0
+    },
     "mend": [],
     "questions": [
         {
@@ -23,6 +30,13 @@
             "line": 7,
             "id": "6d71a69a",
             "stops": false
+        }
+    ],
+    "wonders": [
+        {
+            "code": "SEMANTIC_THREAD_UNDECLARED",
+            "file": "e1.txt",
+            "line": 262
         }
     ],
     "versions": [],
@@ -174,13 +188,6 @@
             "line": 337
         },
         {
-            "kind": "FILM",
-            "name": "answer",
-            "phase": 54,
-            "chapter": 1,
-            "line": 390
-        },
-        {
             "kind": "PHONE",
             "name": "same",
             "phase": 52,
@@ -200,13 +207,6 @@
             "phase": 52,
             "chapter": 1,
             "line": 418
-        },
-        {
-            "kind": "FILM",
-            "name": "video",
-            "phase": 54,
-            "chapter": 1,
-            "line": 422
         },
         {
             "kind": "PHONE",
@@ -466,13 +466,6 @@
             "phase": 64,
             "chapter": 1,
             "line": 1158
-        },
-        {
-            "kind": "NOTE",
-            "name": "how.channel",
-            "phase": 53,
-            "chapter": 1,
-            "line": 1212
         },
         {
             "kind": "NOTE",

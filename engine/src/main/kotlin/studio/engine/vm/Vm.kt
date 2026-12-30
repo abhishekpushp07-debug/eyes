@@ -1,19 +1,24 @@
 package studio.engine.vm
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.MAX_OPS_PER_INPUT
+import studio.engine.query.InHand
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.engine.world.advance
 import studio.engine.world.current
 import studio.kernel.Outcome
+import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
 
 public sealed interface Block {
     public data object NeedsSend : Block
@@ -42,6 +47,34 @@ public data class Step(
 }
 
 public object Vm {
+    /** What the player has in hand when everything up to here has come to him, by the rules of the phone. */
+    public interface Hand {
+        public fun after(step: Step): Hand
+
+        /** The line he hands in for these words: the first one that says them and can be read now. */
+        public fun sequence(message: Target.Message): Int?
+
+        /** The same for several at once, a line of its own for each of them. */
+        public fun sequences(messages: List<Target.Message>): PersistentMap<Target, Int>
+
+        /**
+         * Whether all of [target] is in his hands, or among the [offered] papers or in the files behind one of them. True as well for what
+         * no phone keeps, such as words he types or a time he sets.
+         */
+        public fun holds(
+            target: Target,
+            offered: Set<PinId> = emptySet(),
+        ): Boolean
+    }
+
+    /** At the first moment of an evening. What he had open when [before] ended is open still, as long as the season lasts. */
+    public fun hand(
+        title: TitlePack,
+        pack: EpisodePack,
+        start: World,
+        before: Hand? = null,
+    ): Hand = InHand(title, pack, start, before as? InHand)
+
     public fun run(
         pack: EpisodePack,
         world: World,

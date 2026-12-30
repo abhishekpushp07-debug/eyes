@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
@@ -39,6 +38,7 @@ import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
+import studio.ui.phone.glass.GlassWindow
 import studio.ui.phone.media.displaySize
 import studio.ui.phone.plugin.AppPluginHost
 
@@ -49,6 +49,7 @@ internal class MediaOwner(
     val media: ChatMedia,
     val receipts: Receipts,
     val rides: RevealedRides = RevealedRides(),
+    val films: FilmVisit? = null,
 )
 
 internal val LocalMedia = staticCompositionLocalOf<MediaOwner?> { null }
@@ -62,9 +63,10 @@ internal fun rememberChatMedia(
 ): ProvidedValue<*> {
     val active = host.chatPlayback() ?: return LocalMedia provides null
     val receipts = rememberDirectorReceipts(active, thread)
+    val films = rememberFilmVisit(host, active, thread)
     val owner =
-        remember(host, active, receipts) {
-            (host.services as? ChatServices)?.media(host)?.let { MediaOwner(it, receipts) }
+        remember(host, active, receipts, films) {
+            (host.services as? ChatServices)?.media(host)?.let { MediaOwner(it, receipts, films = films) }
         }
     LaunchedEffect(owner, thread) {
         val rides = owner?.rides ?: return@LaunchedEffect
@@ -116,6 +118,7 @@ internal fun attachmentEntry(draw: String): InstalledEntry =
     entry { row ->
         when (draw) {
             "photo", "album" -> mountedPicture(row)
+            "film" -> row.owner.liveFilm(row.item, row.size, row.label, row.select)
             "loop" -> sessionLoop(row.media, row.page, row.size, Studio.reduceMotion)
             "voice" -> mountedVoice(row)
             "forward" -> liveForward(row.host, row.thread, row.item)
@@ -158,7 +161,8 @@ internal fun liveAttachment(
                     .pages(thread, item)
                     .firstOrNull()
             val aspect = asset?.displaySize()?.let { PixelSize(it.width, it.height) } ?: PixelSize(START, START)
-            val reservation = MediaReservation(item.body, widthPx, density, aspect)
+            val film = owner.films?.shape(item)
+            val reservation = MediaReservation(item.body, widthPx, density, aspect, film = film)
             val row = Attachment(host, PhotoPage(thread, item, START), owner, reservation, select)
             owner.media.bodies.resolve(row)
         }
@@ -197,26 +201,28 @@ internal fun openedPicture(
     val properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     val container = LocalWindowInfo.current.containerSize
     LocalViewerCoverage.current?.cover()
-    Dialog(close, properties) {
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-            val window = IntSize(constraints.maxWidth, constraints.maxHeight).photoWindow(container)
-            val save: (PhotoPage) -> Unit = { selected ->
-                scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, selected, cues) }
-            }
-            if (assets.size > FIRST) {
-                albumViewer(
-                    assets.size,
-                    page.settledPage,
-                    item.albumKind(),
-                    controls = {
-                        page.trackPage(it.settledPage)
-                        albumControls(host, photos, target, it, AlbumActions(close, save))
-                    },
-                ) { index ->
-                    photos.fullImage(PhotoPage(target.thread, item, index), window, Modifier.fillMaxSize())
+    GlassWindow(close, properties) {
+        host.answeredHere(close) {
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                val window = IntSize(constraints.maxWidth, constraints.maxHeight).photoWindow(container)
+                val save: (PhotoPage) -> Unit = { selected ->
+                    scope.launch(start = CoroutineStart.UNDISPATCHED) { host.savePhoto(photos, selected, cues) }
                 }
-            } else {
-                host.singlePicture(photos, page, window, AlbumActions(close, save))
+                if (assets.size > FIRST) {
+                    albumViewer(
+                        assets.size,
+                        page.settledPage,
+                        item.albumKind(),
+                        controls = {
+                            page.trackPage(it.settledPage)
+                            albumControls(host, photos, target, it, AlbumActions(close, save))
+                        },
+                    ) { index ->
+                        photos.fullImage(PhotoPage(target.thread, item, index), window, Modifier.fillMaxSize())
+                    }
+                } else {
+                    host.singlePicture(photos, page, window, AlbumActions(close, save))
+                }
             }
         }
     }

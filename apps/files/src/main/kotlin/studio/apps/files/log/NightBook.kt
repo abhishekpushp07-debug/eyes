@@ -40,6 +40,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
+import studio.script.model.story.recordIn
 import studio.script.model.words.P61Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.PaperGaps
@@ -50,7 +51,7 @@ import studio.ui.phone.plugin.LocalArgumentLinks
 
 /** The writer says of a register that a person kept it: `form = "book"`. Lists of machines keep the printed form. */
 internal fun EpisodePack.isBook(register: FileContent.Log): Boolean =
-    direction["log.${register.id}"]?.get("form") == JsonPrimitive("book")
+    direction[register.recordIn(header)]?.get("form") == JsonPrimitive("book")
 
 /**
  * A register that somebody kept by hand, one page for each night. The page shows what was written: an hour that nobody

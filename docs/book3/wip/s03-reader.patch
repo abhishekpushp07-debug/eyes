@@ -1,0 +1,406 @@
+base d733a00f4 (book3/s03)
+Reader of S13's 1e48ef3cd (decision 128), stopped by the CTO's brake at 06:02 UTC: S13's commit plus the reader's additions to ReadAloud.kt and his two tests. NOT RUN; TempReadAloudBeforeTest is a helper and never lands. The 16 reading tests of the tree have not run again.
+diff --git a/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/ReadAloud.kt b/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/ReadAloud.kt
+index 5b3a07ba8..9d06f2e5d 100644
+--- a/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/ReadAloud.kt
++++ b/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/ReadAloud.kt
+@@ -1,35 +1,85 @@
+ package studio.ui.testkit.audit
+ 
+-import android.graphics.Rect
++import android.os.Build
+ import android.view.View
++import android.view.ViewGroup
++import android.view.WindowManager.LayoutParams
++import android.view.inspector.WindowInspector
++import android.widget.TextView
++import androidx.compose.ui.InternalComposeUiApi
++import androidx.compose.ui.node.InteroperableComposeUiNode
+ import androidx.compose.ui.node.RootForTest
++import androidx.compose.ui.semantics.SemanticsConfiguration
+ import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getAllSemanticsNodes
+ import androidx.compose.ui.semantics.getOrNull
+-import androidx.core.view.allViews
++import androidx.core.view.children
+ 
+ /**
+- * What the phone's own reader finds here, in no order. Whatever lies wholly under something else that is read gets no
+- * place on the screen from Compose, and the semantics tree does not tell.
++ * What the phone's own reader finds in this window, in no order: descriptions, texts, what is typed, and the states we
++ * name. A row says each of the four for itself, because none of them silences another.
++ *
++ * Left out is what the phone says of itself (a button, a heading, switched on) and what he has to ask for (the names of
++ * the actions). A dialog is a window of its own: under it he finds nothing, and what it says it is asked itself.
+  */
+-public fun View.readAloud(): List<String> =
+-    allViews
+-        .filter { it is RootForTest }
+-        .flatMap { root ->
+-            (root as RootForTest)
+-                .semanticsOwner
+-                .getAllSemanticsNodes(mergingEnabled = true)
+-                .filter { root.hasPlace(it) }
+-        }.map { it.words() }
+-        .filter(String::isNotEmpty)
+-        .toList()
+-
+-private fun View.hasPlace(node: SemanticsNode): Boolean {
+-    val info = accessibilityNodeProvider?.createAccessibilityNodeInfo(node.id) ?: return false
+-    return !Rect().also(info::getBoundsInScreen).isEmpty
++public fun View.readAloud(): List<String> = if (underADialog()) emptyList() else found()
++
++private fun View.underADialog(): Boolean =
++    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
++        WindowInspector.getGlobalWindowViews().takeLastWhile { it !== rootView }.any { it.isShown && it.takesAll() }
++
++private fun View.takesAll(): Boolean {
++    val flags = (layoutParams as LayoutParams).flags
++    return listOf(LayoutParams.FLAG_NOT_FOCUSABLE, LayoutParams.FLAG_NOT_TOUCH_MODAL).none { flags or it == flags }
+ }
+ 
+-private fun SemanticsNode.words(): String =
+-    config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+-        ?: config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text }
++private fun View.found(): List<String> =
++    when {
++        !isShown || importantForAccessibility == View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS -> emptyList()
++        this is RootForTest -> rows(this).flatMap(::said)
++        else -> listOfNotNull(words()) + (this as? ViewGroup)?.children.orEmpty().flatMap { it.found() }
++    }.filter(String::isNotEmpty)
++
++private fun View.words(): String? =
++    (contentDescription ?: (this as? TextView)?.text)?.toString()?.takeIf { isImportantForAccessibility }
++
++/**
++ * The parts he finds, each row by itself. Compose leaves out whatever lies wholly under something else that is read, and
++ * the semantics tree does not tell. While no reader is switched on it answers for such a node with an empty one instead
++ * of none, and that one has no class.
++ */
++private fun View.rows(root: RootForTest): List<List<SemanticsNode>> =
++    root.semanticsOwner
++        .getAllSemanticsNodes(mergingEnabled = false)
++        .mapNotNull { node ->
++            val info = accessibilityNodeProvider?.createAccessibilityNodeInfo(node.id)
++            if (info?.className == null) null else node to info
++        }.groupBy { (node) -> node.speaker().id }
++        .values
++        .filter { it.first().second.isVisibleToUser }
++        // Not "visible" here: a part that hangs over the edge of its list is read with the row. What is hidden is neither.
++        .map { row -> row.filter { it.second.isImportantForAccessibility }.map { it.first } }
++
++private fun SemanticsNode.speaker(): SemanticsNode =
++    generateSequence(this, SemanticsNode::parent).firstOrNull { it.config.isMergingSemanticsOfDescendants } ?: this
++
++@OptIn(InternalComposeUiApi::class)
++private fun said(row: List<SemanticsNode>): List<String> =
++    kinds.map { kind -> row.mapNotNull { kind(it.config) }.joinToString() }.also { TEMP(it) } +
++        row.flatMap { (it.layoutInfo as? InteroperableComposeUiNode)?.getInteropView()?.found().orEmpty() }
++
++private val kinds: List<(SemanticsConfiguration) -> String?> =
++    listOf(
++        { it.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull() },
++        { it.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text },
++        { it.getOrNull(SemanticsProperties.EditableText)?.text },
++        { it.getOrNull(SemanticsProperties.StateDescription) },
++    )
++
++private fun TEMP(all: List<String>) {
++    if (all.count { it.isNotEmpty() } > 1 || all[3].isNotEmpty() || all[2].isNotEmpty()) {
++        val who = Throwable().stackTrace.firstOrNull { it.className.contains("Test") && it.className.startsWith("studio") }
++        java.io.File("/tmp/claude-0/s/002362806656/scratchpad/page/both.txt").appendText("${who?.className?.substringAfterLast('.')}#${who?.methodName} | ${all.joinToString(" | ")}\n")
++    }
++}
+diff --git a/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/ReadAloudPlayerTest.kt b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/ReadAloudPlayerTest.kt
+new file mode 100644
+index 000000000..4ec185478
+--- /dev/null
++++ b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/ReadAloudPlayerTest.kt
+@@ -0,0 +1,192 @@
++package studio.ui.testkit.audit
++
++import android.app.Dialog
++import android.os.Looper
++import android.view.View
++import android.widget.FrameLayout
++import android.widget.TextView
++import androidx.activity.ComponentActivity
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.offset
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.text.BasicText
++import androidx.compose.foundation.text.BasicTextField
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.alpha
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.CustomAccessibilityAction
++import androidx.compose.ui.semantics.LiveRegionMode
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.customActions
++import androidx.compose.ui.semantics.heading
++import androidx.compose.ui.semantics.hideFromAccessibility
++import androidx.compose.ui.semantics.liveRegion
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.semantics.stateDescription
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.viewinterop.AndroidView
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.Robolectric
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import kotlin.test.assertEquals
++
++private const val ROW = 48
++private const val HALF = 24
++private const val EDGE = 60
++private const val NOTHING = 0f
++
++/** What a player with TalkBack finds and what he does not, each thing on a screen of its own. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal open class ReadAloudPlayerTest {
++    open fun View.tool(): List<String> = readAloud()
++
++    private fun heard(
++        ready: (ComposeView) -> Unit = {},
++        content: @Composable () -> Unit,
++    ): List<String> =
++        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
++            val view = ComposeView(owner.get())
++            owner.get().setContentView(view)
++            view.setContent(content)
++            shadowOf(Looper.getMainLooper()).idle()
++            ready(view)
++            view.tool()
++        }
++
++    @Composable
++    private fun Line(
++        words: String,
++        modifier: Modifier = Modifier,
++    ) = BasicText(words, modifier.size(ROW.dp))
++
++    @Composable
++    private fun Lines(vararg words: String) = words.forEach { Line(it) }
++
++    @Composable
++    private fun Cover(modifier: Modifier = Modifier) =
++        Box(modifier.size(ROW.dp).semantics { contentDescription = "cover" })
++
++    @Composable
++    private fun Under(
++        cover: Modifier = Modifier,
++        content: @Composable () -> Unit,
++    ) = Box {
++        content()
++        Cover(cover)
++    }
++
++    /** The phone reads both out, one after the other: the description does not silence what stands in the row. */
++    @Test
++    fun aRowSaysItsDescriptionAndTheTextInside() {
++        val told = Modifier.semantics { contentDescription = "Tarn, two new" }
++        assertEquals(
++            listOf("Tarn, two new", "Tarn, 21:40"),
++            heard { Row(told.clickable {}) { Lines("Tarn", "21:40") } },
++        )
++        assertEquals(listOf("Tarn, 21:40"), heard { Row(Modifier.clickable {}) { Lines("Tarn", "21:40") } })
++    }
++
++    @Test
++    fun whatIsCoveredInsideARowIsNotRead() {
++        fun covered(by: Modifier) = heard { Box(Modifier.clickable {}) { Under(by) { Row { Lines("one", "two") } } } }
++        assertEquals(listOf("cover", "two"), covered(Modifier))
++        assertEquals(listOf("cover", "one, two"), covered(Modifier.offset(HALF.dp)))
++    }
++
++    @Test
++    fun whatNobodySeesOrIsMeantToFindIsNotRead() {
++        for (gone in listOf(Modifier.alpha(NOTHING), Modifier.semantics { hideFromAccessibility() })) {
++            assertEquals(emptyList(), heard { Line("one", gone) })
++            assertEquals(emptyList(), heard { Row(gone.clickable {}) { Line("one") } })
++            val part =
++                heard {
++                    Row(Modifier.clickable {}) {
++                        Line("one")
++                        Line("two", gone)
++                    }
++                }
++            assertEquals(listOf("one"), part)
++        }
++        assertEquals(emptyList(), heard({ it.visibility = View.INVISIBLE }) { Line("one") })
++    }
++
++    @Test
++    fun whatHeTypesAndTheStateWeNameAreRead() {
++        val kept = Modifier.semantics { stateDescription = "kept" }
++        assertEquals(listOf("my words"), heard { BasicTextField("my words", {}) })
++        assertEquals(listOf("one", "kept"), heard { Line("one", kept) })
++    }
++
++    /** What the phone adds of itself and what he must ask for is no word of ours. */
++    @Test
++    fun aHeadingALiveLineAndAnActionChangeNothing() {
++        val line =
++            Modifier.semantics {
++                heading()
++                liveRegion = LiveRegionMode.Polite
++                customActions = listOf(CustomAccessibilityAction("Throw away") { true })
++            }
++        assertEquals(listOf("one"), heard { Line("one", line) })
++    }
++
++    @Test
++    fun aRowAtTheEdgeOfItsListIsReadWhole() {
++        val rows =
++            @Composable {
++                Column(Modifier.size(ROW.dp, EDGE.dp).verticalScroll(rememberScrollState())) {
++                    Line("one")
++                    Column(Modifier.clickable {}) { Lines("two", "still two") }
++                    Line("three")
++                }
++            }
++        assertEquals(listOf("one", "two, still two"), heard { rows() })
++        assertEquals(
++            listOf("cover"),
++            heard { Under(Modifier.size(EDGE.dp)) { rows() } },
++        )
++    }
++
++    @Test
++    fun aViewInsideIsReadUnlessItIsCovered() {
++        val inside =
++            @Composable {
++                AndroidView({ context ->
++                    FrameLayout(context).apply {
++                        addView(ComposeView(context).apply { setContent { Line("in here") } })
++                        addView(TextView(context).apply { text = "old school" })
++                        addView(TextView(context).apply { text = "gone" }.also { it.visibility = View.GONE })
++                    }
++                }, Modifier.size(ROW.dp))
++            }
++        assertEquals(setOf("in here", "old school"), heard { inside() }.toSet())
++        assertEquals(
++            listOf("cover"),
++            heard { Under { inside() } },
++        )
++    }
++
++    /** A dialog takes the reader for itself, and is asked for itself. */
++    @Test
++    fun underADialogNothingIsRead() {
++        var above = emptyList<String>()
++        val under =
++            heard({ view ->
++                val inside = TextView(view.context).apply { text = "Sure?" }
++                Dialog(view.context).apply { setContentView(inside) }.show()
++                shadowOf(Looper.getMainLooper()).idle()
++                above = inside.tool()
++            }) { Line("one") }
++        assertEquals(listOf("Sure?"), above)
++        assertEquals(emptyList(), under)
++    }
++}
+diff --git a/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/ReadAloudTest.kt b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/ReadAloudTest.kt
+new file mode 100644
+index 000000000..d1f198535
+--- /dev/null
++++ b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/ReadAloudTest.kt
+@@ -0,0 +1,51 @@
++package studio.ui.testkit.audit
++
++import android.os.Looper
++import androidx.activity.ComponentActivity
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.text.BasicText
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.unit.dp
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.Robolectric
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import kotlin.test.assertEquals
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class ReadAloudTest {
++    /** Two rows of 48 dp, and something pressable over the first one that is so high. */
++    private fun heard(cover: Int): List<String> =
++        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
++            val view = ComposeView(owner.get())
++            owner.get().setContentView(view)
++            view.setContent {
++                Box {
++                    Column { for (row in listOf("one", "two")) BasicText(row, Modifier.size(ROW.dp)) }
++                    Box(Modifier.size(ROW.dp, cover.dp).semantics { contentDescription = "cover" }.clickable {})
++                }
++            }
++            shadowOf(Looper.getMainLooper()).idle()
++            view.readAloud()
++        }
++
++    @Test
++    fun whatLiesWhollyUnderSomethingPressableIsNotRead() {
++        assertEquals(listOf("one", "two", "cover"), heard(ROW / 2))
++        assertEquals(listOf("two", "cover"), heard(ROW))
++        assertEquals(listOf("cover"), heard(ROW + ROW))
++    }
++
++    private companion object {
++        const val ROW = 48
++    }
++}
+diff --git a/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/TempReadAloudBeforeTest.kt b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/TempReadAloudBeforeTest.kt
+new file mode 100644
+index 000000000..588a5708b
+--- /dev/null
++++ b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/TempReadAloudBeforeTest.kt
+@@ -0,0 +1,31 @@
++package studio.ui.testkit.audit
++
++import android.graphics.Rect
++import android.view.View
++import androidx.compose.ui.node.RootForTest
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getAllSemanticsNodes
++import androidx.compose.ui.semantics.getOrNull
++import androidx.core.view.allViews
++
++// TEMPORARY
++internal class TempReadAloudOursTest : ReadAloudPlayerTest() {
++    override fun View.tool() = before { root, id ->
++        val info = root.accessibilityNodeProvider?.createAccessibilityNodeInfo(id)
++        info != null && !Rect().also(info::getBoundsInScreen).isEmpty
++    }
++}
++
++internal class TempReadAloudS13Test : ReadAloudPlayerTest() {
++    override fun View.tool() = before { root, id -> root.accessibilityNodeProvider?.createAccessibilityNodeInfo(id)?.className != null }
++}
++
++private fun View.before(has: (View, Int) -> Boolean): List<String> =
++    allViews.filter { it is RootForTest }.flatMap { root ->
++        (root as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).filter { has(root, it.id) }
++    }.map { it.words() }.filter(String::isNotEmpty).toList()
++
++private fun SemanticsNode.words(): String =
++    config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
++        ?: config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text }

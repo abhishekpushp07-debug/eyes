@@ -104,6 +104,16 @@ internal class TimelineWordsTest {
         }
     }
 
+    /** He still has the list of last evening, and a row he kept says the same today. */
+    @Test
+    fun aListOfAnEarlierEveningIsReadAsOnItsOwn() =
+        register(
+            """"form":"calls","columns":["Number","Length","Tower"],"rows":[
+                {"time":"20:40","text":"out","cells":["40112","0:41","–"]},
+                {"time":"21:15","text":"missed","cells":["40114","–","–"]}]""",
+            evening = FIRST.inc(),
+        ) { entry -> assertEquals("Missed · 40114", entry.text) }
+
     /** At a gate somebody goes out. That is the guard's own word and no call, so it stays as he wrote it. */
     @Test
     fun aRegisterThatIsNoListOfCallsKeepsItsWords() =
@@ -113,10 +123,24 @@ internal class TimelineWordsTest {
 
     private fun register(
         fields: String,
+        evening: Int = FIRST,
         test: (Timelines.Entry) -> Unit,
     ) {
         val list = Json.parseToJsonElement("{$fields}").jsonObject
-        val pack = nightPack().run { withTables(emptyMap(), direction + ("log.calls" to list)) }
+        val pack =
+            nightPack().run {
+                val kept =
+                    if (evening ==
+                        FIRST
+                    ) {
+                        direction
+                    } else {
+                        direction.mapKeys { it.key.replace("log.", "log.s.$FIRST.") }
+                    }
+                val calls = kept.keys.single { it.startsWith("log.") }
+                val today = header.copy(episode = evening)
+                EpisodePack(today, ops, interactions, pages, pins, places, assets, kept + (calls to list), infoPages)
+            }
         Night(pack).use { night ->
             night.keepRow()
             test(night.board().entries.single())
@@ -133,6 +157,7 @@ internal class TimelineWordsTest {
         val hindi = Lexicon(mapOf(P67Words.CALL_MISSED to "छूटी", P67Words.CALL_OUT to "की"))
         const val LATE = "home by ten"
         const val FIVE_MINUTES = 5L
+        const val FIRST = 1
         val PHOTO = Body.Media("photo", caption = HOME)
     }
 }

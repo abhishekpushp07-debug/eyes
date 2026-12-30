@@ -104,33 +104,37 @@ private fun DrawScope.beam(
     lies?.let { (from, to) -> drawLine(pen.colors.link, from, to, pen.halo) }
 }
 
-/** What the tape says, and what can be done with it. Every deed is a button, so nothing here needs a steady hand. */
+/**
+ * What the tape says, and what can be done with it. Every deed is a button, so nothing here needs a steady hand. A length
+ * stands here once: while he holds one that he has kept, its row waits.
+ */
 @Composable
 internal fun TapeBar(
     tape: Tape,
     kept: List<KeptTape>,
     shelf: TapeShelf,
     onShelf: (TapeShelf) -> Unit,
-    modifier: Modifier = Modifier,
     start: String = P68Words.TAPE_START,
 ) {
     val words = Studio.lexicon
     val gap = Arrangement.spacedBy(Studio.dimens.space8)
     Column(
-        modifier.fillMaxWidth().background(Studio.colors.surface1).padding(horizontal = Studio.dimens.space16),
+        Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(horizontal = Studio.dimens.space16),
         verticalArrangement = gap,
     ) {
         val before = before(tape)
         val name = (before ?: tape).evidence
-        Row(horizontalArrangement = gap, verticalAlignment = Alignment.CenterVertically) {
+        Row(inSight(tape.takeIf { it.ends.isNotEmpty() }), gap, Alignment.CenterVertically) {
             val lines = if (shelf.carried == null) READING_LINES else READING_LINES.inc()
             Steady(
                 listOfNotNull(tape, before).joinToString("\n") { it.said(words, start) },
                 lines,
                 Modifier.weight(WHOLE),
             )
-            if (name != null && name !in shelf.names) {
-                QuietButton(words.text(P68Words.KEEP), { onShelf(shelf.keep(name)) })
+            when (name) {
+                null -> Unit
+                in shelf.names -> QuietButton(words.text(P68Words.DROP), { onShelf(shelf.drop(name)) })
+                else -> QuietButton(words.text(P68Words.KEEP), { onShelf(shelf.keep(name)) })
             }
         }
         // One of them stands there whole and the next one shows its head, whatever the size of the letters is.
@@ -140,7 +144,7 @@ internal fun TapeBar(
                     .toDp()
             }
         Column(Modifier.heightIn(max = KEPT_HEIGHT.dp + line * READING_LINES).then(scrolls())) {
-            for (old in kept) {
+            for (old in kept.filter { it.name != name }) {
                 TapeRow(
                     old,
                     old.name == shelf.carried,

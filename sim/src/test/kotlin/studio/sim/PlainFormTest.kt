@@ -43,7 +43,7 @@ internal class PlainFormTest {
     fun oneThatIsBoundBeforeItsPhaseCanBeAnsweredToo() {
         val (title, episode) = compiled(bound = true)
         val asked = episode.pack.interactions.filter { it.tool in waiting }
-        assertTrue(asked.any { it.tool == "leak" })
+        assertTrue(asked.any { it.tool == "plea" })
         assertEquals(asked.size, answered(title, episode))
     }
 
@@ -114,7 +114,7 @@ internal class PlainFormTest {
                 ?.lowercase() ?: return null
         val target: (Int) -> String =
             when (tool) {
-                "leak" -> { it -> "contact(${PEOPLE[it]})" }
+                "plea" -> { it -> "contact(${PEOPLE[it]})" }
                 else -> return null
             }
         val options = lines.drop(at + ONE).takeWhile { it.startsWith("- [") }.map { it.substringAfter("] ") }

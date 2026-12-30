@@ -10,7 +10,6 @@ import studio.script.compiler.CheckedSeason
 import studio.script.compiler.Compilation
 import studio.script.compiler.CompileOptions
 import studio.script.compiler.RoundRelease
-import studio.script.compiler.bind.PictureCuts
 import studio.script.compiler.bind.SecondYes
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.bindFiles
@@ -19,6 +18,7 @@ import studio.script.compiler.bind.over
 import studio.script.compiler.bindSeason
 import studio.script.compiler.book.TimelineStep
 import studio.script.compiler.check.WaitsFor
+import studio.script.compiler.check.appKinds
 import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.lower.player
 import studio.script.compiler.read.LexiconReader
@@ -133,9 +133,9 @@ public object Emitter {
                 result.getOrNull().orEmpty()
             }
         problems.addAll(if (options.release) end.problems(assets, problems) else assets.problems)
-        val cuts = PictureCuts(source.titleDir)
-        times.trees.flatMapTo(problems) { end.soften(it, cuts.changed(listOf(it), options.release)) }
+        problems.addAll(end.drawnAnew(times.trees))
         problems.addAll(WaitsFor(source, seasons).problems(options.release))
+        problems.addAll(appKinds(source, seasons, options.release, end::holds))
         val media = mediaIndex(assets, problems)
         val directory = source.bindFiles(seasons, assets, options.release, end.last)
         problems.addAll(directory.problemsOrEmpty() + seasons.creditProblems(assets.files, end.names))
@@ -152,7 +152,7 @@ public object Emitter {
             if (problems.addAll(leaks)) files.clear()
         }
         val reports = report(seasons, options) + filmReport(cast, source.player, seasons)
-        val packs = files.filterKeys { it != "title.pack" }.values.toList()
+        val packs = files.minus("title.pack").values.toList()
         val needs = lacking(source, seasons, assets, episodes.takeUnless { options.release }, end)
         return PreparedTitle(Compilation(packs, problems.distinct(), reports), files, assets, seasons, needs)
     }

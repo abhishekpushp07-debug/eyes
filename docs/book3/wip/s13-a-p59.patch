@@ -1,0 +1,489 @@
+# base c77bd010bbbc73d956885910f0ea49499c2943b3 · S13 worker A, the terminal phone for playing p59 (P59.24). NEVER compiled to the end, NEVER run; docs/book3/walk-59-by-s13.md says how to go on
+diff --git a/app/src/test/kotlin/studio/app/book3/PaperLookTest.kt b/app/src/test/kotlin/studio/app/book3/PaperLookTest.kt
+new file mode 100644
+index 000000000..cac0ecb76
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/PaperLookTest.kt
+@@ -0,0 +1,406 @@
++@file:Suppress("all")
++
++package studio.app.book3
++
++import android.accessibilityservice.AccessibilityServiceInfo
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Picture
++import android.os.Bundle
++import android.os.SystemClock
++import android.view.MotionEvent
++import android.view.View
++import android.view.accessibility.AccessibilityManager
++import android.view.accessibility.AccessibilityNodeInfo
++import android.view.inspector.WindowInspector
++import androidx.compose.ui.node.RootForTest
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getAllSemanticsNodes
++import androidx.compose.ui.semantics.getOrNull
++import androidx.core.view.allViews
++import kotlinx.collections.immutable.PersistentList
++import kotlinx.collections.immutable.toPersistentList
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.ExperimentalCoroutinesApi
++import kotlinx.coroutines.async
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import org.robolectric.annotation.GraphicsMode
++import studio.app.ActivityFrames
++import studio.app.AppGraph
++import studio.app.FrameApp
++import studio.app.GraphPorts
++import studio.app.SliceAudio
++import studio.app.SlicePlayer
++import studio.app.TestGraph
++import studio.app.action
++import studio.app.labels
++import studio.engine.session.FileSpace
++import studio.engine.session.PackSource
++import studio.kernel.Outcome
++import studio.kernel.TitleId
++import studio.kernel.WallClock
++import studio.platform.SettingsStore
++import studio.script.model.pack.TitlePack
++import studio.ui.testkit.audit.readAloud
++import java.io.File
++
++private val desk = File(System.getProperty("look.dir") ?: "/tmp/none")
++private val setup = System.getProperty("look.setup").orEmpty().split(',').toSet()
++
++/** What the phone has written down stays when the app is killed. */
++private class Disk(
++    private val home: File,
++) : FileSpace {
++    init {
++        home.mkdirs()
++    }
++
++    override fun read(name: String) = File(home, name).takeIf { it.exists() }?.readBytes()
++
++    override fun writeTemp(
++        name: String,
++        bytes: ByteArray,
++    ) = File(home, name).writeBytes(bytes)
++
++    override fun sync(name: String) = Unit
++
++    override fun rename(
++        from: String,
++        to: String,
++    ): Boolean {
++        File(home, to).delete()
++        return File(home, from).renameTo(File(home, to))
++    }
++
++    override fun delete(name: String) {
++        File(home, name).delete()
++    }
++
++    override fun list(): PersistentList<String> = home.list().orEmpty().toList().toPersistentList()
++}
++
++/** The other colour of the phone: the title says it, so the pack is told otherwise. */
++private class Turned(
++    private val packs: PackSource,
++) : PackSource by packs {
++    override suspend fun title(id: TitleId): Outcome<TitlePack> =
++        when (val read = packs.title(id)) {
++            is Outcome.Ok -> {
++                val phone = read.value.manifest.phone
++                phone.javaClass.getDeclaredField("dark").apply { isAccessible = true }.setBoolean(phone, false)
++                read
++            }
++
++            else -> {
++                read
++            }
++        }
++}
++
++@OptIn(ExperimentalCoroutinesApi::class)
++internal class LookApp : FrameApp() {
++    private val time =
++        object : WallClock {
++            override fun monotonicMs(): Long = tasks.scheduler.currentTime
++
++            override fun epochMs(): Long = tasks.scheduler.currentTime
++        }
++
++    override fun createGraph(): AppGraph {
++        val packs = if ("turned" in setup) Turned(source()) else source()
++        val ports = TestGraph(tasks.dispatchers.copy(io = Dispatchers.IO), packs, time)
++        return AppGraph(
++            object : GraphPorts by ports {
++                private val open = mutableMapOf<TitleId, FileSpace>()
++
++                override fun files(id: TitleId) = synchronized(open) { open.getOrPut(id) { Disk(File(desk, "disk/${id.value}")) } }
++
++                override suspend fun settings() = SettingsStore.open(Disk(File(desk, "disk/global")), dispatchers.io)
++            },
++        )
++    }
++}
++
++/** The real app, played by somebody who sits outside. Exploration only. */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    shadows = [SliceAudio::class],
++    sdk = [Config.NEWEST_SDK],
++    application = LookApp::class,
++    qualifiers = "w360dp-h640dp-hdpi",
++)
++@GraphicsMode(GraphicsMode.Mode.NATIVE)
++internal class PaperLookTest {
++    @get:Rule val frames = ActivityFrames()
++
++    private val order = File(desk, "in")
++    private var turn = desk.list().orEmpty().count { it.matches(Regex("\\d+\\.txt")) }
++
++    @Test
++    fun look() {
++        if ("large" in setup) RuntimeEnvironment.setFontScale(1.5f)
++        if ("ear" in setup) listen()
++        SlicePlayer(frames).use { player ->
++            player.advanceUntil("catalog") { player.host.startup.value != null }
++            if ("still" in setup) {
++                val saved =
++                    player.host.scope.async {
++                        player.host.graph.settings
++                            .update { it.copy(reduceMotion = true, soundEnabled = false, haptics = false) }
++                    }
++                player.advanceUntil("settings") { saved.isCompleted }
++            }
++            player.settle(60)
++            answer(player, "start")
++            while (true) {
++                val text = order.takeIf { it.exists() }?.readText()?.trim()
++                if (text == null) {
++                    Thread.sleep(100)
++                    continue
++                }
++                order.delete()
++                if (text == "stop") break
++                val said =
++                    runCatching {
++                        for (line in text.lines().filter { it.isNotBlank() }) player.obey(line.trim().split(Regex("\\s+")))
++                    }
++                answer(player, text, said.exceptionOrNull())
++            }
++        }
++    }
++
++    private fun listen() {
++        val manager = checkNotNull(RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java))
++        val reader = AccessibilityServiceInfo().apply { feedbackType = AccessibilityServiceInfo.FEEDBACK_SPOKEN }
++        shadowOf(manager).run {
++            setEnabledAccessibilityServiceList(listOf(reader))
++            setEnabled(true)
++            setTouchExplorationEnabled(true)
++        }
++    }
++
++    private fun SlicePlayer.obey(words: List<String>) {
++        val numbers = words.drop(1).mapNotNull { it.toFloatOrNull()?.times(activity.resources.displayMetrics.density) }
++        when (words.first()) {
++            "look" -> settle()
++
++            "wait" -> repeat((words[1].toInt() / 16).coerceAtLeast(1)) { settle(1).also { Thread.sleep(1) } }
++
++            // A picture in the middle of a movement: nothing settles after it.
++            "snap" -> photo(File(desk, "%03d-%s.png".format(turn + 1, words[1])))
++
++            "tap" -> fingers(listOf(numbers.take(2)), 3)
++
++            "quick" -> fingers(listOf(numbers.take(2)), 3, after = 1)
++
++            "hold" -> fingers(listOf(numbers.take(2)), 45)
++
++            "drag" -> fingers(listOf(numbers.take(4)), words.getOrNull(5)?.toInt()?.div(16) ?: 30)
++
++            "pinch" -> fingers(listOf(numbers.take(4), numbers.drop(4)), 30)
++
++            "back" -> activity.onBackPressedDispatcher.onBackPressed()
++
++            "do" -> speak(words[1].toInt(), words.drop(2).joinToString(" "))
++
++            else -> error("Unknown order")
++        }
++        if (words.first() !in setOf("quick", "snap")) settle(30)
++    }
++
++    private class Heard(
++        val view: View,
++        val id: Int,
++        val info: AccessibilityNodeInfo,
++        val words: String,
++        val state: String,
++        val named: List<Pair<Int, String>>,
++        val next: Int,
++    )
++
++    /** What the reader stops at, in the order that Compose gives it. */
++    private fun SlicePlayer.heard(): List<Heard> =
++        root.allViews.filter { it is RootForTest }.toList().flatMap { view ->
++            (view as RootForTest).measureAndLayoutForTest()
++            val provider = checkNotNull(view.accessibilityNodeProvider)
++            val aloud = view.readAloud().toSet()
++            val all =
++                view.semanticsOwner.getAllSemanticsNodes(true).mapNotNull { node ->
++                    val info = provider.createAccessibilityNodeInfo(node.id) ?: return@mapNotNull null
++                    if (android.graphics.Rect().also(info::getBoundsInScreen).isEmpty) return@mapNotNull null
++                    provider.addExtraDataToAccessibilityNodeInfo(node.id, info, BEFORE, Bundle())
++                    val said =
++                        node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
++                            ?: node.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text }
++                    val state =
++                        listOfNotNull(
++                            info.stateDescription?.toString(),
++                            node.config.getOrNull(SemanticsProperties.Role)?.toString(),
++                            "heading".takeIf { info.isHeading },
++                            "selected".takeIf { info.isSelected },
++                            node.config.getOrNull(SemanticsProperties.ToggleableState)?.let { "toggle $it" },
++                            "OFF".takeIf { !info.isEnabled },
++                            "live".takeIf { info.liveRegion != 0 },
++                            info.paneTitle?.let { "pane $it" },
++                            info.error?.let { "error $it" },
++                            info.rangeInfo?.let { "range ${it.min}..${it.max} now ${it.current}" },
++                        ).joinToString()
++                    val named =
++                        info.actionList.mapNotNull { act ->
++                            when {
++                                act.id == AccessibilityNodeInfo.ACTION_CLICK -> act.id to "press${act.label?.let { " to $it" }.orEmpty()}"
++                                act.id == AccessibilityNodeInfo.ACTION_LONG_CLICK -> act.id to "long${act.label?.let { " to $it" }.orEmpty()}"
++                                act.id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD -> act.id to "forward"
++                                act.id == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD -> act.id to "backward"
++                                act.id == AccessibilityNodeInfo.ACTION_DISMISS -> act.id to "dismiss"
++                                act.id == AccessibilityNodeInfo.ACTION_EXPAND -> act.id to "expand"
++                                act.id == AccessibilityNodeInfo.ACTION_COLLAPSE -> act.id to "collapse"
++                                act.label != null -> act.id to act.label.toString()
++                                else -> null
++                            }
++                        }
++                    check(said.isEmpty() || said in aloud) { "The reader does not find: $said" }
++                    Heard(view, node.id, info, said, state, named, info.extras.getInt(BEFORE, -1))
++                }
++            val byId = all.associateBy { it.id }
++            val led = all.map { it.next }.toSet()
++            val chain = LinkedHashSet<Heard>()
++            for (first in all.filter { it.id !in led }) {
++                var at: Heard? = first
++                while (at != null && chain.add(at)) at = byId[at.next]
++            }
++            (chain + all).filter { it.words.isNotEmpty() || it.named.isNotEmpty() || it.state.isNotEmpty() }
++        }
++
++    private fun SlicePlayer.speak(
++        which: Int,
++        what: String,
++    ) {
++        val node = heard()[which]
++        val act = if (what.isEmpty()) node.named.first() else node.named.first { what in it.second }
++        check(node.view.accessibilityNodeProvider.performAction(node.id, act.first, Bundle())) { "It did nothing: ${act.second}" }
++    }
++
++    private fun SlicePlayer.fingers(
++        ways: List<List<Float>>,
++        steps: Int,
++        after: Int = 0,
++    ) {
++        val window = root
++        val down = SystemClock.uptimeMillis()
++
++        fun send(
++            action: Int,
++            part: Float,
++            count: Int = ways.size,
++        ) {
++            val touches =
++                ways.take(count).map { way ->
++                    MotionEvent.PointerCoords().apply {
++                        x = way[0] + ((way.getOrNull(2) ?: way[0]) - way[0]) * part
++                        y = way[1] + ((way.getOrNull(3) ?: way[1]) - way[1]) * part
++                        pressure = 1f
++                        size = 1f
++                    }
++                }
++            val names =
++                touches.indices.map {
++                    MotionEvent.PointerProperties().apply {
++                        id = it
++                        toolType = MotionEvent.TOOL_TYPE_FINGER
++                    }
++                }
++            val event =
++                MotionEvent.obtain(
++                    down, SystemClock.uptimeMillis(), action, count, names.toTypedArray(), touches.toTypedArray(),
++                    0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0,
++                )
++            window.dispatchTouchEvent(event)
++            event.recycle()
++            settle(1)
++        }
++        val second = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
++        send(MotionEvent.ACTION_DOWN, 0f, 1)
++        if (ways.size > 1) send(MotionEvent.ACTION_POINTER_DOWN or second, 0f)
++        for (step in 1..steps) send(MotionEvent.ACTION_MOVE, step / steps.toFloat())
++        if (ways.size > 1) send(MotionEvent.ACTION_POINTER_UP or second, 1f)
++        send(MotionEvent.ACTION_UP, 1f, 1)
++        settle(after)
++    }
++
++    private fun answer(
++        player: SlicePlayer,
++        text: String,
++        fault: Throwable? = null,
++    ) {
++        turn++
++        val name = "%03d".format(turn)
++        player.photo(File(desk, "$name.png"))
++        val lines =
++            if ("ear" in setup) {
++                runCatching {
++                    player.heard().mapIndexed { index, it ->
++                        "$index  ${it.words.ifEmpty { "-" }}${if (it.state.isEmpty()) "" else " (${it.state})"}" +
++                            it.named.joinToString("") { (_, label) -> " [$label]" }
++                    }
++                }.getOrElse { listOf("EAR FAILED $it") }
++            } else {
++                player.places()
++            }
++        val clock = player.activity.window.decorView.drawingTime
++        val head = "# $name  $text  @$clock" + fault?.let { "\nFAULT ${it.javaClass.simpleName}: ${it.message}" }.orEmpty()
++        val file = File(desk, "$name.part")
++        file.writeText((listOf(head) + lines).joinToString("\n", postfix = "\n"))
++        file.renameTo(File(desk, "$name.txt"))
++    }
++
++    /** For the finger: what stands where, so that a stranger's look at the picture can be measured afterwards. */
++    private fun SlicePlayer.places(): List<String> {
++        val density = activity.resources.displayMetrics.density
++        return nodes()
++            .filter { !it.boundsInRoot.isEmpty && it.labels().isNotEmpty() }
++            .sortedWith(compareBy({ it.boundsInRoot.top.toInt() / 24 }, { it.boundsInRoot.left }))
++            .map { node ->
++                val box = node.boundsInRoot
++                "%.0f,%.0f %.0fx%.0f ".format(box.center.x / density, box.center.y / density, box.width / density, box.height / density) +
++                    (if (node.action() != null) "* " else "  ") + node.labels().distinct().joinToString(" | ").take(160)
++            }
++    }
++
++    private fun SlicePlayer.photo(file: File) {
++        val windows = runCatching { WindowInspector.getGlobalWindowViews() }.getOrNull().orEmpty().ifEmpty { listOf(root) }
++        val whole = activity.window.decorView
++        val picture =
++            object : Picture() {
++                override fun getWidth() = whole.width
++
++                override fun getHeight() = whole.height
++
++                override fun requiresHardwareAcceleration() = true
++
++                override fun draw(canvas: Canvas) {
++                    for (window in windows.filter { it.isShown }) {
++                        val at = IntArray(2).also(window::getLocationOnScreen)
++                        canvas.save()
++                        canvas.translate(at[0].toFloat(), at[1].toFloat())
++                        window.draw(canvas)
++                        canvas.restore()
++                    }
++                }
++            }
++        val frame = Bitmap.createBitmap(picture, whole.width, whole.height, Bitmap.Config.ARGB_8888)
++        file.outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }
++        frame.recycle()
++    }
++
++    private companion object {
++        const val BEFORE = "android.view.accessibility.extra.EXTRA_DATA_TEST_TRAVERSALBEFORE_VAL"
++    }
++}
+diff --git a/docs/book3/wip/s13-tools/paper-look/look.py b/docs/book3/wip/s13-tools/paper-look/look.py
+new file mode 100644
+index 000000000..c39bb3598
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/paper-look/look.py
+@@ -0,0 +1,48 @@
++#!/usr/bin/env python3
++"""look.py <name> start [setup] | do "tap 1 2; wait 500" | stop | kill      one phone per name; prints what stands on the screen"""
++import json, os, signal, subprocess, sys, time
++S = os.path.dirname(os.path.abspath(__file__))
++name, what, *more = sys.argv[1:]
++desk = f'{S}/{name}'
++quiet = '-q' in more
++more = [m for m in more if m != '-q']
++
++def last():
++    return max([int(f[:3]) for f in os.listdir(desk) if f[3:] == '.txt'] or [0])
++
++def answer(before):
++    pid = int(open(f'{desk}/pid').read())
++    for _ in range(2400):
++        f = f'{desk}/{before + 1:03}.txt'
++        if os.path.exists(f):
++            text = open(f).read()
++            print('\n'.join(text.splitlines()[:2]) if quiet else text)
++            return
++        if not os.path.exists(f'/proc/{pid}') or open(f'/proc/{pid}/stat').read().split()[2] == 'Z':
++            print('ended', subprocess.run(['tail', '-c', '3000', f'{desk}/log'], capture_output=True, text=True).stdout)
++            return
++        time.sleep(0.1)
++    print('no answer')
++
++if what == 'start':
++    os.makedirs(desk, exist_ok=True)
++    how = json.load(open(f'{S}/cp/app.json'))
++    if more: open(f'{desk}/setup', 'w').write(more[0])
++    setup = open(f'{desk}/setup').read() if os.path.exists(f'{desk}/setup') else ''
++    args = [a for a in how['args'] if not a.startswith('-Xmx')]
++    before = last()
++    if os.path.exists(f'{desk}/in'): os.remove(f'{desk}/in')
++    os.makedirs(f'{desk}/tmp', exist_ok=True)
++    p = subprocess.Popen([how['java'], *args, '-Xmx1200m', f'-Dlook.dir={desk}', f'-Dlook.setup={setup}', f'-Djava.io.tmpdir={desk}/tmp', '-cp', ':'.join(how['cp']),
++                          'org.junit.runner.JUnitCore', 'studio.app.book3.PaperLookTest'], cwd=how['dir'], stdout=open(f'{desk}/log', 'w'), stderr=subprocess.STDOUT, start_new_session=True)
++    open(f'{desk}/pid', 'w').write(str(p.pid))
++    answer(before)
++elif what == 'do':
++    before = last()
++    open(f'{desk}/order', 'w').write(more[0].replace(';', '\n'))
++    os.rename(f'{desk}/order', f'{desk}/in')
++    answer(before)
++elif what == 'stop':
++    open(f'{desk}/in', 'w').write('stop')
++elif what == 'kill':
++    os.kill(int(open(f'{desk}/pid').read()), signal.SIGKILL)
+diff --git a/docs/book3/wip/s13-tools/paper-look/sheet.py b/docs/book3/wip/s13-tools/paper-look/sheet.py
+new file mode 100644
+index 000000000..e949a3619
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/paper-look/sheet.py
+@@ -0,0 +1,16 @@
++#!/usr/bin/env python3
++"""sheet.py out.png width-of-one file[:caption] ...   pictures side by side"""
++import sys
++from PIL import Image, ImageDraw, ImageFont
++out, w, *files = sys.argv[1:]
++w = int(w); ims = []
++font = ImageFont.load_default(size=max(12, w // 22))
++for f in files:
++    f, _, cap = f.partition(':')
++    im = Image.open(f).convert('RGB'); im = im.resize((w, im.height * w // im.width), Image.LANCZOS); ims.append((im, cap))
++top = 28
++H = max(i.height for i, _ in ims) + top
++s = Image.new('RGB', (len(ims) * (w + 8) + 8, H + 8), 'white'); d = ImageDraw.Draw(s)
++for n, (im, cap) in enumerate(ims):
++    s.paste(im, (8 + n * (w + 8), top)); d.text((10 + n * (w + 8), 5), cap or files[n].split('/')[-1], fill='black', font=font)
++s.save(out)

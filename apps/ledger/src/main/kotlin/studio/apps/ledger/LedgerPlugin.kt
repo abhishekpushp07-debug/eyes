@@ -56,8 +56,9 @@ public class LedgerPlugin private constructor(
     override fun badge(state: SessionState): Int =
         if (mounted?.attachedTo(owner) != false && reader.badged(state)) PENDING else NONE
 
+    /** The title of the host has the look of the phone in his hand. It is another object there, and the same story. */
     private fun owns(host: AppPluginHost): Boolean =
-        host.title === title && (mounted == null || host === mounted) &&
+        host.title.manifest.id == title.manifest.id && (mounted == null || host === mounted) &&
             (host as? SessionPhoneHost<*, *, *>)?.attachedTo(owner) == true
 
     internal fun visible(

@@ -5,6 +5,7 @@ import studio.kernel.Problem
 import studio.kernel.Severity
 import studio.script.compiler.checkSeason
 import studio.script.compiler.read.TitleSource
+import studio.script.compiler.report.DaysReport
 import studio.script.compiler.report.LedgerReport
 import studio.script.compiler.report.MediaReport
 import studio.script.compiler.report.OpenThreads
@@ -31,6 +32,16 @@ internal class PrivatePages(
             season.problems + page.problemsOrEmpty()
         }
     }
+
+    /** Where the script puts everybody, one page for each episode. */
+    fun days(): List<Problem> =
+        source.manifest.seasons.flatMap { one ->
+            val season = checkSeason(source, one)
+            if (season.problems.none { it.severity == Severity.ERROR }) {
+                for ((episode, page) in DaysReport(source, season).pages) write("days-${one.id}-e$episode.md", page)
+            }
+            season.problems
+        }
 
     /** The films and rooms, and whether everything fits. With [ask] the questions nobody has asked yet go to the end of the writer's own file. */
     fun media(ask: Boolean): Outcome<Boolean> =

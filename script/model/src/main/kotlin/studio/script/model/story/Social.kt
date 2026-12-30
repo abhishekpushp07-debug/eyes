@@ -50,7 +50,13 @@ public data class Post(
     override val at: StoryLine,
     @Serializable(with = FrozenListSerializer::class)
     val likes: List<Tally> = emptyList(),
-) : SocialRow
+) : SocialRow {
+    /** How wide a picture stands in the feed for its height, at least and at most. The middle is shown, the whole of it is one touch away. */
+    public companion object {
+        public const val TALLEST: Float = 4f / 3f
+        public const val WIDEST: Float = 2f
+    }
+}
 
 /** Gone [minutes] of story time after it was posted, unless the player kept it. */
 @Serializable
@@ -68,6 +74,10 @@ public data class Story(
 
     public companion object {
         public const val ONE_DAY: Int = 1_440
+
+        /** The same for a picture in a story. Nothing larger stands behind it. */
+        public const val TALLEST: Float = 0.5f
+        public const val WIDEST: Float = 1.6f
         private const val SHORTEST = 30
     }
 }

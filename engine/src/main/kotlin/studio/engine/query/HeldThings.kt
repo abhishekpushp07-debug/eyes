@@ -5,15 +5,14 @@ import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.collections.immutable.toPersistentSet
+import studio.engine.edit.held
 import studio.engine.session.SessionState
 import studio.engine.vm.evidenceId
-import studio.engine.world.Item
 import studio.kernel.PinId
-import studio.script.model.ir.OpContext
 
 /**
- * What he could hold up to somebody: the pins of the story by their titles, and his own by the words that stand in their
- * row. A whole row that the story gave him as well stands here once.
+ * What he could hold up to somebody: the pins of the story by their titles, and his own by the words he
+ * took. A whole row that the story gave him as well stands here once.
  */
 public fun SessionState.heldThings(): PersistentMap<PinId, String> {
     val pins = visiblePins()
@@ -27,8 +26,7 @@ public fun SessionState.heldThings(): PersistentMap<PinId, String> {
         for (id in pins.held) put(id, titles[id] ?: id.value)
         for (own in pins.saved) {
             if (own.part == null && given.any { it.thread == own.thread && it.seq == own.seq }) continue
-            val rows = view.items(OpContext.InThread(own.thread))
-            val row = rows.getOrNull(rows.binarySearchBy(own.seq) { it.seq }) as? Item.Bubble ?: continue
+            val row = held(own.thread, own.seq) ?: continue
             put(own.evidenceId, row.visibleFragment())
         }
     }.toPersistentMap()

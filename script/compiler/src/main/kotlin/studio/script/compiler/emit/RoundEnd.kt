@@ -7,8 +7,11 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.CompileOptions
+import studio.script.compiler.bind.PictureCuts
 import studio.script.compiler.bind.StoryTables
 import studio.script.compiler.check.ActionCheck
+import studio.script.compiler.check.KnownFindings
+import studio.script.compiler.check.heldFor
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.ir.PackHeader
@@ -18,7 +21,7 @@ import studio.script.model.ir.PackHeader
  * it yet. Every other release ends with the title.
  */
 internal class RoundEnd(
-    source: TitleSource,
+    private val source: TitleSource,
     options: CompileOptions,
 ) {
     private val round = options.round
@@ -52,18 +55,27 @@ internal class RoundEnd(
 
     fun through(season: CheckedSeason): Int = last.getValue(season.tree.season.id)
 
-    /** The one fault of a clip that a draft may keep is a message with a film that runs too long. */
-    fun judged(season: CheckedSeason): List<Problem> =
-        season.problems.map { problem ->
-            val waits = problem.code != ProblemCode.BIND_CLIP_INVALID || season.tree.isLater(problem.ref)
-            if (release && !waits) problem.copy(severity = Severity.ERROR) else problem
+    /** A release passes what stood in finished chapters before it looked (decision 127). */
+    fun judged(season: CheckedSeason): List<Problem> {
+        if (!release) return season.problems
+        val known = KnownFindings(source)
+        return season.problems.flatMap { problem ->
+            when {
+                season.tree.isLater(problem.ref) -> listOf(problem)
+                problem.code in HELD -> listOf(problem.copy(severity = Severity.ERROR))
+                else -> listOf(problem).heldFor(known)
+            }
         }
+    }
 
-    /** What only a release calls a fault stays a warning in an episode that is cut away. */
-    fun soften(
-        season: SeasonTree,
-        problems: List<Problem>,
-    ): List<Problem> = problems.map { if (season.isLater(it.ref)) it.copy(severity = Severity.WARNING) else it }
+    /** The places on a picture that is a new one. In an episode that is cut away they may wait. */
+    fun drawnAnew(seasons: List<SeasonTree>): List<Problem> {
+        val cuts = PictureCuts(source.titleDir)
+        return seasons.flatMap { season ->
+            val found = cuts.changed(listOf(season), release)
+            found.map { if (season.isLater(it.ref)) it.copy(severity = Severity.WARNING) else it }
+        }
+    }
 
     /**
      * What keeps this release from being built. A wallpaper that a later episode sends as a photo is a need of the round,
@@ -121,6 +133,12 @@ internal class RoundEnd(
     private fun Problem.unopened() = code == ProblemCode.ASSET_UNUSED && ref?.file.orEmpty().startsWith(BENCH)
 
     private companion object {
+        /**
+         * What a draft may keep and a release may not: a message with a film that runs too long, and a question that nobody
+         * can answer who did not keep the words from before a change.
+         */
+        val HELD = setOf(ProblemCode.BIND_CLIP_INVALID, ProblemCode.STORY_ANSWER_CHANGED)
+
         /** The script of an episode or its bindings. */
         val EPISODE = Regex("""(?:^|/)e(\d+)\.(?:story|bind\.toml)$""")
         const val BENCH = "assets/audio/bench/"

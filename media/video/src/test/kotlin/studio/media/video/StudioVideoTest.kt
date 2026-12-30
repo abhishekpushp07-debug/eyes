@@ -210,22 +210,26 @@ internal class StudioVideoTest : VideoBench() {
         assertEquals(48, film.frame())
     }
 
+    /** He hangs up while the film runs. If it stayed silent he would believe that there is nothing to hear. */
     @Test
-    fun aFilmDuringACallIsSilentUntilPlayIsPressedAgain() {
+    fun aFilmDuringACallIsSilentAndHeardAgainOnceTheCallIsOver() {
         voice.free = false
         val film = open("yard").apply { play() }
         val deck = checkNotNull(decks.of(film))
-        assertEquals(PlaybackState.Playing, film.state.value)
+        repeat(120) {
+            now += 16
+            film.frame()
+        }
         assertEquals(0f, deck.gain)
+        assertEquals(2, voice.asked, "once at the beginning and once a second")
         voice.free = true
         now += 1_000
-        film.seekTo(100)
-        now += 1_000
-        assertEquals(124, film.frame())
-        assertEquals(0f, deck.gain)
-        film.pause()
-        film.play()
+        assertEquals(70, film.frame())
         assertEquals(1f, deck.gain)
+        assertEquals(PlaybackState.Playing, film.state.value)
+        now += 2_000
+        film.frame()
+        assertEquals(3, voice.asked, "whoever is heard asks no more")
     }
 
     @Test
