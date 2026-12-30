@@ -3,6 +3,7 @@ package review.d1
 import kotlin.test.*
 import studio.apps.recorder.RecorderPlugin
 import studio.apps.recorder.live.LiveRecording
+import studio.apps.recorder.live.StopControl.Feedback
 import studio.apps.recorder.live.StopControl.Hand
 import studio.engine.director.*
 import studio.engine.query.RecordingRow
@@ -135,6 +136,78 @@ class LiveRouteTest {
         assertNull(last.caption)
         assertNull(last.state.speaking)
         assertSame(earlier.state, prior.recorder)
+    }
+
+    @Test fun switchingEqualTakesDuringSpeakerDeliveryRetiresOnlyTheOldFrame() {
+        val thread = ThreadId("take")
+        val guest = ContactId("guest")
+        val existing = RecordingRow(119, guest, "Green", false)
+        val line = existing.copy(offsetMs = 1_761, text = "Blue")
+        var selected: LiveRecording.Frame? = null
+        val old = LiveRecording(thread, { selected }) { fail("retired stop") }
+        val live = LiveRecording(thread, { selected }) { fail("unexpected stop") }
+        fun begin(owner: RecorderSelector): RecorderSelector.Take {
+            val take = assertNotNull(owner.start(thread, "Room"))
+            assertTrue(owner.notice(take, 0, ThreadId("hall"), 119))
+            assertTrue(owner.reveal(take, 1, existing.copy()))
+            return take
+        }
+        fun frame(view: LiveRecording, owner: RecorderSelector) = view.Frame(
+            owner.recorder as RecorderState.Live, owner.recordingRows(thread),
+            Hand.AWAITING_RECORDER_STOP, 0, line.offsetMs, 800,
+        )
+        val owner = RecorderSelector()
+        val take = begin(owner)
+        val fresh = frame(live, owner)
+        val prior = RecorderSelector { state, _ ->
+            if (state is RecorderState.Live && state.speaking == guest) selected = fresh
+        }
+        val previous = begin(prior)
+        val before = frame(old, prior)
+        assertEquals(before.state, fresh.state)
+        assertEquals(before.rows, fresh.rows)
+        assertNotSame(before.rows, fresh.rows)
+        selected = before
+        val queued = { old.stop.press(before) }
+        assertNull(old.speaking(before, guest, line.copy(text = "Old"), 0, 800) {
+            assertTrue(prior.speaking(previous, guest, it))
+            prior.recorder as RecorderState.Live
+        })
+        assertSame(fresh, live.frame())
+        selected = before
+        assertNull(old.frame())
+        assertNull(old.timeMs(before, 800))
+        assertEquals(Feedback.IGNORED, queued())
+        assertNull(old.speaking(before, guest, line, 0, 800) { fail("replayed speaker") })
+        selected = fresh
+        val current = assertNotNull(live.speaking(fresh, guest, line, 0, 800) {
+            assertTrue(owner.speaking(take, guest, it))
+            owner.recorder as RecorderState.Live
+        })
+        selected = current
+        assertEquals(prior.recorder, current.state)
+        assertNotSame(prior.recorder, current.state)
+        assertFalse(owner.reveal(take, 2, line.copy(text = "Old"), prior.recorder))
+        assertSame(line, live.frame()?.caption)
+        assertEquals(940L, live.timeMs(current, 400))
+        assertTrue(owner.notice(take, 2, ThreadId("hall"), 119))
+        val afterNotice = assertIs<RecorderState.Live>(owner.recorder)
+        assertEquals(current.state, afterNotice)
+        assertFalse(owner.reveal(take, 3, line, current.state))
+        val resumed = live.Frame(afterNotice, owner.recordingRows(thread), current.hand,
+            current.startedMs, line.offsetMs, current.durationMs, line)
+        selected = resumed
+        assertNull(live.timeMs(current, 800))
+        assertEquals(940L, live.timeMs(resumed, 400))
+        assertTrue(owner.reveal(take, 3, line, resumed.state))
+        assertFalse(owner.reveal(take, 4, line, resumed.state))
+        selected = frame(live, owner)
+        val done = assertNotNull(live.frame())
+        assertNull(done.caption)
+        assertEquals(1_761L, live.timeMs(done, 800))
+        assertEquals(before.rows + RecordingRow.notification(119) + line, done.rows)
+        assertEquals(before.rows, prior.recordingRows(thread))
+        assertEquals(Feedback.IGNORED, queued())
     }
 
     @Test fun anEqualGapCannotReopenSpeechOrClearANewPlayerLine() {

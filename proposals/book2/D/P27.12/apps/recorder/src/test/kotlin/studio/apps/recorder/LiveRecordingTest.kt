@@ -73,6 +73,46 @@ class LiveRecordingTest {
         assertEquals(0, acts)
     }
 
+    @Test fun speakingRetiresTheQueuedGestureBeforeCallingThePublisher() {
+        val old = show(Hand.AWAITING_RECORDER_STOP)
+        val guest = ContactId("guest")
+        val line = RecordingRow(2_000, guest, "Green", false)
+        val next = assertNotNull(take.speaking(old, guest, line, 0, 800) {
+            assertEquals(IGNORED, stop.press(old))
+            assertNull(take.timeMs(old, 400))
+            assertNull(take.speaking(old, guest, line, 0, 800) { fail("recursive publication") })
+            it.copy(speaking = guest)
+        })
+        selected = next
+        assertEquals(1_000L, take.timeMs(next, 400))
+        assertEquals(ACT, stop.press(next))
+        assertEquals(1, acts)
+    }
+
+    @Test fun missingSpeakerReplyCannotReviveTheQueuedStop() = loseReply(false)
+
+    @Test fun throwingSpeakerPublisherCannotReviveTheQueuedStop() = loseReply(true)
+
+    private fun loseReply(throwing: Boolean) {
+        val old = show(Hand.AWAITING_RECORDER_STOP)
+        val other = LiveRecording(thread, { selected }) { fail("foreign stop") }
+        val fresh = other.Frame(state.copy(), old.rows, old.hand, 0)
+        val guest = ContactId("guest")
+        val line = RecordingRow(2_000, guest, "Green", false)
+        fun publish() = take.speaking(old, guest, line, 0, 800) {
+            selected = fresh
+            if (throwing) error("lost reply")
+            null
+        }
+        if (throwing) assertFailsWith<IllegalStateException> { publish() } else assertNull(publish())
+        assertSame(fresh, other.frame())
+        selected = old
+        assertEquals(IGNORED, stop.press(old))
+        assertNull(take.timeMs(old, 400))
+        assertNull(take.speaking(old, guest, line, 0, 800) { fail("stale publication") })
+        assertEquals(0, acts)
+    }
+
     @Test fun ambiguousDeliveryAndRecursivePressCannotReleaseTwice() {
         val live = LiveRecording(thread, { selected }) { frame ->
             acts++

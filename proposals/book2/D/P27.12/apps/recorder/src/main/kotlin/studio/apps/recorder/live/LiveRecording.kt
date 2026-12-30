@@ -28,6 +28,7 @@ internal class LiveRecording(
     val stop = StopControl(this, actRecorderStop)
     private var displayedMs = 0L
     private var latest: Frame? = null
+    private var publishing = false
 
     /** Capture the frame and resolved line when scheduling. Commit only against that exact selector state. */
     fun speaking(
@@ -43,9 +44,16 @@ internal class LiveRecording(
         if (line.mine && contact != localContact) return null
         if (!line.matches(contact)) return null
         if (line.offsetMs < maxOf(displayedMs, from.state.elapsedMs)) return null
-        val state = publish(from.state) ?: return null
-        if (from !== frame() || state != from.state.copy(speaking = contact)) return null
-        return Frame(state, from.rows, from.hand, startedMs, line.offsetMs, durationMs, line)
+        publishing = true
+        try {
+            val state = publish(from.state) ?: return null
+            if (current() !== from || latest !== from || state != from.state.copy(speaking = contact)) return null
+            return Frame(state, from.rows, from.hand, startedMs, line.offsetMs, durationMs, line)
+        } finally {
+            // The selector may already have committed, even when its reply was lost.
+            if (latest === from) latest = null
+            publishing = false
+        }
     }
 
     private fun RecordingRow.matches(contact: ContactId?) =
@@ -58,7 +66,7 @@ internal class LiveRecording(
             latest = null
             return null
         }
-        if (f !== latest || f.state.thread != thread || f.state.place.isBlank()) return null
+        if (publishing || f !== latest || f.state.thread != thread || f.state.place.isBlank()) return null
         if (f.caption != null && (!f.caption.matches(f.state.speaking) || f.caption.offsetMs != f.targetMs)) return null
         if (f.startedMs < 0 || f.durationMs < 0 || f.state.elapsedMs !in 0..f.targetMs) return null
         if ((f.rows.lastOrNull()?.offsetMs ?: 0L) != f.state.elapsedMs || displayedMs > f.targetMs) return null
