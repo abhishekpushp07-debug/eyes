@@ -282,11 +282,16 @@ class CompileCacheTest {
             )
         }
 
-        fun lower(output: String = "packs", beforeReport: () -> Unit = {}): Map<String, WitnessedPack> {
+        fun lower(
+            output: String = "packs",
+            onFirstLower: () -> Unit = {},
+            beforeReport: () -> Unit = {},
+        ): Map<String, WitnessedPack> {
             compiled.clear()
             val cache = CompileCache(File(temp.root, output), "rejection")
             return cache.buildWithWitness(manifest, cast, sources, { row, key ->
                 compiled += row.id
+                if (compiled.size == 1) onFirstLower()
                 var exports = EpisodeSummary()
                 val ref = row.inventory?.let { members ->
                     val target = row.bindings.bytes().decodeToString().substringAfter('\'').substringBefore('\'')
@@ -437,6 +442,65 @@ class CompileCacheTest {
         assertEquals(1, checks.drop(1).distinct().size)
         assertWitnessedPacks(clean, updated)
         assertWitnessedPacks(clean, retry)
+    }
+
+    @Test fun inventoryReplacedDuringLoweringCannotMixSeasonRevisions() = with(BindingSeason()) {
+        lower()
+        episodes.first().script.writeText("v7")
+        save(bad.replace("gone", "ally"))
+        val clean = lower("clean-before")
+        val expected = checks.last()
+        assertEquals(episodes.map { it.id }, compiled)
+        assertEquals(setOf("x"), expected.getValue("2").flags)
+        assertTrue(matches(clean, expected))
+
+        val size = members.length()
+        val stamp = members.lastModified()
+        fun replaceMembers() {
+            members.writeText("peer\ngone")
+            assertEquals(size, members.length())
+            assertTrue(members.setLastModified(stamp))
+        }
+        val captured = lower(onFirstLower = {
+            assertEquals(listOf("1"), compiled)
+            replaceMembers()
+            assertTrue(!matches(clean, expected))
+        })
+        assertEquals(listOf("1", "2", "3", "6"), compiled)
+        assertWitnessedPacks(clean, captured)
+        assertEquals(expected, checks.last())
+        assertTrue(!matches(captured, checks.last()))
+
+        val cold = assertThrows(IllegalArgumentException::class.java) { lower("clean-after") }
+        assertEquals(listOf("1", "2"), compiled)
+        assertEquals("moved/b:3:3 'ally'", cold.message)
+        val rejected = assertThrows(IllegalArgumentException::class.java) {
+            lower {
+                assertTrue(members.delete())
+                save(good)
+            }
+        }
+        assertEquals(listOf("2"), compiled)
+        assertEquals(cold.message, rejected.message)
+        assertThrows(java.io.IOException::class.java) { lower() }
+        assertTrue(compiled.isEmpty())
+        assertEquals(3, checks.size)
+
+        replaceMembers()
+        val repaired = lower()
+        assertEquals(listOf("2", "3", "6"), compiled)
+        assertTrue(checks.last().getValue("2").flags.isEmpty())
+        assertTrue(matches(repaired, checks.last()))
+        assertEquals("moved/b:2:3 'peer'", repaired.getValue("2").witness.bytes().decodeToString())
+        assertEquals("moved/b:3:3 'ally'", captured.getValue("2").witness.bytes().decodeToString())
+        val warm = lower()
+        assertTrue(compiled.isEmpty())
+        val fresh = lower("clean-repaired")
+        assertEquals(episodes.map { it.id }, compiled)
+        assertEquals(6, checks.size)
+        assertEquals(1, checks.takeLast(3).distinct().size)
+        assertWitnessedPacks(fresh, repaired)
+        assertWitnessedPacks(fresh, warm)
     }
 
     @Test fun oneLineEditOnlyRebuildsTheEditedPack() {

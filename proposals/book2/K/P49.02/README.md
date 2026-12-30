@@ -42,7 +42,7 @@ From a directory containing `lib/` with the existing Kotlin 2.5.0 compiler, stdl
 and supporting jars, run `bash K/P49.02/run.sh` with JDK 17 or newer. If the proposal is nested,
 use `bash proposals/book2/K/P49.02/run.sh`. Scratch goes under `build/k3/`.
 
-Nineteen synthetic tests cover wording, direct and transitive reads, common files, deletion, corruption,
+Twenty synthetic tests cover wording, direct and transitive reads, common files, deletion, corruption,
 concurrent edits, shared and scoped inventories, shared buffers and input isolation.
 A same-size binding edit that moves a target without changing the timestamp must refresh its
 source location even when the pack bytes match. A later rejection must use the new location.
@@ -59,6 +59,12 @@ same timestamp can invalidate it again before the next capture. The old plan mus
 The warm attempt, a clean attempt and a retry during a second save must all report the
 original binding's missing target. Only the next capture may accept the newly listed target,
 remove the flag and rebuild its two readers. An unchanged retry must reuse all six results.
+Replacing the inventory during episode 1 lowering retires the plan on disk. The in-flight
+build must still check the captured season and match the clean pre-edit result. The next
+save must reject episode 2 at the same path, line, column and excerpt as a clean rejection,
+even if the inventory disappears and the binding moves while reporting the error.
+No lowering can start while the inventory is missing. Restoring it must rebuild only
+episode 2 and its two flag readers, then agree with clean compilation and a warm retry.
 A duplicate fact in a captured choice must still fail
 when the file is repaired during earlier lowering. The next capture accepts the repair and
 resolves both choices in reversed binding order. A failed rebind after a move preserves the earlier
