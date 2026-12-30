@@ -7,7 +7,7 @@ cue-ids ui/kit/src/main/kotlin/studio/ui/kit/tokens/Sounds.kt b1ea1750443d7c4db4
 effect render/fx/src/main/kotlin/studio/render/fx/Fx.kt d33f2f8f62f99b9579934c12f66b48b36cae439ad8c885896e3a7865d30fcc2a
 effect render/fx/src/main/kotlin/studio/render/fx/FxRegistry.kt 713504b62e63bc8890df64f390635e4aca7085aace10d7ef36fc3dd3a8ffcdd8
 engine-version kernel/src/main/kotlin/studio/kernel/Versions.kt 558f94195d8eb218ef6ae7144a0bc504e549e6d0f4ab6f9d2266ef5c0b3a0be6
-files script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt 4140cf947e36e467e1236903eae39aa16213a16ecddf53044eb4d362fa996aa6
+files script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt 0467858553ac74702356312e8527b84b24a57adab7fdc3344635c351e9d7dfc9
 haptic-ids ui/kit/src/main/kotlin/studio/ui/kit/tokens/Haptics.kt 8942ae1af19a2c2cb4e1299c70a3d77bdf4def3927d008181e1519ec1992f403
 lexicon script/compiler/src/main/kotlin/studio/script/compiler/read/LexiconReader.kt 6c954e205b7be20a4d19150b7c9bebac2d0edeb48d9aba01e4f639727d0f35ab
 lexicon script/model/src/main/kotlin/studio/script/model/LexKeys.kt 5a6b8fdc224081ce95e1a8d09cd4b7f03b67067679afefabcf54d167e536a985

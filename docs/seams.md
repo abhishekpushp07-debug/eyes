@@ -88,3 +88,4 @@ and append one line with the reason below. The check never rewrites the baseline
 - Book 3, S04 (P54.21) adds the body `film` to `BodyRenderers.kt`: a film stands in its conversation and plays there. Every other body is drawn as before. See `FilmChatTest`.
 - Book 3, S10 (P64.07) lets `DefaultGrammar.kt` read the time of a missed call with a colon too. A time with a point is read as before. See `CallBindingTest`.
 - Book 3, S15 (P72.07) and S09 (P63.30) let `SessionState.kt` keep what lies on the table of an open question, and the player's own name for a kept line. Both are his view of it, the story reads neither. See `LaidThingsTest`, `KeptNameTest`.
+- Book 3, S05 (P57.06) lets `FilesBinding.kt` end with the last episode of a round and hold a paper back whose words stand in an earlier episode than the one that opens it: a draft hears of it, a release stops. A title without such a paper is bound as before. See `RoundEndTest`, `FilePicturesTest`.
