@@ -226,11 +226,19 @@ class ReconciliationTest {
 
     @Test fun switchingAccountsDuringTheSecondAcknowledgementCannotReviveTheFirstSession() {
         for (accepted in listOf(true, false)) {
-            for (missing in listOf(paid, second)) switchDuringRetry(accepted, missing)
+            for (missing in listOf(paid, second)) switchDuringRetry(accepted, missing, false)
         }
     }
 
-    private fun switchDuringRetry(accepted: Boolean, missing: Purchased) = runBlocking {
+    @Test fun oldReplyAfterCompatibleSuccessCannotPublishAgainOrClearAnAbsentPurchase() {
+        for (accepted in listOf(true, false)) {
+            for (missing in listOf(paid, second)) switchDuringRetry(accepted, missing, true)
+        }
+    }
+
+    private class UnmatchedRemoval : Exception()
+
+    private fun switchDuringRetry(accepted: Boolean, missing: Purchased, late: Boolean) = runBlocking {
         val dir = files.newFolder().toPath()
         val file = dir.resolve("first")
         fun disk(name: String = "first") = EntitlementStore(dir.resolve(name), catalogue) { id, p -> proofs[id] == p }
@@ -286,7 +294,8 @@ class ReconciliationTest {
                 published += held.purchased()
             },
             plan = { held, after ->
-                val decision = checkNotNull(RevokePolicy.decide(held, Value(after), current, evidence))
+                val decision = RevokePolicy.decide(held, Value(after), current, evidence)
+                    ?: throw UnmatchedRemoval()
                 PurchaseCoordinator.RemovalPlan(decision.removals) { decisions += decision }
             },
         )
@@ -300,7 +309,8 @@ class ReconciliationTest {
         val partial = Files.readAllBytes(file)
         val acknowledged = if (accepted) setOf(paid.token, second.token) else setOf(paid.token)
         fun checkPartial() {
-            check(calls == listOf(paid.token, second.token) && fake.acknowledgements == acknowledged)
+            val retained = if (missing.product in expected) acknowledged else acknowledged - missing.token
+            check(calls == listOf(paid.token, second.token) && fake.acknowledgements == retained)
             check(cleared == listOf(next) && waiting() == incoming - next && published.isEmpty())
             check(decisions.single() === captured)
         }
@@ -330,14 +340,32 @@ class ReconciliationTest {
         val rejected = Failure(StoreFailure.Rejected)
         val returned = sessions.replace()
         check(otherHost.restore() == rejected)
+        fun removePurchase() {
+            fake.revoke(missing.product)
+            evidence = mapOf(missing.product to Removal.Revoked)
+            expected = incoming - missing.product
+        }
+        suspend fun releaseOldReply() {
+            check(!request.isCompleted)
+            pause.complete(Unit)
+            check(request.await() == rejected && coordinator.refresh() == rejected)
+        }
+        if (late) removePurchase() else evidence = emptyMap()
         // Only this fixture replaces the header and later restores the original nonempty account.
         val newer = partial.clone().apply { this[3] = 2 }
         Files.write(file, newer)
-        evidence = emptyMap()
-        check(host(returned).refresh() == rejected && disk().read().purchased().isEmpty())
+        if (late) {
+            // The non-null coordinator hook has no refusal result. Stop the fixture before reconciliation.
+            try {
+                host(returned).refresh()
+                error("The unreadable account cannot explain the missing purchase")
+            } catch (_: UnmatchedRemoval) {
+                check(evidence.keys == setOf(missing.product))
+            }
+        } else check(host(returned).refresh() == rejected)
+        check(disk().read().purchased().isEmpty())
         check(!request.isCompleted && reads == 2)
-        pause.complete(Unit)
-        check(request.await() == rejected && coordinator.refresh() == rejected)
+        if (!late) releaseOldReply()
         check(reads == 2 && Files.readAllBytes(file).contentEquals(newer))
         check(access(captured, original) == NeedsPass(old))
         check(access(captured, InProgress(original.unit)) == NeedsPass(old))
@@ -350,18 +378,32 @@ class ReconciliationTest {
         check(Files.readAllBytes(file).contentEquals(partial))
         checkPartial()
         fake.failure = null
-        fake.revoke(missing.product)
-        evidence = mapOf(missing.product to Removal.Revoked)
-        expected = incoming - missing.product
+        if (!late) removePurchase()
         check((host(returned).refresh() as Value).value.purchased() == expected)
-        check(decisions.last().removals == evidence && disk().read().purchased() == expected)
-        evidence = emptyMap()
-        check(host(returned).refresh() is Value && decisions.last().removals.isEmpty())
+        val committed = decisions.last()
+        check(committed.removals == evidence && disk().read().purchased() == expected)
+        if (late) {
+            val saved = Files.readAllBytes(file)
+            fun checkOnePublication() {
+                check(reads == 4 && decisions.size == 2 && decisions.last() === committed)
+                check(published == listOf(expected) && cleared == listOf(next) + expected)
+                check(waiting() == (incoming - next) - expected)
+                check(Files.readAllBytes(file).contentEquals(saved))
+                checkReplacement()
+            }
+            checkOnePublication()
+            releaseOldReply()
+            checkOnePublication()
+        } else {
+            evidence = emptyMap()
+            check(host(returned).refresh() is Value && decisions.last().removals.isEmpty())
+            check(reads == 5 && decisions.size == 3 && published == listOf(expected, expected))
+        }
         val owned = purchases.filter { it.product in expected }.map { it.token }
         check(calls == listOf(paid.token, second.token) + owned.filterNot { it in acknowledged })
-        check(reads == 5 && fake.acknowledgements == owned.toSet() && published == listOf(expected, expected))
+        check(fake.acknowledgements == owned.toSet())
         check(waiting() == (incoming - next) - expected)
-        check(decisions.size == 3 && decisions.all { access(it, original) == NeedsPass(old) })
+        check(decisions.all { access(it, original) == NeedsPass(old) })
         check(decisions.all { access(it, InProgress(original.unit)) == NeedsPass(old) })
         check(Files.readAllBytes(save).contentEquals(byteArrayOf(1, 4, 8)))
         checkReplacement()

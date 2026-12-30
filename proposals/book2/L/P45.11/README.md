@@ -25,7 +25,7 @@ extra reason returns null. Reject that query before writing or acknowledging any
 The fixture supplies complete synthetic reasons. Production still needs a source of
 authoritative reasons and a way to reject an invalid plan at the coordinator boundary.
 
-The two standalone suites and 24 JUnit methods include three partial retries. Two
+The two standalone suites and 25 JUnit methods include three partial retries. Two
 old purchases leave for different reasons and three new ones arrive. When the second
 acknowledgement fails, the disk and finish decision are committed, only the first
 pending flag is cleared and nothing is published. An offline retry preserves the file.
@@ -61,7 +61,16 @@ the fixture restores A’s original nonempty bytes. After an offline read, the n
 complete query removes the missing purchase. Only surviving, unacknowledged tokens
 are retried. If the second purchase disappeared, its unresolved marker remains.
 A missing purchase alone cannot identify which pending attempt to clear.
-No format migration or automatic recovery from an abandoned marker is implied.
+
+The second account-switch test removes the first or second purchase before A’s
+first incompatible read. The explicit revocation cannot match a readable purchase,
+so the policy refuses it. A test-only exception stops that query at the plan hook.
+P45.10 still needs an explicit refusal result. After the fixture restores A’s bytes
+and an offline read leaves them intact, a compatible query commits the exact loss
+and publishes once. Only then does the old acceptance or refusal return. It must
+leave that single publication, policy, file and marker set unchanged. A missing
+second purchase still has its marker. No format migration or automatic recovery
+from an abandoned marker is implied.
 
 The policy retains no save, history or evidence. Access reads completed episode keys.
 The test compares a separate synthetic file before and after removal. Actual save bytes
