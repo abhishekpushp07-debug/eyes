@@ -29,7 +29,7 @@ internal fun SessionState.stopsClock(input: Input): Boolean =
 private fun SessionState.ordering(): ViewState.Ordering? =
     viewState.player.ordering
         ?.takeIf { it.ask == interaction?.index }
-        ?.takeIf { kept -> Order.of(kept.target)?.let { fits(it, given = kept.given != null) } == true }
+        ?.takeIf { kept -> kept.target?.let(Order::of)?.let { fits(it, given = kept.given != null) } == true }
 
 /** Nothing changes once the order is given, and nobody walks back to a corner behind him. */
 internal fun SessionState.withOrder(intent: Intent.KeepOrder): ViewState {

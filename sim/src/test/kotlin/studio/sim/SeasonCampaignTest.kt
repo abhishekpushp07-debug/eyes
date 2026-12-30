@@ -299,10 +299,10 @@ internal class SeasonCampaignTest {
     /** `test_season_gate.py` reads the same sample, so the form cannot change on one side alone. */
     @Test
     fun theReportHasTheFormThatTheGateReads() {
-        val walked = CampaignReport<Input>(emptyList(), emptyList(), emptyList(), emptyList(), sampledSteps = NONE)
+        val steps = CampaignReport<Input>(emptyList(), emptyList(), emptyList(), emptyList(), sampledSteps = NONE)
         val came = mapOf(EndingId("home") to SEASONS.dec(), EndingId("adrift") to NONE)
         val faults = listOf(EndedSeasons.Fault(NONE.dec().toLong(), table.after, "no_ending"))
-        val played = EndedSeasons.Played(SEASONS, CampaignResult(walked, Duration.ZERO), came, faults)
+        val played = EndedSeasons.Played(SEASONS, CampaignResult(steps, Duration.ZERO), came, faults)
         val sample = checkNotNull(javaClass.getResource("/campaign-report.json")).readText()
         val walked = Walked(listOf("line:s1.e2:30", "answer:s1.e1:12/2"), listOf("s1.e2:14"), SimulationFailures(rules = 3))
         val said = played.report(FIXTURE, HASH, ENGINE, walked)
