@@ -83,10 +83,12 @@ internal class FilmTitle(
 
     fun season(): CheckedSeason = checkSeason(source, source.manifest.seasons.single())
 
-    fun pack(): EpisodePack {
+    fun pack(): EpisodePack = packs().single()
+
+    fun packs(): List<EpisodePack> {
         val season = season()
         assertEquals(emptyList(), season.faults())
-        return season.episodes.single().pack
+        return season.episodes.map { it.pack }
     }
 
     fun faults(): List<Problem> = season().faults()

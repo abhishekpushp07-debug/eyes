@@ -87,9 +87,11 @@ private class FilmCall(
     /** A second the film does not have becomes the first frame it does not have, for [FairAnswer] to speak of. */
     fun frame(second: Double): Int = clock.frame(second) ?: clock.frames
 
-    /** Null for less than nothing. */
+    /** Null for less than nothing. Whole milliseconds first: 2.24 * 25 is a hair above 56, and that hair would be a frame. */
     fun within(said: Map<String, Double>): Int? =
-        (said[WITHIN] ?: EASY).takeIf { it >= NOW }?.let { ceil(it * clock.fps).toInt() }
+        (said[WITHIN] ?: EASY).takeIf { it >= NOW }?.let {
+            ceil((it * SECOND).roundToLong() * clock.fps / SECOND.toDouble()).toInt()
+        }
 
     /** The frames in which the row places the thing. */
     fun path(thing: String): List<Int>? {

@@ -8,6 +8,7 @@ import studio.kernel.AssetId
 import studio.script.model.story.FilmStrip
 import studio.script.model.story.FrameClock
 import studio.script.model.story.Shows
+import studio.script.model.story.StoryLine
 import studio.script.model.story.StoryTable
 
 /** What a writer types for the films of an episode: seconds, and parts of the picture. The pack holds frames. */
@@ -20,7 +21,10 @@ internal data class FilmRows(
     }
 }
 
-/** The first four are what `tools/video/intake.py` prints; the compiler holds them against the files. */
+/**
+ * The first four are what `tools/video/intake.py` prints; the compiler holds them against the files. [at] is the typed line
+ * that brings the film. A message with a picture of its own brings it by `[[art]]` and needs none.
+ */
 @Serializable
 @Suppress("LongParameterList") // One block of the binding file, as the writer fills it.
 internal data class FilmRow(
@@ -32,6 +36,7 @@ internal data class FilmRow(
     val heard: List<HeardRow> = emptyList(),
     val things: List<ThingRow> = emptyList(),
     val opening: Boolean = false,
+    val at: StoryLine? = null,
 )
 
 @Serializable

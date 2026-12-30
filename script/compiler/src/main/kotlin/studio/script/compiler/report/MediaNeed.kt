@@ -41,7 +41,8 @@ private fun EpisodePack.pinOf(row: MediaRow): PinId? =
     }
 
 private fun EpisodePack.beatsOf(row: MediaRow): Set<Int> {
-    val handed = walls().walls.filter { it.id == row.item }.map { it.item }
+    val typed = films().films.filter { it.id.value == row.item }.mapNotNull { it.item }
+    val handed = typed + walls().walls.filter { it.id == row.item }.map { it.item }
     val said = header.assetRefs.filter { it.id == row.item }.mapNotNull { it.op }
     return (said + handed).filterTo(mutableSetOf()) { it in ops.indices }
 }

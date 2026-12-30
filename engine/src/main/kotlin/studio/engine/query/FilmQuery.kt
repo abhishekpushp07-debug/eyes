@@ -38,7 +38,8 @@ public class FilmQuestion internal constructor(
 public fun SessionState.film(id: AssetId): FilmDef? {
     val pack = view.pack ?: return null
     val film = FilmTable.TABLE.of(pack)?.get(id) ?: return null
-    return film.takeIf { view.shows(id) || view.shownWalls(pack).any { id in it.films } }
+    val brought = view.shows(id) || film.item?.let(view::came) == true
+    return film.takeIf { brought || view.shownWalls(pack).any { id in it.films } }
 }
 
 /** Null until the wall was handed over. No name of a camera and no length is given out before. */
@@ -137,7 +138,7 @@ private fun RevealedWorld.told(clock: WallClock): WallClock =
         .filter { it.camera.told?.let(::came) == true }
         .fold(clock) { set, feed -> set.shifted(feed, feed.camera.fastMs) }
 
-/** A wall from an earlier episode has no operation here. */
+/** What came in an earlier episode has no operation here. */
 private fun RevealedWorld.came(item: Int): Boolean = item < FIRST || playedAt(item) != null
 
 private fun RevealedWorld.shows(film: AssetId): Boolean = bodies().any { it is Body.Media && film in it.assets }

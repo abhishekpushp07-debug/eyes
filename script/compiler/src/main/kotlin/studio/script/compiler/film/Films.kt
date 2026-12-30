@@ -1,5 +1,6 @@
 package studio.script.compiler.film
 
+import studio.kernel.AssetId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
@@ -31,24 +32,30 @@ internal object Films {
         val arrival = FilmArrival(this)
         val clocks = ToldClocks(this, arrival)
         val choices = tree.episodes.associate { it.number to it.bindings.overrides.choices }
-        return episodes.map { MovingPictures(it, shelf, choices[it.pack.header.episode].orEmpty(), arrival, clocks) }
+        val brought = mutableSetOf<AssetId>()
+        return episodes.map { episode ->
+            val own = choices[episode.pack.header.episode].orEmpty()
+            MovingPictures(episode, shelf, own, arrival, clocks, brought.toSet()).also { brought += episode.brought().keys }
+        }
     }
 }
 
 /** The films and the walls of one episode, and the questions about them. */
+@Suppress("LongParameterList") // What the season knows, handed to each of its episodes.
 private class MovingPictures(
     private val episode: LoweredEpisode,
     shelf: FilmShelf,
     private val choices: Map<SourceRef, InteractionBinding>,
     private val arrival: FilmArrival,
     clocks: ToldClocks,
+    earlier: Set<AssetId>,
 ) {
     val number = episode.pack.header.episode
     val films =
         episode.tables
             .of(FilmRows.TABLE)
             ?.takeIf { it.value.film.isNotEmpty() }
-            ?.let { FilmBinding(episode, it, shelf) }
+            ?.let { FilmBinding(episode, it, shelf, earlier) }
     private val shown = films?.table ?: FilmTable()
     private val rowless = RowlessFilms(episode, shelf)
     val walls =

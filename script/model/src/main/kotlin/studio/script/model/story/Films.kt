@@ -112,6 +112,10 @@ public data class FilmThing(
         ImageRegion(id, if (coords.size == RECT) "rect" else "polygon", coords, label)
 }
 
+/**
+ * A film comes with the message that carries it. [item] is the operation that brings it all the same when that line is only
+ * typed, below zero when an earlier episode has brought it so. Null for every other film.
+ */
 @Serializable
 public data class FilmDef(
     val id: AssetId,
@@ -120,6 +124,7 @@ public data class FilmDef(
     val words: FilmWords = FilmWords(),
     @Serializable(with = FrozenListSerializer::class)
     val things: List<FilmThing> = emptyList(),
+    val item: Int? = null,
 ) {
     /** Empty when the film holds together. Each line names the part and what is wrong with it, for the writer. */
     public fun faults(): List<String> = FilmFaults(this).all()

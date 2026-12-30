@@ -15,6 +15,16 @@ import studio.script.model.story.StoryLine
 
 private const val FIRST = 0
 
+/** The films that a typed line brings, with its operation. */
+internal fun LoweredEpisode.brought(): Map<AssetId, Int> =
+    tables
+        .of(FilmRows.TABLE)
+        ?.value
+        ?.film
+        .orEmpty()
+        .mapNotNull { row -> row.at?.let { row.id to it.pc } }
+        .toMap()
+
 /**
  * Whether the player has what a question opens, whichever road he took. A film comes with a message, of an earlier
  * episode too, or with the wall it is on. A wall without a line of its own is an old one.
@@ -28,9 +38,11 @@ internal class FilmArrival(
     private val sent: Map<AssetId, List<Int>> by lazy {
         input.episodes
             .flatMap { episode ->
-                episode.pack.ops.flatMapIndexed { pc, op ->
-                    ((op as? Op.Say)?.body as? Body.Media)?.assets.orEmpty().map { it to episode.at(pc) }
-                }
+                val messages =
+                    episode.pack.ops.flatMapIndexed { pc, op ->
+                        ((op as? Op.Say)?.body as? Body.Media)?.assets.orEmpty().map { it to episode.at(pc) }
+                    }
+                messages + episode.brought().map { (film, pc) -> film to episode.at(pc) }
             }.groupBy({ it.first }, { it.second })
     }
 

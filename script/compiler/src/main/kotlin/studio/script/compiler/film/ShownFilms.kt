@@ -34,7 +34,7 @@ internal class ShownFilms(
         val film = byFile[file]?.id
         val message = film?.let(::shows)
         val wall = episode.walls().firstOrNull { wall -> wall.files().any { it == film || it.value == file } }
-        return episode.sources.refs.getOrNull(message ?: wall?.at?.pc ?: NOWHERE)
+        return episode.sources.refs.getOrNull(message ?: byFile[file]?.at?.pc ?: wall?.at?.pc ?: NOWHERE)
     }
 
     private fun shows(film: AssetId): Int? =

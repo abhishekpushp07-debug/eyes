@@ -142,7 +142,7 @@ internal class FilmBindingTest {
             shape.message to shape.ref?.line,
         )
         for ((old, new, words) in listOf(
-            Triple("id = \"yard\"", "id = \"Yard\"", "'Yard' cannot name a file"),
+            Triple("id = \"yard\"", "id = \"Yard\"", "'Yard' is no name of a file"),
             Triple("frames = 150, fps = 15", "frames = 150, fps = 0", "No film has 150 frames at 0 a second"),
             Triple("moment(yard, 8.40)", "moment(yard, 8.40, -0.6)", "Such an answer looks like moment(yard, 12.4)"),
             Triple("(yard, 2.00, 4.00, 1.00)", "(yard, 4.00, 2.00, 1.00)", "looks like stretch(yard, 12, 15.5)"),

@@ -1,5 +1,5 @@
 # The second look: the log is a film as well, and the photo is the room itself.
-# The film itself has no row yet. What `[[film]]` will say waits in `../../stand-in.json`.
+# The log stays as Rae typed it, and its first row brings the film.
 
 [[art]]
 at = 'message(rae, 08:19, "[photo]")'
@@ -21,6 +21,77 @@ id = "ladder"
 shape = "rect"
 coords = [0.34, 0.0, 0.28, 1.0]
 altLabel = "Ladder"
+
+[[film]]
+id = "gate"
+size = { frames = 300, fps = 25 }
+poster = "gate-poster"
+strip = { sheet = "gate-strip", columns = 4, rows = 6 }
+at = 'message(rae, 08:12, "21.04")'
+
+[[film.seen]]
+from = 0.00
+to = 4.52
+text = "21:04. Somebody pushes a cart in through the gate. No load. A small lamp burns on it."
+still = "gate-in"
+
+[[film.seen]]
+from = 4.56
+to = 6.44
+text = "21:19. The gate stands open. Nobody. A sheet of paper blows across the yard."
+
+[[film.seen]]
+from = 6.52
+to = 11.96
+text = "21:32. Somebody pulls the cart out again. A crate stands on it. No light."
+still = "gate-out"
+
+[[film.things]]
+id = "lamp"
+label = "Lamp on the cart"
+path = [
+    { at = 0.00, coords = [0.638, 0.336, 0.025, 0.072] },
+    { at = 1.44, coords = [0.535, 0.433, 0.032, 0.094] },
+    { at = 2.16, coords = [0.433, 0.492, 0.037, 0.108] },
+    { at = 2.64, coords = [0.337, 0.537, 0.041, 0.117] },
+    { at = 3.36, coords = [0.148, 0.596, 0.049, 0.131] },
+    { at = 3.84, coords = [0, 0.631, 0.052, 0.14] },
+]
+
+[[film.things]]
+id = "cart-in"
+label = "Cart coming in"
+path = [
+    { at = 0.00, coords = [0.617, 0.297, 0.103, 0.182] },
+    { at = 1.20, coords = [0.531, 0.356, 0.147, 0.238] },
+    { at = 1.92, coords = [0.44, 0.405, 0.192, 0.283] },
+    { at = 2.64, coords = [0.304, 0.463, 0.245, 0.336] },
+    { at = 3.36, coords = [0.124, 0.523, 0.277, 0.387] },
+    { at = 3.60, coords = [0.038, 0.545, 0.298, 0.399] },
+    { at = 3.84, coords = [0, 0.561, 0.264, 0.415] },
+    { at = 4.08, coords = [0, 0.581, 0.193, 0.419] },
+]
+
+[[film.things]]
+id = "cart-out"
+label = "Cart going out"
+path = [
+    { at = 6.72, coords = [0, 0.509, 0.214, 0.456] },
+    { at = 6.96, coords = [0, 0.5, 0.266, 0.445] },
+    { at = 7.20, coords = [0.017, 0.488, 0.3, 0.436] },
+    { at = 7.68, coords = [0.142, 0.467, 0.268, 0.413] },
+    { at = 8.88, coords = [0.348, 0.408, 0.228, 0.347] },
+    { at = 10.08, coords = [0.492, 0.351, 0.168, 0.284] },
+    { at = 11.96, coords = [0.609, 0.28, 0.106, 0.213] },
+]
+
+[[film.things]]
+id = "light"
+label = "Light over the gate"
+path = [
+    { at = 0.00, coords = [0.786, 0.105, 0.049, 0.091] },
+    { at = 11.96, coords = [0.786, 0.105, 0.049, 0.091] },
+]
 
 [[place]]
 pin = "P05"
@@ -65,16 +136,17 @@ names = [
 at = "CHECK · When"
 present = "tool"
 tool = "film"
+artifact = "film(gate)"
 missLimit = 3
 [[choice.option]]
 at = "With the cart at 21.32"
-targets = ["moment(gate, 231, 69)"]
+targets = ["moment(gate, 9.24, 2.68)"]
 [[choice.option]]
 at = "With the cart at 21.04"
-targets = ["moment(gate, 56, 56)"]
+targets = ["moment(gate, 2.28, 2.24)"]
 [[choice.option]]
 at = "At 21.19"
-targets = ["moment(gate, 137, 24)"]
+targets = ["moment(gate, 5.52, 0.92)"]
 
 [[choice]]
 at = "LOOK · Where did"
