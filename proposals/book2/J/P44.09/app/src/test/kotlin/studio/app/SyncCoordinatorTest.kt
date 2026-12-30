@@ -2082,6 +2082,43 @@ class SyncCoordinatorTest {
 
     @Test fun cancellingAWaitingRestoreDownloadRetiresItsPrompt() = interruptDownload(cancel = true)
 
+    @Test fun losingOfferContinuityBeforeAttachmentRequiresANewLookup() = runBlocking {
+        val peer = remote(1)
+        val host = firstInstall()
+        val before = file.readBytes()
+        var proven = true
+        val client = object : CloudOffers by fresh {
+            override suspend fun offer(title: TitleId, admit: () -> Boolean): CloudResult<CloudOffer> {
+                val observed = (fresh.offer(title, admit) as Success).value
+                return Success(object : CloudOffer by observed {
+                    override fun isCurrent() = proven && observed.isCurrent()
+                })
+            }
+        }
+        active = Selection(player, client, newGate, title, "1", null, store, scope)
+        head(0, client = client)
+        val grant = RestorePermission(active)
+        for (alreadyClaimed in listOf(true, false)) {
+            val old = checkNotNull(host.welcome { grant })
+            if (alreadyClaimed) assertTrue(old.claim())
+            proven = false
+            if (alreadyClaimed) assertTrue(!old.current()) else assertTrue(!old.claim())
+            proven = true
+            assertTrue(!old.current())
+            assertNull(old.accept { true })
+        }
+        assertEquals(0L, fresh.downloadedBytes)
+        val next = checkNotNull(host.welcome { grant })
+        assertTrue(next.claim())
+        assertSame(Report.Matched, next.accept { true })
+        next.retire()
+        assertNull(active.local)
+        assertNull(fresh.consent(title))
+        assertEquals(0, fresh.uploadAttempts + newGate.count(CloudSave))
+        assertArrayEquals(before, file.readBytes())
+        assertArrayEquals(local(1).bytes(), (peer.download(title) as Success).value)
+    }
+
     @Test fun withdrawingRestorePermissionStopsTheWaitingDownload() = interruptDownload(cancel = false)
 
     private fun interruptDownload(cancel: Boolean) = runBlocking {

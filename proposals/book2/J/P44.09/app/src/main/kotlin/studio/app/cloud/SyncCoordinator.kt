@@ -232,7 +232,12 @@ internal class SyncCoordinator(
         }
         val offer = lookup.value
         val meta = offer.meta ?: return null
-        fun valid(): Boolean = live() && offer.title == title && offer.isCurrent()
+        fun valid(): Boolean {
+            // A gap in provider evidence ends this observation, even if the same summary returns.
+            if (live() && offer.title == title && offer.isCurrent() && visit === token) return true
+            retire()
+            return false
+        }
         if (!valid()) return null
         var claimed = false
         var spent = false

@@ -67,6 +67,10 @@ and `claim`. The first presentation claims the observation before validation.
 A second presentation, including one in another host during replay, fails
 without disposing the first. A direct inspection also closes presentation.
 Keep the winning sheet for redraws. Only a fresh lookup can be shown again.
+If the provider can no longer prove continuity during claim or inspection,
+retire this visit immediately. A later positive check cannot revive it.
+Bind the same lookup's callbacks by name and dismiss only the sheet whose
+Back handler ran. A matching display name is never evidence of continuity.
 Only the explicit Continue action invokes `accept` with the live selection
 check from the same sheet. Starting again or leaving consumes the UI
 choice without calling accept. Invalidate the permission on departure.
