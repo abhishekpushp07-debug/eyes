@@ -26,5 +26,6 @@ sed -n -e '/^package /p' -e '/^import studio.kernel.\(AppId\|ContactId\|ThreadId
 cp=$(printf '%s:' "$LIB"/*.jar)
 java -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
     -classpath "$cp$SERIAL" -d "$out/classes" "$root"/kernel/src/main/kotlin/studio/kernel/{Ids,Outcome,Problem,SourceRef}.kt \
+    "$root/proposals/book2/F/P29.06/src/main/kotlin/studio/engine/query/ThreadBirth.kt" \
     "$root/proposals/book2/F/P29.04/script/model/src/main" "$out"/*.kt "$here/engine/src"
 java -cp "$out/classes:$cp$SERIAL" org.junit.runner.JUnitCore studio.engine.NamingTest

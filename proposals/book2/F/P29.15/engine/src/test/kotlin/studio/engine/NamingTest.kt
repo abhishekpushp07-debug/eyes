@@ -7,6 +7,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import studio.engine.query.ThreadBirth
+import studio.engine.world.searchInbox
 import studio.engine.world.searchDirect
 import studio.kernel.AppId
 import studio.script.model.ThreadDef
@@ -109,5 +111,38 @@ internal class NamingTest {
             row("collision", ThreadKind.CHAT),
         )
         assertTrue(start.searchDirect(label, rows, me).isEmpty())
+    }
+
+    @Test fun redirectAndRewindUseOnlySettledDestinations() {
+        val empty = assertNotNull(ThreadBirth.resume().getOrNull())
+        val item = ThreadBirth.Reveal(ThreadBirth.Position(1, 3), ThreadId("source"), thread)
+        val delivered = assertNotNull(empty.reveal(item).getOrNull()).next
+        val restored = assertNotNull(ThreadBirth.resume(listOf(item)).getOrNull())
+        val named = start.reveal(event())
+        for (snapshot in listOf(delivered, restored)) {
+            for (query in listOf("Blue", "12")) {
+                assertEquals(listOf(thread), named.searchInbox(query, snapshot, me) {
+                    row(it.id.value, ThreadKind.CHAT)
+                })
+            }
+            assertTrue(start.searchInbox("Blue", snapshot, me) { row("direct", ThreadKind.CHAT) }.isEmpty())
+        }
+        assertTrue(named.searchInbox(label, empty, me) { error("Unrevealed row") }.isEmpty())
+    }
+
+    @Test fun aLostOrReplacedParticipantCannotRetainTheOldLookup() {
+        val item = ThreadBirth.Reveal(ThreadBirth.Position(1, 3), thread)
+        val inbox = assertNotNull(ThreadBirth.resume(listOf(item)).getOrNull())
+        val other = ContactId("other")
+        val named = assertNotNull(Naming.start(mapOf(id to identity, other to Identity(displayName = "Green"))))
+            .reveal(event())
+        val replacement = row("direct", ThreadKind.CHAT, listOf(me, other))
+        for (projection in listOf(null, row("direct", ThreadKind.CHAT, listOf(me)),
+            row("different", ThreadKind.CHAT), replacement)) {
+            for (query in listOf(label, "Blue")) {
+                assertTrue(named.searchInbox(query, inbox, me) { projection }.isEmpty())
+            }
+        }
+        assertEquals(listOf(thread), named.searchInbox("Green", inbox, me) { replacement })
     }
 }

@@ -16,3 +16,9 @@ peer is present. Duplicate IDs and ambiguous peers are omitted. It never
 searches authored headings. Use the map overload only with resolved private
 peers. The same command extracts ThreadDef and ThreadKind from Threads.kt and
 uses frozenList for the synthetic search cases.
+
+For a settled inbox use searchInbox with the P29.06 ThreadBirth snapshot and a
+current, player-visible ThreadDef lookup at the same cursor. Return null for
+a withdrawn or ambiguous route. On rewind restore Naming and membership from
+the same prefix. The search uses destination order and never the source group.
+The host command above also reads P29.06 ThreadBirth.kt.
