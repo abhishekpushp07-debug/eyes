@@ -14,7 +14,7 @@ if sys.argv[1]=='snap':
     sys.exit(0)
 env={k:v for k,v in os.environ.items() if k not in ('JAVA_TOOL_OPTIONS','_JAVA_OPTIONS')}
 src=open(R+'/docs/book3/wip/s01-quick/qc.sh').read()
-sh=re.search(r'(?ms)^M=.*?^LIBS=[^\n]*',src).group()+'\nCO=$(find $M -name "kotlinx-coroutines-core-jvm-1.11*.jar" | grep -v sources | head -1)\necho "$KC"; echo "$PL"; echo "$LIBS:$CO"'
+sh=re.search(r'(?ms)^M=.*?^LIBS=[^\n]*',src).group()+'\nCO=$(find $M -name "kotlinx-coroutines-core-jvm-1.11*.jar" | grep -v sources | head -1):$(find $M -name "kotlinx-coroutines-test-jvm*.jar" | grep -v sources | head -1)\necho "$KC"; echo "$PL"; echo "$LIBS:$CO"'
 KC,PL,LIBS=subprocess.run(['bash','-c',sh],capture_output=True,text=True,env=env).stdout.strip().split('\n')
 main=':'.join(f'{S}/{m}/main:{R}/{m}/src/main/resources' for m in MODS)+f':{R}/docs'
 def build(f,text):

@@ -72,6 +72,7 @@ internal class SilenceCheckTest {
         assertEquals(listOf(true, false), options.map { Nothing in it.targets })
         val marked = title(search, clock, option("Nothing", "targets = ['nothing()']", "onTimeout = true"), words)
         assertEquals(emptyList(), marked.faults)
+        assertEquals(emptyList(), title(search, clock, option("Nothing", "targets = ['nothing( )']"), words).faults)
     }
 
     @Test
