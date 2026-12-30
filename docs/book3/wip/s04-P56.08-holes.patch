@@ -1,4 +1,4 @@
-Base c5bbf3a45. S04, P56.08: a release with holes does not stay green. NOT COMPILED, NOT RUN (the unattended run holds the machine). Holds the breaker's red tests too. In it: a reel, a broadcast and a filmed call ask for their row, a photo is no moving picture, plain names in the report;a line with two tags has two files, each season its own names, a photo of an old day is refused;tests for the moving picture and for every tag of an old day;what an app remembers ends with its season;tests for lines with two tags, no test file over 300 lines;seeds.toml is an old day too
+Base c5bbf3a45. S04, P56.08: a release with holes does not stay green. NOT COMPILED, NOT RUN (the unattended run holds the machine). Holds the breaker's red tests too. In it: a reel, a broadcast and a filmed call ask for their row, a photo is no moving picture, plain names in the report;a line with two tags has two files, each season its own names, a photo of an old day is refused;tests for the moving picture and for every tag of an old day;what an app remembers ends with its season;tests for lines with two tags, no test file over 300 lines;seeds.toml is an old day too;a tag in the words of an answer is refused like one of an old day
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt b/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
 index 64ee6d903..cf8db0a68 100644
 --- a/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
@@ -63,12 +63,12 @@ index 0696dba31..304e6ad72 100644
              }
          }
  
-diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/OldDays.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/OldDays.kt
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/RawTags.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/RawTags.kt
 new file mode 100644
-index 000000000..53ba89a43
+index 000000000..cee0bae94
 --- /dev/null
-+++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/OldDays.kt
-@@ -0,0 +1,58 @@
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/RawTags.kt
+@@ -0,0 +1,71 @@
 +package studio.script.compiler.check
 +
 +import kotlinx.serialization.json.JsonArray
@@ -84,18 +84,31 @@ index 000000000..53ba89a43
 +import studio.script.compiler.resolve.Context
 +import studio.script.compiler.resolve.MediaTags
 +import studio.script.model.ThreadKind
++import studio.script.model.ir.Body
++import studio.script.model.ir.Op
 +
 +/**
-+ * What was said on an old day, in an archive or in `seeds.toml`, is packed as its words alone, so a photo there would be
-+ * its own tag, in brackets. A draft may still have one, a release may not (`RoundEnd.HELD`).
++ * Only a message on a line of its own is read for tags. What was said on an old day, in an archive or in `seeds.toml`, and
++ * what somebody says to an answer is packed as its words alone, so a photo there would be its own tag. A draft may still
++ * have one, a release may not (`RoundEnd.HELD`).
 + */
-+internal object OldDays : SeasonCheck {
++internal object RawTags : SeasonCheck {
 +    private const val TOLD =
-+        "An old day holds words only, so he would read the tag of this photo, video or voice note in its brackets. " +
-+            "Tell in words what was sent, or send it on a day of the story"
++        "He would read the tag of this photo, video or voice note in its brackets. Only a line of its own on a day of " +
++            "the story can send one. Send it there, or tell in words what was sent"
 +
 +    override fun check(input: SeasonInput): List<Problem> =
-+        (input.archived() + input.seeded()).map { Problem(ProblemCode.BIND_CLIP_INVALID, Severity.WARNING, TOLD, it) }
++        (input.archived() + input.seeded() + input.told()).distinct().map {
++            Problem(ProblemCode.BIND_CLIP_INVALID, Severity.WARNING, TOLD, it)
++        }
++
++    /** Every bubble of words, wherever it comes from. */
++    private fun SeasonInput.told(): List<SourceRef> =
++        episodes.flatMap { episode ->
++            val ops = episode.pack.ops
++            val words = ops.map { ((it as? Op.Say)?.body as? Body.Text)?.text.orEmpty() }
++            words.indices.filter { MediaTags.isIn(words[it]) }.map { episode.sources.refs[it] }
++        }
 +
 +    private fun SeasonInput.archived(): List<SourceRef> =
 +        tree.episodes
@@ -128,14 +141,14 @@ index 000000000..53ba89a43
 +    }
 +}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
-index e0231475e..8e2b3d9cb 100644
+index e0231475e..fd259599a 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
 @@ -130,6 +130,7 @@ internal class SeasonRules(
                  DeviceMinutes,
                  // 54
                  SeasonCheck { Films.check(it) },
-+                OldDays,
++                RawTags,
                  // 57
                  // 58
                  PhotoCheck,
@@ -537,7 +550,7 @@ index 5ddaab7e0..a76b6b455 100644
          val warnings = mutableListOf<Problem>()
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/emit/GreenForNothingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/emit/GreenForNothingTest.kt
 new file mode 100644
-index 000000000..76b14ffa5
+index 000000000..c4000e5b7
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/emit/GreenForNothingTest.kt
 @@ -0,0 +1,235 @@
@@ -658,8 +671,9 @@ index 000000000..76b14ffa5
 +        val source = assertNotNull(ManifestReader.read(root).getOrNull())
 +        val pack = checkSeason(source, source.manifest.seasons.first()).episodes.last().pack
 +        val shown = pack.ops.mapNotNull { ((it as? Op.Say)?.body as? Body.Text)?.text }.filter { '[' in it }
-+        val said = release(2).errors()
-+        assertTrue(shown.isEmpty() || said.isNotEmpty(), "he reads $shown, and the release says $said")
++        // Any other fault of the release would say nothing about these two.
++        val said = release(2).errors().filter { "in its brackets" in it }
++        assertEquals(shown.size, said.size, "he reads $shown, and the release says $said")
 +    }
 +
 +    /** The second tag of a line begins to count again, so it shows the picture of the first. */
@@ -700,7 +714,6 @@ index 000000000..76b14ffa5
 +        val packs = assertNotNull(Placeholders.resolve(title.source, title.season(), shelf).getOrNull())
 +        val good = AssetRecord("CC0", standIn = false)
 +        val asked = Missing(shelf) { good }.needs(listOf(title.season()), packs).map { it.id }
-+        println("SECOND FILM: asked $asked, faults ${title.faults().map { it.message }}")
 +        assertTrue("roof" in asked || title.faults().isNotEmpty(), "the list knows only $asked")
 +    }
 +
@@ -1003,7 +1016,7 @@ index 000000000..55581b2b6
 +    }
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt
-index 6057d9102..ad49dc18d 100644
+index 6057d9102..e0c8dbe86 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt
 @@ -5,6 +5,7 @@ import org.junit.rules.TemporaryFolder
@@ -1021,7 +1034,7 @@ index 6057d9102..ad49dc18d 100644
 +    /** He would read the tag itself, in its brackets. */
 +    @Test
 +    fun aPhotoOfAnOldDay() {
-+        val told = "An old day holds words only"
++        val told = "in its brackets"
 +        for ((before, tag) in listOf("[photo]", "[video, 0.10]", "[voice note, 0.04]", "[video loop]").withIndex()) {
 +            secondEvening("@ ARCHIVE · Returns\n01 Mar 2027 Kit: $tag The key.\n@ Nell")
 +            waitsForItsEvening(told)
@@ -1036,7 +1049,7 @@ index 6057d9102..ad49dc18d 100644
 +        root.resolve("seeds.toml").writeText("[[seed]]\nthread = \"old-desk\"\nmessages = [$row]\n")
 +        val said = stops(1).single()
 +        assertEquals("seeds.toml", said.ref?.file)
-+        assertTrue("An old day holds words only" in said.message, said.message)
++        assertTrue("in its brackets" in said.message, said.message)
 +    }
 +
      @Test
