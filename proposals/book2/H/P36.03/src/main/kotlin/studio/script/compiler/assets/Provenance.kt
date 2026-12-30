@@ -78,7 +78,8 @@ internal object Provenance {
     fun depthMatches(stage: Path, companion: String, digest: String): Boolean {
         require(companion.endsWith(".depth.webp") && asset.matches(companion.removeSuffix(".depth.webp") + ".webp"))
         return try {
-            measureFile(stage.resolve(companion)).second == digest
+            val (size, measured) = measureFile(stage.resolve(companion))
+            size > 0 && measured == digest
         } catch (_: NoSuchFileException) {
             false
         }

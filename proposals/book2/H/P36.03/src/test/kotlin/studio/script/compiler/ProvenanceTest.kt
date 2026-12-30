@@ -255,6 +255,20 @@ class ProvenanceTest {
         }
     }
 
+    @Test fun emptyDepthIsMissingEvenWhenBothIndexesMatch() {
+        val root = temp.root.toPath()
+        imageBytes(1)
+        stage(intake)
+        val image = AssetsLedger.Image(path, "fixture", 1, 2, 2, hash(1), true, false, true)
+        val depth = path.removeSuffix(".webp") + ".depth.webp"
+        val empty = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest())
+        Files.createFile(root.resolve(depth))
+        check(!AssetsLedger.verifyRelease(
+            root.resolve("out"), root, listOf(image), mapOf(path to hash(1), depth to empty),
+            mapOf("a-b_2" to hash(1), "a-b_2.depth" to empty), sequenceOf(mapOf("path" to path)),
+        ))
+    }
+
     @Test fun depthCompanionBelongsToItsExactImageAndStillNeedsAPackedDigest() {
         val root = temp.root.toPath()
         imageBytes(1)

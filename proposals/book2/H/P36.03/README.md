@@ -119,3 +119,9 @@ check accepts a reported 2048 × 2048 image at 450000 bytes. It rejects
 an extra byte, an empty file or either dimension outside 1 through 2048.
 This checks measured intake facts. The decoder still has to verify the
 actual raster dimensions before encoding a preview.
+
+Run emptyDepthIsMissingEvenWhenBothIndexesMatch with the suite above.
+Stage an empty depth companion alongside a credited image and set both
+indexes to the empty file's digest. Release must reject the missing data.
+This checks byte presence and identity only. The depth decoder must still
+verify format and half-resolution dimensions.
