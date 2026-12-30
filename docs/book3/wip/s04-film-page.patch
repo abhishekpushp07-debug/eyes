@@ -1,4 +1,4 @@
-base 7a815f0e7, applies on joined 5a3d0f29a too; apply: tail -n +2 <this file> | git apply   Branch s04-film f1034014b. GREEN 14:47: :surfaces 6 classes 37/0; 14:45 :app FilmChatTest 7/0 on the same main code. On the old code 3 of 7 in FilmChatTest were red. No second agent has broken it.
+base 7a815f0e7, applies on joined 5a3d0f29a too; apply: tail -n +2 <this file> | git apply   Branch s04-film f1034014b. GREEN 14:47: :surfaces 6 classes 37/0; 14:45 :app FilmChatTest 7/0 on the same main code. On the old code 3 of 7 in FilmChatTest were red. checkGenericity, checkPurity, mountCheck passed. NOT run on it: the other film, wall and wiring classes, the words tests (P54Words has three new sentences), ktlint, :apps:chat. No second agent has broken it.
 diff --git a/app/src/main/kotlin/studio/app/book3/P54Wiring.kt b/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
 index 38305d3e4..e8da0bbf1 100644
 --- a/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
