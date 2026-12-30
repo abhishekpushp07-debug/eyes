@@ -102,6 +102,15 @@ internal class ClauseTargetsTest {
         assertEquals(listOf("tuesday opened knew"), examples("clauses(knew, opened, tuesday)"))
     }
 
+    /** Which answer comes first is the order of the story, however the rows of the binding stand. */
+    @Test
+    fun theAnswersAreTriedInTheOrderOfTheStory() {
+        val rows = listOf(ONE to "clauses()", NONE to "clauses(needs(tuesday))")
+        val read = ClauseTargets(form, ref).resolve(rows.associate { (option, raw) -> option to OptionBinding(false, null, listOf(raw)) })
+        val pages = assertNotNull(read.getOrNull()).mapValues { (_, targets) -> (targets.single() as ClauseTarget).picked }
+        assertEquals(mapOf(NONE to listOf("tuesday"), ONE to listOf("monday")), pages)
+    }
+
     @Test
     fun theExampleOfAReplyReadsAsTheWriterPutIt() {
         val said = targets("clauses(nell, not)", "clauses(needs(me))", form = reply).map { it.picked }
@@ -151,6 +160,8 @@ internal class ClauseTargetsTest {
     }
 
     private companion object {
+        const val NONE = 0
+        const val ONE = 1
         const val LINE = 1
         const val PAIR = 2
         val FORMS =
@@ -163,6 +174,8 @@ internal class ClauseTargetsTest {
                 "clauses(bars(early), needs(day))" to (listOf("tuesday") to listOf("monday", "knew")),
                 "clauses(most(1))" to (listOf("tuesday", "tuesday ~knew") to listOf("tuesday knew")),
                 "clauses(least(2), most(2))" to (listOf("tuesday knew") to listOf("tuesday", "tuesday opened knew")),
+                "clauses(most(2), least(2))" to (listOf("tuesday knew") to listOf("tuesday", "tuesday opened knew")),
+                "clauses(tuesday, ~knew)" to (listOf("tuesday ~knew") to listOf("tuesday", "tuesday opened ~knew")),
                 "clauses()" to (listOf("tuesday", "opened ~knew") to emptyList()),
                 "clauses(tuesday, knew)" to (listOf("tuesday knew", "knew tuesday") to listOf("tuesday", "tuesday opened knew")),
             )

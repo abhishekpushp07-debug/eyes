@@ -113,6 +113,7 @@ internal class CompositionTest {
         val page = Composition.of(inPen, listOf("gone", "~away", "tuesday", "~knew", "tuesday"))
         assertEquals(listOf("tuesday", "~knew"), page.picked)
         assertEquals(listOf("tuesday"), Composition.of(inPencil, page.picked).picked)
+        assertEquals(listOf("~knew", "tuesday"), Composition.of(inPen, listOf("~knew", "tuesday", "~knew")).picked, "struck once")
     }
 
     /** An update may put other words in the place of a sentence. The old ones stay for whoever has signed them. */

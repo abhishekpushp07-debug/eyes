@@ -121,6 +121,7 @@ internal class ClauseBindingTest {
     @Test
     fun aMistakeIsNamedAtItsLineWithTheWayOut() {
         for ((right, mistake, words) in WRONG) check(FormRoom.FORM, right, mistake, words)
+        for ((right, mistake, words) in WRONG_REPLY) check(FormRoom.REPLY, right, mistake, words)
     }
 
     private fun check(
@@ -131,9 +132,18 @@ internal class ClauseBindingTest {
     ) {
         assertContains(form, right)
         val room = room(form.replace(right, mistake))
-        val line = (FormRoom.answers() + form.replace(right, mistake)).lines().indexOfFirst { mistake in it }.inc()
+        val line = (FormRoom.answers() + form.replace(right, mistake)).lines().indexOfFirst { mistake.lines().last() in it }.inc()
         val problem = room.problems.firstOrNull { words in it.message }
         assertEquals(line, assertNotNull(problem, "$mistake: ${room.faults()}").ref?.line, mistake)
+    }
+
+    /** Who gives nobody a sentence to write hears of that, and of nothing that only follows from it. */
+    @Test
+    fun aRuleCanOnlyAskForWhatCanStillBeWritten() {
+        val slip = room(FormRoom.FORM.replace("needs = \"day\"", "needs = \"dya\"")).problems.single()
+        assertContains(slip.message, "Did you mean \"day\"?")
+        val taken = FormRoom.FORM.replace("says = [\"knew\"]", "says = [\"knew\"], retired = true")
+        assertContains(room(taken.replace("needs = \"day\"", "bars = \"knew\"")).faults(), "No sentence of this form says \"knew\"")
     }
 
     @Test
@@ -214,6 +224,22 @@ internal class ClauseBindingTest {
                 Triple("says = [\"knew\"]", "says = [\"~knew\"]", "\"~knew\" is no name"),
                 Triple("needs = \"day\"", "needs = \"dya\"", "No sentence of this form says \"dya\". Did you mean \"day\"?"),
                 Triple("needs = \"day\"", "bars = \"tuesday\"", "Give the sentence of that name says = [\"tuesday\"]"),
+                Triple("\"day\", why = \"Which day was it?\"", "\"day\"", "Missing 'why'"),
+                Triple("why = \"Which day was it?\"", "why = \" \"", "why is the sentence he reads"),
+                Triple("needs = \"day\"", "needs = \"day\", bars = \"early\"", "needs, bars or apart, one of them"),
+                Triple("needs = \"day\"", "apart = [\"day\"]", "apart names two different tags"),
+                Triple("needs = \"day\"", "apart = [\"day\", \"day\"]", "apart names two different tags"),
+                Triple("needs = \"day\"", "apart = [\"early\", \"kenw\"]", "says \"kenw\". Did you mean \"knew\"?"),
+                Triple("needs = \"day\"", "apart = [\"day\", \"early\"]", "\"monday\" says both, so nobody could ever sign it"),
+                Triple("pen = true", "pen = true\nwords = 2", "words is for a reply"),
+            )
+        val WRONG_REPLY =
+            listOf(
+                Triple("text = \"Nell\"", "text = \"Nell did\"", "Make two rows of it"),
+                Triple("text = \"Nell\"", "text = \"Nell\u00a0did\"", "Make two rows of it"),
+                Triple("words = 2", "words = 2\npen = true", "A word taken back leaves no trace"),
+                Triple("words = 2", FormRoom.PAPER, "becomes no paper"),
+                Triple("kind = \"reply\"\nwords = 2", "kind = \"statement\"", "A statement becomes a paper"),
             )
     }
 }
