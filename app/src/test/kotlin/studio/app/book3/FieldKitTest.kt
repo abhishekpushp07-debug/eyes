@@ -62,7 +62,8 @@ internal class FieldKitTest {
     ) = EveningPhone("en", Evening("p65")).use { phone ->
         phone.show(null, dark = true, app = "talk")
         phone.play()
-        phone.opens(PROOF)
+        phone.asks(PROOF)
+        phone.touch(PROOF)
         phone.touch(SCRAP)
         phone.until("the last line") { phone.state.view.ended }
         val told = THREADS.flatMap { phone.told(it) }
@@ -110,8 +111,10 @@ internal class FieldKitTest {
         over(RAID)
     }
 
+    private fun EveningPhone.asks(question: String) = until(question) { said().any { question in it } }
+
     private fun EveningPhone.opens(question: String) {
-        until(question) { said().any { question in it } }
+        asks(question)
         // The first time an introduction stands there. Afterwards the way lies under the line of the question.
         if (said().none { word(P65Words.OPEN) in it }) touch(question)
         touch(word(P65Words.OPEN))
