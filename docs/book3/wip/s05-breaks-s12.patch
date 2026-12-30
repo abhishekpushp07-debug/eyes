@@ -1,0 +1,334 @@
+# base 49534c48a
+diff --git a/app/src/test/kotlin/studio/app/PluginWiringTest.kt b/app/src/test/kotlin/studio/app/PluginWiringTest.kt
+index 76142d45b..a93a7354a 100644
+--- a/app/src/test/kotlin/studio/app/PluginWiringTest.kt
++++ b/app/src/test/kotlin/studio/app/PluginWiringTest.kt
+@@ -3,6 +3,7 @@ package studio.app
+ import androidx.compose.runtime.Composable
+ import kotlinx.coroutines.CoroutineDispatcher
+ import org.junit.Test
++import studio.app.book3.P67Wiring
+ import studio.app.book3.PhaseWiring
+ import studio.app.book3.PlayingTitle
+ import studio.app.book3.phaseWirings
+@@ -176,6 +177,18 @@ internal class PluginWiringTest {
+         }
+     }
+ 
++    /** His tool is there once in every title. The way from his board to the line is there only where a night can be laid. */
++    @Test
++    fun theLineIsRegisteredOnceAndLiesBehindTheBoardOnlyWhereTheTitleHasATable() {
++        for ((id, table) in listOf(TitleId("p67") to true, MINI_ID to false)) {
++            playing(folder(id)) { at ->
++                val lines = phaseWirings.flatMap { it.tools(at) }.map { it.kind }.filter("timeline"::equals)
++                assertEquals(listOf("timeline"), lines, id.value)
++                assertEquals(table, P67Wiring.board(at) != null, id.value)
++            }
++        }
++    }
++
+     @Test
+     fun comparisonOnlyLoadsVerifiedImagesFromItsTitle() {
+         val id = assertNotNull(TitleId.of(referenceId().value).getOrNull())
+diff --git a/app/src/test/kotlin/studio/app/book3/P67BoardTest.kt b/app/src/test/kotlin/studio/app/book3/P67BoardTest.kt
+new file mode 100644
+index 000000000..2c24af2e2
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/P67BoardTest.kt
+@@ -0,0 +1,175 @@
++package studio.app.book3
++
++import android.graphics.Bitmap
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.SliceAudio
++import studio.app.SlicePlayer
++import studio.app.action
++import studio.app.labels
++import studio.kernel.TitleId
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** The line behind the board, by somebody who did not build it. */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    shadows = [SliceAudio::class],
++    sdk = [Config.NEWEST_SDK],
++    application = QuietHoursApp::class,
++    qualifiers = "w360dp-h640dp-mdpi",
++)
++internal class P67BoardTest {
++    @get:Rule val frames = ActivityFrames()
++
++    /** Of the messages in that chat only the one he touched lights up for a moment. */
++    @Test
++    fun theMessageHeTouchedIsMarkedInItsChat() =
++        evening {
++            listOf("Home", "Counter", "Evening Shift").forEach { go(it) }
++            val said = nodes().last { SemanticsActions.OnLongClick in it.config && it.says(LAMPS) }
++            check(said.config[SemanticsActions.OnLongClick].action?.invoke() == true)
++            settle(STILL)
++            go("Save as Evidence")
++            toTheLine()
++            go(LIST)
++            go(LAMPS)
++            press("open", checkNotNull(last("Open")))
++            val pages =
++                List(PAGES) {
++                    settle(BETWEEN)
++                    photograph()
++                }
++            settle(LONG)
++            val still = photograph()
++            val (mine, other) = listOf(LAMPS, "Front desk pe hoon").map { words -> row(words) }
++            val lit = pages.any { !it.same(still, mine) && it.same(still, other) }
++            assertTrue(lit, "Nothing says which message he came for")
++        }
++
++    /** A line of a paper opens at that line, and the line is the marked one. */
++    @Test
++    fun aKeptLineOfAPaperOpensAtThatLine() =
++        evening {
++            listOf("Home", "Files", "Wet receipt", STAMP).forEach { go(it) }
++            go("Save as evidence")
++            toTheLine()
++            go(LIST)
++            go("Mill Road, Wet receipt")
++            go("Open")
++            val marked = nodes().filter { it.config.getOrNull(SemanticsProperties.Selected) == true }
++            assertEquals(listOf(true), marked.map { it.says(STAMP) }, "${marked.map { it.labels() }}")
++            goBack()
++            assertTrue(offers(AS_KEPT) != null)
++        }
++
++    /** Every way of the board and its line lies where a finger can press it. */
++    @Test
++    @Config(qualifiers = "w360dp-h568dp-mdpi")
++    fun everyButtonIsUnderHisThumbOnASmallPhoneWithLargeLetters() {
++        RuntimeEnvironment.setFontScale(LARGE)
++        evening(finger = true) {
++            keepRows()
++            toTheLine()
++            go(LIST)
++            go(RIGHT)
++            photo("small-list", PHOTOS)
++            go("Gate register, 14 March")
++            photo("small-held", PHOTOS)
++            go("Open")
++            photo("small-open", PHOTOS)
++            assertTrue(nodes().any { it.isMarked("umbrella") }, "${seen()}")
++            go("Back")
++            go("Line")
++            go(AS_KEPT)
++            assertTrue(offers(LAY_OUT) != null, "${seen()}")
++        }
++    }
++
++    private fun evening(
++        finger: Boolean = false,
++        walk: SlicePlayer.() -> Unit,
++    ) = SlicePlayer(frames, finger).use { player ->
++        player.boot(TitleId("p67"))
++        player.rest()
++        player.until(QUESTION)
++        player.walk()
++    }
++
++    private fun SemanticsNode.says(words: String) = labels().any { words in it }
++
++    private fun SemanticsNode.isMarked(words: String): Boolean =
++        config.getOrNull(SemanticsProperties.Selected) == true && says(words)
++
++    private fun SlicePlayer.last(words: String) = nodes().lastOrNull { it.says(words) && it.action() != null }
++
++    /** Pulls the page until a thumb can reach what says [words]. */
++    private fun SlicePlayer.go(words: String) {
++        val room = activity.window.decorView.height
++        repeat(PULLS) {
++            val spot = last(words)?.boundsInWindow
++            if (spot == null || spot.isEmpty || spot.center.y !in TOP..room.toFloat()) pull()
++        }
++        press(words, checkNotNull(last(words)) { "No \"$words\" in ${seen()}" })
++        settle(STILL)
++    }
++
++    private fun SlicePlayer.pull() {
++        val page = nodes().lastOrNull { SemanticsActions.ScrollBy in it.config } ?: return
++        check(page.config[SemanticsActions.ScrollBy].action?.invoke(TOP, PULL) == true)
++        settle(STILL)
++    }
++
++    private fun SlicePlayer.keepRows() {
++        for ((paper, row) in listOf("Loan ledger" to "20:24", "Gate register" to "20:31")) {
++            listOf("Home", "Files", paper, row, "Keep").forEach { go(it) }
++        }
++    }
++
++    private fun SlicePlayer.toTheLine() = listOf("Home", "Kept", LAY_OUT).forEach { go(it) }
++
++    private fun SlicePlayer.goBack() {
++        activity.onBackPressedDispatcher.onBackPressed()
++        settle(STILL)
++    }
++
++    private fun SlicePlayer.row(words: String): Rect = nodes().last { it.says(words) }.boundsInWindow
++
++    private fun Bitmap.same(
++        other: Bitmap,
++        at: Rect,
++    ): Boolean {
++        val (x, y) = at.left.toInt() to at.top.toInt()
++        val (wide, high) = at.width.toInt() to at.height.toInt()
++        val (one, two) = listOf(this, other).map { Bitmap.createBitmap(it, x, y, wide, high) }
++        return one.sameAs(two)
++    }
++
++    private companion object {
++        const val QUESTION = "For how long can nobody speak for Tarun?"
++        const val LAY_OUT = "Lay out by time"
++        const val AS_KEPT = "As I had it"
++        const val LIST = "List"
++        const val RIGHT = "Gate register, Set it right"
++        const val LAMPS = "Reading room lamps are off"
++        const val STAMP = "14 Mar 2028   20:34"
++        const val PHOTOS = "phase-67-board"
++        const val LARGE = 2f
++        const val TOP = 0f
++        const val PULLS = 12
++        const val PULL = 160f
++        const val PAGES = 16
++        const val BETWEEN = 8
++        const val LONG = 200
++    }
++}
+diff --git a/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardLineTest.kt b/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardLineTest.kt
+index 2a9b6d830..e6369a40e 100644
+--- a/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardLineTest.kt
++++ b/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardLineTest.kt
+@@ -1,5 +1,6 @@
+ package studio.apps.evidence
+ 
++import androidx.activity.ComponentActivity
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.setValue
+@@ -62,6 +63,18 @@ internal class BoardLineTest {
+         }
+     }
+ 
++    /** Back leads from the line to the board, not out of the app. */
++    @Test
++    fun backOnTheLineBringsTheBoard() {
++        lies = true
++        night.open = true
++        withShell({ StudioTheme { boardLine(night) {} } }) { view ->
++            (view.context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
++            view.settleShell()
++            assertTrue(!night.open)
++        }
++    }
++
+     private fun ComposeView.press(label: String) {
+         val button = shellNodes().single { label in it.words() && SemanticsActions.OnClick in it.config }
+         assertEquals(true, button.config[SemanticsActions.OnClick].action?.invoke())
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/LastRowTest.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/LastRowTest.kt
+new file mode 100644
+index 000000000..23930df9d
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/LastRowTest.kt
+@@ -0,0 +1,35 @@
++package studio.surfaces.timeline
++
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.semantics.SemanticsActions
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import kotlin.test.Test
++import kotlin.test.assertTrue
++
++/** The list and the slip that lies over its foot, on a phone of 360 by 640 dp. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class LastRowTest {
++    @Test
++    fun theLastRowComesOutFromUnderTheSlip() {
++        val view = NightView(NightSamples.clock)
++        Glass(still = true).show({ nightList(view, Modifier.fillMaxSize()) }) {
++            view.marks.tell(view.night.dials.single())
++            pass()
++            val rows = view.plan.rows()
++            val list = nodes().first { SemanticsActions.ScrollToIndex in it.config }.config
++            check(list[SemanticsActions.ScrollToIndex].action?.invoke(rows.lastIndex) == true)
++            pass()
++            val last = view.night.says(rows.last())
++            val row = nodes(merged = true).single { last in it.names }.boundsInRoot
++            val slip = view.peek.height
++            assertTrue(
++                !view.peek.shown.isEmpty && row.bottom <= screen.height - slip,
++                "$row lies under a slip of $slip",
++            )
++        }
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/SilenceFilledTest.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/SilenceFilledTest.kt
+new file mode 100644
+index 000000000..e5298cd98
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/SilenceFilledTest.kt
+@@ -0,0 +1,44 @@
++package studio.surfaces.timeline
++
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** He had marked forty bare minutes, was away, and comes back. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class SilenceFilledTest {
++    @Test
++    fun whatStandsWhollyInItIsToldToHim() = told("tea 21:20 @hall")
++
++    @Test
++    fun aStayThatReachesOverItsEndIsToldToHim() = told("tea 21:20-21:50 @hall")
++
++    @Test
++    fun aStayThatBeganBeforeItIsToldToHim() = told("tea 20:50-21:15 @hall")
++
++    /** Somebody says that they were together all evening. */
++    @Test
++    fun aStayThatCoversAllOfItIsToldToHim() = told("tea 20:50-21:50 @hall")
++
++    private fun told(came: String) {
++        val before = NightView(night(LAMP, WAY))
++        before.marks.touch(before.plan.rows().first { it is NightRow.Bare })
++        val left = checkNotNull(before.hand(emptySet(), asList = null))
++        val now = NightView(night(LAMP, came, WAY)).apply { restore(left) }
++        assertEquals(BARE, now.filled(now.marks.holding), "nobody says that $came fell into his silence")
++        assertEquals(
++            listOf(came.substringBefore(' ')),
++            now.marks.holding.things
++                .map { it.note.words },
++        )
++    }
++
++    private companion object {
++        const val LAMP = "lamp 21:00"
++        const val WAY = "way 21:40"
++        const val BARE = 40
++    }
++}
