@@ -84,6 +84,8 @@ internal class TimeoutAfterUpdateTest {
         Phone(named).use { phone ->
             phone.silent()
             assertEquals(listOf<Input>(Input.Timeout(FIRST, LATE)), phone.session.journal.inputs)
+            // Save format 3 says it under this one name.
+            assertTrue("\"option\":$LATE" in Json.encodeToString(phone.session.journal))
         }
         assertEquals(LATE, played(pack(seconds(FUSE_S, NOW)), Input.Timeout(FIRST, LATE)).settled())
     }
@@ -103,7 +105,7 @@ internal class TimeoutAfterUpdateTest {
         val old = Json.decodeFromString<Journal>("""{"inputs":[{"type":"timeout","interaction":0}]}""")
         assertEquals(Input.Timeout(FIRST), old.inputs.single())
         assertEquals(old, Json.decodeFromString(Json.encodeToString(old)))
-        assertTrue("came" !in Json.encodeToString(old))
+        assertTrue("option" !in Json.encodeToString(old))
         assertEquals(LATE, played(named, old.inputs.single()).settled())
         assertEquals(NOW, played(pack(seconds(FUSE_S, NOW)), old.inputs.single()).settled())
         assertClosed(played(closing, old.inputs.single()))

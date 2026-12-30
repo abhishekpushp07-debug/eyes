@@ -51,9 +51,10 @@ public data class InteractionBinding(
 
         private fun decode(
             anchors: Anchors,
-            block: BindingBlock,
+            given: BindingBlock,
             item: Item.Choice,
         ): Outcome<InteractionBinding> {
+            val block = given.inOneSpelling()
             val present = Presentation.entries.find { it.name.lowercase() == block["present"] }
             val resolve = Resolution.entries.find { it.name.lowercase() == block["resolve"] }
             if ((present == null && block["present"] != null) || (resolve == null && block["resolve"] != null) ||

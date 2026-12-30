@@ -149,7 +149,7 @@ public sealed interface Input {
     ) : Input
 
     /**
-     * The time of a question is over. [came] is what came of it: an option, or a number below zero when the question closed
+     * The time of a question is over. [option] is what came of it: an option, or a number below zero when the question closed
      * without one. Only the session knows and writes it, for the replay. Null asks the pack, as a journal without it does.
      */
     @Serializable
@@ -159,7 +159,7 @@ public sealed interface Input {
         val interaction: Int,
         @IntroducedAt("1.1")
         @EncodeDefault(EncodeDefault.Mode.NEVER)
-        val came: Int? = null,
+        val option: Int? = null,
     ) : Input
 }
 

@@ -55,6 +55,17 @@ internal class CallBindingTest {
         assertEquals(plain.pack.ops, bound.pack.ops)
     }
 
+    /** The other half of the studio writes the same ring in its own words. The pack cannot tell who wrote it. */
+    @Test
+    fun theSecondSpellingGivesTheSameBytes() {
+        val ours = choice(ANSWER, DECLINE, MESSAGE, RING_OUT)
+        val theirs = ours.replace("call = ", "role = ").replace("ring = 6", "present = \"call\"\nfrom = \"Ravi\"\nring = 6")
+        assertEquals(compile(ours).pack, compile(theirs).also { assertEquals(emptyList(), it.errors) }.pack)
+        assertEquals(listOf(ProblemCode.BIND_INVALID), refused(theirs.replace("\"Ravi\"\nring", "\"Kavya\"\nring")))
+        assertEquals(listOf(ProblemCode.BIND_INVALID), refused("[[choice]]\nat = \"Ravi\"\npresent = \"call\"\n"))
+        assertEquals(listOf(ProblemCode.BIND_INVALID), refused("[[choice]]\nat = \"Ravi\"\nfrom = \"Ravi\"\n"))
+    }
+
     @Test
     fun aPhoneMayRingForAsLongAsThePlayerThinks() {
         val bound = compile(choice(ANSWER, DECLINE, MESSAGE, "at = \"Bajne\"\ncall = \"ringout\"", rule = "ring = 1"))

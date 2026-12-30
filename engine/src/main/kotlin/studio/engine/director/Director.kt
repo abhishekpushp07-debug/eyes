@@ -59,6 +59,9 @@ public data class Recap(
     /** How long the phone lay there untouched, in real time and not in the story's. */
     val awayMs: Long,
 ) {
+    /** So long that a page tells him what has happened. The clocks stand behind it until he leaves it. */
+    public val page: Boolean get() = awayMs > RETURN_AFTER_MS
+
     public companion object {
         public const val RETURN_AFTER_MS: Long = 21_600_000L
     }

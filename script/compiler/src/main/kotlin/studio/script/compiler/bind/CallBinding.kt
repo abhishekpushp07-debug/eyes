@@ -19,10 +19,27 @@ import studio.script.model.ir.Presentation
 private const val ROLE = "call"
 private const val RING = "ring"
 private const val HAND = "hand"
+private const val FROM = "from"
 private const val CALLS_APP = "calls"
 
 /** One ring and the silence after it. */
 private const val CYCLE_SECONDS = 3
+
+/**
+ * `present = "call"` and `role` are second spellings of a choice on a ringing phone and of `call`. The pack holds one.
+ * A choice that only says `present = "call"` stays as it is and is refused: nobody knows what its options do.
+ */
+internal fun BindingBlock.inOneSpelling(): BindingBlock {
+    val options = children("option")
+    if (options.none { "role" in it.data }) return this
+    val same =
+        options.map { option ->
+            val role = option.data["role"] ?: return@map option.data
+            JsonObject(option.data - "role" + (ROLE to (option.data[ROLE] ?: role)))
+        }
+    val rest = if (get("present") == ROLE) data - "present" else data
+    return BindingBlock(JsonObject(rest + ("option" to JsonArray(same))), ref)
+}
 
 /** A choice on a ringing phone. What rings is the deadline, and the pack holds one role for each option. */
 internal fun InteractionBinding.onThePhone(problems: MutableList<Problem>): InteractionBinding {
@@ -87,18 +104,25 @@ internal fun LoweredEpisode.callProblems(
     source: TitleSource,
     data: Overrides,
 ): List<Problem> =
-    data.choices.values.mapNotNull { choiceProblem(it) } +
+    data.choices.values.mapNotNull { choiceProblem(source, it) } +
         data.stage.values.mapNotNull { stage -> stage.block[HAND]?.let { handProblem(source, stage, it) } }
 
-private fun LoweredEpisode.choiceProblem(choice: InteractionBinding): Problem? {
+private fun LoweredEpisode.choiceProblem(
+    source: TitleSource,
+    choice: InteractionBinding,
+): Problem? {
     val roles = choice.block.strings(ROLE)
+    val from = choice.block[FROM]
     val pc = pack.ops.indices.firstOrNull { pack.ops[it] is Op.Ask && sources.refs[it] == choice.item.ref }
+    if (roles.isEmpty() && from != null) return invalid(choice.block.ref, "Only a call comes 'from' somebody")
     if (roles.isEmpty() || pc == null) return null
+    val callers = pack.ringsAt(pc).mapTo(mutableSetOf()) { source.cast.caller(it) }
     val question = pack.interactions[(pack.ops[pc] as Op.Ask).interaction]
     val message = question.options.getOrNull(roles.indexOf(CallRole.Message.written))
     val issue =
         when {
-            !pack.ringsAt(pc) -> "No phone rings at this question. Put it right behind the 'Incoming' line"
+            callers.isEmpty() -> "No phone rings at this question. Put it right behind the 'Incoming' line"
+            from != null && callers.singleOrNull() != source.cast.caller(from) -> "Somebody else rings here, not $from"
             question.present in things -> "A ringing phone is answered with a word. Ask for a thing on the line"
             message != null && message.say == null -> "A message is sent as text. Add 'say = true' to its option"
             else -> return null
@@ -108,10 +132,19 @@ private fun LoweredEpisode.choiceProblem(choice: InteractionBinding): Problem? {
 
 private val things = setOf(Presentation.PROOF, Presentation.TOOL, Presentation.ACTION)
 
-/** On some road nothing stands between a ring and [pc]. Whatever is said or shown in between ends the ring. */
-private fun EpisodePack.ringsAt(pc: Int): Boolean {
-    val rings = ops.indices.filter { (ops[it] as? Op.Sys)?.event?.kind == EventKinds.CALL_INCOMING }
-    val open = ArrayDeque(rings.map { it.inc() })
+/** Who rings when the story comes to [pc]. Whatever is said or shown in between ends a ring. */
+private fun EpisodePack.ringsAt(pc: Int): List<String> =
+    ops.withIndex().mapNotNull { (at, op) ->
+        val event = (op as? Op.Sys)?.event?.takeIf { it.kind == EventKinds.CALL_INCOMING }
+        event?.fields?.get("who")?.takeIf { leads(at.inc(), pc) }
+    }
+
+/** On some road nothing stands between the two. */
+private fun EpisodePack.leads(
+    from: Int,
+    pc: Int,
+): Boolean {
+    val open = ArrayDeque(listOf(from))
     val seen = mutableSetOf<Int>()
     while (open.isNotEmpty()) {
         val at = open.removeFirst()
