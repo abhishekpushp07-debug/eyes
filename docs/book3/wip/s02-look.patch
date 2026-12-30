@@ -1,4 +1,4 @@
-base c7f6d7c98ae2ebf892d8ac6643a58f2b956e5d03 · P52.18: an unmet owner is not named, a test on lock screens that look alike, a probe of the evening after an ended app · ran: nothing yet
+base fb62165df · P52.18, P52.22: an unnamed phone stays unnamed, the phone he finds in his hand says whose it is, the lock is dark once, a found line keeps its row at letters 2.0. Compiled: no. Run: no
 diff --git a/app/src/test/kotlin/studio/app/DisturbedWindow.kt b/app/src/test/kotlin/studio/app/DisturbedWindow.kt
 index ac8af8168..0fb2930b9 100644
 --- a/app/src/test/kotlin/studio/app/DisturbedWindow.kt
@@ -148,6 +148,27 @@ index 000000000..43250748d
 +        const val PAUSE = 80L
 +    }
 +}
+diff --git a/app/src/test/kotlin/studio/app/walk/hands/SearchHand.kt b/app/src/test/kotlin/studio/app/walk/hands/SearchHand.kt
+index af419a9dd..32ca9b1e2 100644
+--- a/app/src/test/kotlin/studio/app/walk/hands/SearchHand.kt
++++ b/app/src/test/kotlin/studio/app/walk/hands/SearchHand.kt
+@@ -72,7 +72,7 @@ internal object SearchHand : Hand {
+                 .title
+         val row = find("a found message") { row -> row.tells(chat) && row.words.any { phrase in Fold.normalize(it) } }
+         val use = asked.words.text(LexKeys.EVIDENCE_USE)
+-        press(await("the button beside the message") { shown.firstOrNull { it.says(use) && it.isBeside(row) } })
++        press(await("the button beside the message") { shown.filter { it.says(use) && it.belongsTo(row) }.minByOrNull { it.bounds.top } })
+         confirm(asked)
+     }
+ 
+@@ -84,5 +84,6 @@ internal object SearchHand : Hand {
+         return (bubble?.body as? Body.Text)?.text ?: throw Lost("Row $row of the conversation has no words to look for")
+     }
+ 
+-    private fun Seen.isBeside(row: Seen) = bounds.center.y in row.bounds.top..row.bounds.bottom
++    /** Beside it, or the next one under it where the letters are large. */
++    private fun Seen.belongsTo(row: Seen) = bounds.center.y >= row.bounds.top
+ }
 diff --git a/script/model/src/main/kotlin/studio/script/model/words/P52Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P52Words.kt
 index 75c6ede6e..bb162e257 100644
 --- a/script/model/src/main/kotlin/studio/script/model/words/P52Words.kt
@@ -172,8 +193,200 @@ index 75c6ede6e..bb162e257 100644
              ASKS_ELSE to
                  Line(
                      "Baat aage badh gayi. Ab doosra sawaal hai.",
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt b/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
+index bd207a51e..440d09863 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
+@@ -223,10 +223,11 @@ private fun ResultRows(
+         val row = rows[index]
+         val item = row.current(frame)
+         if (item != null) {
+-            Row(verticalAlignment = Alignment.CenterVertically) {
+-                Pressable({ page.open(row) }, Modifier.weight(FILL).testTag("search.result.${index.inc()}")) {
++            LineAndButton({
++                Pressable({ page.open(row) }, Modifier.testTag("search.result.${index.inc()}")) {
+                     ResultLine(row, item, actions)
+                 }
++            }) {
+                 if (enabled && row.address.earlier == null) {
+                     QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { select(row) })
+                 }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/search/LineAndButton.kt b/surfaces/src/main/kotlin/studio/surfaces/search/LineAndButton.kt
+new file mode 100644
+index 000000000..71db2978a
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/search/LineAndButton.kt
+@@ -0,0 +1,26 @@
++package studio.surfaces.search
++
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.layout.Layout
++import androidx.compose.ui.unit.Constraints
++
++/** The button stands beside the line it belongs to, and under it where the letters are so large that it would take half of the row. */
++@Composable
++internal fun LineAndButton(
++    line: @Composable () -> Unit,
++    button: @Composable () -> Unit,
++) = Layout(listOf(line, button)) { (lines, buttons), limits ->
++    val width = limits.maxWidth
++    val press = buttons.singleOrNull()?.measure(Constraints(maxWidth = width))
++    val taken = press?.width ?: NONE
++    val under = taken > width / HALF
++    val words = lines.single().measure(Constraints.fixedWidth(if (under) width else width - taken))
++    val height = if (under) words.height + (press?.height ?: NONE) else maxOf(words.height, press?.height ?: NONE)
++    layout(width, height) {
++        words.placeRelative(NONE, if (under) NONE else (height - words.height) / HALF)
++        press?.placeRelative(width - taken, if (under) words.height else (height - press.height) / HALF)
++    }
++}
++
++private const val NONE = 0
++private const val HALF = 2
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/search/LineAndButtonTest.kt b/surfaces/src/test/kotlin/studio/surfaces/search/LineAndButtonTest.kt
+new file mode 100644
+index 000000000..e37eaf4ff
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/search/LineAndButtonTest.kt
+@@ -0,0 +1,77 @@
++package studio.surfaces.search
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.layout.wrapContentSize
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.dp
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.LexKeys
++import studio.script.model.Words
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.ui.kit.Studio
++import studio.ui.kit.components.Pressable
++import studio.ui.kit.components.QuietButton
++import studio.ui.kit.components.Text
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** A found line and the button that hands it in, on the smallest phone. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h568dp-mdpi")
++internal class LineAndButtonTest {
++    private val use = Words.of("en").text(LexKeys.EVIDENCE_USE)
++
++    private fun row(
++        letters: Float,
++        button: Boolean = true,
++        check: (line: Rect, press: Rect?) -> Unit,
++    ) = spokenScreen({
++        val pixels = LocalDensity.current.density
++        CompositionLocalProvider(LocalDensity provides Density(pixels, letters)) {
++            Box(Modifier.wrapContentSize(Alignment.TopStart).width(WIDTH.dp)) {
++                LineAndButton({ Pressable({}) { Text(LINE, style = Studio.type.body) } }) {
++                    if (button) QuietButton(use, {})
++                }
++            }
++        }
++    }) {
++        val nodes = nodes()
++        check(nodes.single { it.label == LINE }.boundsInRoot, nodes.singleOrNull { it.label == use }?.boundsInRoot)
++    }
++
++    @Test
++    fun theButtonStandsBesideTheLine() =
++        row(letters = 1f) { line, press ->
++            checkNotNull(press)
++            assertTrue(line.right <= press.left && press.center.y in line.top..line.bottom, "$line $press")
++            assertEquals(WIDTH, press.right)
++        }
++
++    @Test
++    fun withTheLargestLettersItStandsUnderTheLineAndTheWordsKeepTheRow() =
++        row(letters = 2f) { line, press ->
++            checkNotNull(press)
++            assertEquals(WIDTH, line.width)
++            assertTrue(press.top >= line.bottom && press.height >= TARGET, "$line $press")
++            assertEquals(WIDTH, press.right)
++        }
++
++    @Test
++    fun aLineThatNobodyAsksForHasTheWholeRow() = row(letters = 1f, button = false) { line, _ -> assertEquals(WIDTH, line.width) }
++
++    private companion object {
++        const val LINE = "The gate stands open. Who was here last?"
++        const val WIDTH = 336f
++        const val TARGET = 48
++    }
++}
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/phone/HandOver.kt b/ui/phone/src/main/kotlin/studio/ui/phone/phone/HandOver.kt
+index 532855170..192aeaecf 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/phone/HandOver.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/phone/HandOver.kt
+@@ -31,6 +31,8 @@ import androidx.compose.ui.layout.LayoutCoordinates
+ import androidx.compose.ui.layout.layout
+ import androidx.compose.ui.layout.onGloballyPositioned
+ import androidx.compose.ui.semantics.clearAndSetSemantics
++import androidx.compose.ui.semantics.paneTitle
++import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.text.TextStyle
+ import androidx.compose.ui.unit.dp
+ import androidx.lifecycle.Lifecycle
+@@ -101,6 +103,10 @@ internal class HandOverPlay(
+     /** What the last change says, from its first moment until the phone is unlocked. */
+     var line by mutableStateOf<String?>(null)
+         private set
++
++    /** What a phone says that he finds open in his hand. It is told once, as the name of the page. */
++    var found by mutableStateOf<String?>(null)
++        private set
+     private var changes = NONE
+ 
+     fun follow(
+@@ -114,6 +120,7 @@ internal class HandOverPlay(
+         if (next.turn.row != now.turn.row) {
+             changes++
+             line = say(next.from?.hour)
++            found = null
+         }
+         state = next
+     }
+@@ -122,6 +129,16 @@ internal class HandOverPlay(
+         line = null
+     }
+ 
++    /** He came back, or he begins, and nothing has changed hands. Behind a lock the words wait where it is unlocked. */
++    fun finds(
++        open: Boolean,
++        say: (now: StoryInstant?) -> String?,
++    ) {
++        if (changes > NONE) return
++        val words = say(state.turn.hour)
++        if (open) found = words else line = words
++    }
++
+     suspend fun run() {
+         var prior = withFrameMillis { it }
+         while (moving) {
+@@ -159,7 +176,8 @@ internal fun handOverPicture(
+ ) {
+     // Below STARTED the waiting page takes no Back, starts nothing and counts nothing as read.
+     val waiting = rememberLifecycleOwner(if (play.moving) Lifecycle.State.CREATED else Lifecycle.State.RESUMED)
+-    Box(Modifier.fillMaxSize().onPreviewKeyEvent { play.moving }) {
++    val page = play.found?.let { Modifier.semantics { paneTitle = it } } ?: Modifier
++    Box(page.fillMaxSize().onPreviewKeyEvent { play.moving }) {
+         // Below the page: a place that covers it would hide it from a reader.
+         handOverVoice(play)
+         if (play.moving) laidDown(play)
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/phone/HandOverVoice.kt b/ui/phone/src/main/kotlin/studio/ui/phone/phone/HandOverVoice.kt
-index c9faf41f7..c3d113515 100644
+index c9faf41f7..4ea2c1476 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/phone/HandOverVoice.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/phone/HandOverVoice.kt
 @@ -5,10 +5,7 @@ import androidx.compose.foundation.layout.Box
@@ -187,7 +400,33 @@ index c9faf41f7..c3d113515 100644
  import androidx.compose.runtime.remember
  import androidx.compose.ui.Modifier
  import androidx.compose.ui.focus.FocusRequester
-@@ -64,28 +61,43 @@ private fun Lexicon.came(messages: Int): String? =
+@@ -44,12 +41,24 @@ internal fun Lexicon.handOver(
+     val back = hour != null && before != null && before > hour
+     return listOfNotNull(
+         whose(Phones.ownerMet(title, frame, past)),
+-        hour?.let { text(P52Words.TURN_HOUR, "hour" to it.clock.format()) },
++        time(hour),
+         text(P52Words.TURN_BACK).takeIf { back },
+         came(Phones.meanwhile(frame).conversations.sumOf { it.unread }),
+     ).joinToString(" ")
+ }
+ 
++/** What the phone says that he finds in his hand. A stranger's says nothing: there is nothing yet that he could know. */
++internal fun Lexicon.found(
++    title: TitlePack,
++    frame: SessionState,
++    past: Social.Past,
++    now: StoryInstant?,
++): String? =
++    Phones.ownerMet(title, frame, past)?.let { owner -> listOfNotNull(whose(owner), time(now)).joinToString(" ") }
++
++private fun Lexicon.time(hour: StoryInstant?): String? =
++    hour?.let { text(P52Words.TURN_HOUR, "hour" to it.clock.format()) }
++
+ private fun Lexicon.whose(owner: Contact?): String =
+     when (owner?.kind) {
+         null -> text(P52Words.TURN_OTHER)
+@@ -64,28 +73,51 @@ private fun Lexicon.came(messages: Int): String? =
          else -> text(P52Words.TURN_MANY, "count" to "$messages")
      }
  
@@ -214,14 +453,23 @@ index c9faf41f7..c3d113515 100644
      turn: PhoneTurn,
  ) {
 -    val past by pastOf(installation.owner)
-+    LaunchedEffect(installation) { installation.past = finished(installation.owner) }
      val words = Studio.lexicon
      val frame = installation.owner.state.value
 -    follow(turn, Studio.motion.reduced) { before -> words.handOver(installation.own, frame, past, before) }
+-    if (!frame.director.locked) taken()
++    LaunchedEffect(installation) {
++        installation.past = finished(installation.owner)
++        val now = installation.owner.state.value
++        finds(now.isOpen) { hour -> words.found(installation.own, now, installation.past, hour) }
++    }
 +    follow(turn, Studio.motion.reduced) { before -> words.handOver(installation.own, frame, installation.past, before) }
-     if (!frame.director.locked) taken()
++    if (frame.isOpen) taken()
  }
  
++/** Neither a lock nor the page of a return stands before the phone. */
++private val SessionState.isOpen: Boolean
++    get() = !director.locked && restoredRecap == null && director.recap?.page != true
++
  /** A frame that moves on while the finished episodes are read gives nothing, so they are asked for again. */
 -@Composable
 -private fun pastOf(session: TitleSession): State<Social.Past> =
@@ -262,6 +510,29 @@ index f544822f4..49623685a 100644
      /** The title as the phone in hand shows it, with the names that are saved there. */
      internal val title: TitlePack get() = held.title
      internal val plugins: Plugins get() = held.plugins
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/StoryPhone.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/StoryPhone.kt
+index 0c1da2231..7ec15174d 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/StoryPhone.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/StoryPhone.kt
+@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.runtime.rememberUpdatedState
+ import androidx.compose.runtime.snapshotFlow
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.ImageBitmap
+ import studio.kernel.StoryInstant
+ import studio.kernel.WallClock
+@@ -103,7 +104,9 @@ private fun InstalledSurfaces.pages(
+ ) {
+     val image = phone.home
+     val palette = phoneWallpaperPalette()
+-    val theme = rememberNoticeTheme(installation.book) { wallpaper(image, palette, WallpaperLayer.Locked) }
++    // The lock darkens its own ground. Where phones change hands their walls must differ in a glance, so it is dark once.
++    val behind = if (installation.isOnePhone) palette else palette.copy(dim = Color.Transparent)
++    val theme = rememberNoticeTheme(installation.book) { wallpaper(image, behind, WallpaperLayer.Locked) }
+     val desktop = rememberDesktop(installation, mount.host, mount.controller)
+     val slots =
+         phoneSlots(theme, notices, minute) { route ->
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt
 index 66d2b5f08..82f573a3c 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt
@@ -285,18 +556,19 @@ index 66d2b5f08..82f573a3c 100644
      val question = listOfNotNull(permissions, interaction.prompt).filter(String::isNotBlank).joinToString("\n\n")
      val icon = app?.let { installation.plugins.app(it.kind)?.defaultIcon }
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/HandOverVoiceTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/HandOverVoiceTest.kt
-index aa26fa9c8..e4dcfa38e 100644
+index aa26fa9c8..7fdcea83e 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/HandOverVoiceTest.kt
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/HandOverVoiceTest.kt
-@@ -24,6 +24,7 @@ import studio.engine.session.SessionStatus
+@@ -24,6 +24,8 @@ import studio.engine.session.SessionStatus
  import studio.engine.session.TitleSession
  import studio.engine.social.Social
  import studio.engine.vm.Input
++import studio.kernel.ContactId
 +import studio.kernel.Lexicon
  import studio.kernel.StoryInstant
  import studio.script.model.Words
  import studio.script.model.ir.ChoiceResult
-@@ -32,10 +33,13 @@ import studio.script.model.ir.OpContext
+@@ -32,10 +34,13 @@ import studio.script.model.ir.OpContext
  import studio.script.model.ir.Target
  import studio.script.model.pack.PackCodec
  import studio.script.model.pack.TitlePack
@@ -310,7 +582,7 @@ index aa26fa9c8..e4dcfa38e 100644
  import kotlin.test.assertEquals
  import kotlin.test.assertFalse
  import kotlin.test.assertNotNull
-@@ -78,6 +82,23 @@ internal class HandOverVoiceTest {
+@@ -78,6 +83,27 @@ internal class HandOverVoiceTest {
          assertEquals("This is Nell's phone. It is 06:30.", night.last())
      }
  
@@ -320,11 +592,15 @@ index aa26fa9c8..e4dcfa38e 100644
 +        fun night(
 +            words: Lexicon,
 +            known: (Social.Past) -> Social.Past,
-+        ) = season(episodes, known) { frame, past, _ ->
-+            val phone = Phones.inHand(frame)?.phone
-+            val held = PhonesTable.TABLE.of(title)?.devices?.single { it.id == phone }?.look(title)?.title
-+            words.phoneName(title, checkNotNull(held), frame, past)
-+        }.last()
++        ) = season(
++            episodes,
++            { frame, past, _ ->
++                val phone = Phones.inHand(frame)?.phone
++                val held = PhonesTable.TABLE.of(title)?.devices?.single { it.id == phone }?.look(title)?.title
++                words.phoneName(title, checkNotNull(held), frame, past)
++            },
++            known,
++        ).last()
 +        assertEquals(listOf("Ash’s phone", "Nell’s phone"), night(words) { it })
 +        assertEquals(listOf("Phone", "Nell’s phone"), night(words) { Social.Past.None })
 +        assertEquals(listOf("Ash ka phone", "Nell ka phone"), night(Words.of("hi-Latn")) { it })
@@ -334,17 +610,111 @@ index aa26fa9c8..e4dcfa38e 100644
      @Test
      fun oneLineIsHeardInTheDarkAndADoubleTapWhereItStandsTakesThePhone() =
          changed(reduced = false) { time, view ->
-@@ -170,6 +191,9 @@ internal class HandOverVoiceTest {
+@@ -101,11 +127,73 @@ internal class HandOverVoiceTest {
+             take(time, view)
+         }
+ 
++    /** He begins, or comes back to a lock. Nothing changes hands, so only the phone itself can tell him whose it is. */
++    @Test
++    fun aLockedPhoneThatHeFindsInHisHandSaysWhoseItIsWhereItIsUnlocked() {
++        enableAccessibility(touchExploration = true)
++        val rig = ThreePhones()
++        rig.onPhone(rig.devices.first().id, rig.his()) { time, view ->
++            repeat(WHOLE) {
++                view.settleShell(1)
++                assertEquals(listOf(HIS), view.reads(), "Frame $it")
++            }
++            assertEquals(1, told())
++            assertEquals(emptyList(), panes(), "It is said once")
++            take(time, view, HIS)
++        }
++    }
++
++    /** He comes back within the hour, or out of the settings, and the page stands where he left it. */
++    @Test
++    fun anOpenPhoneThatHeFindsInHisHandSaysItAsThePageComes() {
++        enableAccessibility(touchExploration = true)
++        val rig = ThreePhones()
++        rig.onPhone(rig.devices.first().id, rig.his(), before = { time -> time.unlock() }) { time, view ->
++            view.settleShell(READER)
++            assertEquals(listOf(HIS), panes())
++            assertEquals(0, told(), "The focus is his")
++            time.advanceUntilIdle()
++            view.settleShell(WHOLE)
++            assertEquals(1, told(), "The change is said")
++            assertEquals(listOf(HIS), panes(), "And only as a change")
++            assertEquals(1, view.reads().size)
++        }
++    }
++
++    @Test
++    fun aStrangersPhoneThatHeFindsInHisHandNamesNobody() {
++        enableAccessibility(touchExploration = true)
++        for (open in listOf(false, true)) {
++            val rig = ThreePhones()
++            rig.onPhone(rig.devices[1].id, before = { if (open) it.unlock() }) { _, view ->
++                view.settleShell(WHOLE)
++                assertEquals(emptyList(), view.reads())
++                assertEquals(0 to emptyList<String>(), told() to panes())
++            }
++        }
++    }
++
++    private fun ThreePhones.his() = title.with(devices.map { it.copy(owner = ContactId("player")) })
++
++    private fun VirtualDirector<TitleSession, SessionState>.unlock() {
++        director.intent(Intent.Unlock(director.state.value.director.notices.lastOrNull()))
++        advance(1)
++    }
++
++    /** The names of the pages that a reader hears because they came. */
++    private fun panes(): List<String> =
++        shadowOf(RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java))
++            .sentAccessibilityEvents
++            .filter { it.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED }
++            .flatMap { it.text }
++            .map(CharSequence::toString)
++
+     private fun take(
+         time: VirtualDirector<TitleSession, SessionState>,
+         view: ComposeView,
++        line: String = LINE,
+     ) {
+-        val place = view.shellNodes().single { it.says(LINE) }
++        val place = view.shellNodes().single { it.says(line) }
+         assertEquals(listOf("Unlock"), view.actions(place))
+         val reader = view.getChildAt(0).accessibilityNodeProvider
+         assertTrue(assertNotNull(reader.createAccessibilityNodeInfo(place.id)).isFocused)
+@@ -113,7 +201,7 @@ internal class HandOverVoiceTest {
+         time.advance(1)
+         view.settleShell(SETTLE)
+         assertFalse(time.director.state.value.director.locked)
+-        assertEquals(emptyList(), view.shellNodes().filter { it.says(LINE) })
++        assertEquals(emptyList(), view.shellNodes().filter { it.says(line) })
+         assertEquals(1, told())
+     }
+ 
+@@ -154,7 +242,8 @@ internal class HandOverVoiceTest {
+                     it in
+                         node.config
+                 }
+-            List(announced + if (focused) 1 else 0) { node.config[SemanticsProperties.ContentDescription].single() }
++            val name = node.config.getOrNull(SemanticsProperties.PaneTitle)
++            List(announced + if (focused) 1 else 0) { name ?: node.config[SemanticsProperties.ContentDescription].single() }
+         }
+ 
+     private fun ComposeView.actions(node: SemanticsNode): List<String> =
+@@ -169,6 +258,9 @@ internal class HandOverVoiceTest {
+     /** Both episodes with the first reply each time. The line of each change, as it is said the moment the phone is there. */
      private fun season(
          packs: List<EpisodePack>,
-         known: (Social.Past) -> Social.Past,
 +        say: (SessionState, Social.Past, StoryInstant?) -> String = { frame, past, hour ->
 +            words.handOver(title, frame, past, hour)
 +        },
+         known: (Social.Past) -> Social.Past,
      ): List<List<String>> =
          OpeningSlot(title, *packs.toTypedArray()).use { slot ->
-             val session = slot.open()
-@@ -179,7 +203,7 @@ internal class HandOverVoiceTest {
+@@ -179,7 +271,7 @@ internal class HandOverVoiceTest {
                  slot.timer.advance(NOW)
                  slot.timer.scope.launch { past = Social.past(session) }
                  slot.timer.advance(NOW)
@@ -353,6 +723,14 @@ index aa26fa9c8..e4dcfa38e 100644
              }
          }
  
+@@ -234,6 +326,7 @@ internal class HandOverVoiceTest {
+     private companion object {
+         const val THREE = "build/titles/three"
+         const val LINE = "This is another phone. It is 09:05. One message came."
++        const val HIS = "This is your own phone. It is 09:00."
+         const val FIRST = 1
+         const val NOW = 0L
+         const val STEPS = 60
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PhoneLookTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PhoneLookTest.kt
 index 6c85c897c..3a80b4acb 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/PhoneLookTest.kt
@@ -431,3 +809,23 @@ index 6c85c897c..3a80b4acb 100644
          }
  
      /** Its clock is its own, also when it stands before the first line of the episode. */
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/ThreePhones.kt b/ui/phone/src/test/kotlin/studio/ui/phone/ThreePhones.kt
+index 16bcaf0e1..e71f053e0 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/ThreePhones.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/ThreePhones.kt
+@@ -131,6 +131,7 @@ internal class ThreePhones(
+         title: TitlePack = this.title,
+         button: (@Composable () -> Unit)? = null,
+         reduced: Boolean = false,
++        before: (VirtualDirector<TitleSession, SessionState>) -> Unit = {},
+         check: (VirtualDirector<TitleSession, SessionState>, ComposeView) -> Unit,
+     ) {
+         val turns =
+@@ -140,6 +141,7 @@ internal class ThreePhones(
+         val episode = if (turns == null) program.episode else program.episode.withTables(turns)
+         program.session(episode, title).use { time ->
+             time.advanceUntilIdle()
++            before(time)
+             val shown = listOf(Icons.ChatBubble, Icons.Send, Icons.Folder, Icons.Grid)
+             val plugins = Plugins(apps.zip(shown) { app, icon -> Talk(app.value, icon) }, listOf(Card))
+             val tools = PhoneTools(time.clock, button = button)
