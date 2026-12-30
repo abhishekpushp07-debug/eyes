@@ -102,7 +102,12 @@ private fun InstalledSurfaces.pages(
     CompositionLocalProvider(LocalHistoryPlace provides mount.controller.history) {
         installedFrame(this, image, palette, signal) {
             callLayer(installation.owner, mount.host) {
-                bindNavigation(installation.session, mount.controller, mount.navigation, mount.thread) { travel().value }
+                bindNavigation(
+                    installation.session,
+                    mount.controller,
+                    mount.navigation,
+                    mount.thread,
+                ) { travel().value }
                 phone.raise(theme.lock.heading.clock) { installedPages(slots, notices, theme, phone.cues, minute) }
             }
         }

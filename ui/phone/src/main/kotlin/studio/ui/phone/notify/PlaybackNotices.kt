@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
-import studio.engine.director.Recap as DirectorRecap
 import studio.engine.director.RevealedWorld
 import studio.engine.director.notice
 import studio.engine.phone.Phones
@@ -19,6 +18,7 @@ import studio.ui.phone.lock.midLock
 import studio.ui.phone.lock.opening
 import studio.ui.phone.shell.shadeGroups
 import kotlin.math.roundToLong
+import studio.engine.director.Recap as DirectorRecap
 
 /** Sequence identities and dismissal/read presentation belong to this single playback. */
 internal class PlaybackNotices(

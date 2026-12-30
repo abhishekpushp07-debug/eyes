@@ -2,13 +2,13 @@ package studio.ui.phone.lock
 
 import studio.engine.director.DirectorState
 import studio.engine.director.NoticeKind
-import studio.engine.director.Recap as DirectorRecap
 import studio.engine.world.Item
 import studio.kernel.StoryInstant
 import studio.ui.phone.notify.Arrival
 import studio.ui.phone.notify.DirectorNotices
 import studio.ui.phone.notify.NoticePrefix
 import studio.ui.phone.notify.NoticeTarget
+import studio.engine.director.Recap as DirectorRecap
 
 /** Keep only rows actually shown during this playback, plus room for the current outstanding request. */
 internal data class SeenNotices(
