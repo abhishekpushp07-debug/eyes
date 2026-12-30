@@ -123,6 +123,8 @@ internal class Strand(
     val span: ClosedFloatingPointRange<Double>,
     val bares: List<Bare>,
     val splits: List<Split>,
+    /** The dp a minute takes. */
+    val scale: Double,
 ) {
     var strokes: List<Stroke> = emptyList()
         internal set

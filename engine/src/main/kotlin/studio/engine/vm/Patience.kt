@@ -17,9 +17,14 @@ internal fun Execution.checkPatience(
     block = null
 }
 
-internal fun Execution.spendPatience(anchor: ProofAnchor): Boolean {
+/** A journal says what was left, because the title may count otherwise by now. */
+internal fun Execution.spendPatience(
+    anchor: ProofAnchor,
+    input: Input.Present,
+): Boolean {
     val contact = anchor.contact
-    val left = (world.patience[contact] ?: world.proof.patience).dec().coerceAtLeast(NONE)
+    val counted = (world.patience[contact] ?: world.proof.patience).dec().coerceAtLeast(NONE)
+    val left = if (input.option == null) counted else input.left ?: return false
     world = world.copy(patience = world.patience.putting(contact, left))
     emits.add(Emit.PatienceChanged(contact, left))
     return left == NONE

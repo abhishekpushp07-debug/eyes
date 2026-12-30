@@ -1,7 +1,7 @@
 package studio.engine.phone
 
 import kotlinx.collections.immutable.PersistentList
-import studio.engine.director.TimePolicy
+import studio.engine.director.RevealedWorld
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -25,7 +25,10 @@ import studio.script.model.story.LockTable
 public data class Examination(
     val exam: Exam,
     val since: StoryInstant,
-    /** Story minutes in the purse at this player's pace. Null: the phone stays as long as the story leaves it here. */
+    /**
+     * Story minutes in the purse. Looks spend them and time never does, so they are the same for every player, also for
+     * one who plays without time limits. Null: the phone stays as long as the story leaves it here.
+     */
     val given: Int?,
     val spent: Int,
     /** Every first look, in order. A look that costs more than is left was still a look. */
@@ -41,6 +44,23 @@ public data class Examination(
         val target: Target,
         val at: StoryInstant,
     )
+
+    /** What was opened on somebody else's phone, in words that a paper can quote. What was left shut has no line. */
+    @Suppress("LongParameterList") // One flat line, so that a screen and a paper need nothing else.
+    public data class Line(
+        val episode: Int,
+        val phone: PhoneId,
+        val at: StoryInstant,
+        val kind: Kind,
+        /** What a paper points to: the chat, the file, or the lock at which a wrong code was tried. Never what was typed. */
+        val target: Target,
+        /** As the player saw it: the chat, the file, the words under a picture. Null for a wrong code and a bare picture. */
+        val name: String?,
+        /** The minute under which the gallery keeps a picture. */
+        val taken: StoryInstant?,
+    ) {
+        public enum class Kind { CHAT, PAPER, PICTURE, WRONG_CODE }
+    }
 
     public val left: Int? get() = given?.let { (it - spent).coerceAtLeast(NOTHING) }
 
@@ -61,6 +81,16 @@ public fun TitleSession.examination(
     title: TitlePack,
 ): Examination? = if (state.value === frame) frame.examination(title, frame.looks) else null
 
+/** The phone goes back: the story hears that the minutes are over. False while there are some left, or it is not asking. */
+public fun TitleSession.endExamination(
+    frame: SessionState,
+    title: TitlePack,
+): Boolean {
+    val end = frame.examTimeout(examination(frame, title)) ?: return false
+    playFrom(frame, end) { _, _ -> }
+    return true
+}
+
 /** Null while the phone in the player's hand is his own, or nobody's business. */
 internal fun SessionState.examination(
     title: TitlePack,
@@ -69,35 +99,36 @@ internal fun SessionState.examination(
     val pack = view.pack?.takeIf { status == SessionStatus.PLAYING } ?: return null
     val hand = Phones.inHand(this) ?: return null
     val exam = ExamTable.TABLE.of(pack)?.of(hand.phone) ?: return null
-    val since = hand.at ?: opening(pack)
+    val since = view.start(hand)
     val minutes = LookMinutes(title, pack, exam.cost)
-    val seen = looks(hand.phone, since, looks.during(episode, hand), minutes)
+    val seen = looks(hand.phone, since, looks.during(view, hand), minutes)
     return Examination(
         exam = exam,
         since = since,
-        given = exam.minutes?.at(director.timePolicy),
+        given = exam.minutes,
         spent = seen.sumOf { minutes.of(it.target) },
         looks = seen,
-        locked = locksOf(pack).any { it.before == LockDef.Door.Phone(hand.phone) && !opened(it) },
+        locked = LockDef.Door.Phone(hand.phone) in shutDoors(),
     )
 }
 
-/** The phone lay there when the episode began, and no row says when. */
-private fun SessionState.opening(pack: EpisodePack): StoryInstant =
-    view.openingMinute ?: StoryInstant(pack.header.date, StoryClock(MIDNIGHT))
-
-private fun Int.at(pace: TimePolicy): Int? =
-    when (pace) {
-        TimePolicy.Standard -> this
-        TimePolicy.Extended -> this * LONGER
-        TimePolicy.Untimed -> null
-    }
+/** The minute at which the phone came. One that lay there when the episode began has no row that says when. */
+internal fun RevealedWorld.start(hand: Phones.Hand): StoryInstant =
+    hand.at ?: openingMinute ?: StoryInstant(checkNotNull(episodeDate), StoryClock(MIDNIGHT))
 
 internal fun locksOf(pack: EpisodePack): List<LockDef> =
     LockTable.TABLE
         .of(pack)
         ?.locks
         .orEmpty()
+
+/** Every door of the episode that is still shut, also one whose question comes later. */
+internal fun SessionState.shutDoors(): List<LockDef.Door> =
+    view.pack
+        ?.let(::locksOf)
+        .orEmpty()
+        .filterNot(::opened)
+        .map { it.before }
 
 /** Only a right answer opens a door. A question that ran out leaves it shut. */
 internal fun SessionState.opened(lock: LockDef): Boolean {
@@ -125,5 +156,4 @@ internal fun SessionState.examTimeout(examination: Examination?): Input.Timeout?
 }
 
 private const val ON_TIMEOUT = "onTimeout"
-private const val LONGER = 3
 private const val MIDNIGHT = 0

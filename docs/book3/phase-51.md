@@ -201,7 +201,7 @@ only, with a thin stand-in for the few Java types they use), so that a new JVM-o
 Done when:
 - [DOC] `ground.md`: phase by phase done and open; a row for each library
 - [BUILD] the second compile passes; a deliberate `java.nio.file` import in `:engine` fails it
-- [JVM] all pure tests on the moved versions
+- [BUILD] all pure tests on the moved versions
 
 ## P51.12 [U] :script:compiler: What an episode asks for
 
@@ -344,6 +344,7 @@ with room around the finger, not over a neighbour, with the shortest words that 
 Done when:
 - [JVM] each kind, written with the pen, compiles and binds the thing pointed at; the shortest words are unique in every title
 - [JVM] a region too small for a finger on a 360 dp phone, or over another, is refused with the reason
+- [JVM] a region remembers the digest of its picture: the same name with another cut gives one finding at its line (G01)
 
 ## P51.21 [U] :desk: The binding editor
 
@@ -371,6 +372,7 @@ sent. A pin offered as proof exists by then. The report names the question, the 
 Done when:
 - [SIM] every existing title passes, or its findings are true ones, listed; agreement with a check of the same thing by the robot on `mini`
 - [JVM] a planted answer that comes one line too late on one road of four is found, and only there
+- [JVM] what only the opening film says does not count as known: a planted question of that kind is found (G03)
 
 ## P51.23 [U] :script:compiler: Continuity
 
@@ -383,6 +385,7 @@ writes from a phone he does not hold. Warnings, never errors: people in stories 
 
 Done when:
 - [JVM] each kind planted and found once; no finding on the practice title that a reader would call wrong, counted and listed
+- [JVM] a finding about a name, a day or a time names both lines (G02)
 
 ## P51.24 [U] all: The writer's evening
 

@@ -18,6 +18,7 @@ import studio.surfaces.spokenScreen
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.LocalAnswerMiss
 
 /** Every form of paper once, asked in one episode, drawn by the plugin of the app and answered through the session. */
 internal class PaperRound : AutoCloseable {
@@ -46,18 +47,27 @@ internal class PaperRound : AutoCloseable {
     val prompt: InteractionView? get() = papers.prompt
     val coached: List<String> get() = papers.session.state.value.viewState.coached
 
+    /** In its order: `sent` is an answer that reached the host, which closes the tool, `missed` one that settled nothing. */
+    val heard = mutableListOf<String>()
+
     /** The open question as a reader finds it. */
     fun read(play: PaperPlay.() -> Unit) {
         val request = SurfaceRequest(tool.kind, checkNotNull(prompt))
         spokenScreen({
-            CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) { tool.Surface(request, Answers()) }
+            CompositionLocalProvider(
+                LocalStudioLexicon provides Words.of("en"),
+                LocalAnswerMiss provides { heard += "missed" },
+            ) { tool.Surface(request, Answers()) }
         }) { PaperPlay(this, emptyList()).play() }
     }
 
     override fun close() = papers.close()
 
     private inner class Answers : SurfaceHost<Target> {
-        override fun submit(target: Target) = papers.submit(target)
+        override fun submit(target: Target) {
+            heard += "sent"
+            papers.submit(target)
+        }
 
         override fun choose(optionIndex: Int): Unit = error("Nobody reads a list here")
 
@@ -101,13 +111,18 @@ internal class PaperRound : AutoCloseable {
                 ),
             )
 
+        /** Three letters that agree, each touched on both notes. */
+        val marks: PaperPlay.() -> Unit = {
+            for (trait in listOf("Tail of the g", "Cross-stroke", "Dot of the i")) {
+                repeat(NOTES) { check(actions().first { trait in it.label }.action()) }
+            }
+        }
+
         /** The way to each answer by what the screen says, in the order of the questions. */
         val roads: List<Pair<String, PaperPlay.() -> Unit>> =
             listOf(
                 "hand" to {
-                    for (trait in listOf("Tail of the g", "Cross-stroke", "Dot of the i")) {
-                        repeat(NOTES) { check(actions().first { trait in it.label }.action()) }
-                    }
+                    marks()
                     pick("One hand")
                 },
                 "machine" to {

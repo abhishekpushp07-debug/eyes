@@ -61,7 +61,7 @@ internal fun titleIndicators(
         title.manifest.phone.indicators.mapIndexed { index, item ->
             val choice = item.afterDialog
             val updates =
-                remember(installation, index) {
+                remember(installation, item, index) {
                     choice?.let { owner.selectors.permissionIndicator(it) } ?: owner.indicator(index)
                 }
             Indicator(item.icon, item.label, updates.collectAsState(item.condition == "always" && choice == null))

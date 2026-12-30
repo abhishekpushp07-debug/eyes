@@ -1,0 +1,237 @@
+base 16840a4f7, head of s04-c fea75a337, nine tests NEVER COMPILED   apply with: tail -n +2 <this file> | git apply -3
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmNearTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmNearTest.kt
+new file mode 100644
+index 000000000..f203f20de
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmNearTest.kt
+@@ -0,0 +1,50 @@
++package studio.surfaces
++
++import android.view.View
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.platform.LocalView
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.surfaces.film.FilmPage
++import studio.surfaces.film.FilmPlaces
++import studio.surfaces.film.FilmZoom
++import studio.surfaces.film.rememberFilmPage
++import studio.surfaces.paper.PaperHand
++
++/** Two real fingers on the picture. The arithmetic behind them has its own test. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Places on a small phone.
++internal class FilmNearTest : FilmHands() {
++    private fun fingers(apart: Float) = listOf(-apart, apart).map { Offset(180f + it / 2, 60f) }
++
++    @Test
++    fun twoFingersGoNearerToWhatLiesBetweenThemAndBack() {
++        lateinit var view: View
++        val playback = open()
++        filmPhone(content = {
++            view = LocalView.current
++            FilmPage(rememberFilmPage(playback, Yard.film, FilmPlaces()).also { state = it })
++        }) {
++            val hand = PaperHand(view)
++            hand.down(fingers(40f))
++            hand.move(fingers(320f))
++            hand.up()
++            turn(2)
++            assertEquals("as near as the film goes", 3f, state.zoom.scale)
++            val between = Offset(0.5f, 60f / 202)
++            assertTrue("${state.zoom}", (state.zoom.under(between, 3f) - between).getDistance() < 0.01f)
++            assertFalse("two fingers are no tap", state.playing)
++            hand.down(fingers(320f))
++            hand.move(fingers(40f))
++            hand.up()
++            turn(2)
++            assertEquals(FilmZoom(), state.zoom)
++        }
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/StripFingerTest.kt b/surfaces/src/test/kotlin/studio/surfaces/StripFingerTest.kt
+new file mode 100644
+index 000000000..3ed3ff3d7
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/StripFingerTest.kt
+@@ -0,0 +1,91 @@
++package studio.surfaces
++
++import android.graphics.Bitmap
++import android.view.MotionEvent
++import androidx.compose.ui.geometry.Offset
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.surfaces.film.FilmPage
++import studio.surfaces.film.FilmPlaces
++import studio.surfaces.film.rememberFilmPage
++import studio.ui.kit.StudioTheme
++
++/** How the strip feels: it is under the finger from the first pixel on and stands when it is touched. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Places on a small phone and frames of a made-up film. One frame is six and a half pixels.
++internal class StripFingerTest : FilmHands() {
++    private fun FilmPhone.drag(to: Float) {
++        touch(MotionEvent.ACTION_DOWN, 200f, STRIP)
++        touch(MotionEvent.ACTION_MOVE, to, STRIP)
++        turn()
++    }
++
++    private fun FilmPhone.swing() {
++        touch(MotionEvent.ACTION_DOWN, 300f, STRIP)
++        for (x in listOf(260f, 200f, 140f)) {
++            turn()
++            touch(MotionEvent.ACTION_MOVE, x, STRIP)
++        }
++        touch(MotionEvent.ACTION_UP, 140f, STRIP)
++    }
++
++    private fun Bitmap.strip(places: IntRange) = places.map { getPixel(it, STRIP.toInt()) }
++
++    /** Less than what tells a drag from a tap. */
++    @Test
++    fun sevenPixelsAreADragAlready() =
++        page {
++            drag(193f)
++            assertEquals(1, state.frame)
++            touch(MotionEvent.ACTION_CANCEL, 193f, STRIP)
++        }
++
++    @Test
++    fun withinOneFrameItFollowsTheFingerToo() =
++        page {
++            val before = draw()
++            drag(197f)
++            assertEquals(0, state.frame)
++            assertEquals(before.strip(203..303), draw().strip(200..300))
++            assertTrue("an edge lies there", before.strip(203..303).toSet().size > 1)
++            touch(MotionEvent.ACTION_CANCEL, 197f, STRIP)
++        }
++
++    @Test
++    fun aFingerStopsAStripThatRolls() =
++        page {
++            swing()
++            val let = state.frame
++            turn(3)
++            touch(MotionEvent.ACTION_DOWN, 200f, STRIP)
++            turn()
++            val stands = state.frame
++            assertTrue("$let to $stands", stands > let)
++            turn(30)
++            assertEquals(stands, state.frame)
++            touch(MotionEvent.ACTION_CANCEL, 200f, STRIP)
++        }
++
++    @Test
++    fun whoWantsLessMotionHasAStripThatNeitherRollsNorGlides() {
++        val playback = open()
++        filmPhone(content = {
++            StudioTheme(reduceMotion = true) {
++                FilmPage(rememberFilmPage(playback, Yard.film, FilmPlaces()).also { state = it })
++            }
++        }) {
++            tap(Offset(180f + 78, STRIP))
++            assertEquals(11, state.frame)
++            swing()
++            val let = state.frame
++            assertTrue("$let", let > 20)
++            turn(60)
++            assertEquals(let, state.frame)
++        }
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/StripSpokenTest.kt b/surfaces/src/test/kotlin/studio/surfaces/StripSpokenTest.kt
+new file mode 100644
+index 000000000..2937539e3
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/StripSpokenTest.kt
+@@ -0,0 +1,77 @@
++package studio.surfaces
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNotNull
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++
++/** A film for whoever has the screen read to him, or moves the phone without a finger. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Frames of a made-up film of ten seconds, 24 a second.
++internal class StripSpokenTest : FilmHands() {
++    private fun FilmPhone.strip() = nodes().single { SemanticsActions.SetProgress in it.config }.config
++
++    private fun FilmPhone.stands() = strip().getOrNull(SemanticsProperties.StateDescription)
++
++    private fun FilmPhone.bar() = strip().getOrNull(SemanticsProperties.ProgressBarRangeInfo)
++
++    @Test
++    fun itSaysWhereTheFilmStandsInSecondsAndFrames() =
++        page {
++            assertEquals("0:00.00", stands())
++            state.go(76)
++            turn(2)
++            assertEquals("0:03.04", stands())
++            assertEquals(76f to 0f..239f, bar()?.run { current to range })
++        }
++
++    /** Or he would hear a new number with every frame. */
++    @Test
++    fun whileTheFilmRunsItSaysNoPlace() =
++        page {
++            state.toggle()
++            turn(30)
++            assertTrue(state.playing)
++            assertNull(stands())
++            assertNull(bar())
++            state.toggle()
++            turn(2)
++            assertNotNull(stands())
++        }
++
++    @Test
++    fun itIsMovedWithoutAFingerAndNeverPastTheFilm() =
++        page {
++            state.toggle()
++            turn(10)
++            for ((wanted, there) in listOf(100f to 100, 999f to 239, -5f to 0)) {
++                assertEquals(true, strip()[SemanticsActions.SetProgress].action?.invoke(wanted))
++                turn(2)
++                assertEquals(there, state.frame)
++                assertFalse(state.playing)
++            }
++        }
++
++    /** Its first and its last frame belong to a moment. Between two the picture says what a touch does. */
++    @Test
++    fun thePictureSaysWhatIsSeenInThisFrame() =
++        page {
++            val van = "A van stands at the gate"
++            val two = "Two people"
++            val told = listOf(59 to "Play", 60 to van, 80 to van, 81 to "Play", 149 to "Play", 150 to two, 170 to two)
++            for ((frame, words) in told + (171 to "Play")) {
++                state.go(frame)
++                turn(2)
++                assertEquals("frame $frame", words, nodes().first { it.clickable }.said)
++            }
++        }
++}

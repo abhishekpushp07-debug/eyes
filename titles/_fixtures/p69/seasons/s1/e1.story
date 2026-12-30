@@ -2,7 +2,7 @@
 # Fixture of Phase 69. Written before there were films and rooms: a typed log and a photo. `after/` is its second look, with these same words.
 @ Rae
 08:10 Rae: Last night two crates stood in the store room. This morning there is one.
-08:11 Rae: I copied the gate book for you.
+08:11 Rae: [video, 0.12] The gate, last night. I copied the book for you.
 08:12 Rae: 21.04 Cart in. No load.
 08:12 Rae: 21.19 Nobody.
 08:12 Rae: 21.32 Cart out. One crate.

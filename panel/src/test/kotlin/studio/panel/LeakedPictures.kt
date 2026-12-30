@@ -21,20 +21,19 @@ internal fun ScreenPicture.box(
     }
 }
 
-/** What a repeated, smoothed shader puts over the phone: premultiplied, blended and rounded in eight bits. */
+/** What the two layers of the app leave of a picture: burnt and multiplied, each time rounded to eight bits. */
 internal fun ScreenPicture.under(tile: IntArray): ScreenPicture {
     val cell = width.toFloat() / ScreenMark.SIDE
-    val alpha = FloatArray(tile.size) { (tile[it] ushr 24).toFloat() }
-    val given =
-        listOf(16, 8, 0).map { shift ->
-            FloatArray(tile.size) { alpha[it] * (tile[it] shr shift and 0xff) / 255 }
-        }
+    val left = listOf(16, 8, 0).map { shift -> FloatArray(tile.size) { (tile[it] shr shift and 0xff) / 255f } }
     val marked =
         IntArray(points.size) {
             val x = (it % width + 0.5f) / cell - 0.5f
             val y = (it / width + 0.5f) / cell - 0.5f
-            val kept = 1 - alpha.smooth(x, y) / 255
-            rgb { part -> (points[it] shr 16 - 8 * part and 0xff) * kept + given[part].smooth(x, y) }
+            rgb { part ->
+                val share = left[part].smooth(x, y)
+                val lacking = 255 - (points[it] shr 16 - 8 * part and 0xff)
+                (255 - lacking / share).roundToInt().coerceAtLeast(0) * share
+            }
         }
     return ScreenPicture(width, height, marked)
 }

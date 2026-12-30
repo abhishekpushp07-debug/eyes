@@ -1,6 +1,7 @@
 package studio.engine.files
 
 import studio.engine.director.DirectorMode
+import studio.engine.phone.shutDoors
 import studio.engine.session.Restored
 import studio.engine.session.SessionIndex
 import studio.engine.session.SessionState
@@ -8,11 +9,14 @@ import studio.engine.session.SessionStatus
 import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.Step
+import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.script.model.ir.Body
 import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.LockDef
 
 /** A checkpoint per unlock, never a retained step or an extra copy of the message history. */
 internal class FileTimeline private constructor(
@@ -22,6 +26,10 @@ internal class FileTimeline private constructor(
     constructor(title: TitlePack) : this(RevealedFiles.start(title), emptyList())
 
     fun at(revealed: Int): RevealedFiles = changes.lastOrNull { it.first <= revealed }?.second ?: initial
+
+    /** The same with everything from the start that earlier evenings [opened]. */
+    fun keeping(opened: Set<FileVisibility>): FileTimeline =
+        FileTimeline(initial.keeping(opened), changes.map { (seq, files) -> seq to files.keeping(opened) })
 
     /** Replay and live delivery use exactly the same operation-to-reveal mapping. */
     fun record(step: Step): FileTimeline {
@@ -91,13 +99,27 @@ internal class SessionFileIndex(
         if (updated !== before.files) current = Snapshot(before.playback, updated)
     }
 
+    /** Comes after [begin], also when the evening already runs. */
+    fun keep(opened: Set<FileVisibility>) {
+        current = current?.let { Snapshot(it.playback, it.files.keeping(opened)) }
+    }
+
+    /** What only the finished evenings know. Empty for nearly every title, and then nobody asks them. */
+    fun openedBefore(now: EpisodeKey): Set<FileVisibility.AtAnchor> =
+        current
+            ?.files
+            ?.at(FIRST_LIVE)
+            ?.before(now)
+            .orEmpty()
+
     fun visible(state: SessionState): RevealedFiles? {
         val frame = current ?: return null
         val director = state.director
         if (state.playback != frame.playback || state.status != SessionStatus.PLAYING) return null
         if (director.locked || director.gate != null || director.mode == DirectorMode.PAUSED) return null
         if (director.revealed != state.view.revealed) return null
-        return frame.files.at(state.view.revealed)
+        val folders = state.shutDoors().filterIsInstance<LockDef.Door.Folder>().mapTo(mutableSetOf()) { it.id }
+        return frame.files.at(state.view.revealed).behind(folders)
     }
 
     override fun clear() {

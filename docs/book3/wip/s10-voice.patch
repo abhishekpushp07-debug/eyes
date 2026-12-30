@@ -1,0 +1,1451 @@
+base 29cedd6e90396ab699528ffbd0c216adcffcb8dc (which is book3/s10 plus two commits, P64.02 and P64.11, both in s10-lead.patch)
+commit WIP G35, never compiled
+
+diff --git a/app/src/main/kotlin/studio/app/book3/CallVoice.kt b/app/src/main/kotlin/studio/app/book3/CallVoice.kt
+index e613cf29..afe7d662 100644
+--- a/app/src/main/kotlin/studio/app/book3/CallVoice.kt
++++ b/app/src/main/kotlin/studio/app/book3/CallVoice.kt
+@@ -1,56 +1,104 @@
+ package studio.app.book3
+ 
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.remember
++import androidx.compose.ui.platform.LocalContext
+ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.compose.LocalLifecycleOwner
+ import androidx.lifecycle.repeatOnLifecycle
+-import kotlinx.coroutines.awaitCancellation
+ import kotlinx.coroutines.delay
+ import kotlinx.coroutines.flow.collectLatest
+ import kotlinx.coroutines.flow.distinctUntilChanged
+ import kotlinx.coroutines.flow.map
++import studio.engine.query.callTake
+ import studio.engine.session.CallState
+ import studio.engine.session.TitleSession
+ import studio.engine.session.call
++import studio.kernel.AssetId
++import studio.kernel.ContentHash
++import studio.kernel.Outcome
++import studio.media.audio.TakePlayer
++import studio.media.audio.Takes
+ import studio.media.audio.TitleSound
++import studio.script.model.ir.EpisodePack
++import studio.script.model.pack.TitlePack
+ 
+ private const val TRIES = 5
+ private const val AGAIN_MS = 200L
+ 
+ /**
+  * From the first ring to the end a call has the one voice of the phone: a note that speaks stops, and none begins. Also
+- * when the call is small, because the phone is still at it.
++ * when the call is small, because the phone is still at it: he hears her while he looks for something else.
+  */
+ @Composable
+ internal fun CallVoice(
+     owner: TitleSession,
+     sound: TitleSound,
++    takes: Takes,
+ ) {
+     val lifecycle = LocalLifecycleOwner.current.lifecycle
+-    LaunchedEffect(owner, sound, lifecycle) {
++    LaunchedEffect(owner, sound, takes, lifecycle) {
+         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+             owner.state
+                 .map { it.call.holdsTheLine }
+                 .distinctUntilChanged()
+-                .collectLatest { if (it) sound.call() }
++                .collectLatest { if (it) sound.call(owner, takes) }
+         }
+     }
+ }
+ 
++/** The recordings of the calls of this episode. They live as long as the episode is on the phone. */
++@Composable
++internal fun rememberTakes(at: PlayingTitle): TakePlayer {
++    val context = LocalContext.current
++    val packs = at.tools.media?.packs
++    val player =
++        remember(at.owner, at.pack.header.contentHash, packs) {
++            TakePlayer(context, at.title.manifest.id, at.pack.takes(at.title)) { title, clip, hash ->
++                packs?.openVerifiedMedia(title, clip, hash) ?: Outcome.Err(emptyList())
++            }
++        }
++    DisposableEffect(player) { onDispose(player::close) }
++    return player
++}
++
++/** What the title has on its list, and only as it was when the title was built. */
++private fun EpisodePack.takes(title: TitlePack): Map<AssetId, ContentHash> =
++    header.assetRefs
++        .filter { it.kind == "call" && !it.placeholder && title.assets[it.id] == it.hash }
++        .mapNotNull { ref ->
++            val clip = AssetId.of(ref.id).getOrNull() ?: return@mapNotNull null
++            ref.hash?.let { clip to ContentHash(it) }
++        }.toMap()
++
+ private val CallState.holdsTheLine: Boolean
+     get() = this != CallState.Idle && this !is CallState.Ended
+ 
+-/** When the phone comes back, its sound wakes a moment after it. With the sound off there is nothing to hold. */
+-private suspend fun TitleSound.call() {
++/** When the phone comes back, its sound wakes a moment after it. With the sound off there is nothing to hold, until she speaks again. */
++private suspend fun TitleSound.call(
++    owner: TitleSession,
++    takes: Takes,
++) {
+     var held: AutoCloseable? = null
++    val hold = {
++        if (held == null) {
++            held =
++                lease({
++                    held = null
++                    takes.rest()
++                }, takes::volume, call = true)
++        }
++        held != null
++    }
+     try {
+-        repeat(TRIES) {
+-            held = held ?: lease({}, {}, call = true)
+-            if (held == null) delay(AGAIN_MS)
++        for (again in 1..TRIES) if (!hold()) delay(AGAIN_MS)
++        owner.state.map { it.callTake() }.distinctUntilChanged().collect { take ->
++            if (take == null) takes.rest() else if (hold()) takes.say(take.index, take.value.clip)
+         }
+-        awaitCancellation()
+     } finally {
++        takes.rest()
+         held?.close()
+     }
+ }
+diff --git a/app/src/main/kotlin/studio/app/book3/P64Wiring.kt b/app/src/main/kotlin/studio/app/book3/P64Wiring.kt
+index 29ff9907..7e5c3dd6 100644
+--- a/app/src/main/kotlin/studio/app/book3/P64Wiring.kt
++++ b/app/src/main/kotlin/studio/app/book3/P64Wiring.kt
+@@ -19,7 +19,7 @@ internal object P64Wiring : PhaseWiring {
+         at: PlayingTitle,
+         content: @Composable () -> Unit,
+     ) {
+-        LocalTitleFeedback.current?.let { CallVoice(at.owner, it.audio) }
++        LocalTitleFeedback.current?.let { CallVoice(at.owner, it.audio, rememberTakes(at)) }
+         val room =
+             remember(at.owner) {
+                 val calls = CallsPlugin(at.owner)
+diff --git a/app/src/test/kotlin/studio/app/book3/CallVoiceTest.kt b/app/src/test/kotlin/studio/app/book3/CallVoiceTest.kt
+index e2990710..de0a790c 100644
+--- a/app/src/test/kotlin/studio/app/book3/CallVoiceTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/CallVoiceTest.kt
+@@ -9,6 +9,12 @@ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.LifecycleOwner
+ import androidx.lifecycle.LifecycleRegistry
+ import androidx.lifecycle.compose.LocalLifecycleOwner
++import java.io.InputStream
++import java.util.concurrent.CountDownLatch
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
+ import kotlinx.coroutines.CoroutineDispatcher
+ import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.runBlocking
+@@ -20,20 +26,28 @@ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.RuntimeEnvironment
+ import org.robolectric.annotation.Config
++import studio.engine.director.DirectorMode
++import studio.engine.query.callTake
+ import studio.engine.session.CallState
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.engine.session.call
+ import studio.engine.vm.Input
++import studio.kernel.AppId
+ import studio.kernel.AssetId
+ import studio.kernel.ContentHash
+ import studio.kernel.Outcome
++import studio.kernel.ThreadId
+ import studio.media.audio.ClipPhase
+ import studio.media.audio.PackAudio
++import studio.media.audio.Takes
+ import studio.media.audio.TitleSound
+ import studio.platform.Settings
++import studio.script.model.Cast
+ import studio.script.model.ContactKind
++import studio.script.model.ThreadDef
++import studio.script.model.ThreadKind
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.InteractionDef
+@@ -45,15 +59,11 @@ import studio.script.model.ir.Resolution
+ import studio.script.model.ir.SysEvent
+ import studio.script.model.pack.PackCodec
+ import studio.script.model.pack.TitlePack
++import studio.script.model.story.CallScript
++import studio.script.model.story.CallVoices
+ import studio.testkit.Fixtures
+ import studio.testkit.VirtualDirector
+ import studio.ui.testkit.ViewFrames
+-import java.io.InputStream
+-import java.util.concurrent.CountDownLatch
+-import kotlin.coroutines.ContinuationInterceptor
+-import kotlin.test.assertEquals
+-import kotlin.test.assertFalse
+-import kotlin.test.assertTrue
+ 
+ /** One phone has one voice, and from the ring to the end the call has it. */
+ @RunWith(RobolectricTestRunner::class)
+@@ -61,9 +71,12 @@ import kotlin.test.assertTrue
+ internal class CallVoiceTest : LifecycleOwner {
+     override val lifecycle = LifecycleRegistry(this)
+     private val frames = ViewFrames()
+-    private val title = checkNotNull(TitlePack.decode(Fixtures.bytes("build/titles/mini/title.pack")).getOrNull())
++    private val mini = checkNotNull(TitlePack.decode(Fixtures.bytes("build/titles/mini/title.pack")).getOrNull())
+     private val caller =
+-        title.cast.contacts.first { it.kind == ContactKind.PERSON }
++        mini.cast.contacts.first { it.kind == ContactKind.PERSON }
++    private val line =
++        ThreadDef(ThreadId("call"), "CALL", ThreadKind.CALL, caller.name, AppId("calls"), listOf(caller.id))
++    private val title = mini.copy(cast = Cast(mini.cast.contacts, mini.cast.threads + line))
+     private val chat =
+         OpContext.InThread(
+             title.cast.threads
+@@ -134,6 +147,28 @@ internal class CallVoiceTest : LifecycleOwner {
+             assertFalse(free())
+         }
+ 
++    /** Every sentence once, also behind another app of the story phone. In the settings and in the real background he is quiet. */
++    @Test
++    fun whoIsCalledHearsWhatIsSaid() =
++        phone(speaking()) {
++            ring()
++            choose(ANSWER)
++            pass { state.callTake()?.value?.clip == HELLO }
++            assertEquals(listOf(REST, HELLO.value), heard)
++            session.intent(Intent.Pause)
++            pass { state.director.mode == DirectorMode.PAUSED }
++            assertEquals(REST, heard.last())
++            session.intent(Intent.Resume)
++            pass { state.callTake()?.value?.clip == HELLO }
++            assertEquals(HELLO.value, heard.last())
++            sound.foreground(false)
++            assertEquals(REST, heard.last())
++            sound.foreground(true)
++            pass { state.call == CallState.Idle }
++            assertEquals(listOf(HELLO.value, BYE.value, REST), heard.takeLast(LINES))
++            assertTrue(free())
++        }
++
+     private fun PackAudio.phase() = runBlocking { playback.first().phase }
+ 
+     private inner class Phone(
+@@ -141,6 +176,23 @@ internal class CallVoiceTest : LifecycleOwner {
+         private val time: VirtualDirector<TitleSession, SessionState>,
+     ) {
+         var here by mutableStateOf(true)
++        val heard = mutableListOf<String>()
++        val takes =
++            object : Takes {
++                override fun say(
++                    number: Int,
++                    clip: AssetId,
++                ) {
++                    heard += clip.value
++                }
++
++                override fun rest() {
++                    if (heard.lastOrNull() != REST) heard += REST
++                }
++
++                override fun volume(gain: Float) = Unit
++            }
++        val session get() = time.director
+         val state get() = time.director.state.value
+ 
+         fun pass(there: () -> Boolean) {
+@@ -170,13 +222,16 @@ internal class CallVoiceTest : LifecycleOwner {
+         }
+     }
+ 
+-    private fun phone(play: Phone.() -> Unit) {
++    private fun phone(
++        pack: EpisodePack = calling(),
++        play: Phone.() -> Unit,
++    ) {
+         lifecycle.currentState = Lifecycle.State.RESUMED
+         val story =
+             VirtualDirector(
+                 { scope, clock ->
+                     val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+-                    TitleSession(scope, title, calling(), clock, dispatcher = dispatcher)
++                    TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+                 },
+                 { it.state },
+             )
+@@ -190,7 +245,7 @@ internal class CallVoiceTest : LifecycleOwner {
+                 frames.mount { view ->
+                     view.setContent {
+                         CompositionLocalProvider(LocalLifecycleOwner provides this) {
+-                            if (phone.here) CallVoice(time.director, sound)
++                            if (phone.here) CallVoice(time.director, sound, phone.takes)
+                         }
+                     }
+                     phone.play()
+@@ -199,8 +254,19 @@ internal class CallVoiceTest : LifecycleOwner {
+         }
+     }
+ 
++    /** The same call, and this time he hears what is said. */
++    private fun speaking(): EpisodePack {
++        val words = listOf(HELLO, BYE).map { Op.Say(caller.id, Body.Text(it.value)) }
++        val plain = calling(listOf(Op.Enter(OpContext.InThread(line.id))) + words)
++        val call = CallScript.of(title.cast, plain).single()
++        val lines = call.lines(title.cast, plain)
++        val takes = lines.associateWith { CallVoices.Take(AssetId(it.words), SECOND) }
++        val told = JsonObject(mapOf(CallVoices.KEY to CallVoices.write(lines, takes)))
++        return plain.withTables(plain.tables, mapOf("call.${call.opensAt}" to told))
++    }
++
+     /** A ring with two ways, two sentences and an end. */
+-    private fun calling(): EpisodePack {
++    private fun calling(words: List<Op> = emptyList()): EpisodePack {
+         val who = "who" to caller.name
+         val yes = OptionDef("Yes")
+         val no = OptionDef("No")
+@@ -210,6 +276,7 @@ internal class CallVoiceTest : LifecycleOwner {
+                 Op.Say(caller.id, Body.Text("Pick up")),
+                 Op.Sys(SysEvent("call.incoming", mapOf("kind" to "voice", who))),
+                 Op.Ask(ANSWER),
++                *words.toTypedArray(),
+                 Op.Sys(SysEvent("call.ended", mapOf(who, "dur" to "0 min 20 sec"))),
+                 Op.Say(caller.id, Body.Text("Is it shut?")),
+                 Op.Lock("End", true),
+@@ -236,6 +303,10 @@ internal class CallVoiceTest : LifecycleOwner {
+ 
+     private companion object {
+         val NOTE = AssetId("note")
++        val HELLO = AssetId("hello")
++        val BYE = AssetId("bye")
++        const val REST = "-"
++        const val LINES = 3
+         const val FULL = 1f
+         const val ANSWER = 0
+         const val DECLINE = 1
+diff --git a/build-logic/convention/src/main/kotlin/StudioTitlePackPlugin.kt b/build-logic/convention/src/main/kotlin/StudioTitlePackPlugin.kt
+index 5f04aff8..e73ca516 100644
+--- a/build-logic/convention/src/main/kotlin/StudioTitlePackPlugin.kt
++++ b/build-logic/convention/src/main/kotlin/StudioTitlePackPlugin.kt
+@@ -167,13 +167,14 @@ class StudioTitlePackPlugin : Plugin<Project> {
+                 "assets/place/*.webp",
+                 "assets/audio/bench/e*/*.ogg",
+                 "assets/audio/bench/e*/*.bench.json",
++                "assets/audio/call/e*/*.ogg",
+             )
+     }
+ }
+ 
+ /** Directory links, private folders and non-numeric media folders are outside TitleWalker. */
+ private object UnlistedInput : Spec<FileTreeElement> {
+-    private val media = Regex("""(?:^|/)assets/(?:img|audio/voice|audio/bench|clip)/([^/]+)$""")
++    private val media = Regex("""(?:^|/)assets/(?:img|audio/voice|audio/bench|audio/call|clip)/([^/]+)$""")
+     private val episode = Regex("""e[0-9]+""")
+ 
+     override fun isSatisfiedBy(element: FileTreeElement): Boolean {
+diff --git a/engine/src/main/kotlin/studio/engine/director/CallBook.kt b/engine/src/main/kotlin/studio/engine/director/CallBook.kt
+index 274ca191..164188e7 100644
+--- a/engine/src/main/kotlin/studio/engine/director/CallBook.kt
++++ b/engine/src/main/kotlin/studio/engine/director/CallBook.kt
+@@ -92,9 +92,21 @@ internal class CallBook(
+         from: Ctx,
+     ): Ctx? = hands[pc]?.let { cast.lineTo(it, phoneOf(from)) }
+ 
+-    fun speechMs(pc: Int): Long = (ops[pc] as? Op.Say)?.let { speechMs(it.body) } ?: ZERO_MS
++    /** The line at [pc]. What a recording needs counts from the start, or his clock would run to another end than hers. */
++    fun speechMs(pc: Int): Long {
++        val said = ops[pc] as? Op.Say ?: return ZERO_MS
++        return speechMs(said.from, said.body, scripts.firstOrNull { pc in it.opensAt..it.endsAt })
++    }
+ 
+-    fun speechMs(body: Body): Long = (body as? Body.Text)?.let { speech.durationMs(it.text) } ?: ZERO_MS
++    /** As long as the recording and a breath after it, or as long as the words need. */
++    fun speechMs(
++        from: ContactId,
++        body: Body,
++        call: CallScript?,
++    ): Long =
++        call?.voices?.of(from, body)?.let { it.lengthMs + BREATH_MS }
++            ?: (body as? Body.Text)?.let { speech.durationMs(it.text) }
++            ?: ZERO_MS
+ 
+     /** The words that this ring leads to. Null when nobody picks up, or when only the length is told. */
+     fun after(
+@@ -155,7 +167,7 @@ internal class CallBook(
+ 
+     private fun road(pc: Int): Road? =
+         when (val op = ops[pc]) {
+-            is Op.Say -> next(pc)?.let { Road(it.speechMs + speechMs(op.body), it.seconds) }
++            is Op.Say -> next(pc)?.let { Road(it.speechMs + speechMs(pc), it.seconds) }
+             is Op.Sys -> op.event.takeUnless { pc in history }?.hangsUp() ?: next(pc)
+             is Op.Ask -> longer(next(pc), op.hangsUp())
+             is Op.Jump, is Op.JumpUnless -> roads(pc).map(ahead::getOrNull).reduce(::longer)
+@@ -225,6 +237,9 @@ internal class CallBook(
+     private companion object {
+         val searchEnds = CALL_EVENTS + StoryEvents.HANDOVER
+         const val NOTHING = 0
++
++        // A player needs a moment to begin, and nobody runs two sentences into one.
++        const val BREATH_MS = 150L
+         const val SECOND_MS = 1_000L
+     }
+ }
+diff --git a/engine/src/main/kotlin/studio/engine/director/CallSpeech.kt b/engine/src/main/kotlin/studio/engine/director/CallSpeech.kt
+index 061fdb59..faa9109e 100644
+--- a/engine/src/main/kotlin/studio/engine/director/CallSpeech.kt
++++ b/engine/src/main/kotlin/studio/engine/director/CallSpeech.kt
+@@ -26,6 +26,7 @@ internal class CallSpeech(
+     private var film = FilmTrack()
+     private var filmAt = ZERO_MS
+     private var resting = false
++    private var call: CallScript? = null
+     private var reel: CallReel? = null
+ 
+     /** Where the piece that began last stands. Null without a film. */
+@@ -37,6 +38,7 @@ internal class CallSpeech(
+     fun open(call: CallScript?) {
+         voice = null
+         owedMs = ZERO_MS
++        this.call = call
+         reel = call?.takeIf { it.video != null }?.let { CallReel(pack, it, book.me) }
+         face = null
+         piece = null
+@@ -84,10 +86,13 @@ internal class CallSpeech(
+         at: Int?,
+         pace: Pace,
+     ): Long {
+-        val natural = book.speechMs(line.body)
+-        val lasts = if (at in lines) running().caption(natural, lines.sumOf(book::speechMs)) else natural
++        val natural = book.speechMs(line.from, line.body, call)
++        val filmed = at in lines
++        val lasts = if (filmed) running().caption(natural, lines.sumOf(book::speechMs)) else natural
+         voice = line.from
+-        owedMs = pacing.scale(lasts, pace)
++        // Nobody can be recorded faster. A tap still goes on at once.
++        val recorded = !filmed && call?.voices?.of(line.from, line.body) != null
++        owedMs = if (recorded && pace == Pace.FAST) lasts else pacing.scale(lasts, pace)
+         return owedMs * clocks.policy.allowance
+     }
+ 
+diff --git a/engine/src/main/kotlin/studio/engine/director/CallTrack.kt b/engine/src/main/kotlin/studio/engine/director/CallTrack.kt
+index 5dc13e47..8066acb1 100644
+--- a/engine/src/main/kotlin/studio/engine/director/CallTrack.kt
++++ b/engine/src/main/kotlin/studio/engine/director/CallTrack.kt
+@@ -255,7 +255,7 @@ internal class CallTrack(
+         from: Long,
+         pace: Pace,
+     ): CallState {
+-        saidMs += book.speechMs(line.body)
++        saidMs += book.speechMs(line.from, line.body, call)
+         val to = book.reaches(place, saidMs).coerceAtLeast(from)
+         return CallState.Connected(with, from, line.from, to, speech.say(line, place, pace))
+     }
+diff --git a/engine/src/main/kotlin/studio/engine/query/CallTake.kt b/engine/src/main/kotlin/studio/engine/query/CallTake.kt
+new file mode 100644
+index 00000000..9f895b72
+--- /dev/null
++++ b/engine/src/main/kotlin/studio/engine/query/CallTake.kt
+@@ -0,0 +1,19 @@
++package studio.engine.query
++
++import studio.engine.director.DirectorMode
++import studio.engine.session.CallState
++import studio.engine.session.SessionState
++import studio.engine.session.call
++import studio.engine.session.callScript
++import studio.engine.world.Item
++import studio.script.model.story.CallVoices
++
++/**
++ * The recording of the sentence that stands on the screen of a call, with the number of its row. Null where nobody has recorded
++ * it, where he speaks himself, and while the story rests.
++ */
++public fun SessionState.callTake(): IndexedValue<CallVoices.Take>? {
++    if (call !is CallState.Connected || director.mode == DirectorMode.PAUSED) return null
++    val line = callWords().lastOrNull() as? Item.Bubble ?: return null
++    return callScript?.voices?.of(line.from, line.body)?.let { IndexedValue(line.seq, it) }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/CallTakeTest.kt b/engine/src/test/kotlin/studio/engine/CallTakeTest.kt
+new file mode 100644
+index 00000000..17ee50f2
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/CallTakeTest.kt
+@@ -0,0 +1,99 @@
++package studio.engine
++
++import kotlinx.serialization.json.JsonObject
++import studio.engine.CallStory.Companion.asha
++import studio.engine.CallStory.Companion.atHome
++import studio.engine.CallStory.Companion.ended
++import studio.engine.CallStory.Companion.event
++import studio.engine.CallStory.Companion.inChat
++import studio.engine.CallStory.Companion.maa
++import studio.engine.CallStory.Companion.onTheLine
++import studio.engine.CallStory.Companion.ravi
++import studio.engine.CallStory.Companion.says
++import studio.engine.director.Pace
++import studio.engine.director.TimePolicy
++import studio.engine.session.CallState
++import studio.kernel.AssetId
++import studio.script.model.ir.Op
++import studio.script.model.story.CallScript
++import studio.script.model.story.CallVoices
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertIs
++
++/** Two short sentences. The first was recorded, and he takes his time over it. */
++internal class CallTakeTest {
++    private val said =
++        listOf(inChat, event("incoming"), onTheLine, ravi.says(SLOW), ravi.says(SHORT), asha.says("What?")) +
++            listOf(ended(), atHome, maa.says("Dinner?"))
++
++    private fun story(recorded: Boolean = true): CallStory {
++        val plain = CallStory(said)
++        if (!recorded) return plain
++        val call = CallScript.of(plain.title.cast, plain.pack).single()
++        val lines = call.lines(plain.title.cast, plain.pack)
++        assertEquals(listOf(SLOW, SHORT), lines.map { it.words })
++        val takes = CallVoices.write(lines, mapOf(lines.first() to CallVoices.Take(AssetId("slow"), TAKE)))
++        return CallStory(said, direction = mapOf("call.${call.opensAt}" to JsonObject(mapOf("takes" to takes))))
++    }
++
++    private fun first(
++        pace: Pace = Pace.NORMAL,
++        recorded: Boolean = true,
++        play: CallLoop.() -> Unit,
++    ) = CallLoop(story(recorded)).use { v ->
++        v.untilRinging()
++        v.now { setPace(pace) }
++        v.answer()
++        v.untilRow(FIRST_WORD)
++        v.play()
++    }
++
++    @Test
++    fun theLineStandsUntilTheRecordingIsOver() {
++        first {
++            assertEquals(TAKE + BREATH, assertIs<CallState.Connected>(call).overMs)
++            assertEquals(TAKE + BREATH, untilRow(FIRST_WORD.inc()))
++        }
++        first(recorded = false) { assertEquals(TWO_WORDS, untilRow(FIRST_WORD.inc())) }
++    }
++
++    /** Whoever reads quickly has set the pace for messages. Nobody's voice is cut off by that, and his own tap always counts. */
++    @Test
++    fun aFasterPaceDoesNotCutHimOffAndATapDoes() {
++        first(Pace.FAST) { assertEquals(TAKE + BREATH, untilRow(FIRST_WORD.inc())) }
++        first {
++            now { hurry() }
++            assertEquals(NONE, untilRow(FIRST_WORD.inc()))
++        }
++    }
++
++    @Test
++    fun whoStopsTheClocksHearsItOnceAndGoesOnWithATap() {
++        first {
++            now { setTimePolicy(TimePolicy.Untimed) }
++            pass(A_MINUTE)
++            assertEquals(FIRST_WORD, screen.revealed)
++            now { hurry() }
++            assertEquals(NONE, untilRow(FIRST_WORD.inc()))
++        }
++    }
++
++    /** The clock of the call still ends at the written length, and the evening is the same as without a voice. */
++    @Test
++    fun theWorldIsTheOneWithoutAVoice() {
++        val worlds = listOf(true, false).map { recorded -> CallLoop(story(recorded)).use { it.finish() } }
++        assertEquals(worlds.first(), worlds.last())
++    }
++
++    private companion object {
++        const val SLOW = "Come home"
++        const val SHORT = "Now"
++        const val TAKE = 7_000L
++        const val BREATH = 150L
++        const val TWO_WORDS = 800L
++        const val NONE = 0L
++        const val A_MINUTE = 60_000L
++        const val FIRST_WORD = 2
++    }
++}
+diff --git a/media/src/main/kotlin/studio/media/audio/TakePlayer.kt b/media/src/main/kotlin/studio/media/audio/TakePlayer.kt
+new file mode 100644
+index 00000000..f84dfb7e
+--- /dev/null
++++ b/media/src/main/kotlin/studio/media/audio/TakePlayer.kt
+@@ -0,0 +1,72 @@
++package studio.media.audio
++
++import android.content.Context
++import androidx.annotation.OptIn
++import androidx.media3.common.util.UnstableApi
++import studio.kernel.AssetId
++import studio.kernel.ContentHash
++import studio.kernel.Outcome
++import studio.kernel.TitleId
++import studio.media.image.PackKey
++import java.io.InputStream
++
++/** Whoever holds the lease of [TitleSound] for a call passes on what it says. */
++public interface Takes {
++    /** [number] tells two sentences apart that have the same words. The same one goes on where it was silenced. */
++    public fun say(
++        number: Int,
++        clip: AssetId,
++    )
++
++    public fun rest()
++
++    public fun volume(gain: Float)
++}
++
++/**
++ * Speaks the sentences of a call, one after the other. A new one begins at its first word. A file that is missing or broken is a
++ * silence: the words stand on the screen, and the call goes on. Call it on the main thread.
++ */
++public class TakePlayer internal constructor(
++    private val title: TitleId,
++    create: () -> ClipTransport,
++) : Takes,
++    AutoCloseable {
++    @OptIn(UnstableApi::class)
++    public constructor(
++        context: Context,
++        title: TitleId,
++        clips: Map<AssetId, ContentHash>,
++        openAsset: (TitleId, AssetId, ContentHash) -> Outcome<InputStream>,
++    ) : this(title, { ExoClipTransport(context, ClipAssets(title, clips, openAsset), ownFocus = false) })
++
++    private val player = ClipPlayer(create)
++    private var sentence: Int? = null
++
++    override fun say(
++        number: Int,
++        clip: AssetId,
++    ) {
++        val key = PackKey(title, clip)
++        val now = player.state.value
++        if (number == sentence && now.phase != ClipPhase.PAUSED) return
++        // What is over begins anew by itself. The same words, still on her lips, go back to their start.
++        if (number != sentence && now.clip == key && now.phase !in OVER) {
++            player.pause()
++            player.seek(START)
++        }
++        sentence = number
++        player.play(key)
++    }
++
++    override fun rest(): Unit = player.pause()
++
++    override fun volume(gain: Float): Unit = player.volume(gain)
++
++    override fun close(): Unit = player.close()
++
++    private companion object {
++        const val START = 0L
++        val OVER = setOf(ClipPhase.IDLE, ClipPhase.ENDED, ClipPhase.ERROR)
++    }
++}
+diff --git a/media/src/test/kotlin/studio/media/TakePlayerTest.kt b/media/src/test/kotlin/studio/media/TakePlayerTest.kt
+new file mode 100644
+index 00000000..6f20073b
+--- /dev/null
++++ b/media/src/test/kotlin/studio/media/TakePlayerTest.kt
+@@ -0,0 +1,98 @@
++package studio.media
++
++import studio.kernel.AssetId
++import studio.kernel.TitleId
++import studio.media.audio.ClipPhase
++import studio.media.audio.ClipSpeed
++import studio.media.audio.ClipTransport
++import studio.media.audio.TakePlayer
++import studio.media.image.PackKey
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** She speaks, she is interrupted, and she goes on where she was. */
++internal class TakePlayerTest {
++    private val heard = mutableListOf<String>()
++    private var phase: (ClipPhase) -> Unit = {}
++    private val takes = TakePlayer(TitleId("sample")) { Transport() }
++    private val yes = AssetId("yes")
++    private val no = AssetId("no")
++
++    @Test
++    fun aSentenceIsSaidOnceAndGoesOnWhereItWasSilenced() {
++        takes.say(FIRST, yes)
++        phase(ClipPhase.PLAYING)
++        takes.say(FIRST, yes)
++        takes.rest()
++        takes.say(FIRST, yes)
++        assertEquals(listOf("load yes", "pause", "resume"), heard)
++        phase(ClipPhase.PLAYING)
++        phase(ClipPhase.ENDED)
++        takes.say(FIRST, yes)
++        assertEquals(listOf("load yes", "pause", "resume"), heard)
++    }
++
++    @Test
++    fun theNextSentenceCutsTheOneBeforeAndTheSameWordsAreSaidAgain() {
++        takes.say(FIRST, yes)
++        phase(ClipPhase.PLAYING)
++        takes.say(SECOND, no)
++        phase(ClipPhase.PLAYING)
++        phase(ClipPhase.ENDED)
++        takes.say(THIRD, no)
++        assertEquals(listOf("load yes", "stop", "load no", "stop", "load no"), heard)
++        phase(ClipPhase.PLAYING)
++        takes.say(FOURTH, no)
++        assertEquals(listOf("pause", "seek 0", "resume"), heard.takeLast(THIRD))
++    }
++
++    @Test
++    fun aBrokenFileIsASilenceAndTheNextOneIsHeard() {
++        takes.say(FIRST, yes)
++        phase(ClipPhase.ERROR)
++        takes.say(FIRST, yes)
++        takes.say(SECOND, no)
++        assertEquals(listOf("load yes", "stop", "load no"), heard)
++    }
++
++    private inner class Transport : ClipTransport {
++        override val positionMs = START
++        override val durationMs: Long? = null
++
++        override fun load(
++            clip: PackKey,
++            onPhase: (ClipPhase) -> Unit,
++        ) {
++            heard += "load ${clip.asset}"
++            phase = onPhase
++        }
++
++        override fun resume() {
++            heard += "resume"
++        }
++
++        override fun pause() {
++            heard += "pause"
++        }
++
++        override fun stop() {
++            heard += "stop"
++        }
++
++        override fun seek(positionMs: Long) {
++            heard += "seek $positionMs"
++        }
++
++        override fun speed(value: ClipSpeed) = Unit
++
++        override fun close() = Unit
++    }
++
++    private companion object {
++        const val START = 0L
++        const val FIRST = 1
++        const val SECOND = 2
++        const val THIRD = 3
++        const val FOURTH = 4
++    }
++}
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/Commands.kt b/script/cli/src/main/kotlin/studio/script/cli/Commands.kt
+index 39d9dd76..66ce0926 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/Commands.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/Commands.kt
+@@ -16,6 +16,7 @@ import studio.script.compiler.report.ArtBrief
+ import studio.script.compiler.report.MissingPage
+ import studio.script.compiler.report.ReviewSheet
+ import studio.script.compiler.report.Stats
++import studio.script.compiler.report.CallBrief
+ import studio.script.compiler.report.VoiceBrief
+ import studio.script.compiler.report.WritingBrief
+ import studio.script.compiler.resolve.SeasonAssembler
+@@ -207,7 +208,7 @@ internal class Commands(
+                 }
+ 
+                 "voice-brief" -> {
+-                    VoiceBrief.write(seasons, directory).size
++                    VoiceBrief.write(seasons, directory, CallBrief.rows(source, seasons)).size
+                 }
+ 
+                 else -> {
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt b/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt
+index fd1505b7..67e6fada 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt
+@@ -4,6 +4,7 @@ import studio.kernel.Outcome
+ import studio.kernel.Problem
+ import studio.kernel.Severity
+ import studio.script.compiler.bind.Anchors
++import studio.script.compiler.bind.CallTakes
+ import studio.script.compiler.bind.SeedBinding
+ import studio.script.compiler.bind.StoryTables
+ import studio.script.compiler.bind.WriterTable
+@@ -118,6 +119,6 @@ internal fun verifyEpisodes(
+         val lowered = result.getOrNull() ?: return@mapNotNull null
+         problems.addAll(IrVerifier.verify(lowered.pack, source.cast))
+         problems.addAll(lowered.callProblems(source, episode.bindings.overrides))
+-        lowered.bindCalls(source, Anchors(tree, episode), problems)
++        CallTakes(source, tree, lowered.bindCalls(source, Anchors(tree, episode), problems)).bound(problems)
+     }
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/CallTakes.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/CallTakes.kt
+new file mode 100644
+index 00000000..5df75d2a
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/CallTakes.kt
+@@ -0,0 +1,140 @@
++package studio.script.compiler.bind
++
++import kotlinx.serialization.json.JsonObject
++import studio.kernel.AssetId
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.kernel.SourceRef
++import studio.script.compiler.emit.AssetHeaders
++import studio.script.compiler.emit.MAX_ASSET_BYTES
++import studio.script.compiler.emit.digest
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.read.TitleSource
++import studio.script.compiler.read.TitleWalker
++import studio.script.compiler.resolve.SeasonTree
++import studio.script.compiler.resolve.withCalls
++import studio.script.model.ir.Body
++import studio.script.model.ir.Op
++import studio.script.model.story.CallScript
++import studio.script.model.story.CallVoices
++import java.io.IOException
++import java.nio.file.Files
++import java.nio.file.Path
++import java.text.Normalizer
++import kotlin.io.path.invariantSeparatorsPathString
++import kotlin.io.path.nameWithoutExtension
++
++/**
++ * The recordings of the lines of a call. Nobody binds them one by one: the name of the file is made from the episode, the
++ * speaker and a sum of the words. Where the writer changes a line, its old recording no longer fits, and the voice never says
++ * something else than the caption.
++ */
++internal class CallTakes(
++    source: TitleSource,
++    tree: SeasonTree,
++    private val lowered: LoweredEpisode,
++) {
++    /** One sentence, the file that would speak it, and where it stands. */
++    data class Row(
++        val call: CallScript,
++        val line: CallVoices.Line,
++        val name: String,
++        val pc: Int,
++    )
++
++    private val pack = lowered.pack
++    private val number = pack.header.episode
++    private val folder: Path = source.titleDir.resolve("assets/audio/$KIND/e$number")
++    private val titleDir = source.titleDir
++    private val files by lazy {
++        if (!Files.isDirectory(folder)) return@lazy emptyMap()
++        TitleWalker.files(titleDir).filter { it.startsWith(folder) }.associateBy { it.nameWithoutExtension }
++    }
++
++    val rows: List<Row> by lazy {
++        val cast = source.cast.withCalls(tree)
++        val times = mutableMapOf<String, Int>()
++        CallScript.of(cast, pack).flatMap { call ->
++            call.lines(cast, pack).map { line ->
++                val name = "${pack.header.season}e$number-${line.from}-${sum(line.words)}"
++                val again = times.merge(name, FIRST, Int::plus) ?: FIRST
++                Row(call, line, if (again == FIRST) name else "$name-$again", place(call, line))
++            }
++        }
++    }
++
++    /** A call without one recording is silent on purpose. In one that has some, every line should have its own. */
++    val expected: List<Row> by lazy {
++        rows.groupBy { it.call.opensAt }.values.filter { call -> call.any { it.name in files } }.flatten()
++    }
++
++    /** The pack with the length of each recording beside its call. */
++    fun bound(problems: MutableList<Problem>): LoweredEpisode {
++        stale(problems)
++        if (expected.isEmpty()) return lowered
++        val voices =
++            expected.groupBy { it.call.opensAt }.entries.associate { (at, lines) ->
++                val takes = lines.mapNotNull { row -> take(row)?.let { row.line to it } }.toMap()
++                val key = "call.$at"
++                val told = CallVoices.KEY to CallVoices.write(lines.map { it.line }, takes)
++                key to JsonObject(pack.direction[key].orEmpty() + told)
++            }
++        return lowered.copy(pack = pack.withTables(pack.tables, voices))
++    }
++
++    private fun take(row: Row): CallVoices.Take? {
++        val lengthMs = files[row.name]?.let(::lengthMs) ?: return null
++        return CallVoices.Take(AssetId(row.name), lengthMs)
++    }
++
++    /** What is wrong with the file itself the packager says. */
++    private fun lengthMs(file: Path): Long? =
++        try {
++            val whole = Files.size(file) <= MAX_ASSET_BYTES
++            if (whole) AssetHeaders.inspect(KIND, Files.readAllBytes(file)).durationMs else null
++        } catch (_: IOException) {
++            null
++        } catch (_: RuntimeException) {
++            null
++        }
++
++    private fun stale(problems: MutableList<Problem>) {
++        val names = rows.mapTo(mutableSetOf()) { it.name }
++        for ((name, file) in files) {
++            if (name in names) continue
++            val ref = SourceRef(titleDir.relativize(file).invariantSeparatorsPathString, FIRST)
++            val message = "Nobody says these words in a call any more. 'studioc voice-brief' names every line"
++            problems.add(Problem(ProblemCode.ASSET_UNUSED, Severity.WARNING, message, ref))
++        }
++    }
++
++    private fun place(
++        call: CallScript,
++        line: CallVoices.Line,
++    ): Int = (call.opensAt..call.endsAt).first { pack.ops[it].says(line) }
++
++    private fun Op.says(line: CallVoices.Line): Boolean =
++        when (this) {
++            is Op.Say -> from == line.from && (body as? Body.Text)?.text == line.words
++            is Op.Ask -> pack.interactions[interaction].options.any { option -> option.outcome.any { it.says(line) } }
++            else -> false
++        }
++
++    companion object {
++        const val KIND = "call"
++        private const val FIRST = 1
++        private const val SUM = 8
++        private val spaces = Regex("\\s+")
++
++        /** Capitals, spaces and commas cost no new recording. A question mark does: she says it in another way. */
++        fun sum(words: String): String {
++            val plain = Normalizer.normalize(words, Normalizer.Form.NFC).lowercase()
++            return digest(plain.filter(::heard).trim().replace(spaces, " ").toByteArray()).take(SUM)
++        }
++
++        private fun heard(sign: Char) =
++            sign.isLetterOrDigit() || sign.isWhitespace() || sign in "?!" ||
++                sign.category in setOf(CharCategory.NON_SPACING_MARK, CharCategory.COMBINING_SPACING_MARK)
++    }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetHeaders.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetHeaders.kt
+index 36106dc9..146da35b 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetHeaders.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetHeaders.kt
+@@ -32,7 +32,7 @@ internal object AssetHeaders {
+         val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+         return when (kind) {
+             "image", "depth", "view" -> webp(buffer)
+-            "voice", "cue", "bench" -> ogg(buffer)
++            "voice", "cue", "bench", "call" -> ogg(buffer)
+             "model", "place" -> model(buffer)
+             "clip" -> clip(buffer)
+             else -> AssetFacts()
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetLimits.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetLimits.kt
+index d8846a55..12bf69d6 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetLimits.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetLimits.kt
+@@ -4,6 +4,7 @@ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
+ import studio.kernel.Severity
+ import studio.kernel.SourceRef
++import studio.script.compiler.bind.CallTakes
+ import studio.script.compiler.read.TitleSource
+ import java.nio.file.Files
+ import java.nio.file.Path
+@@ -69,13 +70,15 @@ internal fun fileLimits(
+     if (file.kind == "model" && f.triangles > TRIANGLES) {
+         problems.add(tooLarge(ref, f.triangles.toLong(), TRIANGLES, "triangles"))
+     }
+-    if (file.kind == "voice" || file.kind == "bench") soundProblem(file, ref)?.let(problems::add)
++    if (file.kind in spoken) soundProblem(file, ref)?.let(problems::add)
+     if (file.kind == "depth") {
+         val image = files.find { it.path == file.path.removeSuffix(".depth.webp") + ".webp" }?.facts
+         if (image?.width != f.width * HALF || image.height != f.height * HALF) problems.add(invalidMedia(ref))
+     }
+ }
+ 
++private val spoken = setOf("voice", "bench", CallTakes.KIND)
++
+ /** A voice is mono. A bench may keep its layers in step as channels of one file, so its rate counts per channel. */
+ private fun soundProblem(
+     file: AssetFile,
+@@ -84,7 +87,7 @@ private fun soundProblem(
+     val f = file.facts
+     val limit = RATE * f.channels
+     return when {
+-        f.durationMs <= ZERO || (file.kind == "voice" && f.channels != MONO) -> invalidMedia(ref)
++        f.durationMs <= ZERO || (file.kind != "bench" && f.channels != MONO) -> invalidMedia(ref)
+         file.size * BITS > f.durationMs * limit -> tooLarge(ref, file.size * BITS / f.durationMs, limit, "kbps")
+         else -> null
+     }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetManifest.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetManifest.kt
+index 1d4ee5de..25d1cc5c 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetManifest.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetManifest.kt
+@@ -7,6 +7,7 @@ import studio.kernel.Severity
+ import studio.kernel.SourceRef
+ import studio.script.compiler.bind.BindingBlock
+ import studio.script.compiler.bind.BindingFile
++import studio.script.compiler.bind.CallTakes
+ import studio.script.compiler.bind.SoundsBinding
+ import studio.script.compiler.bind.StoryTables
+ import studio.script.compiler.bind.assets
+@@ -68,7 +69,8 @@ public data class AssetManifest(
+             val hashes = mutableSetOf<String>()
+             for (file in files) {
+                 val ref = SourceRef(file.path, FIRST)
+-                if (refs.none(file::serves)) {
++                // Whether its words still stand in a call only the episode can tell.
++                if (file.kind != CallTakes.KIND && refs.none(file::serves)) {
+                     problems.add(Problem(ProblemCode.ASSET_UNUSED, Severity.WARNING, "Unused asset", ref))
+                 }
+                 if (!hashes.add(file.sha256)) {
+@@ -189,6 +191,7 @@ private val kinds =
+         Triple("audio/voice", ".ogg", "voice"),
+         Triple("audio/cue", ".ogg", "cue"),
+         Triple("audio/bench", ".ogg", "bench"),
++        Triple("audio/call", ".ogg", CallTakes.KIND),
+         Triple("model", ".glb", "model"),
+         Triple("doc", ".toml", "document"),
+         Triple("clip", ".mp4", "clip"),
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt
+index 8a45bb4d..bc89f063 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt
+@@ -9,6 +9,7 @@ import studio.kernel.StoryClock
+ import studio.script.compiler.CheckedSeason
+ import studio.script.compiler.bind.Anchors
+ import studio.script.compiler.bind.ArtBinding
++import studio.script.compiler.bind.CallTakes
+ import studio.script.compiler.bind.InfoPages
+ import studio.script.compiler.bind.NamedAsset
+ import studio.script.compiler.bind.assets
+@@ -44,7 +45,7 @@ public object Placeholders {
+                 val pack =
+                     lowered.pack
+                         .withInfoPages(info.getOrNull().orEmpty().values)
+-                        .withAssets(release, resolver.resolve())
++                        .withAssets(release, resolver.resolve(CallTakes(source, season.tree, lowered).expected))
+                 pack.withContentHash(digest(pack.encode()))
+             }
+         return if (problems.any { it.severity == Severity.ERROR }) {
+@@ -66,7 +67,7 @@ private class MediaRefs(
+     private val overrides = episode.bindings.overrides
+     private val refs = mutableListOf<AssetRef>()
+ 
+-    fun resolve(): List<AssetRef> {
++    fun resolve(spoken: List<CallTakes.Row>): List<AssetRef> {
+         lowered.pack.ops.forEachIndexed { pc, op ->
+             val ref = lowered.sources.refs[pc]
+             when (op) {
+@@ -80,6 +81,7 @@ private class MediaRefs(
+                 ?.assets()
+                 .orEmpty()
+         named.distinctBy { it.id to it.kind }.mapTo(refs, ::fromTable)
++        spoken.forEach { add(it.name, CallTakes.KIND, it.pc, lowered.sources.refs[it.pc]) }
+         return refs.toList()
+     }
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/read/TitleWalker.kt b/script/compiler/src/main/kotlin/studio/script/compiler/read/TitleWalker.kt
+index cc5b50c0..61a2920b 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/read/TitleWalker.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/read/TitleWalker.kt
+@@ -37,6 +37,7 @@ public object TitleWalker {
+             Regex("""assets/clip/e[0-9]+/$SLUG(?:\.large)?\.mp4"""),
+             Regex("""assets/place/$SLUG\.(?:glb|json|webp)"""),
+             Regex("""assets/audio/bench/e[0-9]+/$SLUG\.(?:ogg|bench\.json)"""),
++            Regex("""assets/audio/call/e[0-9]+/$SLUG\.ogg"""),
+         )
+ 
+     public fun files(titleDir: Path): List<Path> {
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/CallBrief.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/CallBrief.kt
+new file mode 100644
+index 00000000..f2ef7df8
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/CallBrief.kt
+@@ -0,0 +1,50 @@
++package studio.script.compiler.report
++
++import studio.script.compiler.bind.CallTakes
++import studio.script.compiler.lower.Lowering
++import studio.script.compiler.read.TitleSource
++import studio.script.compiler.resolve.SeasonTree
++import studio.script.compiler.resolve.withCalls
++import studio.script.model.SpeechProfile
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++
++/** Every line of every call as a row for whoever records it: the name its file must have, and what she has just heard. */
++public object CallBrief {
++    private const val SECOND_MS = 1_000L
++
++    public fun rows(
++        source: TitleSource,
++        seasons: List<SeasonTree>,
++    ): List<VoiceBriefRow> =
++        seasons.flatMap { tree ->
++            val people = source.cast.withCalls(tree).contacts.associate { it.id to it.name }
++            tree.episodes.filter { it.ast != null }.flatMap { episode ->
++                val lowered = Lowering.lower(source, tree, episode).getOrNull() ?: return@flatMap emptyList()
++                CallTakes(source, tree, lowered).rows.map { row ->
++                    VoiceBriefRow(
++                        row.name,
++                        episode.number,
++                        people.getValue(row.line.from),
++                        -(-SpeechProfile().durationMs(row.line.words)).floorDiv(SECOND_MS).toInt(),
++                        row.line.words,
++                        lowered.pack.before(row)?.let { "after: $it" }.orEmpty(),
++                        warning = null,
++                    )
++                }
++            }
++        }
++
++    /** The answer of his that brings the line, or the last words on the line before it. */
++    private fun EpisodePack.before(row: CallTakes.Row): String? {
++        val ask = ops[row.pc] as? Op.Ask
++        if (ask != null) return interactions[ask.interaction].options.first { it.brings(row) }.label
++        return ops.subList(row.call.opensAt, row.pc).asReversed().firstNotNullOfOrNull { it.words }
++    }
++
++    private fun OptionDef.brings(row: CallTakes.Row): Boolean = outcome.any { it.words == row.line.words }
++
++    private val Op.words: String? get() = ((this as? Op.Say)?.body as? Body.Text)?.text
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/VoiceBrief.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/VoiceBrief.kt
+index 9a5d4539..93d8f1e5 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/VoiceBrief.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/VoiceBrief.kt
+@@ -25,8 +25,9 @@ public object VoiceBrief {
+     public fun write(
+         seasons: List<SeasonTree>,
+         directory: Path,
++        calls: List<VoiceBriefRow> = emptyList(),
+     ): List<VoiceBriefRow> {
+-        val rows = seasons.flatMap { tree -> tree.episodes.flatMap(::rows) }
++        val rows = seasons.flatMap { tree -> tree.episodes.flatMap(::rows) } + calls
+         val cells =
+             rows.map {
+                 listOf(
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/CallTakesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/CallTakesTest.kt
+new file mode 100644
+index 00000000..9f52044b
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/CallTakesTest.kt
+@@ -0,0 +1,130 @@
++package studio.script.compiler
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.kernel.ContactId
++import studio.kernel.ProblemCode
++import studio.script.compiler.bind.CallTakes
++import studio.script.compiler.emit.Emitter
++import studio.script.compiler.report.CallBrief
++import studio.script.compiler.resolve.SeasonAssembler
++import studio.script.model.ir.Body
++import java.nio.file.Files
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotEquals
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++internal class CallTakesTest {
++    @get:Rule val folder = TemporaryFolder()
++
++    private val ravi = ContactId("ravi")
++    private val root get() = folder.root.toPath()
++    private val fixture by lazy { CallFixture(root) }
++
++    private fun record(
++        name: String,
++        lengthMs: Long = TWO_SECONDS,
++    ) {
++        val at = Files.createDirectories(root.resolve("assets/audio/call/e1"))
++        // Two takes of one length would be the same file.
++        Files.write(at.resolve("$name.ogg"), BenchFixture.opus(MONO, lengthMs, body = name.length))
++    }
++
++    private fun name(words: String) = "s1e1-ravi-${CallTakes.sum(words)}"
++
++    private fun CompiledCalls.lengths(call: Int = 0) =
++        listOf(FIRST, ANSWER, LAST).map { calls[call].voices.of(ravi, Body.Text(it))?.lengthMs }
++
++    /** Nothing is bound. Also what he says to an answer has its voice, and the story is the same as without. */
++    @Test
++    fun aFileWithTheRightNameSpeaksItsLine() {
++        val plain = fixture.compile(SCRIPT)
++        record(name(FIRST))
++        record(name(ANSWER), THREE_SECONDS)
++        record(name(LAST), FOUR_SECONDS)
++        val spoken = fixture.compile(SCRIPT)
++        assertEquals(emptyList(), spoken.errors)
++        assertEquals(listOf<Long?>(TWO_SECONDS, THREE_SECONDS, FOUR_SECONDS), spoken.lengths())
++        assertEquals(listOf(null, null, null), plain.lengths())
++        assertEquals(plain.pack.ops, spoken.pack.ops)
++        assertEquals(plain.pack.header.structureHash, spoken.pack.header.structureHash)
++        val refs = spoken.pack.header.assetRefs.filter { it.kind == "call" }
++        assertEquals(listOf(name(FIRST), name(ANSWER), name(LAST)), refs.map { it.id })
++        assertTrue(refs.none { it.placeholder })
++    }
++
++    /** The caption says what the writer wrote last. The old voice would say something else, so it is silent. */
++    @Test
++    fun aLineThatChangesLosesItsVoiceAndBothSidesAreNamed() {
++        record(name(FIRST))
++        record(name(ANSWER))
++        record(name(LAST))
++        val changed = fixture.compile(SCRIPT.replace(LAST, "Darwaza band karo."))
++        assertEquals(emptyList(), changed.errors)
++        assertEquals(listOf(TWO_SECONDS, TWO_SECONDS, null), changed.lengths())
++        val stale = changed.problems.single { it.code == ProblemCode.ASSET_UNUSED }
++        assertEquals("assets/audio/call/e1/${name(LAST)}.ogg", stale.ref?.file)
++        assertTrue(changed.pack.header.assetRefs.single { it.placeholder }.id.startsWith("s1e1-ravi-"))
++        // A comma or a capital is no other sentence, a question is.
++        assertEquals(CallTakes.sum("Kahan ho?"), CallTakes.sum("kahan,  HO?"))
++        assertNotEquals(CallTakes.sum("Kahan ho?"), CallTakes.sum("Kahan ho."))
++        assertNotEquals(CallTakes.sum("की"), CallTakes.sum("का"))
++    }
++
++    @Test
++    fun halfACallDoesNotShipAndACallWithoutAVoiceDoes() {
++        fun missing() =
++            Emitter
++                .prepare(fixture.title(SCRIPT), CompileOptions(release = true))
++                .compilation.problems
++                .filter { it.code == ProblemCode.ASSET_MISSING && "call" in it.message }
++        assertEquals(emptyList(), missing())
++        record(name(FIRST))
++        val lines = SCRIPT.lines()
++        val expected = listOf("Baarish hai", LAST).map { words -> lines.indexOfFirst { words in it }.inc() }
++        assertEquals(expected, missing().mapNotNull { it.ref?.line }.distinct())
++    }
++
++    /** Whoever records it needs the name, the words, and what has just been said. */
++    @Test
++    fun theBriefNamesEveryLineAndTheSameWordsOfALaterCallAgain() {
++        val again = "* Incoming voice call · Ravi\n@ CALL · Ravi\n15:20 Ravi: $FIRST\n* Voice call ended · Ravi · 0 min 05 sec\n"
++        val source = fixture.title(SCRIPT.replace("! Kal.", again + "! Kal."))
++        val rows = CallBrief.rows(source, source.manifest.seasons.map { SeasonAssembler.assemble(source, it) })
++        val names = listOf(FIRST, ANSWER, LAST).map(::name) + "${name(FIRST)}-2"
++        assertEquals(names, rows.map { it.asset })
++        assertEquals(listOf(FIRST, ANSWER, LAST, FIRST), rows.map { it.transcript })
++        assertEquals(listOf("", "after: Baarish hai.", "after: Haan.", ""), rows.map { it.direction })
++        assertEquals(setOf("Ravi Kumar"), rows.mapTo(mutableSetOf()) { it.speaker })
++        assertNull(rows.firstOrNull { it.seconds < 1 })
++    }
++
++    private companion object {
++        const val MONO = 1
++        const val TWO_SECONDS = 2_000L
++        const val THREE_SECONDS = 3_000L
++        const val FOUR_SECONDS = 4_000L
++        const val FIRST = "Kahan ho?"
++        const val ANSWER = "Andar jao."
++        const val LAST = "Darwaza kholo."
++        val SCRIPT =
++            """
++            = EP 1 | Ek | 2 Jan 2030 | Phone bajta hai aur koi jaldi se utha leta hai.
++            @ Ravi
++            15:10 Ravi: Pahunch gaye?
++            * Incoming voice call · Ravi
++            @ CALL · Ravi
++            15:11 Ravi: Kahan ho?
++            ? Reply
++            - [ok] Baarish hai. => Ravi: "Andar jao."
++            - [ok] Bas aa gaya. => Ravi: "Andar jao."
++            15:11 ME: Haan.
++            15:11 Ravi: Darwaza kholo.
++            * Voice call ended · Ravi · 0 min 20 sec
++            @ Ravi
++            ! Kal.
++            """.trimIndent()
++    }
++}
+diff --git a/script/model/src/main/kotlin/studio/script/model/story/CallScript.kt b/script/model/src/main/kotlin/studio/script/model/story/CallScript.kt
+index af539024..c109dc9e 100644
+--- a/script/model/src/main/kotlin/studio/script/model/story/CallScript.kt
++++ b/script/model/src/main/kotlin/studio/script/model/story/CallScript.kt
+@@ -10,6 +10,7 @@ import kotlinx.serialization.json.longOrNull
+ import studio.kernel.AssetId
+ import studio.script.model.CallDef
+ import studio.script.model.Cast
++import studio.script.model.ContactKind
+ import studio.script.model.ThreadDef
+ import studio.script.model.ThreadKind
+ import studio.script.model.ir.EpisodePack
+@@ -19,7 +20,8 @@ import studio.script.model.ir.SysEvent
+ 
+ /**
+  * A connected call as it stands in the pack: from the instruction that opens the line to the one that ends it.
+- * Everything a picture needs hangs on [video]. Without it, or with the camera off, the same call is heard and read.
++ * Everything a picture needs hangs on [video]. Without it, or with the camera off, the same call is heard and read. [voices]
++ * holds what was recorded; every other line is read.
+  */
+ public data class CallScript(
+     val call: CallDef,
+@@ -27,7 +29,17 @@ public data class CallScript(
+     val endsAt: Int,
+     val kept: Boolean = false,
+     val video: VideoCall? = null,
++    val voices: CallVoices = CallVoices(),
+ ) {
++    /** Every sentence of the others that a voice may be recorded for. */
++    public fun lines(
++        cast: Cast,
++        pack: EpisodePack,
++    ): List<CallVoices.Line> {
++        val me = cast.contacts.first { it.kind == ContactKind.ME }.id
++        return CallVoices.lines(pack, opensAt..endsAt, call.thread, me)
++    }
++
+     public companion object {
+         public const val ENDED: String = "call.ended"
+         private val length = Regex("""(\d{1,4}) min (\d{1,4}) sec""")
+@@ -37,7 +49,15 @@ public data class CallScript(
+         public fun of(
+             cast: Cast,
+             pack: EpisodePack,
+-        ): List<CallScript> = CallReader(cast, pack).also { pack.ops.forEachIndexed(it::read) }.calls
++        ): List<CallScript> {
++            val calls = CallReader(cast, pack).also { pack.ops.forEachIndexed(it::read) }.calls
++            // A call may have two ends. Only now all of its lines are known.
++            return calls.map { call ->
++                val rows = pack.direction["call.${call.opensAt}"]?.get(CallVoices.KEY)
++                if (rows == null) call else call.copy(voices = CallVoices.read(rows, call.lines(cast, pack)))
++            }
++        }
++
+ 
+         /** The length as the script writes it. */
+         public fun seconds(ended: SysEvent): Int? {
+diff --git a/script/model/src/main/kotlin/studio/script/model/story/CallVoices.kt b/script/model/src/main/kotlin/studio/script/model/story/CallVoices.kt
+new file mode 100644
+index 00000000..35fb4a64
+--- /dev/null
++++ b/script/model/src/main/kotlin/studio/script/model/story/CallVoices.kt
+@@ -0,0 +1,99 @@
++package studio.script.model.story
++
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonElement
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import kotlinx.serialization.json.contentOrNull
++import kotlinx.serialization.json.intOrNull
++import kotlinx.serialization.json.longOrNull
++import studio.kernel.AssetId
++import studio.kernel.ContactId
++import studio.kernel.ThreadId
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++
++/**
++ * The recorded voice of one call. It hangs beside the call like its film, so no hash and no world can see it. A line is found by
++ * who says it and by its words: what she says to an answer has a voice as well, and it has no place of its own in the script.
++ */
++public data class CallVoices(
++    private val takes: Map<Line, Take> = emptyMap(),
++) {
++    public data class Line(
++        val from: ContactId,
++        val words: String,
++    )
++
++    /** [lengthMs] is written by the compiler from the file. */
++    public data class Take(
++        val clip: AssetId,
++        val lengthMs: Long,
++    )
++
++    /** Null for a line without a recording. It lasts as long as its words need. */
++    public fun of(
++        from: ContactId,
++        body: Body,
++    ): Take? = (body as? Body.Text)?.let { takes[Line(from, it.text)] }
++
++    public companion object {
++        public const val KEY: String = "takes"
++
++        /** All that the others say in the call on the [line], whatever he answers: each sentence once, in the order of the script. */
++        public fun lines(
++            pack: EpisodePack,
++            call: IntRange,
++            line: ThreadId,
++            me: ContactId,
++        ): List<Line> {
++            var here = true
++            return call
++                .flatMap { pc ->
++                    val op = pack.ops[pc]
++                    if (op is Op.Enter) here = op.context == OpContext.InThread(line)
++                    if (here) said(pack, op) else emptyList()
++                }.filter { it.from != me && it.words.any(Char::isLetterOrDigit) }
++                .distinct()
++        }
++
++        private fun said(
++            pack: EpisodePack,
++            op: Op,
++        ): List<Line> =
++            when (op) {
++                is Op.Say -> listOfNotNull((op.body as? Body.Text)?.let { Line(op.from, it.text) })
++                is Op.Ask -> pack.interactions[op.interaction].options.flatMap { it.outcome }.flatMap { said(pack, it) }
++                else -> emptyList()
++            }
++
++        /** As the pack holds it: the number of the line in [lines], its file and its length. */
++        public fun write(
++            lines: List<Line>,
++            takes: Map<Line, Take>,
++        ): JsonArray =
++            JsonArray(
++                lines.withIndex().mapNotNull { (number, line) ->
++                    val take = takes[line] ?: return@mapNotNull null
++                    val told = mapOf("line" to JsonPrimitive(number), "clip" to JsonPrimitive(take.clip.value))
++                    JsonObject(told + ("ms" to JsonPrimitive(take.lengthMs)))
++                },
++            )
++
++        internal fun read(
++            rows: JsonElement,
++            lines: List<Line>,
++        ): CallVoices = CallVoices((rows as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.take(lines) }.toMap())
++
++        private fun JsonObject.take(lines: List<Line>): Pair<Line, Take>? {
++            val line = (get("line") as? JsonPrimitive)?.intOrNull?.let(lines::getOrNull)
++            val clip = (get("clip") as? JsonPrimitive)?.contentOrNull?.let { AssetId.of(it).getOrNull() }
++            val ms = (get("ms") as? JsonPrimitive)?.longOrNull?.takeIf { it > NOTHING }
++            return if (line == null || clip == null || ms == null) null else line to Take(clip, ms)
++        }
++
++        private const val NOTHING = 0L
++    }
++}

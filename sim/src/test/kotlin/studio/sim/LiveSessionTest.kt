@@ -31,15 +31,7 @@ internal fun runLiveSession(
     observe: (SessionState, Input) -> Unit = { _, _ -> },
 ): SessionRun {
     val pack = data.episodes.first()
-    val time =
-        VirtualDirector<TitleSession, SessionState>(
-            { scope, clock ->
-                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, data.title, pack, clock, dispatcher = dispatcher)
-            },
-            { it.state },
-        )
-    return time.use {
+    return data.liveSession().use { time ->
         val session = time.director
         session.intent(Intent.SetPace(pace))
         val bot = LiveSession(session, data.title, pack, time::advance) { observe(session.state.value, it) }
@@ -54,6 +46,15 @@ internal fun runLiveSession(
         record
     }
 }
+
+internal fun CompiledInputs.liveSession(): VirtualDirector<TitleSession, SessionState> =
+    VirtualDirector(
+        { scope, clock ->
+            val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+            TitleSession(scope, title, episodes.first(), clock, dispatcher = dispatcher)
+        },
+        { it.state },
+    )
 
 private const val NOW = 0L
 private const val SEED = 0L

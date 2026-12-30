@@ -23,14 +23,15 @@ internal class FeedRowsTest {
         assertEquals(0, waiting(emptyList(), "c"))
     }
 
+    /** What has no day was written after the one below it, on the same day. */
     @Test
     fun aDayIsAHeadingOnceAndTheFeedHasAnEnd() {
-        assertEquals(listOf("day:b", "post:c", "post:b", "day:a", "post:a", "end"), keys(held = 0))
+        assertEquals(listOf("day:c", "post:c", "day:a", "post:b", "post:a", "end"), keys(held = 0))
     }
 
     @Test
     fun whatWaitsIsNowhereInTheListAndTheRestKeepsItsKeys() {
-        assertEquals(listOf("post:b", "day:a", "post:a", "end"), keys(held = 1))
+        assertEquals(listOf("day:a", "post:b", "post:a", "end"), keys(held = 1))
         assertEquals(listOf("end"), feedRows(FeedFace("", persistentListOf()), 0).map(FeedRow::key))
     }
 
@@ -51,7 +52,7 @@ internal class FeedRowsTest {
     fun aLineThatNobodyPostedStandsInItsPlaceUnderItsDay() {
         val note = NoteFace("n", Stamp("One", "09:00"), "Ann made her page private.")
         val rows = feedRows(FeedFace("", (posts + note).toPersistentList()), 0)
-        assertEquals(listOf("day:n", "post:a", "note:n", "end"), rows.map(FeedRow::key).takeLast(4))
+        assertEquals(listOf("day:n", "post:b", "post:a", "note:n", "end"), rows.map(FeedRow::key).takeLast(5))
         assertEquals(1, waiting(listOf(note) + posts, "c"))
     }
 

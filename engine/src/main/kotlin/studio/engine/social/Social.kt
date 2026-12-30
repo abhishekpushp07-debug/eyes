@@ -7,7 +7,6 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import studio.engine.director.RevealedWorld
 import studio.engine.query.eventText
-import studio.engine.query.unreadCount
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.StreamState
@@ -40,9 +39,16 @@ public object Social {
         }
     }
 
-    public suspend fun past(session: TitleSession): Past = Past(session.pastEpisodes(session.state.value))
+    /** The story goes on while the disk is read, and what was read for an older frame comes back empty. Then it is asked again. */
+    public suspend fun past(session: TitleSession): Past {
+        while (true) {
+            val frame = session.state.value
+            val episodes = session.pastEpisodes(frame)
+            if (session.state.value === frame) return Past(episodes)
+        }
+    }
 
-    /** The feed of [app] in this [frame]. Without [past] it begins with this episode. */
+    /** The feed of [app] in this [frame], on the phone in hand. Without [past] it begins with this episode. */
     public fun feed(
         frame: SessionState,
         app: AppId,
@@ -63,6 +69,18 @@ public object Social {
         frame: SessionState,
         app: AppId,
     ): Intent? = frame.attendTo(app)
+
+    /** Whose post or story the words that wait to be put up are a comment on. Null for a post of the player's own character. */
+    public fun replyTo(
+        frame: SessionState,
+        past: Past,
+    ): ContactId? = frame.replyTo(past)
+
+    /** The search in [feed]. Build it once for a feed, away from the screen. */
+    public fun search(
+        frame: SessionState,
+        feed: Feed,
+    ): Search = SocialSearch(feed, frame.view.raw.cast)
 
     /** The words of a system line, as a chat has them. Null for one that says nothing. */
     public fun words(
@@ -93,14 +111,14 @@ public object Social {
             .mapNotNullTo(sortedSetOf()) { (it.part as? Moment)?.frame }
             .toPersistentSet()
 
-    /** The clip of a reel with its frames and its words. Null when no episode has brought it. */
+    /** The [clip] of a reel or a broadcast with its frames and its words. Null when no episode has brought it. */
     public fun film(
         frame: SessionState,
         past: Past,
-        reel: Reel,
+        clip: AssetId,
     ): FilmDef? =
         (listOf(frame.view) + past.episodes).firstNotNullOfOrNull {
-            it.pack?.let(FilmTable.TABLE::of)?.get(reel.clip)
+            it.pack?.let(FilmTable.TABLE::of)?.get(clip)
         }
 
     /** The broadcast that runs on [app], or has just ended. */
@@ -115,14 +133,11 @@ public object Social {
         app: AppId,
     ): PersistentList<ThreadId> = cast.pages(app).map { it.id }.toPersistentList()
 
-    /** Lines of others on the pages of [app] that the player has not had before him. */
+    /** Lines of others on the pages of [app] that the player has not had before him, on the phone in his hand. */
     public fun unread(
         frame: SessionState,
         app: AppId,
-    ): Int =
-        frame.view.raw.cast
-            .pages(app)
-            .sumOf { frame.unreadCount(it.id) }
+    ): Int = frame.pages(app).sumOf { frame.fresh(it.id).size }
 
     /** The picture behind an id of a feed, also of an earlier episode. */
     public fun picture(
@@ -157,6 +172,11 @@ public object Social {
         val at: StoryInstant?,
         val gone: Boolean,
     )
+
+    public interface Search {
+        /** The newest first, as in the feed. [Feed.at] leads from a comment to what it stands under. */
+        public fun find(text: String): PersistentList<Thing>
+    }
 
     /** Something with a place of its own, which the player can keep. */
     public sealed interface Thing {
@@ -208,13 +228,15 @@ public object Social {
 
     /**
      * [name] is the page people write on, empty while nobody has written. [said] are their lines, the oldest first, the player's own too.
-     * [endedAt] stands as long as the player is told that it is over.
+     * [endedAt] stands as long as the player is told that it is over. [clip] is the picture while it runs.
      */
+    @Suppress("LongParameterList")
     public data class RoomView(
         val state: StreamState = StreamState.None,
         val name: String = "",
         val endedAt: StoryInstant? = null,
         val said: PersistentList<Line> = persistentListOf(),
+        val clip: AssetId? = null,
     )
 
     /** [followers] at the minute of the feed. Null when the writer counts none. */
@@ -235,6 +257,7 @@ public object Social {
      * Posts newest first. Stories with the shortest time left first, then the empty rings.
      * [kept] holds what the player has, in the words of the moment he took it, also when it stands nowhere else any more.
      */
+    @Suppress("LongParameterList")
     public data class Feed(
         val minute: StoryInstant?,
         val entries: PersistentList<Entry>,
@@ -242,6 +265,8 @@ public object Social {
         val kept: PersistentList<Thing>,
         /** The line whose words another line changed. */
         internal val changed: Map<PlayerPin, PlayerPin> = emptyMap(),
+        /** When every line was said. */
+        internal val said: Map<PlayerPin, StoryInstant?> = emptyMap(),
     ) {
         /** Where a link to one line leads: the thing itself, the one it is a comment on, or the one whose words it changed. */
         public fun at(place: PlayerPin): Thing? {

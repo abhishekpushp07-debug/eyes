@@ -13,6 +13,7 @@ import studio.script.model.ir.Target
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -41,7 +42,7 @@ internal class ResolveActTest {
         assertTrue(offer in opened.world.pending.offers)
         assertFalse(target in opened.world.actTargets(pack))
         val journal = Journal().append(input, step.world, opened)
-        assertEquals(listOf<Input>(input), journal.inputs.toList())
+        assertIs<Input.Choose>(journal.inputs.single(), "what it settled, not what he opened")
         val ignored = validStep(pack, opened.world, input)
         assertSame(opened.world, ignored.world)
         assertTrue(ignored.emits.isEmpty())

@@ -74,7 +74,9 @@ public data class LampSpot(
 @Serializable
 @ConsistentCopyVisibility
 public data class PaperDent private constructor(
+    @property:Words(false)
     val id: String,
+    @property:Words
     val text: String,
     val place: PaperBox,
     @Serializable(with = FrozenListSerializer::class)
@@ -123,10 +125,12 @@ public data class PaperRelief private constructor(
 @Serializable
 @Suppress("LongParameterList") // One record of the writer, no behaviour hides in it.
 public data class PaperLayer(
+    @property:Words(false)
     val id: String,
     val kind: Kind,
     @property:Shows("image") val picture: AssetId,
     /** What can be read or seen there, for everybody who does not see the picture. */
+    @property:Words
     val text: String,
     val place: PaperBox,
     /** Strength of the lamp, in per cent, at which the layer begins to show and at which it stands clear. */

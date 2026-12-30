@@ -1,12 +1,14 @@
 package studio.engine.director
 
 import studio.engine.phone.cameAway
+import studio.engine.phone.unreadAway
 import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.script.model.ir.Body
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.StoryEvents
 
@@ -24,7 +26,7 @@ internal fun Playback.enqueuePassing(
     return true
 }
 
-/** A full stop in time. The last row on the old phone is read to its end, then the other one lies there locked. */
+/** A full stop in time. The old phone is read to its end, then the other one lies there locked. */
 private fun Playback.enqueueHandOver(
     step: Step,
     change: Item,
@@ -32,24 +34,42 @@ private fun Playback.enqueueHandOver(
     enqueueRingEnd(change)
     // A phone that nobody took up yet cannot be laid down.
     queue.add { midLock = current.locked && previous != null }
+    var waited = ZERO_MS
     queue.add {
         if (previous == null) return@add
         current = current.copy(mode = DirectorMode.HOLDING)
         fixedWait(profile.endHoldMs)
+        waited = waitMs
     }
     queue.add {
         val row = previous ?: return@add
         paidHoldMs = profile.endHoldMs
         readScene()
         fixed = false
-        val text = ((row as? Item.Bubble)?.body as? Body.Text)?.text
-        val reading = (text?.let(pacing::readingFor) ?: readingAfter(row)) - profile.endHoldMs
-        waitMs = waitMs.coerceAtLeast(pacing.scale(reading.coerceAtLeast(ZERO_MS), current.pace))
+        val last = pacing.scale((reading(row) - profile.endHoldMs).coerceAtLeast(ZERO_MS), current.pace)
+        waitMs = maxOf(waitMs, last, pacing.scale(readingMeanwhile(step, row), current.pace) - waited)
     }
     queue.add { layDown(step, change) }
 }
 
-/** The new phone and everything on it appear in one frame. Only an unlock goes on from here. */
+private fun Playback.reading(row: Item): Long {
+    val text = ((row as? Item.Bubble)?.body as? Body.Text)?.text
+    return text?.let(pacing::readingFor) ?: readingAfter(row)
+}
+
+/** After the [last] row in the story only that came which had waited on this phone. What is still unread needs its time. */
+private fun Playback.readingMeanwhile(
+    step: Step,
+    last: Item,
+): Long {
+    val waiting = RevealedWorld(step.world, current.revealed, pack).unreadAway(last.seq, read)
+    return waiting.values.sumOf { rows -> rows.sumOf(::reading) }
+}
+
+/**
+ * The new phone and everything on it appear in one frame. Only an unlock goes on from here. What rang on somebody else's
+ * phone while it was examined stays on that phone.
+ */
 private fun Playback.layDown(
     step: Step,
     change: Item,
@@ -65,10 +85,12 @@ private fun Playback.layDown(
         arrived(step).copy(
             locked = true,
             focus = null,
+            notices = current.notices.removingAll { it.seq?.let(examined) == true },
             mode = DirectorMode.IDLE,
             lockText = null,
             scene = null,
             nudge = null,
+            readUntilMs = ZERO_MS,
             threadBeats = null,
             call = calls.state,
         )
@@ -113,4 +135,7 @@ internal fun Playback.settle(
     presence.reveal(context, item, Pace.INSTANT)
     receipts.reveal(context, item, Pace.INSTANT)
     receipts.elapse(ZERO_MS)
+    if (context is OpContext.InThread && item.seq > (read[context.id] ?: NOT_READ)) owe(context, item)
 }
+
+private const val NOT_READ = 0

@@ -2,6 +2,7 @@ package studio.script.compiler.bind
 
 import kotlinx.serialization.Serializable
 import studio.kernel.AssetId
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Target
 import studio.script.model.nearestKey
 import studio.script.model.story.FieldBrief
@@ -12,6 +13,7 @@ import studio.script.model.story.RadioCall
 import studio.script.model.story.Shows
 import studio.script.model.story.StoryLine
 import studio.script.model.story.StoryTable
+import studio.script.model.story.Words
 
 /**
  * The scenes of an episode as the writer types them. What the player may know stands beside what is true, corner by
@@ -42,7 +44,9 @@ internal data class FieldSpec(
 
 @Serializable
 internal data class WatchSpec(
-    @Shows("clip") val clip: String,
+    @Words(false)
+    @Shows("clip")
+    val clip: String,
     val fps: Int,
     val shots: Int,
     val sight: List<FieldBrief.Sight>,
@@ -56,7 +60,9 @@ internal data class WatchSpec(
 
 @Serializable
 internal data class WalkSpec(
-    @Shows("image") val plan: String,
+    @Words(false)
+    @Shows("image")
+    val plan: String,
     val sight: Int,
     val patience: Int,
     val corner: List<CornerSpec>,
@@ -72,18 +78,20 @@ internal data class WalkSpec(
 @Suppress("LongParameterList")
 @Serializable
 internal data class CornerSpec(
-    val at: String,
-    val cue: String,
-    val ways: Map<String, String>,
-    val right: String,
+    @Words(false) val at: String,
+    @Words val cue: String,
+    @Words val ways: Map<String, String>,
+    @Words(false) val right: String,
     val crowded: Boolean = false,
-    val eyes: String? = null,
+    @Words(false) val eyes: String? = null,
 )
 
 @Serializable
 internal data class RaidSpec(
-    @Shows("image") val plan: String,
-    val doors: Map<String, String>,
+    @Words(false)
+    @Shows("image")
+    val plan: String,
+    @Words val doors: Map<String, String>,
     val unit: List<FieldBrief.Unit>,
     val runner: List<FieldTruth.Runner>,
 ) {
@@ -239,3 +247,6 @@ private const val NO_CUE = "The cue is empty, so the right way could only be gue
 private const val UNSEEN =
     "No sight tells of this window, so nobody can keep it who plays in words. Write a [[field.watch.sight]] in it."
 private const val LONG_ENOUGH = 4
+
+/** Whether anybody has bound it. A question whose options name nothing is a list of answers. */
+internal fun InteractionDef.hasOrders(): Boolean = options.any { option -> option.targets.any { it !is Target.Pick } }

@@ -14,6 +14,7 @@ import studio.kernel.StoryInstant
 import studio.script.model.story.Shows
 import studio.script.model.story.StoryLine
 import studio.script.model.story.StoryTable
+import studio.script.model.story.Words
 
 /** What a writer types for the camera walls of an episode: times of the story. The pack holds milliseconds. */
 @Serializable
@@ -29,11 +30,13 @@ internal data class WallRows(
 @Serializable
 @Suppress("LongParameterList") // One block of the binding file, as the writer fills it.
 internal data class WallRow(
+    @property:Words(false)
     val id: String,
     val starts: StoryInstant,
     val minutes: Int,
     val cameras: List<CameraRow>,
     val at: StoryLine? = null,
+    @property:Words(false)
     val plan: String? = null,
 )
 
@@ -41,11 +44,15 @@ internal data class WallRow(
 @Serializable
 @Suppress("LongParameterList") // One block of the binding file, as the writer fills it.
 internal data class CameraRow(
+    @property:Words(false)
     val id: String,
+    @property:Words
     val label: String,
     @property:Shows("image") val quiet: AssetId,
     val fast: Int = 0,
+    @property:Words(false)
     val known: String? = null,
+    @property:Words
     val mark: String? = null,
     val films: List<PieceRow> = emptyList(),
     val dark: List<DarkRow> = emptyList(),
@@ -62,14 +69,18 @@ internal data class PieceRow(
 internal data class DarkRow(
     @Serializable(with = SecondOfDay::class) val from: Int,
     @Serializable(with = SecondOfDay::class) val to: Int,
+    @property:Words
     val text: String? = null,
 )
 
 @Serializable
 internal data class ExitRow(
+    @property:Words(false)
     val id: String,
+    @property:Words
     val label: String,
     val coords: List<Double>,
+    @property:Words(false)
     val to: List<String>,
 )
 

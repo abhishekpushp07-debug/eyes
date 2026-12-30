@@ -23,7 +23,7 @@ internal fun TitleSession.visiblePaperTarget(
     val said = if (paired) claim in VERDICTS else claim == null || question.words.any { it.first == claim }
     if (!said || paired != (proof != null)) return false
     val things = proof?.items ?: setOf(given)
-    return question.enough(things.size) && frame.places(question).containsAll(things)
+    return question.enough(things.size, claim) && frame.places(question).containsAll(things)
 }
 
 private fun SessionState.places(question: Papers.Question): Set<Target> =

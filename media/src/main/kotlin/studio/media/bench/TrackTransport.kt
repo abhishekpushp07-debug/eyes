@@ -15,20 +15,17 @@ public fun benchPlayer(
     context: Context,
     read: (AssetId) -> InputStream?,
     lease: (silence: () -> Unit, volume: (Float) -> Unit) -> AutoCloseable?,
-): BenchPlayer {
-    return BenchPlayer(lease) { TrackTransport(it, context.applicationContext::getCacheDir, read) }
-}
+): BenchPlayer = BenchPlayer(lease) { TrackTransport(it, context.applicationContext::getCacheDir, read) }
 
 /** Two rooms to compare, with the same duties as [benchPlayer]. Whichever of the two begins to sound silences the other. */
 public fun benchPair(
     context: Context,
     read: (AssetId) -> InputStream?,
     lease: (silence: () -> Unit, volume: (Float) -> Unit) -> AutoCloseable?,
-): BenchPair {
-    return BenchPair(lease) { here, other ->
+): BenchPair =
+    BenchPair(lease) { here, other ->
         TrackPair(listOf(here, other), context.applicationContext::getCacheDir, read)
     }
-}
 
 /** One recording through [BenchTape]. */
 internal class TrackTransport(

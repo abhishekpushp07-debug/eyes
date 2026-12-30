@@ -5,11 +5,13 @@ import studio.engine.world.EpisodeKey
 import studio.kernel.SeasonId
 import studio.panel.LostWhy
 import studio.panel.MiniTitle
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.SysEvent
 import studio.testkit.Fixtures
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -72,6 +74,31 @@ class PhaseOfTest {
     fun aPlaceKnowsWhatStoodOnTheScreen() {
         assertEquals(PLACES, PLACES.mapValues { (at, _) -> PhaseOf.of(pack, at).phase })
         assertEquals(Hands.BOTH, PhaseOf.of(pack, PLACES.keys.first()).by)
+    }
+
+    @Test
+    fun whatIsNoQuestionHasAPhaseToo() {
+        val sender = pack.ops.firstNotNullOf { (it as? Op.Say)?.from }
+        val ops =
+            listOf(
+                Op.Say(sender, Body.Media("photo")),
+                Op.Narrate(listOf("Rain.")),
+                Op.Lock("Done", endsEpisode = true),
+            )
+        val kinds = listOf("recorder.on", "email", "ledger.open", "call.missed", "group.left")
+        val all = EpisodePack(pack.header, ops + kinds.map { Op.Sys(SysEvent(it)) })
+        val expected =
+            listOf(
+                "Photographs, voice notes and documents",
+                "Scenes away from the phone",
+                "Lock screen and notifications",
+                "The recorder",
+                "Lock screen and notifications",
+                "Compare, cross-examine, the day page",
+                "Calls",
+                "The conversation",
+            )
+        assertEquals(expected, all.ops.indices.map { PhaseOf.of(all, it).name })
     }
 
     @Test

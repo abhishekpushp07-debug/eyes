@@ -12,6 +12,7 @@ import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundLayer
 import studio.script.model.story.SoundMark
+import studio.script.model.story.SoundSide
 import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.invariantSeparatorsPathString
@@ -38,6 +39,23 @@ internal data class BenchSidecar(
         val right: Int,
         val picture: String,
         val sum: String,
+        val sides: List<Louder>,
+    ) {
+        fun louder(
+            side: SoundSide,
+            mark: SoundMark,
+        ): Long =
+            sides
+                .filter { it.side == side }
+                .sumOf { (minOf(it.to, mark.toMs) - maxOf(it.from, mark.fromMs)).coerceAtLeast(APART) }
+    }
+
+    /** From one millisecond to a later one [side] is clearly the louder of the two. */
+    @Serializable
+    internal data class Louder(
+        val from: Long,
+        val to: Long,
+        val side: SoundSide,
     )
 
     fun bench(
@@ -71,9 +89,11 @@ internal class BenchFiles(
             null
         }
 
-    /** The files nobody types: the writer names the note, and with it the layers and their pictures are in use. */
-    fun behind(note: AssetId): List<AssetId> =
-        sidecar(note)?.bench(note, emptyList())?.run { layers.map { it.picture } + file }.orEmpty()
+    /** The files nobody types, with their kind: the writer names the note, and with it layers and pictures are in use. */
+    fun behind(note: AssetId): Map<AssetId, String> {
+        val bench = sidecar(note)?.bench(note, emptyList()) ?: return emptyMap()
+        return bench.layers.associate { it.picture to "image" } + (bench.file to "bench")
+    }
 
     fun check(note: AssetId): List<Problem> {
         val name = "${layered(note)}.ogg"
@@ -166,3 +186,6 @@ internal class BenchFiles(
         const val ROW = 128
     }
 }
+
+/** Two stretches that do not touch share no time. */
+private const val APART = 0L

@@ -53,11 +53,17 @@ internal class PapersTest {
                 "aside" to PaperSheet(torn = TornEdge(TornEdge.Side.LEFT, teeth)),
                 "letter" to PaperSheet(folds = PaperFolds(listOf(0.5))),
                 "envelope" to PaperSheet(envelope = true),
+                "folded-envelope" to PaperSheet(folds = PaperFolds(listOf(0.5)), envelope = true),
                 "hidden" to hand(VALUE),
                 "hidden-lower" to PaperSheet(torn = TornEdge(TornEdge.Side.TOP, teeth)),
                 "hidden-envelope" to PaperSheet(envelope = true),
             ),
-            pages = mapOf("plain" to listOf("Paid to ███ today", "Signed"), "clean" to listOf("Signed")),
+            pages =
+                mapOf(
+                    "plain" to listOf("Paid to ███ today", "Signed"),
+                    "clean" to listOf("Signed"),
+                    "old" to listOf("Signed"),
+                ),
         )
 
     @Test
@@ -66,6 +72,7 @@ internal class PapersTest {
             assertEquals("tail", sheet(frame, "first")?.traits?.single()?.id)
             for (name in listOf("hidden", "unknown", "view")) assertNull(sheet(frame, name), name)
             assertNull(sheet(frame.copy(), "first"), "An old frame knows nothing")
+            assertNull(sheet(frame, "old"), "A page of another episode has its words there")
             val plain = assertNotNull(sheet(frame, "plain"), "A page without a record can be lifted like any other")
             assertEquals(listOf(PaperBar("bar-1", 1, 8, 3)), plain.bars)
             assertEquals(PaperSheet().size, plain.size)
@@ -93,7 +100,8 @@ internal class PapersTest {
                 "light dented" to listOf("dented"),
                 "layers inked" to listOf("inked"),
                 "fit upper" to listOf("upper", "lower", "stranger"),
-                "fit letter" to listOf("letter", "envelope"),
+                "fit letter" to listOf("letter", "envelope", "folded-envelope"),
+                "fit folded-envelope" to listOf("folded-envelope", "envelope"),
                 "bars plain" to listOf("plain"),
                 "bars plain clean" to listOf("plain", "clean"),
                 "bars clean plain" to listOf("clean", "plain"),
@@ -171,16 +179,21 @@ internal class PapersTest {
         }
 
     @Test
-    fun tooFewPlacesAreNoAnswerYet() {
+    fun eachVerdictOwesItsOwnNumberOfPlaces() {
         val places = listOf("tail", "bar", "dot", "gap").map { Target.Hotspot(AssetId("second"), it) }.toSet()
         val answers =
             listOf(Target.Against(ClaimId("same"), SetOf(places, 3)), Target.Against(ClaimId("apart"), SetOf(places)))
         val asking = PaperDesk(mapOf("first" to hand("a"), "second" to hand("b")), answers)
         asking.ask("form" to "hand", "earlier" to "first", "later" to "second") { frame ->
             val question = assertNotNull(question(frame))
-            assertEquals(listOf(false, true, true), listOf(2, 3, 4).map(question::enough))
+            val counts = listOf(2, 3, 4)
+            val owed =
+                listOf("same", "apart", "unwritten").map { word ->
+                    counts.map { question.enough(it, ClaimId(word)) }
+                }
+            assertEquals(listOf(listOf(false, true, true), listOf(false, false, true), listOf(false, true, true)), owed)
         }
-        asked("light dented") { assertTrue(assertNotNull(question(it)).enough(1)) }
+        asked("light dented") { assertTrue(assertNotNull(question(it)).enough(1, null)) }
     }
 
     @Test

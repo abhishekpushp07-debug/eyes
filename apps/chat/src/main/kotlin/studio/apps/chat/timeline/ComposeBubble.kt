@@ -1,7 +1,6 @@
 package studio.apps.chat.timeline
 
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -15,21 +14,23 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.withSaveLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.unit.dp
 import studio.apps.chat.gesture.LocalMessageReply
 
 private const val PATHS = 64
 private const val CLEAR = 0f
+private const val SOLID = 1f
 
 @Stable
 internal data class BubbleStyle(
@@ -94,27 +95,52 @@ internal fun conversationBubble(
     LocalTextRoute.current?.takeIf { it.seq.toLong() == prepared.input.key }?.bindLabel(style.description)
     style.onComposed?.let { SideEffect(it) }
     val size = prepared.layout.size
-    val density = LocalDensity.current
-    val width = with(density) { size.width.toDp() }
-    val height = with(density) { size.height.toDp() }
+    val change = rememberRewording(prepared)
     val mark = prepared.input.mark?.takeIf { prepared.layout.clock != null }
     val clock = mark?.let { rememberVectorPainter(it.glyph) }
     Spacer(
         modifier
-            .size(width, height)
+            .bubbleSize(size, change)
             .then(LocalMessageReply.current)
             .semantics { contentDescription = style.description }
             .drawWithCache {
-                val path = paths.outline(BubbleShape(size, style.corners))
-                val bubble = Bubble(prepared, path, style.ink)
-                val clockSide = META_CLOCK_DP.dp.roundToPx().toFloat()
+                val bubble = Bubble(prepared, paths.outline(BubbleShape(size, style.corners)), style.ink)
+                val clockSide = clockSide(density, fontScale).toFloat()
                 val clockTint = clock?.let { ColorFilter.tint(Color(style.ink.meta.toULong())) }
                 val target = DrawTarget(clock, Size(clockSide, clockSide), clockTint)
                 onDrawBehind {
                     target.scope = this
-                    bubble.draw(target, tint(), style.background)
+                    if (change == null || change.over) {
+                        bubble.draw(target, tint(), style.background)
+                    } else {
+                        turn(target, change, prepared, style)
+                    }
                     target.scope = null
                 }
             },
     )
+}
+
+/** The old words go while the new ones come, in one bubble that changes its size. */
+private fun DrawScope.turn(
+    target: DrawTarget,
+    change: Rewording,
+    next: PreparedBubble<TextLayoutResult>,
+    style: BubbleStyle,
+) {
+    val now = PixelSize(size.width.toInt(), size.height.toInt())
+    val path = outline(BubbleShape(now, style.corners))
+    if (style.background) target.fill(path, style.ink.background, SOLID)
+    clipPath(path) {
+        layer(SOLID - change.share) { Bubble(change.before, path, style.ink).words(target, now) }
+        layer(change.share) { Bubble(next, path, style.ink).words(target, now) }
+    }
+}
+
+/** Links and faces have colours of their own. Only a layer lets all of them go at once. */
+private inline fun DrawScope.layer(
+    strength: Float,
+    draw: () -> Unit,
+) {
+    drawContext.canvas.withSaveLayer(Rect(Offset.Zero, size), Paint().apply { alpha = strength }) { draw() }
 }

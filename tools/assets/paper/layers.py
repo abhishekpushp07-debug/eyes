@@ -61,7 +61,7 @@ def held(record: dict, known: dict) -> dict:
     writer, name, files = replace(known[record["hand"]], **record.get("change", {})), Path(stem).name, {}
     strokes, _ = hand.write(writer, record["lines"], record["left"], record["top"], record["pitch"], record["seed"], size)
     ink = hand.ink(writer, strokes, size, record["seed"])
-    out = [f'[[paper]]\nfile = "{name}"\n']
+    out = [f"[papers.{name}]\n"]
     for layer in record["layer"]:
         cover = cover_of(layer, known, size)
         files[f"{stem}-{layer['id']}.webp"] = hand.webp(picture(layer["kind"], cover))
@@ -71,8 +71,8 @@ def held(record: dict, known: dict) -> dict:
         place = (x0 / size[0], y0 / size[1], (x1 - x0) / size[0], (y1 - y0) / size[1])
         fields = {"id": layer["id"], "kind": layer["kind"], "picture": f"{name}-{layer['id']}", "text": layer["text"]}
         lines = "".join(f"{key} = {json.dumps(part)}\n" for key, part in fields.items())
-        numbers = f"place = [{', '.join(f'{part:.4f}' for part in place)}]\nfrom = {layer['from']}\nclear = {layer['clear']}\n"
-        out.append(f"[[paper.layer]]\n{lines}{numbers}")
+        numbers = f"place = {hand.region(*place)}\nfrom = {layer['from']}\nclear = {layer['clear']}\n"
+        out.append(f"[[papers.{name}.layers.layers]]\n{lines}{numbers}")
     page = hand.sheet(size, record["seed"], record.get("ruled", 0), record["top"])
     files[f"{stem}.webp"] = hand.webp(hand.inked(page, ink, writer.ink, record["seed"]))
     files[f"{stem}.paper.toml"] = "\n".join(out).encode()

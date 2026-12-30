@@ -2,7 +2,9 @@ package studio.surfaces.timeline
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
+import studio.script.model.ir.Target
 import studio.script.model.story.Clash
 import studio.script.model.story.Gap
 import studio.script.model.story.LaneFact
@@ -39,7 +41,20 @@ internal class Night(
         return listOf(day(first), day(last))
     }
 
-    fun day(minute: Double): String = speech.day(StoryInstant(floor(minute).toLong()).date)
+    fun day(minute: Double): String = speech.day(dateOf(minute))
+
+    private fun dateOf(minute: Double): StoryDate = StoryInstant(floor(minute).toLong()).date
+
+    /** What it is called beside the other nights. The year is said only where it is not the one of the [last]. */
+    fun date(last: Night): String {
+        val (own, other) = listOf(this, last).map { night -> dateOf(night.ends?.first ?: return "") }
+        return if (own.year == other.year) speech.day(own) else own.format()
+    }
+
+    /** Where its things come from. */
+    val sources: Set<Target> by lazy(LazyThreadSafetyMode.NONE) {
+        reading.facts(emptySet()).mapTo(mutableSetOf()) { it.source }
+    }
 }
 
 internal data class NightLane(

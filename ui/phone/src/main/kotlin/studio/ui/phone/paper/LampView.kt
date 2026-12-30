@@ -81,7 +81,9 @@ public fun LampView(
         lamp.press()
         lamp.release(motion)
     }
-    tilted(lamp, LocalHandTilt.current.takeIf { free && !Studio.reduceMotion })
+    // Whoever hears the page would hear another one at every turn of the wrist. For them the lamp goes where it is sent and stays.
+    val steady = Studio.reduceMotion || pageHeard()
+    tilted(lamp, LocalHandTilt.current.takeIf { free && !steady })
 
     fun go(stop: PaperLight?) {
         scope.launch { lamp.go(stop, motion) }

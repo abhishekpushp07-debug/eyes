@@ -159,11 +159,11 @@ internal class FactPeekTest {
             val top = (axis.reach.height + names - view.peek.height).toInt()
             val rows = view.peek.height.toInt() / SIDES
             val (first, last) = listOf(top, top + rows).map { it until it + rows }
-            assertEquals(NONE to NONE, dots(accent, first) to dots(accent, last))
+            assertEquals(NONE to NONE, dots(first) to dots(last))
             takeFromKnot()
             tap(at("21:41"))
-            assertEquals(NONE, dots(accent, first))
-            assertTrue(dots(accent, last) > NONE)
+            assertEquals(NONE, dots(first))
+            assertTrue(dots(last) > NONE)
         }
 
     @Test

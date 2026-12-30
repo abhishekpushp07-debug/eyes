@@ -14,6 +14,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.Signature
@@ -150,11 +151,30 @@ class ReleaseSealTest {
     }
 
     @Test
-    fun aSealedTitleNeverGoesIntoABundle() {
-        val file = temp.root.resolve("release.aab")
-        writeArchive(file, apk(folder).mapKeys { "base/${it.key}" })
-        task.bundle.set(file)
-        assertEquals("a sealed title in a public bundle", refusal { task.inspect() })
+    fun aSealedTitleGoesIntoABundleOnlyWhenTheBuildWasGivenOne() {
+        assertEquals("a sealed title in a public bundle", refusal { inspectBundle(apk(folder)) })
+        task.sealedBuild.set(true)
+        inspectBundle(apk(folder))
+        // Every rule of the APK holds here too.
+        val pack = plain.getValue(EPISODE)
+        val spare = mapOf("assets/spare/e01.pack" to pack)
+        assertEquals("a plain pack beside a sealed title", refusal { inspectBundle(apk(folder) + spare) })
+        val open = refusal { inspectBundle(apk(folder + (EPISODE to pack))) }
+        assertEquals("a file of a sealed title that is not sealed", open)
+        assertEquals("a sealed title without keys.txt", refusal { inspectBundle(apk(folder, null)) })
+        val stranger = refusal { inspectBundle(apk(folder, line(keys()))) }
+        assertEquals("a seal that no listed key has signed", stranger)
+        assertEquals("missing title metadata", refusal { inspectBundle(apk(folder - INDEX)) })
+    }
+
+    @Test
+    fun aSealedBuildHoldsNoOpenTitle() {
+        task.sealedBuild.set(true)
+        inspect(folder)
+        val open = archive(mapOf(ID to plain - PANEL)).mapKeys { "assets/titles/${it.key}" }
+        for (inspect in listOf(::inspectApk, ::inspectBundle)) {
+            assertEquals("an open title in a sealed build", refusal { inspect(open) })
+        }
     }
 
     /** What only a sealed title may hold does not slip into an ordinary one. */
@@ -189,6 +209,14 @@ class ReleaseSealTest {
         val packages = temp.root.resolve("packages").apply { mkdirs() }
         writeArchive(packages.resolve("release.apk"), entries)
         task.packages.set(packages)
+        task.inspect()
+    }
+
+    private fun inspectBundle(entries: Map<String, ByteArray>) {
+        val file = temp.root.resolve("release.aab")
+        writeArchive(file, entries.mapKeys { "base/${it.key}" })
+        task.packages.set(null as File?)
+        task.bundle.set(file)
         task.inspect()
     }
 

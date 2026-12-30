@@ -1,16 +1,23 @@
 package studio.engine.night
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.Test
+import studio.engine.query.Timelines
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.ContactId
+import studio.kernel.Lexicon
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
+import studio.script.model.story.Edit
 import studio.script.model.story.LaneId
 import studio.script.model.story.TimelineTable
+import studio.script.model.words.P67Words
 import kotlin.test.assertEquals
 
 /** Which words count as the writer's, and on whose line they stand. */
@@ -23,6 +30,14 @@ internal class TimelineWordsTest {
             assertEquals("porch 21:00 home", night.lines())
         }
     }
+
+    @Test
+    fun allThatOnePersonSaysHangsOnOneThread() =
+        evening(nightTable) { night ->
+            night.goOn()
+            for (words in listOf(HOME, "runs fast")) night.keep(words)
+            assertEquals(listOf("Guard", "Neighbour"), night.board().lanes.map { it.name })
+        }
 
     @Test
     fun aClockIsNotToldByAPartOfTheSentence() {
@@ -58,6 +73,56 @@ internal class TimelineWordsTest {
         }
     }
 
+    /** He keeps what he reads. Later words are said later, and they do not take the first ones from him. */
+    @Test
+    fun aChangedMessageIsHeldAsItWasWhenHeKeptIt() {
+        val pack = nightPack()
+        val first = pack.ops.indexOfFirst { (it as? Op.Say)?.body == Body.Text(HOME) }
+        val at = checkNotNull((pack.ops[first] as Op.Say).at) + FIVE_MINUTES
+        val edit = Op.Sys(SysEvent(Edit.EDITED, mapOf("who" to "Neighbour", Edit.WORDS to LATE)), at)
+        val ops = pack.ops.take(first.inc()) + edit + pack.ops.drop(first.inc())
+        val changed = with(pack) { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction) }
+        Night(changed).use { night ->
+            night.keep(HOME)
+            assertEquals("neighbour 21:00 home", night.lines())
+            val rows =
+                night.frame.view
+                    .items(OpContext.InThread(NEIGHBOUR))
+            night.play(Input.SavePin(NEIGHBOUR, rows.single { it is Item.Pill }.seq))
+            assertEquals("neighbour 21:00 home | neighbour 21:05 $LATE", night.lines())
+        }
+    }
+
+    /** The file has a word of ours for a missed call, and dashes. The line says it as the paper does, in his language. */
+    @Test
+    fun aCallIsSaidInTheWordsOfHisPhone() {
+        val out = """{"time":"20:40","text":"out","cells":["40200","0:41","Mill"]}"""
+        val missed = """{"time":"21:15","text":"missed","cells":["40114","–","–"]}"""
+        register(""""form":"calls","columns":["Number","Length","Tower"],"rows":[$out,$missed]""") { entry ->
+            assertEquals("Missed · 40114", entry.text)
+            assertEquals("छूटी · 40114", entry.text(hindi))
+        }
+    }
+
+    /** At a gate somebody goes out. That is the guard's own word and no call, so it stays as he wrote it. */
+    @Test
+    fun aRegisterThatIsNoListOfCallsKeepsItsWords() =
+        register(""""rows":[{"time":"20:40","text":"in"},{"time":"21:15","text":"out"}]""") { entry ->
+            assertEquals(listOf("out", "out"), listOf(entry.text, entry.text(hindi)))
+        }
+
+    private fun register(
+        fields: String,
+        test: (Timelines.Entry) -> Unit,
+    ) {
+        val list = Json.parseToJsonElement("{$fields}").jsonObject
+        val pack = nightPack().run { withTables(emptyMap(), direction + ("log.calls" to list)) }
+        Night(pack).use { night ->
+            night.keepRow()
+            test(night.board().entries.single())
+        }
+    }
+
     private fun evening(
         table: TimelineTable,
         test: (Night) -> Unit,
@@ -65,6 +130,9 @@ internal class TimelineWordsTest {
 
     private companion object {
         const val HOME = "home"
+        val hindi = Lexicon(mapOf(P67Words.CALL_MISSED to "छूटी", P67Words.CALL_OUT to "की"))
+        const val LATE = "home by ten"
+        const val FIVE_MINUTES = 5L
         val PHOTO = Body.Media("photo", caption = HOME)
     }
 }

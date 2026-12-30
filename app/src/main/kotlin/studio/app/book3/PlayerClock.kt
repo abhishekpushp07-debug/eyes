@@ -20,8 +20,8 @@ import studio.engine.session.TitleSession
 import studio.kernel.TitleId
 import studio.platform.Settings
 import studio.platform.SettingsStore
+import studio.script.model.Words
 import studio.script.model.words.P64Words
-import studio.ui.kit.Studio
 import studio.ui.phone.clock.FirstCountdown
 import studio.ui.phone.clock.PlayerTime
 import studio.ui.phone.clock.countdownMs
@@ -68,8 +68,9 @@ internal fun PlayerClock.Running(
     val kept = saved.time(title, needsTime())
     val time = said?.takeIf { !kept.met }?.let { kept.copy(chosen = it, met = true) } ?: kept
     val countdown = remember(owner) { owner.state.map { it.director.countdownMs }.distinctUntilChanged() }
-    val written by countdown.collectAsState(null)
-    LaunchedEffect(owner, time.policy) { owner.setTimePolicy(time.policy) }
+    val written by countdown.collectAsState(remember(owner) { owner.state.value.director.countdownMs })
+    val policy = time.policy(counts = written != null)
+    LaunchedEffect(owner, policy) { owner.setTimePolicy(policy) }
     FirstCountdown(
         time,
         written,
@@ -86,7 +87,8 @@ internal fun PlayerClock.Running(
 internal fun PlayerClock.line(): SettingsRow {
     val saved by settings.collectAsState()
     val policy = PlayerTime(saved.timePolicy, needsTime = needsTime()).suggested
-    val lex = Studio.lexicon
+    // Outside a title the table of the screen holds no word of a later phase, and he would read the key itself.
+    val lex = remember { Words.of(null) }
     return remember(this, policy, lex) {
         val next = TimePolicy.entries[policy.ordinal.inc() % TimePolicy.entries.size]
         SettingsRow(

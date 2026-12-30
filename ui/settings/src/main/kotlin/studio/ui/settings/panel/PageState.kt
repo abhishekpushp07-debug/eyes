@@ -21,10 +21,10 @@ public interface PageActions {
     public fun save(text: String)
 
     /**
-     * Takes away the records, the words, the key of the door and the saves of the title. True when nothing is left of
-     * them on this phone.
+     * Takes away the records, the words, the key of the door and the saves of the title. [done] is told true when nothing
+     * is left of them on this phone. The work goes on when this page goes away, and is always told how it ended.
      */
-    public suspend fun leave(): Boolean
+    public fun leave(done: (Boolean) -> Unit)
 }
 
 /** [STUCK]: something could not be deleted, and he has to know. */
@@ -36,6 +36,10 @@ public class PageState(
 ) {
     internal var leaving by mutableStateOf(Leaving.NO)
         private set
+
+    /** While he is leaving, nothing may come between: no way back into a page that is going, and no door over it. */
+    public val going: Boolean get() = leaving == Leaving.GOING
+    public val gone: Boolean get() = leaving == Leaving.GONE
 
     /** Taking the promise back is leaving. The question then stands beside the promise, where he asked for it. */
     internal var byPromise by mutableStateOf(false)
@@ -71,15 +75,10 @@ public class PageState(
         if (leaving == Leaving.ASKED) leaving = Leaving.NO
     }
 
-    internal suspend fun leave() {
+    internal fun leave() {
         if (leaving != Leaving.ASKED && leaving != Leaving.STUCK) return
-        var end = Leaving.STUCK
         leaving = Leaving.GOING
-        try {
-            if (actions.leave()) end = Leaving.GONE
-        } finally {
-            leaving = end
-        }
+        actions.leave { leaving = if (it) Leaving.GONE else Leaving.STUCK }
     }
 }
 

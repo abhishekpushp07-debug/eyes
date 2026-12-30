@@ -17,8 +17,9 @@ public data class ViewerLayer(
 public class ZoomState(
     public val contentSize: IntSize,
     public val viewport: IntSize,
+    limit: Float = ZoomGeometry.MAX_ZOOM,
 ) {
-    public val geometry: ZoomGeometry = ZoomGeometry(contentSize.asPoint(), viewport.asPoint())
+    public val geometry: ZoomGeometry = ZoomGeometry(contentSize.asPoint(), viewport.asPoint(), limit)
 
     // Only the draw layer observes gestures. Geometry and paint share one source of truth.
     public val layer: ViewerLayer by derivedStateOf { snapshot() }

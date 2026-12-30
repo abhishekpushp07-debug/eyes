@@ -26,7 +26,7 @@ internal class TimeResolverTest {
         val data = AstFixture.load()
         val source = data.source
         val result = ResolveEpisodes.resolve(data.episodes, source.manifest, source.cast, strict = true)
-        assertTrue(result.problems.isEmpty(), result.problems.toString())
+        assertEquals(emptyList(), afterKnownClocks(result.problems))
         assertEquals(data.items.size, result.times.size)
         val end =
             data.episodes

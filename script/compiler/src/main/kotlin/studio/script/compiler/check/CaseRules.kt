@@ -32,12 +32,16 @@ private class CaseQuestion(
     val cases: List<Case> =
         def.options.flatMapIndexed { index, option ->
             option.targets.mapNotNull { target ->
-                val grounds = (target as? Target.Against)?.target ?: target
-                (grounds as? Grounds)?.let { Case(index, option, (target as? Target.Against)?.claim?.value, it) }
+                target.grounds()?.let { Case(index, option, (target as? Target.Against)?.claim?.value, it) }
             }
         }
     val papers: Set<Target> = cases.flatMap { it.grounds.legs }.flatMap { it.items }.toSet()
 }
+
+/** What a case stands on, with or without the sentence it speaks for. */
+private fun Target.grounds(): Grounds? = ((this as? Target.Against)?.target ?: this) as? Grounds
+
+internal fun InteractionDef.isCase(): Boolean = options.flatMap { it.targets }.any { it.grounds() != null }
 
 private class Case(
     val number: Int,
@@ -45,6 +49,7 @@ private class Case(
     val sentence: String?,
     val grounds: Grounds,
 ) {
+    val lacks: Boolean get() = grounds.lacking != null
     val right: Boolean get() = option.result == ChoiceResult.RIGHT
     val name: String get() = "\"${option.label}\""
 }
@@ -112,9 +117,15 @@ internal class CaseRules(
         hands: List<List<Target>>,
     ): List<Problem> {
         val above = rivals.filter { it.number < case.number }
-        for (other in above.filter { it.right || case.right }) {
+        // What is right stands first, and the option for a missing ground takes what is left.
+        for (other in above.filter { if (it.right) !case.lacks else case.right }) {
             val hand = hands.firstOrNull { case.grounds.takes(it) && other.grounds.takes(it) } ?: continue
             val laid = hand.joinToString(" with ", transform = Target::written)
+            if (other.lacks) {
+                return listOf(
+                    fault("${other.name} takes $laid before ${case.name} can. Put ${case.name} above it."),
+                )
+            }
             val advice = "Give one of them a paper that the other does not take."
             return listOf(fault("${other.name} and ${case.name} are both met by $laid. $advice"))
         }

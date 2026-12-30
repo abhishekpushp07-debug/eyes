@@ -1,6 +1,7 @@
 package studio.script.compiler
 
 import studio.kernel.AssetId
+import studio.kernel.ProblemCode
 import studio.kernel.ProblemCode.BIND_CLIP_INVALID
 import studio.script.compiler.FilmText.STORY
 import studio.script.model.ir.Moment
@@ -39,6 +40,17 @@ internal class FilmSpellingTest {
     }
 
     @Test
+    fun aHairOfASecondIsNoFrame() {
+        val pack =
+            FilmTitle(
+                STORY,
+                FilmText.bind(250, 25),
+            ).change("moment(yard, 8.40)", "moment(yard, 5.00, 2.24)").pack()
+        val targets = pack.interactions.flatMap { it.options }.flatMap { it.targets }
+        assertEquals(listOf(Moment(yard, 125, 56)), targets.filterIsInstance<Moment>())
+    }
+
+    @Test
     fun aNameNobodyKnowsIsRefused() {
         val moments =
             listOf(
@@ -72,7 +84,12 @@ internal class FilmSpellingTest {
             val question =
                 "[[choice]]\nat = \"When does\"\n[[choice.option]]\nat = \"Just after\"\ntargets = [\"$answer\"]\n"
             assertEquals(listOf(told), FilmTitle(STORY, art + question).faults().map { it.message }, answer)
-            assertEquals(emptyList(), FilmTitle(STORY, question).faults(), "nothing says that it is a film")
+            val missing = FilmTitle(STORY, question).faults().map { it.code }
+            assertEquals(
+                listOf(ProblemCode.ASSET_MISSING),
+                missing,
+                "nothing says that it is a film, only that it is not there",
+            )
             val lying = FilmTitle(STORY, question).film("yard.mp4", "plain.mp4").faults()
             assertEquals(listOf(BIND_CLIP_INVALID to told), lying.map { it.code to it.message }, answer)
         }

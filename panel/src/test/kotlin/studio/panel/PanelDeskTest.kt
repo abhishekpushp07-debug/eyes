@@ -17,7 +17,7 @@ class PanelDeskTest {
     val disk: TemporaryFolder = TemporaryFolder()
 
     private val mark = mark(ONE)
-    private val yes = PanelYes(promise = ONE, counts = ONE)
+    private val yes = PanelYes(promise = ONE, counts = ONE, day = PanelDay(SOME_DAY))
     private val folder by lazy { File(disk.root, "panel") }
     private val drawer by lazy { File(folder, mark.value) }
     private var clock = PanelNow(PanelDay(SOME_DAY), EVENING)
@@ -31,8 +31,8 @@ class PanelDeskTest {
 
     private fun onDisk() = PanelFile.read(File(drawer, "page.jsonl").readText())
 
-    private fun tomorrow() {
-        clock = PanelNow(PanelDay(clock.day.number.inc()), clock.epochMs + NIGHT)
+    private fun tomorrow(after: Long = NIGHT) {
+        clock = PanelNow(PanelDay(clock.day.number.inc()), clock.epochMs + after)
     }
 
     private fun at(line: Int) = PanelLine(season = ONE, episode = ONE, line, edition = ONE)
@@ -61,6 +61,37 @@ class PanelDeskTest {
         assertEquals(listOf(here), road.filterIsInstance<PanelRecord.Lost>().map { it.at })
         assertEquals(second.page.value, onDisk())
         assertEquals(setOf("page.jsonl"), drawer.list().orEmpty().toSet())
+    }
+
+    /** The word that the app goes away can come twice. He left when he was here last, not when the second word came. */
+    @Test
+    fun aSecondLeaveWithoutAReturnMovesNothing() {
+        val desk = nextStart()
+        desk.agree(yes)
+
+        fun stops() =
+            desk.page.value.records
+                .count { it is PanelRecord.Stop }
+        MiniPhone(Kept()).use { phone ->
+            desk.see(phone.state)
+            desk.leave()
+            clock = clock.copy(epochMs = clock.epochMs + THREE_HOURS)
+            desk.leave()
+            tomorrow(after = TEN_HOURS)
+            desk.back()
+            assertEquals(ONE, stops())
+
+            phone.playAll(FIRST_CHAT)
+            desk.see(phone.state)
+            desk.leave()
+            clock = clock.copy(epochMs = clock.epochMs + THREE_HOURS)
+            phone.playAll(TWO_WRONG_TIMES)
+            desk.see(phone.state)
+            desk.leave()
+            tomorrow(after = TEN_HOURS)
+            desk.back()
+            assertEquals(ONE, stops())
+        }
     }
 
     @Test
@@ -227,6 +258,8 @@ class PanelDeskTest {
         const val MANY = 9
         const val SOME_DAY = 20_000
         const val EVENING = SOME_DAY * 24 * HOUR_MS
+        const val THREE_HOURS = 3 * HOUR_MS
+        const val TEN_HOURS = 10 * HOUR_MS
         const val NIGHT = 14 * HOUR_MS
     }
 }

@@ -1,0 +1,96 @@
+{
+"where": {
+"EditRulesTest": ":script:compiler:test",
+"FindRulesTest": ":script:compiler:test",
+"SocialChangedTest": ":script:compiler:test",
+"SocialRulesTest": ":script:compiler:test",
+"StreamCountsTest": ":script:compiler:test",
+"StreamWordsTest": ":script:compiler:test"
+},
+"breaks": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"answer.fragment in Fold.normalize(words)",
+"false",
+"09 every change takes words away",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"map { thing(it) { false } }",
+"map(::thing)",
+"09 a pin outlives the change",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"if (clip in sent) emptyList() else showing(clip)",
+"showing(clip)",
+"09 a clip in a message is lost with it",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"            is Stretch -> reel(answer.clip)\n",
+"",
+"09 a stretch is not followed",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"            is RegionAt -> reel(answer.clip)\n",
+"",
+"09 a thing in a clip is not followed",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt",
+" ?: silent()",
+"",
+"10 a number for a part that is not there",
+"StreamCountsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt",
+"it.beat !in FIRST..last(it.at)",
+"it.beat > last(it.at)",
+"10 part 0",
+"StreamCountsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"Regex(\"\"\"(?i)$WORD_STARTS",
+"Regex(\"\"\"$WORD_STARTS",
+"10 capitals of the chat word",
+"StreamWordsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"[\\p{So}\\p{Sk}\\p{Mn}\\p{Cf}\\s]*",
+"[\\p{So}\\s]*",
+"10 a skin tone is no part of a symbol",
+"StreamWordsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialRules.kt",
+"it.label.startsWith(row[\"at\"].orEmpty())",
+"true",
+"08 the first option for every row",
+"SocialRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/EditRules.kt",
+"who != null && who.id != message.from",
+"who != null && false",
+"29 another writer",
+"EditRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt",
+"same != null ->",
+"same != null && false ->",
+"34 two numbers for one word",
+"FindRulesTest"
+]
+]
+}

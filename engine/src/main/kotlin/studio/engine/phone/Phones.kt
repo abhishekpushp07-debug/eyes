@@ -4,9 +4,15 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
 import studio.engine.session.SessionState
+import studio.engine.social.Social
+import studio.engine.world.World
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.PhoneProfile
+import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Device
 import studio.script.model.story.PhoneTurns
@@ -33,6 +39,18 @@ public object Phones {
             .orEmpty()
             .toPersistentList()
 
+    /** How the phone in hand looks. The title's own look for a phone that has none, and for a title that is one phone. */
+    internal fun profile(
+        title: TitlePack,
+        frame: SessionState,
+    ): PhoneProfile {
+        val hand = inHand(frame) ?: return title.manifest.phone
+        return PhonesTable.TABLE
+            .of(title)
+            ?.device(hand.phone)
+            ?.profile ?: title.manifest.phone
+    }
+
     /** Null for a title that is one phone. */
     public fun inHand(frame: SessionState): Hand? = handAt(frame, frame.view.revealed)
 
@@ -49,11 +67,60 @@ public object Phones {
     internal fun handAt(
         episode: RevealedWorld,
         seq: Int,
+    ): Hand? = episode.pack?.let { handAt(it, episode.raw, minOf(seq, episode.revealed)) }
+
+    /** For the story itself, which knows rows that the player has not seen yet. */
+    internal fun handAt(
+        pack: EpisodePack,
+        world: World,
+        seq: Int,
     ): Hand? {
-        val first = episode.pack?.let(PhoneTurns.TABLE::of) ?: return null
-        val row = minOf(seq, episode.revealed)
-        return episode.raw.hands
-            .lastOrNull { it.since <= row } ?: Hand(first.phone, first.holder, NO_ROW, null)
+        val first = PhoneTurns.TABLE.of(pack) ?: return null
+        return world.hands.lastOrNull { it.since <= seq } ?: Hand(first.phone, first.holder, NO_ROW, null)
+    }
+
+    /** Every phone the player held in [episode] so far, one after another. */
+    internal fun hands(episode: RevealedWorld): List<Hand> {
+        val first = episode.pack?.let(PhoneTurns.TABLE::of) ?: return emptyList()
+        val later = episode.raw.hands.filter { it.since <= episode.revealed }
+        return listOf(Hand(first.phone, first.holder, NO_ROW, null)) + later
+    }
+
+    /** How often that phone had been in the player's hand before. No row, so a line more in front changes nothing. */
+    internal fun visit(
+        episode: RevealedWorld,
+        hand: Hand,
+    ): Int = hands(episode).count { it.phone == hand.phone && it.since < hand.since }
+
+    /**
+     * The owner of the phone in hand, as far as the player knows him: himself, or somebody whose name he had seen before he
+     * took it up, in this episode or in one of the [past]. Null for a stranger, and for a title that is one phone.
+     */
+    public fun ownerMet(
+        title: TitlePack,
+        frame: SessionState,
+        past: Social.Past,
+    ): Contact? = inHand(frame)?.let { ownerMet(title, frame, past, it.phone, it.since) }
+
+    /** The same for any [phone], also for one that only lies there. [until] is the first row that does not count. */
+    internal fun ownerMet(
+        title: TitlePack,
+        frame: SessionState,
+        past: Social.Past,
+        phone: PhoneId,
+        until: Int = frame.view.revealed.inc(),
+    ): Contact? {
+        val phones = PhonesTable.TABLE.of(title) ?: return null
+        val owner = phones.device(phone)?.owner
+        val who = title.cast.contacts.firstOrNull { it.id == owner } ?: return null
+
+        fun met() =
+            who.kind == ContactKind.PERSON &&
+                (
+                    frame.view.names(who.id, phones, until) ||
+                        past.episodes.any { it.names(who.id, phones, it.revealed.inc()) }
+                )
+        return who.takeIf { it.kind == ContactKind.ME || met() }
     }
 
     /** What lay on the phone in hand when it was taken up. Empty when nothing came, and for a title that is one phone. */

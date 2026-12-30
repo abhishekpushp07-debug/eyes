@@ -19,7 +19,6 @@ import studio.apps.chat.media.PhotoPage
 import studio.apps.chat.media.SessionArtwork
 import studio.apps.chat.media.SessionPhotos
 import studio.apps.chat.media.albumGrid
-import studio.apps.chat.media.mediaSender
 import studio.apps.chat.media.sessionPhotos
 import studio.engine.session.Intent
 import studio.engine.vm.Input
@@ -28,6 +27,7 @@ import studio.script.model.Cast
 import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.ir.AssetRef
+import studio.ui.phone.media.mediaSender
 import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot

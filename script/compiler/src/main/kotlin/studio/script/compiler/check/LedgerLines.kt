@@ -9,6 +9,7 @@ import studio.kernel.SourceRef
 import studio.script.compiler.bind.invalid
 import studio.script.compiler.lower.Written
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Presentation
 import studio.script.model.story.Fact
 import studio.script.model.story.LedgerBook
 import studio.script.model.story.StoryLine
@@ -109,10 +110,12 @@ internal class LedgerLines(
         }
     }
 
-    /** What the player says with an answer counts, not what comes back. */
+    /** What the player says with an answer counts, not what comes back. A thing that he shows says it without words. */
     fun words(at: Moment): List<Speech> {
         val all = talk.speeches.filter { it.at?.op == at.op && it.at.option == at.option }
-        return if (at.option == null) all else all.filter { it.from == talk.player }.ifEmpty { all }
+        if (at.option == null) return all
+        val shown = if (talk.step(at.op).question?.present == Presentation.PROOF) talk.settled(at) else emptyList()
+        return all.filter { it.from == talk.player }.ifEmpty { shown }.ifEmpty { all }
     }
 
     private fun spoken(

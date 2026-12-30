@@ -7,8 +7,10 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 
+/** The line of every instruction, and of every answer by question and option. */
 public data class OpSourceMap(
     val refs: List<SourceRef>,
+    val options: List<List<SourceRef>> = emptyList(),
 )
 
 public data class LoweredEpisode(

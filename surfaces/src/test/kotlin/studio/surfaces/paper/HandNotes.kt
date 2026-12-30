@@ -84,11 +84,11 @@ internal class HandNotes(
         fun picture(note: String): ImageBitmap = pictures.getValue(note)
 
         private val word = Regex("(id|name|look|value) = \"(.*)\"")
-        private val place = Regex("\\[([\\d.]+), ([\\d.]+), ([\\d.]+), ([\\d.]+)]")
+        private val place = Regex("\\{ x = ([\\d.]+), y = ([\\d.]+), width = ([\\d.]+), height = ([\\d.]+) }")
 
         /** The block that tools/assets/paper/hand.py wrote beside the picture. */
         private fun traits(note: String): List<PaperFeature> =
-            File(folder, "$note.paper.toml").readText().split("[[paper.feature]]").drop(ONE).map { block ->
+            File(folder, "$note.paper.toml").readText().split("[[papers.$note.features]]").drop(ONE).map { block ->
                 val (id, name, look, value) =
                     word
                         .findAll(

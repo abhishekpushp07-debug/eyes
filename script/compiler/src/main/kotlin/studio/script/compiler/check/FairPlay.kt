@@ -1,0 +1,238 @@
+package studio.script.compiler.check
+
+import studio.kernel.AssetId
+import studio.kernel.Fold
+import studio.kernel.PinId
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.kernel.SourceRef
+import studio.script.compiler.bind.FileGate
+import studio.script.compiler.bind.fileDeclarations
+import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.lower.player
+import studio.script.compiler.resolve.Context
+import studio.script.model.ir.Body
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.GrantMode
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Moment
+import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.RegionAt
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Stretch
+import studio.script.model.ir.Target
+import studio.script.model.ir.parts
+
+/**
+ * On every road that reaches a question, one right answer to it was on the phone before: its message, its paper, its
+ * picture, its film or its file. A warning, for the list of answers always opens. Words the player types or chooses, a
+ * time and a place inside an app are answers of another kind. Those are judged only when an opening film gives them away.
+ */
+internal object FairPlay : SeasonCheck {
+    override fun check(input: SeasonInput): List<Problem> {
+        val things = Things(input)
+        val roads = RoadsWithout(input.episodes, input.source.player)
+        return input.episodes.flatMapIndexed { index, episode ->
+            val judged = OwnJudges.of(episode)
+            episode.pack.ops.mapIndexedNotNull { pc, op ->
+                val ask = (op as? Op.Ask)?.takeIf { it.interaction !in judged }
+                val ways = ask?.let { things.ways(Spot(index, pc), episode.pack.interactions[it.interaction]) }
+                val missing = ways?.let { roads.find(Spot(index, pc), it) }.orEmpty()
+                if (missing.isEmpty()) null else problem(episode.sources.refs[pc], missing, ways.orEmpty().flatten())
+            }
+        }
+    }
+
+    private fun problem(
+        ref: SourceRef,
+        roads: List<String>,
+        things: List<Thing>,
+    ): Problem {
+        val on = roads.joinToString(" or ") { it.ifEmpty { "every road" } }
+        val missing = things.map { "${it.name} comes ${it.comes}" }.distinct().joinToString(", and ")
+        val message = "On $on this question can come before its answer: $missing."
+        return Problem(ProblemCode.STORY_ANSWER_ABSENT, Severity.WARNING, message, ref)
+    }
+}
+
+/** An instruction of an episode of the season, or one answer of the question that stands there. */
+internal data class Spot(
+    val episode: Int,
+    val pc: Int,
+    val option: Int? = null,
+)
+
+/** Something that can be pointed at, and every line and answer that puts it on the phone. */
+internal class Thing(
+    val name: String,
+    val from: Set<Spot>,
+    /** Said when it is not there yet. */
+    val comes: String = "later or not at all",
+)
+
+/** Finds the lines that bring what an answer points at. */
+private class Things(
+    private val input: SeasonInput,
+) {
+    private val files by lazy {
+        input.source
+            .fileDeclarations()
+            .getOrNull()
+            ?.byId
+            .orEmpty()
+    }
+
+    private val opening = OpeningFilms(input)
+
+    /** One list for each way to be right, with all that this way needs. Null when one way needs nothing known here. */
+    fun ways(
+        at: Spot,
+        question: InteractionDef,
+    ): List<List<Thing>>? {
+        val right = question.options.filter { it.result == ChoiceResult.RIGHT }
+        val ways =
+            if (question.present == Presentation.PROOF) {
+                right.flatMap { option -> option.pins.map { listOf(pin(it)) } }
+            } else {
+                right.flatMap { needs(question, it, at) }.onEach { if (it.isEmpty()) return null }
+            }
+        return ways.ifEmpty { null }
+    }
+
+    /** An answer that is only chosen from a list needs what its own words say. */
+    private fun needs(
+        question: InteractionDef,
+        option: OptionDef,
+        at: Spot,
+    ): List<List<Thing>> =
+        option.targets
+            .filterNot { it is Target.Pick }
+            .map { target -> target.leaves().filterNot { question.brings(it) }.mapNotNull { thing(at, it) } }
+            .ifEmpty { listOf(listOfNotNull(opening.words(option.label, at.ref))) }
+
+    /** A comparison shows its own two pictures. */
+    private fun InteractionDef.brings(target: Target) = tool == COMPARE && target is Target.Hotspot
+
+    private fun Target.leaves(): List<Target> = parts().ifEmpty { return listOf(this) }.flatMap { it.leaves() }
+
+    private val Spot.ref get() = input.episodes[episode].sources.refs[pc]
+
+    /** What the question [at] this place points at. */
+    private fun thing(
+        at: Spot,
+        target: Target,
+    ): Thing? =
+        when (target) {
+            is Target.Message -> message(at.episode, target)
+            is Target.Pin -> pin(target.id)
+            is Target.Hotspot -> picture(target.asset.value)
+            is Target.File -> file(target.id.value)
+            is Target.Line -> file(target.file.value)
+            is Target.Text -> opening.words(target.folded, at.ref)
+            else -> target.film()?.let { picture(it.value) }
+        }
+
+    private fun Target.film(): AssetId? =
+        when (this) {
+            is Moment -> clip
+            is Stretch -> clip
+            is RegionAt -> clip
+            else -> null
+        }
+
+    /** A conversation shows the messages of its own episode. */
+    private fun message(
+        episode: Int,
+        target: Target.Message,
+    ): Thing {
+        val words = Fold.normalize(target.fragment)
+        val lowered = input.episodes[episode]
+        val from =
+            lowered.spots(episode) { pc, op ->
+                op is Op.Say && lowered.thread(pc) == target.thread && words in Fold.normalize(op.body.words())
+            }
+        return Thing("the message" + lowered.lines(from), from)
+    }
+
+    private fun LoweredEpisode.thread(pc: Int) =
+        (input.tree.resolved.contexts[sources.refs[pc]] as? Context.InThread)?.id
+
+    private fun pin(id: PinId): Thing {
+        val from =
+            input.episodes.flatMapIndexed { index, episode ->
+                episode.spots(index) { _, op -> (op as? Op.Grant)?.pin == id }.flatMap { episode.taken(it) }
+            }
+        val plain = Thing("pin $id", from.toSet())
+        if (from.isEmpty() || from.any { it.option == null }) return plain
+        val lines = from.map { input.episodes[it.episode].line(it) }.distinct().joinToString()
+        return Thing(plain.name, plain.from, "only with the right answer to line $lines")
+    }
+
+    /** A paper offered right behind something the player may do comes only when he does it. */
+    private fun LoweredEpisode.taken(grant: Spot): List<Spot> {
+        val action = (pack.ops.getOrNull(grant.pc.dec()) as? Op.Ask)?.let { pack.interactions[it.interaction] }
+        val manual = (pack.ops[grant.pc] as Op.Grant).mode == GrantMode.MANUAL
+        val chosen = action?.present == Presentation.ACTION && action.resolve == Resolution.OPTIONAL
+        if (!manual || !chosen) return listOf(grant)
+        return action.options.indices
+            .filter { action.options[it].result == ChoiceResult.RIGHT }
+            .map { Spot(grant.episode, grant.pc.dec(), it) }
+    }
+
+    /** Null when no line shows it: then it belongs to the tool itself. */
+    private fun picture(asset: String): Thing? {
+        val from =
+            input.episodes.flatMapIndexed { index, episode ->
+                val shown =
+                    input.tree.episodes
+                        .first { it.number == episode.pack.header.episode }
+                        .bindings.overrides
+                episode.spots(index) { pc, _ ->
+                    val ref = episode.sources.refs[pc]
+                    asset in shown.art[ref]?.assets.orEmpty() || shown.pins[ref]?.card == asset
+                }
+            }
+        return if (from.isEmpty()) opening.film(asset) ?: file(asset) else Thing("the picture $asset", from.toSet())
+    }
+
+    private fun file(id: String): Thing? {
+        val gate =
+            files.entries
+                .find { it.key.value == id }
+                ?.value
+                ?.gate
+        val pin = if (gate is FileGate.Pin) pin(gate.id) else return null
+        return Thing("the file $id", pin.from, pin.comes)
+    }
+
+    private fun LoweredEpisode.spots(
+        index: Int,
+        brings: (Int, Op) -> Boolean,
+    ): Set<Spot> =
+        pack.ops.indices
+            .filter { brings(it, pack.ops[it]) }
+            .mapTo(mutableSetOf()) { Spot(index, it) }
+
+    private fun LoweredEpisode.lines(from: Set<Spot>): String {
+        val lines = from.map { line(it) }.distinct().joinToString()
+        return if (lines.isEmpty()) "" else " of line $lines"
+    }
+
+    private fun LoweredEpisode.line(spot: Spot) = sources.refs[spot.pc].line
+
+    /** What the engine searches in a message. */
+    private fun Body.words(): String =
+        when (this) {
+            is Body.Text -> text
+            is Body.Doc -> name
+            is Body.Forward -> what
+            is Body.Media -> listOfNotNull(kind, caption, transcript).joinToString(" ")
+        }
+
+    private companion object {
+        const val COMPARE = "compare"
+    }
+}

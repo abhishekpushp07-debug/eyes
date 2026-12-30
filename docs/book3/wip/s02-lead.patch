@@ -1,0 +1,159 @@
+base 10c3fb38c84f56135bb26274d4912f216c247532 (the director says itself when he has read, lead; engine: 20 tests around it green outside Gradle; app compiles with it; QuestionWaitTest and QuestionGapsTest still move frames and not the virtual time, not run)
+diff --git a/engine/src/main/kotlin/studio/engine/director/Director.kt b/engine/src/main/kotlin/studio/engine/director/Director.kt
+index cd8f6a3e4..fb1307d41 100644
+--- a/engine/src/main/kotlin/studio/engine/director/Director.kt
++++ b/engine/src/main/kotlin/studio/engine/director/Director.kt
+@@ -105,7 +105,7 @@ public data class DirectorState(
+     /** Where the words of [call] stand in the pack. Null when it has none. */
+     @IntroducedAt("1.4")
+     internal val callScript: CallScript? = null,
+-    /** Until when he reads what came, at his pace. Monotonic, like [clockWaitUntilMs]; zero when he owes nothing. */
++    /** Until when he reads what came, at his pace. Monotonic, like [clockWaitUntilMs]; zero when he owes nothing, and as soon as he has read before the question of a tool. */
+     @IntroducedAt("1.4")
+     val readUntilMs: Long = 0,
+ ) {
+diff --git a/engine/src/main/kotlin/studio/engine/director/Playback.kt b/engine/src/main/kotlin/studio/engine/director/Playback.kt
+index 50e52275e..be35d6c68 100644
+--- a/engine/src/main/kotlin/studio/engine/director/Playback.kt
++++ b/engine/src/main/kotlin/studio/engine/director/Playback.kt
+@@ -18,6 +18,7 @@ import studio.script.model.PacingProfile
+ import studio.script.model.ThreadKind
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.OpContext
++import studio.script.model.ir.Presentation
+ import studio.script.model.pack.TitlePack
+ 
+ @Suppress("LongParameterList")
+@@ -57,6 +58,9 @@ internal class Playback(
+ 
+     /** What came where he does not look, and how long he needs for it once he opens it. */
+     val unseen = mutableMapOf<Ctx, Long>()
++
++    /** Only the introduction of a tool waits for the reader, so only then somebody has to say that he has read. */
++    var asksWithATool = false
+     var skipping = false
+     var known = false
+     var paused: Interruption? = null
+@@ -103,6 +107,7 @@ internal class Playback(
+         resetComposer()
+         holds.reset()
+         unreadMs = ZERO_MS
++        asksWithATool = step.world.pending.interaction?.let { pack.interactions[it].present } == Presentation.TOOL
+         scheduleEmits(step)
+         enqueueInput(step)
+         queue.add { current = current.copy(mode = DirectorMode.IDLE) }
+@@ -248,6 +253,7 @@ internal class Playback(
+                 silence = current.silence?.copy(remainingMs = waitMs),
+             )
+         endClocks()
++        endReading()
+     }
+ 
+     private fun drain() {
+@@ -270,7 +276,7 @@ internal class Playback(
+         if (!gated) drain()
+         skipping = false
+         runClocks(live = !gated)
+-        val people = minOf(receipts.nextDelayMs ?: Long.MAX_VALUE, presence.nextDelayMs)
++        val people = minOf(receipts.nextDelayMs ?: Long.MAX_VALUE, presence.nextDelayMs, readingLeft())
+         val duration = minOf(nextWait(), people, clocks.nextDelayMs)
+         if (duration == Long.MAX_VALUE) return
+         started = clock.monotonicMs()
+diff --git a/engine/src/main/kotlin/studio/engine/director/SceneBeats.kt b/engine/src/main/kotlin/studio/engine/director/SceneBeats.kt
+index afb5daef6..2450816c1 100644
+--- a/engine/src/main/kotlin/studio/engine/director/SceneBeats.kt
++++ b/engine/src/main/kotlin/studio/engine/director/SceneBeats.kt
+@@ -55,6 +55,15 @@ internal fun Playback.readUntil(context: Ctx): Long {
+     return if (paceNow() == Pace.INSTANT) ZERO_MS else maxOf(behind, clock.monotonicMs()) + reading
+ }
+ 
++internal fun Playback.readingLeft(): Long {
++    if (!asksWithATool || current.readUntilMs == ZERO_MS) return Long.MAX_VALUE
++    return (current.readUntilMs - clock.monotonicMs()).coerceAtLeast(ZERO_MS)
++}
++
++internal fun Playback.endReading() {
++    if (readingLeft() == ZERO_MS) current = current.copy(readUntilMs = ZERO_MS)
++}
++
+ private fun Playback.readingAll(
+     context: Ctx,
+     item: Item,
+diff --git a/engine/src/test/kotlin/studio/engine/DirectorSnapshotTest.kt b/engine/src/test/kotlin/studio/engine/DirectorSnapshotTest.kt
+index 6e48fbf96..b07059b97 100644
+--- a/engine/src/test/kotlin/studio/engine/DirectorSnapshotTest.kt
++++ b/engine/src/test/kotlin/studio/engine/DirectorSnapshotTest.kt
+@@ -96,7 +96,9 @@ internal class DirectorSnapshotTest {
+     // The interrupted skippable wait starts over. From the next reveal, compare all presentation
+     // changes and their relative timing, excluding the player's own polling delay at a decision.
+     private fun List<TimedState<DirectorState>>.remaining(revealed: Int): List<TimedState<DirectorState>> {
+-        val tail = dropWhile { it.state.revealed <= revealed && it.state.mode != DirectorMode.ENDED }
++        // That he has read is said once before a tool, and sooner after a break. It is no change of the story.
++        val told = filterIndexed { index, event -> index == 0 || !event.state.onlyRead(this[index.dec()].state) }
++        val tail = told.dropWhile { it.state.revealed <= revealed && it.state.mode != DirectorMode.ENDED }
+         return tail.mapIndexed { index, event ->
+             val previous = tail.getOrNull(index.dec())
+             val delay =
+@@ -118,6 +120,9 @@ internal class DirectorSnapshotTest {
+         }
+     }
+ 
++    private fun DirectorState.onlyRead(before: DirectorState) =
++        readUntilMs == NOW && before.readUntilMs != NOW && before.copy(readUntilMs = NOW) == this
++
+     private fun compareRemaining(
+         expected: List<TimedState<DirectorState>>,
+         actual: List<TimedState<DirectorState>>,
+diff --git a/engine/src/test/kotlin/studio/engine/director/ReadOnGapsTest.kt b/engine/src/test/kotlin/studio/engine/director/ReadOnGapsTest.kt
+index 9e914710e..ea05c5714 100644
+--- a/engine/src/test/kotlin/studio/engine/director/ReadOnGapsTest.kt
++++ b/engine/src/test/kotlin/studio/engine/director/ReadOnGapsTest.kt
+@@ -81,7 +81,7 @@ internal class ReadOnGapsTest {
+             time.director.unlock()
+             time.director.focus(story.one)
+             val opened = time.nowMs
+-            time.advanceUntilIdle()
++            while (time.director.state.value.mode != DirectorMode.IDLE || time.nowMs == opened) time.advance(STEP)
+             val state = time.director.state.value
+             assertEquals(DirectorMode.IDLE to story.one, state.mode to state.focus)
+             val came = listOf("Are you there", "Good").sumOf(words::readingFor)
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
+index 5de3c4c0a..8de327766 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
+@@ -20,10 +20,8 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.graphicsLayer
+-import kotlinx.coroutines.delay
+-import kotlinx.coroutines.flow.collectLatest
+ import kotlinx.coroutines.flow.distinctUntilChanged
+-import kotlinx.coroutines.flow.distinctUntilChangedBy
++import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.flow.map
+ import studio.engine.query.InteractionView
+ import studio.engine.session.SessionState
+@@ -150,19 +148,16 @@ private fun PhoneInstallation.currentTool(): InteractionView? {
+ /** The sheet lies over the line that asks. It comes when he can have read it, and never under a reading finger. */
+ @Composable
+ private fun PhoneInstallation.hasReadOn(prompt: InteractionView): Boolean {
+-    var ready by remember(owner, prompt.index) { mutableStateOf(stillReads(owner.state.value) <= NO_TIME) }
++    var ready by remember(owner, prompt.index) { mutableStateOf(owner.state.value.hasRead) }
+     val aloud = usingScreenReader()
+     LaunchedEffect(owner, prompt.index) {
+-        owner.state.distinctUntilChangedBy { it.director.readUntilMs }.collectLatest {
+-            delay(stillReads(it))
+-            ready = true
+-        }
++        owner.state.first { it.hasRead }
++        ready = true
+     }
+     return ready && !aloud
+ }
+ 
+-private fun PhoneInstallation.stillReads(frame: SessionState): Long =
+-    frame.director.readUntilMs - tools.clock.monotonicMs()
++private val SessionState.hasRead get() = director.readUntilMs == NO_TIME
+ 
+ @Composable
+ private fun rememberOptionPulse(
