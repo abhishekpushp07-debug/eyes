@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.collections.immutable.toPersistentSet
+import studio.engine.ending.Seasons
 import studio.engine.save.SaveCodec
 import studio.engine.save.SaveFile
 import studio.engine.world.AttemptState
@@ -134,8 +135,27 @@ internal class SeasonWeightTest {
         assertTrue(whole < SAVE && evenings.max() < EVENING, "$evenings, $table")
     }
 
+    /** Who was where, and which chats he has: a little for each conversation and each person (decision 129). */
+    @Test
+    fun theFactsOfASeasonAreALittleForEachConversationAndPerson() {
+        val long = evening(EVENINGS)
+        assertTrue(weight(long) <= FACT * (GROUPS + EVENINGS + CHATS), "${weight(long)} bytes after a long season")
+        for (id in listOf("p72", "p73")) {
+            val seasons = Seasons(id)
+            val known = seasons.title.cast.run { threads.size + contacts.size }
+            val weights = List(SEEDS) { seed -> seasons.play(seed.toLong()).season.results.map(::weight) }.flatten()
+            System.out.appendLine("$id: the facts weigh ${weights.max()} of ${FACT * known} bytes")
+            assertTrue(weights.max() in FIRST..FACT * known, "$id: $weights bytes for $known conversations and people")
+        }
+    }
+
+    private fun weight(evening: EpisodeResult): Int =
+        size(listOf(evening)) - size(listOf(evening.copy(carry = evening.carry.copy(facts = null))))
+
     private companion object {
         const val FIRST = 1
+        const val FACT = 16
+        const val SEEDS = 8
         const val EVENINGS = 16
         const val FLAGS = 300
         const val PINS = 200
