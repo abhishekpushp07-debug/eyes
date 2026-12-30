@@ -2,6 +2,14 @@ package studio.app.book3
 
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.ComponentDialog
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -24,6 +32,7 @@ import studio.engine.query.submitAnswer
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.session.ViewState
 import studio.engine.vm.Input
 import studio.kernel.PinId
 import studio.kernel.SeasonId
@@ -42,6 +51,7 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -86,18 +96,30 @@ internal class PlaceDoorTest {
             assertEquals(emptyList(), view.words())
         }
 
+    private var kept by mutableStateOf(SaveableStateRegistry(null) { true })
+
+    /** The page is built again out of what it has saved. */
+    private fun turnThePhone() {
+        kept = SaveableStateRegistry(kept.performSave()) { true }
+    }
+
     /** The card of one pin as the chat draws it, and what it asks the phone to show. */
     private fun pinCard(
         pin: String,
         check: (ComposeView, VirtualDirector<TitleSession, SessionState>, List<SurfaceRequest>) -> Unit,
     ) = playing("p68") { at, time ->
         val shown = mutableListOf<SurfaceRequest>()
+        kept = SaveableStateRegistry(null) { true }
         frames.mount { view ->
             view.setContent {
-                StudioTheme {
-                    P68Wiring.Around(
-                        at,
-                    ) { LocalPinDoor.current.Around(PinId(pin), shown::add) { Text(CARD) } }
+                key(kept) {
+                    CompositionLocalProvider(LocalSaveableStateRegistry provides kept) {
+                        StudioTheme {
+                            P68Wiring.Around(
+                                at,
+                            ) { LocalPinDoor.current.Around(PinId(pin), shown::add) { Text(CARD) } }
+                        }
+                    }
                 }
             }
             time.untilARoomIsHeld()
@@ -130,6 +152,39 @@ internal class PlaceDoorTest {
             assertTrue(time.asks())
             assertFalse(visiting(), "the question brings the same room")
             assertEquals(ONCE, shown.size)
+        }
+
+    @Test
+    fun aTurnedPhoneKeepsTheRoomOpenAndBackLeavesItUntilHeComesAgain() =
+        pinCard("P05") { view, time, _ ->
+            time.touchTheSquare()
+            frames.advance(A_MOMENT)
+            view.touch()
+            assertTrue(visiting())
+            turnThePhone()
+            assertTrue(visiting())
+            assertIs<ComponentDialog>(ShadowDialog.getLatestDialog()).onBackPressedDispatcher.onBackPressed()
+            assertFalse(visiting())
+            turnThePhone()
+            assertFalse(visiting())
+            view.touch()
+            assertTrue(visiting())
+        }
+
+    @Test
+    fun whenTheEpisodeBeginsAgainTheRoomClosesAndDoesNotOpenByItself() =
+        pinCard("P05") { view, time, _ ->
+            time.touchTheSquare()
+            frames.advance(A_MOMENT)
+            view.touch()
+            assertTrue(visiting())
+            time.director.intent(Intent.View(ViewState(route = "title")))
+            time.director.intent(Intent.RestartEpisode)
+            time.advance(A_MOMENT)
+            assertEquals(emptyList(), Places.held(time.director.state.value))
+            assertFalse(visiting(), "nobody holds this room")
+            time.untilARoomIsHeld()
+            assertFalse(visiting())
         }
 
     @Test

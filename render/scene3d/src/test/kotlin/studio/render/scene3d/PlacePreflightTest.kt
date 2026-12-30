@@ -1,9 +1,14 @@
 package studio.render.scene3d
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import studio.render.scene3d.api.PlaceLevel
 import studio.render.scene3d.filament.Accounting
@@ -105,10 +110,17 @@ internal class PlacePreflightTest {
 
     @Test
     fun theStoreRoomPasses() {
-        val file = File("../../titles/_fixtures/p68/assets/place/storeroom.glb")
-        assumeTrue("the store room is baked in P68.07", file.exists())
-        val levels = listOf(PlaceLevel("ground", 0.0, 2.6), PlaceLevel("loft", 2.8, 2.2))
-        val plan = PlacePreflight(caps, false, levels).inspect(file.readBytes())
+        val folder = File("../../titles/_fixtures/p68/assets/place")
+        val floors = Json.parseToJsonElement(folder.resolve("storeroom.json").readText()).jsonObject.getValue("floors")
+        val levels =
+            floors.jsonArray.map(JsonElement::jsonObject).map { floor ->
+                val frame = floor.getValue("frame").jsonObject
+                val (base, height) = listOf("base", "height").map { frame.getValue(it).jsonPrimitive.double / 100 }
+                PlaceLevel(floor.getValue("id").jsonPrimitive.content, base, height)
+            }
+        val known = listOf(PlaceLevel("ground", 0.0, 2.5), PlaceLevel("loft", 2.65, 2.0))
+        assertEquals("PlaceLifecycleTest has these numbers too", known, levels)
+        val plan = PlacePreflight(caps, false, levels).inspect(folder.resolve("storeroom.glb").readBytes())
         assertTrue(plan.bytes in 1L..24_000_000L)
     }
 
