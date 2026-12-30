@@ -24,10 +24,14 @@ import studio.engine.sitting.sitting
 import studio.engine.vm.Input
 import studio.kernel.PinId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PinDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
@@ -39,6 +43,7 @@ import kotlin.test.assertNull
 /** A finished episode is kept without its operations, pins and notes. Its papers are written before those go. */
 internal class PastPapersTest {
     private val pin = PinId("P01")
+    private val ticket = PinId("P02")
     private val ops =
         listOf(
             enter(desk),
@@ -154,6 +159,44 @@ internal class PastPapersTest {
         val (seen, found) = remembered(Input.Choose(ASK, ASK), Input.Submit(ASK_AGAIN, shown))
         assertEquals("Pin P01 · put to “I closed at six.”", found.lines.first { it.mark != null }.text)
         assertEquals(seen.words(), found.words())
+    }
+
+    /** On the first evening a line brings him the register, or a pin does. On the second he lays it before the bench. */
+    @Test
+    fun aPaperOfAnEarlierEveningKeepsItsNameInTheRecord() {
+        val season = room.pack.header.season
+        val line = FileVisibility.AtAnchor(FileOrigin(season, FIRST), FIRST)
+        for (brought in listOf(line, FileVisibility.Granted(ticket, season))) {
+            SaveRig(AtomicStore(MemoryFileSpace()), source = hearingOnTheSecond(brought)).use { rig ->
+                val session = rig.open()
+                val reader = SittingReader(session)
+                rig.play(session)
+                session.intent(Intent.StartEpisode(FIRST.inc()))
+                rig.play(session, Input.Submit(ASK, shown), Input.Submit(ASK_AGAIN, cut))
+                val seen = reader.papers(session.state.value).single()
+                val put = "Register, “Closed at eight” · put to “I closed at six.”"
+                assertEquals(put, seen.lines.first { it.mark != null }.text, "when the evening has ended, $brought")
+                session.intent(Intent.StartEpisode(FIRST.inc().inc()))
+                rig.time.advance(NOW)
+                assertEquals(seen.words(), rig.past(session).single().words(), "on the next, $brought")
+            }
+        }
+    }
+
+    private fun hearingOnTheSecond(brought: FileVisibility): SamplePacks {
+        val directory = checkNotNull(room.title.files)
+        val files = directory.files.map { it.copy(visibleFrom = brought) }
+        val title = room.title.copy(files = FileDirectory(directory.folders, files))
+        val home = "doc.${room.pack.header.season.value}.$FIRST."
+        val direction = room.pack.direction.mapKeys { (key) -> key.replace("doc.", home) }
+        val gift = listOf(enter(desk), says(chair, "Another day."), Op.Grant(ticket), Op.Lock("End", true))
+        return SamplePacks { _, episode ->
+            val header = room.pack.header.copy(episode = episode)
+            val pins = room.pack.pins + PinDef(ticket, "", "")
+            val quiet = EpisodePack(header, gift, pins = pins)
+            val hearing = room.pack.run { EpisodePack(header, ops, interactions, pins = pins, direction = direction) }
+            title to (if (episode == FIRST) quiet else hearing).withHashes()
+        }
     }
 
     private companion object {

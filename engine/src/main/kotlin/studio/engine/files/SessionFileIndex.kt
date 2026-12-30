@@ -110,6 +110,15 @@ internal class SessionFileIndex(
         current = current?.let { Snapshot(it.playback, it.files.keeping(opened)) }
     }
 
+    /** What was open when this evening began. */
+    val kept: Set<FileVisibility>
+        get() =
+            current
+                ?.files
+                ?.at(FIRST_LIVE)
+                ?.opened
+                .orEmpty()
+
     /** What only the finished evenings know. Empty for nearly every title, and then nobody asks them. */
     fun openedBefore(now: EpisodeKey): Set<FileVisibility.AtAnchor> =
         current
