@@ -1,0 +1,63 @@
+diff --git a/sim/src/test/kotlin/studio/sim/ExaminerFieldTest.kt b/sim/src/test/kotlin/studio/sim/ExaminerFieldTest.kt
+new file mode 100644
+index 000000000..52464cf43
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/ExaminerFieldTest.kt
+@@ -0,0 +1,57 @@
++package studio.sim
++
++import org.junit.Test
++import studio.script.model.ir.Op
++import studio.script.model.story.Degree
++import studio.script.model.story.FieldBrief
++import studio.script.model.story.FieldRun
++import studio.script.model.story.Order
++import studio.script.model.story.fieldOption
++import studio.script.model.story.fieldScene
++import studio.script.model.story.play
++import kotlin.test.assertEquals
++
++/** Whether the line after a scene is true for every order that leads to it. */
++internal class ExaminerFieldTest {
++    private val pack =
++        LocalSimulation.field.episodes
++            .single()
++
++    private fun chains(places: List<List<Order.Move?>>): List<Order> =
++        places
++            .fold(listOf(emptyList<Order.Move>())) { some, moves -> some.flatMap { before -> moves.map { before + listOfNotNull(it) } } }
++            .map { Order(it) }
++
++    private fun orders(question: Int): List<Order> =
++        when (val brief = pack.fieldScene(question)!!.brief) {
++            is FieldBrief.Follow ->
++                chains(brief.corners.map { corner -> corner.ways.keys.flatMap { way -> listOf(true, false).map { Order.Move(corner.at, FieldBrief.step(way, it)) } } })
++            is FieldBrief.Raid -> chains(brief.units.map { unit -> listOf(null) + unit.walk.keys.map { Order.Move(it, unit.id) } })
++            is FieldBrief.Watch -> emptyList()
++        }
++
++    private fun said(question: Int, order: Order): String =
++        pack.interactions[question].options[pack.fieldOption(question, order.target())!!].outcome.filterIsInstance<Op.Say>().single().body.toString()
++
++    @Test
++    fun whoeverLookedBackDidTurnRound() {
++        val lies =
++            orders(1).filter { order ->
++                val run = pack.fieldScene(1)!!.play(order)!!
++                "never turned round" in said(1, order) && run.steps.any { it.event == FieldRun.Event.LOOKED }
++            }
++        println("PROBE looked back and never turned round: ${lies.size} of ${orders(1).size}, first ${lies.firstOrNull()?.moves}")
++        assertEquals(0, lies.size)
++    }
++
++    @Test
++    fun whoeverIsHeldIsThere() {
++        val all = orders(2).map { it to pack.fieldScene(2)!!.play(it)!! }
++        println("PROBE raid ends: ${all.groupingBy { it.second.degree }.eachCount()}")
++        val lies = all.filter { (order, run) -> "nobody there" in said(2, order) && run.steps.any { it.event == FieldRun.Event.HELD } }
++        println("PROBE nobody there, but held: ${lies.size}, first ${lies.firstOrNull()?.first?.moves} ${lies.firstOrNull()?.second?.steps?.map { it.name }}")
++        val costly = all.filter { it.second.degree == Degree.COSTLY && it.second.steps.none { it.event == FieldRun.Event.HURT } }
++        println("PROBE costly and nobody hurt: ${costly.size}")
++        assertEquals(0, lies.size)
++    }
++}

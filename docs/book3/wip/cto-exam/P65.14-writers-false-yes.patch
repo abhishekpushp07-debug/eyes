@@ -1,0 +1,77 @@
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/ExaminerFieldTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/ExaminerFieldTest.kt
+new file mode 100644
+index 000000000..7a9ebaca5
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/ExaminerFieldTest.kt
+@@ -0,0 +1,71 @@
++package studio.script.compiler
++
++import studio.kernel.Severity
++import studio.script.compiler.bind.WrittenTitle
++import studio.testkit.Fixtures
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** What the compiler says yes to, and nobody can play. */
++internal class ExaminerFieldTest {
++    private val first = Fixtures.read("titles/_fixtures/p72/$FIELD_FILE")
++    private val binding = "$first\n$FIELD_BINDING"
++
++    private fun String.swap(
++        old: String,
++        new: String,
++    ): String {
++        assertEquals(1, split(old).size - 1, "The binding has to hold once: $old")
++        return replace(old, new)
++    }
++
++    private fun WrittenTitle.said() = season().problems.map { "${it.severity} ${it.shown()}" }
++
++    private fun WrittenTitle.errors() = season().problems.filter { it.severity == Severity.ERROR }.map { it.shown() }
++
++    /** Ten units: only the first 20,000 orders are tried, and all three at the gate is not among them. */
++    @Test
++    fun aProofThatStoppedIsNoYesWhileAnEndHasNoOption() {
++        val crowd =
++            (4..10).joinToString("") {
++                "[[field.raid.unit]]\nid = \"unit$it\"\nsign = \"Unit $it\"\nstrength = 1\nwalk = { gate = 9 }\n"
++            }
++        val bare =
++            binding
++                .swap("[[field.raid.runner]]", "$crowd[[field.raid.runner]]")
++                .swap("[[choice.option]]\nat = \"Stopped\"\ntargets = [\"order(gate: one, gate: two)\"]\n", "")
++                .swap("strength = 3", "strength = 4")
++        val story = FIELD_STORY.swap("- [ok] Stopped => Olm: \"Everybody is well.\"\n", "")
++        val title = fieldTitle(bare, story)
++        println("PROBE crowd: ${title.said()}")
++        assertEquals(1, title.errors().size, "order(gate: one, gate: two, gate: three) ends clean and nobody says so")
++    }
++
++    /** The deadline is over before the first window opens. */
++    @Test
++    fun aWatchThatIsOverBeforeItsWindowOpensIsRefused() {
++        val title = fieldTitle(binding.swap("[[choice]] # watch\n", "[[choice]] # watch\ndeadline = 3\n"))
++        println("PROBE deadline: ${title.said()}")
++        assertEquals(1, title.errors().size, "the plate shines in second 10, the time is up in second 3")
++    }
++
++    @Test
++    fun oddScenes() {
++        val odd =
++            mapOf(
++                "same id" to ("[[field.raid.unit]]\nid = \"two\"" to "[[field.raid.unit]]\nid = \"one\""),
++                "same sign in small letters" to ("sign = \"Unit 2\"" to "sign = \"unit 1 \""),
++                "blank id" to ("id = \"two\"" to "id = \" \""),
++                "two sights of one frame" to ("frame = 30" to "frame = 250"),
++                "two doors of one name" to ("yard = \"Yard door\"" to "yard = \"Gate\""),
++                "two ways of one name" to ("lamp.\"\nways = { left = \"To the left\"" to "lamp.\"\nways = { left = \"To the right\""),
++                "eyes of nobody" to ("eyes = \"the porter\"" to "eyes = \"\""),
++                "no doors" to ("doors = [\"gate\"]" to "doors = []"),
++                "a door in an hour" to ("yard = 1" to "yard = 600"),
++                "two corners of one name" to ("at = \"bridge\"" to "at = \"shop\""),
++                "one way only" to ("ways = { left = \"To the left\", right = \"To the right\" }\nright = \"right\"" to "ways = { right = \"To the right\" }\nright = \"right\""),
++                "a roll of one" to ("shots = 3" to "shots = 1"),
++            )
++        for ((name, swap) in odd) println("PROBE $name: ${fieldTitle(binding.swap(swap.first, swap.second)).said()}")
++    }
++}
