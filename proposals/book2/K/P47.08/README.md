@@ -8,8 +8,16 @@ failure stops the remaining sequence. This plan cannot be restarted. The exit re
 use complete P46.13 coverage as in P47.06. The host reports debug main-thread reads, writes
 and network use synchronously and restores the previous policy on close.
 
+Check cancellation between calls, including the nonblocking launches. A cancellation during
+sync must prevent the exit-history and profile starts. An exit-history read already dispatched
+still belongs to its P47.06 owner. These checks cannot undo work a service has started.
+On the main dispatcher the first caught monitor fault remains fatal. Cancellation or an
+escaping host failure still takes precedence. The monitor closes once even on failure.
+
 From the staging root with JDK 17+, Kotlin 2.5.0, coroutines 1.11.0, JUnit 4.13.2 and the
 existing supporting jars, run `bash K/P47.08/run.sh lib build-startup` with a fresh output.
+The eight cases include cancellation at each boundary, a caught monitor fault for each
+access kind, a host failure after interception and a second boot attempt after cancellation.
 In a scratch copy move `host.queryPurchases()` just after `host.probeTier()` on the worker.
 The ordering test must reject that copy.
 

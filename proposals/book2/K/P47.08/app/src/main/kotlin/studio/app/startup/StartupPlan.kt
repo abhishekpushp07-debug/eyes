@@ -32,27 +32,46 @@ internal class StartupPlan(
     suspend fun boot(host: Host) = withContext(main) {
         check(!started) { "Cold boot already started" }
         started = true
-        val guard = if (debug) host.monitorMainThread { error("Pre-frame main access: $it") } else null
-        try {
+        var violation: IllegalStateException? = null
+        val guard = if (debug) host.monitorMainThread { access ->
+            // A service may catch the monitor's exception. The first violation still fails this boot.
+            val failure = violation ?: IllegalStateException("Pre-frame main access: $access")
+            violation = failure
+            throw failure
+        } else null
+        fun checkMain() {
+            ensureActive()
+            violation?.let { throw it }
+        }
+        guard.use {
+            checkMain()
             withContext(worker) {
                 host.readSettings()
+                ensureActive()
                 host.probeTier()
             }
+            checkMain()
             host.armCrashGuard()
+            checkMain()
             host.initializeStore()
+            checkMain()
             host.awaitFirstFrame()
-        } finally {
-            guard?.close()
         }
+        checkMain()
 
-        // Dispatch starts only. A slow service response must not delay the next launch.
+        // Each nonblocking launch can synchronously cancel the boot.
         withContext(worker) {
             ensureActive()
             host.queryPurchases()
+            ensureActive()
             host.startDelivery()
+            ensureActive()
             host.loadConfiguration()
+            ensureActive()
             host.startSync()
+            ensureActive()
             host.readExitHistory()
+            ensureActive()
             host.installProfile()
         }
     }

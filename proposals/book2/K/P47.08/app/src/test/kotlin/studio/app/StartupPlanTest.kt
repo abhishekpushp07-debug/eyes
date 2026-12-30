@@ -6,10 +6,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import studio.app.startup.StartupPlan
@@ -39,7 +41,14 @@ class StartupPlanTest {
         var monitor: ((Access) -> Nothing)? = null
         var restores = 0
 
-        fun start() = CoroutineScope(main).async { plan.boot(this@Boot) }.also { drain() }
+        var cancelAt: String? = null
+        var onFault: ((IllegalStateException) -> Unit)? = null
+        private lateinit var current: Job
+
+        fun start() = CoroutineScope(main).async { plan.boot(this@Boot) }.also {
+            current = it
+            drain()
+        }
 
         private fun drain() {
             while (queue.isNotEmpty()) queue.removeFirst().run()
@@ -63,6 +72,7 @@ class StartupPlanTest {
         private fun record(name: String, expectedMain: Boolean = false) {
             check(expectedMain == onMain) { "Wrong dispatcher for $name" }
             events.add(name)
+            if (cancelAt == name) current.cancel()
         }
 
         override suspend fun readSettings() = record("settings")
@@ -70,7 +80,12 @@ class StartupPlanTest {
         override fun armCrashGuard() = record("crash", true)
         override fun initializeStore() {
             record("store", true)
-            if (inject != null) monitor?.invoke(inject)
+            if (inject != null) try {
+                monitor?.invoke(inject)
+            } catch (failure: IllegalStateException) {
+                val handler = onFault ?: throw failure
+                handler(failure)
+            }
         }
 
         override suspend fun awaitFirstFrame() {
@@ -128,6 +143,54 @@ class StartupPlanTest {
         assertTrue(run.isCancelled && run.isCompleted)
         assertEquals(before, boot.events)
         assertEquals(1, boot.restores)
+    }
+
+    @Test
+    fun cancellationInsideALaunchStopsTheNextOneAndCannotRestartBoot() {
+        val sequence = before + "frame" + after
+        val unexpected = mutableListOf<String>()
+        for (step in sequence.dropLast(1)) {
+            val boot = Boot().apply { cancelAt = step }
+            val run = boot.start()
+            boot.draw()
+            assertTrue(run.isCancelled && run.isCompleted)
+            assertEquals(1, boot.restores)
+            assertNull(boot.monitor)
+            val expected = sequence.take(sequence.indexOf(step) + 1)
+            if (boot.events != expected) unexpected += "$step started ${boot.events.drop(expected.size)}"
+            val duplicate = boot.start()
+            assertFailsWith<IllegalStateException> { runBlocking { duplicate.await() } }
+            assertEquals(1, boot.restores)
+        }
+        assertTrue(unexpected.isEmpty(), unexpected.joinToString())
+    }
+
+    @Test
+    fun interceptedMainAccessStillFailsBeforeTheFrame() {
+        for (access in Access.entries) {
+            var caught: IllegalStateException? = null
+            val boot = Boot(inject = access).apply { onFault = { caught = it } }
+            val run = boot.start()
+            boot.draw()
+            assertTrue(caught != null)
+            assertEquals(before, boot.events)
+            val fault = assertFailsWith<IllegalStateException> { runBlocking { run.await() } }
+            assertSame(caught, fault)
+            assertEquals(1, boot.restores)
+            assertNull(boot.monitor)
+        }
+    }
+
+    @Test
+    fun hostFailureAfterInterceptingAccessStaysPrimary() {
+        val primary = UnsupportedOperationException("Host failed")
+        val boot = Boot(inject = Access.NETWORK).apply { onFault = { throw primary } }
+        val run = boot.start()
+        val failure = assertFailsWith<UnsupportedOperationException> { runBlocking { run.await() } }
+        assertSame(primary, failure)
+        assertEquals(before, boot.events)
+        assertEquals(1, boot.restores)
+        assertNull(boot.monitor)
     }
 
     @Test
