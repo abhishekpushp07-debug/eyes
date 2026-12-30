@@ -11,5 +11,5 @@ git add -A docs/book3 && git commit -qm "docs: ${1:-The state of the three worke
 [skip ci]
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_015M2SqB6wknkktpXs2KBQjK"
+Claude-Session: https://claude.ai/code/session_01Y1KhxaHky6g8eVeMD7Vanp"
 git push -q origin book3/s01 2>&1 | tail -1; git log --oneline -1 | cat; ls -la docs/book3/wip | awk '{print $5,$9}' | grep s01
