@@ -338,3 +338,7 @@ Twenty-fourth round, 30 December, 02:15 IST (29 December, 20:45 UTC). First roun
     deadline with `onTimeout`. Both stand in the save already.
 120. **K3, K4 and K6 as S04 proposes:** the first still at or after an event lies wholly inside what counts, or the event has a `seen` with a still of its own; seconds in both places and hundredths on the page; a label of a thing is held against the
     answers like `seen`. K3 is serious, because on a phone without a decoder the player gives the right picture and is told he is wrong. S04. The contract itself goes into `CONTRACT.md` with round twelve.
+121. **`filmed = true` stands in no file of ours**, also not beside an invented person of a test title (S10, title p64). `docs/bindings.md` says that only the owner sets it, and a rule with one exception is copied. The walk through a filmed call puts the word
+    into its own copy of the cast, in memory, in the test that needs it; a second test shows that the title as it lies in the repository is refused.
+122. **A release that has a table of endings and no names of the makers is an error**, any other title without names gets a warning (S15 as proposed). Not stricter: the names are only the owner's to give.
+123. **Outside a title the words of Book 3 are there too:** `LocalStudioLexicon` starts with `Words.of(null)`, so that nobody reads `<panel.page.head>` in the library or the settings (found by S05). S11, with a test over all three pages.
