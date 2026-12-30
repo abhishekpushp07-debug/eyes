@@ -1,0 +1,151 @@
+# Base: 5b488b367 (s06-b, in book3/s06). P66.07: a yes in a moment when the story does not wait is kept until it does. The two tests were red without the mend (HomeAnswerTest, MessageAnswerTest, 01:46 UTC). NEVER RUN TO ITS END WITH THE MEND: no green run is known.
+
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/gesture/MessageMenu.kt b/apps/chat/src/main/kotlin/studio/apps/chat/gesture/MessageMenu.kt
+index 35d6b64b7..ce1ed7558 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/gesture/MessageMenu.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/gesture/MessageMenu.kt
+@@ -52,6 +52,13 @@ internal class MessageMenu(
+         action: SelectionAction,
+     ): Boolean = key == selection.key && action in offered()
+ 
++    /** He has been asked already. When the story takes nothing at this moment, his yes waits, it is not refused. */
++    fun handIn(key: Long) {
++        if (key != selection.key) return
++        selection.clear()
++        actions.submit(MessageTarget(thread, key))
++    }
++
+     fun choose(
+         key: Long,
+         action: SelectionAction,
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageActions.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageActions.kt
+index 1a7d9f917..f8a83bf84 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageActions.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageActions.kt
+@@ -164,7 +164,7 @@ internal fun ConversationSelection.messageOptions(
+         } else {
+             selectionActions(this, attach != null || actions.acceptsMessage(), style, label) { id, action ->
+                 if (action == SelectionAction.USE_AS_ANSWER && attach == null) {
+-                    if (menu.canChoose(id, action)) prompt.select(answer.preview()) { menu.choose(id, action) }
++                    if (menu.canChoose(id, action)) prompt.select(answer.preview()) { menu.handIn(id) }
+                 } else {
+                     dispatch(id, action, attach, menu)
+                 }
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt
+index 888f5735f..3845792b8 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt
+@@ -145,6 +145,33 @@ internal class MessageAnswerTest {
+         }
+     }
+ 
++    /** Nobody tells him that his yes was lost, so it is not lost. */
++    @Test
++    fun aYesInAMomentWhenTheStoryDoesNotWaitCountsWhenItDoes() {
++        val pack = prompt(Target.Message(fixture.thread, LINE))
++        fixture.playing(pack).use { time ->
++            val graph = time.install(pack)
++            withMenu(graph, time) { view ->
++                assertTrue(view.press(graph.host.lex.text(LexKeys.LIVE_MENU_USE)))
++                view.settleChat(AFTER_DOUBLE_TAP)
++                val confirm = view.button(graph.host.lex.text(LexKeys.DECISION_CONFIRM))
++                val yes = checkNotNull(confirm.config[SemanticsActions.OnClick].action)
++                time.director.intent(Intent.Pause)
++                time.advanceUntilIdle()
++                assertTrue(yes())
++                view.settleChat()
++                val open = time.director.state.value.interaction
++                assertEquals(FIRST, open?.index)
++                time.director.intent(Intent.Resume)
++                time.advanceUntilIdle()
++                view.settleChat()
++                time.advanceUntilIdle()
++                assertTrue(time.director.state.value.view.ended)
++            }
++            graph.host.close()
++        }
++    }
++
+     /** Both questions want the same message. The first one is answered somewhere else while he still thinks. */
+     @Test
+     fun aYesToTheLastQuestionNeverAnswersTheNextOne() {
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt
+index 3d46feae6..ada99e521 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt
+@@ -2,6 +2,11 @@ package studio.ui.phone.shell
+ 
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.remember
++import androidx.lifecycle.compose.LocalLifecycleOwner
++import androidx.lifecycle.lifecycleScope
++import kotlinx.coroutines.CoroutineStart
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.launch
+ import studio.engine.query.submitAnswer
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+@@ -14,16 +19,28 @@ public typealias Submission = (answer: (question: Int) -> Input.Submit?) -> Unit
+  * The way to answer the open question, for every page that asks once more whether this is the answer. The story may publish
+  * meanwhile, and that takes nothing back: what he confirms goes to the story as it stands then. Only another question makes
+  * it another way, so a page remembers its asking by it and never by the frame. Null while nothing is asked.
++ *
++ * When the story is in the middle of something, his yes waits for it. Otherwise it would be gone and nobody would tell him.
+  */
+ @Composable
+ public fun TitleSession.rememberSubmission(frame: SessionState): Submission? {
+     val question = frame.interaction?.index ?: return null
+     val playback = frame.playback
+     val miss = LocalAnswerMiss.current
+-    return remember(this, question, playback, miss) {
++    val life = LocalLifecycleOwner.current
++    return remember(this, question, playback, miss, life) {
+         { answer ->
+-            val now = state.value
+-            if (now.playback == playback) answer(question)?.let { submitAnswer(now, it, miss) }
++            val asks = { now: SessionState -> now.playback == playback && now.interaction?.index == question }
++            life.lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) {
++                state.first { now -> !asks(now) || (now.decisionContext != null && took(now, answer(question), miss)) }
++            }
+         }
+     }
+ }
++
++/** False only when a newer frame overtook this one. What the story does not take at all is not tried again. */
++private fun TitleSession.took(
++    now: SessionState,
++    answer: Input.Submit?,
++    miss: (SessionState) -> Unit,
++): Boolean = answer == null || submitAnswer(now, answer, miss) || state.value === now
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt
+index fdc400625..360f78dcf 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt
+@@ -151,6 +151,27 @@ internal class HomeAnswerTest {
+             assertTrue(run.director.state.value.view.ended)
+         }
+ 
++    /** Nobody tells him that his yes was lost, so it is not lost. */
++    @Test
++    fun aYesInAMomentWhenTheStoryDoesNotWaitCountsWhenItDoes() =
++        asked(questions = 1) { run ->
++            val yes = confirmation(0, grid)
++            run.director.intent(Intent.Pause)
++            run.advanceUntilIdle()
++            assertTrue(yes())
++            settleShell()
++            assertEquals(
++                0,
++                run.director.state.value.interaction
++                    ?.index,
++            )
++            run.director.intent(Intent.Resume)
++            run.advanceUntilIdle()
++            settleShell()
++            run.advanceUntilIdle()
++            assertTrue(run.director.state.value.view.ended)
++        }
++
+     /** Both questions want the same app. The first one is answered somewhere else while he still thinks. */
+     @Test
+     fun aYesToTheLastQuestionNeverAnswersTheNextOne() =
