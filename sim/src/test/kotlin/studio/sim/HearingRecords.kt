@@ -41,10 +41,12 @@ internal class HearingRecords(
         journal: Journal,
         world: World,
         revealed: Int,
-    ): SittingView? {
+    ): SittingView? = open(saved(journal, world, revealed))
+
+    fun open(save: ByteArray): SittingView? {
         val steps = Steps()
         val scope = CoroutineScope(steps)
-        val store = AtomicStore(Shelf(mutableMapOf(AtomicStore.MAIN to saved(journal, world, revealed))))
+        val store = AtomicStore(Shelf(mutableMapOf(AtomicStore.MAIN to save)))
         val loader = Loader(scope, Shop(), { store }, Still, io = steps, dispatcher = steps)
         var opened: Outcome<TitleSession>? = null
         scope.launch { opened = loader.open(title.manifest.id) }

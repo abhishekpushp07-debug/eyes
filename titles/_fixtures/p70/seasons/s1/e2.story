@@ -22,8 +22,7 @@
 - [ok] Let her answer => Miss Odell: "Nine hundred, for a parcel of ninety? I would have, if he had asked." · Dunne: "Would have. Thank you." {TALKED}
 * 05:31 · Dunne: "Then explain this to me." · He lays a slip on the table, very gently.
 + P07 | Release slip | Parcel 4471, released to bearer. 3 March, 22.15. Signed I. Odell.
-* Dunne: "Her name. Friday night, a quarter past ten. She let it go herself."
-* 05:34 · Dunne: "Go on, Pell. Look at it for as long as you like."
+* 05:34 · Dunne: "Look at it for as long as you like, Pell. Her name. Friday night, a quarter past ten. She let it go herself."
 ? What do you show the inspector?
 - [ok] The custody sheet => Dunne reads it. He reads the slip. He reads the sheet again. · Nobody speaks. The clock does. · Miss Odell: "On Friday night I was in this chair, Inspector. You brought me soup." {CHAIR}
 - [x] The counter receipt => Dunne: "That was Thursday's quarrel. I'm on Friday's."

@@ -4,6 +4,7 @@ import org.junit.ClassRule
 import org.junit.rules.TemporaryFolder
 import studio.engine.sitting.SittingView
 import studio.engine.vm.Input
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
 import studio.script.model.story.Sittings
@@ -15,22 +16,15 @@ import kotlin.test.assertTrue
 
 /** The robot goes to the hearing of the practice title, and a second clerk takes the minutes. */
 internal class SittingSimTest {
-    private val sitting =
-        Sittings.TABLE
-            .of(pack)
-            .orEmpty()
-            .values
-            .single()
+    private val sitting = pack.sitting()
     private val roads = HearingRoads(data.title, pack, sitting)
     private val records = HearingRecords(data.title, pack)
-    private val minutes =
-        HearingMinutes(
-            pack,
-            sitting,
-            data.title.cast.contacts
-                .associate { it.name to it.id },
-            ::paper,
-        )
+    private val minutes = minutes(pack, sitting)
+
+    private fun minutes(
+        pack: EpisodePack,
+        sitting: Sitting,
+    ) = HearingMinutes(pack, sitting, data.title.cast.contacts.associate { it.name to it.id }, ::paper)
 
     private fun paper(item: Target): String =
         when (item) {
@@ -99,13 +93,60 @@ internal class SittingSimTest {
 
     private fun List<Target.Against>.pins() = mapNotNull { (it.target as? Target.Pin)?.id }.toSet()
 
+    /** Few roads, and on them every answer and every clock. */
+    private fun some(met: MutableSet<Any> = mutableSetOf()): List<Road> =
+        roads.few().filter { road -> (road.answers + road.inputs.filter(::plain)).filter(met::add).isNotEmpty() }
+
+    /** The phone goes into the pocket after every answer. Whoever takes it out again sits in the same room. */
+    @Test
+    fun whoeverComesBackFindsTheRoomAsHeLeftIt() {
+        val asked = mutableSetOf<Int?>()
+        for (road in some()) {
+            for ((left, save) in HearingEvening(data.title, pack, road, closing(road)).left()) {
+                val back = assertNotNull(records.open(save))
+                assertEquals(left.facts(), back.facts(), "${road.given}")
+                asked += back.move?.ask
+            }
+        }
+        assertEquals(sitting.moves.mapNotNull(pack::question).toSet(), asked - null)
+    }
+
+    private fun SittingView.facts() =
+        listOf(floor, speaker, asked, move?.ask, outcome, called, exhibits.map { Triple(it.mark, it.by, it.label) }) +
+            record.lines.map { Minute(it) to it.at }
+
+    /**
+     * The robot speaks to the machine. A player has only his table: what the robot lays there he can lay there too, and at
+     * every question there is a paper he can lay the moment the words are said, without a look at the record.
+     */
+    @Test
+    fun whatTheRobotLaysAPlayerCanLay() {
+        for (pack in data.episodes) {
+            val sitting = pack.sitting()
+            val roads = HearingRoads(data.title, pack, sitting)
+            val minutes = minutes(pack, sitting)
+            val few = roads.few()
+            val papers = roads.accepted.filterIsInstance<Input.Submit>().filter { it.target is Target.Against }
+            val evenings = few.map { HearingEvening(data.title, pack, it, minutes.rows(it.step.world).last().seq, papers) }
+            val laid = evenings.flatMap { it.laid.entries }.filter { it.key in papers }
+            assertEquals(emptySet(), laid.filterNot { it.value }.map { it.key }.toSet(), pack.header.name)
+            val now = evenings.flatMap { it.atOnce }.toSet()
+            val tables = sitting.moves.filter { it.kind == Sitting.MoveKind.EXHIBIT || it.kind == Sitting.MoveKind.CHAIN }
+            assertEquals(tables.mapNotNull(pack::question).toSet(), now, pack.header.name)
+        }
+    }
+
+    private fun EpisodePack.sitting(): Sitting =
+        Sittings.TABLE
+            .of(this)
+            .orEmpty()
+            .values
+            .single()
+
     @Test
     fun theRecordOfAnEveningIsTheOneItsSaveGivesBack() {
         val met = mutableSetOf<Any>()
-        val some =
-            roads.few().filter { road ->
-                (road.answers + road.inputs.filter(::plain)).filter(met::add).isNotEmpty()
-            }
+        val some = some(met)
         assertEquals(emptySet(), sitting.answers() - met, "Nobody gives this answer")
         assertTrue(met.any { it is Input.Timeout }, "He never lets a clock run out")
         for (road in some) {

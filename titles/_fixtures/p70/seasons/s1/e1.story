@@ -58,7 +58,7 @@
 ? Anything else for this witness?
 - [x] Where is the parcel now? => Miss Odell: "I was told it never came." · Marsh: "Told by whom?" · Fenn is on his feet before she can answer. · Fenn: "That is the depot's business."
 - [ok] No. Thank you, Miss Odell => She looks almost sorry that it is over.
-* 10:26 · Marsh: "You say the counter was open after nine. One paper is a story, Pell. Show me two."
+* 10:26 · Fenn: "Then it stands. The counter was shut at nine." · Marsh: "One paper against that is a story, Pell. Show me two."
 ? What carries it?
 - [ok] One of hers, and Bea's message => Marsh: "Her own paper, and a driver with no reason to love either of you." · She writes for a long time. {TWO}
 - [x] The receipt and the register => Marsh: "Her stamp and her hand. That is one voice saying it twice."

@@ -74,7 +74,7 @@ present = "tool"
 tool = "exhibit"
 resolve = "optional"
 route = "scene"
-until = 'event("10:26 · Marsh: "You say the counter was open")'
+until = 'event("10:26 · Fenn: "Then it stands")'
 missLimit = 3
 [[choice.claim]]
 id = "stamp"
@@ -96,14 +96,14 @@ resolve = "commit"
 route = "scene"
 missLimit = 3
 [[choice.claim]]
-id = "open"
-from = 'text("the counter was open after nine")'
+id = "shut"
+from = 'text("The counter was shut at nine.")'
 [[choice.option]]
 at = "One of hers"
-targets = ['chain(open, 2, pin(P01), pin(P02), line(register, 4), pin(P05), message(bea, "I was at her side hatch"))']
+targets = ['chain(shut, 2, pin(P01), pin(P02), line(register, 4), pin(P05), message(bea, "I was at her side hatch"))']
 [[choice.option]]
 at = "The label and the house rules"
-targets = ["against(open, set(pin(P03), pin(P04)))"]
+targets = ["against(shut, set(pin(P03), pin(P04)))"]
 
 [[choice]]
 at = "Which paper do you sign?"
