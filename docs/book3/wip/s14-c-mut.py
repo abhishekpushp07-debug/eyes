@@ -1,7 +1,7 @@
 # Copy all s14-c-* without the prefix into a folder, and set S (that folder) and R/T (S/tree, a worktree of its own: git worktree add --detach) in them.
 # mut.py on|off|report <plan.py>. Every break of a plan is written into the sources at once and sleeps until its number is set.
 import sys, os, json, subprocess
-R = '/tmp/claude-0/s/194188558966/scratchpad/c/tree/'; S = '/tmp/claude-0/s/194188558966/scratchpad/c/'
+R = '/tmp/s14/c2/tree/'; S = '/tmp/s14/c2/'
 plan = {}; exec(open(sys.argv[2]).read(), plan)
 B = plan['BREAKS']; MAIN = R + 'surfaces/src/main/kotlin/studio/surfaces/'
 SWITCH = R + 'surfaces/src/main/kotlin/studio/Mutant.kt'; RUNNER = R + 'surfaces/src/test/kotlin/studio/surfaces/MutantRunTest.kt'
@@ -53,11 +53,15 @@ class MutantRunTest {
                 override fun describe() = "no pictures"
             }
         for ((id, names) in plan.withIndex()) {
+            if (File("/tmp/s14/c2/stop").exists()) return
             System.setProperty("studio.mutant", "$id")
             val request = Request.classes(*names.map { Class.forName(it) }.toTypedArray()).filterWith(filter)
             val result = JUnitCore().run(request)
             val failed = result.failures
-            out.appendText("$id ${failed.size} ${result.runCount} " + failed.take(3).joinToString(" ## ") { it.description.methodName + "|" + it.message.orEmpty().replace("\\n", " ").take(140) } + "\\n")
+            // What failed by assertion comes first: an error of the machine catches nothing.
+            val said = failed.sortedBy { it.exception !is AssertionError }
+            out.appendText("$id ${failed.size} ${result.runCount} " + said.take(4).joinToString(" ## ") { it.exception.javaClass.simpleName + ":" + it.description.methodName + "|" + it.message.orEmpty().replace("\\n", " ").take(140) } + "\\n")
+            if (failed.any { it.exception is VirtualMachineError }) return
         }
         System.clearProperty("studio.mutant")
     }
@@ -65,8 +69,12 @@ class MutantRunTest {
 ''')
 else:
     L = [l.split(' ', 3) for l in open(OUT).read().splitlines()]
+    kinds = {'CAUGHT': 0, 'ERROR': 0, 'GREEN': 0}
     for n, k, ran, rest in L:
         n = int(n)
-        if n == 0: print('unbroken:', k, 'failed of', ran, rest)
-        else: print('CAUGHT' if k != '0' else 'GREEN ', n, B[n-1][0].split('/')[-1], '|', B[n-1][1].strip()[:60].replace('\n', ' '), '->', B[n-1][2].strip()[:80].replace('\n', ' '), '|', rest[:200])
-    print(sum(k != '0' and n != '0' for n, k, *_ in L), 'of', len(B), 'caught,', len(L) - 1, 'ran')
+        if n == 0: print('unbroken:', k, 'failed of', ran, rest); continue
+        first = rest.split(':')[0]
+        kind = 'GREEN' if k == '0' else 'CAUGHT' if first in ('AssertionError', 'ComparisonFailure', 'AssertionFailedError') else 'ERROR'
+        kinds[kind] += 1
+        print(kind.ljust(6), n, B[n-1][0].split('/')[-1], '|', B[n-1][1].strip()[:60].replace('\n', ' '), '->', B[n-1][2].strip()[:80].replace('\n', ' '), '|', rest[:200])
+    print(kinds, 'of', len(B), '-', len(L) - 1, 'ran. ERROR: red, but by no assertion')

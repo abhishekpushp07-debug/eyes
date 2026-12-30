@@ -107,7 +107,14 @@ internal fun breathing(
         room.frames = rememberCoroutineScope().coroutineContext[MonotonicFrameClock] as BroadcastFrameClock
         StudioTheme(dark = false, reduceMotion = still) {
             CompositionLocalProvider(LocalHapticPlayer provides { room.felt += it }) {
-                hearingDesk { hearing(room.sheet, hearingRoom, room.state, HearingActs({ _, _, _ -> }, { room.fetched++ })) }
+                hearingDesk {
+                    hearing(
+                        room.sheet,
+                        hearingRoom,
+                        room.state,
+                        HearingActs({ _, _, _ -> }, { room.fetched++ }),
+                    )
+                }
             }
         }
     }) {

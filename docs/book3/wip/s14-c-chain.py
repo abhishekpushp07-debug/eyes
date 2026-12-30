@@ -30,3 +30,8 @@ BREAKS=[
 (P,'            ?.let(::takeOut)','            ?.takeIf { !# }\n            ?.let(::takeOut)',T),
 (P,'val question = move?.let { it.ask to it.voices }','val question = move?.let { (if (#) 0 else it.ask) to it.voices }',Q),
 ]
+BREAKS+=[
+(C,'clickable(onClickLabel = Studio.lexicon.text(OUT)','clickable(onClickLabel = if (#) null else Studio.lexicon.text(OUT)',T),
+(C,'if (Studio.reduceMotion) snap() else MotionTokens.timed(OPENING_MS)','if (Studio.reduceMotion && !#) snap() else MotionTokens.timed(OPENING_MS)',T),
+(C,'        if (Studio.reduceMotion && !','        if (Studio.reduceMotion && !',T) if False else (C,'if (open) END else START,\n','if (open) END else START,\n        if (#) snap() else\n',T),
+]

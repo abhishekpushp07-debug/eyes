@@ -1,6 +1,6 @@
 #!/bin/bash
 cd /home/user/eyes-c
-S=/tmp/claude-0/s/194188558966/scratchpad/c
+S=/tmp/s14/c2
 jar() { find ~/.gradle/caches/modules-2 -name "$1" 2>/dev/null | head -1; }
 detekt=$(jar 'detekt-cli-*-all.jar'); rules=$S/tree/build-logic/convention/build/libs/convention.jar
 mapfile -t files < <({ git diff --name-only --diff-filter=d HEAD; git ls-files -o --exclude-standard; [ -n "$1" ] && git diff --name-only $1 HEAD; } | grep -E '\.kt$' | sort -u)

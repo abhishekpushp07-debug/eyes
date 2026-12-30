@@ -1,0 +1,106 @@
+First run (36 of allplans.py, before the join of 01:24; three tests of ObjectionMountedTest were red unbroken):
+0 3 113 aWordInTheLastMomentCounts|Check failed. ## atTheEndTheAnswerIsOnTheRecord|expected:<[Theo: So it was the driver you saw at the gate?, Ada: No objection
+1 1 36 theRowStandsStillForTheWholeQuiet|expected:<[Proof 1 of 2: Gate book. 21:12, in, one van, Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: still empt
+2 1 32 aFullRowTakesNothingMore|actual value is null
+3 1 36 aProofThatCameTooLateIsNotInTheRow|expected:<[Proof 1 of 2: Gate book. 21:12, in, one van, Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: Gate book
+4 1 36 whoeverMayTryAgainBeginsWithAnEmptyRow|expected:<[Proof 1 of 2: still empty., Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: Gate book. 21:12, in, 
+5 1 36 nothingIsTakenOutInTheQuiet|expected:<[Proof 1 of 2: Gate book. 21:12, in, one van, Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: still empty., Pr
+6 1 32 takingOneOutClosesTheRow|actual value is not null expected null, but was:<androidx.compose.ui.semantics.SemanticsNode@641f635c>
+7 5 32 nothingIsTakenOutInTheQuiet|expected:<[Proof 1 of 2: Gate book. 21:12, in, one van, Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: Gate book. , Pro
+8 1 36 heFeelsThatAProofLies|expected:<[HapticSpec(primitives=[Prim(primitive=Tick, scale=0.55, delayMs=0)], timings=[12], amplitudes=[74])]> but was:<[]>
+9 1 32 onlyTheTwoThatAreMeantAreNamed|expected:<[Both of these stand in one place: Gate book., null, Both of these stand in one place: Gate book.]> but was:<[Bo
+10 10 32 nothingIsTakenOutInTheQuiet|expected:<[Proof 1 of 2: Gate book. 21:12, in, one van, Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: Gate book. 21:
+11 1 32 onlyTheTwoThatAreMeantAreNamed|expected:<[Both of these stand in one place: Gate book., null, Both of these stand in one place: Gate book.]> but was:<[B
+12 6 32 onlyTheTwoThatAreMeantAreNamed|expected:<[Both of these stand in one place: Gate book., null, Both of these stand in one place: Gate book.]> but was:<[n
+13 0 36 
+14 1 36 theNextClaimHasARowOfItsOwn|One paper needs no row expected:<[]> but was:<[Proof 1 of 2: still empty., Proof 2 of 2: still empty.]>
+15 1 32 theOneBetweenThemIsNotMeant|expected:<[14.0, 14.0]> but was:<[18.0, 6.0]>
+16 1 32 theRingIsWholeUntilTwoOfThemAreOneVoice|Expected value to be true.
+17 1 32 theOneBetweenThemIsNotMeant|[0.9241892, 0.9241892, 0.9241892]
+18 5 32 twoLinesOfOnePaperAreOneProof|No 'Gate book' on the table ## onlyTheTwoThatAreMeantAreNamed|No 'Gate book' on the table ## whatHeTookOutIsNotLaidDownWit
+19 2 32 aJoinIsOpenOnlyWhileBothProofsLieThere|actual value is not null expected null, but was:<0..1> ## theRingIsWholeUntilTwoOfThemAreOneVoice|expected:<[10.0
+20 5 36 onlyTheTwoThatAreMeantAreNamed|expected:<[Both of these stand in one place: Gate book., null, Both of these stand in one place: Gate book.]> but was:<[n
+21 1 32 theClaimAndEveryProofStandThereInWords|expected:<[Gate book, page forty, 21:12 · in, one van, Weighbridge ticket, One van, 21:12]> but was:<[21:12 · i
+22 1 32 theClaimAndEveryProofStandThereInWords|expected:<[Gate book, page forty, 21:12 · in, one van, Weighbridge ticket, One van, 21:12]> but was:<[Gate book,
+23 1 32 theClaimAndEveryProofStandThereInWords|[Kit, Theo, Nell, Ada, Proof, Proof, All papers, Weighbridge ticket, Rules of the yard, sheet two, Gate book, pag
+24 12 32 nothingIsTakenOutInTheQuiet|Collection contains no element matching the predicate. ## aPaperThatIsLaidWholeLeavesTheHand|Collection contains no element
+25 1 32 withLargeLettersEveryPlaceIsReached|Expected value to be true.
+26 6 32 twoLinesOfOnePaperAreOneProof|actual value is null ## aVoiceHeDoesNotKnowIsOneHand|actual value is null ## takingOneOutClosesTheRow|actual value is null
+27 1 32 fetchingItAgainTakesItOutOfTheRow|expected:<[Proof 1 of 2: still empty., Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: Weighbridge ticket. , Proo
+28 1 36 theNextClaimHasARowOfItsOwn|expected:<[Proof 1 of 2: still empty., Proof 2 of 2: still empty.]> but was:<[Proof 1 of 2: Gate book. 21:12, in, one van, P
+29 1 32 takingOneOutClosesTheRow|A screen reader says what a touch does expected:<Take it out> but was:<null>
+30 1 32 aJoinOpensInItsTime|[0.0, 0.0, 0.15924072, 0.7979431, 2.2244263, 4.1100464, 5.5618896, 6.515442, 7.1401978, 7.5474854, 7.802124, 7.943695, 7.997925, 8.0
+31 1 32 aJoinOpensInItsTime|[0.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0] expected:<false> but was:<true>
+32 5 34 theLightGrowsFromTheNumberAndEndsWithThePaper|List is empty. ## aWordInTheLastMomentCounts|Check failed. ## atTheEndTheAnswerIsOnTheRecord|expected:<[Th
+33 6 34 nothingMovesAndNothingIsComposedWhileHeDecides|expected:<[Rect.fromLTRB(0.0, 132.0, 1.0, 133.0), Rect.fromLTRB(8.0, 199.0, 404.0, 247.0), Rect.fromLTRB(
+34 4 34 theQuestionStandsThereInFullAndTheCursorWaitsForTheAnswer|expected:<[false, true]> but was:<[true, false]> ## aWordInTheLastMomentCounts|Check failed. #
+35 3 34 aWordInTheLastMomentCounts|Check failed. ## atTheEndTheAnswerIsOnTheRecord|expected:<[Theo: So it was the driver you saw at the gate?, Ada: No objection
+36 4 34 theCursorGoesBackWhenNobodyIsAboutToSpeak|expected:<[true, false]> but was:<[false, true]> ## aWordInTheLastMomentCounts|Check failed. ## atTheEndTheAns
+
+Second run (rest.py), number in the plan, failures, tests, first failures:
+0 0 113 
+1 1 36 AssertionError:whoeverMayTryAgainBeginsWithAnEmptyRow|expected:<Against(claim=ClaimId(value=home), target=SetOf(items=[Line(file=ticket, number=1), Line(file=gatebook, number=2)], enough=2))> bu
+2 6 32 AssertionError:aPaperOfWhichALineIsLaidLacksACorner|expected:<A part of it is already laid down> but was:<null> ## IllegalStateException:twoLinesOfOnePaperAreOneProof|No 'Gate book' on the table ## IllegalStateExc
+3 13 32 AssertionError:aProofThatCameTooLateIsNotInTheRow|expected:<[Proof 1 of 2: Gate book. 21:12, in, one van, Proof 2 of 2: still empty.]> but was:<[Proof 2 of 2: still empty.]> ## AssertionError:onlyTheTwoThatAreMea
+4 2 34 AssertionError:theGroundIsNotGivenAway|[Theo speaks., Line 1. Theo: So it was the driver you saw at the gate?, Record, The van in the yard, Line 1. Theo: So it was the driver you  ## NoSuchElementException:theLigh
+5 3 34 AssertionError:nothingMovesAndNothingIsComposedWhileHeDecides|expected:<[Rect.fromLTRB(0.0, 132.0, 1.0, 133.0), Rect.fromLTRB(8.0, 199.0, 404.0, 247.0), Rect.fromLTRB(8.0, 247.0, 404.0, 295.0), Rect.fro ## Asserti
+6 1 34 AssertionError:theQuestionStandsThereInFullAndTheCursorWaitsForTheAnswer|expected:<[false, true]> but was:<[true, false]>
+7 1 34 AssertionError:theQuestionStandsThereInFullAndTheCursorWaitsForTheAnswer|Expected value to be true.
+8 1 34 AssertionError:theCursorGoesBackWhenNobodyIsAboutToSpeak|expected:<[true, false]> but was:<[false, true]>
+9 1 27 AssertionError:thePaperHeReadsSinksForAsLongAsItLasts|actual value is null
+10 1 27 AssertionError:whatLiesUnderHisWordIsOutOfReach|A screen reader does not find it either expected null, but was:<androidx.compose.ui.semantics.SemanticsNode@78f55177>
+11 3 27 AssertionError:nothingMovesAndNothingIsComposedWhileHeDecides|Rect.fromLTRB(8.0, 145.0, 404.0, 915.0) is not over Rect.fromLTRB(328.0, 843.0, 412.0, 915.0) ## AssertionError:theLightGrowsFromTheNumberAndEndsWithT
+12 1 27 AssertionError:aFingerThatComesTooLateDoesNotSendHimAway|expected:<0> but was:<1>
+13 1 27 AssertionError:aFingerThatComesTooLateDoesNotSendHimAway|expected:<0> but was:<1>
+14 1 27 AssertionError:aFingerThatComesTooLateDoesNotSendHimAway|The next one is meant expected:<1> but was:<0>
+15 4 27 AssertionError:aTouchInTheLastFrameCountsAndOneAtTheVeryEndDoesNot|expected:<[]> but was:<[true]> ## AssertionError:whoeverHasAClockLetsItPassByWaiting|expected:<1.0> but was:<0.0> ## AssertionError:aTouchThatDoe
+16 2 27 AssertionError:aTouchInTheLastFrameCountsAndOneAtTheVeryEndDoesNot|expected:<[]> but was:<[true]> ## AssertionError:aTouchThatDoesNotCountIsNotFelt|expected:<[]> but was:<[HapticSpec(primitives=[Prim(primitive=Ti
+17 2 27 AssertionError:itEndsOnlyOnce|expected:<[true]> but was:<[true, true]> ## AssertionError:aWordThatWasNotTakenCanBeSaidAgain|Twice in one moment is once expected:<false> but was:<true>
+18 2 27 AssertionError:aTapInTheFirstMomentDoesNotCount|expected:<[]> but was:<[true]> ## AssertionError:aTouchThatDoesNotCountIsNotFelt|expected:<[]> but was:<[HapticSpec(primitives=[Prim(primitive=Tick, scale=0.55, del
+19 1 27 AssertionError:whoeverComesBackIsNotKeptWaitingAgain|expected:<[true]> but was:<[]>
+20 2 27 AssertionError:withoutAClockItWaitsAndMayBeLetPass|expected:<[false]> but was:<[true]> ## AssertionError:whoeverLetsItPassHearsTheAnswer|expected:<[1]> but was:<[0]>
+21 1 27 IllegalStateException:aWordThatWasNotTakenCanBeSaidAgain|Check failed.
+22 1 27 IllegalStateException:aWordThatWasNotTakenCanBeSaidAgain|Check failed.
+23 1 27 AssertionError:withoutAClockNothingMoves|Expected value to be false.
+24 6 27 AssertionError:whoeverHasAClockLetsItPassByWaiting|expected:<1.0> but was:<0.5> ## AssertionError:threeTimesAsLongIsAThirdOfTheWay|Expected <0.16662501> with absolute tolerance <0.001>, actual <-0.16670835>. ## A
+25 1 27 AssertionError:theLightGrowsFromTheNumberAndEndsWithThePaper|[110, 155, 224, 270]
+26 1 27 AssertionError:theLightGrowsFromTheNumberAndEndsWithThePaper|The light falls beside the paper
+27 1 27 AssertionError:theLightGrowsFromTheNumberAndEndsWithThePaper|[64, 64, 64, 64]
+28 1 27 AssertionError:whatLiesUnderHisWordIsOutOfReach|expected:<0> but was:<1>
+29 2 27 AssertionError:whoeverHasAClockLetsItPassByWaiting|actual value is not null expected null, but was:<androidx.compose.ui.semantics.SemanticsNode@7c1b0570> ## AssertionError:aWordInTheLastMomentCounts|expected:<[Ob
+30 9 27 AssertionError:whoeverHasAClockLetsItPassByWaiting|actual value is not null expected null, but was:<androidx.compose.ui.semantics.SemanticsNode@6c0b4edb> ## AssertionError:thePaperHeReadsSinksForAsLongAsItLasts|a
+31 1 27 AssertionError:aFingerThatCameDownInTimeCountsAndHeFeelsIt|expected:<[HapticSpec(primitives=[Prim(primitive=Tick, scale=0.55, delayMs=0)], timings=[12], amplitudes=[74])]> but was:<[]>
+32 2 27 AssertionError:aTapInTheFirstMomentDoesNotCount|expected:<[]> but was:<[true]> ## AssertionError:aFingerThatCameDownInTimeCountsAndHeFeelsIt|expected:<[true]> but was:<[]>
+33 5 27 IllegalStateException:withoutAClockItWaitsAndMayBeLetPass|Check failed. ## IllegalStateException:aWordInTheLastMomentCounts|Check failed. ## IllegalStateException:oneTouchStopsTheAnswer|Check failed. ## IllegalSt
+34 8 27 AssertionError:thePaperHeReadsSinksForAsLongAsItLasts|actual value is null ## AssertionError:withoutAClockItWaitsAndMayBeLetPass|actual value is null ## AssertionError:aWordInTheLastMomentCounts|expected:<[Object
+35 1 27 AssertionError:whatIsAskedWithAnotherToolIsNotStoppedWithAWord|expected:<[]> but was:<[Let it pass, Object]>
+36 1 27 AssertionError:whatIsNoSingleWordIsAskedInWords|expected:<[She breathes in. Do you let her answer?]> but was:<[Record, The van in the yard, 10:04, Theo, 1, So it was the driver you saw at 
+37 1 27 AssertionError:whatIsNoSingleWordIsAskedInWords|expected:<[She breathes in. Do you let her answer?]> but was:<[Record, The van in the yard, 10:04, Theo, 1, So it was the driver you saw at 
+38 4 27 AssertionError:aWordInTheLastMomentCounts|expected:<[0]> but was:<[1]> ## AssertionError:oneTouchStopsTheAnswer|expected:<[0]> but was:<[1]> ## AssertionError:aWordThatWasNotTakenCanBeSaidAgain|expected:<[0]> but
+39 1 27 AssertionError:hisTimeIsWhatTheDirectorSays|That is the time of another question expected:<true> but was:<false>
+40 4 27 AssertionError:theGroundIsNotGivenAway|expected:<[Let it pass, Object]> but was:<[Object]> ## AssertionError:aWordThatWasNotTakenCanBeSaidAgain|The question is still open expected:<[Let it pass, Object]> but was:
+41 1 27 AssertionError:hisTimeIsWhatTheDirectorSays|expected:<BreathTime(totalMs=8000, leftMs=3000, untilMs=90000, untimed=false)> but was:<BreathTime(totalMs=8000, leftMs=8000, untilMs=90000,
+42 1 27 AssertionError:hisTimeIsWhatTheDirectorSays|expected:<BreathTime(totalMs=8000, leftMs=3000, untilMs=90000, untimed=false)> but was:<BreathTime(totalMs=8000, leftMs=3000, untilMs=null, 
+43 5 27 AssertionError:aWordInTheLastMomentCounts|expected:<[Object]> but was:<[]> ## AssertionError:theGroundIsNotGivenAway|expected:<[Let it pass, Object]> but was:<[]> ## NoSuchElementException:oneTouchStopsTheAnswer|
+44 4 27 AssertionError:aWordInTheLastMomentCounts|Expected value to be true. ## AssertionError:atTheEndTheAnswerIsOnTheRecord|Expected value to be true. ## AssertionError:oneTouchStopsTheAnswer|Expected value to be true.
+45 2 27 AssertionError:theGroundIsNotGivenAway|[Theo speaks., Line 1. Theo: So it was the driver you saw at the gate?, Record, The van in the yard, Line 1. Theo: So it was the driver you  ## NoSuchElementException:theLig
+46 3 27 AssertionError:nothingMovesAndNothingIsComposedWhileHeDecides|expected:<[Rect.fromLTRB(0.0, 132.0, 1.0, 133.0), Rect.fromLTRB(8.0, 175.0, 404.0, 223.0), Rect.fromLTRB(8.0, 223.0, 404.0, 271.0), Rect.fro ## Assert
+47 1 10 AssertionError:onlyWhatEndsWithoutHimHurriesTheRoom|Expected value to be true.
+48 3 20 AssertionError:aLongSentenceIsWrittenRowAfterRow|Expected value to be true. ## AssertionError:aLineRunsInFromTheLeftInItsTime|[214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 
+49 1 20 AssertionError:whatStoodThereIsNotWrittenAgain|expected:<204> but was:<0>
+50 1 20 AssertionError:theOpenLineIsNeverBehindTheSlip|Line 5 is cut expected:<49.0> but was:<0.0>
+51 1 20 AssertionError:theOpenLineIsNeverBehindTheSlip|Line 5 is cut expected:<49.0> but was:<0.0>
+52 0 20 
+53 1 20 AssertionError:nothingMovesWhenALineIsWritten|It was Monday evening. at 1.5 expected:<[Rect.fromLTRB(16.0, 75.0, 344.0, 124.0), Rect.fromLTRB(16.0, 124.0, 344.0, 173.0), Rect.fromLTRB(16
+54 1 20 AssertionError:nothingMovesWhenALineIsWritten|It was Monday evening. at 1.0 expected:<[[47], [47], [47], [47], [47]]> but was:<[[35], [47], [47], [47], [47]]>
+55 4 28 AssertionError:aTouchOpensTheLineItMeans|expected:<[0]> but was:<[1]> ## AssertionError:aWrittenLineOpensAgainAndWhatHeTakesBackStaysStruck|expected:<[On Monday I had the key.]> but was:<[I opened the box.]> ## C
+56 17 28 AssertionError:aTouchOpensTheLineItMeans|expected:<[Line 4. Empty.]> but was:<[]> ## AssertionError:whatHeStruckIsReadOutAfterWhatStands|expected:<[Line 2. I opened the box. Struck out: I never opened it.]> but 
+57 2 28 AssertionError:aTouchOpensTheLineItMeans|expected:<[Line 4. Empty.]> but was:<[]> ## NoSuchElementException:aLineHeHadOpenedAgainIsStillOpen|Collection contains no element matching the predicate.
+58 1 28 AssertionError:aSentenceInThePlaceOfAWetOneIsWrittenToo|[214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214, 214]
+59 0 20 
+60 5 28 AssertionError:everySentenceCanBeReadInFullBeforeItIsChosen|expected:<[Pehle ek wapas lo., Line 4 par jawab aane wala hai. Kisi aur ki baari hai. Iska ek hissa rakha ja chuka hai, Yeh line chhod do]>  ## Assertio
+61 2 20 AssertionError:aPageThatWaitsAsksForNoFrames|Expected value to be false. ## AssertionError:heSeesWhichLineIsOpen|[0.4180944, 0.7557972]
+62 0 20 
+63 1 20 AssertionError:heSeesWhichLineIsOpen|[0.7557972, 0.7557972]
+64 2 20 AssertionError:aLongSentenceHasARuleUnderEveryRow|expected:<[1, 2, 2, 1, 1]> but was:<[1, 2, 2, 1, 0]> ## AssertionError:nothingMovesWhenALineIsWritten|It was Monday evening. at 1.0 expected:<[[47], [], [], [], [
+65 5 28 AssertionError:aTouchOpensTheLineItMeans|expected:<[Line 4. Empty.]> but was:<[Line 4. ]> ## AssertionError:whatHeStruckIsReadOutAfterWhatStands|expected:<[Line 4. Empty.]> but was:<[Line 4. ]> ## AssertionError:
