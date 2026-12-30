@@ -1,5 +1,5 @@
 base c74b512a4 (book3/s03). Second agent on step 1 of PAGE. Apply: tail -n +3 FILE | git apply --3way
-NOT run: everything. The tests were linted (6 files, ktlint 0, detekt 0) and never compiled.
+NOT run: the tests in :ui:phone and :app (linted, never compiled). The engine half ran: Notice tests, 58, 0 failed, red before the mend.
 diff --git a/app/src/test/kotlin/studio/app/book3/EveningDisk.kt b/app/src/test/kotlin/studio/app/book3/EveningDisk.kt
 new file mode 100644
 index 000000000..00e5a2f6c
@@ -162,6 +162,50 @@ index 50feee61d..b91903f6c 100644
      /** What the banner has no room for is how he knew. */
      @Test
      fun theBannerLeadsToEverythingItSays() =
+diff --git a/engine/src/main/kotlin/studio/engine/director/Notice.kt b/engine/src/main/kotlin/studio/engine/director/Notice.kt
+index c0e9a9060..fc6e77218 100644
+--- a/engine/src/main/kotlin/studio/engine/director/Notice.kt
++++ b/engine/src/main/kotlin/studio/engine/director/Notice.kt
+@@ -34,7 +34,7 @@ internal fun TitlePack.notice(
+     return Notice(context, sender, Graphemes.take(preview, PREVIEW_LIMIT), kind, item.seq)
+ }
+ 
+-/** An app that speaks for itself is quoted with its first words. In any other app a line is the narrator's. */
++/** A chat app speaks in its own lines, one from outside only in what it sends. All else there is the narrator's. */
+ private fun TitlePack.words(
+     id: AppId,
+     item: Item,
+@@ -42,7 +42,7 @@ private fun TitlePack.words(
+     val app = manifest.apps.firstOrNull { it.id == id } ?: return id.value
+     val said =
+         when (item) {
+-            is Item.Narration -> item.beats.firstOrNull()
++            is Item.Narration -> item.beats.firstOrNull()?.takeIf { app.kind == CHAT }
+             is Item.Pill -> item.event.fields["perms"]?.let(::wish) ?: item.event.fields["text"]
+             else -> null
+         }
+@@ -52,7 +52,8 @@ private fun TitlePack.words(
+ private fun TitlePack.wish(what: String): String =
+     Lexicon.layered(Words.of(manifest.locale), Lexicon(lexicon)).text(P53Words.ASKS, "what" to what)
+ 
+-private val speaking = setOf("chat", "external")
++private const val CHAT = "chat"
++private val speaking = setOf(CHAT, "external")
+ 
+ /** What an app has sent to the phone so far, wherever the player was. [app] is the name the story gives it. */
+ public fun RevealedWorld.sentBy(app: String): List<Item.Pill> =
+diff --git a/engine/src/test/kotlin/studio/engine/NoticeTest.kt b/engine/src/test/kotlin/studio/engine/NoticeTest.kt
+index 203680c95..9f9359d8f 100644
+--- a/engine/src/test/kotlin/studio/engine/NoticeTest.kt
++++ b/engine/src/test/kotlin/studio/engine/NoticeTest.kt
+@@ -96,6 +96,7 @@ internal class NoticeTest {
+         assertEquals("Your ticket · track 2", preview("external", sent))
+         assertEquals("Wants permission: read your texts", preview("external", asks))
+         assertEquals("Halt", preview("files", told))
++        assertEquals("Halt", preview("external", told), "on its page this line stands as the narrator's")
+     }
+ 
+     private companion object {
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/SessionNoticesTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/SessionNoticesTest.kt
 index d6d0657f3..40f7f3f8e 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/SessionNoticesTest.kt
