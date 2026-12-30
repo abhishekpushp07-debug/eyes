@@ -57,6 +57,15 @@ class ReliefTest(unittest.TestCase):
                     found = beside(share, box, bare)
                     self.assertGreaterEqual(found, 1.6) if side in sides else self.assertLessEqual(found, 1.2)
 
+    def test_a_still_is_the_page_as_the_shader_lights_it_at_that_stop(self):
+        """A sheet that is darker, or lit from beside its stop, would jump as the lamp comes to rest."""
+        clean = relief.opened(self.files["img/e1/pad.webp"]).mean(axis=2)
+        for side, lamp in relief.LAMPS.items():
+            share = relief.opened(self.files[f"img/e1/pad-{side}.webp"]).mean(axis=2) / clean
+            apart = relief.blur(share - relief.light(self.heights, SIZE, lamp).mean(axis=2), 4)
+            with self.subTest(side):
+                self.assertLess(np.abs(apart).mean(), 0.006)
+
     def test_what_the_finger_finds_the_eye_finds_too(self):
         """On both roads. A touch's slack before that place, 8 dp of a small phone, neither of them finds anything."""
         slack = 8 / (0.4 * 360)  # LampHands: from overhead to the rim in 0.4 of the width
@@ -83,6 +92,13 @@ class ReliefTest(unittest.TestCase):
         faint = copy.deepcopy(PAD)
         faint["dent"][1]["change"]["weight"] = 0.4
         with self.assertRaisesRegex(ValueError, "dent 'time', left"):
+            relief.pressed(faint, HANDS)
+
+    def test_a_dent_that_only_the_lowest_lamp_shows_is_refused_too(self):
+        """A finger finds a dent from where a lamp begins to be low. There too the eye has to see it."""
+        faint = copy.deepcopy(PAD)
+        faint["dent"][1]["change"]["weight"] = 1.3
+        with self.assertRaisesRegex(ValueError, "dent 'time', right, edge of low"):
             relief.pressed(faint, HANDS)
 
     def test_a_dent_for_one_side_shows_from_that_side_alone(self):
