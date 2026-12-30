@@ -401,6 +401,63 @@ class DescribedClipTest {
         }
     }
 
+    @Test fun inlineReturnDuringNavigationKeepsTheFreshArmEvenWithoutDescriptions() {
+        for (missing in listOf(false, true)) {
+            val rows = if (missing) emptyList() else listOf(ClipInstant(68, "Second change"))
+            with(ClipRoute(ClipForm.MOMENT, small = false, rows = rows)) {
+                player.seekTo(13)
+                if (!missing) tap("DESCRIPTION")
+                val late = delayedConfirmation()
+                val menu = buttons()
+                val move = findButton(menu, if (missing) "NEXT" else "Second change")
+                lateinit var arm: ClipButton
+                afterCancel = {
+                    afterCancel = {}
+                    val dismiss = described.block()
+                    dismiss()
+                    arm = findButton(buttons(), "ARM")
+                }
+                move.activate()
+                assertEquals(13, player.frame())
+                assertEquals(25, engine.stillFrame())
+                move.activate()
+                arm.activate()
+                late()
+                assertEquals(0, confirmations)
+                tap("CONFIRM")
+                assertEquals(Moment(clip.assetId, 13), sent.single())
+            }
+        }
+    }
+
+    @Test fun replacementWithoutDescriptionsCanStepAndConfirmWithoutTheOldControls() {
+        with(ClipRoute(ClipForm.MOMENT, small = false)) {
+            tap("DESCRIPTION", "First change")
+            val late = delayedConfirmation()
+            val old = findButton(buttons(), "Second change")
+            lateinit var fresh: ClipRoute
+            lateinit var confirm: ClipButton
+            afterCancel = {
+                afterCancel = {}
+                fresh = ClipRoute(ClipForm.MOMENT, small = false, previous = question, rows = emptyList())
+                fresh.player.seekTo(12)
+                fresh.tap("NEXT", "ARM")
+                confirm = findButton(fresh.buttons(), "CONFIRM")
+            }
+            old.activate()
+            old.activate()
+            described.close()
+            late()
+            assertEquals(0, confirmations)
+            assertEquals(13, player.frame())
+            assertEquals(13, fresh.player.frame())
+            assertEquals(25, fresh.engine.stillFrame())
+            confirm.activate()
+            confirm.activate()
+            assertEquals(Moment(clip.assetId, 13), fresh.sent.single())
+        }
+    }
+
     @Test fun aReplacementDuringPresentationOrDepartureStopsTheOldMenuAndMove() {
         for (action in listOf(null, "NEXT", "Second change")) with(ClipRoute(ClipForm.MOMENT, small = false)) {
             tap("DESCRIPTION", "First change")

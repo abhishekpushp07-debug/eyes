@@ -64,6 +64,9 @@ Queuing a redraw during a lazy read stops the old traversal on that read, even o
 The interrupted direct call returns no controls. Keep the newer draw queued. If a cover intervenes,
 discard both draws and schedule a fresh presentation after dismissal. The reader must select
 the point and arm it again, even when the same timeline frame and fallback still are showing.
+A fresh draw inside cancellation can bind Arm immediately after dismissal. Use the
+matching P48.15 preview guard. A replacement missing its descriptions can still step
+and confirm on the strip. Its missing descriptions remain an intake defect.
 Keep scheduling, delivery and input serialized. Delaying a direct buttons call loses this protection.
 A rebind during a press's clock read retires that press. A completed arm on the same preview
 keeps its original deadline through a redraw. Expiry offers Arm again. Close the visit before
