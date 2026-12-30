@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
 /** What a player is told once: that a fader moves, and that the head turns. Whoever has done it is never told again. */
 @Suppress("MagicNumber")
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [Config.NEWEST_SDK])
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
 internal class ShownOnceTest {
     private val bench = BenchFixture.bench
     private val audio = QuietAudio(BenchFixture.TONE)

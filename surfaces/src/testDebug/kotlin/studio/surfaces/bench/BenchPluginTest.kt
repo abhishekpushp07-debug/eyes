@@ -23,6 +23,7 @@ import studio.script.model.story.SoundSide
 import studio.script.model.words.P62Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.ToolSession
+import studio.surfaces.clickable
 import studio.surfaces.description
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
@@ -205,7 +206,8 @@ internal class BenchPluginTest {
                 "asked in plain sight",
             )
             press()
-            assertEquals(listOf(answer), host.sent)
+            val glass = nodes().filter { it.clickable }.map { it.label + it.description }
+            assertEquals(listOf(answer), host.sent, "$language, misses ${missed.size}, on the glass $glass")
             play(Input.Submit(request.interaction.index, answer))
             nodes()
         }
