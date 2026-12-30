@@ -92,6 +92,11 @@ only a journal event.
 
 Derive awayItem only from a P33.07 Away report for the selected path.
 Call finishEpisode once on the current host to consume its final sample.
+An ended visit can read only that final checkpoint. If another controller
+selects the same run, the old visit loses both page and stage access.
+Matching elapsed time, span and speed after inverse edits do not suffice.
+The test interrupts a caption read from an active or paused visit, checks
+one current page on return, then repeats the switch during a final read.
 The held projection uses the director's active milliseconds. They exclude
 paused time and stop at the span cap. Reaching that cap alone never closes
 the stream. The test covers four synthetic paths with a trusted schedule.

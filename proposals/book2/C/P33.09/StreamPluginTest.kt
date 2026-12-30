@@ -26,6 +26,7 @@ import studio.script.model.ir.StreamCue
 import studio.script.model.ir.StreamCueKind.*
 
 fun main() {
+    selectedCheckpoint()
     pendingAndOpen()
     pendingCaptionTimeout()
     captionTransfer()
@@ -87,6 +88,59 @@ fun main() {
     check(next.tick(600_013) && page(3) is Live)
     check(next.tick(600_014) && page(3) == idle)
     println("P33.09 synthetic notice, three beat boundaries, stale routes, two rate edits and paused return")
+}
+
+private fun selectedCheckpoint() {
+    val app = AppId("a")
+    val definition = StreamDef("s", app, listOf(StreamCue(0, Open), StreamCue(1, Caption), StreamCue(2, End)))
+    val plugin = StreamPlugin(app, "F", "i", "A", "*", "-", Stage.Still("img"))
+    for (paused in listOf(false, true)) {
+        var read: (() -> Unit)? = null
+        val selector = StreamSelector(definition) {
+            when (it) {
+                0 -> StreamSource(listOf("N"), "T", "A")
+                1 -> {
+                    read?.invoke()
+                    StreamSource(listOf("X", "Y"))
+                }
+                else -> StreamSource(emptyList())
+            }
+        }
+        val run = RealtimeRun(60_000, StoryInstant(1), listOf(Cue(0, 1), Cue(1, 2), Cue(2, 3)))
+        val visit = StreamVisit(selector, run)
+        val first = checkNotNull(visit.attach(0))
+        check(first.change(2, Rate.DoubleTime) && visit.reveal(first, 1, 1) && first.tick(3))
+        val original = plugin.page(app, visit.current(), visit.opening) as Live
+        check(original.narration == listOf("X"))
+        if (paused) check(visit.pause(first, 3))
+        lateinit var owner: Host
+        val pages = mutableListOf<Live>()
+        fun deliver() {
+            val current = visit.current() ?: return
+            pages.add(plugin.page(app, current, visit.opening) as Live)
+        }
+        read = {
+            read = null
+            if (!paused) check(visit.pause(first, 3))
+            owner = checkNotNull(visit.attach(600_003))
+            check(owner.change(600_003, Rate.Extended) && owner.change(600_003, Rate.DoubleTime))
+            check(!owner.tick(600_002) && !first.tick(600_004))
+            deliver()
+        }
+        deliver()
+        check(pages == listOf(original) && !visit.reveal(first, 1, 2))
+        check(visit.finishEpisode(owner, 600_003) && visit.state() == StreamProjection.Ended("s", 3L))
+        val next = StreamDirector(run)
+        read = {
+            read = null
+            val replacement = checkNotNull(next.attach(10))
+            check(replacement.change(10, Rate.Extended) && replacement.change(10, Rate.DoubleTime))
+            check(!replacement.tick(9))
+        }
+        check(visit.state() == StreamProjection.None && read == null)
+        check(visit.state() == StreamProjection.None) { "Ended visit adopted a replacement checkpoint" }
+    }
+    println("P33.09 2 interrupted reads, 2 current pages, 2 final checkpoints isolated after inverse edits")
 }
 
 private fun pathBoundaries() {

@@ -11,18 +11,18 @@ import studio.engine.director.RealtimeRun.Snapshot
 internal class StreamDirector(private var run: RealtimeRun) {
     private var active: Host? = null
     private var waiting: Checkpoint? = run.checkpoint()
-    var episodeEnd: Long? = null
-        private set
-    val retired get() = active == null && waiting == null && episodeEnd == null
+    private var ended: Checkpoint? = null
+    val episodeEnd get() = ended?.activeMs
+    val retired get() = projectionSample() == null
 
     fun sample(host: Host): Checkpoint? =
         if (host === active && run.current(host)) run.checkpoint() else null
 
     /** Reads also work while paused and after episode end. Equal times can belong to different owners. */
     fun projectionSample(): Checkpoint? {
-        if (retired) return null
         active?.let { return sample(it) }
-        return run.checkpoint().takeIf { it === waiting || episodeEnd != null }
+        val selected = waiting ?: ended ?: return null
+        return selected.takeIf { it === run.checkpoint() }
     }
 
     fun current(host: Host, sample: Checkpoint) = host === active && run.current(host, sample)
@@ -98,7 +98,7 @@ internal class StreamDirector(private var run: RealtimeRun) {
     /** Only the episode host signals this. Reaching the end of a real-time span is insufficient. */
     fun finishEpisode(host: Host, now: Long): Boolean {
         if (!pause(host, now)) return false
-        episodeEnd = checkNotNull(waiting).activeMs
+        ended = checkNotNull(waiting)
         waiting = null
         return true
     }
