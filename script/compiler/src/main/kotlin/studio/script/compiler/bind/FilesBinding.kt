@@ -4,6 +4,7 @@ import studio.kernel.AssetId
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.SeasonId
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
 import studio.script.compiler.CheckedSeason
@@ -17,14 +18,19 @@ import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
 
-/** Resolve once the final operation indices and every season's binding blocks are available. */
+/**
+ * Resolve once the final operation indices and every season's binding blocks are available. A release needs the pages
+ * of every document up to the [last] episode of its season. The cut takes the others out with their file.
+ */
 internal fun TitleSource.bindFiles(
     seasons: List<CheckedSeason>,
     assets: AssetManifest,
     release: Boolean,
+    last: Map<SeasonId, Int> = emptyMap(),
 ): Outcome<FileDirectory?> =
     fileDeclarations().flatMap { directory ->
-        if (directory == null) Outcome.Ok(null) else FileResolver(directory, seasons, assets, release).resolve()
+        val needed = { at: FileOrigin -> release && at.episode <= (last[at.season] ?: Int.MAX_VALUE) }
+        if (directory == null) Outcome.Ok(null) else FileResolver(directory, seasons, assets, needed).resolve()
     }
 
 private data class LocatedBlock(
@@ -36,7 +42,7 @@ private class FileResolver(
     private val directory: FileDeclarations,
     private val seasons: List<CheckedSeason>,
     private val assets: AssetManifest,
-    private val release: Boolean,
+    private val needed: (FileOrigin) -> Boolean,
 ) {
     private val problems = mutableListOf<Problem>()
     private val bindings =
@@ -75,7 +81,7 @@ private class FileResolver(
         val ref = directory.ref("${entry.path}.${entry.link.key}")
         val source = content(entry)
         if (source == null) return missing(ref, "Expected one matching file source")
-        if (release && source is FileContent.Document && source.lineCount == EMPTY) {
+        if (source is FileContent.Document && source.lineCount == EMPTY && needed(source.origin)) {
             return missing(ref, "Supply the document pages before release")
         }
         val at = directory.ref("${entry.path}.visibleFrom")

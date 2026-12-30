@@ -106,7 +106,7 @@ internal class KeyRotationTest {
     }
 
     private fun seal(out: Path) =
-        arrayOf("seal", "$compiled", "--through", "s1/e01", "--doors", "none", "--out", "$out")
+        arrayOf("seal", "$compiled", "--through", "s1/e01", "--doors", "none", "--out", "$out", "--draft", "a test")
 
     private fun sealed(store: ThrowawayStore): Path {
         val out = Files.createTempDirectory("sealed-")

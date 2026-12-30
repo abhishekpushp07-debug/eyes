@@ -27,6 +27,13 @@ public class StepFrame internal constructor(
     public val moves: List<String>,
 )
 
+/** What a round of testers waits for: the [seasons], the same ones interrupted, and what the choices are good for later. */
+public class RoundSeasons(
+    public val seasons: ThroughEpisode,
+    public val putDown: PutDown,
+    public val carried: CarriedOver,
+)
+
 public class SimStudio(
     private val root: Path,
 ) {
@@ -63,10 +70,26 @@ public class SimStudio(
     ): ThroughEpisode? =
         stage(request)?.run { RobotRound(inputs.title, episodes, playtest).play(request, closed, torn(request.seed)) }
 
+    /** [seasons] and everything else a round asks, in one reading of the title. Null also while a later episode is not compiled. */
+    public fun round(
+        request: SimRequest,
+        closed: Set<String> = emptySet(),
+    ): RoundSeasons? =
+        stage(request)?.run {
+            val written = whole ?: return null
+            RoundSeasons(
+                RobotRound(inputs.title, episodes, playtest).play(request, closed, torn(request.seed)),
+                PutDownRun(inputs.title, episodes).play(request.runs, request.seed),
+                carriedOver(inputs.title, written, episodes.size),
+            )
+        }
+
     private class Staged(
         val inputs: CompiledInputs,
         val episodes: List<LoweredEpisode>,
         val playtest: Playtest,
+        /** With the episodes that are not played. Null when one of them is not the compiled one. */
+        val whole: List<LoweredEpisode>?,
     ) {
         /** Episodes in which it matters which phone he takes up first. */
         fun torn(seed: Long): Int = episodes.indices.count { !inputs.agree(it.inc(), Rng(seed)) }
@@ -80,14 +103,13 @@ public class SimStudio(
         val rules = expectations(author, inputs.episodes.size) ?: return null
         val end = request.episode ?: inputs.episodes.size
         if (end !in FIRST..inputs.episodes.size || source.size != inputs.episodes.size) return null
-        val selected =
-            source.take(end).mapIndexed { index, written ->
-                val pack = inputs.episodes[index]
-                if (written.sources.refs.size != pack.ops.size) return null
-                LoweredEpisode(pack, written.sources)
+        val written =
+            source.zip(inputs.episodes) { episode, pack ->
+                LoweredEpisode(pack, episode.sources).takeIf { episode.sources.refs.size == pack.ops.size }
             }
+        val selected = written.take(end).map { it ?: return null }
         val playtest = Playtest(inputs.title, selected, EndingRules.from(rules.endings), rules.season)
-        return Staged(inputs, selected, playtest)
+        return Staged(inputs, selected, playtest, written.filterNotNull().takeIf { it.size == written.size })
     }
 
     public fun step(
@@ -152,6 +174,9 @@ public class SimStudio(
             loaded
         }
     }
+
+    /** The folder in which the script of a title lies. */
+    public fun script(title: String): Path = source(title)
 
     private fun source(id: String): Path {
         val title = root.resolve("titles").resolve(id)

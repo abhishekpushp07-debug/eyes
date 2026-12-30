@@ -1,0 +1,164 @@
+[
+ [
+  "aPictureHasAnotherNameInEveryBuild",
+  "script/model/src/main/kotlin/studio/script/model/seal/KeyRing.kt",
+  "SecretKeySpec(keys.getValue(SealedPack.TITLE_SLOT), HMAC)",
+  "SecretKeySpec(ASSETS.encodeToByteArray(), HMAC)"
+ ],
+ [
+  "theIndexThatWasCheckedIsTheOneThatIsRead",
+  "script/model/src/main/kotlin/studio/script/model/seal/SealedFolder.kt",
+  "if (it == INDEX) plain else unseal(",
+  "if (plain.isEmpty()) plain else unseal("
+ ],
+ [
+  "everyTamperingMeetsItsOwnWall",
+  "script/model/src/main/kotlin/studio/script/model/seal/SealedFolder.kt",
+  "statement.title != title ->",
+  "statement.title != title && !statement.sealed ->"
+ ],
+ [
+  "noDigestOfAPlainFileStandsInASealedBuild",
+  "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+  "ring.place(path) to sealed",
+  "path to sealed"
+ ],
+ [
+  "whatIsNotFitForPlayersIsSealedOnlyWithAReason",
+  "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+  "options[DRAFT].orEmpty().trim().takeUnless",
+  "options[DRAFT].orEmpty().takeUnless"
+ ],
+ [
+  "aMissingPartOfTheSealIsRefused",
+  "build-logic/convention/src/main/kotlin/ReleaseSeals.kt",
+  "clear[name] ?: reject(\"a sealed title without ${name.substringAfterLast('/')}\")",
+  "clear[name] ?: byteArrayOf()"
+ ],
+ [
+  "onlyAKeyOfTheListVouchesAndOnlyForWhatItSigned",
+  "build-logic/convention/src/main/kotlin/ReleaseSeals.kt",
+  "if (!signed(statement, held(root + SIGNATURE), keys)) reject",
+  "if (!signed(statement, held(root + SIGNATURE), keys) && keys.isEmpty()) reject"
+ ],
+ [
+  "theStatementIsAboutThisTitleTheseFilesAndTheseEpisodes",
+  "build-logic/convention/src/main/kotlin/ReleaseSeals.kt",
+  "if (said[\"index\"] != files[INDEX]?.sha256) reject",
+  "if (said[\"index\"] == null) reject"
+ ],
+ [
+  "everySignedFileIsThereSealedAndNoOther",
+  "build-logic/convention/src/main/kotlin/ReleaseSeals.kt",
+  "else -> reject(\"an unexpected file in a sealed title\")",
+  "else -> listOf(SLOT)"
+ ],
+ [
+  "eachFileIsSealedWithTheKeyOfItsOwnSlot",
+  "build-logic/convention/src/main/kotlin/ReleaseSeals.kt",
+  "assetPath.matches(path) -> episodes + SLOT",
+  "assetPath.matches(path) -> episodes + SLOT + file.slot"
+ ],
+ [
+  "aSealedBuildHoldsNoOpenTitle",
+  "build-logic/convention/src/main/kotlin/ReleaseSeals.kt",
+  "if (sealedBuild && titles != requested) reject",
+  "if (sealedBuild && titles != requested && prefix.isEmpty()) reject"
+ ],
+ [
+  "aPictureExchangedInItsFolderIsNoLongerGivenOut",
+  "platform/src/main/kotlin/studio/platform/TitleFolders.kt",
+  "File(it, verdict.place(path)).lastModified()",
+  "File(it, path).lastModified()"
+ ],
+ [
+  "aRealOneIsAskedAboutOnlyWhenItIsNoLongerTheFileHeAccepted",
+  "panel/src/main/kotlin/studio/panel/round/StandIns.kt",
+  "val list = if (standIn.real) accepted.orEmpty() else placeholders",
+  "val list = placeholders + accepted.orEmpty()"
+ ],
+ [
+  "oneForAnAssetThatIsRealNowIsDoneWith",
+  "panel/src/main/kotlin/studio/panel/round/StandIns.kt",
+  "all.none { !it.real && it.asset == yes.asset }",
+  "met.none { !it.standIn.real && it.standIn.asset == yes.asset }"
+ ],
+ [
+  "theyStandInTheOrderInWhichAPlayerMeetsThem",
+  "panel/src/main/kotlin/studio/panel/round/StandIns.kt",
+  "compareBy({ it.season }, { it.episode })",
+  "compareBy { it.season }"
+ ],
+ [
+  "anEarlierSeasonIsThereToItsEndAndALaterOneNotAtAll",
+  "panel/src/main/kotlin/studio/panel/round/Round.kt",
+  "season < this.season || (season == this.season && episode <= through)",
+  "season == this.season && episode <= through"
+ ],
+ [
+  "everyBrokenFileIsRefusedWithItsField",
+  "panel/src/main/kotlin/studio/panel/round/Round.kt",
+  "if (!digests.matches(digest)) wrong",
+  "if (!digests.matches(digest.lowercase())) wrong"
+ ],
+ [
+  "aPlaceholderHasOneAssetAndOneDigest",
+  "panel/src/main/kotlin/studio/panel/round/Round.kt",
+  "written.count { it == name } > rows",
+  "written.count { it == name } > rows.inc()"
+ ],
+ [
+  "whatHeNeverSaidYesToIsToldAndStandsInNobodysWay",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+  "story.accepted == null ->",
+  "story.accepted.isNullOrEmpty() ->"
+ ],
+ [
+  "aPictureHeSaidYesToIsAskedAboutWhenItWasExchanged",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt",
+  "if (standIn.real) ACCEPTED else Round.FILE",
+  "if (standIn.real) Round.FILE else ACCEPTED"
+ ],
+ [
+  "theBuildSaysWhereAThingBelongs",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt",
+  "own to met.copy(episode = TITLE, season = FIRST)",
+  "own to met"
+ ],
+ [
+  "theWallpaperIsNoPictureOfTheDayOnWhichItIsSent",
+  "script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt",
+  "asked -> need.copy",
+  "asked && need.season == null -> need.copy"
+ ],
+ [
+  "aRealPictureThatWasExchangedSinceHisYesIsNotReleased",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+  "if (open > NONE) refuse",
+  "if (open < NONE) refuse"
+ ],
+ [
+  "aPaperOfALaterEpisodeMayWaitForItsPages",
+  "script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt",
+  "source.bindFiles(seasons, assets, options.release, last)",
+  "source.bindFiles(seasons, assets, options.release)"
+ ],
+ [
+  "aRoundOfTheSecondSeasonHoldsTheWholeFirstOne",
+  "script/compiler/src/main/kotlin/studio/script/compiler/RoundRelease.kt",
+  "at < end -> Int.MAX_VALUE",
+  "at < end -> through"
+ ],
+ [
+  "aRoundIsNotStoppedByWhatComesAfterIt",
+  "script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt",
+  ".withAssets(needed, resolver.resolve())",
+  ".withAssets(release, resolver.resolve())"
+ ],
+ [
+  "aStandInPassesOnlyAsTheFileHeSaidYesTo",
+  "script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt",
+  "it.id to it.sha256 in round.yes",
+  "round.yes.any { (id, _) -> id == it.id }"
+ ]
+]

@@ -3,6 +3,7 @@ package studio.panel.round
 import org.junit.Test
 import studio.engine.world.EpisodeKey
 import studio.kernel.SeasonId
+import studio.panel.BrokenHow
 import studio.panel.LostWhy
 import studio.panel.MiniTitle
 import studio.script.model.ir.Body
@@ -12,6 +13,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SysEvent
+import studio.script.model.story.StoryEvents
 import studio.testkit.Fixtures
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -21,7 +23,7 @@ import kotlin.test.assertTrue
 
 /** `operation phase` for lines of the practice title: a message, a reply, a picture, a clue, the clock, a call, and so on. */
 private val PLACES =
-    "13 17, 14 18, 16 17, 17 20, 18 21, 30 28, 40 22, 41 21, 44 20, 53 22"
+    "13 17, 14 18, 16 19, 17 20, 18 21, 30 28, 40 22, 41 21, 44 20, 53 22"
         .split(", ")
         .associate { it.substringBefore(' ').toInt() to it.substringAfter(' ').toInt() }
 
@@ -56,6 +58,29 @@ class PhaseOfTest {
         assertTrue("clock" in kinds && "exhibit" in kinds, "the table has moved: $kinds")
         for (kind in kinds) assertContains(plan, assertNotNull(PhaseOf.ofTool(kind), "Nobody entered $kind").phase)
         assertNull(PhaseOf.ofTool("unheard of"))
+    }
+
+    @Test
+    fun everyEventTheStoryKnowsHasAPhaseOfThePlan() {
+        val source = Fixtures.read("script/model/src/main/kotlin/studio/script/model/story/StoryEvents.kt")
+        val rows = Regex("""(?:String =|^) +"([a-z.]+)",?$""", RegexOption.MULTILINE).findAll(source)
+        val kinds = rows.map { it.groupValues.last() }.toList()
+        assertTrue("card" in kinds && kinds.containsAll(StoryEvents.silent), "the table has moved: $kinds")
+        for (kind in kinds) assertContains(plan, assertNotNull(PhaseOf.ofEvent(kind), "Nobody entered $kind").phase)
+        assertNull(PhaseOf.ofEvent("unheard.of"))
+    }
+
+    @Test
+    fun whatBrokeIsTheBuildersAndNeverTheWriters() {
+        for (at in pack.ops.indices) {
+            val under = PhaseOf.of(pack, at)
+            assertEquals(under.copy(by = Hands.BUILDER), PhaseOf.of(pack, at, BrokenHow.FELL))
+            for (how in BrokenHow.entries - BrokenHow.FELL) {
+                assertEquals(Hands.BUILDER, PhaseOf.of(pack, at, how).by)
+                assertEquals("Saves and updates", PhaseOf.of(pack, at, how).name)
+            }
+        }
+        assertContains(plan, PhaseOf.of(pack, FIRST, BrokenHow.BACKUP).phase)
     }
 
     @Test

@@ -48,6 +48,9 @@ private fun runCompiler(
         output.appendLine("Usage: studioc story check --loose <folder> [--report <file>]")
         output.appendLine("Usage: studioc save <file> [--against <compiled-title-dir>]")
         output.appendLine("Usage: studioc sim <title> [--runs N] [--seed S] [--episode E]")
+        output.appendLine(
+            "Usage: studioc sim <title> --through E [--runs N] [--seed S] [--closed <s1.e4:120,...>] [--out <round folder>]",
+        )
         output.appendLine("Usage: studioc step <title> <episode> [--journal file]")
         return USAGE
     }

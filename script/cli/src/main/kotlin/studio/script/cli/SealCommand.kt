@@ -55,8 +55,9 @@ internal class Guest(
 }
 
 /**
- * The files of one build: `index.json` with the digests of the plain bytes, as the phone's reader expects it, the
- * statement, its signature, and every other file at its old path. With guests each file is sealed with the key of its slot.
+ * The files of one build: `index.json` with the digests of the plain bytes, as the phone's reader expects it, every other
+ * file, and what is signed about them. With guests each file is sealed with the key of its slot, the index too, and a
+ * picture has a name that only this build knows.
  * The keys are made here for this one build, are never used again and stand in it only inside the guests' rings: whoever
  * left holds nothing that opens the next build. Without guests nothing is sealed.
  */
@@ -74,20 +75,24 @@ internal fun ReleasedTitle.seal(
             val place = DoorPlace(manifest.id, guest.invitation.door, guest.mark)
             ring.wrap(place, guest.invitation.keyFor(place), fresh(SealedPack.NONCE))
         }
-    val index = folder.index()
-    val digest = Hash.sha256(index).hex
-    val statement = SealStatement(manifest.id, manifest.version, digest, episodes, manifest.locale, doors).encode()
+    val plain = folder.files + (INDEX to folder.index())
     val payload =
         if (guests.isEmpty()) {
-            folder.files
+            plain
         } else {
-            folder.files.mapValues { (path, plain) ->
-                val slot = slots.getValue(path)
-                SealedPack.seal(plain, slot, keys.getValue(slot), fresh(SealedPack.NONCE), manifest.id, path)
+            plain.entries.associate { (path, bytes) ->
+                val slot = if (path == INDEX) SealedPack.TITLE_SLOT else slots.getValue(path)
+                val sealed = SealedPack.seal(bytes, slot, keys.getValue(slot), fresh(SealedPack.NONCE), manifest.id, path)
+                ring.place(path) to sealed
             }
         }
+    val files = SealStatement.list(payload)
+    val index = Hash.sha256(payload.getValue(INDEX)).hex
+    val statement =
+        with(manifest) { SealStatement(id, version, index, Hash.sha256(files).hex, episodes, locale, doors) }.encode()
     val signature = PackSignature.sign(statement, signer).encode()
-    return payload + mapOf(INDEX to index, SealStatement.FILE to statement, SealStatement.SIGNATURE_FILE to signature)
+    val seal = mapOf(SealStatement.FILES_FILE to files, SealStatement.FILE to statement)
+    return payload + seal + (SealStatement.SIGNATURE_FILE to signature)
 }
 
 /** Opens a finished build the way a phone does, with one of its own codes, and compares every byte. */
@@ -105,7 +110,8 @@ internal fun ReleasedTitle.opensAgain(
                 )
             }
         }
-    return verdict is SealVerdict.Open && folder.files.all { (path, plain) -> plain.contentEquals(verdict.read(path)) }
+    val plain = folder.files + (INDEX to folder.index())
+    return verdict is SealVerdict.Open && plain.all { (path, bytes) -> bytes.contentEquals(verdict.read(path)) }
 }
 
 /** The panel book, so that whoever left it has no door in the next build, or a plain list with one guest a line. */
@@ -116,14 +122,19 @@ private fun guests(file: Path): List<Guest> {
     )
 }
 
-/** `studioc seal <compiled-title-dir> --through s1/e03 --doors <private file>|none [--replies <private file>] --out <dir>` */
+/**
+ * `studioc seal <compiled-title-dir> --through s1/e03 --doors <private file>|none [--replies <private file>] --out <dir>`
+ *
+ * The seal hides from every later check whether something in the title still stands in for the real thing. So a folder
+ * that was not compiled for release is only sealed with `--draft <why>`, for whoever builds and for nobody else.
+ */
 internal fun sealCommand(call: PanelCall): Int {
-    val options = call.options(THROUGH, DOORS, REPLIES, OUT)
+    val options = call.options(THROUGH, DOORS, REPLIES, DRAFT, OUT)
     val source = call.operands.singleOrNull()
     if (source == null || !options.keys.containsAll(listOf(THROUGH, DOORS, OUT))) {
         call.output.appendLine(
             "Usage: studioc seal <compiled-title-dir> $THROUGH s1/e03 $DOORS <private file>|$NOBODY " +
-                "[$REPLIES <private file>] $OUT <dir>",
+                "[$REPLIES <private file>] [$DRAFT <why>] $OUT <dir>",
         )
         return USAGE
     }
@@ -131,6 +142,8 @@ internal fun sealCommand(call: PanelCall): Int {
     val replies = options[REPLIES]?.let { replies(call, it, guests) }
     val signer = SigningKeys.signer(call)
     val title = TitleFolder.read(call.file(source))
+    val draft = options[DRAFT].orEmpty().trim().takeUnless { title.pack.release }
+    if (draft?.isEmpty() == true) refuse("This folder was not compiled with --release. For you alone, say why: $DRAFT <why>")
     val plain = title.releasedThrough(options.getValue(THROUGH))
     val released = replies?.into(plain, title) ?: plain
     val build = released.seal(guests, signer)
@@ -142,7 +155,7 @@ internal fun sealCommand(call: PanelCall): Int {
     val what = listOfNotNull(released.episodes.joinToString(), replies?.note, "${build.size} files")
     call.output.appendLine("${state(guests)}: ${what.joinToString()}, ${build.values.sumOf { it.size }} bytes")
     call.output.appendLine("Signed by ${trusted.names.joinToString()}")
-    if (!title.pack.release) call.output.appendLine("Please look: this folder was not compiled with --release")
+    if (draft != null) call.output.appendLine("A draft that no player can open: $draft")
     released.notes.forEach(call.output::appendLine)
     return SUCCESS
 }
@@ -188,5 +201,6 @@ private fun writeBuild(
 private const val THROUGH = "--through"
 private const val DOORS = "--doors"
 private const val REPLIES = "--replies"
+private const val DRAFT = "--draft"
 private const val OUT = "--out"
 private const val NOBODY = "none"

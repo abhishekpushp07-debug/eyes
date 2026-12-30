@@ -10,7 +10,9 @@ import java.security.spec.ECGenParameterSpec
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -27,7 +29,8 @@ class SealedFolderTest {
             "s1/e01.pack" to "the first day".encodeToByteArray(),
             "assets/a1" to "a photograph".encodeToByteArray(),
         )
-    private val slots = mapOf("title.pack" to "title", "s1/e01.pack" to "s1/e01", "assets/a1" to "s1/e01")
+    private val slots =
+        mapOf("index.json" to "title", "title.pack" to "title", "s1/e01.pack" to "s1/e01", "assets/a1" to "s1/e01")
     private val ring = KeyRing(slots.values.toSet().associateWith { bytes(SealedPack.KEY_BYTES) })
     private val place = DoorPlace(title, FIRST, BuildMark.create(bytes(BuildMark.LENGTH)))
     private val doorKey = bytes(SealedPack.KEY_BYTES)
@@ -37,23 +40,36 @@ class SealedFolderTest {
     private fun keys() =
         KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
 
-    private fun statement(doors: List<Door>) =
-        SealStatement(title, FIRST, Hash.sha256(plain.getValue("index.json")).hex, listOf("s1/e01"), "en", doors)
+    private fun statement(
+        files: Map<String, ByteArray>,
+        doors: List<Door>,
+    ) = SealStatement(
+        title,
+        FIRST,
+        Hash.sha256(files.getValue("index.json")).hex,
+        Hash.sha256(SealStatement.list(files)).hex,
+        listOf("s1/e01"),
+        "en",
+        doors,
+    )
 
     private fun signed(
         files: Map<String, ByteArray>,
-        statement: SealStatement,
-    ) = files +
-        mapOf("seal.json" to statement.encode(), "seal.sig" to PackSignature.sign(statement.encode(), signer).encode())
-
-    private fun sealed(): Map<String, ByteArray> {
-        val files =
-            plain.mapValues { (path, bytes) ->
-                val slot = slots[path] ?: return@mapValues bytes
-                SealedPack.seal(bytes, slot, assertNotNull(ring[slot]), bytes(SealedPack.NONCE), title, path)
-            }
-        return signed(files, statement(listOf(ring.wrap(place, doorKey, bytes(SealedPack.NONCE)))))
+        doors: List<Door> = emptyList(),
+    ): Map<String, ByteArray> {
+        val statement = statement(files, doors).encode()
+        return files + mapOf("seal.json" to statement, "seal.sig" to PackSignature.sign(statement, signer).encode())
     }
+
+    private val files =
+        plain.entries.associate { (path, bytes) ->
+            val slot = slots.getValue(path)
+            ring.place(path) to
+                SealedPack.seal(bytes, slot, assertNotNull(ring[slot]), bytes(SealedPack.NONCE), title, path)
+        }
+
+    private fun sealed(files: Map<String, ByteArray> = this.files) =
+        signed(files, listOf(ring.wrap(place, doorKey, bytes(SealedPack.NONCE))))
 
     private fun open(
         files: Map<String, ByteArray>,
@@ -77,6 +93,27 @@ class SealedFolderTest {
         assertFailsWith<IOException> { verdict.read("s1/e02.pack") }
     }
 
+    /** Whoever guesses what a short paper says, or owns the same picture, could prove it with a digest. */
+    @Test
+    fun nobodyWithoutAnInvitationFindsTheDigestOfAPlainFile() {
+        val build = sealed() + ("seal.files" to SealStatement.list(files))
+        val all = build.map { (path, bytes) -> path + bytes.toString(Charsets.ISO_8859_1) }.joinToString("\n")
+        for ((path, bytes) in plain) {
+            val digest = Hash.sha256(bytes).hex
+            assertFalse(digest in all || digest.hexToByteArray().toString(Charsets.ISO_8859_1) in all, path)
+        }
+        assertFalse("assets/a1" in all)
+        assertContentEquals(plain["assets/a1"], assertIs<SealVerdict.Open>(open(build)).read("assets/a1"))
+    }
+
+    /** By a name that anybody can work out, whoever owns the picture could still prove that it is in here. */
+    @Test
+    fun aPictureHasAnotherNameInEveryBuild() {
+        val next = KeyRing(ring.slots.associateWith { bytes(SealedPack.KEY_BYTES) })
+        assertNotEquals(ring.place("assets/a1"), next.place("assets/a1"))
+        assertEquals("s1/e01.pack", ring.place("s1/e01.pack"))
+    }
+
     /** A delivery may give its files other names. What counts is the path by which the title asks for them. */
     @Test
     fun aFileMayLieUnderAnotherNameOnTheDisk() {
@@ -97,7 +134,7 @@ class SealedFolderTest {
 
     @Test
     fun aReleaseIsSignedAndNeedsNoInvitation() {
-        val verdict = assertIs<SealVerdict.Open>(open(signed(plain, statement(emptyList())), key = null))
+        val verdict = assertIs<SealVerdict.Open>(open(signed(plain), key = null))
         for ((path, bytes) in plain) assertContentEquals(bytes, verdict.read(path))
     }
 
@@ -120,16 +157,19 @@ class SealedFolderTest {
             fault(files + ("seal.sig" to PackSignature.sign(statement, other).encode())),
         )
         assertEquals(SealFault.UNKNOWN_KEY, fault(files, TrustedKeys.NOBODY))
-        assertEquals(SealFault.BAD_SIGNATURE, fault(files + ("seal.json" to statement(emptyList()).encode())))
+        assertEquals(SealFault.BAD_SIGNATURE, fault(files + ("seal.json" to statement(files, emptyList()).encode())))
         assertEquals(SealFault.BAD_SIGNATURE, fault(files + ("seal.sig" to statement)))
         assertEquals(SealFault.WRONG_INDEX, fault(files + ("index.json" to plain.getValue("title.pack"))))
+        // Signed as it is, and in clear: such a build would give every digest away.
+        val clear = sealed(this.files + ("index.json" to plain.getValue("index.json")))
+        assertEquals(SealFault.WRONG_INDEX, fault(clear))
         assertEquals(SealFault.WRONG_TITLE, fault(files, id = TitleId("other")))
     }
 
     /** Nobody may show one index to the check and another one to the reader. */
     @Test
     fun theIndexThatWasCheckedIsTheOneThatIsRead() {
-        for (files in listOf(sealed(), signed(plain, statement(emptyList())))) {
+        for (files in listOf(sealed(), signed(plain))) {
             val later = files.toMutableMap()
             val verdict = assertIs<SealVerdict.Open>(open(later))
             later["index.json"] = bytes(SealedPack.NONCE)
@@ -146,7 +186,7 @@ class SealedFolderTest {
         val broken =
             mapOf(
                 "plain" to plain.getValue(day),
-                "of another path" to files.getValue("assets/a1"),
+                "of another path" to files.getValue("title.pack"),
                 "cut" to whole.copyOf(whole.size.dec()),
                 "of another edition" to
                     SealedPack.seal(

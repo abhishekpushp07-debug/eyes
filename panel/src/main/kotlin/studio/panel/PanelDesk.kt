@@ -146,10 +146,13 @@ public class PanelDesk(
         attempt { notes.replace(all.joinToString("", transform = PanelFile::lineFor)) }
     }
 
-    /** The replies of this build to what he himself said, except those he has read. */
+    /** The replies of this build to what he himself said or wrote, except those he has read. */
     public fun replies(build: List<PanelReply>): List<PanelReply> {
         val read = seen.textOrNull()?.lines().orEmpty()
-        return build.filter { reply -> reply.key() !in read && current.value.records.any(reply::answers) }
+        val (records, words) = current.value.run { records to words }
+        return build.filter { reply ->
+            reply.key() !in read && (records.any { reply.answers(it) } || words.any { reply.answers(it) })
+        }
     }
 
     public fun read(reply: PanelReply): Unit = append(seen, "\n" + reply.key())

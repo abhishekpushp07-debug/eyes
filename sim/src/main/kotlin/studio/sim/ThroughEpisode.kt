@@ -81,12 +81,11 @@ internal class RobotRound(
 
 internal fun PlaytestResult.through(played: List<LoweredEpisode>): List<EpisodeThrough> =
     played.mapIndexed { index, episode ->
-        val lines = episode.sources.refs.mapTo(mutableSetOf()) { it.line }
         val never =
             content[index]
                 .run { dead + rare }
+                .filter { it.file == episode.script }
                 .flatMap { it.lines }
-                .filter(lines::contains)
                 .toSortedSet()
         val stuck = report.failures.filter { it.episode == index.inc() }.map { it.stuck() }
         val entered = report.stops[index].values.sum()
@@ -122,7 +121,12 @@ internal fun PlaytestResult.openPlaces(
     played: List<LoweredEpisode>,
     closed: Set<String> = emptySet(),
 ): List<String> {
-    val places = played.map { episode -> episode.sources.refs.mapTo(sortedSetOf()) { it.line } }
+    val places =
+        played.map { episode ->
+            episode.sources.refs
+                .filter { it.file == episode.script }
+                .mapTo(sortedSetOf()) { it.line }
+        }
     val lines = played.zip(places).flatMap { (episode, own) -> own.map { "${episode.pack.address}:$it" } }
     return (closed - lines.toSet()).map {
         "$it is said to be closed, and it is no line of an episode that was played"
@@ -151,5 +155,16 @@ private fun PlaytestResult.ungiven(
 
 /** The episode in names that a writer reads, such as `s1.e3`. */
 internal val EpisodePack.address: String get() = "${header.season}.e${header.episode}"
+
+/** Its own script. What a book lays into the evening, such as a sealed envelope, stands in another file. */
+internal val LoweredEpisode.script: String? get() = sources.refs.lastOrNull()?.file
+
+/** Where [pc] stands in the script. An envelope stands on the line that it is opened for. */
+internal fun LoweredEpisode.line(pc: Int): Int? =
+    sources.refs
+        .takeIf { pc in it.indices }
+        ?.drop(pc)
+        ?.find { it.file == script }
+        ?.line
 
 private const val NONE = 0

@@ -29,6 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.TimeSource
 
 @Suppress("MagicNumber") // Seasons, seeds and lines of the made-up episode.
@@ -75,6 +76,20 @@ internal class ThroughEpisodeTest {
             listOf("s1.e1:20 is said to be closed, and somebody came there"),
             unfinished(hidden, setOf("s1.e1:30", "s1.e1:20")),
         )
+    }
+
+    /** An envelope stands in the book of the case, and its line there is no line of this script. */
+    @Test
+    fun whatABookLaysIntoTheEveningHasNoLineOfItsOwn() {
+        val side = Op.JumpUnless(FlagExpr(listOf(FlagExpr.Term(FlagId("NOBODY_SETS_IT"), false))), 4)
+        val say = Op.Say(player, Body.Text("Behind the door"))
+        val script = episode(listOf(Op.Ask(0), side, say, say, Op.Lock("End", true)), listOf(OptionDef("On")))
+        val refs = script.sources.refs.mapIndexed { pc, ref -> if (pc == 2) SourceRef("book/case.toml", 5) else ref }
+        val laid = script.copy(sources = OpSourceMap(refs))
+        assertEquals(listOf("s1.e1:40 is never entered"), unfinished(laid))
+        val typo = "s1.e1:5 is said to be closed, and it is no line of an episode that was played"
+        assertEquals(listOf(typo), unfinished(laid, setOf("s1.e1:5", "s1.e1:40")))
+        assertEquals(listOf(null, 10, 40, 40, null), listOf(-1, 0, 2, 3, 5).map(laid::line))
     }
 
     @Test
@@ -162,6 +177,26 @@ internal class ThroughEpisodeTest {
             SimulationFailures(rules = 42),
             through.open.broken,
             "no season ended as the rule says, and two torn",
+        )
+    }
+
+    @Test
+    fun whoeverStoodStillStandsInTheRowOfHisEpisodeAndNeverComesToTheNext() {
+        val trap = FlagExpr(listOf(FlagExpr.Term(FlagId("TRAP"), false)))
+        val ops = listOf(Op.Ask(0), Op.JumpUnless(trap, 3), Op.Ask(1), Op.Lock("End", true))
+        val ways = listOf(OptionDef("In", flags = listOf(FlagId("TRAP"))), OptionDef("Round it"))
+        val evening = episode(ops, ways).withQuestion(OptionDef("No", result = ChoiceResult.WRONG))
+        val second = LocalPacks.mini[1].pack.header
+        val both = listOf(evening, evening.copy(pack = EpisodePack(second, ops, evening.pack.interactions)))
+        val through = RobotRound(title, both).play(SimRequest("mini", 40, 60, null))
+        val (one, two) = through.episodes
+        assertEquals(40, one.entered)
+        assertEquals(one.ended, two.entered)
+        assertTrue(one.stuck.size in 1..39 && two.stuck.size in 1 until two.entered, "$through")
+        assertEquals(emptySet(), one.stuck.map { it.seed }.intersect(two.stuck.map { it.seed }.toSet()))
+        assertEquals(
+            listOf("s1.e1: ${one.stuck.size} of 40", "s1.e2: ${two.stuck.size} of ${one.ended}"),
+            through.unfinished.map { it.substringBefore(" seasons got stuck") },
         )
     }
 

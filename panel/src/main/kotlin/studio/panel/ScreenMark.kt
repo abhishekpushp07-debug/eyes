@@ -260,7 +260,7 @@ private const val DARK = 0xFFFEFEFD.toInt()
 private const val LIGHT = 0xFFFFFFFF.toInt()
 
 /** Measured in ScreenMarkTest: foreign pictures reach 6.1, marked ones after JPEG, scaling and a cut keep 11.7. */
-private const val SURE = 8.0
+internal const val SURE = 8.0
 
 private const val MOST_CELLS = 26.0
 private const val FEWEST_CELLS = 8.0

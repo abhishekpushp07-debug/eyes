@@ -11,8 +11,11 @@ import kotlin.io.path.writeText
 import kotlin.test.assertTrue
 
 /** A copy of the practice title that a test may change. */
-internal class PracticeRound {
-    val title: Path = Files.createTempDirectory("round-title-")
+internal class PracticeRound(
+    val title: Path = Files.createTempDirectory("round-title-"),
+) {
+    /** Whose episodes the lines and bindings go into. */
+    var season = "s1"
 
     init {
         val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
@@ -37,7 +40,7 @@ internal class PracticeRound {
         after: String,
         vararg names: String,
     ) {
-        val file = "seasons/s1/$episode.story"
+        val file = "seasons/$season/$episode.story"
         val line =
             title
                 .resolve(file)
@@ -52,7 +55,7 @@ internal class PracticeRound {
     fun describe(
         episode: String,
         name: String,
-    ) = change(BINDINGS.format(episode), "at = '${photo(name)}'\n", "at = '${photo(name)}'\nalt = \"The $name.\"\n")
+    ) = change(bindings(episode), "at = '${photo(name)}'\n", "at = '${photo(name)}'\nalt = \"The $name.\"\n")
 
     private fun photo(name: String) = "message(nell,\"[photo] The $name\")"
 
@@ -61,7 +64,7 @@ internal class PracticeRound {
         at: String,
         name: String,
     ) = title
-        .resolve(BINDINGS.format(episode))
+        .resolve(bindings(episode))
         .appendText("\n[[art]]\nat = '$at'\nassets = [\"$name\"]\n")
 
     fun change(
@@ -75,7 +78,14 @@ internal class PracticeRound {
         path.writeText(text.replaceFirst(old, new))
     }
 
-    private companion object {
-        const val BINDINGS = "seasons/s1/%s.bind.toml"
+    fun bindings(episode: String) = "seasons/$season/$episode.bind.toml"
+
+    /** The same evenings once more as a second season, as they are now. */
+    fun again() {
+        val manifest = title.resolve("title.toml").readText()
+        val first = manifest.substring(manifest.indexOf("[[seasons]]"), manifest.indexOf("[vocab]"))
+        val second = first.replace("\"s1\"", "\"s2\"").replace("{id=\"", "{id=\"late-")
+        change("title.toml", first, first + second)
+        assertTrue(title.resolve("seasons/s1").toFile().copyRecursively(title.resolve("seasons/s2").toFile()))
     }
 }

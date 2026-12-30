@@ -1,18 +1,19 @@
 package studio.script.cli
 
+import studio.panel.BrokenHow
 import studio.panel.GroupCounts
+import studio.panel.PanelBasis
 import studio.panel.PanelBook
 import studio.panel.PanelDay
 import studio.panel.PanelEpisode
 import studio.panel.PanelFact
-import studio.panel.PanelFile
 import studio.panel.PanelLine
 import studio.panel.PanelReply
 import studio.panel.PanelReport
 
 /** What the page is made of. All of it lies in the private folder. */
 internal class PanelPapers(
-    val files: List<PanelFile>,
+    val basis: PanelBasis,
     /** For each episode the script as it is written now, then the editions that players may still hold. */
     val sheets: List<ScriptSheet>,
     val replies: List<PanelReply>,
@@ -31,30 +32,50 @@ internal class PanelPage(
     private val papers: PanelPapers,
 ) {
     private val lines = PageLines(papers.sheets)
-    private val report = PanelReport.of(papers.files, lines::placed)
+    private val basis = papers.basis
+    private val report = PanelReport.of(basis.handedIn, lines::placed)
+
+    /** Every number comes from here. It can be older than a road, and never moves by what fewer than five have done. */
+    private val counts = PanelReport.of(basis.counted, lines::placed)
     private val doors = papers.book.guests.associate { it.door.mark to "player ${it.door.number}" }
     private val roads = report.roads.map { PageRoad(doors[it.mark.shown] ?: STRANGER, it.records, lines) }
-    private val words = report.words.groupBy({ lines.placed(it.at) }, { it.text })
-    private val replies = papers.replies.associateBy { lines.placed(it.at) }
-    private val troubled = report.lines.filterValues { it != null && it.troubled() }.keys
+    private val words = report.words.groupBy { lines.placed(it.at) }
+    private val replies = papers.replies.groupBy { lines.placed(it.at) }
+    private val troubled = counts.lines.filterValues { it != null && it.troubled() }.keys
     private val marked = troubled + words.keys + replies.keys + roads.flatMap { road -> road.steps.map { it.at } }
 
     fun html(): String = PageStyle.page(head() + worst() + roads() + episodes() + unknown())
 
     private fun head(): String {
         val players = report.handed.size
-        val worst = report.worst(ONE).firstOrNull()
+        val worst = counts.worst(ONE).firstOrNull()
         val lead =
             when {
-                papers.files.isEmpty() -> "No player's file has arrived yet. Put what they give you into this folder."
+                basis.handedIn.isEmpty() -> "No player's file has arrived yet. Put what they give you into this folder."
                 players == NONE -> "Files have arrived, and nobody in them says yes to being counted."
+                counts.handed.isEmpty() -> "Somebody left the counts. They come back when five bring something new."
                 worst != null -> "Most were lost ${lines.where(worst)}: ${lost(worst)} who came that far."
                 players < GroupCounts.SMALLEST -> "$players so far. Counts begin at five. Below it a number is a name."
-                else -> "Nobody was lost at a line that five players have reached."
+                else -> "Nobody was lost at a line that can be counted. No count may give a single player away."
             }
         val panel = "${players.of("player")}, ${papers.today.spoken()}"
         val title = "<p class=soft>$panel</p><h1>Where the story lost them</h1>"
-        return "<header>$title<p class=lead>${lead.safe()}</p>${ages()}</header>"
+        return "<header>$title<p class=lead>${lead.safe()}</p>${ages()}${limits()}</header>"
+    }
+
+    /** Else he would think that a file brought nothing, or that everybody who came to a line is counted there. */
+    private fun limits(): String {
+        val held =
+            "The counts are as they were with ${counts.handed.size.of("player")}. They go on when five have brought " +
+                "something new: what they moved by before that would be the evening of one of them."
+        val open = "Where fewer than five of the others came, only those are counted whose road stands here."
+        val hasOthers = report.roads.isNotEmpty() && report.roads.size < report.handed.size
+        val told =
+            listOfNotNull(
+                held.takeIf { basis.isHeld && counts.handed.isNotEmpty() },
+                open.takeIf { hasOthers },
+            )
+        return told.joinToString("") { "<p class=soft>$it</p>" }
     }
 
     /** What a player did after he handed in his file is not in it, and nobody is called lost for that. */
@@ -72,18 +93,18 @@ internal class PanelPage(
     }
 
     private fun lost(at: PanelLine): String =
-        report.lines[at]?.let { "${it.of(PanelFact.Loss.ANY)} of the ${it.players}" }.orEmpty()
+        counts.lines[at]?.let { "${it.of(PanelFact.Loss.ANY)} of the ${it.players}" }.orEmpty()
 
     private fun worst(): String {
-        val worst = report.worst(TEN).ifEmpty { return "" }
+        val worst = counts.worst(TEN).ifEmpty { return "" }
         val rows = worst.joinToString("") { "<li>${lines.link(it)}${bar(it)}</li>" }
         return "<section><h2>The lines that lost most</h2><ol class=worst>$rows</ol></section>"
     }
 
     /** The whole bar is everybody who came as far as the line, the filled part is who was lost there. */
     private fun bar(at: PanelLine): String {
-        val counts = report.lines[at]?.takeIf { it.of(PanelFact.Loss.ANY) > NONE } ?: return ""
-        return "<p class=bar><i><b style=\"width:${counts.share()}%\"></b></i><span>${lost(at)} lost here</span></p>"
+        val here = counts.lines[at]?.takeIf { it.of(PanelFact.Loss.ANY) > NONE } ?: return ""
+        return "<p class=bar><i><b style=\"width:${here.share()}%\"></b></i><span>${lost(at)} lost here</span></p>"
     }
 
     private fun roads(): String =
@@ -109,7 +130,7 @@ internal class PanelPage(
                     sheet,
                     here
                         .mapNotNull { at ->
-                            report.lines[at]?.let { at to it.share() }
+                            counts.lines[at]?.let { at to it.share() }
                         }.toMap(),
                 )
             "<section>$title$note$strip<ol class=script>${script(sheet, here)}</ol></section>"
@@ -117,19 +138,19 @@ internal class PanelPage(
     }
 
     private fun summary(episode: PanelEpisode): String {
-        val counts = report.episodes[episode] ?: return ""
+        val all = counts.episodes[episode] ?: return ""
         val said =
-            counts.answers
+            all.answers
                 .filterIsInstance<PanelFact.Said>()
                 .groupBy { it.question }
                 .toSortedMap()
         val answers =
-            said.map { (question, all) ->
-                all.joinToString(prefix = "${PanelSentences.asked(question)} ") {
-                    "${counts.of(it)} ${PanelSentences.spoken(it.answer)}"
+            said.map { (question, given) ->
+                given.joinToString(prefix = "${PanelSentences.asked(question)} ") {
+                    "${all.of(it)} ${PanelSentences.spoken(it.answer)}"
                 }
             }
-        val opened = "${counts.players} opened it, ${counts.of(PanelFact.Finished)} finished it"
+        val opened = "${all.players} opened it, ${all.of(PanelFact.Finished)} finished it"
         return (listOf(opened) + answers).joinToString("") { "<p class=soft>${it.safe()}</p>" }
     }
 
@@ -174,24 +195,37 @@ internal class PanelPage(
     }
 
     private fun beside(at: PanelLine): String {
-        val counts = report.lines[at]?.let { lines.sentences(at).of(it) }.orEmpty()
+        val told = counts.lines[at]?.let { lines.sentences(at).of(it) }.orEmpty()
         val seen =
             roads.flatMap { road ->
                 road.steps.filter { it.at == at }.map { "${road.who.replaceFirstChar(Char::uppercase)}: ${it.told}" }
             }
-        val notes = (counts + seen).joinToString("") { "<li>${it.safe()}</li>" }
-        val remarks = words[at].orEmpty().joinToString("") { "<blockquote><bdi>${it.safe()}</bdi></blockquote>" }
+        val notes = (told + seen).joinToString("") { "<li>${it.safe()}</li>" }
+        val remarks = words[at].orEmpty().joinToString("") { "<blockquote><bdi>${it.text.safe()}</bdi></blockquote>" }
         return "${bar(at)}<ul>$notes</ul>$remarks${answer(at)}"
     }
 
+    /** One box for each who is meant, and for each answer that stands there already: only what is in a box is saved. */
     private fun answer(at: PanelLine): String {
-        val old = replies[at]
-        val blank = old?.copy(text = "") ?: PanelReply(at, lines.until(at), lines.clock(at), "")
-        val open = if (old == null) "" else " open"
-        val box = "<textarea data-reply=\"${PanelReply.write(
-            listOf(blank),
-        ).safe()}\">${old?.text.orEmpty().safe()}</textarea>"
-        return "<details class=answer$open><summary>Answer in the next build</summary>$box</details>"
+        val old = replies[at].orEmpty()
+        val open = if (old.isEmpty()) "" else " open"
+        val new = meant(at).filter { one -> old.none { it.broke == one.broke && it.wrote == one.wrote } }
+        val boxes =
+            (old + new).joinToString("") {
+                val blank = PanelReply.write(listOf(it.copy(text = "")))
+                "<label><small>${PanelSentences.meant(it).safe()}</small>" +
+                    "<textarea data-reply=\"${blank.safe()}\">${it.text.safe()}</textarea></label>"
+            }
+        return "<details class=answer$open><summary>Answer in the next build</summary>$boxes</details>"
+    }
+
+    /** Whoever was lost, whoever wrote, and whoever had it break under him never read what is said to the others. */
+    private fun meant(at: PanelLine): List<PanelReply> {
+        val lost = PanelReply(at, lines.until(at), lines.clock(at), "")
+        val wrote = words[at].orEmpty().map { it.day }.distinct().sorted()
+        val facts = counts.lines[at]?.answers.orEmpty()
+        val broke = BrokenHow.entries.filter { PanelFact.Broke(it) in facts }
+        return listOf(lost) + wrote.map { lost.copy(wrote = it) } + broke.map { lost.copy(broke = it) }
     }
 
     /** Lines of a build whose script was never read here. A wrong line would be worse than none. */
@@ -206,7 +240,10 @@ internal class PanelPage(
     }
 
     private fun GroupCounts<PanelFact>.troubled() =
-        answers.any { it is PanelFact.Loss || it is PanelFact.Missed || (it is PanelFact.Solved && it.hint > NONE) }
+        answers.any {
+            it is PanelFact.Loss || it is PanelFact.Broke || it is PanelFact.Missed ||
+                (it is PanelFact.Solved && it.hint > NONE)
+        }
 
     private companion object {
         const val NONE = 0

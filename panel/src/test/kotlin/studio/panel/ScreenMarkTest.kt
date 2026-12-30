@@ -51,7 +51,7 @@ internal class ScreenMarkTest {
                 val picture = foreign(Random(at.toLong()), at % 8)
                 ScreenMark.strongest(picture, panel)?.sure ?: 0.0
             }
-        assertTrue(seen.max() < 6.5, "the margin to 8 shrank to ${seen.max()}")
+        assertTrue(seen.max() < SURE - 1.5, "the margin to $SURE shrank to ${seen.max()}")
         for (kind in 0..<8) assertNull(ScreenMark.find(foreign(Random(kind.toLong()), kind), panel), "kind $kind")
         report("nobody, strongest of ${seen.size}: ${seen.max()}")
     }
