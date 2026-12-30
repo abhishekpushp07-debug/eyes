@@ -348,3 +348,6 @@ Twenty-fourth round, 30 December, 02:15 IST (29 December, 20:45 UTC). First roun
 125. **The run before a JOIN is counted module by module, and the tests run in parts.** With `--continue` Gradle leaves out, without a word, the tests of a module that depends on a failed task (found by S04): a JOIN line names every module with its number,
     and a module without a number did not run. S13's `shards.py` (now in `wip/s13-tools`) lets Gradle only compile and runs the tests in three plain Java parts, 5,461 tests in 29 minutes; a class that did not report is red. S11 takes it to `tools/book3/`
     with round twelve, together with a test that a class which never reports turns the run red. Time limits are still measured alone (`quiet.sh`).
+126. **`seasonLimit` follows decision 92, not 30** (question of S04). Where the two disagree the later one counts: three sums, each with an error of its own that names its number. Everything without films, 8,000,000 bytes an episode on average; the small films,
+    8,000,000; the large films, 24,000,000, and a release refuses them until a way to deliver them exists. Nothing is loosened without a wall of its own: today one large film can use up the room of all pictures, and small films have no limit for
+    the season. The numbers come from `MediaLimits.kt`. S01, after round twelve, with one test on each side of each wall.
