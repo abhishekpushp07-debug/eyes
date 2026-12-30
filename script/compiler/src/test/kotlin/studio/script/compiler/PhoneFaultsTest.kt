@@ -3,6 +3,7 @@ package studio.script.compiler
 import org.junit.Rule
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.script.compiler.emit.Emitter
 import studio.script.model.ir.Op
 import kotlin.test.Test
@@ -156,7 +157,7 @@ internal class PhoneFaultsTest {
             return Emitter
                 .prepare(rig.source(PhoneRig.HOUR, phones), CompileOptions())
                 .compilation.problems
-                .filter { it.ref?.file == "book/phones.toml" }
+                .filter { it.ref?.file == "book/phones.toml" && it.code != ProblemCode.STORY_PHONE_UNSURE }
                 .map { it.ref?.line to it.message }
         }
         assertEquals(emptyList(), told("case = \"#B8683C\"\ntokens = { accent = \"#8FD3FF\" }"))
@@ -187,10 +188,39 @@ internal class PhoneFaultsTest {
         )
     }
 
+    /** The lock screen is the first he sees of another phone. Two that are the same say nothing of whose it is. */
+    @Test
+    fun twoPhonesWithTheSameLockScreenAreToldTheWriterWithWhatToDo() {
+        fun alike(
+            ash: String,
+            kit: String,
+        ) = rig
+            .problems(PhoneRig.HOUR, phone("ash", ash) + phone("kit", kit))
+            .filter { it.code == ProblemCode.STORY_PHONE_UNSURE }
+        val plain = alike("", "carrier = 'Net'").single()
+        assertEquals(Severity.WARNING, plain.severity)
+        assertEquals("book/phones.toml" to 6, plain.ref?.file to plain.ref?.line)
+        assertContains(plain.message, "'kit' has the same lock screen as 'ash'")
+        assertContains(plain.message, "'wallpaper' of its own under [phone.profile]")
+        assertEquals(1, alike("wallpaper = 'sea'", "wallpaper = 'sea'").size)
+        assertEquals(1, alike("wallpaper = 'sea'", "wallpaper = 'hill'\nlockWallpaper = 'sea'").size)
+        assertEquals(1, alike("", "tokens = { accent = '#8FD3FF' }").size, "The accent is not seen on the lock")
+        // What the message asks for, and a light phone beside a dark one.
+        assertEquals(emptyList(), alike("wallpaper = 'sea'", "wallpaper = 'hill'"))
+        assertEquals(emptyList(), alike("", "wallpaper = 'hill'"))
+        assertEquals(emptyList(), alike("", "dark = false"))
+    }
+
+    private fun phone(
+        id: String,
+        look: String,
+    ) = "[[phone]]\nid = '$id'\nowner = '$id'\n[phone.profile]\n$look\n"
+
+    /** But for phones that look alike, which have a test of their own. */
     private fun faults(phones: String): List<Pair<ProblemCode, Int?>> =
         rig
             .problems(PhoneRig.HOUR, phones)
-            .filter { it.ref?.file == "book/phones.toml" }
+            .filter { it.ref?.file == "book/phones.toml" && it.code != ProblemCode.STORY_PHONE_UNSURE }
             .map { it.code to it.ref?.line }
 
     private fun assertClock(

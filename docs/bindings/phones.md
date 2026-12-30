@@ -120,7 +120,7 @@ skin = "KEYPAD"
 | `phone` | `folders` | Folders of `files.toml` that lie on this phone, each on one only. With several phones every folder is named by one: a draft warns at the line of one that is not, and shows it on the first phone of this file until then, and a release stops. A title on one phone needs no line. |
 | `phone` | `threads` | Worked out from the script. Leave it out. |
 | `phone.profile` | `owner` | The name the phone shows for its owner. |
-| `phone.profile` | `wallpaper` | Picture behind the apps. |
+| `phone.profile` | `wallpaper` | Picture behind the apps, and on the lock screen unless that has its own. It is the first the player sees of a phone: give each its own, or you are warned. |
 | `phone.profile` | `lockWallpaper` | Picture on the lock screen. |
 | `phone.profile` | `dark` | Dark or light. A light phone in a dark title begins with the plain light colours, not with the title's. |
 | `phone.profile` | `tokens` | Colours by role, as in `title.toml`. |
