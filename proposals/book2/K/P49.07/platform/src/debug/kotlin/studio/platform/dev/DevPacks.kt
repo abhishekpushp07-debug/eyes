@@ -49,28 +49,33 @@ internal class DevPacks(
         val pin = selected() ?: return null
         if (pin.generation <= seen) return null
         val expected = pin.generation.toString().encodeToByteArray()
+        fun markerMatches(): Boolean {
+            val marker = read(name)
+            // Even an absent or wrong marker may have yielded to a selector change.
+            return selected() === pin && expected.contentEquals(marker)
+        }
         var path = name
         val failed = try {
-            if (!expected.contentEquals(read(name))) return null
+            if (!markerMatches()) return null
             val files = pin.names
             val bad = files.firstOrNull {
-                if (selected() !== pin) return null
                 path = it
-                !pin.matches(it, read(it))
+                val matches = pin.matches(it, read(it))
+                if (selected() !== pin) return null
+                !matches
             } ?: files.firstOrNull {
-                if (selected() !== pin) return null
                 path = it
-                !accepts(pin, it)
+                val accepted = accepts(pin, it)
+                if (selected() !== pin) return null
+                !accepted
             }
-            if (selected() !== pin) return null
             path = name
-            if (!expected.contentEquals(read(name))) return null
+            if (!markerMatches()) return null
             bad
         } catch (_: IOException) {
             if (selected() === pin) report(pin.generation, path)
             return null
         }
-        if (selected() !== pin) return null
         seen = pin.generation
         if (failed == null) return pin
         report(seen, failed)
