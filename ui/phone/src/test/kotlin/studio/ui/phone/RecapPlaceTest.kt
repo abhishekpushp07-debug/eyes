@@ -3,12 +3,16 @@ package studio.ui.phone
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -80,10 +84,12 @@ internal class RecapPlaceTest {
                 view.settleShell()
                 assertNotNull(owner.state.value.director.recap)
                 assertFalse("Page 2" in view.shellText(), "The recap lies over it")
+                assertFalse(Book.awake, "Nobody reads it, so nothing on it counts as read")
                 owner.intent(Intent.DismissRecap(owner.state.value.playback))
                 time.advance(NOW)
                 view.settleShell()
                 assertContains(view.shellText(), "Page 2")
+                assertTrue(Book.awake)
             }
         }
 
@@ -91,6 +97,8 @@ internal class RecapPlaceTest {
         override val kind = "chat"
         override val defaultIcon get() = Icons.Phone
         override val labelKey = "book"
+        var awake = false
+            private set
 
         override fun badge(state: SessionState): Int = 0
 
@@ -99,6 +107,8 @@ internal class RecapPlaceTest {
             route: AppRoute,
             host: AppPluginHost,
         ) {
+            val state by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+            SideEffect { awake = state.isAtLeast(Lifecycle.State.STARTED) }
             var page by remember { mutableIntStateOf(1) }
             BasicText("Page $page", Modifier.clickable { page++ })
         }
