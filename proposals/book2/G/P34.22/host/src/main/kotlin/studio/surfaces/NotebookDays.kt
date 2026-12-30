@@ -57,7 +57,13 @@ internal class NotebookDays<T : Any>(
     val months get() = if (stale()) emptyList() else search.months
     fun days(month: Int) = if (stale()) emptyList() else search.days(month)
 
-    fun boundTo(page: SearchResults) = visit === page && page.frames.value === revealedFrame && grant?.invoke() == true
+    fun boundTo(page: SearchResults): Boolean {
+        val frame = revealedFrame ?: return false
+        val check = grant ?: return false
+        fun live() = visit === page && page.frames.value === frame && revealedFrame === frame && grant === check
+        return live() && check() && live()
+    }
+
     private fun readable() = visit?.let { it.visible(it.frames.value) && it.reading == null } != false
     private fun stale() = visit?.let { !boundTo(it) || !readable() } == true
 

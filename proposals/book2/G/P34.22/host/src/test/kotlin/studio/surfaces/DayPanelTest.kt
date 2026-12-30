@@ -41,6 +41,59 @@ internal class DayPanelTest {
     private fun render(sections: List<CaseA11y.DaySection<Pair<String, Long>>>) =
         host.dayPanel(sections, 7, 2, ::actions)
 
+    @Test fun yearChangeDuringNotebookGrantCheckRetiresACapturedHeading() = kotlinx.coroutines.runBlocking {
+        var rollover = false
+        var previews = 0
+        val reader = CaseA11y(ForensicsA11y(words, false, speech::add) {
+            if (rollover) previews++
+            preview
+        })
+        val page = NotebookDays(reader, surface, filter, search, "Day only", { "Year $it" }, ::actions)
+        val visit = studio.surfaces.search.SearchResults()
+        val dates = listOf(DaySearch.Hit(31, 12, 1999, first), DaySearch.Hit(1, 1, 2000, first))
+        page.enter(visit)
+        page.sync(visit, visit.frames.value, page.panel) {
+            NotebookFields(dates) {
+                if (previews == 2) filter.selectDate(1, 1)
+                true
+            }
+        }
+        page.select(31, 12)
+        val old = page.panel[0] as NotebookPanel.Heading
+        assertEquals("Year 1999", old.text)
+        rollover = true
+        assertFalse(old.speak())
+        assertTrue(speech.isEmpty())
+        page.select(1, 1)
+        assertTrue((page.panel[0] as NotebookPanel.Heading).speak())
+        assertEquals(listOf("Year 2000"), speech)
+    }
+
+    @Test fun replacingTheFrameInTheLastPinCheckCannotPinAnOldRow() = kotlinx.coroutines.runBlocking {
+        val page = NotebookDays(host, surface, filter, search, "Day only", { "Year $it" }, ::actions)
+        val visit = studio.surfaces.search.SearchResults()
+        var remaining = 0
+        page.enter(visit)
+        page.sync(visit, visit.frames.value, page.panel) {
+            NotebookFields(hits) {
+                if (remaining > 0 && --remaining == 0) visit.frames.value = studio.engine.session.SessionState()
+                true
+            }
+        }
+        page.select(7, 2)
+        val old = page.panel
+        val pin = (old[1] as NotebookPanel.Result).row.actions.last()
+        remaining = 3 // Before and after preview lookup, then just before dispatch.
+        assertFalse(pin.perform())
+        assertEquals(0, remaining)
+        assertTrue(pins.isEmpty())
+        assertNull(old[0])
+        page.sync(visit, visit.frames.value, old) { NotebookFields(hits.take(1)) }
+        assertFalse(pin.perform())
+        assertTrue((page.panel[1] as NotebookPanel.Result).row.actions.last().perform())
+        assertEquals(listOf(first.target), pins)
+    }
+
     @Test fun lazyListPutsEachHeadingBeforeItsRowsAndSharesTheActualButtons() {
         val page = NotebookDays(host, surface, filter, search, "Day only", { "Year $it" }, ::actions)
         filter.useAnyYear()
