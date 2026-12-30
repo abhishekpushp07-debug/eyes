@@ -12,19 +12,19 @@ Where pages differ, the order is: the owner's own words, `DECISIONS.md`, `start/
 | S01 | 51 + 55 | 76c161a1a | 14 | 23 | 0 | 13 |
 | S02 | 52 | 4a92b4385 | 10 | 6 | 1 | 8 |
 | S03 | 53 + 61 | e15160424 | 37 | 2 | 3 | 8 |
-| S04 | 54 + 56 | 8b02041c7 | 24 | 8 | 3 | 15 |
+| S04 | 54 + 56 | f467f8e00 | 24 | 8 | 3 | 15 |
 | S05 | 57 + 60 | 359b1b42b | 14 | 20 | 3 | 13 |
 | S06 | 58 + 66 | 6790a3ffd | 17 | 23 | 6 | 4 |
 | S07 | 59 | 375c60b1f | 10 | 12 | 1 | 2 |
 | S08 | 62 | 6408f630d | 9 | 15 | 0 | 1 |
-| S09 | 63 | 89e9d910a | 3 | 19 | 1 | 2 |
+| S09 | 63 | 4d61a310a | 3 | 19 | 1 | 2 |
 | S10 | 64 | 85b984c91 | 1 | 21 | 0 | 3 |
 | S11 | 65 + 75 | d469ef2b8 | 2 | 32 | 3 | 13 |
-| S12 | 67 + 74 | f32ef3fd0 | 14 | 8 | 0 | 28 |
+| S12 | 67 + 74 | 49534c48a | 14 | 8 | 0 | 28 |
 | S13 | 68 + 69 | dfeee2ee7 | 26 | 10 | 1 | 13 |
 | S14 | 70 + 71 | 6ffe2b6af | 25 | 8 | 0 | 17 |
 | S15 | 72 + 73 | c4f48c881 | 16 | 16 | 0 | 18 |
-| all | 25 phases, 625 pockets | `book3/joined` 3cdd89a50 | 222 | 223 | 22 | 158 |
+| all | 25 phases, 625 pockets | `book3/joined` 0057b6233 | 222 | 223 | 22 | 158 |
 
 **Saved work** lies as patches in `docs/book3/wip/` of each crew's own branch; the base stands in the first line. The first lines of the newer ones also say what ran and what never compiled; the crews wrote them anew on 30 December between 14:36 and 14:46 UTC. S11's older `.mbox` files have a note in their first line: `sed 1d file | git am -3`.
 
