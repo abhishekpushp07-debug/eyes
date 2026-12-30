@@ -6,6 +6,7 @@ import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
 import studio.engine.vm.Vm
+import studio.engine.world.Carry
 import studio.engine.world.World
 import studio.kernel.AppId
 import studio.kernel.ContactId
@@ -42,6 +43,7 @@ import studio.script.model.story.LockTable
 import studio.script.model.story.StoryLine
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** An episode with one locked phone, played by the robot in each of the ways a player can leave the lock. */
 @Suppress("MagicNumber") // A made-up code, its place in the episode and the size of the campaign.
@@ -108,7 +110,7 @@ internal class ExamMovesTest {
         val robot =
             Bot<Step, Input>(
                 terminal = { if (it.block == Block.Ended) Stop.ENDED else null },
-                valid = { step, rng -> VmMoves.valid(pack, step, rng) + ExamMoves.moves(pack, step) },
+                valid = { step, rng -> VmMoves.valid(pack, step, rng) },
                 apply = { step, input, _ -> Vm.apply(pack, step.world, input).getOrNull() },
             )
         return robot.play(waiting, policy, Rng(seed))
@@ -151,12 +153,50 @@ internal class ExamMovesTest {
         assertEquals(0, left["FirstRight"])
     }
 
+    /** Nobody names the source here. A run of the practice story knows it, and no other title draws anything new. */
+    @Test
+    fun aSeasonLetsTheMinutesRunOutAtTimes() {
+        val season = LocalSimulation.load("p58")
+        val journals = mutableListOf<List<Input>>()
+        val runs =
+            Campaign<World, Input>(season.episodes.size, { _, episode, run ->
+                if (episode ==
+                    1
+                ) {
+                    journals += run.journal
+                }
+            }) {
+                _,
+                episode,
+                previous,
+                policy,
+                rng,
+                ->
+                val pack = season.episodes[episode - 1]
+                val start = World.start(season.title, pack, previous?.result?.carry ?: Carry())
+                VmRun(pack, season.title.manifest.vocab).play(start, policy, rng)
+            }.run(400, 1, PolicyMix.alone())
+        assertEquals(emptyList(), runs.report.failures)
+        val over = journals.count { run -> run.any { it is Input.Timeout } }
+        val opened = journals.count { run -> run.none { it is Input.Timeout } }
+        System.out.appendLine("The minutes ran out in $over of ${journals.size} evenings")
+        assertTrue(over > 80 && opened > 40, "$over of ${journals.size}")
+    }
+
+    /** A clock belongs to the director, and without a borrowed phone nobody takes one back. */
+    @Test
+    fun aTitleWithoutABorrowedPhoneIsPlayedAsBefore() {
+        val plain = with(pack) { EpisodePack(header, ops, interactions, direction = direction - ExamTable.TABLE.name) }
+        assertEquals(emptyList(), ExamMoves.moves(plain, waiting, null))
+        assertEquals(1, ExamMoves.moves(pack, waiting, null).size)
+    }
+
     /** The robot that plays well leaves the lock only where the writer means it to be left. */
     @Test
     fun leavingIsRightWhereTheWriterSaysSo() {
         for ((option, right) in mapOf(0 to true, 2 to false)) {
             val story = episode("onTimeout" to option)
-            val move = ExamMoves.moves(story, Vm.run(story, World.start(title, story))).single()
+            val move = ExamMoves.moves(story, Vm.run(story, World.start(title, story)), null).single()
             assertEquals(option to right, move.key?.option to move.right)
         }
     }
@@ -165,7 +205,7 @@ internal class ExamMovesTest {
     @Test
     fun aQuestionWithoutAnAnswerForTheTimeCannotBeLeft() {
         for (other in listOf(episode("missLimit" to 3), episode("onTimeout" to 2, "deadline" to 60))) {
-            assertEquals(emptyList(), ExamMoves.moves(other, Vm.run(other, World.start(title, other))))
+            assertEquals(emptyList(), ExamMoves.moves(other, Vm.run(other, World.start(title, other)), null))
         }
     }
 }

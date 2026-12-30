@@ -13,6 +13,7 @@ internal object MoveSources {
             // 56
             // 57
             // 58
+            ExamMoves,
             // 59
             // 60
             // 61
