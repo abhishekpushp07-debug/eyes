@@ -35,6 +35,8 @@ class KeptTableTest {
         playback: Long = state.value.playback,
     ) = Cases.keep(this, playback, ask, Cases.Table(sentence, persistentListOf(*papers)))
 
+    private fun TitleSession.laid() = state.value.viewState.player.laid
+
     private fun TitleSession.table() = Cases.refused(this, state.value)
 
     @Test
@@ -45,8 +47,7 @@ class KeptTableTest {
             assertNull(first.table())
             first.keep(came, RECEIPT, LINE, KEY)
             rig.time.advance(LONG)
-            val laid = first.state.value.viewState.player.laid
-            assertTrue(laid.none { it.hasText() }, "a save holds no line of the story")
+            assertTrue(first.laid().none { it.hasText() }, "a save holds no line of the story")
             rig.close(first)
             val again = case.reopen(rig)
             val table = again.table()
@@ -64,9 +65,10 @@ class KeptTableTest {
         case.open().use { time ->
             val session = time.director
             session.keep(came, KEY, ask = FIRST.inc())
-            session.keep(came, KEY, playback = session.state.value.playback.inc())
+            val playback = session.state.value.playback
+            session.keep(came, KEY, playback = playback.inc())
             time.advanceUntilIdle()
-            assertTrue(session.state.value.viewState.player.laid.isEmpty())
+            assertTrue(session.laid().isEmpty())
             session.keep(came, KEY, RECEIPT)
             session.keep(came, KEY, PHOTO)
             time.advanceUntilIdle()
@@ -79,7 +81,7 @@ class KeptTableTest {
             assertTrue(Cases.lay(session, session.state.value, came, listOf(KEY, RECEIPT)) {})
             time.advanceUntilIdle()
             assertNull(session.state.value.interaction)
-            assertTrue(session.state.value.viewState.player.laid.isEmpty())
+            assertTrue(session.laid().isEmpty())
         }
     }
 }
