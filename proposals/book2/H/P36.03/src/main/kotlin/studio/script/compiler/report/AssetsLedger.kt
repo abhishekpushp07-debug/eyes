@@ -17,6 +17,22 @@ internal object AssetsLedger {
         val depth: Boolean,
     )
 
+    // At the release boundary, join by path before the pack collapses matching asset IDs.
+    fun verifyRelease(
+        buildDir: Path,
+        stage: Path,
+        images: List<Image>,
+        manifest: Map<String, String>,
+        assets: Map<String, String>,
+        expectedLock: String? = null,
+    ): Boolean {
+        val findings = writeFromIntake(buildDir, stage, images, true, expectedLock)
+        if (findings.isNotEmpty()) return false
+        val indexed = manifest.filterKeys { it.startsWith("assets/img/") && it.endsWith(".webp") }
+        if (indexed.size != images.size || images.any { indexed[it.path] != it.sha256 }) return false
+        return Provenance.matchesPack(manifest.asSequence().map { it.toPair() }, assets)
+    }
+
     fun writeFromIntake(
         buildDir: Path,
         stage: Path,

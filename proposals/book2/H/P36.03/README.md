@@ -50,3 +50,11 @@ mismatch and the CSV contains the new digest. Updating the sidecar alone still l
 a stale manifest. Missing or unreadable staged image files stop the build during I/O
 before writing a CSV. Invalid image paths fail before opening the file. A missing
 sidecar on a readable image follows the development or release rule above.
+
+At final release validation call AssetsLedger.verifyRelease with the staging root,
+all measured intake images, the full normalized path-to-digest manifest and decoded
+assets. Stop on false or I/O failure. It checks each intake path before comparing
+the packed IDs. Keep the stage and inputs immutable through packaging. Run the
+suite above with a second path sharing the same ID and digest or replace the
+image and sidecar together after decoding. Both must fail despite matching IDs.
+This checks staged WebP inputs under assets/img/ and the decoded asset map only.

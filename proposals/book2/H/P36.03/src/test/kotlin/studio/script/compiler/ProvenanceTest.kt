@@ -190,4 +190,35 @@ class ProvenanceTest {
         val stale = AssetsLedger.writeFromIntake(root.resolve("out"), root, listOf(manifest), true)
         check(stale[path] == Provenance.Finding(Issue.ASSET_CHECKSUM_MISMATCH, true))
     }
+
+    @Test fun releaseRechecksStageEvenWhenTheDecodedMapStillMatches() {
+        val root = temp.root.toPath()
+        val image = AssetsLedger.Image(path, "fixture", 1, 1, 1, hash(1), true, false, false)
+        val files = mapOf(path to hash(1), "assets/audio/tone.ogg" to hash(2))
+        val packed = mapOf("a-b_2" to hash(1), "tone" to hash(2))
+        fun verify(decoded: Map<String, String>) =
+            AssetsLedger.verifyRelease(root.resolve("out"), root, listOf(image), files, decoded)
+        imageBytes(1)
+        check(!verify(packed))
+        stage(intake)
+        check(verify(packed))
+        check(!verify(packed - "tone"))
+        imageBytes(2)
+        stage(intake.replace(hash(1), hash(2)))
+        check(Provenance.matchesPack(files.asSequence().map { it.toPair() }, packed))
+        check(!verify(packed))
+    }
+
+    @Test fun matchingAliasCannotStandInForAnUnreviewedImagePath() {
+        val root = temp.root.toPath()
+        val image = AssetsLedger.Image(path, "fixture", 1, 1, 1, hash(1), true, false, false)
+        val alias = "assets/img/e3/a-b_2.webp"
+        val packed = mapOf("a-b_2" to hash(1))
+        imageBytes(1)
+        stage(intake)
+        for (files in listOf(mapOf(alias to hash(1)), mapOf(path to hash(1), alias to hash(1)))) {
+            check(Provenance.matchesPack(files.asSequence().map { it.toPair() }, packed))
+            check(!AssetsLedger.verifyRelease(root.resolve("out"), root, listOf(image), files, packed))
+        }
+    }
 }
