@@ -1,5 +1,6 @@
 package studio.script.cli
 
+import studio.script.cli.round.RobotSeasons
 import studio.sim.SimStudio
 import studio.sim.StepFrame
 import java.nio.file.Files
@@ -9,7 +10,7 @@ import java.nio.file.Path
 internal fun writerCommands(root: Path): WriterCommands<StepFrame, String> {
     val studio = SimStudio(root)
     val report = System.getProperty("studio.sim.reportDirectory")?.let(Path::of)
-    val simulation = SimCommand { request -> studio.run(request, report) }
+    val simulation = SimCommand(RobotSeasons(root, studio)::run) { request -> studio.run(request, report) }
     val display = StepDisplay<StepFrame, String>(StepFrame::delivery, studio::label, StepFrame::dump)
     val stepping =
         StepCommand(
