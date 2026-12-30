@@ -1,4 +1,4 @@
-base 368244376 · the robot asks the rows ANSWER (VmMoves). Ran: :sim:test whole, 396 tests, 3 red: HeldPapersTest (mended here, not run again), CrossJvmTest and RouteGoldensTest (reference-wrong_first-1.txt line 79). The cause is read, not proved: the robot no longer types words into an action. Record nothing: first CrossJvmTest once without this patch and once with only that one line, both hashes here, then the CTO decides. AnswerInHandTest was green before its last edit.
+base 64947e9e6 · the robot asks the rows ANSWER (VmMoves). DOES NOT COMPILE yet: AnswerInHandTest line 95 calls the private EpisodePack.copy, build it with the constructor as NextMorningAnswerTest does. Measured at 20:28 UTC on 21 practice titles, 60 runs each, with the old rule, with only the typed words gone, and with the rows: only heads changes, whose 17 answers no hand gives. TypedWordsDrawTest 2, HeldPapersTest 3, RobotTargetsTest 10 green then, and red first under the old rule; TypedWordsDrawTest was tidied since and not run again. With the rows on 368244376 the whole :sim:test was red in CrossJvmTest and RouteGoldensTest (reference-wrong_first-1.txt line 79). Nothing recorded, title one never opened: the CTO decides about its hash.
 diff --git a/sim/src/main/kotlin/studio/sim/VmMoves.kt b/sim/src/main/kotlin/studio/sim/VmMoves.kt
 index dafd53223..927b368ba 100644
 --- a/sim/src/main/kotlin/studio/sim/VmMoves.kt
@@ -24,17 +24,26 @@ index dafd53223..927b368ba 100644
              }
 diff --git a/sim/src/test/kotlin/studio/sim/AnswerInHandTest.kt b/sim/src/test/kotlin/studio/sim/AnswerInHandTest.kt
 new file mode 100644
-index 000000000..8395e370e
+index 000000000..09c6763a3
 --- /dev/null
 +++ b/sim/src/test/kotlin/studio/sim/AnswerInHandTest.kt
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,126 @@
 +package studio.sim
 +
 +import org.junit.Rule
 +import org.junit.Test
 +import studio.engine.vm.Vm
 +import studio.engine.world.World
++import studio.kernel.AssetId
 +import studio.kernel.Rng
++import studio.script.compiler.report.Asking
++import studio.script.model.ir.AssetRef
++import studio.script.model.ir.Body
++import studio.script.model.ir.Details
++import studio.script.model.ir.Op
++import studio.script.model.ir.Target
++import studio.script.model.story.Photo
++import studio.script.model.story.PhotoTable
 +import kotlin.test.assertEquals
 +
 +/** Decisions 138 and 145: the robot reads the rows of the compiler and hands in only what somebody could hand in like that. */
@@ -57,7 +66,7 @@ index 000000000..8395e370e
 +            - [x] Another one => Nell: No.
 +            ! 10:09 · Chats · One new message.
 +            """,
-+            CAST,
++            WrittenTitle.CAST,
 +            """
 +            [[choice]]
 +            at = "What shows it"
@@ -93,13 +102,36 @@ index 000000000..8395e370e
 +        val answers = listOf("control(recorder-stop)", closed, "thread(nell)", "text(\"noon\")", "details($closed)")
 +        val given = { asked: String -> answers.filter { solved(it, asked) }.map { it.substringBefore('(') } }
 +        assertEquals(listOf("message", "text"), given(SEARCH))
-+        assertEquals(listOf("message", "thread", "details"), given("present = 'action'"))
++        assertEquals(listOf("message", "thread"), given("present = 'action'"))
 +        assertEquals(answers.map { it.substringBefore('(') }, given("present = 'card'"), "he touches the option itself")
 +        assertEquals(
 +            answers.map { it.substringBefore('(') },
 +            given("$SEARCH\noptionPolicy = 'always'"),
 +            "and on a list",
 +        )
++    }
++
++    /** An action hears that he opens the panel of a photo. It lies in the gallery, or a message brought it. */
++    @Test
++    fun aPhotoHasAPanelAndAPaperHasNone() {
++        val pack = compiled("thread(nell)", "present = 'action'").episodes.single()
++        val said = pack.ops.indexOfFirst { it is Op.Say }
++        val sent = (pack.ops[said] as Op.Say).copy(body = Body.Media("photo", assets = listOf(AssetId("gate"))))
++        val ops = pack.ops.mapIndexed { index, op -> if (index == said) sent else op }
++        val files = listOf(AssetRef("gate", "image", false, op = said), AssetRef("map", "image", false))
++        val gallery = PhotoTable(emptyList(), listOf(Photo(AssetId("yard"))))
++        val photos =
++            pack
++                .copy(header = pack.header.copy(assetRefs = files), ops = ops)
++                .withTables(emptyMap(), mapOf(PhotoTable.TABLE.name to PhotoTable.TABLE.encode(gallery)))
++        val question = photos.interactions.indices.single()
++
++        fun heard(name: String): Boolean {
++            val file = Target.File(AssetId(name))
++            val both = listOf(file, Details(file)).map { Asking.hasHand(it, photos, question) }
++            return both.distinct().single()
++        }
++        assertEquals(listOf("gate", "yard"), listOf("gate", "yard", "map", "keys").filter(::heard))
 +    }
 +
 +    /** Nobody may read "It can be played tonight" of a chapter in which one question can never be answered. */
@@ -120,23 +152,6 @@ index 000000000..8395e370e
 +    private companion object {
 +        const val RUNS = 4
 +        const val SEARCH = "present = 'tool'\ntool = 'search'"
-+        const val CAST = """
-+            [[contacts]]
-+            id = "ash"
-+            name = "Ash"
-+            kind = "ME"
-+            [[contacts]]
-+            id = "nell"
-+            name = "Nell"
-+            kind = "PERSON"
-+            [[threads]]
-+            id = "nell"
-+            written = "Nell"
-+            title = "Nell"
-+            kind = "CHAT"
-+            host = "chat"
-+            members = ["ash", "nell"]
-+        """
 +    }
 +}
 diff --git a/sim/src/test/kotlin/studio/sim/HeldPapersTest.kt b/sim/src/test/kotlin/studio/sim/HeldPapersTest.kt
@@ -179,3 +194,175 @@ index 6d57f7b6a..cfd073687 100644
      }
  
      @Test
+diff --git a/sim/src/test/kotlin/studio/sim/TypedWordsDrawTest.kt b/sim/src/test/kotlin/studio/sim/TypedWordsDrawTest.kt
+new file mode 100644
+index 000000000..1bf105c61
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/TypedWordsDrawTest.kt
+@@ -0,0 +1,130 @@
++package studio.sim
++
++import org.junit.Rule
++import org.junit.Test
++import studio.engine.vm.Block
++import studio.engine.vm.Input
++import studio.engine.vm.Step
++import studio.engine.vm.Vm
++import studio.engine.vm.WorldHash
++import studio.engine.world.Carry
++import studio.engine.world.World
++import studio.kernel.Hash
++import studio.kernel.Rng
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Target
++import kotlin.test.assertEquals
++import kotlin.test.assertNotEquals
++
++/**
++ * Why the endings of a campaign change with the rows of the compiler, and that nothing else changes them. In an action the
++ * robot typed the words of an option, for which no player has a place there. Without that move the list is shorter, and the
++ * same draw falls on another one.
++ */
++@Suppress("MagicNumber") // Runs, a seed and what stands in a list of moves.
++internal class TypedWordsDrawTest {
++    @get:Rule val title = WrittenTitle()
++
++    @Test
++    fun onlyTheWordsHeTypedIntoAnActionMadeOtherEndings() {
++        val words = action("text(\"no\")")
++        assertNotEquals(endings(words, types = true), endings(words, types = false))
++        val app = action("app(phone)")
++        assertEquals(endings(app, types = true), endings(app, types = false), "He can touch both, so nothing changes")
++    }
++
++    @Test
++    fun whoeverAnswersWronglyFirstMissesNowWhereHeTypedBefore() {
++        val data = action("text(\"no\")")
++        val lists = listOf(true, false).map { types -> moves(data, asked(data), Rng(1L), types) }
++        assertEquals(listOf(listOf(0, 1, null), listOf(0, null)), lists.map { list -> list.map { it.key?.option } })
++        val wrong = lists.map { WrongFirst<Input>().choose(it, emptyList(), Rng(1L)).key?.option }
++        assertEquals(listOf(1, null), wrong)
++    }
++
++    private fun asked(data: CompiledInputs): Step {
++        val pack = data.episodes.single()
++        var step = Vm.run(pack, World.start(data.title, pack))
++        repeat(9) {
++            if (step.block is Block.NeedsChoice) return step
++            step =
++                checkNotNull(Vm.apply(pack, step.world, VmMoves.valid(pack, step, Rng(1L)).first().input).getOrNull())
++        }
++        error("No question")
++    }
++
++    private fun action(other: String): CompiledInputs =
++        title
++            .compile(
++                """
++                = EP 1 | One | 29 Feb 2028 | A borrowed key and a clerk who asks for a receipt.
++                @ Nell
++                10:02 Nell: I closed at noon.
++                ? What now?
++                - [ok] You open it => Nell nods.
++                - [x] You let it be => Nell: No.
++                ! 10:09 · Chats · One new message.
++                """,
++                WrittenTitle.CAST,
++                """
++                [[choice]]
++                at = "What now"
++                present = 'action'
++                resolve = 'commit'
++                [[choice.option]]
++                at = "You open it"
++                targets = ['thread(nell)']
++                [[choice.option]]
++                at = "You let it be"
++                targets = ['$other']
++                """,
++            )
++
++    /** What the robot can do, and with [types] the words of an option once more where they stood before the rows. */
++    private fun moves(
++        data: CompiledInputs,
++        step: Step,
++        rng: Rng,
++        types: Boolean,
++    ): List<Move<Input>> {
++        val pack = data.episodes.single()
++        val now = VmMoves.valid(pack, step, rng, data.title.manifest.vocab)
++        val question = (step.block as? Block.NeedsChoice)?.interaction ?: return now
++        val asked = pack.interactions[question]
++        val number = asked.options.indexOfFirst { option -> option.targets.any { it is Target.Text } }
++        if (!types || asked.present != Presentation.ACTION || number < 0) return now
++        val word = Move<Input>(Input.Submit(question, number), MoveKind.TARGET, OptionKey(question, number), false)
++        val miss = now.indexOfFirst { it.kind == MoveKind.TARGET && it.key == null }
++        return if (now.any { it.input == word.input }) now else now.take(miss) + word + now.drop(miss)
++    }
++
++    /** One line for the ends of all runs, as the campaign of a season has it. */
++    private fun endings(
++        data: CompiledInputs,
++        types: Boolean,
++    ): String {
++        val ends = mutableListOf<String>()
++        val pack = data.episodes.single()
++        Campaign<World, Input>(1, observe = {
++            _,
++            _,
++            trace,
++            ->
++            ends += WorldHash.of(trace.world)
++        }) { _, _, _, policy, rng ->
++            val robot =
++                Bot<Step, Input>(
++                    terminal = { step -> Stop.ENDED.takeIf { step.block == Block.Ended } },
++                    valid = { step, seed -> moves(data, step, seed, types) },
++                    apply = { step, input, _ -> Vm.apply(pack, step.world, input).getOrNull() },
++                )
++            val run = robot.play(Vm.run(pack, World.start(data.title, pack, Carry())), policy, rng)
++            RunTrace(run.journal, run.world.world, ExecutionCounts(run.ops, run.picks, run.counts), run.stop)
++        }.run(RUNS, 1L)
++        return Hash.sha256(ends.joinToString("\n").encodeToByteArray()).hex
++    }
++
++    private companion object {
++        const val RUNS = 60
++    }
++}
+diff --git a/sim/src/test/kotlin/studio/sim/WrittenTitle.kt b/sim/src/test/kotlin/studio/sim/WrittenTitle.kt
+index 557c37e41..623d51f43 100644
+--- a/sim/src/test/kotlin/studio/sim/WrittenTitle.kt
++++ b/sim/src/test/kotlin/studio/sim/WrittenTitle.kt
+@@ -39,9 +39,28 @@ internal class WrittenTitle : TemporaryFolder() {
+     /** The same title once more, with the line of every instruction. */
+     fun lowered(): List<LoweredEpisode> = checkNotNull(DevelopmentInputs.read(root.toPath().resolve(ID)).getOrNull())
+ 
+-    private companion object {
+-        const val ID = "written"
+-        const val MANIFEST = """
++    companion object {
++        /** The player and Nell, who write to each other. */
++        const val CAST = """
++            [[contacts]]
++            id = "ash"
++            name = "Ash"
++            kind = "ME"
++            [[contacts]]
++            id = "nell"
++            name = "Nell"
++            kind = "PERSON"
++            [[threads]]
++            id = "nell"
++            written = "Nell"
++            title = "Nell"
++            kind = "CHAT"
++            host = "chat"
++            members = ["ash", "nell"]
++        """
++
++        private const val ID = "written"
++        private const val MANIFEST = """
+             id = 'written'
+             name = 'Written'
+             version = 1
