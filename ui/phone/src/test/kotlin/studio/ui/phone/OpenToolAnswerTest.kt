@@ -2,11 +2,15 @@ package studio.ui.phone
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.director.Pace
 import studio.engine.query.OptionView
+import studio.engine.query.recordedToolMisses
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -19,6 +23,10 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
+import studio.script.model.story.LockDef
+import studio.script.model.story.LockPad
+import studio.script.model.story.LockTable
+import studio.script.model.story.StoryLine
 import studio.testkit.VirtualDirector
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.sender
@@ -107,18 +115,52 @@ internal class OpenToolAnswerTest {
         }
     }
 
-    /** Two questions of a tool. The first one lies open in his hand. */
+    /** A wrong code costs story minutes, and its question stays open. Only the pad itself knows that he pressed twice. */
+    @Test
+    fun twoQuickPressesAreOneMissAlsoOnASlowPhone() {
+        val slow = TestCoroutineScheduler()
+        open(listOf("The day"), ui = CoroutineScope(StandardTestDispatcher(slow)), kind = "unlock") { time, tool ->
+            val wrong = Target.Text("0000")
+            tool.submit(wrong)
+            tool.submit(wrong)
+            time.advanceUntilIdle()
+            tool.submit(wrong)
+            time.advanceUntilIdle()
+            assertEquals(mapOf(0 to 1), time.misses(), "the phone has not been told of the first yet")
+            slow.advanceUntilIdle()
+            tool.submit(wrong)
+            time.advanceUntilIdle()
+            slow.advanceUntilIdle()
+            assertEquals(mapOf(0 to 1), time.misses(), "this tool has given its answer")
+            assertEquals(0, gone)
+        }
+    }
+
+    private fun VirtualDirector<TitleSession, SessionState>.misses() =
+        director.state.value
+            .recordedToolMisses()
+            .toMap()
+
+    /** Two questions of a tool. The first one lies open in his hand, on a phone that draws with [ui]. */
     private fun open(
         options: List<String>,
         choices: ToolChoices? = null,
+        ui: CoroutineScope? = null,
+        kind: String = "finder",
         play: (VirtualDirector<TitleSession, SessionState>, SurfaceLayer<Target, Asked>) -> Unit,
     ) {
         val questions =
             List(2) {
-                InteractionDef(Presentation.TOOL, "finder", Resolution.COMMIT, "Which?", null, options.map(::OptionDef))
+                InteractionDef(Presentation.TOOL, kind, Resolution.COMMIT, "Which?", null, options.map(::OptionDef))
             }
         val ops = listOf(Op.Enter(chat), Op.Say(sender, Body.Text("Look at it.")), Op.Ask(0), Op.Ask(1))
-        val pack = EpisodePack(story.episode.header, ops + Op.Lock("End", true), questions)
+        val header = story.episode.header
+        val pad = LockPad(LockPad.Kind.DIGITS, 4, emptyList())
+        val at = StoryLine(header.season, header.episode, ops.indexOf(Op.Ask(0)))
+        val lock = LockTable(listOf(LockDef("bills", pad, minutes = 4, LockDef.Door.Folder("bills"), at)))
+        val pack =
+            EpisodePack(header, ops + Op.Lock("End", true), questions)
+                .withTables(emptyMap(), mapOf(LockTable.TABLE.name to LockTable.TABLE.encode(lock)))
         story.session(pack).use { time ->
             time.director.intent(Intent.SetPace(Pace.INSTANT))
             time.advanceUntilIdle()
@@ -134,7 +176,7 @@ internal class OpenToolAnswerTest {
                 )
             val request = SurfaceRequest("0", asked, SurfaceStyle.Sheet, required = false, canPin = true)
             val mount = controller.mount(time.director, story.title, routes, Unit, {})
-            val tool = assertNotNull(mount.sessionSurface(time.director, request, time.scope, choices) { gone++ })
+            val tool = assertNotNull(mount.sessionSurface(time.director, request, ui ?: time.scope, choices) { gone++ })
             tool.present()
             play(time, tool)
             mount.host.close()
