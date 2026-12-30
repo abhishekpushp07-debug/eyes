@@ -51,7 +51,8 @@ public class HearingPlugin(
     private val cast: Cast,
     private val pins: List<PinDef>,
     private val card: SurfacePlugin,
-    private val sound: RoomSound = RoomSound,
+    /** What he hears of the room. */
+    private val sound: @Composable () -> RoomSound = { RoomSound },
     private val choices: ToolChoices? = null,
     /** Shows once how a paper is pulled up. */
     private val coached: Boolean = true,
@@ -231,7 +232,7 @@ public class HearingPlugin(
         Around(
             Studio.lexicon,
             LocalAnswerMiss.current,
-            HushSenses(sound, LocalHapticPlayer.current),
+            HushSenses(sound(), LocalHapticPlayer.current),
             Studio.reduceMotion,
         ),
         rememberCoroutineScope(),

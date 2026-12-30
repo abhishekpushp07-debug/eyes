@@ -77,6 +77,38 @@ internal class P70RoadsTest {
             assertEquals("R-1", assertNotNull(SittingReader(session).view(state)).exhibits.first().mark)
         }
 
+    /** Three times nothing has moved the bench. Now his answers stand there in words, over the two papers he has laid down. */
+    @Test
+    fun afterThreeMissesEveryWordCanBeReached() =
+        largest {
+            repeat(MANY) { if (state.interaction?.prompt != CLAIM) answerWithWords(null) }
+            layDown("Label, carbon copy")
+            for (paper in listOf("Counter receipt", "Night register", "Counter receipt")) {
+                if ("Proof 2 of 2: still empty." !in seen()) pressOn("Proof 2 of 2")
+                layDown(paper)
+                settle(QUIET)
+            }
+            val words = goesOn("in words", "One of hers, and Bea's message", "House rules", pull = -FAR)
+            activity.tapAt(words.boundsInWindow.center, "one of hers") { settle(1) }
+            advanceUntil("it goes on") { state.interaction?.prompt != CLAIM }
+        }
+
+    /** Along the edge there is room for one or two papers in these letters. He pulls until he sees the one he wants. */
+    private fun SlicePlayer.layDown(paper: String) {
+        repeat(MANY) {
+            if (offers(paper) != null) return@repeat
+            val row =
+                nodes()
+                    .filter {
+                        SemanticsProperties.HorizontalScrollAxisRange in it.config
+                    }.maxBy { it.boundsInWindow.bottom }
+            assertEquals(true, row.config[SemanticsActions.ScrollBy].action?.invoke(100f, 0f))
+            settle(FEW)
+        }
+        pressOn(paper)
+        pressOn("Lay it down")
+    }
+
     private fun SlicePlayer.pressOn(words: String) {
         press(words, nodes().last { node -> node.labels().any { words in it } && node.action() != null })
         settle(FEW)
@@ -92,19 +124,25 @@ internal class P70RoadsTest {
     }
 
     /** The last answer is pulled up and has room for a finger. A reader hears it, and his papers are under his thumb. */
-    private fun SlicePlayer.goesOn(road: String): SemanticsNode {
+    private fun SlicePlayer.goesOn(
+        road: String,
+        word: String = "Say nothing",
+        paper: String = "Counter receipt",
+        pull: Float = FAR,
+    ): SemanticsNode {
         val page =
             nodes()
                 .filter { SemanticsProperties.VerticalScrollAxisRange in it.config }
                 .maxBy { it.boundsInWindow.bottom }
-        assertEquals(true, page.config[SemanticsActions.ScrollBy].action?.invoke(0f, 5_000f), road)
+        assertEquals(true, page.config[SemanticsActions.ScrollBy].action?.invoke(0f, pull), road)
         settle(STILL)
         photo("road-${road.filter(Char::isLetter)}")
-        val last = nodes().single { "Say nothing" in it.labels() && it.action() != null }
+        val last =
+            assertNotNull(nodes().singleOrNull { word in it.labels() && it.action() != null }, "$road: ${seen()}")
         assertTrue(last.boundsInWindow.height >= 48f, "$road: ${last.boundsInWindow}")
-        assertTrue(TABLE in seen() && "Counter receipt" in seen(), "$road: ${seen()}")
+        assertTrue(TABLE in seen() && paper in seen(), "$road: ${seen()}")
         val heard = root.readAloud()
-        for (words in listOf("Say nothing", TABLE, "Counter receipt")) {
+        for (words in listOf(word, TABLE, paper)) {
             assertTrue(heard.any { words in it }, "$road: nobody reads '$words' aloud: $heard")
         }
         return last
@@ -122,7 +160,12 @@ internal class P70RoadsTest {
 
     private companion object {
         const val QUESTION = "What do you ask her?"
+        const val CLAIM = "What carries it?"
+        const val FAR = 5_000f
         const val FEW = 5
+
+        /** Longer than the quiet, in frames. */
+        const val QUIET = 120
         const val MANY = 40
         val roads =
             toolRoads +

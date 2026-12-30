@@ -14,6 +14,9 @@ public object Sounds {
     public val lock: String = "ui.lock"
     public val unlock: String = "ui.unlock"
     public val card: String = "ui.card"
+
+    /** A sheet of paper lands on wood. */
+    public val paper: String = "ui.paper"
     public val removed: String = "ui.removed"
     public val reminder: String = "ui.reminder"
     public val call: String = "ui.call"
@@ -39,7 +42,7 @@ public object Sounds {
                 reminder,
                 call,
             ) +
-                listOf(ring, ringback),
+                listOf(ring, ringback, paper),
         )
 
     public fun forCue(id: String): String? =
