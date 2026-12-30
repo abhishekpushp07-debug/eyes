@@ -181,6 +181,20 @@ internal class SoundBindingTest : SoundFaults() {
         }
     }
 
+    /** For what never came the page has no key, and one key alone is the answer. */
+    @Test
+    fun aWrongRoomIsOneThatHeCanLayBesideHis() {
+        fun told(script: String) = faults(script).map { BINDING.lines()[assertNotNull(it.ref).line] to it.message }
+        val third = "16:23 Nell: [voice note, 0.14]\n16:23 Nell: \"Nobody is here.\"\n"
+        val found = told(changed(third, "", SCRIPT).replaceFirst("K |", third + "K |"))
+        assertEquals(listOf("at = \"TAPE · Which one\"", "at = \"The third\""), found.map { it.first })
+        val (alone, option) = found
+        assertContains(option.second, "'The third' has not come by then")
+        assertContains(alone.second, "Only the right recording has surely come")
+        // On one road he has the third, so its answer is no lie. On the other there is one key.
+        assertEquals(listOf(alone), told(changed(third, "% IF SEEN | A way round\n$third% END\n", SCRIPT)))
+    }
+
     @Test
     fun aQuestionNamesItsFormAndItsRecording() {
         refused("moment, side, clock or rooms", "From which", changed("form = \"side\"", "form = \"left\""))

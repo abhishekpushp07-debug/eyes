@@ -33,6 +33,12 @@ internal class Shown(
         before: Int = pack.ops.size,
     ): Boolean = pack.ops.take(before).any { it.carries(asset) }
 
+    /** It comes, but only from here on. What no message brings is reported where it stands. */
+    fun late(
+        asset: AssetId,
+        here: Int,
+    ): Boolean = comes(asset) && !comes(asset, here)
+
     fun carried(
         asset: AssetId,
         before: Int,
