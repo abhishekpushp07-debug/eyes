@@ -40,8 +40,26 @@
    [
     "twoAnswersAtOneLineAreBothStillThereToBeSaved",
     "script/cli/src/main/kotlin/studio/script/cli/PanelPage.kt",
-    "(old ?: listOf(",
-    "(old?.take(ONE) ?: listOf("
+    "(old + new).joinToString",
+    "(old.take(ONE) + new).joinToString"
+   ],
+   [
+    "aSentenceIsAnsweredToWhoeverWroteItOnThatDay",
+    "panel/src/main/kotlin/studio/panel/PanelReply.kt",
+    "return meant && wrote == null && isAt(record.at)",
+    "return meant && isAt(record.at)"
+   ],
+   [
+    "whatHeWroteAndTickedIsAnsweredOnce",
+    "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    " || words.any { reply.answers(it) })",
+    ")"
+   ],
+   [
+    "whoWroteAndWhoHadItBreakHaveBoxesOfTheirOwn",
+    "script/cli/src/main/kotlin/studio/script/cli/PanelPage.kt",
+    " + wrote.map { lost.copy(wrote = it) }",
+    ""
    ]
   ],
   [
@@ -55,6 +73,24 @@
     "nothingSaysThatItWasChangedWhereItStaysAsItIs",
     "ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt",
     " && reply.broke == null",
+    ""
+   ],
+   [
+    "aSentenceIsAnsweredToWhoeverWroteItOnThatDay",
+    "panel/src/main/kotlin/studio/panel/PanelReply.kt",
+    "words.ticked && words.day == wrote",
+    "words.ticked && wrote != null"
+   ],
+   [
+    "whatHeWroteAndTickedIsAnsweredOnce",
+    "panel/src/main/kotlin/studio/panel/round/Remark.kt",
+    "it, about, broke, wrote)",
+    "it, about, broke)"
+   ],
+   [
+    "whoWroteAndWhoHadItBreakHaveBoxesOfTheirOwn",
+    "script/cli/src/main/kotlin/studio/script/cli/PanelPage.kt",
+    " + broke.map { lost.copy(broke = it) }",
     ""
    ]
   ]

@@ -1,0 +1,68 @@
+{
+ "batches": [
+  [
+   [
+    "oneMoreFileMovesNothingAndTheFifthMovesAll",
+    "panel/src/main/kotlin/studio/panel/PanelBasis.kt",
+    "moved == NOBODY || moved >= GroupCounts.SMALLEST",
+    "moved >= NOBODY"
+   ],
+   [
+    "aSixthFileDoesNotMoveTheNumbersAndATenthDoes",
+    "script/cli/src/main/kotlin/studio/script/cli/PageCommand.kt",
+    ".also { folder.save(it) }",
+    ""
+   ],
+   [
+    "whoeverLeavesIsInNoFileAndNoNumberTellsWhatHeDid",
+    "script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt",
+    "        if (Files.exists(path.resolve(BASIS))) save(basis().without(guest.door.mark))\n",
+    ""
+   ],
+   [
+    "thePageSaysThatOnlyTheOpenRoadsAreCounted",
+    "script/cli/src/main/kotlin/studio/script/cli/PanelPage.kt",
+    "report.roads.isNotEmpty() && report.roads.size < report.handed.size",
+    "report.roads.size > report.handed.size"
+   ],
+   [
+    "aRoundThatNamesItselfIsNoRound",
+    "script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt",
+    "others.filterKeys { it != folder }",
+    "others"
+   ]
+  ],
+  [
+   [
+    "whoeverLeavesOrTakesHisYesBackTakesTheCountsWithHim",
+    "panel/src/main/kotlin/studio/panel/PanelBasis.kt",
+    "        if (last.closed().any { it == null || it.mark !in today }) return emptyList()\n",
+    ""
+   ]
+  ],
+  [
+   [
+    "anOpenRoadGoesOnAtOnce",
+    "panel/src/main/kotlin/studio/panel/PanelBasis.kt",
+    "filter { it?.yes?.road == null }.takeIf",
+    "filter { ONCE > NOBODY }.takeIf"
+   ]
+  ],
+  [
+   [
+    "fewerThanFiveWhoKeepTheirRoadStandInNobodysWay",
+    "panel/src/main/kotlin/studio/panel/PanelBasis.kt",
+    ".takeIf { it.size >= GroupCounts.SMALLEST }.orEmpty()",
+    ""
+   ]
+  ],
+  [
+   [
+    "whatOnePlayerBringsOnHisNextEveningWaitsForFourOthers",
+    "panel/src/main/kotlin/studio/panel/PanelBasis.kt",
+    "it.size == ONCE || it.first() != it.last()",
+    "it.size == ONCE"
+   ]
+  ]
+ ]
+}

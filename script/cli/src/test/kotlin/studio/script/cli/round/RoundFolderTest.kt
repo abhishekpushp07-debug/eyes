@@ -8,6 +8,7 @@ import studio.script.cli.PanelFolder
 import studio.script.cli.PracticeTitle
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,6 +23,16 @@ class RoundFolderTest : RoundFixture() {
         assertTrue("round.json, after: there is no round 2 beside this one" in check().second)
         for (number in 1..2) beside("$number", round(number = number))
         assertTrue("Round 3 of mini, through episode 2" in check().second)
+    }
+
+    /** A slip in a file of the owner's. It is looked for beside the round and never in itself, or that had no end. */
+    @Test
+    fun aRoundThatNamesItselfIsNoRound() {
+        folder.resolve(Round.FILE).writeText(round(number = 3).text())
+        beside("2", round(number = 2))
+        val file = season.resolve("2").resolve(Round.FILE)
+        file.writeText(file.readText().replace("\"after\": 1", "\"after\": 2"))
+        assertTrue("round.json, after: there is no round 2 beside this one" in check().second)
     }
 
     private fun beside(

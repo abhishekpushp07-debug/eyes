@@ -9,6 +9,7 @@ import studio.panel.LostWhy
 import studio.panel.MissKind
 import studio.panel.PanelFact
 import studio.panel.PanelRecord
+import studio.panel.PanelReply
 
 /** What stands beside a line, in words. [option] gives the writer's own text of an answer he listed. */
 internal class PanelSentences(
@@ -75,13 +76,6 @@ internal class PanelSentences(
 
     private fun lost(why: LostWhy?) = "said: this lost me" + why?.let { ", ${reason(it)}" }.orEmpty()
 
-    private fun broken(how: BrokenHow) =
-        when (how) {
-            BrokenHow.FELL -> "had the app fall over here"
-            BrokenHow.RESTARTED -> "had to begin the episode again after an update"
-            BrokenHow.BACKUP -> "went on from an older copy of the save"
-        }
-
     private fun missed(
         how: MissKind,
         listed: Int?,
@@ -117,6 +111,19 @@ internal class PanelSentences(
                 PanelFact.Unsolved::class,
                 PanelFact.Solved::class,
             )
+
+        private fun broken(how: BrokenHow) =
+            when (how) {
+                BrokenHow.FELL -> "had the app fall over here"
+                BrokenHow.RESTARTED -> "had to begin the episode again after an update"
+                BrokenHow.BACKUP -> "went on from an older copy of the save"
+            }
+
+        /** Who reads this answer. Everybody who wrote on that day does, so nothing in it is for one of them alone. */
+        fun meant(reply: PanelReply): String {
+            val who = reply.broke?.let { broken(it) } ?: reply.wrote?.let { "wrote here on ${it.spoken()}" }
+            return "To everybody who ${who ?: "said that this lost him"}"
+        }
 
         fun asked(question: AfterQuestion): String =
             when (question) {

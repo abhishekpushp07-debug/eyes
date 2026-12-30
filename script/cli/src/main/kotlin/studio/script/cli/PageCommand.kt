@@ -67,10 +67,11 @@ private fun writePage(
     now.filter { kept[it.at] != it.text() }.forEach { folder.write(it.file, it.text()) }
     val older = folder.sheets().filter { sheet -> now.none { it.at == sheet.at } }
     val sheets = (now + older).sortedWith(compareBy({ it.at.season }, { it.at.episode }))
-    val files = folder.handedIn()
+    // Kept before the page is there: a page that nobody remembers could be held against the next one.
+    val basis = folder.basis().next(folder.handedIn()).also { folder.save(it) }
     val today = PanelDay(LocalDate.now().toEpochDay().toInt())
-    val page = PanelPage(PanelPapers(files, sheets, folder.replies(), folder.bookOrNew(), today)).html()
-    return "${files.size.of("file")}: ${folder.write(PanelFolder.PAGE, page)}"
+    val page = PanelPage(PanelPapers(basis, sheets, folder.replies(), folder.bookOrNew(), today)).html()
+    return "${basis.handedIn.size.of("file")}: ${folder.write(PanelFolder.PAGE, page)}"
 }
 
 private const val AWAY = "Not yet: a file could not be read"

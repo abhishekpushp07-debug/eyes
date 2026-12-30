@@ -130,9 +130,9 @@ private fun over(players: Map<Player, Set<PanelFact>>): GroupCounts<PanelFact>? 
 private val PanelLine.whole: PanelEpisode get() = PanelEpisode(season, episode)
 
 /** Everything of one player, from however many files he handed in. */
-private class Player(
+internal class Player(
     files: List<PanelFile>,
-    private val place: (PanelLine) -> PanelLine,
+    private val place: (PanelLine) -> PanelLine = { it },
 ) {
     val mark = files.first().mark
     val yes = PanelYes.last(files.map { it.yes })
@@ -143,6 +143,9 @@ private class Player(
     val records = newest.flatMap { it.records }.distinct().sortedBy { it.day }
     val words = newest.flatMap { it.words }.filter { it.ticked }.distinct()
     private val finished = records.filterIsInstance<PanelRecord.Finished>().map { place(it.at) }
+
+    /** All his files as one. His words are not in it, because they are never counted. */
+    fun asOne(): PanelFile = PanelFile(mark, yes, records, paper = PanelPaper(handed))
 
     /** The story runs forward, so whoever was at a later line of the same edition has come past this one. */
     fun reached(at: PanelLine): Boolean =
