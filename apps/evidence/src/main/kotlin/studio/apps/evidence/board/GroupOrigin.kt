@@ -61,7 +61,8 @@ internal class GroupSources(
     ) {
         val frame = owner.state.collectAsState().value
         val target = remember(frame, pin.key) { locate(frame, pin) } ?: return content(null) { true }
-        var opened by remember(frame, target) { mutableStateOf(false) }
+        // The story goes on behind the page he reads, and that does not close it.
+        var opened by remember(target) { mutableStateOf(false) }
         if (!opened) {
             val open: (PinSource) -> Unit = { if (owner.state.value === frame) opened = true }
             content(open) { !opened }

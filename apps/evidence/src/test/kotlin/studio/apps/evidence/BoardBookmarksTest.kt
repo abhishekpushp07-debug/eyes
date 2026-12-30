@@ -126,7 +126,7 @@ internal class BoardBookmarksTest {
                 view.settle(time)
                 view.revisitSavedPin(host.lex, "Found red") { view.settle(time) }
                 assertTrue(view.labels().none { "blue" in it })
-                view.checkReading(host.lex, "Found red")
+                view.checkReading(host.lex, "Found red") { view.goesOn(time) }
                 view.clickLabel(host.lex.text(LexKeys.EVIDENCE_REMOVE))
                 view.settle(time)
                 val remaining = session.state.value.viewState.pagePins
@@ -174,7 +174,7 @@ internal class BoardBookmarksTest {
                 view.revisitSavedPin(host.lex, "First text") { view.settle(time) }
                 assertTrue("Desk notes · 1" in view.labels())
                 assertTrue("Second text" !in view.labels())
-                view.checkReading(host.lex, "First text")
+                view.checkReading(host.lex, "First text") { view.goesOn(time) }
                 view.clickLabel(host.lex.text(LexKeys.EVIDENCE_REMOVE))
                 view.settle(time)
                 val remaining = session.state.value.viewState.linePins
@@ -223,6 +223,13 @@ internal class BoardBookmarksTest {
 
     private fun ComposeView.clickLabel(label: String) {
         assertTrue(boardAction(label)())
+    }
+
+    private fun ComposeView.goesOn(time: VirtualDirector<TitleSession, SessionState>) {
+        val before = time.director.state.value
+        time.director.intent(Intent.SetPace(Pace.NORMAL))
+        settle(time)
+        assertTrue(before !== time.director.state.value)
     }
 
     private fun ComposeView.settle(time: VirtualDirector<TitleSession, SessionState>) {

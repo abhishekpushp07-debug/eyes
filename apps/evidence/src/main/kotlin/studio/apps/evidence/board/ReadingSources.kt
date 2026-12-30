@@ -37,12 +37,15 @@ internal class ReadingSources(
 ) {
     private val playback = owner.state.value.playback
 
+    private fun readable(frame: SessionState): Boolean =
+        frame.playback == playback && frame.status == SessionStatus.PLAYING &&
+            !frame.director.locked && frame.director.gate == null
+
     private suspend fun resolve(
         frame: SessionState,
         pin: HeldPin,
     ): (@Composable () -> Unit)? {
-        if (frame.playback != playback || frame.status != SessionStatus.PLAYING) return null
-        if (frame.director.locked || frame.director.gate != null) return null
+        if (!readable(frame)) return null
         if (pin.isDocument) return document(frame, pin)
         val page = reader.bookmarks(frame).singleOrNull { it.key == pin.key } ?: return null
         if (page.written == null || page.text != pin.description) return null
@@ -64,13 +67,14 @@ internal class ReadingSources(
         content: DetailContent,
     ) {
         val frame = owner.state.collectAsState().value
-        var source by remember(frame, pin) { mutableStateOf<(@Composable () -> Unit)?>(null) }
-        var opened by remember(frame, pin) { mutableStateOf(false) }
+        // The story goes on behind the page he reads. The page stays until the new moment has none for him.
+        var source by remember(pin) { mutableStateOf<(@Composable () -> Unit)?>(null) }
+        var opened by remember(pin) { mutableStateOf(false) }
         LaunchedEffect(frame, pin) {
             val ready = resolve(frame, pin)
             if (owner.state.value === frame) source = ready
         }
-        val page = source ?: return content(null) { true }
+        val page = source.takeIf { readable(frame) } ?: return content(null) { true }
         if (!opened) {
             val open: (PinSource) -> Unit = { if (owner.state.value === frame) opened = true }
             content(open) { !opened }

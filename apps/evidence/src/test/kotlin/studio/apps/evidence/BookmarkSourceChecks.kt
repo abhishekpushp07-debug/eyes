@@ -34,19 +34,24 @@ internal fun readingBookmarks(
     return EvidenceBookmarks(owner, title.manifest, reading = views)
 }
 
+/** He opens what lies behind the bookmark and reads. [meanwhile] the story goes on, and it leaves him his page. */
 internal fun ComposeView.checkReading(
     words: Lexicon,
     expected: String,
+    meanwhile: () -> Unit,
 ) {
     val remove = boardAction(words.text(LexKeys.EVIDENCE_REMOVE))
     val source = boardAction(words.text(LexKeys.EVIDENCE_SOURCE))
     assertTrue(source())
     assertFalse(remove())
     settleShell()
-    val labels = shellNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
-    assertTrue(expected in labels)
-    assertTrue(words.text(LexKeys.EVIDENCE_REMOVE) !in labels)
-    assertTrue(words.text(LexKeys.EVIDENCE_SAVE) !in labels)
+    for (moment in listOf({}, meanwhile)) {
+        moment()
+        val labels = shellNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+        assertTrue(expected in labels)
+        assertTrue(words.text(LexKeys.EVIDENCE_REMOVE) !in labels, "The page closed under his eyes")
+        assertTrue(words.text(LexKeys.EVIDENCE_SAVE) !in labels)
+    }
     (context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
     settleShell()
 }

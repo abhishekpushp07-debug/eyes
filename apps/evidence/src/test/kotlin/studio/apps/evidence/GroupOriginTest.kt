@@ -17,6 +17,7 @@ import studio.apps.evidence.board.EvidenceBookmarks
 import studio.apps.evidence.detail.EvidenceActions
 import studio.engine.director.Pace
 import studio.engine.session.Intent
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.AppId
 import studio.kernel.ContactId
@@ -63,6 +64,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -75,6 +77,9 @@ internal class GroupOriginTest {
     private val pin = PinDef(PinId("map"), "Register", "Shared note")
     private val route = AppRoute(AppId("evidence"))
     private val date = StoryDate(YEAR, FIRST, FIRST)
+
+    /** What the story does while he reads the page. */
+    private var meanwhile = {}
     private val photos =
         object : PhotoServices {
             override val images = CardPhotos()
@@ -100,10 +105,16 @@ internal class GroupOriginTest {
         checkSource(player = false, topic = ThreadId("depot"))
     }
 
+    @Test
+    fun theGroupPageStaysOpenWhenTheStoryGoesOn() {
+        checkSource(player = true, goesOn = true)
+    }
+
     private fun checkSource(
         player: Boolean,
         visible: Boolean = true,
         topic: ThreadId = chat.id,
+        goesOn: Boolean = false,
     ) {
         val title = title()
         val pack = episode(player, visible, topic)
@@ -132,13 +143,19 @@ internal class GroupOriginTest {
             }
             val prompt = assertNotNull(session.state.value.interaction)
             val before = session.state.value
+            if (goesOn) meanwhile = { run.goesOn() }
             SessionPhoneHost(session, title, EvidenceNavigation, photos) {}.use { host ->
                 inspect(session, host, player, visible && topic == chat.id)
             }
             run.advanceUntilIdle()
             assertEquals(prompt, session.state.value.interaction)
-            assertSame(before, session.state.value)
+            if (goesOn) assertNotSame(before, session.state.value) else assertSame(before, session.state.value)
         }
+    }
+
+    private fun VirtualDirector<TitleSession, SessionState>.goesOn() {
+        director.intent(Intent.SetPace(Pace.NORMAL))
+        advanceUntilIdle()
     }
 
     private fun inspect(
@@ -183,8 +200,12 @@ internal class GroupOriginTest {
         if (remove != null) assertFalse(remove())
         assertFalse(open())
         settleShell()
-        assertTrue(containsText(ABOUT))
-        assertTrue(!containsText(label))
+        for (moment in listOf({}, meanwhile)) {
+            moment()
+            settleShell()
+            assertTrue(containsText(ABOUT))
+            assertTrue(!containsText(label), "The page closed under his eyes")
+        }
         (context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
         settleShell()
         assertTrue(containsText(label))
