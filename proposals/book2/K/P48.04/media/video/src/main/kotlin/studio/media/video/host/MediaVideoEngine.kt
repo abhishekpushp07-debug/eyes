@@ -69,19 +69,19 @@ internal class MediaVideoEngine(
         override fun frame(): Int = player.frame().also { retireIfNeeded() }
 
         override fun pause() {
-            player.pause()
+            if (!lease.freeze(this, player)) return
             silence()
             retireIfNeeded()
         }
 
         override fun step(frames: Int) {
             pause()
-            player.step(frames)
+            if (lease.active === this && !lease.releasePending) player.step(frames)
         }
 
         override fun seekTo(frame: Int) {
             // Freeze the old clock once. A live seek keeps the decoder, focus and screen.
-            player.pause()
+            if (!lease.freeze(this, player)) return
             retireIfNeeded()
             player.seekTo(frame)
             if (watching) player.play()

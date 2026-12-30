@@ -34,6 +34,10 @@ must remain serialized and non-reentrant.
 If replacement fails inside an Ended observer, the interrupted seek or pressure
 call leaves that refund pending. Repair the pool before issuing another command.
 An explicit pressure retry may then return the decoder and keep the picture pinned.
+If a Paused observer requests pressure during a seek, step or pressure call and
+the refund fails, keep the original frame and both charges. A later explicit
+seek may repay the decoder before moving. If that seek opens another viewer
+on the same surface, only the new viewer can hold focus and the screen.
 If background, pressure or detach interrupts a live clip, a failed refund leaves
 the old decoder due for release. A poll, step, seek or eligible play retries it
 before the frame can move or the decoder can be reused. After recovery the host

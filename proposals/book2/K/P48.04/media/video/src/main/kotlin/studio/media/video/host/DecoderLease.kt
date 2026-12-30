@@ -131,11 +131,19 @@ internal class DecoderLease(
         visible = true
     }
 
+    // A pause observer can fail a nested refund. Only a later command may retry that charge.
+    fun freeze(viewer: ClipPlayback, player: ClipPlayback): Boolean {
+        if (active !== viewer) return false
+        val retry = releasePending
+        player.pause()
+        return active === viewer && (retry || !releasePending)
+    }
+
     fun pressure() {
         val previous = active
         previous?.pause()
         // Retirement changes active even when a failed refund leaves the old owner in place.
-        if (active === previous) release()
+        if (active === previous && (previous == null || !releasePending)) release()
     }
 
     fun focusLost() = active?.pause() ?: Unit

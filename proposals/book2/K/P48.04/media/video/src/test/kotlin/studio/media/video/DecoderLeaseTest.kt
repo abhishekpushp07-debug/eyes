@@ -498,6 +498,58 @@ class DecoderLeaseTest {
     }
 
     @Test
+    fun observerPressureDefersTheRefundUntilSeekHandsOffTheSurface() = runBlocking {
+        val surface = Surface()
+        for (command in 0..2) {
+            val images = Pictures().apply { resident = 0 }
+            val owner = DecoderLease(host, MemoryBudget(DeviceTier.Lite), 4096, 512, images)
+            val viewer = MediaVideoEngine(owner, clock)
+            val old = viewer.open(clip)
+            old.attach(surface)
+            old.play()
+            host.refunds.clear()
+            var blocked = 0
+            lateinit var fresh: ClipPlayback
+            val observer = launch(Dispatchers.Unconfined) {
+                old.state.collect {
+                    if (it == PlaybackState.Paused(27)) {
+                        images.unreadable = { ++blocked > 0 }
+                        assertFailsWith<IllegalArgumentException> { owner.pressure() }
+                    } else if (it == PlaybackState.Paused(3)) {
+                        fresh = viewer.open(clip.copy(fps = 25))
+                        fresh.attach(surface)
+                        fresh.seekTo(13)
+                        fresh.play()
+                    }
+                }
+            }
+            now += 1125
+            try {
+                when (command) {
+                    0 -> owner.pressure()
+                    1 -> old.seekTo(3)
+                    else -> old.step(1)
+                }
+                assertEquals(1, blocked)
+                assertEquals(PlaybackState.Paused(27), old.state.value)
+                assertTrue(owner.releasePending && !host.voice && !host.screen)
+                images.unreadable = { false }
+                assertEquals(4608L, owner.bytes())
+                old.seekTo(3)
+            } finally {
+                observer.cancel()
+            }
+            old.close()
+            assertTrue(owner.active === fresh && host.voice && host.screen)
+            assertEquals(listOf(27), host.refunds)
+            assertEquals(13, fresh.frame())
+            fresh.close()
+            assertEquals(listOf(27, 13), host.refunds)
+            assertEquals(0L, owner.bytes())
+        }
+    }
+
+    @Test
     fun openingInsideCloseKeepsTheNewestViewerEvenWhenAnOpenIsAlreadyPending() = runBlocking {
         val surface = Surface()
         for (end in listOf(false, true)) for (pending in listOf(false, true)) {
