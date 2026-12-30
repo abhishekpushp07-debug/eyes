@@ -99,3 +99,8 @@ A failed final selection read leaves the last visible row and history intact.
 If the departing surface fails after a synchronous return, spend the same single
 retry on the new surface. Otherwise retry on the next attachment notification. Only a stable read can publish the
 same installation or permanently discard a superseded edit. No background retry.
+
+If a newer installation overtakes a deferred redraw, retire the deferred edit
+before replay. An I/O failure during replay leaves the visible session intact.
+Only a fresh accepted change may start another replay. The fake loop checks
+this after two interrupted final reads and a lost selection after loading.

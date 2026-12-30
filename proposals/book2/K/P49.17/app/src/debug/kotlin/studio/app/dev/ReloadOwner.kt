@@ -80,7 +80,7 @@ internal class ReloadOwner<P : Any, W, I, H : Any>(
         try {
             val pin = observe(name) ?: return
             pending = null
-            val next = HotReload.changed(pin, selected, redraw?.active ?: initial, load) ?: return
+            val next = reply { HotReload.changed(pin, selected, redraw?.active ?: initial, load) } ?: return
             pending = pin to next
             val cut = stop
             stop = null

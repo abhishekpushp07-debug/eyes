@@ -721,6 +721,57 @@ class AuthoringLoopTest {
         assertSame(visible, owner.redraw)
     }
 
+    @Test fun newerEditLosingSelectionDuringReplayCannotReleaseDeferredHistory() {
+        lateinit var owner: ReloadOwner<Snapshot, Int, Int, String>
+        var select: () -> Snapshot? = ::current
+        owner = debugOwner { select() }
+        val first = prepareCopy(original.replace("one", "two"))
+        assertNotNull(install(first))
+        owner.changed("generation")
+        val shown = assertNotNull(owner.redraw)
+        resolve(first)
+
+        val deferred = prepareCopy(original.replace("one", "three"))
+        assertNotNull(install(deferred))
+        val report = owner.bindOutput {}
+        owner.changed("generation")
+        report(DRAINED)
+        var departures = 0
+        select = {
+            check(++departures <= 2)
+            owner.setAttached(false)
+            owner.setAttached(true)
+            throw java.io.IOException("surface closed")
+        }
+        report(TERMINAL)
+        assertEquals(2, departures)
+        assertSame(shown, owner.redraw)
+        resolve(deferred)
+
+        val overtaking = prepareCopy(original.replace("one", "four"))
+        val pin = assertNotNull(install(overtaking))
+        var loaded = false
+        select = {
+            if (loaded) throw java.io.IOException("selection unavailable after load")
+            loaded = true
+            pin
+        }
+        owner.changed("generation")
+        assertTrue(loaded)
+        select = { error("Neither interrupted edit is ready for attachment") }
+        owner.setAttached(true)
+        assertSame(shown, owner.redraw)
+        assertEquals("two", shown.history)
+        resolve(overtaking)
+
+        select = ::current
+        assertNotNull(install(prepareCopy(original.replace("one", "five"))))
+        owner.changed("generation")
+        val latest = assertNotNull(owner.redraw)
+        assertEquals("five", latest.history)
+        assertEquals("five", latest.active.frame.rows.last().words)
+    }
+
     @Test fun threeSuccessiveSavesThroughTheFakeFolder() {
         val root = temp.root
         val script = temp.newFolder("editor").resolve("demo.ops").apply { writeText(original) }
