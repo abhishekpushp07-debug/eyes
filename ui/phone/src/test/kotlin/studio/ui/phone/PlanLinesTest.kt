@@ -5,6 +5,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.PaintingStyle
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.text.TextMeasurer
@@ -68,6 +70,29 @@ internal class PlanLinesTest {
         assertBox(Rect(left, floor.bottom - 80, right, floor.bottom), fine(OpeningKind.DOOR))
         assertBox(Rect(left, floor.bottom - 2, right, floor.bottom + 2), fine(OpeningKind.WINDOW))
         assertEquals(Rect.Zero, fine(OpeningKind.GAP))
+    }
+
+    /** A tool may write the openings of a wall in any order. */
+    @Test
+    fun aWallIsOpenAtEachOfItsOpenings() {
+        val openings =
+            listOf(300 to 80, 100 to 50).map { (start, width) ->
+                PlanOpening("$start", OpeningKind.GAP, "Gap", start, width)
+            }
+        val wall = PlanWall("wall", PlanPoint(0, 200), PlanPoint(400, 200), openings)
+        val picture = ImageBitmap(600, 455)
+        val pen =
+            Paint().apply {
+                style = PaintingStyle.Stroke
+                strokeWidth = 4f
+            }
+        Canvas(picture).drawPath(paths(walls = listOf(wall)).walls, pen)
+        val seen = picture.toPixelMap()
+        val solid =
+            listOf(50, 125, 200, 340, 390).filter { along ->
+                layout.toPicture(PlanPoint(along, 200)).let { seen[it.x.toInt(), it.y.toInt()] }.alpha > 0.5f
+            }
+        assertEquals(listOf(50, 200, 390), solid)
     }
 
     @Test
