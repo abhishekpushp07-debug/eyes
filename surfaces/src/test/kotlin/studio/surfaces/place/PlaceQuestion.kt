@@ -32,12 +32,13 @@ internal fun opening(place: PlaceRef): PlaceRef {
     return PlaceRef(place.id, place.label, place.floors, place.stands, RoomThings(spots, place.things.tape))
 }
 
-/** Questions about one length in [place]. The hatch is right, the crate is wrong, and a wrong one is asked again. */
+/** Questions about one length in [place], with [more] written answers. The hatch is right, the crate is wrong, and a wrong one is asked again. */
 internal fun measured(
     source: EpisodePack,
     place: PlaceRef,
     holds: Boolean = true,
     questions: Int = 1,
+    more: List<OptionDef> = emptyList(),
 ): EpisodePack {
     fun option(
         label: String,
@@ -48,7 +49,8 @@ internal fun measured(
         return OptionDef(label, result = result, targets = listOf(length))
     }
     val options =
-        listOf(option("The hatch", ChoiceResult.RIGHT, "hatch"), option("The crate", ChoiceResult.WRONG, "crate"))
+        listOf(option("The hatch", ChoiceResult.RIGHT, "hatch"), option("The crate", ChoiceResult.WRONG, "crate")) +
+            more
     val asked = InteractionDef(Presentation.TOOL, "place", Resolution.RETRY, "How wide?", null, options)
     val ops = listOfNotNull(Op.Grant(KEY).takeIf { holds }) + List(questions, Op::Ask) + Op.Lock("End", true)
     val pins = listOf(PinDef(KEY, "A key", "It opens the store room"), PinDef(LETTER, "A letter", "Not yet read"))

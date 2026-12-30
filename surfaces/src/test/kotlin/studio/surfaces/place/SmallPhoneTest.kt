@@ -1,13 +1,16 @@
 package studio.surfaces.place
 
+import android.graphics.Color
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,6 +29,8 @@ import studio.surfaces.clickable
 import studio.surfaces.description
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
+import studio.ui.kit.tokens.ColorTokens
+import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -121,9 +126,11 @@ internal class SmallPhoneTest {
 
     private fun SpokenScreen.top(said: String) = nodes().single { it.label == said }.positionInRoot.y
 
+    private fun SemanticsNode.isRows() = SemanticsActions.ScrollBy in config && positionInRoot.y >= WORKABLE
+
     /** The rows under the picture, as the phone's own reader moves them. */
     private fun SpokenScreen.rows(): (Float) -> Unit {
-        val page = nodes().first { SemanticsActions.ScrollBy in it.config && it.positionInRoot.y >= WORKABLE }
+        val page = nodes().first { it.isRows() }
         val by = checkNotNull(page.config[SemanticsActions.ScrollBy].action)
         return { far ->
             check(by(STILL, far))
@@ -173,14 +180,49 @@ internal class SmallPhoneTest {
     /** What the tape reads is said under the picture. It comes there by itself, wherever the rows stood. */
     @Test
     fun whatHeHasJustReadComesIntoSight() =
-        page(LARGEST, tiers.first()) { open ->
-            open.touch(listOf("hatch-b"))
-            open.touch(listOf("hatch-c"))
-            advance(A_MOMENT)
-            val line = nodes().single { "70 cm" in it.label }.boundsInRoot
+        page(LARGEST, tiers.last()) { open ->
+            fun seen() = nodes().single { "70 cm" in it.label }.boundsInRoot
+            rows()(-HIGH.toFloat())
+            val before = seen()
+            for (end in listOf("hatch-b", "hatch-c")) {
+                open.touch(listOf(end))
+                advance(A_MOMENT)
+            }
             val foot = nodes().single { it.label == buttons.first() }.boundsInRoot
-            assertTrue(line.height >= TARGET && line.bottom <= foot.top, "$line over $foot")
+            assertTrue(seen().height > before.height && seen().bottom <= foot.top, "$before, ${seen()} over $foot")
         }
+
+    /** A line that is cut looks like the last one. Where there is more to come the rows end in bare paper instead. */
+    @Test
+    fun whereThereIsMoreToComeTheRowsFadeAway() =
+        page(LARGEST, tiers.last()) {
+            val paper = ColorTokens.Light.surface1.toArgb()
+            val scroll = rows()
+            scroll(-HIGH.toFloat())
+            val edge =
+                nodes()
+                    .single { it.label == buttons.first() }
+                    .boundsInRoot.top
+                    .toInt()
+                    .dec()
+            var looked = NONE
+            repeat(HIGH / TARGET) {
+                val way = nodes().first { it.isRows() }.config[SemanticsProperties.VerticalScrollAxisRange]
+                if (way.value() < way.maxValue()) {
+                    val seen = drawn()
+                    val ink = (NONE until WIDE).maxOf { far(seen.getPixel(it, edge), paper) }
+                    assertTrue(ink <= FAINT, "$ink at ${way.value()} of ${way.maxValue()}")
+                    looked++
+                }
+                scroll(TARGET.toFloat())
+            }
+            assertTrue(looked >= A_FEW, "only $looked times there was more to come")
+        }
+
+    private fun far(
+        one: Int,
+        other: Int,
+    ): Int = listOf<(Int) -> Int>(Color::red, Color::green, Color::blue).maxOf { part -> abs(part(one) - part(other)) }
 
     private companion object {
         const val NONE = 0
@@ -197,6 +239,10 @@ internal class SmallPhoneTest {
         /** The letter of the first stand, at the head of the rows. */
         const val FIRST = "A"
         const val STEPS = 5
+        const val A_FEW = 3
+
+        /** The last line of the fade is almost bare. */
+        const val FAINT = 12
         const val STEP = 20f
         const val HALF = 2f
         const val STILL = 0f
