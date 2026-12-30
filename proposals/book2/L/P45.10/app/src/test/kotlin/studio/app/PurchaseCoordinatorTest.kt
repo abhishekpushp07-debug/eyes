@@ -42,6 +42,7 @@ class PurchaseCoordinatorTest {
         var verified = 0
         var beforeMarker = {}
         var afterMarker = {}
+        var afterStatus = {}
         var published: Entitlements? = null
         var publications = 0
 
@@ -85,7 +86,7 @@ class PurchaseCoordinatorTest {
             },
             acknowledged = {
                 after(Point.Record)
-                it.token in store.acknowledgements
+                (it.token in store.acknowledgements).also { afterStatus() }
             },
             current = current,
             pending = { product, pending ->
@@ -276,6 +277,56 @@ class PurchaseCoordinatorTest {
             check(!Files.exists(waiting) && disk().read().purchased() == setOf(id))
             check(queries == 4 && verified == 3 && calls == 1 && store.acknowledgements == setOf(paid.token))
             check(publications == 3 && published?.purchased() == setOf(id))
+        }
+    }
+
+    @Test fun cancelledRetryAfterLostAcknowledgementPreservesTheOriginalMarker() = runBlocking {
+        with(Fixture()) {
+            val original = host(object : Store by observed {
+                override suspend fun acknowledge(token: String): StoreResult<Unit> {
+                    check(observed.acknowledge(token) is Value)
+                    throw IOException()
+                }
+            })
+            val press = checkNotNull(original.begin(id))
+            buy(BuyState.Pending)
+            check(original.update(press, BuyState.Pending) is Value)
+            val prior = checkNotNull(published)
+            check(store.settle(checkNotNull(store.pendingAttempt(id)), paid))
+            check(original.update(press, paid) == Failure(StoreFailure.Error))
+            check(calls == 1 && store.acknowledgements == setOf(paid.token))
+            val saved = Files.readAllBytes(held)
+            active = false
+            val replacement = Fixture()
+            val other = replacement.host()
+            replacement.buy(BuyState.Pending)
+            check(other.update(id, BuyState.Pending) is Value)
+            check(other.update(press, BuyState.Cancelled) == Failure(StoreFailure.Rejected))
+            check(original.refresh() == Failure(StoreFailure.Rejected))
+            replacement.active = false
+
+            var checked = false
+            afterStatus = { checked = true }
+            val retry = launch {
+                val reopened = host(current = {
+                    if (checked) cancel()
+                    true
+                })
+                reopened.refresh()
+                error("Cancelled retry returned")
+            }
+            retry.join()
+            check(checked && retry.isCancelled && queries == 3 && calls == 1)
+            check(Files.exists(waiting)) { "Cancelled retry cleared a marker after the status check" }
+            check(Files.readString(waiting) == id.value && published === prior && publications == 1)
+            check(Files.readAllBytes(held).contentEquals(saved))
+            afterStatus = {}
+            val recovered = host(current = { true })
+            repeat(2) { check(recovered.refresh() is Value) }
+            check(queries == 5 && calls == 1 && store.acknowledgements == setOf(paid.token))
+            check(published?.purchased() == setOf(id) && !Files.exists(waiting))
+            check(Files.readString(replacement.waiting) == id.value && replacement.queries == 1)
+            check(!Files.exists(replacement.held) && replacement.calls == 0)
         }
     }
 

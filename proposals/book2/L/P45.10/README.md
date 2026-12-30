@@ -32,7 +32,7 @@ The fake uses its persistent set across host restarts. P45.04 lacks this field a
 pending history. Do not infer acknowledgement from the grant on disk. A real adapter
 needs authoritative status and idempotent calls to handle interrupted responses.
 
-Twenty-two tests use synthetic data, isolated fake accounts and five injected stops. An already
+Twenty-three tests use synthetic data, isolated fake accounts and five injected stops. An already
 cancelled caller cannot add or clear pending state or start a store query. A failed
 acknowledgement leaves a verified grant on disk for retry and publishes nothing.
 The late-reply test suspends ownership and acknowledgement, then cancels the caller
@@ -40,6 +40,13 @@ or replaces the session before delivering success, unavailability or an I/O exce
 In all 12 cases the original pending marker survives and no late response publishes.
 Cancellation propagates and retired sessions return Rejected even for failed replies.
 Two refreshes on a fresh host recover the original account with one acknowledgement.
+
+One more test loses the reply after the store accepts the acknowledgement. A second
+account starts a pending payment for the same product. On return to the original
+account the host cancels the retry while checking its session, after looking up the
+confirmed acknowledgement. Check cancellation on both sides of the session callback.
+Both accounts keep their own markers. Two later refreshes clear only the original
+marker and publish its grant without a second acknowledgement.
 
 The unsupported-account test settles the exact pending payment, then gives the host
 an empty account with a newer format header. Both the purchase callback and a reopened
@@ -122,7 +129,7 @@ adapter can now return null when its reasons fail to explain the exact missing s
 For the joint check set D and J as in P45.11. From the L pockets directory run
 `bash P45.11/check.sh` with script SHA-256
 `4a524798afbb133d447139e5eae40f1d190c04587e495d347ca8bfbe688c7bf6`.
-This runs the 22 coordinator tests, six reconciliation tests and two standalone suites.
+This runs the 23 coordinator tests, six reconciliation tests and two standalone suites.
 
 Keep real account switching and concurrent host callbacks, pending expiry, three-day retry scheduling,
 real lifecycle, billing, P45.05–07, production P45.11–12 wiring and all holds open.

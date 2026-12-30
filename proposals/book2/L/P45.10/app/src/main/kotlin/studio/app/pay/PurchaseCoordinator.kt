@@ -34,8 +34,11 @@ class PurchaseCoordinator(
     private val attempts = mutableMapOf<ProductId, Press>()
 
     private suspend fun isCurrent(): Boolean {
-        currentCoroutineContext().ensureActive()
-        return current()
+        val context = currentCoroutineContext()
+        context.ensureActive()
+        val active = current()
+        context.ensureActive()
+        return active
     }
 
     suspend fun refresh(): StoreResult<Entitlements> = query(null, null)
