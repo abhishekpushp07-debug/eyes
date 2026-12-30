@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The app on a real Android 11 without a phone and without KVM: slow (3 minutes to boot, 2 to install, 35 seconds to open), but true. It needs 3 GB beside a build.
-#   tools/book3/emulator.sh up                      installs the image once, boots, comes back when Android stands Pictures come out black here, so nobody can judge the look with it.
+#   tools/book3/emulator.sh up                      installs the image once, boots, comes back when Android stands
 #   tools/book3/emulator.sh open [apk]              installs the debug APK and opens it
 #   tools/book3/emulator.sh see                     every word on the screen, from the tree a screen reader gets (pictures stay black here: judge no look)
 #   tools/book3/emulator.sh tap "words"             a finger on the first thing that says so
