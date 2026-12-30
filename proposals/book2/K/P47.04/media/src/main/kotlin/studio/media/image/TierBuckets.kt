@@ -1,6 +1,7 @@
 package studio.media.image
 
 import studio.media.image.SizedDecode.Picture
+import studio.media.image.SizedDecode.Raster
 import studio.media.image.SizedDecode.Request
 import studio.media.image.SizedDecode.Size
 import studio.media.image.SizedDecode.Tile
@@ -11,7 +12,7 @@ internal class TierBuckets<I : Any>(
     baseTier: DeviceTier,
     aggregateLimit: Long,
     hardwareAllowed: Boolean,
-    dimensions: (I) -> Size,
+    inspectRaster: (I) -> Raster,
     allocationBytes: (I) -> Long,
     discard: (I) -> Unit,
     decode: (Request, (Long) -> Boolean) -> I?,
@@ -41,18 +42,9 @@ internal class TierBuckets<I : Any>(
         DeviceTier.Reference -> Limits(256, 1280, 2560, 512, 2048, 80L * MIB)
     }
 
-    private val cache = SizedDecode(limits.cacheBytes, hardwareAllowed, allocationBytes, aggregateLimit, discard) {
-        request, grow ->
-        val image = decode(request, grow) ?: return@SizedDecode null
-        var accepted = false
-        try {
-            val size = dimensions(image)
-            accepted = size.width <= request.output.width && size.height <= request.output.height
-            if (accepted) image else null
-        } finally {
-            if (!accepted) discard(image)
-        }
-    }
+    private val cache = SizedDecode(
+        limits.cacheBytes, hardwareAllowed, allocationBytes, aggregateLimit, discard, inspectRaster, decode,
+    )
 
     val accountedBytes: Long get() = cache.accountedBytes
     val peakBytes: Long get() = cache.peakBytes

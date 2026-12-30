@@ -2,6 +2,13 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")" && pwd)
 lib=$(cd "${1:?Pass the existing Kotlin and JUnit jar directory}" && pwd)
+decoder=${3:?Pass the H P36.17 SizedDecode.kt path}
+expected=9a2a2ea0c59bca755168aa382b6fd1d8f73b0d8afee6e132d21d729ebb94f7d1
+actual=$(sha256sum < "$decoder")
+if [[ ${actual%% *} != "$expected" ]]; then
+    echo 'Expected H P36.17 SizedDecode.kt at d5f25dbb.' >&2
+    exit 2
+fi
 mkdir "${2:?Pass a fresh output directory}"
 out=$(cd "$2" && pwd)
 src="$root/media/src"
@@ -13,7 +20,7 @@ jvm=(java -XX:-UsePerfData -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -XX:Tiere
     -Xmx280m -Djava.io.tmpdir="$out")
 "${jvm[@]}" -cp "$lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect \
     -jvm-target 17 -classpath "$cp" -d "$out/classes" "$out/Tier.kt" \
-    "${3:?Pass the H P36.17 SizedDecode.kt path}" \
+    "$decoder" \
     "$src/main/kotlin/studio/media/image/TierBuckets.kt" \
     "$src/test/kotlin/studio/media/TierBucketsTest.kt"
 "${jvm[@]}" -cp "$out/classes:$cp" org.junit.runner.JUnitCore studio.media.TierBucketsTest

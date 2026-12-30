@@ -9,12 +9,14 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.media.image.SizedDecode.Picture
+import studio.media.image.SizedDecode.Raster
 import studio.media.image.SizedDecode.Request
 import studio.media.image.SizedDecode.Size
 import studio.media.image.SizedDecode.Tile
 import studio.media.image.TierBuckets
 import studio.media.image.TierBuckets.Slot
 import studio.platform.device.DeviceTier
+import java.io.IOException
 import kotlin.math.abs
 
 internal class TierBucketsTest {
@@ -22,7 +24,10 @@ internal class TierBucketsTest {
         val read: Request,
         val size: Size = read.output,
         val bytes: Long = size.width.toLong() * size.height * 4,
-    )
+        val hardware: Boolean = false,
+    ) {
+        fun raster() = Raster(size.width, size.height, hardware)
+    }
 
     private val large = Size(8192, 6144)
     private val square = Size(4096, 4096)
@@ -33,7 +38,7 @@ internal class TierBucketsTest {
         tier: DeviceTier = DeviceTier.Lite,
         aggregate: Long = Long.MAX_VALUE,
         read: (Request, (Long) -> Boolean) -> Image? = { request, _ -> Image(request) },
-    ) = TierBuckets(tier, aggregate, true, Image::size, Image::bytes, discarded::add) { request, grow ->
+    ) = TierBuckets(tier, aggregate, true, Image::raster, Image::bytes, discarded::add) { request, grow ->
         reads.add(request)
         read(request, grow)
     }
@@ -135,6 +140,51 @@ internal class TierBucketsTest {
             assertEquals(if (excess == 0L) 122880L else 0L, cache.accountedBytes)
         }
         assertEquals(1, reads.size)
+    }
+
+    @Test fun hardwareOnShaderAndShortClippedTileAreDiscardedAndCanRetry() {
+        val picture = Picture("edge", Size(1031, 769))
+        val cache = cache { request, _ ->
+            when (reads.size) {
+                1 -> Image(request, hardware = true)
+                3 -> Image(request, size = Size(6, 1))
+                else -> Image(request)
+            }
+        }
+        fun load() = cache.load(picture, Slot.Bubble, Size(64, 64), shader = true)
+        fun tile() = cache.zoomTile(picture, 3.0, 4, 3)
+        assertNull(load())
+        assertFalse(reads.single().hardware)
+        assertEquals(0L, cache.accountedBytes)
+        val software = checkNotNull(load())
+        assertSame(software, load())
+        assertNull(tile())
+        assertEquals(software.bytes, cache.accountedBytes)
+        val clipped = checkNotNull(tile())
+        assertEquals(Size(7, 1), clipped.size)
+        assertSame(clipped, tile())
+        assertEquals(software.bytes + 28L, cache.accountedBytes)
+        assertEquals(listOf(reads[0], reads[2]), discarded.map { it.read })
+        assertEquals(4, reads.size)
+    }
+
+    @Test fun ioFailureRefundsGrowthAndReleasesTheRequestForRetry() {
+        val cache = cache(aggregate = 384) { request, grow ->
+            if (reads.size == 1) {
+                assertTrue(grow(64))
+                throw IOException("interrupted decode")
+            }
+            Image(request)
+        }
+        fun load() = cache.load(Picture("retry", Size(10, 8)), Slot.Bubble, large)
+        assertNull(load())
+        assertEquals(0L, cache.accountedBytes)
+        assertEquals(384L, cache.peakBytes)
+        assertTrue(discarded.isEmpty())
+        val retry = checkNotNull(load())
+        assertSame(retry, load())
+        assertEquals(320L, cache.accountedBytes)
+        assertEquals(2, reads.size)
     }
 
     @Test fun oversizedOutputOrBackingIsDiscardedOnceAndSmallerBackingRefunded() {
