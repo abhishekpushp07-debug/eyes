@@ -51,16 +51,26 @@ internal class KeptEveningTest {
         minute: Long,
     ) = Op.Say(ann.id, Body.Text(words), dusk + minute)
 
+    private val rows =
+        mapOf(
+            "The gate is open" to 1,
+            "Bring the lamp" to message,
+            "Bring the rope" to 3,
+            "Nobody saw us" to 4,
+        )
+
+    /** A piece as the screen gives it to him: it names the line that says these words. */
     private fun paper(
         words: String,
+        row: Int? = rows[words],
         thread: ThreadId = well,
-    ) = Target.Message(thread, words)
+    ) = Target.Message(thread, words, row)
 
     private fun pack(
         before: List<Op>,
         wanted: String,
     ): EpisodePack {
-        val option = OptionDef("It", targets = listOf(Grounds(listOf(SetOf(setOf(paper(wanted)))))))
+        val option = OptionDef("It", targets = listOf(Grounds(listOf(SetOf(setOf(Target.Message(well, wanted)))))))
         val case = InteractionDef(Presentation.TOOL, Cases.KIND, Resolution.RETRY, "It was so.", null, listOf(option))
         val later = listOf(Op.Ask(0), Op.Enter(open), said("Then I know enough", 9))
         val script = episode(1, before + later, Edit(line(3), line(2)))
@@ -195,8 +205,9 @@ internal class KeptEveningTest {
         val same = lines.take(4) + Op.Say(cal.id, Body.Text("Bring the lamp"), dusk + 3)
         Phone(same, "The gate is open").use { phone ->
             phone.until { interaction != null }
-            assertEquals(missed, phone.lay(paper("Bring the lamp")))
-            assertEquals(listOf<Target>(paper("Bring the lamp")), phone.table)
+            val still = paper("Bring the lamp", row = 4)
+            assertEquals(missed, phone.lay(still))
+            assertEquals(listOf<Target>(still), phone.table)
         }
     }
 
@@ -214,7 +225,7 @@ internal class KeptEveningTest {
             phone.look()
             phone.until { interaction != null }
             assertEquals(listOf("Last winter", "Last spring", "Nothing here"), phone.offered(yard))
-            assertEquals(refused, phone.lay(paper("Bring the lamp", yard)))
+            assertEquals(refused, phone.lay(paper("Bring the lamp", thread = yard)))
             assertEquals(held, phone.lay(paper("Bring the lamp")))
         }
     }

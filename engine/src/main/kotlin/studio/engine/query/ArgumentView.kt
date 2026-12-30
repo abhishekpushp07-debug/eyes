@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.DirectorMode
+import studio.engine.director.RevealedWorld
 import studio.engine.edit.heldBefore
 import studio.engine.edit.readable
 import studio.engine.edit.saying
