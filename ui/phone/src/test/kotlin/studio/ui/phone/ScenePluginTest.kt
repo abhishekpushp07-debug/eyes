@@ -39,7 +39,12 @@ import kotlin.test.assertTrue
 internal class ScenePluginTest {
     private val source =
         NoticeProgram(
-            listOf(Op.Enter(OpContext.InScene), Op.Narrate(listOf("Outside.")), Op.Narrate(listOf("Inside.")), Op.Ask(ASK)),
+            listOf(
+                Op.Enter(OpContext.InScene),
+                Op.Narrate(listOf("Outside.")),
+                Op.Narrate(listOf("Inside.")),
+                Op.Ask(ASK),
+            ),
             follow = true,
         )
 
@@ -50,13 +55,29 @@ internal class ScenePluginTest {
             val owner = time.director
             time.advanceUntilIdle()
             val room = Room(owner)
-            val phone = PhoneInstallation(owner, source.title, Plugins(emptyList(), listOf(Card), listOf(room)), time.clock) { None }
+            val phone =
+                PhoneInstallation(
+                    owner,
+                    source.title,
+                    Plugins(emptyList(), listOf(Card), listOf(room)),
+                    time.clock,
+                ) { None }
             withShell({ StudioTheme(reduceMotion = true) { StoryPhone(phone, { null }, {}, {}) } }) { view ->
                 view.settleShell(SETTLE)
-                assertEquals(ASK, owner.state.value.interaction?.index)
+                assertEquals(
+                    ASK,
+                    owner.state.value.interaction
+                        ?.index,
+                )
                 assertTrue("The room asks: Wait" in view.shellText())
                 assertFalse("Inside." in view.shellText())
-                val answer = view.shellNodes().single { it.config.getOrNull(SemanticsActions.OnClick)?.label == "answer" }
+                val answer =
+                    view.shellNodes().single {
+                        it.config
+                            .getOrNull(
+                                SemanticsActions.OnClick,
+                            )?.label == "answer"
+                    }
                 assertTrue(answer.config[SemanticsActions.OnClick].action?.invoke() == true)
                 time.advanceUntilIdle()
                 view.settleShell(SETTLE)
@@ -93,7 +114,7 @@ internal class ScenePluginTest {
             Column {
                 val asked = frame.interaction ?: return@Column BasicText("The room is quiet")
                 BasicText("The room asks: ${asked.prompt}")
-                Tappable("answer") { owner.intent(Intent.Play(Input.Choose(asked.index, 0))) }
+                Tappable("answer") { owner.intent(Intent.Play(Input.Choose(asked.index, ASK))) }
             }
         }
     }

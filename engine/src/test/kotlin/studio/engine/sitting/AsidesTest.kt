@@ -15,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /** Nothing that happens in the room is lost, though no clerk writes it down. */
+@Suppress("MagicNumber") // Places on one small page.
 internal class AsidesTest {
     private val after = listOf("Kit: \"Not here.\"", "Nell: \"That stamp.\" She almost laughs. \"It runs fast.\"")
     private val question =

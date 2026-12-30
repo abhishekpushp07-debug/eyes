@@ -45,8 +45,8 @@ public class Compositions(
         val costly = places.sortedByDescending { it.pages }.take(COSTLY).joinToString { "\"${it.name}\" (${it.pages})" }
         // Struck lines only make a page longer, and there may be more ways to strike than anybody has time for.
         val short = Compositions(form).all.take(MOST).run { firstOrNull { refusing(it) == null } ?: first() }
-        return "He could write $count different pages on this form, and $MOST are the limit. Most of them come from $costly. " +
-            "The shortest is:\n${reads(short)}"
+        return "He could write $count different pages on this form, and $MOST are the limit. " +
+            "Most of them come from $costly. The shortest is:\n${reads(short)}"
     }
 
     /** Every page of so many lines, from this place of the form on. */
@@ -65,7 +65,9 @@ public class Compositions(
         for (rule in form.rules) {
             val kept = left.filter { keeps(it, rule) }
             if (kept.isEmpty() && left.isNotEmpty()) {
-                return "Nobody can sign this form. Whatever he writes, it asks \"${rule.why}\", here too:\n${reads(left.first())}"
+                return "Nobody can sign this form. Whatever he writes, it asks \"${rule.why}\", here too:\n${reads(
+                    left.first(),
+                )}"
             }
             left = kept
         }
@@ -83,7 +85,13 @@ public class Compositions(
     /** The page as he reads it. */
     internal fun reads(page: List<String>): String {
         val lines = page.map { token -> sentence(token).text + if (token.startsWith(STRUCK)) " (struck out)" else "" }
-        return if (form.kind == Statement.Kind.REPLY) MARGIN + lines.joinToString(" ") else lines.joinToString("\n") { MARGIN + it }
+        return if (form.kind ==
+            Statement.Kind.REPLY
+        ) {
+            MARGIN + lines.joinToString(" ")
+        } else {
+            lines.joinToString("\n") { MARGIN + it }
+        }
     }
 
     private fun sentence(token: String): Clause = form.clauses.first { it.id == token.removePrefix(STRUCK) }

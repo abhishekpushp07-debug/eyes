@@ -87,8 +87,10 @@ internal class SittingCheckTest {
         refused("Silence must not strike", "at = \"Let her\"" to "at = \"Object\"", line = OBJECTION)
         val button = "deadline = 8" to "deadline = 8\npresent = \"tool\"\ntool = \"objection\""
         assertEquals(emptyList(), problems(button))
-        refused("One button cannot", button, "- [ok] Object =>" to "- [ok] Leading => Kit.\n- [ok] Object =>", line = OBJECTION)
-        refused("Write kind = \"objection\"", button, "kind = \"objection\"" to "kind = \"question\"", line = "She breathes")
+        val two = "- [ok] Object =>" to "- [ok] Leading => Kit.\n- [ok] Object =>"
+        refused("One button cannot", button, two, line = OBJECTION)
+        val other = "kind = \"objection\"" to "kind = \"question\""
+        refused("Write kind = \"objection\"", button, other, line = "She breathes")
     }
 
     @Test

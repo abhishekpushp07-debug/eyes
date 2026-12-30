@@ -3,10 +3,12 @@ package studio.app.book3
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Picture
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import studio.app.ActivityFrames
 import studio.app.FrameApp
@@ -15,6 +17,7 @@ import studio.app.SlicePlayer
 import studio.app.TestPacks
 import studio.app.action
 import studio.app.labels
+import studio.engine.director.TimePolicy
 import studio.engine.session.PackSource
 import studio.engine.session.SessionStatus
 import studio.engine.sitting.SittingReader
@@ -34,6 +37,8 @@ internal class HearingApp : FrameApp() {
 }
 
 /** The practice hearing as a player meets it: from the shelf, through the real phone, by touch. */
+@Suppress("MagicNumber") // Moments of one evening.
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], application = HearingApp::class, qualifiers = "w360dp-h640dp-xhdpi")
 internal class P70WiringTest {
@@ -47,14 +52,19 @@ internal class P70WiringTest {
             while (state.status == SessionStatus.PLAYING && inRoom < WHOLE) {
                 if (reader.view(state) != null) {
                     inRoom++
-                    val at = "${state.interaction?.prompt} ${state.interaction?.context} ${state.director.scene} ${state.director.mode}"
+                    val at = "${state.interaction?.prompt} ${state.director.scene} ${state.director.mode}"
                     assertTrue(TABLE in seen(), "The room is gone at $at: ${seen()}")
                     assertTrue("Counter receipt" in seen(), "His papers lie there from the first word: ${seen()}")
                     photo("room-$inRoom")
                 } else {
                     assertFalse(TABLE in seen())
                 }
-                answerWithWords(state.interaction?.options?.lastOrNull { !it.tried }?.label)
+                answerWithWords(
+                    state.interaction
+                        ?.options
+                        ?.lastOrNull { !it.tried }
+                        ?.label,
+                )
             }
             assertTrue(inRoom >= QUESTIONS, "$inRoom")
         }
@@ -72,10 +82,15 @@ internal class P70WiringTest {
             photo("answered")
             assertEquals("R-1", assertNotNull(reader.view(state)).exhibits.first().mark)
             assertEquals(asked.index, state.interaction?.index)
-            assertTrue("She almost laughs." in seen() && seen().any { "It runs fast. Everyone knows it runs fast." in it })
+            assertTrue(
+                "She almost laughs." in seen() && seen().any { "It runs fast. Everyone knows it runs fast." in it },
+            )
             touch("Who else has a key to the shutter?")
             val record = assertNotNull(reader.view(state)).record.lines
-            assertTrue(record.any { "Who else has a key to the shutter?" in it.text } && record.any { "It goes home on my belt." in it.text })
+            assertTrue(
+                record.any { "Who else has a key to the shutter?" in it.text } &&
+                    record.any { "It goes home on my belt." in it.text },
+            )
         }
 
     /** The room waits under its name while he goes through his phone, and what he takes there is in his hand when he is back. */
@@ -115,6 +130,56 @@ internal class P70WiringTest {
             settle(STILL)
             assertTrue(TABLE in seen() && "Who else has a key to the shutter?" in seen())
         }
+
+    /** Three times as long, and his word still counts a moment before the end. */
+    @Test
+    fun aWordInTheLastMomentStopsTheBreath() =
+        breath(TimePolicy.Extended) {
+            val clock = assertNotNull(state.director.deadline)
+            assertEquals(ALLOWED_MS * LONGER, clock.totalMs)
+            val now = (RuntimeEnvironment.getApplication() as FrameApp).tasks.scheduler.currentTime
+            settle(((assertNotNull(clock.untilMs) - now - LAST_MOMENT_MS) / FRAME_MS).toInt())
+            press("object", assertNotNull(offers("Object"), "${seen()}"))
+            advanceUntil("the word is taken") { state.committedInputs > 0 && "Objection" in done() }
+        }
+
+    @Test
+    fun whoSaysNothingLetsItPass() =
+        breath(TimePolicy.Standard) {
+            assertFalse("Let it pass" in seen())
+            settle((ALLOWED_MS / FRAME_MS).toInt() + STILL)
+            assertTrue("No objection" in done(), "${done()}")
+        }
+
+    @Test
+    fun withoutAClockTheBreathWaitsForHim() =
+        breath(TimePolicy.Untimed) {
+            settle((ALLOWED_MS / FRAME_MS).toInt() * 2)
+            assertTrue(done().isEmpty() && offers("Object") != null)
+            press("let it pass", assertNotNull(offers("Let it pass"), "${seen()}"))
+            advanceUntil("it passes") { "No objection" in done() }
+        }
+
+    /** From the start of the hearing to the question that nobody has answered yet. */
+    private fun breath(
+        policy: TimePolicy,
+        act: SlicePlayer.() -> Unit,
+    ) = play {
+        session.setTimePolicy(policy)
+        until("She breathes in. Do you let her answer?")
+        settle(STILL)
+        act()
+    }
+
+    /** What the player has done, as the record has it. */
+    private fun SlicePlayer.done() =
+        SittingReader(session)
+            .view(state)
+            ?.record
+            ?.lines
+            .orEmpty()
+            .filter { it.mark != null }
+            .map { it.text }
 
     private fun play(walk: SlicePlayer.() -> Unit) =
         SlicePlayer(frames).use { player ->
@@ -168,7 +233,11 @@ internal class P70WiringTest {
     private fun SlicePlayer.answerWithWords(option: String?) {
         if (option != null && option in seen()) return touch(option)
         val now = state
-        val index = now.interaction?.options?.lastOrNull { !it.tried }?.index
+        val index =
+            now.interaction
+                ?.options
+                ?.lastOrNull { !it.tried }
+                ?.index
         val input = if (index == null) Input.Send else Input.Choose(assertNotNull(now.interaction).index, index)
         session.playFrom(now, input) { _, _ -> }
         settle(STILL)
@@ -178,14 +247,25 @@ internal class P70WiringTest {
     private fun SlicePlayer.until(prompt: String) {
         repeat(WHOLE) {
             if (state.interaction?.prompt == prompt) return
-            answerWithWords(state.interaction?.options?.first()?.label)
+            answerWithWords(
+                state.interaction
+                    ?.options
+                    ?.first()
+                    ?.label,
+            )
         }
         error("Never asked: $prompt")
     }
 
     private fun SlicePlayer.lay(paper: String) {
         val before = state.committedInputs
-        press("the paper on the table", nodes().last { node -> node.labels().any { paper in it } && node.action() != null })
+        press(
+            "the paper on the table",
+            nodes().last { node ->
+                node.labels().any { paper in it } &&
+                    node.action() != null
+            },
+        )
         photo("in-hand")
         press("lay it down", nodes().single { "Lay it down" in it.labels() && it.action() != null })
         advanceUntil("the quiet is over") { state.committedInputs > before }
@@ -200,5 +280,9 @@ internal class P70WiringTest {
         const val WHOLE = 40
         const val QUESTIONS = 6
         const val STILL = 60
+        const val ALLOWED_MS = 8_000L
+        const val LONGER = 3
+        const val LAST_MOMENT_MS = 300L
+        const val FRAME_MS = 16L
     }
 }

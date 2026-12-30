@@ -144,7 +144,13 @@ internal fun BoxScope.overHisPapers(breath: Breath?) {
         if (breath == null && late) delay(READY_MS)
         late = breath != null
     }
-    if (breath != null) standUp(breath, Modifier.matchParentSize()) else if (late) Box(Modifier.matchParentSize().woodOnly())
+    if (breath !=
+        null
+    ) {
+        standUp(breath, Modifier.matchParentSize())
+    } else if (late) {
+        Box(Modifier.matchParentSize().woodOnly())
+    }
 }
 
 @Composable

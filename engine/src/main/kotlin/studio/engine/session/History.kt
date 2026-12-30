@@ -223,6 +223,7 @@ internal class History(
         return Transcript(end, pages, pack.pinSources(), chapter = Chapter(title, end, pack), papers = papers)
     }
 
+    @Suppress("LongParameterList") // One for each kind of reader.
     private data class Transcript(
         val end: RevealedWorld?,
         val pages: List<NotebookPage> = emptyList(),
