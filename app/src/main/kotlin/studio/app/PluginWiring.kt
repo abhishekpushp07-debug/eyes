@@ -3,6 +3,7 @@ package studio.app
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -25,10 +26,12 @@ import studio.apps.files.documentSource
 import studio.apps.files.filesApp
 import studio.apps.ledger.LedgerPlugin
 import studio.apps.ledger.page.signedPageSource
+import studio.engine.query.pinFile
 import studio.engine.query.selectors
 import studio.engine.session.PackSource
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.kernel.PinId
 import studio.media.video.api.VideoEngine
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
@@ -131,6 +134,16 @@ internal object PluginWiring {
         val evidence =
             EvidenceActions(
                 answers = at.details.answers,
+                source = { key ->
+                    val file =
+                        at.owner.pinFile(
+                            at.owner.state
+                                .collectAsState()
+                                .value,
+                            PinId(key),
+                        )
+                    file?.let { { at.tools.links.openFile(it, PinId(key)) } }
+                },
                 history = at.owner.selectors::pinFacts,
                 media =
                     EvidenceMedia(

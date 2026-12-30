@@ -3,7 +3,9 @@ package studio.engine.query
 import studio.engine.session.SessionState
 import studio.engine.session.SessionState.PinArrival
 import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
 import studio.engine.world.Item
+import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
@@ -25,6 +27,16 @@ internal fun SessionState.visibleArrival(id: PinId): PinArrival? {
         return PinArrival(rows, item, visibleGroup(grant.source))
     }
     return null
+}
+
+/** The file that a held pin was taken from, once that file is on this phone. */
+public fun TitleSession.pinFile(
+    frame: SessionState,
+    id: PinId,
+): AssetId? {
+    val grant = frame.view.raw.inventory.pins[id] ?: return null
+    if (grant.grantedSeq > frame.view.revealed) return null
+    return revealedFiles(frame)?.files?.singleOrNull { grant.source == "file(${it.id.value})" }?.id
 }
 
 private fun SessionState.allowsArrival(): Boolean =

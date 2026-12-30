@@ -5,11 +5,14 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
+import studio.kernel.AssetId
+import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.AppRoute
 
@@ -19,6 +22,7 @@ public class MessageLinks {
 
     private var active: InstalledMount? = null
     private var navigate: ((ThreadId, Int, Origin) -> Unit)? = null
+    private var enter: ((AssetId, PinId?) -> Unit)? = null
 
     internal fun attach(
         installation: PhoneInstallation,
@@ -36,12 +40,14 @@ public class MessageLinks {
             if (owner.state.value !== state || !mount.leaveSearch(origin != Origin.TOOL, state)) return@follow
             mount.controller.openChild(parent, route)
         }
+        enter = { file, from -> if (owner.state.value.playback == playback) mount.enter(installation, file, from) }
     }
 
     internal fun detach(mount: InstalledMount) {
         if (mount === active) {
             active = null
             navigate = null
+            enter = null
         }
     }
 
@@ -70,6 +76,30 @@ public class MessageLinks {
     ) {
         navigate?.invoke(thread, seq, Origin.CHAT)
     }
+
+    /** Only a file that is on this phone opens. Back returns to the page that asked, there to the card of [from]. */
+    public fun openFile(
+        file: AssetId,
+        from: PinId? = null,
+    ) {
+        enter?.invoke(file, from)
+    }
+}
+
+private fun InstalledMount.enter(
+    phone: PhoneInstallation,
+    file: AssetId,
+    from: PinId?,
+) {
+    val state = phone.owner.state.value
+    val shown = phone.owner.revealedFiles(state)?.files ?: return
+    if (!host.attachedTo(phone.owner) || shown.none { it.id == file }) return
+    val apps = phone.title.manifest.apps
+    val app = apps.singleOrNull { it.kind == "files" } ?: return
+    val page = phone.routes.destination(OpContext.InApp(app.id)) ?: return
+    if (!leaveSearch(controller.state.modal == null, state)) return
+    val opened = page.copy(route = page.route.copy(target = Target.File(file)))
+    controller.cover(opened) { below -> if (from == null) below else below.copy(target = Target.Pin(from)) }
 }
 
 /** A saved chat belongs to its revealed document. It must never open as a live conversation. */

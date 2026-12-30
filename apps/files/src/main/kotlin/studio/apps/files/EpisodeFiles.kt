@@ -99,15 +99,14 @@ private class EpisodeFiles(
     ) {
         val frame by session.state.collectAsState()
         if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(session)) return
-        // The title of the host has the look of the phone in his hand. It is another object there, and the same story.
-        if (title.manifest.id != host.title.manifest.id) return
-        if (!accepts(route, frame)) return
+        if (!accepts(route, frame, host.title)) return
         val initialPlayback = remember(session, route) { frame.playback }
         val directory = session.openFiles(frame) ?: return
-        var selected by remember(frame.playback, route) {
-            val address = route.at?.takeIf { initialPlayback == frame.playback }
-            mutableStateOf(address?.let { FilesPage.open(session, title)?.archive(it) })
-        }
+        val arrival =
+            remember(frame.playback, route) {
+                FilesPage.open(session, title)?.takeIf { initialPlayback == frame.playback }?.arrival(route)
+            }
+        var selected by remember(frame.playback, route) { mutableStateOf(arrival) }
         val hit = selected?.takeIf { row -> directory.files.any { it === row.file } }
         val plugin =
             remember(frame.playback, route, directory) {
@@ -118,7 +117,8 @@ private class EpisodeFiles(
         if (hit == null) {
             plugin.Screen(route, host)
         } else {
-            PageBackHandler { if (selected === hit) selected = null }
+            // Back from a file that another app opened leads to that app, not to a list he never saw.
+            if (route.target == null || hit !== arrival) PageBackHandler { if (selected === hit) selected = null }
             withFileVisit({ selected === hit }) {
                 Column(Modifier.fillMaxSize()) {
                     fileActionButton(Studio.lexicon.text(LexKeys.FILES_TITLE), null) { selected = null }
@@ -131,9 +131,11 @@ private class EpisodeFiles(
     private fun accepts(
         route: AppRoute,
         frame: SessionState,
+        shown: TitlePack,
     ): Boolean {
-        if (route.thread != null) return false
-        if (route.at != null && frame.director.focus != OpContext.InApp(route.app)) return false
+        // The title of the host has the look of the phone in his hand. It is another object there, and the same story.
+        if (route.thread != null || title.manifest.id != shown.manifest.id) return false
+        if ((route.at ?: route.target) != null && frame.director.focus != OpContext.InApp(route.app)) return false
         return title.manifest.apps.any { it.id == route.app && it.kind == kind }
     }
 
@@ -277,11 +279,8 @@ private class EpisodeFiles(
         evidenceButton(LocalArgumentLinks.current?.offer(Target.File(file.id)))
         val service = (host.services as? ImageServices)?.images
         val asset = pack.header.assetRefs.firstOrNull { it.id == content.id.value }
-        if (asset != null && service != null) {
-            pack.LiftableImage(file, asset, service)
-        } else {
-            Text(file.details.name)
-        }
+        if (asset == null || service == null) return Text(file.details.name)
+        pack.LiftableImage(file, asset, service)
     }
 
     /** A file that is revealed later leaves an open book alone. Only the book's own file can close it. */

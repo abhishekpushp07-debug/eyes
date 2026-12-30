@@ -12,7 +12,9 @@ import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
+import studio.ui.phone.plugin.AppRoute
 
 /** A directory belongs to one focused app and one reveal frame. Its rows expire together. */
 public class FilesPage private constructor(
@@ -43,6 +45,10 @@ public class FilesPage private constructor(
         if (entry.at == null || entry.body !is Body.Text) return null
         return FileHit(this, index.inc())
     }
+
+    /** Where a road from another app leads: one old chat or one file. Null shows the list. */
+    internal fun arrival(route: AppRoute): FileHit? =
+        route.at?.let(::archive) ?: (route.target as? Target.File)?.let { open(it.id) }?.let { FileHit(it) }
 
     internal fun attached(
         route: AppId,

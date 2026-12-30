@@ -55,6 +55,7 @@ import studio.kernel.Lexicon
 import studio.kernel.PinId
 import studio.script.model.LexKeys
 import studio.script.model.ir.PinDef
+import studio.script.model.ir.Target
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
@@ -116,7 +117,7 @@ internal class EvidencePlugin(
             val board by stream.collectAsState(initial = null)
             val photos = (host.services as? PhotoServices)?.images
             CompositionLocalProvider(LocalStudioLexicon provides words, LocalEvidencePhotos provides photos) {
-                board?.let { EvidenceScreen(it, host, tile, actions) }
+                board?.let { EvidenceScreen(it, host, tile, actions, (route.target as? Target.Pin)?.id) }
             }
         }
     }
@@ -132,8 +133,9 @@ private fun EvidenceScreen(
     host: AppPluginHost,
     tile: @Composable (HeldPin) -> Unit,
     links: EvidenceActions?,
+    returning: PinId?,
 ) {
-    var selected by rememberBoardClue(host, board)
+    var selected by rememberBoardClue(host, board, returning)
     val saved = remember { PlayerPins(BOOKMARK_LIMIT) }
     val owner = selected
     val current = owner?.let { board[it.key] }

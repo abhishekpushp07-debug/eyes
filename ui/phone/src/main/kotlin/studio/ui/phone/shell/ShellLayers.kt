@@ -186,6 +186,16 @@ internal class ShellController<R>(
         if (base !== state) commit(PhoneReducer.reduce(base, PhoneAction.Push(child)))
     }
 
+    /** The page of another app covers this one. One Back uncovers it, as [below] leaves it. */
+    fun cover(
+        page: PhoneRoute.App<R>,
+        below: (R) -> R,
+    ) {
+        val top = state.current as? PhoneRoute.App ?: return applyAction(PhoneAction.OpenApp(page.app, page.route))
+        val left = state.stack.replacingAt(state.stack.lastIndex, top.copy(route = below(top.route)))
+        commit(state.copy(stack = left.adding(page)))
+    }
+
     fun synchronize(frame: SessionState) = commit(state.withDirector(frame))
 
     private fun PhoneUiState<R>.visibleThread(): ThreadId? {
