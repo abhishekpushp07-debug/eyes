@@ -57,6 +57,10 @@ capture `val selected = ::stillSelected` and `val foreground = access.current`. 
 `{ foreground() && selected() }` to both `AccessibleTimedReturn.deadline` and `holdReplies`.
 This lets the warning reject a late speech completion or a retained Continue button when a
 silent return replaces the recap without changing the shell visit or the saved wait.
+The selection also tracks the original navigation and live wait. A new navigation or timer
+claim invalidates the old check even before the recap changes. A warning hold on the same
+navigation keeps the check valid through confirmation. Release each warning hold before
+taking the next. An overlapping hold withdraws the old Continue even on the same recap.
 Capture the original playing presenter in `opened`, never a mutable reference to the latest page.
 
 Read `visibleRoute` synchronously from that playback’s committed shell state. Return null for a
@@ -179,6 +183,12 @@ its pass action. Select the same page silently while the warning is being read, 
 with Continue already offered. The cancellation callback attempts the old completion or press.
 Both leave the receipt and provider unchanged. The old pass still fails after the new header
 mounts. Only the fresh pass commits a timeout, with a single combined cue across both visits.
+
+The confirmation check replaces the selection in a synchronous observer of the held replies
+after Continue restarts the timer. Claim the same saved wait either there or after the losing
+run pauses. In both cases the ordinary recap is still playing when the old selection expires.
+The replacement needs fresh speech and a fresh press. Its run survives the old confirmation's
+return, and a repeated pass commits one timeout without another cue.
 
 The lifecycle check uses the pinned ResumeAccess body with A42 lifecycle substitutes. P29.12
 supplies patched playback, selection and mailbox sources. The command reader and save callback

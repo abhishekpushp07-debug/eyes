@@ -108,6 +108,7 @@ internal class MessengersA11y(
         private var header: DeadlineSlot.Surface? = null
         private var pending: DeadlineSlot.Surface? = null
         private var held: Hold? = null
+        private var selection: Hold? = null
         private var resolving = false
         private var question = MessengersA11y(totalMs, emptyList(), passLabel, speech(strip.titleLabel)) {
             false
@@ -126,13 +127,17 @@ internal class MessengersA11y(
 
         private val presented get() = held == null && pending?.isMounted(strip) != true && slot.isPresented(strip)
 
-        private inner class Hold(val navigation: Boolean = false) {
+        private val waiting get() = strip.live && question.live && remaining > 0
+
+        private inner class Hold {
             init {
+                // The same warning always releases its prior hold before taking another.
+                if (held != null) selection = null
                 held = this
                 slot.route(strip)?.dispose()
             }
 
-            val active get() = held === this && strip.live && question.live && remaining > 0
+            val active get() = held === this && waiting
 
             fun release(): Boolean {
                 if (!active) return false
@@ -151,7 +156,7 @@ internal class MessengersA11y(
             private val visibleRoute: () -> R?,
             private val publish: PhoneReturn<R>.(R) -> Unit,
         ) {
-            private val hold = Hold(navigation = true)
+            private val hold = Hold().also { selection = it }
             private var target: R? = null
             private var owner: (() -> Boolean)? = null
 
@@ -162,8 +167,8 @@ internal class MessengersA11y(
                 if (selected()) owner = selected
             }
 
-            /** Keep checking the original presenter through warning speech and Continue. */
-            fun stillSelected(): Boolean = owner?.invoke() == true
+            /** A replacement may keep the same playing presenter while confirming Continue. */
+            fun stillSelected(): Boolean = owner?.invoke() == true && selection === hold && waiting
 
             /** Call after synchronous navigation and after each subsequent shell update. */
             fun afterNavigation(): Boolean {
@@ -254,7 +259,10 @@ internal class MessengersA11y(
             val current = activeRun.takeIf { remainingMs > 0 }
             if (current !== run) {
                 // Keep the lock closed. Only a fresh navigation may release a successor run.
-                if (run != null && held?.navigation == true) Hold()
+                if (run != null) {
+                    if (held != null && held === selection) Hold()
+                    selection = null
+                }
                 question = checkNotNull(question.rebind { dispatch(current, it) })
                 run = current
             }

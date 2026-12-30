@@ -7,6 +7,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import studio.apps.chat.MessengersA11yBindingTest.Host
 import studio.apps.chat.composer.OptionTray
 import studio.apps.chat.composer.View
@@ -387,8 +391,10 @@ internal class LifecycleReturnTest {
         private var cues = 0
         private lateinit var stack: ReturnToPhone.LockStack<PhoneRoute.App<ThreadId>>
 
-        fun gate() = host.view.PhoneReturn({ shell.state.current.takeUnless { shell.state.locked } }) {
-            warnings.add(provider.warning(host, ::stillSelected))
+        fun gate(owner: Host = host) = owner.view.PhoneReturn({
+            shell.state.current.takeUnless { shell.state.locked }
+        }) {
+            warnings.add(provider.warning(owner, ::stillSelected))
         }
 
         fun present(phone: ReturnToPhone<PhoneRoute.App<ThreadId>>, silent: Boolean = false) {
@@ -410,9 +416,11 @@ internal class LifecycleReturnTest {
             for (site in Site.entries) assertNull(host.queue(site).present())
         }
 
-        fun startWarning(fresh: Return): AccessibleTimedReturn<Any> {
+        fun startWarning(
+            fresh: Return,
+            current: MessengersA11y.Deadline.PhoneReturn<PhoneRoute<ThreadId>> = gate(),
+        ): AccessibleTimedReturn<Any> {
             val playing = assertNotNull(fresh.playing)
-            val current = gate()
             current.opened(route) { fresh.playing === playing }
             shell.dispatch(PhoneAction.Lock)
             assertFalse(current.afterNavigation())
@@ -431,16 +439,108 @@ internal class LifecycleReturnTest {
             assertTrue(warning.perform(proceed))
             assertNotNull(provider.mount(host))
             assertFalse(stale())
-            val pass = host.actions.letTimePass
+            checkPass(phone, host)
+        }
+
+        fun checkPass(phone: ReturnToPhone<PhoneRoute.App<ThreadId>>, active: Host) {
+            val pass = active.actions.letTimePass
             assertTrue(pass.invoke())
             assertFalse(pass.invoke())
-            assertEquals(resumeAt, host.now)
+            assertEquals(resumeAt, active.now)
             assertEquals(close to Input.Timeout(0), host.inputs.single())
-            assertEquals(1, host.exits)
-            assertTrue(host.heard.isEmpty())
-            assertTrue(host.ticks.isEmpty())
+            assertEquals(1, active.exits)
+            assertTrue(active.heard.isEmpty())
+            assertTrue(active.ticks.isEmpty())
             phone.wakeAndCue(stack) { cues++ }
             assertEquals(1, cues)
+        }
+    }
+
+    @Test fun aSecondLockWithdrawsContinueEvenWhenTheRecapKeepsPlaying() = with(PageVisit(locked = false)) {
+        shell.dispatch(PhoneAction.OpenApp(route.app, route.route))
+        lateinit var page: Return
+        val phone = PageReturns(away, provider.access, { shell }, { error("same recap") }) { _, bind ->
+            page = assertNotNull(bind(saved, labels))
+        }.phone
+        present(phone)
+        page.enterPage()
+        val playing = assertNotNull(page.playing)
+        val selection = gate()
+        val warning = startWarning(page, selection)
+        val proceed = warning.continueButton()
+        val release = host.view.holdForReturn()
+        assertSame(playing, page.playing)
+        assertNull(warning.button)
+        assertFalse(selection.stillSelected())
+        assertFalse(warning.perform(proceed))
+        assertSame(Closed, warning.screen)
+        checkHeld()
+        assertTrue(release())
+        finish(phone, page) { warning.perform(proceed) }
+    }
+
+    @Test fun replacementInsideContinueConfirmationPausesOnlyTheLosingRun() {
+        for (eager in listOf(false, true)) with(PageVisit(locked = false)) {
+            shell.dispatch(PhoneAction.OpenApp(route.app, route.route))
+            val visit = assertNotNull(shell.pageVisit.value)
+            lateinit var page: Return
+            val phone = PageReturns(away, provider.access, { shell }, { assertNull(it.playing) }) { _, bind ->
+                page = assertNotNull(bind(saved, labels))
+            }.phone
+            present(phone)
+            page.enterPage()
+            val playing = assertNotNull(page.playing)
+            val selection = gate()
+            val warning = startWarning(page, selection)
+            val proceed = warning.continueButton()
+            val receipt = host.current
+            val flow = provider.playback.deadline
+            val previous = flow.value
+            lateinit var next: Host
+            lateinit var winner: Any
+            fun restart() {
+                assertEquals(receipt.copy(revision = receipt.revision + 1), next.current)
+                page.enterPage()
+                val fresh = startWarning(page, gate(next))
+                assertFalse(fresh.perform(proceed))
+                assertTrue(fresh.perform(fresh.continueButton()))
+                winner = assertNotNull(next.owner.run)
+                assertNull(provider.tray())
+                assertNotNull(provider.mount(next))
+            }
+            runBlocking {
+                val observer = launch(Dispatchers.Unconfined) {
+                    flow.first { it !== previous }
+                    val losing = assertNotNull(host.owner.run)
+                    assertTrue(selection.stillSelected())
+                    assertNull(provider.tray())
+                    if (eager) next = host.replace() else gate()
+                    assertSame(playing, page.playing)
+                    assertFalse(selection.stillSelected())
+                    present(phone, silent = true)
+                    assertFalse(warning.perform(proceed))
+                    if (eager) restart()
+                    assertSame(losing, host.owner.run)
+                }
+                assertFalse(warning.perform(proceed))
+                observer.join()
+            }
+            assertSame(visit, shell.pageVisit.value)
+            assertSame(Closed, warning.screen)
+            assertNull(host.owner.run)
+            assertNull(host.view.actions)
+            assertTrue(host.inputs.isEmpty())
+            assertEquals(0, host.exits)
+            if (!eager) {
+                checkHeld()
+                next = host.replace()
+                restart()
+            }
+            assertSame(winner, next.owner.run)
+            assertFalse(warning.perform(proceed))
+            assertTrue(host.heard.isEmpty())
+            assertTrue(host.ticks.isEmpty())
+            checkPass(phone, next)
         }
     }
 
