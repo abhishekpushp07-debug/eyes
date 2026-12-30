@@ -1,10 +1,18 @@
-base 621c6dbc0 (book3/s03, step 1 is in). P53.24 points 9, 8, 11 and 3 of the walk. Apply: tail -n +3 FILE | git apply --3way
-NOT run: nothing of it has been compiled. Point 9 (WatcherScreenTest) and point 3 (P53DevicesTest) have a test; points 8 and 11 change the pictures watcher-row and channel-composer, which need recordShots and a look.
+base cf1b9ba9a (book3/s03, step 1 is in). P53.24 points 9, 8, 11 and 3 of the walk. Apply: tail -n +3 FILE | git apply --3way
+NOT run: none of its main code has been compiled. Point 9 has a test, seen red without the code (WatcherScreenTest, 9 tests, 1 failed); point 3 has one that has not run (P53DevicesTest); points 8 and 11 change the pictures watcher-row and channel-composer, which need recordShots and a look.
 diff --git a/app/src/test/kotlin/studio/app/book3/P53DevicesTest.kt b/app/src/test/kotlin/studio/app/book3/P53DevicesTest.kt
-index c8acbffa6..0f9ad0296 100644
+index c8acbffa6..09d50faf2 100644
 --- a/app/src/test/kotlin/studio/app/book3/P53DevicesTest.kt
 +++ b/app/src/test/kotlin/studio/app/book3/P53DevicesTest.kt
-@@ -68,6 +68,18 @@ internal class P53DevicesTest {
+@@ -10,6 +10,7 @@ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.OptionDef
+ import studio.script.model.story.DeviceNames
++import studio.ui.testkit.audit.readAloud
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+ import kotlin.test.assertNotEquals
+@@ -68,6 +69,18 @@ internal class P53DevicesTest {
              assertFalse(PAGE in said())
          }
  
