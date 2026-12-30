@@ -17,6 +17,7 @@ import studio.script.compiler.resolve.TimeResolver
 import studio.script.compiler.sem.EventDef
 import studio.script.compiler.sem.EventKinds
 import studio.script.model.ir.OpContext
+import studio.script.compiler.bind.ContinuationState
 import studio.script.compiler.bind.DeadlineBinding
 import studio.script.compiler.bind.DeadlineFields
 import studio.script.model.ir.ChoiceResult
@@ -176,5 +177,52 @@ internal class DeadlineBindingTest {
         reject(resolved(items, program = listOf(Op.Ask(0), Op.Ask(0), end)))
         reject(resolved(items + prompt))
         reject(resolved(items + Item.BranchClose(ref.copy(line = 51))))
+    }
+
+    private fun passing(state: ContinuationState, vararg tail: Op): Outcome<DeadlineBinding> {
+        val choice = InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "Choose", null, options)
+        return DeadlineBinding.bind(
+            DeadlineFields(5, "none"), ref, listOf(Op.Ask(0)) + tail, 0, listOf(choice, choice),
+            now, null, emptySet(), state,
+        )
+    }
+
+    @Test fun anUnopenedPageRequiresAnEntryOnTheReachableArm() {
+        val state = ContinuationState(1)
+        for (page in listOf(-1, 1, Int.MAX_VALUE)) {
+            reject(passing(state, Op.Page(page), end), "BIND_TIMEOUT_NO_PATH")
+            assertNotNull(passing(state, guard("A", 3), Op.Page(page), end).getOrNull())
+        }
+        assertNotNull(passing(state, Op.Page(0)).getOrNull())
+    }
+
+    @Test fun completedPagesAndAttemptedQuestionsAreTransparent() {
+        val state = ContinuationState(1, setOf(0), setOf(1))
+        reject(passing(state, Op.Page(0), Op.Ask(1), Op.Hold(1)), "BIND_TIMEOUT_NO_PATH")
+        assertNotNull(passing(state, Op.Page(0), Op.Ask(1), end).getOrNull())
+        assertNotNull(passing(state.copy(attemptedInteractions = emptySet()), Op.Page(0), Op.Ask(1)).getOrNull())
+        reject(passing(state.copy(attemptedInteractions = setOf(2)), Op.Ask(2)), "BIND_TIMEOUT_NO_PATH")
+    }
+
+    @Test fun optionalQuestionDoesNotHideMissingPage() {
+        val first = InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "Choose", null, options)
+        val optional = InteractionDef(Presentation.REPLY, null, Resolution.OPTIONAL, "Extra", null, options)
+        fun after(next: Op) = DeadlineBinding.bind(
+            DeadlineFields(5, "none"), ref, listOf(Op.Ask(0), Op.Ask(1), next), 0,
+            listOf(first, optional), now, null, emptySet(),
+        )
+        reject(after(Op.Page(0)), "BIND_TIMEOUT_NO_PATH")
+        assertNotNull(after(end).getOrNull())
+    }
+
+    @Test fun repeatedQuestionAlreadyHasAnAttemptAtTimeout() {
+        reject(passing(ContinuationState(0), Op.Ask(0)), "BIND_TIMEOUT_NO_PATH")
+        assertNotNull(passing(ContinuationState(0), Op.Ask(0), end).getOrNull())
+    }
+
+    @Test fun nonEndingLockRequiresAFollowingPath() {
+        val pause = Op.Lock("Pause", false)
+        reject(passing(ContinuationState(0), pause), "BIND_TIMEOUT_NO_PATH")
+        assertNotNull(passing(ContinuationState(0), pause, end).getOrNull())
     }
 }

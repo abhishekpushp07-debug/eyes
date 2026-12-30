@@ -31,3 +31,15 @@ in the VM even on fallthrough. Expect BIND_TIMEOUT_NO_PATH. Target 3 is valid.
 A reachable next question must reference an existing interaction. To reproduce, use one interaction,
 pass with no flags, and branch through a wait to Ask(1). The VM would fault on that missing entry.
 The check now expects BIND_TIMEOUT_NO_PATH and also covers the other arm and an existing next question.
+
+Pass ContinuationState with the lowered page count, completed page keys and existing attempt keys
+from the same reachable snapshot as priorFlags. The default assumes no pages or existing attempts.
+To reproduce, use a single page and follow a pass with Page(1) and a lock. The missing page faults
+before the lock. Page(0) can open, but when already completed it cannot rescue a trailing wait.
+An already attempted Ask also falls through after the interaction index check.
+
+To reproduce a false continuation, pass from Ask(0) to an optional Ask(1) and then Page(0)
+with an empty page table. The optional question does not block execution. Expect
+BIND_TIMEOUT_NO_PATH. Replace the page with an ending lock for the passing control.
+A repeated Ask(0) or a non-ending lock at the end of the program is also insufficient.
+See docs/bindings.md for the required state and scope of this structural check.

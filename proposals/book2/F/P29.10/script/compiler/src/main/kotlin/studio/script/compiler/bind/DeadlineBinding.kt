@@ -24,6 +24,13 @@ internal data class DeadlineFields(
     val allowWrongTimeout: Boolean = false,
 )
 
+/** One reachable VM state. Page count comes from the same lowered pack as the operations. */
+internal data class ContinuationState(
+    val pageCount: Int,
+    val completedPages: Set<Int> = emptySet(),
+    val attemptedInteractions: Set<Int> = emptySet(),
+)
+
 internal data class DeadlineBinding(
     val closesAt: StoryInstant?,
     val seconds: Int?,
@@ -43,6 +50,7 @@ internal data class DeadlineBinding(
             refs: List<SourceRef>,
             interactions: List<InteractionDef>,
             priorFlags: Set<FlagId>,
+            state: ContinuationState = ContinuationState(0),
         ): Outcome<DeadlineBinding> {
             fun invalid() = Outcome.Err(listOf(
                 Problem(ProblemCode.BIND_INVALID, Severity.ERROR, "BIND_DEADLINE_INVALID", ref),
@@ -66,7 +74,7 @@ internal data class DeadlineBinding(
                 }
             }
             if (!found || depth != 0) return invalid()
-            return bind(fields, ref, program, pc, interactions, now, next, priorFlags)
+            return bind(fields, ref, program, pc, interactions, now, next, priorFlags, state)
         }
 
         /** Bind at a resolved Ask. Branch targets are absolute indices in the full program. */
@@ -79,6 +87,7 @@ internal data class DeadlineBinding(
             now: StoryInstant,
             nextMainTime: StoryInstant?,
             priorFlags: Set<FlagId>,
+            state: ContinuationState = ContinuationState(0),
         ): Outcome<DeadlineBinding> {
             fun fail(code: String = "BIND_DEADLINE_INVALID") =
                 Outcome.Err(listOf(Problem(ProblemCode.BIND_INVALID, Severity.ERROR, code, ref)))
@@ -109,7 +118,9 @@ internal data class DeadlineBinding(
             }
             if (seconds != null && seconds <= 0) return fail()
             if (fields.onTimeout == "none") {
-                if (!hasContinuation(program, pc, priorFlags, interactions)) return fail("BIND_TIMEOUT_NO_PATH")
+                if (!hasContinuation(program, pc, ask.interaction, priorFlags, interactions, state)) {
+                    return fail("BIND_TIMEOUT_NO_PATH")
+                }
                 return Outcome.Ok(DeadlineBinding(closes, seconds, null))
             }
             val index = choice.options.indices.singleOrNull {
@@ -121,12 +132,14 @@ internal data class DeadlineBinding(
             return Outcome.Ok(DeadlineBinding(closes, seconds, index))
         }
 
-        // Passing sets no new flags. Follow only the reachable arm until a concrete continuation.
+        // Passing sets no new flags. Follow only the reachable arm until a blocking choice, page or ending.
         private fun hasContinuation(
             program: List<Op>,
             ask: Int,
+            current: Int,
             flags: Set<FlagId>,
             interactions: List<InteractionDef>,
+            state: ContinuationState,
         ): Boolean {
             var cursor = ask + 1
             while (cursor in program.indices) {
@@ -137,9 +150,21 @@ internal data class DeadlineBinding(
                         if (op.to <= cursor || op.to >= program.size) return false
                         if (op.expr.holds(flags)) cursor + 1 else op.to
                     }
-                    is Op.Enter, is Op.Hold -> cursor + 1
-                    is Op.Ask -> return op.interaction in interactions.indices
-                    else -> return true
+                    is Op.Enter, is Op.Hold, is Op.Say, is Op.Sys, is Op.Narrate, is Op.Scene, is Op.Grant -> cursor + 1
+                    is Op.Lock -> if (op.endsEpisode) return true else cursor + 1
+                    is Op.Ask -> {
+                        val nextAsk = interactions.getOrNull(op.interaction) ?: return false
+                        // The current attempt exists before the timeout fires, even on a pass.
+                        if (op.interaction != current && op.interaction !in state.attemptedInteractions &&
+                            nextAsk.resolve != Resolution.OPTIONAL
+                        ) return true
+                        cursor + 1
+                    }
+                    is Op.Page -> {
+                        // OpsBlock skips completed pages before it looks in the pack.
+                        if (op.page !in state.completedPages) return op.page in 0 until state.pageCount
+                        cursor + 1
+                    }
                 }
                 if (next <= cursor) return false
                 cursor = next
