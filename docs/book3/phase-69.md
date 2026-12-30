@@ -142,6 +142,8 @@ Two episodes: the first as it was once written (a typed log, a still), and its s
 
 ## P69.11 [S] :sim: Seasons through episode N
 
+Depends on: P60.02
+
 Files:
 - `sim/src/main/kotlin/studio/sim/ThroughEpisode.kt`, `SimStudio.through`
 - `sim/src/test/kotlin/studio/sim/ThroughEpisodeTest.kt`

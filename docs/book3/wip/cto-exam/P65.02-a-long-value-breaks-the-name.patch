@@ -1,0 +1,84 @@
+diff --git a/ui/settings/src/test/kotlin/studio/ui/settings/SettingsRowTest.kt b/ui/settings/src/test/kotlin/studio/ui/settings/SettingsRowTest.kt
+index eaa2cf95b..5d2b413f8 100644
+--- a/ui/settings/src/test/kotlin/studio/ui/settings/SettingsRowTest.kt
++++ b/ui/settings/src/test/kotlin/studio/ui/settings/SettingsRowTest.kt
+@@ -4,11 +4,14 @@ import android.view.View.MeasureSpec
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.platform.ViewRootForTest
+ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getAllSemanticsNodes
+ import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.TextLayoutResult
++import androidx.compose.ui.unit.Density
+ import kotlinx.collections.immutable.persistentListOf
+ import org.junit.Assert.assertEquals
+ import org.junit.Assert.assertTrue
+@@ -17,6 +20,7 @@ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+ import studio.ui.kit.StudioTheme
++import studio.ui.kit.components.LocalTextLayoutAudit
+ import studio.ui.testkit.ViewFrames
+ 
+ @RunWith(RobolectricTestRunner::class)
+@@ -60,6 +64,29 @@ internal class SettingsRowTest {
+         }
+     }
+ 
++    /** 360 dp and letters at 2.0. The clock of Phase 64 says "Three times as long", and beside it the name keeps its words. */
++    @Test
++    fun aLongValueNeverBreaksTheNameInsideAWord() {
++        val laid = mutableListOf<TextLayoutResult>()
++        frames.mount { view ->
++            view.setContent {
++                val large = Density(LocalDensity.current.density, LARGE)
++                CompositionLocalProvider(LocalDensity provides large, LocalTextLayoutAudit provides { laid += it }) {
++                    StudioTheme {
++                        val row = SettingsRow(NAME, "Some questions and calls do not wait.", "Three times as long") {}
++                        CompositionLocalProvider(LocalSettingsRows provides LocalSettingsRows.current.adding(row)) {
++                            SettingsScreen(HubSettings(), persistentListOf(), {}, {}, {})
++                        }
++                    }
++                }
++            }
++            val _ = view.controls(NARROW)
++        }
++        val name = laid.last { it.layoutInput.text.text == NAME }
++        val ends = (0 until name.lineCount - 1).map { NAME[name.getLineEnd(it) - 1] }
++        assertTrue(ends.all(Char::isWhitespace), "$NAME is broken after $ends")
++    }
++
+     @Composable
+     private fun AddedRow(
+         name: String,
+@@ -82,20 +109,23 @@ internal class SettingsRowTest {
+         return checkNotNull(shown.config.getOrNull(SemanticsActions.OnClick)?.action)()
+     }
+ 
+-    private fun ComposeView.controls() =
++    private fun ComposeView.controls(width: Int = WIDTH) =
+         run {
+             frames.advance(FRAME)
+             measure(
+-                MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY),
++                MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                 MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),
+             )
+-            layout(ORIGIN, ORIGIN, WIDTH, HEIGHT)
++            layout(ORIGIN, ORIGIN, width, HEIGHT)
+             (getChildAt(ORIGIN) as ViewRootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+         }
+ 
+     private companion object {
+         const val ORIGIN = 0
+         const val WIDTH = 412
++        const val NARROW = 360
++        const val LARGE = 2f
++        const val NAME = "Time to answer"
+         const val HEIGHT = 1420
+         const val FRAME = 32L
+     }

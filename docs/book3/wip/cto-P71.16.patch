@@ -1,0 +1,31 @@
+Base 4ecaa34b64fb6b8b5d1654cd0e3e0cd0ecfb6d4f. A test only, of the CTO's examiner; not compiled, not run. For S14, decision 151.
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/StatementDeskTest.kt b/surfaces/src/test/kotlin/studio/surfaces/StatementDeskTest.kt
+index 70bdccd51..d433eeaad 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/StatementDeskTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/StatementDeskTest.kt
+@@ -74,6 +74,17 @@ internal class StatementDeskTest {
+         }
+     }
+ 
++    /** However far he had gone down for the last line, the slip of the next one begins with its first sentence. */
++    @Test
++    fun theNextLineBeginsWithItsFirstSentence() =
++        desk(struckPage, choice(3, LONG, LONGER, SHORT)) {
++            scroll(FAR)
++            page = struckPage.write(3, PageLine(SHORT)).copy(open = 4)
++            choice = choice(4, LONGER, LONG, SHORT)
++            screen.advance(SETTLE)
++            assertTrue(row(LONGER).positionInRoot.y >= slip().boundsInRoot.top, "he sees the end of the slip first")
++        }
++
+     /** A picture proves no word: this is the paper as text, in all three languages. */
+     @Test
+     fun everyWordOfThePaperStandsOnIt() {
+@@ -195,6 +206,7 @@ internal class StatementDeskTest {
+ 
+     private companion object {
+         const val SETTLE = 1_000L
++        const val FAR = 5_000f
+         const val OPENED = 2
+         const val SHORT = "I put it back before eight."
+         const val LONG = "I never put it back, and I told nobody, because nobody asked me."
