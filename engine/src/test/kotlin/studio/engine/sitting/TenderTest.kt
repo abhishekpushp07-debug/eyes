@@ -221,6 +221,48 @@ internal class TenderTest {
         hearing(exhibit, floor = nell).sit { assertEquals(Tender.Sent, lay(paper)) }
     }
 
+    /** That is what an objection is for. */
+    @Test
+    fun anObjectionBreaksIntoWhatIsSaid() {
+        val waits = Round(move(MoveKind.OBJECTION), listOf(OptionDef("Object", targets = listOf(Target.File(slip)))))
+        val open = waits.copy(resolution = Resolution.OPTIONAL, next = says(ash, "One moment."))
+        hearing(open, floor = nell).sit { assertEquals(Tender.Unmoved, lay(Target.File(slip))) }
+        val exhibit =
+            open.copy(
+                move = move(MoveKind.EXHIBIT),
+                options = listOf(OptionDef("Slip", targets = listOf(Target.File(slip)))),
+            )
+        hearing(exhibit, floor = nell).sit { assertEquals(Tender.OutOfTurn(nell), lay(Target.File(slip))) }
+    }
+
+    /** The words are chosen on their card, and a paper on the table does not choose them for him. */
+    @Test
+    fun aPaperIsNoAnswerToAQuestionInWords() {
+        val asks = listOf(OptionDef("Ask for the slip", targets = listOf(Target.File(slip))))
+        val plea = Round(move(MoveKind.PLEA), asks, note = mapOf("claim" to JsonPrimitive(false)))
+        hearing(plea).sit {
+            assertEquals(Tender.Unmoved, lay(Target.File(slip)))
+            assertTrue(sent.isEmpty())
+        }
+    }
+
+    /** Kit has no seat here, so the room has no other name for Kit. */
+    @Test
+    fun aRefusalNamesWhoeverHasNoSeatByTheirOwnName() {
+        val words = listOf("I was there.", "I saw it.")
+        hearing(chain, before = words.map { says(kit, it) }).sit {
+            val same = ChainVerdict.SameVoice(FIRST, SECOND, "Kit")
+            assertEquals(Tender.Refused(same), lay(*words.map { Target.Message(desk, it) }.toTypedArray()))
+        }
+    }
+
+    /** Whoever is told to wait has a paper to wait with. */
+    @Test
+    fun whatIsGoneIsGoneWhoeverSpeaks() {
+        val open = exhibit.copy(resolution = Resolution.OPTIONAL, next = says(ash, "One moment."))
+        hearing(open, floor = nell).sit { assertEquals(Tender.Gone, lay(Target.File(AssetId("other")))) }
+    }
+
     /** A question that is about no sentence takes the paper as it is, whatever was said last. */
     @Test
     fun aQuestionWithoutASentenceTakesThePaperAlone() {
