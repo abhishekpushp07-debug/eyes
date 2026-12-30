@@ -93,7 +93,7 @@ internal class PlaceSheetShotsTest {
     @Test
     fun theTapeLiesInTheBar() = shoot("place-sheet-tape", Ask.TAPE, "d", "hatch-b", "hatch-c")
 
-    /** After three wrong lengths: the way out, the written answers and his own answer. */
+    /** After three wrong lengths: the way out, the written answers and what he chose himself. */
     @Test
     fun theWrittenAnswersWaitBesideTheAnswer() = shoot("place-sheet-offer", Ask.TOUCH, "c", "crate", earned = true)
 }
