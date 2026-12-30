@@ -158,6 +158,8 @@ class NothingLostTest {
                 ).uppercase()} *Chapter 1.txt\r\n${sum(chapter(2))}  ./e02/e02.txt\r\n${sum("old")}  People.txt\r\n"
             file("SHA256SUMS", list)
             assertFalse(move().refused)
+            file("SHA256SUMS", "\uFEFF$list")
+            assertFalse(move().refused, "Notepad puts a mark in front that nobody sees")
             val before = state()
 
             file("e02/e02.txt", chapter(2).replace("Hello.", "Hallo."))

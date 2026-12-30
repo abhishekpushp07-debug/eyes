@@ -103,8 +103,9 @@ internal class MoveIn(
         val held = Seal.held(into, title.rows())
         val twice = held.values.filter { it.singleOrNull() == null }
         if (twice.isNotEmpty()) return ask(twice.map { (played, other) -> twice(other, played) })
-        // A chapter that the title has under another name keeps that name.
-        val named = chapters.map { it.copy(name = held[it.number]?.single() ?: it.name) }
+        // A chapter that the title has under another name keeps that name, and a new one never gets it.
+        val taken = held.values.flatten()
+        val named = chapters.map { it.copy(name = held[it.number]?.single() ?: it.nameBeside(taken)) }
         for (chapter in named) chapter.version(into)?.let { found.versions[chapter.number] = it }
         val sealed = Seal.take(named, into, move.replace, played = title.rows().values)
         val names = sealed.getOrNull()?.sums?.keys ?: return refused(sealed.problemsOrEmpty())
@@ -212,6 +213,8 @@ internal class MoveIn(
         return Moved(refused = true, Questions(::line).of(asked), faults, found)
     }
 
+    private fun ChapterFile.nameBeside(taken: List<String>): String = if (name in taken) "e$number.$STORY" else name
+
     /** The version of a chapter that replaces the one [season] has, if it is another one. */
     private fun ChapterFile.version(season: Path): NewVersion? {
         val old = season.resolve(name).takeIf { number in move.replace && it.exists() }?.readText()
@@ -283,6 +286,7 @@ internal class MoveIn(
         const val TITLE = "title.toml"
         const val BINDING = ".bind.toml"
         const val TOML = ".toml"
+        const val STORY = "story"
         const val FIRST = 1
         val made = setOf(Lack.FILE, Lack.STAND_IN)
 
