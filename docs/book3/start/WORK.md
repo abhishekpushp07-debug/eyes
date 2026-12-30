@@ -34,10 +34,10 @@ Since 17:17 UTC the leads let one long run go alone, without workers: what never
 | S08 | 47c532b6e | P62.08, .09 and .10 are accepted; the new red `BenchDrawnTest.aPlateIsFilledAsFarAsItsLayerIsLoud`; a stranger on 08dd08d3b; then the late answer in the nine tools and at the phone's own options; who speaks in the three notes of p62 (160) |
 | S09 | 4d61a310a | **`A11yAuditTest.doubleText` red in `:app`** (long run on cc81a3527: 3,115 tests, 2 red, the other is S03's known picture): with doubled text something of a question is not found; is it the new QuestionBar? The keeper runs it on round fifteen too. Then `phrase(..)`, and with it the one table of answers without a hand (158, serious: an action that takes no hand stands still for good); the stream counts in another language (P63.10), the row of P63.27; the till roll and the brass key of p63 (160) |
 | S10 | 85b984c91 | `RealCallWalkTest` red 3 of 3, cause unknown: a real call on his line; then the two red ones of the open call; a "missed call" for one who picked up, and the key of p64 (160) |
-| S11 | d469ef2b8 | everything written since 16:30 UTC compiled once, then P65.04, then P65.08; the watch that ends too soon and the raid over 20,000 (158); the epilogue reader of P75.14, patch in `wip/cto-exam` |
+| S11 | d469ef2b8 | **who comes back after a kill finds no options in the chat** (161, serious, keeper: red test, builder: mend); everything written since 16:30 UTC compiled once, then P65.04, then P65.08; the watch that ends too soon and the raid over 20,000 (158); the epilogue reader of P75.14, patch in `wip/cto-exam` |
 | S12 | f32ef3fd0 | break P67.16, hand it in; the killed-app test of `wip/s12-phone` |
 | S13 | dfeee2ee7 | the compiler's half of P69.13 broken; the closer picture (8 of 142 red); P69.03 is `built` until a second agent has broken its last four commits |
-| S14 | 6ffe2b6af | **the page of the statement does not open in the real app** (`P71WiringTest` 4 of 4 red); the merged head compiled once; its whole run was refused, it waits for the owner's yes |
+| S14 | 6ffe2b6af | **the page of the statement does not open in the real app** (`P71WiringTest` 4 of 4 red); the merged head compiled once; its whole run was refused, it waits for the owner's yes; kill-3: the same cause as 161? |
 | S15 | c4f48c881 | the serious red one: a picture named like a word in the bindings (`Shows.kt`); then P72.07 handed in |
 
 ## The first work of each crew, as the last team left it
