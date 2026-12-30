@@ -7,6 +7,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import studio.engine.world.searchDirect
+import studio.kernel.AppId
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
 import studio.engine.world.Naming
 import studio.engine.world.SenderStamp
 import studio.kernel.ContactId
@@ -77,5 +81,33 @@ internal class NamingTest {
             assertSame(start, start.reveal(bad))
         }
         assertNull(Naming.start(mapOf(id to identity, ContactId("duplicate") to identity)))
+    }
+
+    private val me = ContactId("self")
+    private fun row(key: String, kind: ThreadKind, members: List<ContactId> = listOf(id)) =
+        ThreadDef(ThreadId(key), "Blue", kind, "Blue", AppId("chat"), members)
+
+    @Test fun directSearchUsesRevealedIdentityAndNeverAGroupTitleOrMember() {
+        val rows = listOf(
+            row("group", ThreadKind.GROUP), row("archive", ThreadKind.ARCHIVE),
+            row("app", ThreadKind.APP), row("unknown", ThreadKind.UNKNOWN_NUMBER),
+            row("direct", ThreadKind.CHAT, listOf(me, id)), row("text", ThreadKind.SMS),
+        )
+        val expected = rows.takeLast(3).map { it.id }
+        assertTrue(start.searchDirect("Blue", rows, me).isEmpty())
+        val named = start.reveal(event())
+        assertEquals(expected, named.searchDirect("Blue", rows, me))
+        assertEquals(expected, named.searchDirect(label, rows, me))
+        assertTrue(named.searchDirect("Blue", rows.take(3), me).isEmpty())
+    }
+
+    @Test fun ambiguousRoutesNeverBorrowAVisibleContact() {
+        val rows = listOf(
+            row("many", ThreadKind.CHAT, listOf(id, ContactId("other"))),
+            row("self", ThreadKind.SMS, listOf(me)),
+            row("collision", ThreadKind.CHAT), row("collision", ThreadKind.GROUP),
+            row("collision", ThreadKind.CHAT),
+        )
+        assertTrue(start.searchDirect(label, rows, me).isEmpty())
     }
 }

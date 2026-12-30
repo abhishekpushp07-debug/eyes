@@ -19,7 +19,10 @@ cast="$root/script/model/src/main/kotlin/studio/script/model/Cast.kt"
 } > "$out/ContactKind.kt"
 sed -n -e '/^package /p' -e '/import studio.script.model.frozenMap/p' \
     -e '/^public data class SysEvent /,/^}/ { /@/!p; }' "$model/ir/Op.kt" | sed '/^public data class SysEvent/i@ConsistentCopyVisibility' > "$out/Event.kt"
-sed -n -e '/^package /p' -e '/^internal fun .*frozenMap/p' "$model/FrozenCollections.kt" > "$out/Frozen.kt"
+sed -n -e '/^package /p' -e '/^internal fun .*frozenMap/p' -e '/^internal fun .*frozenList/p' "$model/FrozenCollections.kt" > "$out/Frozen.kt"
+sed -n -e '/^package /p' -e '/^import studio.kernel.\(AppId\|ContactId\|ThreadId\)$/p' \
+    -e '/^@ConsistentCopyVisibility/,/^}/ { /@Serializable/!p; }' \
+    -e '/^public enum class ThreadKind {/,/^}/p' "$model/Threads.kt" > "$out/Threads.kt"
 cp=$(printf '%s:' "$LIB"/*.jar)
 java -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
     -classpath "$cp$SERIAL" -d "$out/classes" "$root"/kernel/src/main/kotlin/studio/kernel/{Ids,Outcome,Problem,SourceRef}.kt \

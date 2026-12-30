@@ -9,3 +9,10 @@ Title pattern decoding, durable replay, UI wiring and the mini scenario are pend
 For a digits-only search, spaces and hyphens inside the displayed number are optional.
 Masks still separate runs of digits. The event lookup always requires the exact number.
 The host extracts Contact.id, name and aliases from Cast.kt for NumberDirectory.fromCast.
+
+Call searchDirect with the current revealed ThreadDef rows and the validated
+player ID. This adapter ignores group, app and archive rows even when only one
+peer is present. Duplicate IDs and ambiguous peers are omitted. It never
+searches authored headings. Use the map overload only with resolved private
+peers. The same command extracts ThreadDef and ThreadKind from Threads.kt and
+uses frozenList for the synthetic search cases.
