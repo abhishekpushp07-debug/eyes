@@ -89,7 +89,9 @@ internal fun installedQuestion(
 /** Not in a scene, not under a lock, not while he has put it aside, and not where the composer asks it already. */
 @Composable
 private fun PhoneInstallation.askedAtTheBar(state: PhoneUiState<AppRoute>): InteractionView? =
-    currentTool()?.takeIf { state.showsPhoneStatus && !state.away && state.overlay?.pinned != true && !inComposer(it, state) }
+    currentTool()?.takeIf {
+        state.showsPhoneStatus && !state.away && state.overlay?.pinned != true && !inComposer(it, state)
+    }
 
 /** [open] is given the card of all answers, or nothing for the tool itself. */
 @Composable

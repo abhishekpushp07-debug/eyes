@@ -121,7 +121,7 @@ internal object Desk {
         var world = Vm.run(second, World.start(first, second)).world
         var journal = Journal()
         for (input in inputs) {
-            val step = assertNotNull(Vm.apply(second, world, input).getOrNull(), "$input")
+            val step = assertNotNull(Vm.applyRecorded(second, world, input).getOrNull(), "$input")
             journal = journal.append(input, world, step)
             world = step.world
         }
