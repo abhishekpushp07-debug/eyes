@@ -18,11 +18,13 @@ The list is closed: S14 `eb96de240`, S06 `efbebe47e`, S10 `380c1971e`, S09 `cc81
 
 1. The keeper: the walk, then round sixteen. 2. Hand-ins that are ready, at most six pockets a crew. 3. The rejects of `verdicts.csv`: S11 P65.02, .04, .06, .08, .09, .12 to .15 and P75.01, .02, .04, .20; S03 P61.14. 4. Decision 151 (a page remembers its scroll by what it shows): S14 first. 5. One rule for every tool: an answer is taken or stays open (S08, with the phone's own list of options; the timeline is S12's `74c768b5b`). 6. A picture in two `[[art]]` blocks (S07, decision 153). 7. Phase 59 closed as the first one: S13 plays its practice title.
 
-## The first line for each crew after the pause (17:20 UTC, from their own last words)
+## The first line for each crew after the pause (renewed 18:25 UTC)
+
+**Start: Thursday 31 December, 1:10 AM Indian time (30 December, 19:40 UTC), all crews at once, decision 163.** Before its first line every crew pushes what lies only on its own computer.
 
 Since 17:17 UTC the leads let one long run go alone, without workers: what never ran on their head. Its numbers stand on the hand pages.
 
-| Crew | Head at rest | First, after 19:30 UTC |
+| Crew | Head at rest | First, after the start |
 |---|---|---|
 | S01 | 76c161a1a | the reds of its whole run (one pure test, checkGenericity, ktlint, 13 detekt; `hand/s01.md`), then P55.17 handed in and a JOIN; then one list of what holds a release and "not counted" (decisions 157, 158, serious). P55.13 is accepted and waits for P51.22, which nobody else has broken yet: S09 breaks it, then hand it in; the merge check of P51.03 noted in its row |
 | S02 | 4a92b4385 | the walk over three phones: 3 of 6 red, not understood; `Device.folders` is NOT ready, S03 and S06 wait for it; the folder that no phone names (158) goes with it. Its rest run was refused, it waits for the owner's yes |
