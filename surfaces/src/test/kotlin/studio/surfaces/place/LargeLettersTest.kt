@@ -93,7 +93,8 @@ internal class LargeLettersTest {
             }
             assertLow()
             pick("List")
-            assertWhole(nodes().single { it.label.endsWith("Crate") })
+            // The line under the ways says "Crate" as well, without a number.
+            assertWhole(nodes().single { it.label.endsWith(", Crate") })
             assertLow()
         }
 
