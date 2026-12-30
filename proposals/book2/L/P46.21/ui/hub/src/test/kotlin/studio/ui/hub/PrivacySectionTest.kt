@@ -88,9 +88,11 @@ class PrivacySectionTest {
         var afterSave: (ConsentSnapshot) -> Unit = {}
         var saved = ConsentSnapshot()
         var marker: Withdrawal? = null
+        var failRetirement = false
         private val journal = object : ConsentSettings.Journal {
             override fun read() = marker
             override fun replace(withdrawal: Withdrawal?) {
+                if (withdrawal == null && failRetirement) throw java.io.IOException()
                 marker = withdrawal
             }
         }
@@ -141,6 +143,40 @@ class PrivacySectionTest {
         assertArrayEquals(byteArrayOf(1), queue.body(Diagnostics, diagnostic))
         after.setSharing(Usage, true)
         assertNull(after.view(true).preview)
+    }
+
+    @Test fun minorLockSurvivesJournalRetirementFailureAfterBothPurges() = with(Restart()) {
+        val before = open()
+        before.setSharing(Usage, true)
+        before.setSharing(Diagnostics, true)
+        assertTrue(queue.append(Usage, id, wire.encodeToByteArray()))
+        assertTrue(queue.append(Diagnostics, BatchId(1, 1), byteArrayOf(1)))
+        assertNotNull(before.view(true).preview)
+
+        failRetirement = true
+        answer = AgeAnswer.Under18
+        assertThrows(java.io.IOException::class.java) { before.view(true) }
+        assertTrue(disk.data.isEmpty())
+        assertTrue(saved.minor)
+        assertFalse(saved.usage.pendingClear || saved.diagnostics.pendingClear)
+        assertEquals(Withdrawal(ConsentState.Declined, ConsentState.Declined, true), marker)
+
+        answer = AgeAnswer.Adult
+        assertThrows(java.io.IOException::class.java) { open() }
+        assertTrue(disk.data.isEmpty())
+        assertNotNull(marker)
+        failRetirement = false
+        val after = open()
+        assertNull(marker)
+        for (purpose in listOf(Usage, Diagnostics)) after.setSharing(purpose, true)
+        val view = after.view(true)
+        assertEquals(AgeAnswer.Under18, view.age)
+        assertTrue(view.switches.isEmpty())
+        assertNotNull(view.restriction)
+        assertNull(view.preview)
+        assertEquals(ConsentState.Declined, saved.usage.state)
+        assertEquals(ConsentState.Declined, saved.diagnostics.state)
+        assertTrue(disk.data.isEmpty())
     }
 
     @Test fun secondExpiredQueueRecoversFromJournalBeforeEitherSwitchCanResume() = with(Restart()) {

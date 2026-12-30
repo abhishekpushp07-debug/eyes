@@ -72,3 +72,8 @@ settings and queue replacements while the withdrawal journal still works.
 The panel must fail to reopen until the queue is writable. Restore the old
 wording version before recovery. The journal must still retire diagnostics.
 Enable each switch afresh and check that neither old payload returns.
+
+Record an underage answer with both queues populated. Fail only the final
+withdrawal journal clear after both queues are empty. Keep it failing across
+one reopen with a stale adult answer. Once the journal is writable, neither
+switch can be enabled, the restriction is visible and no preview returns.
