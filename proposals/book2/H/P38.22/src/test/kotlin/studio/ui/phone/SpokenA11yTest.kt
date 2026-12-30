@@ -1142,6 +1142,73 @@ class SpokenVoiceTest {
         assertEquals(2, samples)
     }
 
+    @Test fun firstSuccessfulRetryHonorsMuteAfterAnInlineReturnDuringDescriptionDrain() {
+        lateinit var current: SpokenA11yHost
+        var samples = 0
+        current = SpokenA11yHost(false, true, surface { log.add("show ${it.text}") }, sample = {
+            when (++samples) {
+                1 -> error("volume unavailable")
+                3 -> {
+                    current.setAttached(2, false)
+                    current.setAttached(2, true)
+                    current.output(readerOn = true, soundOn = false)
+                }
+            }
+            Settings(true, true, true)
+        })
+        current.present(line)
+        val next = line.copy(occurrence = 2, caption = "next", sounds = listOf("[tone]"))
+        current.present(next)
+        val sound = readers.single()
+        sound(Event.FINISHED)
+        assertEquals(listOf("show caption", "show [tone]", "read [tone]"), log)
+        repeat(2) { sound(Event.DRAINED) }
+        current.reconcile()
+        current.present(next)
+        assertEquals(listOf("show next", "read next"), log.drop(3))
+        assertEquals(3, samples)
+    }
+
+    @Test fun muteBeforeAnInlineReturnCannotOverrideTheNewSurfaceDuringDescriptionDrain() {
+        lateinit var current: SpokenA11yHost
+        var samples = 0
+        current = SpokenA11yHost(true, true, surface { log.add("show ${it.text}") }, sample = {
+            if (++samples == 2) {
+                current.output(readerOn = true, soundOn = false)
+                current.setAttached(1, false)
+                current.setAttached(1, true)
+            }
+            Settings(true, true, true)
+        })
+        current.present(line.copy(sounds = listOf("[tone]")))
+        val sound = readers.single()
+        sound(Event.DRAINED)
+        assertEquals(listOf("show [tone]", "read [tone]"), log)
+        repeat(2) { sound(Event.FINISHED) }
+        assertEquals(listOf("show caption", "play 1"), log.drop(2))
+        assertEquals(3, samples)
+    }
+
+    @Test fun muteAfterAnotherInlineReturnAppliesToTheAlreadyDisplayedCaption() {
+        lateinit var current: SpokenA11yHost
+        var samples = 0
+        current = SpokenA11yHost(true, true, surface {
+            log.add("show ${it.text}")
+            current.setAttached(1, false)
+        }, sample = {
+            if (++samples == 2) {
+                current.setAttached(1, false)
+                current.setAttached(1, true)
+                current.output(readerOn = true, soundOn = false)
+            }
+            Settings(true, true, true)
+        })
+        current.present(line)
+        repeat(2) { current.setAttached(1, true) }
+        assertEquals(listOf("show caption", "read caption"), log)
+        assertEquals(2, samples)
+    }
+
     @Test fun detachedFailureOnSecondSoundDrainKeepsTheVoiceMutedOnReturn() {
         lateinit var current: SpokenA11yHost
         var samples = 0

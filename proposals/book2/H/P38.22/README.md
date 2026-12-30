@@ -7,7 +7,8 @@ Create one `SpokenSubtitles` per surface on the shared host and UI dispatcher. S
 player, language tables and polite reader, plus silent callbacks for sound descriptions and the
 caption. On each authorized occurrence call `present` with the resolved marks, line index,
 measured asset duration in milliseconds, director's grant, speaking state, text key, language
-tag and any localized speaker prefix and descriptions. Use a new occurrence on replacement.
+tag and any localized speaker prefix and descriptions. For connected calls pass the same
+`callListening` check as for `voiceFor` below. Use a new occurrence on replacement.
 Keep the existing host's settings and skip callbacks. Unvoiced lines still use the base host.
 
 Draw the supplied `SubtitleLines.Line` using `display(pressed)` and P27.10. Offer Original only
@@ -39,7 +40,7 @@ show both words immediately. At 400 ms of profile time the layout now shows only
 Original and reduced motion still allow the entire line to be seen.
 
 From the checkout root set `D` to the checkout of `book2/work-d` at
-`baf4f6933fd3ec8201a863e44dff18305ba4ffb6` (D46). Set `LIB` to the jars listed below including
+`a87311c9ef0dab0df08d1f7e934dbd40b3b19101` (D47). Set `LIB` to the jars listed below including
 coroutines 1.11.0. Run `bash proposals/book2/H/P38.22/subtitles/check.sh`. It verifies all
 three D input hashes, uses the P38.14 fixture types and runs the joint Kotlin suites.
 In `SpokenSubtitlesTest`, mute during playback waits for confirmed silence, skip retires
@@ -110,6 +111,13 @@ An `output` notification delivered inside `sample` on the same attached surface 
 over the returned snapshot, even when the notification repeats the previous settings. Each call
 supplies a new settings object. The host keeps the last notification without retrying the read.
 The existing checks for skip, replacement, detachment and failed reads still apply.
+
+Run `SpokenVoiceTest.firstSuccessfulRetryHonorsMuteAfterAnInlineReturnDuringDescriptionDrain`.
+Fail the first settings read, then present a new line with a sound description. During the read
+after that description drains, reconnect the surface and report mute. Previously an extra read
+overrode mute and started the recording. The host now reads the current caption once. The same
+rule applies to an already displayed caption. A notification before reconnecting still needs
+a fresh read, so a mute from the earlier attachment cannot suppress the new recording.
 
 Run `SpokenVoiceTest.inlineMuteAtFirstSampleKeepsTheDescriptionEvenWhenSettingsWereAlreadyMuted`.
 Report mute with descriptions visible inside the first read, then return an older snapshot
@@ -199,7 +207,33 @@ the voice still started. The host now reads the caption once after drain. Unmuti
 the recording after the last description. Unmuting during a voice cut never restarts that recording.
 If it was interrupted, the reader setting at confirmed silence decides whether to read the caption.
 
-The optional `player/src/main` source for `:ui:phone` binds the P38.13 draft directly. Create a fresh `SpokenOutput(show, reader::read, player.voiceFor(line.occurrence, marks, index, owner, ui))` when presenting each voiced line. Pass the director's grant, including a connected call's existing grant, and use the same UI dispatcher for the host and player. The binding snapshots the marks, rejects stale occurrences and directs a cut only to its owner. The host waits for the player's result before allowing another announcement.
+The optional `player/src/main` source for `:ui:phone` binds the P38.13 draft directly. Create a fresh
+`SpokenOutput` when presenting each voiced line. Use the same UI dispatcher for the host and player.
+For recordings use `player.voiceFor(line.occurrence, marks, index, owner, ui)`. For calls capture the
+director's existing grant and the exact listener returned by `listen` or `listenSelected` for that
+focus interval. Keep both immutable, even if the next interval reuses the grant.
+
+```kotlin
+val callListening = {
+    stillSelectedAndActive() && audio.holdsVoice(call, grant) && audio.listening(call, listener)
+}
+val speak = player.voiceFor(line.occurrence, marks, index, grant, ui, callListening = callListening)
+host.present(line, SpokenOutput(show, reader::read, speak))
+```
+
+The director supplies `stillSelectedAndActive` from the current selection and Active receipt.
+Passing `callListening` selects `speakCall`, which checks focus before opening a clip and again
+after open. Omitting it preserves the older grant-only path, which cannot detect listener changes.
+Recordings ignore the call check. The binding snapshots the marks and rejects stale occurrences.
+Once playback starts, cut on focus loss and wait for the original player to confirm silence before
+changing listeners or allowing another announcement.
+
+Run `SpokenLineOutputTest.renewedCallFocusDuringDescriptionDrainReadsOnceBeforeTheNextLinePlays`.
+Replace the listener while the description drains. Previously the old request opened a clip on
+the renewed grant. The host now reads the caption once and only the next line starts playback.
+In `SpokenSubtitlesTest.losingCallFocusWhileOpeningReadsTheTranslationOnceAtTheSilentProfilePace`,
+pause the call inside clip open. The translation stays on its silent clock and the director
+keeps the grant. These checks use D47 call state and a synthetic clip.
 
 Run `SpokenLineOutputTest.failedMuteCanRetryButOnlyThePlayerDrainReleasesTheCaption`. Mute while the
 clip sink throws on cut, restore the sink and call `host.reconcile()`. Previously the host waited without

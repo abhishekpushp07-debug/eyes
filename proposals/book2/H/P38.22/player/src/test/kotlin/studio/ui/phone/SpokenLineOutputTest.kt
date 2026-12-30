@@ -7,6 +7,8 @@ import org.junit.Test
 import studio.kernel.AssetId
 import studio.media.FakeLineClips
 import studio.media.audio.SpokenLinePlayer
+import studio.media.call.CallAudio
+import studio.media.call.CallOccurrence
 import studio.media.call.VoiceOwner
 import studio.media.call.VoicePath
 import studio.script.model.ir.SpokenMarks
@@ -37,10 +39,10 @@ class SpokenLineOutputTest {
         cancel = { error("unexpected reader cancellation") },
     )
 
-    private fun surface(occurrence: Long, grant: VoiceOwner) = SpokenOutput(
+    private fun surface(occurrence: Long, grant: VoiceOwner, callListening: (() -> Boolean)? = null) = SpokenOutput(
         show = {},
         readPolitely = reader::read,
-        speak = player.voiceFor(occurrence, marks, 1, grant, EmptyCoroutineContext),
+        speak = player.voiceFor(occurrence, marks, 1, grant, EmptyCoroutineContext, callListening),
     )
 
     private val host = SpokenA11yHost(true, true, surface(1, owner))
@@ -61,6 +63,56 @@ class SpokenLineOutputTest {
         assertNull(path.current.value)
         assertEquals(1, clips.plays)
         assertEquals(listOf("[tone]"), spoken)
+    }
+
+    @Test fun renewedCallFocusDuringDescriptionDrainReadsOnceBeforeTheNextLinePlays() {
+        val audio = CallAudio(path) {}
+        val call = CallOccurrence(true)
+        check(audio.select(call))
+        val ring = checkNotNull(audio.listenRing(call))
+        check(audio.pause(call, ring))
+        check(audio.retireRing(call))
+        fun focus() = checkNotNull(audio.listenSelected(call, null, "line") { true })
+        val old = focus()
+        val grant = checkNotNull(path.current.value)
+        fun bound(id: Long, listener: CallAudio.Listener) = surface(id, grant) {
+            audio.holdsVoice(call, grant) && audio.listening(call, listener)
+        }
+        host.present(first.copy(sounds = listOf("[tone]")), bound(1, old))
+        val sound = readerEvent
+        sound(SpeechEvent.FINISHED)
+        check(audio.pause(call, old))
+        val fresh = focus()
+        assertSame(grant, path.current.value)
+        assertEquals(listOf("[tone]"), spoken)
+        repeat(2) { sound(SpeechEvent.DRAINED) }
+        assertEquals(0, clips.opens)
+        assertEquals(0, clips.plays)
+        assertEquals(listOf("[tone]", "A"), spoken)
+        readerEvent(SpeechEvent.DRAINED)
+        readerEvent(SpeechEvent.FINISHED)
+        host.present(Line(2, "B", voiced = true), bound(2, fresh))
+        sound(SpeechEvent.FINISHED)
+        assertEquals(1, clips.plays)
+        clips.drain(true)
+        assertEquals(listOf("[tone]", "A"), spoken)
+        check(audio.listening(call, fresh))
+        assertSame(grant, path.current.value)
+        check(audio.end(call))
+    }
+
+    @Test fun recordingOnTheSharedHostDoesNotDependOnCallFocus() {
+        var checks = 0
+        host.present(first, surface(1, owner) {
+            checks++
+            false
+        })
+        assertEquals(0, checks)
+        assertEquals(1, clips.plays)
+        assertSame(owner, path.current.value)
+        clips.drain(true)
+        assertNull(path.current.value)
+        assertEquals(emptyList<String>(), spoken)
     }
 
     @Test fun deniedVoiceReadsOnceAndCannotReleaseTheOtherOwner() {

@@ -14,6 +14,7 @@ internal fun SpokenLinePlayer.voiceFor(
     index: Int,
     owner: VoiceOwner,
     ui: CoroutineContext,
+    callListening: (() -> Boolean)? = null,
     playback: (SpokenResult?) -> Unit = {},
 ): (Long, (Signal) -> Unit) -> SpokenOutput.Request? {
     val captured = marks.copy(startsMs = marks.startsMs.toList())
@@ -33,7 +34,10 @@ internal fun SpokenLinePlayer.voiceFor(
             playback(null)
             var result = SpokenResult.Cut
             try {
-                result = speak(captured, index, owner)
+                // A call can change listeners without changing its voice grant.
+                result = if (owner.kind == VoiceOwner.Kind.CALL && callListening != null) {
+                    speakCall(captured, index, owner, callListening)
+                } else speak(captured, index, owner)
             } finally {
                 playback(result)
             }

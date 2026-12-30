@@ -29,6 +29,7 @@ internal class SpokenSubtitles(
         language: String,
         speakerPrefix: String = "",
         sounds: List<String> = emptyList(),
+        callListening: (() -> Boolean)? = null,
     ): Boolean {
         val captured = marks.copy(startsMs = marks.startsMs.toList())
         var playback: SpokenResult? = SpokenResult.Shown
@@ -47,7 +48,7 @@ internal class SpokenSubtitles(
                 }
             },
             readPolitely = reader::read,
-            speak = player.voiceFor(occurrence, captured, index, owner, ui) { playback = it },
+            speak = player.voiceFor(occurrence, captured, index, owner, ui, callListening) { playback = it },
         )
         host.present(line, output)
         return bound != null

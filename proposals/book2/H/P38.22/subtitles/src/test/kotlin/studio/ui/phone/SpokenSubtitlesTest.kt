@@ -7,6 +7,8 @@ import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.media.FakeLineClips
 import studio.media.audio.SpokenLinePlayer
+import studio.media.call.CallAudio
+import studio.media.call.CallOccurrence
 import studio.media.call.VoiceOwner
 import studio.media.call.VoicePath
 import studio.script.model.ir.SpokenMarks
@@ -45,9 +47,15 @@ class SpokenSubtitlesTest {
     private var profileMs = 400L
     private var elapsed = 123L
 
-    private fun present(id: Long, index: Int, descriptions: List<String> = emptyList()) = surface.present(
-        id, marks, index, 1000, owner, SpeakingState(ContactId("test"), "src $index", false, profileMs) { elapsed },
-        index.toString(), "fr", "A • ", descriptions,
+    private fun present(
+        id: Long,
+        index: Int,
+        descriptions: List<String> = emptyList(),
+        grant: VoiceOwner = owner,
+        callListening: (() -> Boolean)? = null,
+    ) = surface.present(
+        id, marks, index, 1000, grant, SpeakingState(ContactId("test"), "src $index", false, profileMs) { elapsed },
+        index.toString(), "fr", "A • ", descriptions, callListening,
     )
 
     @Test fun originalIsVisualOnlyAndMuteReadsTheTranslationOnceAfterSilence() {
@@ -66,6 +74,29 @@ class SpokenSubtitlesTest {
         assertEquals(400L, line.caption.elapsedMs())
         present(1, 0)
         assertEquals(listOf("A • aa bb"), reads)
+    }
+
+    @Test fun losingCallFocusWhileOpeningReadsTheTranslationOnceAtTheSilentProfilePace() {
+        val audio = CallAudio(path) {}
+        val call = CallOccurrence(false)
+        check(audio.select(call))
+        val listener = checkNotNull(audio.listen(call, null, "line"))
+        val grant = checkNotNull(path.current.value)
+        clips.onOpen = { check(audio.pause(call, listener)) }
+        repeat(2) {
+            assertTrue(present(1, 0, grant = grant) {
+                audio.holdsVoice(call, grant) && audio.listening(call, listener)
+            })
+        }
+        assertEquals(1, clips.opens)
+        assertEquals(0, clips.plays)
+        assertEquals(0, clips.cuts)
+        assertEquals(listOf("A • aa bb"), reads)
+        assertEquals(123L, captions.single().caption.elapsedMs())
+        assertSame(grant, path.current.value)
+        event(SpeechEvent.FINISHED)
+        event(SpeechEvent.DRAINED)
+        check(audio.end(call))
     }
 
     @Test fun mutedDescriptionDrainsBeforeTheTranslatedCaption() {

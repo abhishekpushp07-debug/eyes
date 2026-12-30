@@ -199,6 +199,7 @@ internal class SpokenA11yHost(
     private var stopping = false
     private var draining = false
     private var settings = Settings(readerOn, soundOn, soundCaptions = true)
+    private var settingsVersion = attachmentVersion
     private var sampleFailed = false
 
     // Share the host across surfaces. A replacement can arrive while the old surface is still fading.
@@ -227,6 +228,7 @@ internal class SpokenA11yHost(
 
     private fun output(next: Settings) {
         settings = next
+        settingsVersion = attachmentVersion
         // After a failed sample, only the next occurrence can authorize playback again.
         apply(policy.output(next.readerOn, next.soundOn && !sampleFailed, playing?.token))
     }
@@ -271,9 +273,11 @@ internal class SpokenA11yHost(
             output(settings)
             return attached
         }
-        if (!attached || version != attachmentVersion) return false
-        // Each inline output notification replaces settings, even when it repeats the same values.
-        if (settings === beforeRead) output(fresh)
+        if (!attached) return false
+        // An inline notification wins only if it came from the latest attachment.
+        if (settings !== beforeRead) return settingsVersion == attachmentVersion
+        if (version != attachmentVersion) return false
+        output(fresh)
         return true
     }
 
@@ -340,13 +344,14 @@ internal class SpokenA11yHost(
                         apply(policy.begin(sampleFailed || settings.soundCaptions))
                     }
                     item != null -> {
-                        // A surface can detach and return before display itself returns.
-                        val version = attachmentVersion
                         if (!shown) {
+                            // A surface can detach and return before display itself returns.
+                            val version = attachmentVersion
                             shown = true
                             surface.display(item)
+                            if (version != attachmentVersion) continue
                         } else if (!refresh(item.occurrence)) continue
-                        if (display !== item || !attached || version != attachmentVersion) continue
+                        if (display !== item || !attached) continue
                         display = null
                         apply(policy.displayed(item))
                     }
