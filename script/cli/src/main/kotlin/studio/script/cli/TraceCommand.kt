@@ -37,7 +37,7 @@ internal fun traceCommand(call: PanelCall): Int {
         call.output.appendLine("Usage: studioc trace <apk|folder|picture|panel file|code> $BOOK <the panel book>")
         return USAGE
     }
-    val book = book(call.privateFile(file))
+    val book = book(call.privateBook(file))
     val trail = trail(call.file(leak), leak, book.guests.mapNotNull { BuildMark.of(it.door.mark) })
     if (trail is Trail.Cold) refuse("This names nobody. ${trail.why}")
     trail as Trail.Sign

@@ -175,6 +175,18 @@ class TraceTest {
         return leaks.resolve("leak.png").also { assertTrue(ImageIO.write(image, "png", it.toFile())) }
     }
 
+    /** The panel commands ask for the folder and these for the book in it, and nobody remembers which. */
+    @Test
+    fun theFolderOfTheBookIsAsGoodAsTheBook() {
+        val (_, second) = invite("Quartz", "Basalt")
+        assertEquals(trace(second.door.code), studioc("trace", second.door.code, "--book", "$folder"))
+        assertTrue(second.name in trace(second.door.code).second)
+        val out = build(doors = folder)
+        assertTrue("This build has 2 doors" in studioc("trace", "$out", "--book", "$folder").second)
+        val empty = "${temporary.newFolder()}"
+        assertEquals(CONTENT_ERROR, studioc("trace", second.door.code, "--book", empty).first)
+    }
+
     private companion object {
         const val SURE = 1
         const val NOT_VERIFIED = "Its signature was not looked at."

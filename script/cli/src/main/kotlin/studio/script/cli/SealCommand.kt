@@ -180,7 +180,7 @@ private fun guests(
     doors: String,
 ): List<Guest> {
     if (doors == NOBODY) return emptyList()
-    val guests = guests(call.privateFile(doors))
+    val guests = guests(call.privateBook(doors))
     if (guests.isEmpty()) refuse("The list of doors is empty. Say $DOORS $NOBODY for a build that is not sealed")
     return guests
 }

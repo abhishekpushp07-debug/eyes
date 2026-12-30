@@ -93,7 +93,8 @@ private fun list(
     val files = folder.handedIn()
     val book = old.heard(files)
     if (book != old) folder.save(book)
-    call.output.appendLine("${book.guests.size} of ${book.cap} are in, ${book.left} left")
+    val here = book.guests.size
+    call.output.appendLine("In: $here of ${book.cap}, room for ${book.cap - here} more. Gone: ${book.left}")
     for (guest in book.guests) call.output.appendLine(guest.row(files))
 }
 

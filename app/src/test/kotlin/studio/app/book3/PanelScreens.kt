@@ -96,6 +96,7 @@ internal abstract class PanelScreens {
     }
 
     protected fun seesTheRing(activity: StudioActivity) {
+        await { activity.host?.state?.value is RootState.InTitle }
         assertIs<RootState.InTitle>(activity.host?.state?.value).session.intent(Intent.Unlock())
         await { activity.ring != null }
     }

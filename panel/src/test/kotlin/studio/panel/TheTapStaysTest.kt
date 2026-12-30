@@ -135,7 +135,11 @@ class TheTapStaysTest {
             val desk = PanelDesk(folder, mark, ShownLine { again }) { clock }
             desk.agree(PanelYes(promise = ONE, counts = ONE, day = clock.day))
             desk.see(start)
-            assertEquals(again.lineAt(NOTHING), desk.line.value, "a tap at the very start of an evening is a tap as well")
+            assertEquals(
+                again.lineAt(NOTHING),
+                desk.line.value,
+                "a tap at the very start of an evening is a tap as well",
+            )
             desk.leave()
             assertEquals(emptyList(), desk.page.value.records, "nobody is lost where nothing was said")
         }

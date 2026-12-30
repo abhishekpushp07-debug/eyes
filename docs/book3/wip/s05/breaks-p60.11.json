@@ -42,32 +42,32 @@
    {
     "name": "any title will do",
     "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
-    "old": "of(folder, \"s${story.season}/e${story.through}\").also { it.mustBe(story.title) }",
-    "new": "of(folder, \"s${story.season}/e${story.through}\")"
+    "old": "of(folder, story.slot(), CompileOptions(round = story.end())).also { it.mustBe(story.title) }",
+    "new": "of(folder, story.slot(), CompileOptions(round = story.end()))"
    },
    {
     "name": "without a title nothing else is looked at",
     "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
-    "old": "return ofTitle + doors() + RoundAnswer.Ran(RoundPart.DAYS, days())",
-    "new": "return ofTitle + (if (ofTitle.first() is RoundAnswer.Ran) listOf(doors()) else emptyList()) + RoundAnswer.Ran(RoundPart.DAYS, days())"
+    "old": "return (ofTitle + doors() + RoundAnswer.Ran(RoundPart.DAYS, days())).sortedBy { it.part }",
+    "new": "return (ofTitle + (if (ofTitle.first() is RoundAnswer.Ran) listOf(doors()) else emptyList()) + RoundAnswer.Ran(RoundPart.DAYS, days())).sortedBy { it.part }"
    },
    {
     "name": "whichever round lies first is taken",
     "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt",
-    "old": "found.distinctBy { it.second }.size > 1",
+    "old": "found.any { it.second != found.first().second }",
     "new": "found.isEmpty()"
    },
    {
     "name": "--after is not read",
     "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
-    "old": "options(AFTER)[AFTER]?.let { TitleFolder.read(file(it)) }",
-    "new": "null"
+    "old": "val earlier = options(AFTER)[AFTER]?.let { TitleFolder.read(file(it)) }",
+    "new": "val earlier: TitleFolder? = null"
    },
    {
     "name": "the compiled story stays on the disk",
     "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
     "old": "stage.toFile().deleteRecursively()",
-    "new": "stage.hashCode()"
+    "new": "check(true)"
    },
    {
     "name": "the book lies here only",
@@ -116,7 +116,7 @@
    {
     "name": "a plain copy is refused too",
     "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt",
-    "old": "found.distinctBy { it.second }.size > 1",
+    "old": "found.any { it.second != found.first().second }",
     "new": "found.size > 1"
    },
    {
@@ -182,6 +182,318 @@
     "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
     "old": "return if (lines.isEmpty()) SUCCESS else CONTENT_ERROR",
     "new": "return SUCCESS"
+   }
+  ]
+ ],
+ "release": [
+  [
+   {
+    "name": "a warning stands in the way too",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+    "old": "it.severity == Severity.ERROR && !(said",
+    "new": "!(said"
+   }
+  ],
+  [
+   {
+    "name": "files are named twice",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+    "old": "it.severity == Severity.ERROR && !(said && it.code == ProblemCode.ASSET_MISSING)",
+    "new": "it.severity == Severity.ERROR"
+   }
+  ],
+  [
+   {
+    "name": "a missing file is never named",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+    "old": "!(said && it.code == ProblemCode.ASSET_MISSING)",
+    "new": "it.code != ProblemCode.ASSET_MISSING"
+   }
+  ],
+  [
+   {
+    "name": "compiled as a draft",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+    "old": "staged { stage -> Emitter.emit(source, stage, story.release())",
+    "new": "staged { stage -> Emitter.emit(source, stage, CompileOptions(round = story.end()))"
+   }
+  ],
+  [
+   {
+    "name": "the yeses are not asked",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+    "old": "round = end().copy(yes = yes))",
+    "new": "round = end())"
+   }
+  ],
+  [
+   {
+    "name": "the list quotes the story",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "${problem.code}. `",
+    "new": "${problem.message}. `"
+   }
+  ],
+  [
+   {
+    "name": "no place is named",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "problem.ref?.let { \"${it.file}:${it.line}\" } ?: \"the title\"",
+    "new": "\"the title\""
+   }
+  ],
+  [
+   {
+    "name": "it is ours to clear",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "return RoundFinding(Clears.WRITER, \"$place is refused",
+    "new": "return RoundFinding(Clears.OWNER, \"$place is refused"
+   }
+  ],
+  [
+   {
+    "name": "the part is not in the list without a title",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "(RoundPart.entries.filter { it < RoundPart.LATER } + RoundPart.RELEASE)",
+    "new": "RoundPart.entries.filter { it < RoundPart.LATER }"
+   }
+  ]
+ ],
+ "fours": [
+  [
+   {
+    "name": "a stand-in is told twice",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt",
+    "old": "(need.lacks - setOf(Lack.FILE, Lack.STAND_IN))",
+    "new": "(need.lacks - setOf(Lack.FILE))"
+   },
+   {
+    "name": "any digest will do",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RobotsReport.kt",
+    "old": "digest != round.digest ->",
+    "new": "digest.isEmpty() ->"
+   },
+   {
+    "name": "nobody invited is fine",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "invited == NOBODY -> \"nobody is invited, and a build without doors opens for everybody\"",
+    "new": "invited == NOBODY -> null"
+   },
+   {
+    "name": "any title will do",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+    "old": "of(folder, story.slot(), CompileOptions(round = story.end())).also { it.mustBe(story.title) }",
+    "new": "of(folder, story.slot(), CompileOptions(round = story.end()))"
+   }
+  ],
+  [
+   {
+    "name": "we write the words",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt",
+    "old": "if (lack == Lack.WORDS) Clears.WRITER else Clears.US",
+    "new": "Clears.US"
+   },
+   {
+    "name": "without a title nothing else is looked at",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "return (ofTitle + doors() + RoundAnswer.Ran(RoundPart.DAYS, days())).sortedBy { it.part }",
+    "new": "return (ofTitle + (if (ofTitle.first() is RoundAnswer.Ran) listOf(doors()) else emptyList()) + RoundAnswer.Ran(RoundPart.DAYS, days())).sortedBy { it.part }"
+   },
+   {
+    "name": "whichever round lies first is taken",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt",
+    "old": "found.any { it.second != found.first().second }",
+    "new": "found.isEmpty()"
+   },
+   {
+    "name": "the compiled story stays on the disk",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+    "old": "stage.toFile().deleteRecursively()",
+    "new": "check(true)"
+   }
+  ],
+  [
+   {
+    "name": "later episodes count",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt",
+    "old": "met.filter { (_, thing) -> story.holds(thing.season, thing.episode) }",
+    "new": "met"
+   },
+   {
+    "name": "--after is not read",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "val earlier = options(AFTER)[AFTER]?.let { TitleFolder.read(file(it)) }",
+    "new": "val earlier: TitleFolder? = null"
+   },
+   {
+    "name": "the book lies here only",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt",
+    "old": "listOfNotNull(path, path.parent).map",
+    "new": "listOfNotNull(path).map"
+   },
+   {
+    "name": "any last episode will do",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RobotsReport.kt",
+    "old": "through != last ->",
+    "new": "last < 0 ->"
+   }
+  ],
+  [
+   {
+    "name": "the last day is over at its beginning",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "round.days.last < today",
+    "new": "round.days.last <= today"
+   },
+   {
+    "name": "a changed file is only a stand-in",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt",
+    "old": "if (word == OwnersWord.NOTHING)",
+    "new": "if (true)"
+   },
+   {
+    "name": "builders may be named",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+    "old": "if (folder.any { \"$it\".equals(BUILDERS, ignoreCase = true) }) refuse(\"This is not the folder of a title\")",
+    "new": ""
+   },
+   {
+    "name": "a plain copy is refused too",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt",
+    "old": "found.any { it.second != found.first().second }",
+    "new": "found.size > 1"
+   }
+  ],
+  [
+   {
+    "name": "a whole translation stands in the way",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "        if (done.whole) return null\n",
+    "new": ""
+   },
+   {
+    "name": "the book lies above only",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt",
+    "old": "listOfNotNull(path, path.parent).map",
+    "new": "listOfNotNull(path.parent).map"
+   },
+   {
+    "name": "nobody clears it is us",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RobotsReport.kt",
+    "old": "Clears.entries.first { it.name.lowercase() == said.getValue(\"clears\").jsonPrimitive.content }",
+    "new": "Clears.entries.firstOrNull { it.name.lowercase() == said.getValue(\"clears\").jsonPrimitive.content } ?: Clears.US"
+   },
+   {
+    "name": "no first round",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "val after = round.after ?: return RoundAnswer.Ran(RoundPart.CORRECTIONS, emptyList())",
+    "new": "val after = round.after ?: 0"
+   }
+  ],
+  [
+   {
+    "name": "any language of a door",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "it.language !in round.people.languages",
+    "new": "false"
+   },
+   {
+    "name": "just enough is too few",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "invited < finishFirst",
+    "new": "invited <= finishFirst"
+   },
+   {
+    "name": "a warning stands in the way too",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+    "old": "it.severity == Severity.ERROR && !(said",
+    "new": "!(said"
+   },
+   {
+    "name": "the part is not in the list without a title",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "(RoundPart.entries.filter { it < RoundPart.LATER } + RoundPart.RELEASE)",
+    "new": "RoundPart.entries.filter { it < RoundPart.LATER }"
+   }
+  ],
+  [
+   {
+    "name": "the build of another title is compared",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "if (earlier != null && earlier.pack.manifest.id.value != title) refuse(\"$AFTER is a build of another title\")",
+    "new": ""
+   },
+   {
+    "name": "always zero",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "return if (lines.isEmpty()) SUCCESS else CONTENT_ERROR",
+    "new": "return SUCCESS"
+   },
+   {
+    "name": "files are named twice",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+    "old": "it.severity == Severity.ERROR && !(said && it.code == ProblemCode.ASSET_MISSING)",
+    "new": "it.severity == Severity.ERROR"
+   }
+  ],
+  [
+   {
+    "name": "the notes are silent",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "title.released.notes.map {",
+    "new": "emptyList<String>().map {"
+   },
+   {
+    "name": "a missing file is never named",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+    "old": "!(said && it.code == ProblemCode.ASSET_MISSING)",
+    "new": "it.code != ProblemCode.ASSET_MISSING"
+   },
+   {
+    "name": "the list quotes the story",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "${problem.code}. `",
+    "new": "${problem.message}. `"
+   }
+  ],
+  [
+   {
+    "name": "the language of the title wants a table",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "        if (language == title.language) return null\n",
+    "new": ""
+   },
+   {
+    "name": "compiled as a draft",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+    "old": "staged { stage -> Emitter.emit(source, stage, story.release())",
+    "new": "staged { stage -> Emitter.emit(source, stage, CompileOptions(round = story.end()))"
+   },
+   {
+    "name": "no place is named",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "problem.ref?.let { \"${it.file}:${it.line}\" } ?: \"the title\"",
+    "new": "\"the title\""
+   }
+  ],
+  [
+   {
+    "name": "full is too many",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "invited > most",
+    "new": "invited >= most"
+   },
+   {
+    "name": "the yeses are not asked",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+    "old": "round = end().copy(yes = yes))",
+    "new": "round = end())"
+   },
+   {
+    "name": "it is ours to clear",
+    "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+    "old": "return RoundFinding(Clears.WRITER, \"$place is refused",
+    "new": "return RoundFinding(Clears.OWNER, \"$place is refused"
    }
   ]
  ]

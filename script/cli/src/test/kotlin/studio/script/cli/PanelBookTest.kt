@@ -222,6 +222,16 @@ class PanelBookTest {
         }
     }
 
+    /** "0 left" sounds like no room for one more. */
+    @Test
+    fun theListSaysHowManyMoreMayComeAndHowManyHaveGone() {
+        invite("Quartz")
+        invite("Basalt")
+        assertEquals("In: 2 of 30, room for 28 more. Gone: 0", panel("list", "$folder").second.lines().first())
+        assertEquals(SUCCESS, panel("leave", "$folder", "Quartz").first)
+        assertEquals("In: 1 of 30, room for 29 more. Gone: 1", panel("list", "$folder").second.lines().first())
+    }
+
     @Test
     fun whoeverLeftHasNoDoorInTheNextBuild() {
         invite("Quartz")
