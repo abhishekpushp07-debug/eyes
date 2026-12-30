@@ -17,6 +17,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 [ -n "$title" ] || usage
+mkdir -p build
 # One evening: everything it has. A season: the best road, because every other evening of a cover would begin somewhere else.
 roads=${roads:-$([ -n "$episode" ] && echo cover || echo best)}
 results=app/build/test-results/testDebugUnitTest

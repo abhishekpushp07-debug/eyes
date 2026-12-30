@@ -2,8 +2,12 @@ package studio.app.walk
 
 import studio.app.SlicePlayer
 import studio.engine.query.InteractionView
+import studio.engine.query.OptionView
 import studio.kernel.Lexicon
+import studio.kernel.StoryClock
 import studio.script.model.Words
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Target
 import studio.sim.walk.WalkPlan
 import studio.ui.testkit.audit.JourneyAudit
 
@@ -42,7 +46,11 @@ internal class StopFinding(
         glass.pause(ARRIVED)
         colours = plan.title.manifest.phone.tokens
         dark = plan.title.manifest.phone.dark
-        look("e${plan.pack.header.episode}-${answer.inc()}", player.state.interaction)
+        val stage = "e${plan.pack.header.episode}-${answer.inc()}"
+        val question = player.state.interaction
+        look(stage, question)
+        val asked = question?.let { plan.pack.interactions[it.index] } ?: return
+        asked.misbound().forEach { more += "$stage: answer $it is bound to another time than the one in its words" }
     }
 
     fun look(
@@ -58,10 +66,17 @@ internal class StopFinding(
                 .groupBy { it.label }
                 .values
                 .filter { it.size > ONE }
+        val faint = question?.options.orEmpty().filter { !it.tried && it.isFaint() }
+        faint.forEach { more += "$stage: answer ${it.index.inc()} cannot be read" }
         same.forEach { rows -> more += "$stage: answers ${rows.map { it.index.inc() }} read the same" }
         val keys = glass.shown.flatMap(Seen::words).mapNotNullTo(sortedSetOf()) { foreign[it.trim()] }
         keys.forEach { more += "$stage: \"$it\" is not in the language that the player chose" }
     }
+
+    /** The answer lies on the glass, and its words have nearly the colour of what they stand on. */
+    private fun OptionView.isFaint(): Boolean =
+        glass.shown.firstOrNull { it.says(label) && Can.PRESS in it.can }?.let { glass.ink(it.bounds) < READABLE } ==
+            true
 
     /** One line for each finding, in the order of the stops. */
     fun found(): List<String> {
@@ -76,6 +91,7 @@ internal class StopFinding(
 
     private companion object {
         const val USUAL = 1f
+        const val READABLE = 3f
         const val ARRIVED = 480L
         const val ONE = 1
 
@@ -93,3 +109,23 @@ internal class StopFinding(
             )
     }
 }
+
+/**
+ * The answers whose words name one time and whose binding another, counted from one. The engine takes them all the same: who
+ * presses the words is right, and who points at that time on a clock is wrong.
+ */
+internal fun InteractionDef.misbound(): List<Int> =
+    options.withIndex().mapNotNull { (index, option) ->
+        val said = CLOCK.findAll(option.label).mapNotNull { StoryClock.parse(it.value).getOrNull() }.toList()
+        val bound = option.targets.filterIsInstance<Target.Time>()
+        index.inc().takeIf { said.isNotEmpty() && bound.isNotEmpty() && bound.none { time -> said.any(time::holds) } }
+    }
+
+/** A span may run over midnight. */
+private fun Target.Time.holds(time: StoryClock): Boolean {
+    val minute = time.minuteOfDay
+    val (first, last) = from.minuteOfDay to to.minuteOfDay
+    return if (first <= last) minute in first..last else minute >= first || minute <= last
+}
+
+private val CLOCK = Regex("""\b[0-9]{1,2}[:.][0-9]{2}\b""")

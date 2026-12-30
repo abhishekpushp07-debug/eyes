@@ -21,14 +21,17 @@ internal class Way(
     private val words: Lexicon,
     private val state: () -> SessionState,
 ) {
-    /** Until the story asks for something or has ended. */
+    private val eyes = Eyes(glass, title)
+
+    /** Until the story asks for something or has ended. He reads what is told on the way. */
     fun toQuestion() {
         var waited = NONE
         while (waited < LONGEST) {
             val now = state()
             now.lastRejection?.let { throw Lost("Refused: ${it.message}") }
             if (now.status == SessionStatus.FAULTED) throw Lost("The story has stopped with a fault")
-            if (now.waits()) return
+            if (now.waits()) return eyes.rest(now)
+            eyes.look(now)
             if (now.isElsewhere()) follow(now) else glass.pause(STEP)
             waited += STEP
         }

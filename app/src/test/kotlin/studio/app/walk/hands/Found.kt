@@ -30,11 +30,17 @@ internal fun Glass.showWhereItStands(
     confirm(asked)
 }
 
-/** The introduction of the tool is in the way of the phone. Its bar stays. */
+/**
+ * The introduction of the tool is in the way of the phone. It comes once he can have read what stands there, wherever he is
+ * by then. Who touches the line of the question before that has seen it, and the second touch folds the line up again.
+ */
 internal fun Glass.aside(asked: Asked) {
     pause(OPENING)
-    if (button(asked.toolName) != null) back()
-    pause(OPENING)
+    if (button(asked.toolName) != null) return back().also { pause(OPENING) }
+    repeat(TWICE) {
+        press(await("the line of the question") { bar(asked) })
+        pause(OPENING)
+    }
 }
 
 /** The sheet of a picture, and on it the line with the right label. */
@@ -86,5 +92,6 @@ private val String.label: String
             else -> throw Lost("A picture says nothing about \"$this\"")
         }
 
+private const val TWICE = 2
 private const val PHOTOS = "photos"
 private const val FILES = "files"
