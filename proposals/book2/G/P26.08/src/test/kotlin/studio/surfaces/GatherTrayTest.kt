@@ -97,7 +97,99 @@ internal class GatherTrayTest {
         assertNull(journal.outstanding)
     }
 
-    private fun declinedChoiceThenReplacement(committed: Boolean) = open().use { journal ->
+    private enum class Swap { READ, ITERATOR, HAS_NEXT, NEXT, ACCEPTS }
+
+    private fun interrupted(at: Swap, replace: Boolean = false, detached: Boolean = false) = open().use { journal ->
+        val tray = GatherTray(journal)
+        val board = journal.board
+        var view = tray.View()
+        var armed = false
+        var retired = false
+        var staleRows = 0
+        var staleKinds = 0
+        val fresh = { Projection(accepted, listOf(pin.copy(label = "Replacement"))) }
+        fun swap(point: Swap) {
+            if (at != point || retired) return
+            retired = true
+            view = tray.View()
+            if (replace) assertTrue(tray.replace(fresh))
+        }
+        fun accessed(kind: Boolean = false) {
+            if (!retired) return
+            if (kind) staleKinds++ else staleRows++
+            check(detached) { "Revoked projection after $at: revealed=$staleRows accepts=$staleKinds" }
+        }
+        val kinds = object : Set<Kind> by accepted {
+            override fun contains(element: Kind): Boolean {
+                accessed(kind = true)
+                swap(Swap.ACCEPTS)
+                return element in accepted
+            }
+        }
+        val rows = object : List<Item> by shown {
+            override fun iterator(): Iterator<Item> {
+                accessed()
+                swap(Swap.ITERATOR)
+                val items = shown.iterator()
+                return object : Iterator<Item> {
+                    override fun hasNext(): Boolean {
+                        accessed()
+                        swap(Swap.HAS_NEXT)
+                        return items.hasNext()
+                    }
+
+                    override fun next(): Item {
+                        accessed()
+                        swap(Swap.NEXT)
+                        return items.next()
+                    }
+                }
+            }
+        }
+        assertTrue(tray.replace {
+            when {
+                retired -> fresh()
+                !armed -> source()
+                else -> Projection(kinds, rows).also { swap(Swap.READ) }
+            }
+        })
+        val request = view.find()
+        val old = view.choices(request)!!.first()
+        armed = true
+        assertNull(old.begin())
+        assertTrue(retired)
+        assertNull(old.begin())
+        assertNull(journal.outstanding)
+        assertTrue(board.chips.isEmpty())
+        if (!detached) {
+            assertEquals(0, staleRows)
+            assertEquals(0, staleKinds)
+        }
+        val next = if (replace) {
+            assertNull(board.pending)
+            assertNull(view.choices(request))
+            view.find()
+        } else {
+            assertSame(request, board.pending)
+            request
+        }
+        val choice = view.choices(next)!!.single()
+        assertEquals("Replacement", choice.label)
+        assertNull(old.begin())
+        assertNull(journal.outstanding)
+        assertTrue(board.receive(choice.begin()!!, true))
+        assertEquals(listOf(pin.key), board.chips)
+    }
+
+    @Test fun detachedProjectionSurvivesRemount() = interrupted(Swap.READ, detached = true)
+    @Test fun remountAtReadRetiresProjection() = interrupted(Swap.READ)
+    @Test fun remountAtIteratorRetiresProjection() = interrupted(Swap.ITERATOR)
+    @Test fun remountAtHasNextRetiresProjection() = interrupted(Swap.HAS_NEXT)
+    @Test fun remountAtNextRetiresAcceptedKinds() = interrupted(Swap.NEXT)
+    @Test fun remountAtContainsRetiresRevealedIterator() = interrupted(Swap.ACCEPTS)
+    @Test fun reinstallAtContainsExpiresRequest() = interrupted(Swap.ACCEPTS, replace = true)
+
+    private fun declinedChoiceThenReplacement(committed: Boolean, ackFirst: Boolean) = open().use { journal ->
         val tray = mount(journal)
         val board = journal.board
         val view = tray.View()
@@ -115,7 +207,6 @@ internal class GatherTrayTest {
         reads = 0
         assertTrue(tray.replace { error("retired projection") })
         fun blocked() {
-            assertFalse(journal.acknowledgeSubmission(id))
             assertNull(find())
             assertNull(choices.first().begin())
             assertNull(choices[1].begin())
@@ -127,6 +218,7 @@ internal class GatherTrayTest {
             assertSame(child, journal.outstanding)
             assertEquals(0, reads)
         }
+        if (ackFirst) assertFalse(journal.acknowledgeSubmission(id))
         assertFalse(board.reconcile(child))
         blocked()
         var replacementReads = 0
@@ -136,6 +228,7 @@ internal class GatherTrayTest {
         }
         assertTrue(tray.replace(replacement))
         assertTrue(journal.receipt(child, committed))
+        if (!ackFirst) assertFalse(journal.acknowledgeSubmission(id))
         assertFalse(board.receive(child, !committed))
         blocked()
         assertTrue(board.reconcile(child))
@@ -151,6 +244,7 @@ internal class GatherTrayTest {
         assertNull(board.find())
         assertEquals(1, replacementReads)
         val fresh = view.read()!!.find!!
+        assertNull(find())
         assertNull(board.pending)
         assertEquals(2, replacementReads)
         val next = fresh()!!
@@ -163,8 +257,10 @@ internal class GatherTrayTest {
         assertEquals(0, reads)
     }
 
-    @Test fun replacementAfterDeclinedChoiceAndAcceptedFile() = declinedChoiceThenReplacement(true)
-    @Test fun replacementAfterDeclinedChoiceAndRefusedFile() = declinedChoiceThenReplacement(false)
+    @Test fun replacementAfterDeclinedChoiceAndAcceptedFile() = declinedChoiceThenReplacement(true, true)
+    @Test fun replacementAfterDeclinedChoiceAndRefusedFile() = declinedChoiceThenReplacement(false, true)
+    @Test fun acceptedFileBeforeParentAck() = declinedChoiceThenReplacement(true, false)
+    @Test fun refusedFileBeforeParentAck() = declinedChoiceThenReplacement(false, false)
 
     @Test fun terminalReceiptAcrossReopenRequiresAcknowledgementRebuildAndFreshPress() {
         val child = open().use { journal ->

@@ -20,9 +20,13 @@ internal class GatherTray(private val journal: PickerJournal) {
 
     fun replace(read: () -> Projection?): Boolean {
         val ticket = board.prepare() ?: return false
-        return board.install(ticket) {
-            val source = read() ?: return@install null
-            val groups = source.revealed.filter { it.kind in source.accepts && it.id.isNotBlank() }.groupBy(Item::key)
+        return board.installChecked(ticket) { current ->
+            val source = read() ?: return@installChecked null
+            // Null withdraws the source. An interrupted copy only abandons this lookup.
+            val rows = source.revealed.copyWhileCurrent(current) {
+                it.kind in source.accepts && it.id.isNotBlank()
+            } ?: return@installChecked emptyList()
+            val groups = rows.groupBy(Item::key)
             available = buildMap {
                 for ((key, items) in groups) {
                     val item = items.singleOrNull() ?: continue

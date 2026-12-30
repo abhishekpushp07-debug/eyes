@@ -2,6 +2,23 @@ package studio.surfaces.cross
 
 import kotlin.coroutines.cancellation.CancellationException
 
+// Collection access and the filter can each synchronously retire the projection.
+internal inline fun <E> List<E>.copyWhileCurrent(
+    current: () -> Boolean,
+    accepts: (E) -> Boolean = { true },
+): List<E>? {
+    if (!current()) return null
+    val rows = iterator()
+    val copy = ArrayList<E>()
+    while (current() && rows.hasNext()) {
+        if (!current()) return null
+        val item = rows.next()
+        if (!current()) return null
+        if (accepts(item)) copy.add(item)
+    }
+    return if (current()) copy else null
+}
+
 /** One UI-thread instance per question attempt. T is a stable, immutable evidence key. */
 internal class GatherBoard<T : Any>(
     sizes: Set<Int>,
@@ -52,7 +69,7 @@ internal class GatherBoard<T : Any>(
 
     private var expected: Install? = null
     private var installed: Install? = null
-    private var provider: (() -> List<T>?)? = null
+    private var provider: ((() -> Boolean) -> List<T>?)? = null
     private var edit: Edit<T>? = null
     private var reader: Reader? = null
     private var closed = false
@@ -83,7 +100,9 @@ internal class GatherBoard<T : Any>(
         return Install().also { expected = it }
     }
 
-    fun install(ticket: Install, read: () -> List<T>?): Boolean {
+    fun install(ticket: Install, read: () -> List<T>?) = installChecked(ticket) { read() }
+
+    fun installChecked(ticket: Install, read: (current: () -> Boolean) -> List<T>?): Boolean {
         if (closed || expected !== ticket) return false
         expected = null
         installed = ticket
@@ -119,15 +138,8 @@ internal class GatherBoard<T : Any>(
         fun current() = before == revision && reader === attachment
         busy = true
         val rows = try {
-            provider?.invoke()?.let { visible ->
-                if (!current()) return null
-                val iterator = visible.iterator()
-                val copy = ArrayList<T>()
-                while (current() && iterator.hasNext()) {
-                    if (!current()) return null
-                    copy.add(iterator.next())
-                }
-                copy
+            provider?.invoke(::current)?.let { visible ->
+                visible.copyWhileCurrent(::current) ?: return null
             }
         } catch (cancelled: CancellationException) {
             // A remount inherits the request. Cancellation must retire it even if the reader changed.

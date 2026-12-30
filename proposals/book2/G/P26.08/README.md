@@ -154,6 +154,12 @@ accepted kinds and currently revealed items, replacing it on every projection ch
 stable ids unique within each kind, including the conversation for a message. Resolve shared
 papers once. Pin and file keys match StackBoard. Blank or ambiguous entries have no action.
 
+The projection may borrow both collections for the current lookup. A remount or replacement
+during read, iterator creation, hasNext, next or accepted-kind lookup stops further collection
+access and prevents publication. A remount alone keeps an open roaming request. A replacement
+expires it. An interrupted press reserves nothing. A Find refused during an edit is never queued,
+even if the parent acknowledges before the child receipt. Rebuild and press again after settlement.
+
 Mount a new tray.View on attachment. Call rebuild with a localized unavailable label, count and
 Send handler. A withdrawn chip remains removable with that neutral label and disables Send.
 The handler receives the exact saved Send identity and the validated answer. Only a completed
