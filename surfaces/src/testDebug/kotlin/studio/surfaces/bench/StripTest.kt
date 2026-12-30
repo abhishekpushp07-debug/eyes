@@ -152,6 +152,17 @@ internal class StripTest {
         )
     }
 
+    /** The end of a word is drawn with its word: up to the middle of a pause the picture keeps the side of who spoke. */
+    @Test
+    fun aPauseBelongsHalfToTheOneWhoSpokeAndHalfToTheNext() {
+        val slices = recording(voices(0, 1_000L to 3_000L) + voices(1, 5_000L to 6_000L)).slices()
+
+        fun side(at: Long) = slices.single { at in it.fromMs until it.toMs }.sides(LayerKind.VOICE).single()
+        val pause = (3_000L until 5_000L step 100L).groupBy(::side)
+        assertEquals(listOf(SoundSide.LEFT, SoundSide.RIGHT), pause.keys.toList())
+        assertEquals(4_000L, pause.getValue(SoundSide.RIGHT).first())
+    }
+
     private fun voices(
         channel: Int,
         vararg spans: Pair<Long, Long>,

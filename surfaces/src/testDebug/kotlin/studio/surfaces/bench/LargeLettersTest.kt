@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -60,6 +61,39 @@ internal class LargeLettersTest {
                     roomsPage(rooms, others, roomsPhone(), ::sentBy) {}
                 }
             }) { whole(P62Words.ANSWER, language, "$language at $scale") }
+        }
+    }
+
+    /** Rooms that take a whole sentence, a recording that was sent in, and a plug that was pulled: the most that this page says. */
+    @Test
+    fun twoRoomsInLongWordsLeaveTheKeyAndTheLineWhole() {
+        val long = "A hum with a thin tone that rubs against it"
+        val rooms =
+            listOf(HumRoom("office", 112, long), HumRoom("garage", 98, long), HumRoom("office-again", 112, long))
+        for ((scale, language) in letters) {
+            loudPhone()
+            val desks = rooms.map { BenchDesk(it.bench, 8_000L) }
+            val others = desks.drop(1).toPersistentList()
+            val desk = RoomsDesk(desks.first()).apply { choose(others.first()) }
+            val phone = roomsPhone { _, _, _, _ -> QuietTurns().also { it.mute.value = true } }
+            small(scale, language, {
+                questionFrame("Which one was recorded in the same place?", "bench") {
+                    roomsPage(desk, others, phone, ::sentBy) {}
+                }
+            }) {
+                val seen = "$language at $scale"
+                nodes()
+                whole(P62Words.ANSWER, language, seen)
+                val pictures =
+                    nodes()
+                        .filter {
+                            SemanticsActions.SetProgress in it.config
+                        }.map { it.boundsInRoot.height }
+                assertTrue(pictures.size == 2 && pictures.all { it >= 40f }, "$seen: $pictures")
+                val words = nodes().filter { it.label == long }
+                assertEquals(2, words.size, seen)
+                for (said in words) assertWhole(said, "$seen: the words of a room")
+            }
         }
     }
 

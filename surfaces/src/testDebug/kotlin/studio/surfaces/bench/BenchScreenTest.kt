@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties.LiveRegion
+import androidx.compose.ui.semantics.SemanticsProperties.Selected
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -51,7 +52,10 @@ internal class BenchScreenTest {
         screen(Bench.Form.MOMENT) {
             assertEquals(listOf("Voice", "Room", "Behind"), listOf("Behind", "Voice", "Room").sortedBy { top(it) })
             assertEquals(0, count("tone"), "nobody has asked for words")
+            val lit = { nodes().single { it.description == "Show sounds in words" }.config.getOrNull(Selected) }
+            assertEquals(false, lit())
             press("Show sounds in words")
+            assertEquals(true, lit())
             assertEquals(listOf(1, 0), listOf("Something behind the voice", "tone").map { count(it) })
             press("Voice")
             assertEquals(listOf(0, 0), listOf(desk.hands.voice.toInt(), audio.mix.voice))

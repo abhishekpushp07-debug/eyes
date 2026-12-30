@@ -68,3 +68,4 @@
 :surfaces studio/surfaces/field/WatchShotsTest.kt
 :surfaces studio/surfaces/field/FieldPlayTest.kt
 :surfaces studio/surfaces/bench/AnswerKeyTest.kt
+:surfaces studio/surfaces/bench/BenchDrawnTest.kt
