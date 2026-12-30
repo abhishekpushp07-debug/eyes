@@ -1,30 +1,22 @@
-# The work, 30 December 2026
+# The work, 30 December 2026, 17:12 UTC, the first evening of the new team at rest
 
-Everything of the last team is on GitHub. Nobody of it works any more.
+Everybody stands still for the limit of the five-hour window and is woken just after 19:30 UTC. Each crew goes on from its own `resume/sNN.md`.
 
 ## Where it stands
 
-- `book3/joined` holds round fifteen, code 1fdc4a617. It is green: the pure modules 4,726 tests, 0 failed; all twenty Android modules 4,750 tests, 1 red (`ChannelSheetShotsTest`, S03, green alone); `:app` 444, 0 failed; guards, seams, API pages, APK.
-- An earlier APK (round fourteen) was opened on an emulator with Android 11: installs, the library opens, a practice title starts, an answer moves the story on, "Continue" is there after the app was killed, no crash. **Never on a real phone.**
-- Of 625 pockets **222 are done, 225 built and not accepted (four of them sent back with red tests: P52.09 to .12), 21 wait for a phone, the story or a build, 157 not begun.** The table by crew: `../RESTART.md`, where `built` includes `back`. No phase is closed yet.
-- So the largest pile is not missing code but **unchecked** code. That is the first campaign: 225 built pockets broken by strangers, judged by you, in batches of six.
+- `book3/joined` holds round fifteen, code 1fdc4a617, and pages above it. The keeper compiled all of it anew on a new computer (every module, all test sources, APK, exit 0); no test of it has run here yet.
+- Of 625 pockets **224 are accepted or were done before**, see `verdicts.csv`; P65.10 and P65.11 among them wait as `built` for P65.08 (decision 154). No phase is closed. Nothing has run on a real phone.
+- **The older save and "Continue":** the walk is running, the keeper alone. Until its answer is here nothing is joined.
+- The examiner has read 20 of the 221 done pockets, drawn by chance: 19 hold, 1 fell (P61.14, S03 has mended it, unbroken yet). His notes, the draw and his patches: `../wip/cto-exam/`. None of the patches was compiled.
+- **`ledgerCheck` has never been green on `joined`** (decision 152): it does not know `back`, and `pockets.json` holds 350 of 625 orders. The mend lies on `book3/s11`, not compiled.
 
 ## Round sixteen, the keeper's first join
 
-**Before the round, one question about round fifteen:** its APK starts a new story, is killed and goes on without a crash. But over an **older save** "Continue" is not proved: the conversation had not come after three and a half minutes, on a computer that ran tests beside it; round fourteen went through. The keeper walks this first and alone. If it is a fault, it is the most serious one we have, because a player would lose his evening by an update.
+The list is closed: S14 `eb96de240`, S06 `efbebe47e`, S10 `380c1971e`, S09 `d4ddb712e`, and one line of `TimelineBook.kt` from S12. It lies merged on the keeper's computer, not compiled and not pushed. S06: `:sim` whole 394 tests, 0 failed; `:app`, `:ui:phone`, `:surfaces`, files and evidence never ran on it. With the round come a fresh `pockets.json` and the first real `ledgerCheck`; its findings do not hold the push back, they go to the CTO.
 
-What stands above round fifteen on the branches, by the word of the crews (14:52 UTC):
+## In what order after the pause
 
-| Take | What it is | What ran | What must run before it is joined |
-|---|---|---|---|
-| S14 `eb96de240` | the board of cross-examination keeps what he laid (kill-1, serious) | `:surfaces` whole 1,361 tests, 1 red, the known one; 26 walks in the app; guards | `:app` whole, apiCheck |
-| S06 `a5c2748d9` | an action that names a text message or an unknown number can be answered (reach-1, serious); a list of apps must hold everything the title uses (honest-2, 145) | compiler 1,572, command line 319, panel 133, chat 849, the robot 394 with **4 red** (`WaitPolicyTest`: its sample title lists no evidence app) | the mend of one line, `wip/s06-m-written-title.patch`, then `:sim`, `:app`, `:ui:phone`, `:surfaces`, files, evidence, guards |
-| S10 `380c1971e` | a call has the voice again after another app took it (together-3); five tests for the sound bench | the mend red before and green after; three guards, narrow classes, 0 failed | `:surfaces`, `:app` and the calls whole |
-| S09 `d4ddb712e` | silence is an answer (`nothing()`, 141) | five walks and `:ui:phone` whole, 750 tests, one commit earlier | everything: guards, apiCheck and tests on the hash itself |
-
-Your first verdict can be P62.07: S10 has broken it (34 breaks on S08's bench, five new tests, no fault left) and calls it done; S08's ledger still says `built`.
-
-Nothing else is ready. What lies on the branches of S02, S12, S13 and S15 above round fifteen has had only narrow runs and no `JOIN`; S02's `023b8e2e1` was a slip and is taken out again by `2058d11be`.
+1. The keeper: the walk, then round sixteen. 2. Hand-ins that are ready, at most six pockets a crew. 3. The rejects of `verdicts.csv`: S11 P65.02, .04, .06, .08, .09, .12 to .15 and P75.01, .02, .04, .20; S03 P61.14. 4. Decision 151 (a page remembers its scroll by what it shows): S14 first. 5. One rule for every tool: an answer is taken or stays open (S08, with the phone's own list of options; the timeline is S12's `74c768b5b`). 6. A picture in two `[[art]]` blocks (S07, decision 153). 7. Phase 59 closed as the first one: S13 plays its practice title.
 
 ## The first work of each crew
 

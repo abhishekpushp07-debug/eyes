@@ -1,0 +1,7 @@
+221 done, 33 in A, 188 in B, seed 20261230
+lap 1 A: P58.04 P61.08 P66.18 P53.10 P71.10 P68.10 P67.05 | B: P58.21 P61.14 P53.22
+lap 2 A: P60.16 P62.06 P53.13 P71.05 P52.13 P54.06 P57.05 | B: P67.11 P58.15 P73.01
+lap 3 A: P70.09 P69.03 P57.08 P54.10 P72.02 P61.13 P67.14 | B: P61.05 P69.04 P53.08
+
+# state at the stop line: lap 1 and lap 2 reported (20 of 221 read, 19 hold, P61.14 falls)
+# lap 3, by reading, not reported: P70.09 P72.02 P61.13 P67.14 hold; P69.03 holds, mark open; no verdict yet: P57.08 P54.10 P61.05 P69.04 P53.08
