@@ -2022,6 +2022,7 @@ public final class studio/engine/query/InteractionViewKt {
 	public static final fun fileAnswers (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;)Lstudio/engine/query/InteractionView$FileAnswers;
 	public static final fun infoGrant (Lstudio/engine/session/SessionState;Lstudio/script/model/ir/InfoTarget;)Ljava/lang/String;
 	public static final fun interactionView (Lstudio/engine/world/World;Lstudio/script/model/ir/EpisodePack;I)Lstudio/engine/query/InteractionView;
+	public static final fun isSilent (Lstudio/engine/session/SessionState;I)Z
 	public static final fun localToolOptions (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;IJ)Lkotlinx/collections/immutable/PersistentList;
 	public static final fun proofOptionDelayMs (Lstudio/engine/session/SessionState;I)Ljava/lang/Long;
 	public static final fun proofOptions (Lstudio/engine/session/SessionState;IJ)Lkotlinx/collections/immutable/PersistentList;
@@ -2029,6 +2030,7 @@ public final class studio/engine/query/InteractionViewKt {
 	public static final fun recordedToolMisses (Lstudio/engine/session/SessionState;)Lkotlinx/collections/immutable/PersistentMap;
 	public static final fun routeAnswer (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/engine/vm/Input$Submit;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Z
 	public static final fun submitAnswer (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/engine/vm/Input$Submit;Lkotlin/jvm/functions/Function1;)Z
+	public static final fun takesSilence (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;)Z
 }
 
 public final class studio/engine/query/Ledgers {
@@ -4885,6 +4887,11 @@ public final class studio/engine/vm/ReplayResult$Rejected : studio/engine/vm/Rep
 public final class studio/engine/vm/Replayer {
 	public static final field INSTANCE Lstudio/engine/vm/Replayer;
 	public final fun replay (Lstudio/script/model/ir/EpisodePack;Lstudio/engine/world/World;Lstudio/engine/vm/Journal;)Lstudio/engine/vm/ReplayResult;
+}
+
+public final class studio/engine/vm/ResolveDialogKt {
+	public static final fun saysNothing (Lstudio/script/model/ir/EpisodePack;IZ)Z
+	public static synthetic fun saysNothing$default (Lstudio/script/model/ir/EpisodePack;IZILjava/lang/Object;)Z
 }
 
 public final class studio/engine/vm/ResolveToolKt {

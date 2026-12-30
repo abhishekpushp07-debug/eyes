@@ -19,7 +19,7 @@ import studio.ui.phone.plugin.rememberAnswerPrompt
 
 /**
  * Silence is an answer here, and nobody hears somebody who only waits. So a button says it for him, and asks once more like
- * every answer. It is gone once the story has told him that silence was wrong.
+ * everything he hands in. It is gone once the story has told him that silence was wrong.
  */
 @Composable
 internal fun sayNothing(owner: TitleSession) {

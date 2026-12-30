@@ -127,7 +127,7 @@ private fun MutableState<Set<Int>>.keeps(
 private fun PhoneInstallation.askedAtTheBar(state: PhoneUiState<AppRoute>): InteractionView? =
     currentTool(state)?.takeIf { !state.away && state.overlay?.pinned != true }
 
-/** The tool itself, the card of all answers once it is earned, and the word that he says nothing where that is an answer. */
+/** The tool itself, the card of all answers once it is earned, and where silence counts the word for it. */
 @Composable
 private fun PhoneInstallation.questionActions(
     kind: String,

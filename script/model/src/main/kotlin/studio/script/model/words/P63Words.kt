@@ -37,7 +37,7 @@ public object P63Words {
     public const val CLIP: String = "social.clip"
     public const val CLIP_ALONE: String = "social.clip.alone"
     public const val KEEP: String = "social.keep"
-    public const val SAY_NOTHING: String = "answer.nothing"
+    public const val SAY_NOTHING: String = "social.say.nothing"
     public const val KEPT: String = "social.kept"
     public const val RELEASE: String = "social.release"
     public const val STORY_HEADING: String = "social.story.heading"
