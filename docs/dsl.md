@@ -30,8 +30,8 @@ Every item happens in a thread, in an app, or in a scene (off the phone). `@` se
 
 `@ CALL · <who>` opens the line to one contact and needs no declaration. `Incoming voice call` or `Calling` before it makes the phone ring; `call ended` closes the line, and what follows
 goes on where the story was before the call, except a message, which names its chat again. An answer may hang up: `- [ok] Bye. => * Voice call ended · Ravi · 0 min 05 sec {BYE}`. The call is over when every
-answer ends it or the story below does; what is said only to those who stayed stands under `% IF -BYE`. The compiler refuses a call that never ends on one of its roads, a second call while one is open, an
-end that names somebody else, and a caller who is not in the cast.
+answer ends it or the story below does; what is said only to those who stayed stands under `% IF -BYE`. A ring, a dial or a missed call never stands in an answer: give the answer a flag and write it below, under `% IF`. The compiler refuses a call that never ends on one of its roads, a second call while one is open, an
+end that names somebody else, a caller who is not in the cast, and a call that is still open where `# PHONE:` gives the story to another phone.
 
 ## 7.4 Time
 

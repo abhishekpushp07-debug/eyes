@@ -18,7 +18,8 @@ internal fun EpisodePack.closesAt(index: Int): StoryInstant? =
 
 /**
  * Whoever sends this owns the clock: the director for a question with a deadline, the look log of an examination for one
- * that names only what an empty purse answers. Replay needs nothing but the input.
+ * that names only what an empty purse answers. What was recorded holds against every pack: an update may take the clock
+ * away or name another option. If the recorded option is gone itself, the question closes and the evening goes on.
  */
 internal fun Execution.timeout(input: Input.Timeout): String? {
     val index = input.interaction

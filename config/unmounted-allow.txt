@@ -1,4 +1,3 @@
-apps/calls/src/main/kotlin/studio/apps/calls/CallsPlugin.kt P64.14 lays the call over the shell; S10 takes the line out with that use.
 apps/calls/src/main/kotlin/studio/apps/calls/KeptCallScreen.kt The log of P64.17 opens a kept call; S10 takes the line out with that use.
 apps/calls/src/main/kotlin/studio/apps/calls/video/CallFilm.kt The call screen of P64.13 shows the film; S10 takes the line out with that use.
 sim/src/main/kotlin/studio/sim/CanonicalWalk.kt Test-only canonical transcript walks validate replay and recording parity.
@@ -23,3 +22,4 @@ engine/src/main/kotlin/studio/engine/paper/WrittenPapers.kt S14's papers, read f
 script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt S05's letters of a round, written by the build of P60.12; S05 takes the line out with that use.
 sim/src/main/kotlin/studio/sim/SittingMoves.kt S14's moves of a sitting for the robot, used with the gate of Phase 70.
 ui/kit/src/main/kotlin/studio/ui/kit/components/CreditRoll.kt S15's credits, mounted with P73.14.
+apps/social/src/main/kotlin/studio/apps/social/live/LiveRoom.kt The room of S09 (streamApp) lays it into its stage with the next join; S10 takes the line out with that use.

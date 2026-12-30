@@ -17,8 +17,9 @@ internal class CallLoop(
     private val story: CallStory,
     point: DirectorSnapshot? = null,
     var step: Step = CheckedVm.run(story.pack, World.start(story.title, story.pack)),
+    locked: Boolean = false,
 ) : AutoCloseable {
-    private val time = story.director(point)
+    private val time = story.director(point, locked)
     val loop: RevealLoop get() = time.director
     val screen: DirectorState get() = loop.state.value
     val call: CallState get() = screen.call

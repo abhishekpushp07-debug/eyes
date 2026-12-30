@@ -92,21 +92,30 @@ internal class CallTale {
         }
     }
 
+    /** Where a question stands that says nothing about the ring. */
+    enum class Sheet { InTheChat, OnTheLine }
+
+    @Suppress("LongParameterList") // All but the first and the last have a default.
     fun ringing(
         asks: Boolean,
+        seconds: Int? = null,
+        sheet: Sheet? = null,
+        locked: Boolean = false,
+        words: Boolean = true,
         play: Scene.(TitleSession) -> Unit,
     ) {
         val story =
             VirtualDirector(
                 { scope, clock ->
                     val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                    TitleSession(scope, title, episode(asks), clock, dispatcher = dispatcher)
+                    val pack = episode(asks, seconds, sheet, locked, words)
+                    TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
                 },
                 { it.state },
             )
         story.use { time ->
             val session = time.director
-            session.intent(Intent.Unlock())
+            if (!locked) session.intent(Intent.Unlock())
             session.intent(Intent.Focus(OpContext.InThread(chat.id)))
             while (session.state.value.call !is CallState.Ringing ||
                 (asks && session.state.value.interaction == null)
@@ -125,21 +134,29 @@ internal class CallTale {
         }
     }
 
-    private fun episode(asks: Boolean): EpisodePack {
+    /** [seconds]: how long it rings before nobody has answered. Without [words] only the length of the call is told. */
+    private fun episode(
+        asks: Boolean,
+        seconds: Int?,
+        sheet: Sheet?,
+        locked: Boolean,
+        words: Boolean,
+    ): EpisodePack {
         val ring = SysEvent("call.incoming", mapOf("kind" to "voice", "who" to ravi.name))
         val end = SysEvent("call.ended", mapOf("who" to ravi.name, "dur" to "0 min 20 sec"))
+        val spoken =
+            listOf(Op.Enter(OpContext.InThread(line.id))) + HERS.map { Op.Say(ravi.id, Body.Text(it)) } +
+                Op.Say(me.id, Body.Text(MINE)) + Op.Say(ravi.id, Body.Text(BYE))
         val ops =
             listOfNotNull(
                 Op.Enter(OpContext.InThread(chat.id)),
-                Op.Say(ravi.id, Body.Text("Pick up")),
+                // Nobody reads a chat on a locked phone, and the story would wait for him.
+                Op.Say(ravi.id, Body.Text("Pick up")).takeUnless { locked },
                 Op.Sys(ring),
-                Op.Ask(QUESTION).takeIf { asks },
-                Op.Enter(OpContext.InThread(line.id)),
-                Op.Say(ravi.id, Body.Text(HERS.first())),
-                Op.Say(ravi.id, Body.Text(HERS[SECOND])),
-                Op.Say(ravi.id, Body.Text(HERS.last())),
-                Op.Say(me.id, Body.Text(MINE)),
-                Op.Say(ravi.id, Body.Text(BYE)),
+                Op.Ask(QUESTION).takeIf { asks && sheet != Sheet.OnTheLine },
+                Op.Enter(OpContext.InThread(line.id)).takeIf { sheet == Sheet.OnTheLine },
+                Op.Ask(QUESTION).takeIf { asks && sheet == Sheet.OnTheLine },
+                *spoken.takeIf { words }.orEmpty().toTypedArray(),
                 Op.Sys(end),
                 Op.Enter(OpContext.InThread(chat.id)),
                 Op.Say(ravi.id, Body.Text(LATER)),
@@ -152,7 +169,9 @@ internal class CallTale {
             ).map { OptionDef(it, say = it, outcome = listOf(Op.Say(me.id, Body.Text(it)))) }
         val question = InteractionDef(Presentation.DIALOG, null, Resolution.COMMIT, "Take it?", null, options)
         val roles = JsonArray(listOf(JsonPrimitive("answer"), JsonPrimitive("decline")))
-        val direction = mapOf("choice.${ops.indexOf(Op.Ask(QUESTION))}" to JsonObject(mapOf("call" to roles)))
+        val clock = seconds?.let { mapOf("deadline" to JsonPrimitive(it), "onTimeout" to JsonPrimitive(SECOND)) }
+        val told = JsonObject(mapOf("call" to roles).filter { sheet == null } + clock.orEmpty())
+        val direction = mapOf("choice.${ops.indexOf(Op.Ask(QUESTION))}" to told)
         val header = PackHeader(manifest.id, SeasonId("s1"), FIRST, "One", StoryDate(YEAR, FIRST, FIRST), "")
         return if (asks) EpisodePack(header, ops, listOf(question), direction = direction) else EpisodePack(header, ops)
     }

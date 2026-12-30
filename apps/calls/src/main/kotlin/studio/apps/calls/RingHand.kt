@@ -99,6 +99,11 @@ internal class RingHand(
         if (line in shown.value.lines) take(line)
     }
 
+    /** He lets it ring out. Only where no clock does it for him. */
+    fun letPass(done: (Boolean) -> Unit) {
+        if (awake && shown.value.taken == null) send(RingAct(CallRole.RingOut), done) else done(false)
+    }
+
     fun close() = shown.update { it.copy(lines = emptyList()) }
 
     /** A thumb that was already moving when it began to ring came down for something else. */

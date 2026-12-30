@@ -80,7 +80,7 @@ internal class Playtest(
                 expectations[episode.dec()].start(start),
                 sample = run.inc() % INVARIANT_INTERVAL == ZERO,
             )
-        val trace = VmRun(pack, title.manifest.vocab, observe = evidence::observe).play(start, policy, rng)
+        val trace = VmRun(pack, title.manifest.vocab, observe = evidence::observe).play(start, WaitPolicy(policy), rng)
         if (trace.stop != Stop.ENDED) {
             val index = episode.dec()
             evidence.diagnosis = Stuck.diagnose(refs[index].id, episodes[index], start, trace)
@@ -171,6 +171,7 @@ internal class EpisodeMetrics(
         for (pc in jumps) if (trace.ops[pc]) coverage.branch(pc, !trace.ops[pc.inc()])
         for (input in trace.journal) {
             if (input is Input.Present) coverage.shown(input.interaction, input.pin)
+            if (input is Input.Timeout) coverage.ranOut(input.interaction)
         }
         if (trace.stop == Stop.ENDED) lengths.add(words.total(trace.ops, trace.picks, trace.world))
     }

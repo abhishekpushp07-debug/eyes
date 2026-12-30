@@ -209,6 +209,8 @@ internal class DirectorNotices(
         if (notice.kind == SourceKind.REMINDER) return null
         if (notice.kind == SourceKind.BURST) return burstArrival(notice, id, surface)
         val thread = (notice.context as? OpContext.InThread)?.id?.let(threads::get)
+        // A call that waits stands in its own chip, and no page can show it.
+        if (notice.seq == null && thread?.kind == ThreadKind.CALL) return null
         val hidden = thread?.hidden(notice) == true
         val sender = notice.displaySender(hidden)
         val label = notice.label(thread, sender, hidden) ?: return null

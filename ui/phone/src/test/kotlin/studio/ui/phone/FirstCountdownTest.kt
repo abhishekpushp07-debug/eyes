@@ -78,7 +78,8 @@ internal class FirstCountdownTest {
     fun theThreeChoicesStandBeforeTheFirstClockRunsAndOnlyOnce() =
         phone { screen ->
             assertEquals(emptyList(), screen.ways())
-            assertEquals(TimePolicy.Untimed, time.value.policy, "Nothing runs before he has chosen")
+            assertEquals(TimePolicy.Standard, time.value.policy(counts = false), "A call does not wait for a tap")
+            assertEquals(TimePolicy.Untimed, time.value.policy(counts = true), "Nothing runs before he has chosen")
             state.value = running
             screen.settleShell()
             assertEquals(
@@ -86,7 +87,7 @@ internal class FirstCountdownTest {
                 screen.ways(),
             )
             screen.take("Three times as long: 60 seconds")
-            assertEquals(TimePolicy.Extended, time.value.policy)
+            assertEquals(TimePolicy.Extended, time.value.policy(counts = true))
             state.value = DirectorState()
             screen.settleShell()
             state.value = running
@@ -104,7 +105,7 @@ internal class FirstCountdownTest {
             assertEquals("Without a clock", screen.ways().first())
             assertEquals(3, screen.ways().size)
             screen.take("Without a clock")
-            assertEquals(TimePolicy.Untimed, time.value.policy)
+            assertEquals(TimePolicy.Untimed, time.value.policy(counts = true))
         }
     }
 
@@ -123,8 +124,8 @@ internal class FirstCountdownTest {
     fun whatHeSaidInOneTitleHoldsInTheNext() {
         val next = PlayerTime(chosen = TimePolicy.Extended)
         assertEquals(TimePolicy.Extended, next.suggested)
-        assertEquals(TimePolicy.Untimed, next.policy)
-        assertEquals(TimePolicy.Extended, next.copy(met = true).policy)
+        assertEquals(TimePolicy.Untimed, next.policy(counts = true))
+        assertEquals(TimePolicy.Extended, next.copy(met = true).policy(counts = true))
     }
 
     @Test

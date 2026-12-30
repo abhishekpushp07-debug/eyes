@@ -23,6 +23,10 @@ import studio.kernel.StoryInstant
 import studio.kernel.WallClock
 import studio.ui.kit.Studio
 import studio.ui.kit.layout.toEdges
+import studio.ui.phone.call.LocalCallPlace
+import studio.ui.phone.call.callLayer
+import studio.ui.phone.call.leaving
+import studio.ui.phone.call.over
 import studio.ui.phone.lock.EndingPresentation
 import studio.ui.phone.lock.EndingStage
 import studio.ui.phone.lock.LocalRoad
@@ -71,7 +75,6 @@ public fun StoryPhone(
             remember { SessionNotices(installation.owner, installation.own, installation.tools.clock, scope) }
         val minute = storyMinutes(installation.session, installation.start, installation.tools.clock)
         val travel = remember { Animatable(if (mount.controller.state.current is PhoneRoute.App) FULL else STILL) }
-        bindNavigation(installation.session, mount.controller, mount.navigation, mount.thread) { travel.value }
         surfaces.observe()
         val covered = travel.isRunning || mount.controller.state.modal != null
         noticeWindow(notices, covered, mount.controller.history.reading)
@@ -103,7 +106,15 @@ private fun InstalledSurfaces.pages(
         remember { installation.session.road(installation.title, (mount.host.services as? PhotoServices)?.images) }
     CompositionLocalProvider(LocalHistoryPlace provides mount.controller.history, LocalRoad provides road) {
         installedFrame(this, image, palette, signal) {
-            phone.raise(theme.lock.heading.clock) { installedPages(slots, notices, theme, phone.cues, minute) }
+            callLayer(installation.owner, mount.host) {
+                bindNavigation(
+                    installation.session,
+                    mount.controller,
+                    mount.navigation,
+                    mount.thread,
+                ) { travel().value }
+                phone.raise(theme.lock.heading.clock) { installedPages(slots, notices, theme, phone.cues, minute) }
+            }
         }
     }
 }
@@ -211,9 +222,10 @@ private fun pageLayers(
     val mount = surfaces.mount
     val state = mount.controller.state
     val title = installation.title
+    val call = LocalCallPlace.current
     val alerts =
         if (state.allowsAlerts) {
-            sessionAlertContents(notices, theme.alert, theme.motion, theme.pill, mount.navigation::open)
+            sessionAlertContents(notices, theme.alert, theme.motion, theme.pill, call.leaving(mount.navigation::open))
         } else {
             AlertContents()
         }
@@ -221,7 +233,7 @@ private fun pageLayers(
         alerts.pill()
         // A scene can stop on a question in another chat. Keep its final beat readable until the tap.
         if (state.scene != null) alerts.transient()
-        phonePage(state.pageLayout(), alerts.transient, Modifier.weight(FULL)) {
+        phonePage(state.pageLayout(), call.over(alerts.transient), Modifier.weight(FULL)) {
             shellLayers(mount.controller::state, slots, surfaces::back)
             if (state.scene == null && state.allowsAlerts) installation.tools.dock(this, mount.host)
         }

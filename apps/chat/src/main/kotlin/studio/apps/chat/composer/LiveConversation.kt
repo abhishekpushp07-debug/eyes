@@ -118,9 +118,7 @@ private fun mountedArea(
     // The picker changes the timeline's parent, but the unread position belongs to the whole visit.
     val latest = rememberUpdatedState(timeline)
     val conversation = remember(sender) { movableContentOf { latest.value() } }
-    if (proof != null) {
-        return proof.Conversation(host, sender.service.nudgesEnabled, frame, bottom, conversation)
-    }
+    if (proof != null) return proof.Conversation(host, sender.service.nudgesEnabled, frame, bottom, conversation)
     val rows: @Composable () -> Unit = { mountedTimeline(current.readOnly, host, sender, frame, conversation) }
     sender.liveBottomArea(current, frame, rows) { kind ->
         val style = studioComposerStyle()
@@ -131,7 +129,9 @@ private fun mountedArea(
             }
 
             BottomKind.OPTIONS -> {
-                projected.tray?.let { liveReplies(host, sender, token, it) }
+                projected.tray?.let { tray ->
+                    timedReplies(sender.playback.session, state, style) { liveReplies(host, sender, token, tray) }
+                }
             }
 
             BottomKind.TOOL, BottomKind.PROOF -> {
