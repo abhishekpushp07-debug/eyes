@@ -17,6 +17,8 @@ import studio.script.model.story.Order
 internal class RaidDraft(
     val brief: FieldBrief.Raid,
     posts: Map<String, String> = emptyMap(),
+    /** He comes back from a chat to the minute where he left them. */
+    val clock: RunClock = RunClock(),
 ) : FieldPlay {
     /** The door of each unit that goes out. One that is missing stays behind. */
     var posts: PersistentMap<String, String> by mutableStateOf(posts.toPersistentMap())
@@ -27,6 +29,10 @@ internal class RaidDraft(
         private set
     override var given: Order? by mutableStateOf(null)
         private set
+    override val order: Order
+        get() = Order(brief.units.mapNotNull { unit -> posts[unit.id]?.let { Order.Move(it, unit.id) } })
+
+    override val seen: Boolean get() = clock.over
 
     /** Whoever takes a unit into his hand again has not decided yet. */
     fun pick(unit: FieldBrief.Unit?) {
@@ -60,12 +66,10 @@ internal class RaidDraft(
     /** To send nobody is an order too. */
     override fun give() {
         if (given != null) return
-        given = Order(brief.units.mapNotNull { unit -> posts[unit.id]?.let { Order.Move(it, unit.id) } })
+        given = order
         asking = false
         picked = null
     }
-
-    override fun saved(): List<String> = posts.flatMap { (unit, door) -> listOf(door, unit) }
 }
 
 /** A title may mark where a unit waits, under the name of the unit. The others wait side by side at the lower edge. */

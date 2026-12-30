@@ -73,7 +73,11 @@ internal class PauseResumeTest {
                 time.advance(duration)
                 time.director.resume()
                 time.advance(NONE.toLong())
-                assertEquals(duration > profile.ceilMs, time.director.state.value.recap != null)
+                assertEquals(
+                    duration.takeIf { it > profile.ceilMs },
+                    time.director.state.value.recap
+                        ?.awayMs,
+                )
             }
         }
     }

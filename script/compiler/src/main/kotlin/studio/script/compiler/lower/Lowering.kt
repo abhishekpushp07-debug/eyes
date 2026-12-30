@@ -233,7 +233,14 @@ private class LoweringRun(
         append(seals.behind(item.ref))
     }
 
-    private fun append(pills: List<SealPill>) = pills.forEach { append(it.op, it.ref) }
+    private fun append(pills: List<SealPill>) =
+        pills.forEach { pill ->
+            pill.asks?.let {
+                append(Op.Ask(interactions.size), pill.ref)
+                interactions.add(it)
+            }
+            append(pill.op, pill.ref)
+        }
 
     private fun append(
         op: Op,

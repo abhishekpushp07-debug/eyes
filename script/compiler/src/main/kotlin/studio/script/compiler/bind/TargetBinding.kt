@@ -34,6 +34,7 @@ public class TargetBinding(
         choice: InteractionBinding,
         tool: String?,
     ): Outcome<Map<Int, List<Target>>> {
+        if (tool == "chain") return ChainBinding(choice, scope).resolve()
         val block = choice.block
         val assigned = mutableMapOf<Target, Int>()
         val results = mutableMapOf<Int, List<Target>>()

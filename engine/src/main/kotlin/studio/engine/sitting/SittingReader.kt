@@ -1,6 +1,9 @@
 package studio.engine.sitting
 
-import studio.engine.director.RevealedWorld
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import studio.engine.paper.WrittenPaper
+import studio.engine.paper.papers
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.script.model.ir.FileDirectory
@@ -15,29 +18,31 @@ public class SittingReader(
 
     public fun view(frame: SessionState): SittingView? = read(frame)?.view
 
-    internal fun read(frame: SessionState): SittingReading? {
+    internal fun read(frame: SessionState): SittingReading? = shown(frame)?.sitting
+
+    /** All papers of this episode, as they stand at this frame. */
+    internal fun papers(frame: SessionState): PersistentList<WrittenPaper> = shown(frame)?.papers ?: persistentListOf()
+
+    private fun shown(frame: SessionState): Shown? {
         val pack = frame.view.pack ?: return null
         val before = last?.takeIf { it.book.pack === pack }
         // A paused or locked screen has no directory. The names on the papers stay what they were.
         val files = session.revealedFiles(frame) ?: before?.files
         val beats = frame.freshBeats()
-        if (before != null && before.world === frame.view && before.beats == beats &&
-            before.files == files
-        ) {
-            return before.sitting
-        }
-        val book = before?.book ?: SittingBook(pack)
-        val sitting = book.open(frame, files)
-        return Shown(book, frame.view, beats, files, sitting).also { last = it }.sitting
+        val same = before != null && before.frame.view === frame.view && before.beats == beats && before.files == files
+        return if (same) before else Shown(before?.book ?: SittingBook(pack), frame, beats, files).also { last = it }
     }
 
+    /** Nothing is read before somebody asks for it. */
     private class Shown(
         val book: SittingBook,
-        val world: RevealedWorld,
+        val frame: SessionState,
         val beats: List<String>,
         val files: FileDirectory?,
-        val sitting: SittingReading?,
-    )
+    ) {
+        val sitting by lazy { book.open(frame, files) }
+        val papers by lazy { frame.papers(book, files) }
+    }
 }
 
 /** Beats fall while the row they belong to is still on its way. */

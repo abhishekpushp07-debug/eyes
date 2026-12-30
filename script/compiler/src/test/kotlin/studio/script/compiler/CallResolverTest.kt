@@ -131,6 +131,22 @@ internal class CallResolverTest {
         assertEquals(listOf(nobody), problems(*lines))
     }
 
+    /** Nobody is at the other end of his own line, by whichever of his names it is written. */
+    @Test
+    fun thePlayerCannotRingHimself() {
+        for (name in listOf("Asha", "ME")) {
+            val lines =
+                arrayOf(
+                    "* Incoming voice call · $name",
+                    "@ CALL · $name",
+                    "15:20 $name: Is that me?",
+                    "* Voice call ended · $name · 0 min 05 sec",
+                )
+            val nobody = Triple(ProblemCode.SEMANTIC_CONTACT_UNKNOWN, Severity.ERROR, FIRST_LINE)
+            assertEquals(listOf(nobody, nobody.copy(third = FIRST_LINE.inc())), problems(*lines).sortedBy { it.third })
+        }
+    }
+
     @Test
     fun anEndWithoutItsCallIsOnlyANoteAndOnlyWhereCallsAreWritten() {
         assertEquals(emptyList(), problems(ENDED))

@@ -58,16 +58,16 @@ internal class MarkPainter(
         ink: Float,
     ) {
         val x = columns.words(column).dp.toPx()
-        val number = words.length(mark.gap.minutes)
+        val number = words.length(mark.minutes)
         val time = words.dash.size.height
         val room = ends.first + time / HALF to ends.second - time / HALF
         val top = numberTop(room, number.size.height.toFloat(), finger)
         val upper = words.tall(mark.quiet.after.index)
-        write(words.clock(mark.from), style.inks.mark, Offset(x, room.first - time), ink, style.inks.ground)
+        write(words.clock(Math.rint(mark.from)), style.inks.mark, Offset(x, room.first - time), ink, style.inks.ground)
         write(upper, style.plain, Offset(x, room.first - time - upper.size.height), ink, style.inks.ground)
         write(number, style.inks.mark, Offset(x, top), ink, style.inks.ground)
         val under = maxOf(room.second, top + number.size.height)
-        write(words.clock(mark.to), style.inks.mark, Offset(x, under), ink, style.inks.ground)
+        write(words.clock(Math.rint(mark.to)), style.inks.mark, Offset(x, under), ink, style.inks.ground)
         write(words.tall(mark.quiet.before.index), style.plain, Offset(x, under + time), ink, style.inks.ground)
     }
 

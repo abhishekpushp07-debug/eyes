@@ -4,7 +4,7 @@
 # Your screen takes more than its line? Say so on your hand page with the number you saw. The line changes there, not in the code.
 
 # Text, lists and drawn lines only. They fall under these rows of docs/budgets.md and get no line of their own.
-plain = ["case", "chain", "channel", "clock", "compare", "cross", "exhibit", "field", "leak", "search", "timeline"]
+plain = ["case", "casefile", "chain", "channel", "chat", "clock", "compare", "cross", "devices", "envelope", "exhibit", "field", "leak", "night", "search", "timeline", "unlock"]
 plain_memory = "Memory (PSS) in a chat"
 ceiling = "Memory (PSS) with 3D viewer open"
 
@@ -57,6 +57,16 @@ decoders = 0
 frame_ms = 16.6
 battery = 1.5
 why = "At most 6 MB of pictures, and sound that is decoded in pieces. The sound decoder does not count as a video decoder."
+
+[[screen]]
+id = "social"
+phase = 63
+crew = "S09"
+memory_mb = 210
+decoders = 0
+frame_ms = 16.6
+battery = 1.5
+why = "A page of photographs as wide as the phone, two of them in sight and the next one ready. What moves stands under `reels` and `live`."
 
 [[screen]]
 id = "reels"

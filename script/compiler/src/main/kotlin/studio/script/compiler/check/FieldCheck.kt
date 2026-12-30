@@ -1,6 +1,7 @@
 package studio.script.compiler.check
 
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
@@ -71,7 +72,10 @@ private class FieldRules(
         val bare =
             episode.pack.interactions.indices
                 .filter { isScene(it) && it !in played && hasOrders(it) }
-        return rows.indices.flatMap(::row).ifEmpty { bare.map { broken(question(it), BARE) } }
+        // A row that names the wrong question leaves the right one bare. Saying both would be one mistake told twice.
+        val found = rows.indices.flatMap(::row)
+        if (found.any { it.severity == Severity.ERROR }) return found
+        return found + bare.map { broken(question(it), BARE) }
     }
 
     private fun hasOrders(index: Int): Boolean =
@@ -114,9 +118,11 @@ private class FieldRules(
     ): Problem? {
         val binding = binding(question)
         val runsOut = binding?.block?.get("deadline") != null && binding.onTimeout == null
+        val fields = episode.pack.direction["choice.${asks(question)}"].orEmpty()
         val text =
             when {
                 episode.pack.interactions[question].resolve == Resolution.RETRY -> AGAIN
+                "optionDelayMs" in fields || fields["optionPolicy"] == JsonPrimitive("always") -> LISTED
                 row.walk != null && runsOut -> SILENT
                 else -> return null
             }
@@ -130,7 +136,7 @@ private class FieldRules(
     ): List<Problem> {
         val tried = Tried(scene)
         val limit = Problem(ProblemCode.BIND_FIELD_INVALID, Severity.WARNING, STOPPED, line(row, ""))
-        val calls = if (tried.stopped) listOf(limit) else tried.calls().map { fault(row, it) }
+        val calls = listOfNotNull(limit.takeIf { tried.stopped }) + tried.calls().map { fault(row, it) }
         val options = options(tried, question)
         val open =
             tried.ends.filterKeys { it !in options.taken }.map { (degree, order) ->
@@ -176,8 +182,9 @@ private class FieldRules(
         return Options(taken, problems)
     }
 
-    private fun place(question: Int): SourceRef =
-        episode.sources.refs[episode.pack.ops.indexOfFirst { (it as? Op.Ask)?.interaction == question }]
+    private fun asks(question: Int): Int = episode.pack.ops.indexOfFirst { (it as? Op.Ask)?.interaction == question }
+
+    private fun place(question: Int): SourceRef = episode.sources.refs[asks(question)]
 
     private fun binding(question: Int): InteractionBinding? = overrides.choices[place(question)]
 
@@ -219,12 +226,13 @@ private class Tried(
 
     fun end(target: Target): Degree? = Order.of(target)?.let(scene::play)?.degree
 
-    /** Every call needs a step that sets it off and somebody who says it. */
+    /** Every call needs a step that sets it off and somebody who says it. A step may hide behind the last order tried. */
     fun calls(): List<FieldFault> =
         scene.calls.withIndex().mapNotNull { (index, call) ->
             val step = steps[call.on]
             val unit = step?.unit != null
             when {
+                step == null && stopped -> null
                 step == null -> FieldFault("call[$index].on", "This never happens here.${near(call.on, steps.keys)}")
                 unit && call.sign != null -> FieldFault("call[$index].sign", UNIT_SAYS)
                 !unit && call.sign.isNullOrBlank() -> FieldFault("call[$index]", NOBODY_SAYS)
@@ -283,8 +291,11 @@ private const val NO_SCENE =
 private const val TWICE = "This question has a scene already. Take one of the two out."
 private const val KIND = "A scene is one of [field.watch], [field.walk] and [field.raid]. Write exactly one of them."
 private const val AGAIN = "Nobody can take back an order. Write resolve = \"commit\" at this question."
+private const val LISTED =
+    "The list of options would name every end before he decides. Take optionDelayMs and optionPolicy out of this question."
 private const val SILENT =
     "When the time is up he has gone no way at all, and no walk ends so. Write onTimeout = true at one option."
-private const val STOPPED = "Only the first $MOST orders of this scene were tried, so an end may be without its option."
+private const val STOPPED =
+    "Only the first $MOST orders of this scene were tried, so an end may be without its option and a call without its step."
 private const val UNIT_SAYS = "The unit that does it says this. Take the sign out."
 private const val NOBODY_SAYS = "No unit does this, so write a sign: who says it?"

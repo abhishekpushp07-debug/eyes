@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
@@ -39,10 +40,8 @@ internal fun findStrip(
 ) {
     Column(Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(horizontal = Studio.dimens.space12)) {
         findField(input)
-        if (view != null) {
-            result(view, step)
-            Row(Modifier.fillMaxWidth(), Arrangement.End) { actions(view) }
-        }
+        result(view, step)
+        if (view != null) Row(Modifier.fillMaxWidth(), Arrangement.End) { actions(view) }
     }
 }
 
@@ -75,26 +74,32 @@ private fun findField(input: TextFieldState) {
     }
 }
 
+/** Only a change is read out by itself. So the line stands here before there is anything to tell, as thin as a hair. */
 @Composable
 private fun result(
-    view: FindView,
+    view: FindView?,
     step: (Int) -> Unit,
 ) {
-    val lexicon = Studio.lexicon
-    val beyond = lexicon.beyond(view)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(
-            Modifier.weight(WHOLE).padding(vertical = Studio.dimens.space8).semantics(mergeDescendants = true) {
-                liveRegion = LiveRegionMode.Polite
-            },
-        ) {
-            Text(lexicon.standing(view), style = Studio.type.label)
-            if (beyond != null) Text(beyond, style = Studio.type.bodySmall, color = Studio.colors.onSurfaceMedium)
+    val live =
+        Modifier.heightIn(min = Studio.dimens.outline).semantics(mergeDescendants = true) {
+            liveRegion = LiveRegionMode.Polite
         }
-        if (view.found.places.size > ONE) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(live.weight(WHOLE)) { if (view != null) Standing(view) }
+        if (view != null && view.found.places.size > ONE) {
             sign(Icons.Chevron, P63Words.FIND_PREVIOUS, UP) { step(-ONE) }
             sign(Icons.Chevron, P63Words.FIND_NEXT, DOWN) { step(ONE) }
         }
+    }
+}
+
+@Composable
+private fun Standing(view: FindView) {
+    val lexicon = Studio.lexicon
+    val beyond = lexicon.beyond(view)
+    Column(Modifier.padding(vertical = Studio.dimens.space8)) {
+        Text(lexicon.standing(view), style = Studio.type.label)
+        if (beyond != null) Text(beyond, style = Studio.type.bodySmall, color = Studio.colors.onSurfaceMedium)
     }
 }
 

@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
+import studio.kernel.FlagExpr
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -24,6 +25,7 @@ import studio.kernel.StoryInstant
 import studio.script.compiler.read.fits
 import studio.script.model.ir.Target
 import studio.script.model.nearestKey
+import studio.script.model.story.Moment
 import studio.script.model.story.StoryLine
 import studio.script.model.story.WriterOnly
 
@@ -169,9 +171,20 @@ internal class StoryReader(
         when (type) {
             LINE -> words.line(text.trim(), ref).map { format.encodeToJsonElement(it) }
             TARGET -> words.target(text.trim(), ref).map { format.encodeToJsonElement<Target>(it) }
+            MOMENT -> moment(text.trim(), ref)
             INSTANT -> instant(text, ref).map { JsonPrimitive(it.epochMinute) }
             else -> null
         }
+
+    /** A line, or a condition behind the word `flag`. */
+    private fun moment(
+        text: String,
+        ref: SourceRef,
+    ): Outcome<JsonElement> {
+        if (!text.startsWith(Moment.FLAG)) return words.line(text, ref).map { format.encodeToJsonElement(it) }
+        val fault = names.unknown(FLAGS, text.removePrefix(Moment.FLAG))
+        return if (fault == null) Outcome.Ok(JsonPrimitive(text)) else Outcome.Err(listOf(invalid(ref, fault)))
+    }
 
     private fun reject(
         path: String,
@@ -185,6 +198,8 @@ internal class StoryReader(
         const val MAP_VALUE = 1
         const val LINE = "studio.story.StoryLine"
         const val TARGET = "studio.script.model.ir.Target"
+        const val MOMENT = "studio.story.Moment"
+        const val FLAGS = "studio.kernel.FlagExpr"
         const val INSTANT = "studio.kernel.StoryInstant"
         val tables = setOf(StructureKind.CLASS, StructureKind.MAP)
 

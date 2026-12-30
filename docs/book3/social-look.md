@@ -159,15 +159,19 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
  ┌──────────────────────┐
  │        stage         │   a slot: the picture comes from outside
  └──────────────────────┘
- Live · 214 watching
+ Ann
+ ● Live · 214 watching            5 × 👏
  "I never said that he was here."          the line that was just said, large
- 23:31 ●  Ben   louder                                   5 × 👏
- 23:31 ●  Kabir   who is behind you
+ In the room
+ 23:31 ●  Ben
+       │  louder
+ 23:31 ●  Kabir
+       │  who is behind you
 ```
 
 - **Known apps.** A red box, a number beside an eye, comments that rise over the picture and fade, signs that float up at the edge.
 - **Ours.** The state is a sentence. What people write stands below on the rail with its minute and stays there to be read again. Reactions are counted at one edge and do not fly.
-  When it ends the room says who ended it and when, and that it was not saved.
+  When it ends the empty frame says who ended it and when, and that it was not saved. What was written stays below as long as the player is told so.
 - **Not to be mistaken.** Nothing floats, nothing covers the stage, nothing is red.
 
 ## Never on any screen

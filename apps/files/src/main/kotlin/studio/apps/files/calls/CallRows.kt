@@ -16,17 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,17 +38,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.Dp
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.serialization.json.JsonObject
+import kotlinx.collections.immutable.PersistentList
 import studio.apps.files.evidenceButton
 import studio.apps.files.fileActionButton
 import studio.apps.files.readerColumn
-import studio.engine.query.selectors
-import studio.engine.session.TitleSession
-import studio.kernel.AssetId
-import studio.script.model.Cast
 import studio.script.model.LexKeys
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
@@ -70,7 +61,11 @@ internal class CallActions(
     val keep: ((CallAct.Keep) -> Unit)? = null,
     val answer: ((Target) -> Unit)? = null,
     val room: Boolean = true,
-)
+    private val fits: (PersistentList<LogRowTarget>) -> Boolean = { true },
+) {
+    /** To keep many is offered when there is a place for each of them. To let them go needs none. */
+    fun offer(all: CallAct.Keep?): CallAct.Keep? = all?.takeIf { !it.keep || fits(it.rows) }
+}
 
 @Composable
 internal fun callRows(
@@ -81,6 +76,7 @@ internal fun callRows(
     val record = paper.record
     val asked = actions.answer != null || LocalArgumentLinks.current?.offer(record.target(FIRST)) != null
     val state = CallState(paper.touched, kept.takeIf { actions.keep != null }, asked, actions.room)
+    val widths = columnWidths(record)
     val tick = tick()
     val perform: (CallAct) -> Unit = { act ->
         tick()
@@ -93,17 +89,18 @@ internal fun callRows(
     readerColumn(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         tabs(paper) { perform(CallAct.Fold(it)) }
         inHand(paper, actions)
-        strip(record, Modifier.weight(FILL, fill = false)) {
-            headings(paper)
+        strip(widths, Modifier.weight(FILL, fill = false)) {
+            headings(paper, widths)
             LazyColumn(state = paper.list) {
-                items(paper.left, key = CallRow::number) { callRow(paper, it, state, perform) }
+                items(paper.left, key = CallRow::number) { callRow(paper, it, state, widths, perform) }
                 if (paper.left.last().number < record.rows.size) {
                     item { Box(Modifier.fillMaxWidth().height(Studio.dimens.space8).crease(folded = true)) }
                 }
             }
         }
         // Under the paper: next to the last row when few are left, under the thumb when many are.
-        record.keepLeft(state)?.let { all ->
+        val left = record.keepLeft(state)
+        remember(left, actions) { actions.offer(left) }?.let { all ->
             fileActionButton(Studio.lexicon.text(all), null) { perform(all) }
         }
     }
@@ -167,23 +164,16 @@ private fun inHand(
 /** Small print fits a narrow phone. Where the reader's letters are larger, the paper is pushed sideways as a whole. */
 @Composable
 private fun strip(
-    record: CallRecord,
+    widths: ImmutableList<Dp>,
     modifier: Modifier,
     table: @Composable () -> Unit,
 ) {
-    val minimum = Studio.dimens.minTouchTarget + columnWidths(record)
+    val minimum = widths.fold(Studio.dimens.minTouchTarget, Dp::plus)
     BoxWithConstraints(modifier.fillMaxWidth().background(Studio.colors.paper)) {
         val scroll = rememberScrollState()
         val wide = Modifier.goesOn(scroll).horizontalScroll(scroll).width(minimum)
         Column(if (minimum > maxWidth) wide else Modifier) { table() }
     }
-}
-
-@Composable
-private fun columnWidths(record: CallRecord): Dp {
-    var all = columnWidth(record.digits) + columnWidth(CLOCK)
-    for (letters in record.widths) all += columnWidth(letters)
-    return all
 }
 
 /** The paper fades towards the edge behind which it goes on. A column cut in two looks like a mistake. */
@@ -207,7 +197,10 @@ private fun Modifier.goesOn(scroll: ScrollState): Modifier {
 
 /** The headings also say how many rows are left, for a reader who does not see the paper close. */
 @Composable
-private fun headings(paper: FoldedPaper) {
+private fun headings(
+    paper: FoldedPaper,
+    widths: ImmutableList<Dp>,
+) {
     val words = Studio.lexicon
     val names = listOf(words.text(LexKeys.SEARCH_TIME)) + paper.record.headings
     val heard = if (paper.touched.isEmpty()) names.joinToString() else words.left(paper.left.size)
@@ -221,9 +214,8 @@ private fun headings(paper: FoldedPaper) {
                 liveRegion = LiveRegionMode.Polite
             },
     ) {
-        cell("", paper.record.digits)
-        cell(names.first(), CLOCK)
-        names.drop(FIRST).forEachIndexed { column, name -> cell(name, paper.record.widths[column]) }
+        cell("", widths.first())
+        names.forEachIndexed { column, name -> cell(name, widths[column + TIME]) }
     }
 }
 

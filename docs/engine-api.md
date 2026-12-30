@@ -4,7 +4,7 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
 
 The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The public API contains **120 hand-written top-level types** against a limit of 120. The full JVM inventory has 450 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+The public API contains **119 hand-written top-level types** against a limit of 120. The full JVM inventory has 456 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 Files and evidence read revealed rows. The notebook also identifies the episode of a signed page. Tools select a visible context and submit only inputs authorized for that playback. Their replay and full world access is confined to tests.
 
@@ -22,15 +22,15 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.director.Ambient` | Identifies the background audio for the current place. |
 | `studio.engine.director.Ambient$$serializer` | Encodes and restores a Ambient value. |
 | `studio.engine.director.Ambient$Companion` | Supplies the serializer for Ambient. |
-| `studio.engine.director.ClockSnapshot` | What the player had left when the phone was put away. |
-| `studio.engine.director.ClockSnapshot$$serializer` | Encodes and decodes this type. |
-| `studio.engine.director.ClockSnapshot$Companion` | Gives access to the serializer. |
 | `studio.engine.director.Composing` | Tracks the visible graphemes of an outgoing line. |
 | `studio.engine.director.Cue` | Requests one sound or tactile event in a specific context. |
 | `studio.engine.director.Director` | Receives a VM step and controls when its items become visible. |
 | `studio.engine.director.DirectorMode` | Identifies the current presentation phase. |
 | `studio.engine.director.DirectorSnapshot` | Captures the durable part of presentation progress. |
 | `studio.engine.director.DirectorSnapshot$$serializer` | Encodes and restores a DirectorSnapshot value. |
+| `studio.engine.director.DirectorSnapshot$Clocks` | What the player had left when the phone was put away. |
+| `studio.engine.director.DirectorSnapshot$Clocks$$serializer` | Encodes and decodes this type. |
+| `studio.engine.director.DirectorSnapshot$Clocks$Companion` | Gives access to the serializer. |
 | `studio.engine.director.DirectorSnapshot$Companion` | Supplies the serializer for DirectorSnapshot. |
 | `studio.engine.director.DirectorState` | Captures the visible prefix, attention, typing and outstanding events. |
 | `studio.engine.director.DirectorState$PeerStatus` | Carries the current peer status with its authored expiry on the story clock. |
@@ -74,6 +74,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.edit.WordedKt` | Holds the public functions of Worded.kt. |
 | `studio.engine.ending.Afterwards` | Where he is when the season closes. |
 | `studio.engine.ending.AfterwardsKt` | Holds the public functions of Afterwards.kt. |
+| `studio.engine.files.RowPinsKt` | Holds the public functions of RowPins.kt. |
 | `studio.engine.find.Finds` | Searching inside one paper: where a word stands, how often, and that it stands nowhere. |
 | `studio.engine.find.Finds$Found` | [places] are on the pages the phone shows. |
 | `studio.engine.find.Finds$Paper` | One paper of so many [lines], read once for any number of searches. |
@@ -162,9 +163,12 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.InteractionViewKt` | Builds a presentation model from the current world and pack. |
 | `studio.engine.query.Ledgers` | Who was told what, worked out from the frame. |
 | `studio.engine.query.Ledgers$Came` | The sentence that came back to him, and who said it. |
+| `studio.engine.query.Ledgers$Cell` | [words] is null where somebody signed whom he has not met: he cannot read that name yet. |
 | `studio.engine.query.Ledgers$Gaps` | Every stretch between two lines of a paper that stand under each other. |
 | `studio.engine.query.Ledgers$Knows` | [who] learned it with item [seq]; 0 is before this episode. |
 | `studio.engine.query.Ledgers$Leak` | Whose copy was it? |
+| `studio.engine.query.Ledgers$Line` | Belongs to Ledgers. |
+| `studio.engine.query.Ledgers$Page` | A register as it is written, from the top down. |
 | `studio.engine.query.Ledgers$Version` | One message of the player's own that carried the fact. |
 | `studio.engine.query.LockView` | A lock as a stranger sees it. |
 | `studio.engine.query.LockViewKt` | Holds the public functions of LockView.kt. |
@@ -196,6 +200,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.Timelines$Board` | Exhibits come first, by their numbers. |
 | `studio.engine.query.Timelines$Companion` | Gives access to the serializer. |
 | `studio.engine.query.Timelines$Entry` | Read from what the player saw alone. |
+| `studio.engine.query.Timelines$Told` | A sentence he has read, and where. |
 | `studio.engine.query.Watch` | Who reads along, and what the phone in the player's hand would show of it. |
 | `studio.engine.query.Watch$Channel` | What the player is about to say and where he can say it, in the writer's order. |
 | `studio.engine.query.Watch$Device` | One row on the page of devices. |
@@ -235,6 +240,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$Focus` | Reports the visible conversation or home screen. |
 | `studio.engine.session.Intent$Hurry` | Completes at most one skippable reveal. |
 | `studio.engine.session.Intent$ImportSave` | Validates and loads an exported slot in a debug session. |
+| `studio.engine.session.Intent$KeepOrder` | What he has decided so far in a scene outside. |
 | `studio.engine.session.Intent$Look` | One thing opened on the phone in hand, a wrong code included. |
 | `studio.engine.session.Intent$Pause` | Suspends playback for the application lifecycle. |
 | `studio.engine.session.Intent$Play` | Submits a player action for validation. |

@@ -1,4 +1,7 @@
+import io
 import unittest
+from contextlib import redirect_stdout
+from unittest.mock import patch
 
 import season_limits as limits
 from season_reports import FAILED, PASSED, WAITING, Claim
@@ -14,6 +17,11 @@ def read(file):
 def media(*sizes, word=PASSED, **others):
     numbers = {f"episode_bytes_{number}": size for number, size in enumerate(sizes, 1) if size is not None}
     return Claim(word, (), {"numbers": {**numbers, **others}})
+
+
+def weigh(claim, episodes=None):
+    """As many [episodes] as the report has numbers, if the test says nothing else."""
+    return limits.weigh(claim, FOUND, episodes or len(claim.report["numbers"]))
 
 
 class SeasonLimitsTest(unittest.TestCase):
@@ -34,25 +42,43 @@ class SeasonLimitsTest(unittest.TestCase):
         for entry in ({}, {"value": 3, "from": "budgets.md | Cold start | 1"}):
             self.assertIn("either", self.one(**entry)[1][0])
 
+    def test_a_limit_that_nothing_can_break_is_no_limit(self):
+        for value in (float("nan"), float("inf"), -1, "3", True):
+            self.assertEqual(({}, [f"a: {value!r} is no limit"]), self.one(value=value, why="None."))
+
     def test_one_byte_over_fails_with_the_number_of_the_episode(self):
-        self.assertEqual(PASSED, limits.weigh(media(24_000_000, 0, 0), FOUND).word)
-        claim = limits.weigh(media(0, 24_000_001, 0, 0), FOUND)
+        self.assertEqual(PASSED, weigh(media(24_000_000, 0, 0)).word)
+        claim = weigh(media(0, 24_000_001, 0, 0))
         self.assertEqual((FAILED, 1), (claim.word, len(claim.reasons)))
         self.assertIn("episode 2 ", claim.reasons[0])
 
     def test_a_season_of_heavy_episodes_fails_by_its_mean(self):
-        self.assertEqual(PASSED, limits.weigh(media(8_000_000, 8_000_000), FOUND).word)
-        self.assertIn("the mean of 2", limits.weigh(media(8_000_000, 8_000_002), FOUND).reasons[0])
-        self.assertEqual(PASSED, limits.weigh(media(*[8_000_000] * 12), FOUND).word)
-        self.assertEqual(1, len(limits.weigh(media(*[8_000_000] * 13), FOUND).reasons))
+        self.assertEqual(PASSED, weigh(media(8_000_000, 8_000_000)).word)
+        self.assertIn("the mean of 2", weigh(media(8_000_000, 8_000_002)).reasons[0])
+        self.assertEqual(PASSED, weigh(media(*[8_000_000] * 12)).word)
+        self.assertEqual(1, len(weigh(media(*[8_000_000] * 13)).reasons))
 
     def test_an_episode_without_a_weight_waits_and_a_fault_stays_a_fault(self):
         for claim in (media(), media(None, 5), media(5, None, 5), media(other=5)):
-            self.assertEqual(WAITING, limits.weigh(claim, FOUND).word)
+            self.assertEqual(WAITING, weigh(claim).word)
         for claim in (media(5, word=FAILED), media(word=FAILED)):
-            self.assertEqual(FAILED, limits.weigh(claim, FOUND).word)
+            self.assertEqual(FAILED, weigh(claim).word)
         absent = Claim(WAITING, ("media: not written yet",))
-        self.assertEqual(absent, limits.weigh(absent, FOUND))
+        self.assertEqual(absent, weigh(absent, 3))
+
+    def test_the_last_episode_left_out_waits_and_a_second_name_hides_nothing(self):
+        for claim, episodes in ((media(5, 5), 3), (media(5, 5, 5), 2), (media(24_000_001, episode_bytes_01=5), 2)):
+            self.assertEqual(WAITING, weigh(claim, episodes).word)
+        self.assertEqual("media: of 3 episodes these have a weight: 1, 2", weigh(media(5, 5), 3).reasons[0])
+
+    def test_the_command_ends_with_the_word_of_the_weights(self):
+        with patch.object(limits.reports, "build_of", return_value=limits.reports.Build("p75", "abc", "e1", 2, 3)), redirect_stdout(io.StringIO()):
+            self.assertEqual(0, limits.main([]))
+            for claim, code in ((media(5, 5), 0), (media(5, 99_000_000), 1), (media(5), 2)):
+                with patch.object(limits.reports, "claims", return_value={"media": claim}):
+                    self.assertEqual(code, limits.main(["build/titles/p75"]))
+            with patch.object(limits, "load", return_value=({}, ["a: nothing"])):
+                self.assertEqual([1, 1], [limits.main([]), limits.main(["build/titles/p75"])])
 
     def test_the_real_file_is_in_order(self):
         found, faults = limits.load()

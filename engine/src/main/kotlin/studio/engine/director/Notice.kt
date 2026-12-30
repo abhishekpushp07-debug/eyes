@@ -43,13 +43,13 @@ internal fun TitlePack.inputNotice(context: Ctx): Notice {
             is OpContext.InApp -> manifest.apps.firstOrNull { it.id == context.id }?.label ?: context.id.value
             OpContext.InScene -> manifest.name
         }
-    val kind = if (cast.contacts.any { cast.lineTo(it.id) == context }) NoticeKind.CALL else NoticeKind.MESSAGE
+    val kind = if (CallLines(this).other(context) != null) NoticeKind.CALL else NoticeKind.MESSAGE
     return Notice(context, null, Graphemes.take(label, PREVIEW_LIMIT), kind)
 }
 
 /** A line without a word in the script has no title of its own. */
 private fun TitlePack.nameOnTheLine(context: OpContext.InThread): String =
-    cast.contacts.firstOrNull { cast.lineTo(it.id) == context }?.name ?: context.id.value
+    CallLines(this).other(context)?.let { id -> cast.contacts.first { it.id == id }.name } ?: context.id.value
 
 private fun TitlePack.threadFor(context: Ctx) =
     (context as? OpContext.InThread)?.let { ctx -> cast.threads.firstOrNull { it.id == ctx.id } }

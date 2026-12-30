@@ -51,7 +51,8 @@ private fun <C, T> CrossOption<C, T>.shadows(
     return prefix.indices.all { same(prefix[it], items[it]) }
 }
 
-private fun String.includesQuote(quote: String): Boolean {
+/** Word for word, and not in the middle of a word. */
+internal fun String.includesQuote(quote: String): Boolean {
     var start = indexOf(quote)
     while (start in indices) {
         val before = getOrNull(start.dec())
