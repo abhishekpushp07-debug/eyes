@@ -5,12 +5,15 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import studio.kernel.SourceRef
 import studio.script.cli.story.Doubt
+import studio.script.cli.story.MovePage
 import studio.script.cli.story.Moved
 import studio.script.cli.story.NewVersion
 import kotlin.io.path.appendText
 import kotlin.io.path.createDirectories
+import kotlin.io.path.moveTo
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -153,6 +156,23 @@ class BoundLineTest {
         evening.file("e2.txt", IntakeEvening.chapter(2, talk(ask("Which gate is open"))))
         val moved = moveIn("10:00 Rue: Which gate is open, I ask you?")
         assertEquals(listOf(Doubt(NewVersion.LOST, SourceRef("e2.txt", 5), SourceRef("e2.txt", 5))), moved.asked)
+    }
+
+    /** In the title it bears a name of her own, and that may be a word of the story. */
+    @Test
+    fun aChapterWithANameOfItsOwnIsShownByItsNumber() {
+        bound(clock("Which"), ask("Which door is open"))
+        evening.season.resolve("e1.txt").moveTo(evening.season.resolve("plover.txt"))
+        val list = evening.place.resolve("title.toml")
+        list.writeText(list.readText().replace("e1.txt", "plover.txt"))
+        val moved = moveIn(ask("Which of them lied to you about the money"))
+        assertFalse(moved.refused)
+        val page = MovePage(moved)
+        assertFalse("plover" in page.text() + page.json(), "a name can give the story away")
+        assertContains(page.text(), "- chapter 1: 1 lines are new, 1 are gone.")
+        assertContains(page.text(), "**chapter 1, line 5**, see also chapter 1, line 5")
+        val also = "\"also\": {\n                \"file\": \"chapter 1\",\n                \"line\": 5"
+        assertContains(page.json(), also)
     }
 
     @Test

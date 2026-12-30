@@ -133,7 +133,7 @@ internal class MovePage(
         if (versions.isEmpty()) return
         appendLine().appendLine("## Chapters that were written anew").appendLine()
         for (version in versions) {
-            val lines = "${version.name}: ${version.fresh.size} lines are new, ${version.gone.size} are gone."
+            val lines = "${version.name.known()}: ${version.fresh.size} lines are new, ${version.gone.size} are gone."
             appendLine("- $lines ${version.players()}")
         }
     }
@@ -219,7 +219,7 @@ internal class MovePage(
 
     private fun NewVersion.json() =
         buildJsonObject {
-            put("chapter", name)
+            put("chapter", name.known())
             put("new", fresh.size)
             put("gone", gone.size)
             put("saves", saves?.name)
@@ -235,27 +235,31 @@ internal class MovePage(
     private val Question.stops: Boolean get() = moved.refused || ask.stops
 
     private fun JsonObjectBuilder.place(ref: SourceRef) {
-        put("file", ref.known())
+        put("file", ref.file.known())
         put("line", ref.line)
     }
 
-    private fun SourceRef.shown() = "${known()}, line $line"
+    private fun SourceRef.shown() = "${file.known()}, line $line"
 
     /** Chapter and line. What stands in no chapter belongs to all of them. */
     private fun SourceRef.spot(): Pair<Int, Int> {
-        val number = chapter.find(file)?.groupValues?.last()
-        return (number?.toInt() ?: EVERY) to line
+        val number =
+            moved.found.called[file.substringAfterLast('/')] ?: chapter
+                .find(file)
+                ?.groupValues
+                ?.last()
+                ?.toInt()
+        return (number ?: EVERY) to line
     }
 
-    /** A file is named only when its name is one of the studio's own. */
-    private fun SourceRef.known(): String {
-        val name = file.substringAfterLast('/')
-        return if (own.matches(name) || name in places || name.startsWith("the file called ") ||
-            name.startsWith("the folder called ")
-        ) {
-            name
-        } else {
-            "title"
+    /** A file is named only when its name is one of the studio's own. A chapter that she has named herself has its number. */
+    private fun String.known(): String {
+        val name = substringAfterLast('/')
+        return when {
+            own.matches(name) || name in places || name.startsWith("the file called ") ||
+                name.startsWith("the folder called ") -> name
+
+            else -> moved.found.called[name]?.let { "chapter $it" } ?: "title"
         }
     }
 

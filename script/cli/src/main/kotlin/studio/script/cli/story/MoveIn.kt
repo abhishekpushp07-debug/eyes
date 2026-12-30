@@ -42,6 +42,8 @@ internal class Found(
     /** Null while something in the folder is not clear. */
     val chapters: List<Int>? = null,
     val aside: Aside = Aside(NONE, NONE),
+    /** The numbers of the chapters that the title has, by the names of their files. A name of her own is on no page. */
+    val called: Map<String, Int> = emptyMap(),
 ) {
     /** By the number of the chapter that comes anew. */
     val versions = sortedMapOf<Int, NewVersion>()
@@ -87,7 +89,8 @@ internal class MoveIn(
         if (gone) return ask(listOf(Doubt(Skeleton.GONE, SourceRef(TITLE, FIRST))))
         val files = ChapterFiles.find(move.folder, title.rows().keys - move.replace, move.replace)
         val chapters = files.getOrNull() ?: return refused(files.problemsOrEmpty())
-        found = Found(chapters.map { it.number }, ChapterFiles.aside(move.folder, chapters))
+        val called = title.rows().entries.associate { (number, name) -> name to number }
+        found = Found(chapters.map { it.number }, ChapterFiles.aside(move.folder, chapters), called)
         if (chapters.isEmpty() && title == null) return refused(listOf(nothing()))
         val unlike = Seal.unlike(move.folder, chapters)
         return if (unlike.isEmpty()) seal(title, chapters) else ask(unlike)
