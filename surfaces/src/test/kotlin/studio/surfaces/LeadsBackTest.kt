@@ -14,6 +14,7 @@ import studio.apps.ledger.LedgerPlugin
 import studio.engine.session.Intent
 import studio.engine.vm.Input
 import studio.kernel.PinId
+import studio.kernel.StoryDate
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
 import studio.script.model.ir.ClaimId
@@ -27,7 +28,11 @@ import studio.surfaces.cross.BoardEditor
 import studio.surfaces.cross.CrossState
 import studio.surfaces.cross.argumentBoard
 import studio.surfaces.cross.identified
+import studio.surfaces.search.Handle
 import studio.surfaces.search.SearchFeedback
+import studio.surfaces.search.TimeControls
+import studio.surfaces.search.TimeSearch
+import studio.surfaces.search.TimeStrip
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.SurfaceRequest
@@ -69,6 +74,15 @@ internal class LeadsBackTest {
                 pick(lex.text(LexKeys.DECISION_SHOW_OPTIONS))
             }
         }
+
+    @Test
+    fun fromTheMinuteToTheWholeDay() {
+        val day = StoryDate(YEAR, DAY, DAY)
+        val controls = TimeControls(setOf(day), { _, _ -> FIRST }, { error("He has chosen nothing") }, { it.name }) { "" }
+        pages({ TimeStrip(TimeSearch(day), controls) }) {
+            nodes().first { it.clickable && Handle.START.name in it.label }.activate()
+        }
+    }
 
     /** While he writes today's page he looks up an old one: two steps lead back to his pen. */
     @Test
@@ -125,5 +139,7 @@ internal class LeadsBackTest {
         const val SLOTS = 2
         const val MISSES = 3
         const val SIDE = 90
+        const val YEAR = 2025
+        const val DAY = 2
     }
 }

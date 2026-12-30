@@ -33,18 +33,23 @@ def compiled(folder):
 class SeasonReportsTest(unittest.TestCase):
     def test_only_a_report_that_saw_something_and_found_nothing_has_passed(self):
         self.assertEqual((reports.PASSED, ()), judged()[:2])
-        self.assertEqual((reports.FAILED, ("media: episode 2, clip cart: no_plain_form",)), judged(faults=[CLIP])[:2])
+        self.assertEqual((reports.FAILED, ("media: episode 2, clip cart: no plain form",)), judged(faults=[CLIP])[:2])
 
     def test_absent_of_another_build_or_blind_is_waiting_with_its_reason(self):
         absent = reports.judge("endings", None, "p75", "abc", "e1")
         self.assertEqual(reports.WAITING, absent.word)
-        self.assertIn("S15", absent.reasons[0])
+        self.assertIn("./gradlew :script:cli:seasonReports -Pstudio.title=p75 writes it", absent.reasons[0])
         old = [({"hash": "abd"}, "another build"), ({"title": "p74"}, "another build"), ({"engine": "e2"}, "another engine")]
         for change, reason in (*old, ({"seen": 0}, "looked at nothing")):
             for faults in ([], [CLIP]):
                 claim = judged(**change, faults=faults)
                 self.assertEqual(reports.WAITING, claim.word, change)
                 self.assertIn(reason, claim.reasons[0])
+        nothing = reports.judge("endings", json.dumps({**CLEAN, "report": "endings", "seen": 0}), "p75", "abc", "e1")
+        self.assertEqual(("endings: has looked at nothing, the title has no book/endings.toml that can be read",), nothing.reasons)
+
+    def test_what_belongs_to_no_episode_is_wrong_in_the_whole_title(self):
+        self.assertEqual(("media: the whole title, clip cart: no plain form",), judged(faults=[{**CLIP, "episode": 0}]).reasons)
 
     def test_a_sentence_cannot_hide_anywhere(self):
         said = "he said so"
@@ -58,7 +63,7 @@ class SeasonReportsTest(unittest.TestCase):
 
     def test_a_sentence_whose_words_are_tied_together_is_not_printed(self):
         said = "he_was_right_all_along_and_she_never_told_him"
-        for key, word in (("kind", "of a fault is no plain name"), ("what", "of a fault is no plain name"), ("id", "episode 2, clip with a long name: no_plain_form")):
+        for key, word in (("kind", "of a fault is no plain name"), ("what", "of a fault is no plain name"), ("id", "episode 2, clip with a long name: no plain form")):
             claim = judged(faults=[{**CLIP, key: said}])
             self.assertEqual(reports.FAILED, claim.word)
             self.assertIn(word, claim.reasons[0])
@@ -69,7 +74,7 @@ class SeasonReportsTest(unittest.TestCase):
         text = json.dumps(CLEAN)
         silent = json.dumps({key: value for key, value in CLEAN.items() if key != "report"})
         words = {("media", text): reports.PASSED, ("phone-floor", text): reports.FAILED, ("missing", text): reports.FAILED,
-                 ("media", silent): reports.PASSED, ("phone-floor", silent): reports.FAILED, ("debt", silent): reports.FAILED}
+                 ("media", silent): reports.FAILED, ("phone-floor", silent): reports.FAILED, ("debt", silent): reports.FAILED}
         self.assertEqual(words, {(name, report): reports.judge(name, report, "p75", "abc", "e1").word for name, report in words})
 
     def test_a_damaged_file_fails_and_is_named(self):
@@ -109,7 +114,7 @@ class SeasonReportsTest(unittest.TestCase):
 
     def test_a_part_that_has_found_a_fault_has_failed_and_says_both(self):
         claim = reports.whole(judged(faults=[CLIP], seen=2), "media", 3, "files")
-        self.assertEqual((reports.FAILED, ("media: episode 2, clip cart: no_plain_form", "media: has seen 2 of 3 files")), claim[:2])
+        self.assertEqual((reports.FAILED, ("media: episode 2, clip cart: no plain form", "media: has seen 2 of 3 files")), claim[:2])
 
     def test_a_title_that_does_not_lie_there_as_its_index_says_has_no_build(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -21,6 +21,7 @@ internal data class Args(
                 "missing",
                 "threads",
                 "endings",
+                "season",
                 "art-brief",
                 "voice-brief",
                 "writing-brief",

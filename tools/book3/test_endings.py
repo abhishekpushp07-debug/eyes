@@ -1,6 +1,7 @@
 import datetime
 import io
 import json
+import re
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -49,6 +50,14 @@ class EndingsTest(unittest.TestCase):
             self.assertEqual(FAILED, claim.word)
             self.assertNotIn("right", " ".join(claim.reasons))
 
+    def test_each_phone_that_the_page_offers_may_stand_in_a_line_and_no_other(self):
+        page = (endings.SHEET.parent / "endings.md").read_text(encoding="utf-8")
+        offered = re.findall("`([a-z]+)`", next(row for row in page.splitlines() if row.startswith("| phone |")))
+        self.assertEqual({"floor", "middle", "reference"}, set(offered))
+        for phone in offered:
+            self.assertEqual(PASSED, self.judge(*(line(ending, phone=phone) for ending in KNOWN)).word, phone)
+        self.assertEqual(("endings.csv, line 2: phone",), self.judge(line(phone="weak")).reasons)
+
     def test_a_day_that_does_not_exist_and_a_missing_head_fail(self):
         for day in ("2026-02-30", "14.01.2026", "20260114"):
             self.assertEqual(FAILED, self.judge(*map(line, KNOWN), line(day=day)).word)
@@ -68,7 +77,7 @@ class EndingsTest(unittest.TestCase):
         self.assertEqual(KNOWN, endings.ids({"numbers": {"seasons": 9, "ending:home": 4, "ending:away": 5, "ending:late": 0}}))
 
     def test_the_real_sheet_is_in_order(self):
-        self.assertNotEqual(FAILED, endings.judge(endings.sheet_text(), [], "p75", BUILD, ENGINE).word)
+        self.assertNotEqual(FAILED, endings.judge(endings.text_of(endings.SHEET), [], "p75", BUILD, ENGINE).word)
 
     def test_the_command_ends_with_the_word_and_a_sheet_that_is_no_text_fails(self):
         campaign = {"report": "campaign", "title": "p75", "hash": BUILD, "engine": ENGINE, "seen": 9, "faults": [], "numbers": {f"ending:{ending}": 3 for ending in KNOWN}}

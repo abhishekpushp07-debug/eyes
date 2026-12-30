@@ -17,14 +17,21 @@ from typing import NamedTuple
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / "build/reports/season"
 OWNERS = {"missing": "S04", "media": "S13", "endings": "S15"}
+# Who reads that a report is not there wants to know what brings it.
+RUN = "tools/device/season-run.sh"
+WRITERS = {**dict.fromkeys(OWNERS, "./gradlew :script:cli:seasonReports -Pstudio.title={title}"),
+           "campaign": "./gradlew :sim:seasonCampaign -Pstudio.title={title}",
+           **{f"phone-{tier}": f"{RUN} {tier} {{title}}" for tier in ("floor", "middle", "reference")}, "phone-plain": f"{RUN} floor {{title}} --plain",
+           "readers": "a line in docs/book3/readers.csv", "strangers": "a line in docs/book3/strangers.csv"}
 OF_FILES = ("missing", "media")
+NOTHING = {"endings": ", the title has no book/endings.toml that can be read"}
 PASSED, FAILED, WAITING = "passed", "failed", "waiting"
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:/#-]*")
 PACK = re.compile(r"s\d+/e\d+\.pack")
 FAULT = {"kind": str, "id": str, "episode": int, "what": str}
 LONG = 40  # A plain name can still be a sentence with its words tied together. Longer than this it is not printed.
-# Beside these stands `report`, the name of the claim it proves: a file is copied or saved under another name in a moment.
-FIELDS = {"title": str, "hash": str, "engine": str, "seen": int, "faults": list, "numbers": dict}
+# `report` is the name of the claim it proves: a file is copied or saved under another name in a moment.
+FIELDS = {"report": str, "title": str, "hash": str, "engine": str, "seen": int, "faults": list, "numbers": dict}
 # What plays a title. A phone run of an older one proves nothing about this one (decision 75).
 ENGINE = ("engine/src/main", "kernel/src/main", "script/model/src/main")
 
@@ -63,7 +70,7 @@ def once(pairs):
 
 def form(report):
     """What is wrong with the form of a report. A field nobody knows is wrong too: a sentence could hide in it."""
-    if type(report) is not dict or set(report) - {"report"} != set(FIELDS):
+    if type(report) is not dict or set(report) != set(FIELDS):
         return f"its fields must be {', '.join(FIELDS)}"
     for key, kind in FIELDS.items():
         if type(report[key]) is not kind:
@@ -84,24 +91,28 @@ def form(report):
 def judge(name, text, title, build, engine):
     """[text] is what lies in the file, as bytes or decoded, or None when there is none. [build] is the hash of the title as it is now."""
     if text is None:
-        return Claim(WAITING, (f"{name}: not written yet, {OWNERS.get(name, 'its owner')} writes it",))
+        return Claim(WAITING, (f"{name}: not written yet, {WRITERS.get(name, 'its owner').format(title=title)} writes it",))
     try:
         report = json.loads(text, object_pairs_hook=once)
     except ValueError:
         return Claim(FAILED, (f"{name}: is no JSON",))
     if wrong := form(report):
         return Claim(FAILED, (f"{name}: {wrong}",))
-    # The reports of these three were written before the field was there. Theirs may be silent, and never say another name.
-    if report.get("report", name if name in OWNERS else None) != name:
+    if report["report"] != name:
         return Claim(FAILED, (f"{name}: does not say that it is the report `{name}`",))
     if (report["title"], report["hash"]) != (title, build):
         return Claim(WAITING, (f"{name}: belongs to another build",))
     if report["engine"] != engine:
         return Claim(WAITING, (f"{name}: was made with another engine",))
     if report["seen"] < 1:
-        return Claim(WAITING, (f"{name}: has looked at nothing",))
-    reasons = tuple(f"{name}: episode {f['episode']}, {f['kind']} {shown(f['id'])}: {f['what']}" for f in report["faults"])
+        return Claim(WAITING, (f"{name}: has looked at nothing{NOTHING.get(name, '')}",))
+    reasons = tuple(f"{name}: {where(f['episode'])}, {f['kind']} {shown(f['id'])}: {f['what'].replace('_', ' ')}" for f in report["faults"])
     return Claim(FAILED if reasons else PASSED, reasons, report)
+
+
+def where(episode):
+    """What belongs to no episode is said to belong to episode 0."""
+    return f"episode {episode}" if episode else "the whole title"
 
 
 def shown(name):

@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import endings
+import people
 import season_gate as gate
 from season_reports import FAILED, PASSED, WAITING
 
@@ -30,6 +31,12 @@ NUMBERS = {
 # What a report has to have looked at. Only of strangers there may be more.
 SEEN = {"missing": 4, "media": 4, "endings": 3, "campaign": 10000, **dict.fromkeys((*gate.PHONES, "phone-plain"), 2), "readers": 3, "strangers": 3, "panel": 30}
 SHEET = "\n".join([",".join(endings.HEAD), *(f"p75,{name},{BUILD.hash[:12]},{BUILD.engine[:12]},2026-12-28,floor,0" for name in ("home", "away", "late"))])
+
+
+MADE_OF = f"p75,{BUILD.hash[:12]},{BUILD.engine[:12]},2026-12-28"
+# What people found out stands in sheets, and the gate reads it there.
+SHEETS = {name: "\n".join([",".join(people.SHEETS[name]), *(f"{MADE_OF},{kind},0" for kind in kinds)])
+          for name, kinds in {"readers": people.LANGUAGES, "strangers": endings.PHONES}.items()}
 
 
 def report(name, numbers=None, faults=(), build=BUILD.hash, engine=BUILD.engine, seen=None):
@@ -67,7 +74,7 @@ class SeasonGateTest(unittest.TestCase):
         self.only("media", FAILED, "episode 2 has 12000001 bytes without its films", 1, media=report("media", {**NUMBERS["media"], "episode_bytes_1": 1, "episode_bytes_2": 12_000_001}))
         self.only("media", FAILED, "episode 1 has 8000001 bytes in small films", 1, media=report("media", {**NUMBERS["media"], "films_small_bytes_1": 8_000_001}))
         self.only("missing", FAILED, "episode 2, picture cart: placeholder", 1, missing=report("missing", {}, [fault("picture", "placeholder")]))
-        self.only("media", FAILED, "clip cart: no_plain_form", 1, media=report("media", NUMBERS["media"], [fault("clip", "no_plain_form")]))
+        self.only("media", FAILED, "clip cart: no plain form", 1, media=report("media", NUMBERS["media"], [fault("clip", "no_plain_form")]))
         self.only("phone-floor", WAITING, "not written yet", 2, phone_floor=None)
 
     def test_deleting_any_single_report_never_passes(self):
@@ -89,8 +96,8 @@ class SeasonGateTest(unittest.TestCase):
             key = name.replace("-", "_")
             self.only(name, WAITING, f"{name}: has seen {seen} {wanted}", 2, **{key: report(name, seen=seen)})
             self.assertEqual(0, gate.code(self.run_gate(**{key: report(name, seen=seen + 1)})))
-            # Nobody has seen more than there is. Only strangers may be more than were asked for.
-            more = {"strangers": PASSED}.get(name, WAITING)
+            # Nobody has seen more than there is. Only people may be more than were asked for.
+            more = {"strangers": PASSED, "readers": PASSED}.get(name, WAITING)
             found = {one.name: one.claim.word for one in self.run_gate(**{key: report(name, seen=seen + 2)})}
             self.assertEqual(more, found[name], name)
         less = {name: size for name, size in NUMBERS["media"].items() if name != "films_small_bytes_2"}
@@ -147,7 +154,14 @@ class SeasonGateTest(unittest.TestCase):
         """SeasonCampaignTest writes this very sample, so the form cannot change on one side alone."""
         sample = (gate.season_limits.ROOT / "sim/src/test/resources/campaign-report.json").read_text()
         claim = gate.walked(gate.reports.judge("campaign", sample, "p75", "abc", "e1"), {"seasons": 200, "stuck": 0})
-        self.assertEqual((FAILED, ("campaign: episode 2, season 18446744073709551615: no_ending", "campaign: no robot reached adrift")), claim[:2])
+        self.assertEqual((FAILED, ("campaign: episode 2, season 18446744073709551615: no ending", "campaign: episode 2, question s1.e2:14: asked before it is shown",
+                                   "campaign: the whole title, rule rules.toml: broken", "campaign: no robot reached adrift",
+                                   "campaign: yellow, no robot came to s1.e2:30", "campaign: yellow, no robot gave answer 2 at s1.e1:12")), claim[:2])
+
+    def test_a_way_that_no_robot_took_is_told_and_still_passes(self):
+        numbers = {**NUMBERS["campaign"], "line:s1.e2:30": 0}
+        found = {one.name: one.claim for one in self.run_gate(campaign=report("campaign", numbers))}
+        self.assertEqual((PASSED, ("campaign: yellow, no robot came to s1.e2:30",)), found["campaign"][:2])
 
     def test_the_real_limits_have_every_number_the_gate_asks_for(self):
         found, faults = gate.season_limits.load()
@@ -181,14 +195,16 @@ class TheCommandTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.place, self.shipped, self.sheet = (Path(folder.name) / name for name in ("titles/p75", "releaseTitles/p75", "endings.csv"))
+        self.sheets = [self.sheet, *(self.place / f"{name}.csv" for name in SHEETS)]
         compiled(self.place)
         compiled(self.shipped, release=True)
         self.build = gate.reports.build_of(self.place)
-        for file, text in {self.sheet: SHEET, **{self.place / f"{name}.json": text for name, text in files().items()}}.items():
+        self.reports = {self.place / f"{name}.json": text for name, text in files().items() if name not in SHEETS}
+        for file, text in {**dict(zip(self.sheets, (SHEET, *SHEETS.values()))), **self.reports}.items():
             for old, new in zip(BUILD[1:3], self.build[1:3]):
                 text = text.replace(old, new).replace(old[:12], new[:12])
             file.write_text(text)
-        for one in (patch.object(gate.reports, "FOLDER", self.place), patch.object(endings, "SHEET", self.sheet)):
+        for one in (patch.object(gate.reports, "FOLDER", self.place), patch.object(endings, "SHEET", self.sheet), patch.object(people, "BOOK", self.place)):
             one.start()
             self.addCleanup(one.stop)
 
@@ -199,13 +215,13 @@ class TheCommandTest(unittest.TestCase):
 
     def test_only_a_whole_season_ends_with_0(self):
         self.assertEqual(0, self.ends()[0])
-        for file in [self.sheet, *(self.place / f"{name}.json" for name in gate.NAMES)]:
+        for file in [*self.sheets, *self.reports]:
             text = file.read_bytes()
             for damaged in (b"", text[:-9], text.replace(b"p75", b"p\xff5"), b"\xef\xbb\xbf" + text[:40]):
                 file.write_bytes(damaged)
                 self.assertEqual(1, self.ends()[0], (file.name, damaged))
             file.unlink()
-            self.assertEqual(1 if file == self.sheet else 2, self.ends()[0], file.name)
+            self.assertEqual(1 if file in self.sheets else 2, self.ends()[0], file.name)
             file.write_bytes(text)
         self.assertEqual(0, self.ends()[0])
 
