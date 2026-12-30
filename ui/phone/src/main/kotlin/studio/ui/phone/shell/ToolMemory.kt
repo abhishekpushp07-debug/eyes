@@ -14,7 +14,9 @@ import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.staticCompositionLocalOf
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
 import studio.kernel.TitleId
+import java.lang.ref.WeakReference
 
 /**
  * What the player has laid out: for the question that waits, and on every page he opened himself. Back, the settings, the
@@ -28,6 +30,7 @@ import studio.kernel.TitleId
 public class ToolMemory {
     private val left = mutableMapOf<String, Map<String, List<Any?>>>()
     private val shown = mutableMapOf<String, SaveableStateRegistry>()
+    private var seen: Pair<WeakReference<TitleSession>, Long>? = null
 
     /** Once, where the activity draws its whole content. Under a name of its own: the place of a composition changes. */
     @Suppress("UNCHECKED_CAST") // The activity gives back what this very function handed to it.
@@ -35,13 +38,22 @@ public class ToolMemory {
     public fun SavedWithTheActivity() {
         val activity = LocalSaveableStateRegistry.current
         remember(this, activity) {
-            (activity?.consumeRestored(NAME) as? Map<String, Map<String, List<Any?>>>)?.let(left::putAll)
+            val things = activity?.consumeRestored(NAME) as? Map<String, Map<String, List<Any?>>>
+            val order = activity?.consumeRestored(ORDER) as? List<String>
+            things?.let { all -> left.putAll(all.entries.sortedBy { order?.indexOf(it.key) }.map { it.toPair() }) }
         }
         DisposableEffect(this, activity) {
-            val entry = activity?.registerProvider(NAME) { left + shown.mapValues { it.value.performSave().toMap() } }
-            onDispose { entry?.unregister() }
+            val entries =
+                listOfNotNull(
+                    activity?.registerProvider(NAME, ::all),
+                    // A map comes back from the phone in no order, and of too many pages the oldest goes.
+                    activity?.registerProvider(ORDER) { ArrayList(all().keys) },
+                )
+            onDispose { for (entry in entries) entry.unregister() }
         }
     }
+
+    private fun all() = left + shown.mapValues { it.value.performSave().toMap() }
 
     /** He begins this story again, or throws it away. */
     public fun forget(title: TitleId) {
@@ -50,7 +62,7 @@ public class ToolMemory {
 
     /**
      * A page under a [name] that only it has in this playback, such as "film:thread:12". Never a bare number: those are the
-     * questions. It stays for the whole playback. Of too many the one goes that he has not opened for the longest time.
+     * questions. It stays for the whole evening. Of too many pages the one goes that he has not opened for the longest time.
      */
     @Composable
     public fun Page(
@@ -62,16 +74,20 @@ public class ToolMemory {
         Keep(frame.nameOf(name), { true }, page)
     }
 
-    /** What was laid out for a question that is over goes, as soon as the story asks something else or ends. */
-    internal fun keepOpen(frame: SessionState) {
+    /**
+     * Follows the story of one [sitting]. If it begins again there, nothing lies on its tables. The count of its beginnings is
+     * worth nothing in another sitting, for each counts from nought.
+     */
+    internal fun follow(
+        sitting: TitleSession,
+        frame: SessionState,
+    ) {
+        val again = seen?.let { (last, playback) -> last.get() === sitting && playback != frame.playback }
+        if (again == true) forget(frame.episode.title)
+        seen = WeakReference(sitting) to frame.playback
         val title = "${frame.episode.title.value}/"
-        val playback = frame.nameOf("")
-        // For a moment the story may ask nothing, while a message he keeps is being written down.
-        val settled = frame.interaction != null || frame.status == SessionStatus.EPISODE_ENDED
-        left.keys.removeAll {
-            val over = settled && it.removePrefix(playback).toIntOrNull() != null && !frame.asks(it)
-            it.startsWith(title) && (!it.startsWith(playback) || over)
-        }
+        val evening = frame.nameOf("")
+        left.keys.removeAll { it.startsWith(title) && (!it.startsWith(evening) || frame.isOver(it)) }
     }
 
     /** [asked] tells, when the tool goes away, whether what lies there is still worth keeping. */
@@ -95,13 +111,15 @@ public class ToolMemory {
                 if (shown[name] === table) shown.remove(name)
                 left.remove(name)
                 if (waits()) left[name] = table.performSave().toMap()
-                if (left.size > MOST) left.remove(left.keys.first())
+                val pages = left.keys.filterNot(::isQuestion)
+                if (pages.size > MOST) left.remove(pages.first())
             }
         }
     }
 
     private companion object {
         const val NAME = "studio.tools"
+        const val ORDER = "studio.tools.order"
         const val MOST = 32
     }
 }
@@ -121,9 +139,18 @@ public class Steady<T : Any>(
 /** The app puts it above everything that takes the phone off the screen. Null: the phone remembers for itself. */
 public val LocalToolMemory: ProvidableCompositionLocal<ToolMemory?> = staticCompositionLocalOf { null }
 
-/** One thing of one playback. The name of a question is its number. */
+/** One thing of one evening, under the same name in every sitting. The name of a question is its number. */
 internal fun SessionState.nameOf(thing: Any): String =
-    "${episode.title.value}/${episode.season.value}/${episode.episode}/$playback/$thing"
+    "${episode.title.value}/${episode.season.value}/${episode.episode}/$thing"
 
-internal fun SessionState.asks(name: String): Boolean =
-    listOfNotNull(interaction, window).any { nameOf(it.index) == name }
+private fun isQuestion(name: String): Boolean = name.substringAfterLast('/').toIntOrNull() != null
+
+/**
+ * Whether the story will never ask this again: it asks something else, or it has ended. While it asks nothing, he may be hearing
+ * that he was wrong and may try again.
+ */
+internal fun SessionState.isOver(name: String): Boolean {
+    if (!isQuestion(name)) return false
+    val asked = listOfNotNull(interaction, window).any { nameOf(it.index) == name }
+    return !asked && (interaction != null || status == SessionStatus.EPISODE_ENDED)
+}
