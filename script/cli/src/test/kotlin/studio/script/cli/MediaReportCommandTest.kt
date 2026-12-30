@@ -16,6 +16,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /** `studioc media <title> --json`: a title that the gate of the season lets through, and the same one with something wrong. */
 internal class MediaReportCommandTest {
@@ -53,11 +54,13 @@ internal class MediaReportCommandTest {
         assertEquals(files() - 1, report().getValue("seen").jsonPrimitive.int)
     }
 
+    /** Without the word it is the page for the writer, which needs no build and is no report for the gate. */
     @Test
-    fun withoutABuildOrWithoutTheWordThereIsNoReport() {
+    fun withoutABuildThereIsNoReportAndWithoutTheWordItIsAPage() {
         prepare()
         assertEquals(CONTENT_ERROR, run("media", "p68", "--json").first)
-        assertEquals(USAGE, run("media", "p68").first)
+        assertEquals(SUCCESS to emptyList(), run("media", "p68"))
+        assertFalse(Files.exists(root.resolve("build/reports/season/media.json")))
     }
 
     private fun prepare() {
