@@ -111,7 +111,7 @@ internal class PhonesListsTest {
                 Op.Lock("End", true),
             )
         val films = mapOf(FilmTable.TABLE.name to FilmTable.TABLE.encode(FilmTable(listOf(alone))))
-        val pack = EpisodePack(fixture.second.header, ops, tables = films)
+        val pack = EpisodePack(fixture.second.header, ops, direction = films)
         val world = CheckedVm.run(pack, World.start(fixture.first, pack)).world
         val frame =
             SessionState(RevealedWorld(world, world.seq, pack), DirectorState(revealed = world.seq), SessionStatus.PLAYING)
