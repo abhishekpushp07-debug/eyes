@@ -36,6 +36,7 @@ internal fun Glass.showWhereItStands(
  */
 internal fun Glass.aside(asked: Asked) {
     pause(OPENING)
+    await("the line of the question or its introduction") { button(asked.toolName) ?: bar(asked) }
     if (button(asked.toolName) != null) return back().also { pause(OPENING) }
     repeat(TWICE) {
         press(await("the line of the question") { bar(asked) })

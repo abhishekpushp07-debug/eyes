@@ -97,7 +97,9 @@ private class EpisodeFiles(
         host: AppPluginHost,
     ) {
         val frame by session.state.collectAsState()
-        if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(session) || title !== host.title) return
+        if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(session)) return
+        // The title of the host has the look of the phone in his hand. It is another object there, and the same story.
+        if (title.manifest.id != host.title.manifest.id) return
         if (!accepts(route, frame)) return
         val initialPlayback = remember(session, route) { frame.playback }
         val directory = session.revealedFiles(frame) ?: return

@@ -76,13 +76,14 @@ internal class InstalledSurfaces(
 
     /** A restored prompt must already own the first frame. The watcher starts only after commit. */
     fun prepare(frame: SessionState) {
-        val request = visiblePrompt(frame)?.automaticRequest(frame.director.scene != null) ?: return
-        install(request.forScene(frame.director.scene != null))?.prepare()
+        val prompt = visiblePrompt(frame) ?: return
+        val covered = prompt.coveredByRoom(frame.director)
+        install((prompt.automaticRequest(covered) ?: return).forScene(covered))?.prepare()
     }
 
     fun present(input: PluginRequest) {
-        val request = input.forScene(session.state.value.director.scene != null)
-        val prompt = request.interaction
+        val prompt = input.interaction
+        val request = input.forScene(prompt.coveredByRoom(session.state.value.director))
         val key = prompt.index.toString()
         val old = mount.controller.state.overlay
         if (old?.pinned == true && shown == request) {
@@ -94,8 +95,8 @@ internal class InstalledSurfaces(
     }
 
     private fun install(request: PluginRequest): SurfaceLayer<Target, InteractionView>? {
-        val inScene = session.state.value.director.scene != null
-        val layer = request.layer(request.interaction.index.toString(), inScene)
+        val prompt = request.interaction
+        val layer = request.layer(prompt.index.toString(), prompt.coveredByRoom(session.state.value.director))
         val choices = if (request.kind == "card") installation.tools.choices else null
         val next = mount.sessionSurface(session, layer, scope, choices) ?: return null
         host = next
@@ -144,8 +145,8 @@ internal class InstalledSurfaces(
                         }
                         host = null
                         shown = null
-                        val request =
-                            prompt?.automaticRequest(session.state.value.director.scene != null) ?: return@collect
+                        val covered = prompt?.coveredByRoom(session.state.value.director) == true
+                        val request = prompt?.automaticRequest(covered) ?: return@collect
                         mount.navigation.beforeModal()
                         present(request)
                     }
