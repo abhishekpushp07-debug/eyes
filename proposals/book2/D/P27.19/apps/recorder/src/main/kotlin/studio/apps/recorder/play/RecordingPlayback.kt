@@ -98,6 +98,7 @@ internal class RecordingPlayback private constructor(
     private var seeking = false
     private var starting = false
     private var pausing = false
+    private var completing = false
     private var pauseAfterStart = false
     private var visible = true
     private var focused = !soundOn || clip == null
@@ -281,16 +282,19 @@ internal class RecordingPlayback private constructor(
         // A withdrawn clip can still commit a command before returning to the writer.
         private fun output(command: () -> Unit) {
             busy++
-            try {
-                command()
-            } finally {
-                busy--
-                if (busy == 0) {
-                    val stop = pendingStop
-                    pendingStop = null
+            val result = runCatching(command)
+            busy--
+            if (busy == 0) {
+                val stop = pendingStop
+                pendingStop = null
+                try {
                     stop?.invoke()
+                } catch (failure: Throwable) {
+                    val original = result.exceptionOrNull() ?: throw failure
+                    if (failure !== original) original.addSuppressed(failure)
                 }
             }
+            result.getOrThrow()
         }
 
         private fun release(clip: VoiceClip, pause: Boolean) {
@@ -449,7 +453,7 @@ internal class RecordingPlayback private constructor(
     }
 
     fun beginLine(index: Int) {
-        if (isClosed || pausing) return
+        if (isClosed || pausing || completing) return
         check(reveal != null && active == null)
         require(index == next && index in lines.indices)
         active = index
@@ -476,7 +480,8 @@ internal class RecordingPlayback private constructor(
 
     private fun complete(index: Int, hurried: Boolean, queued: Any? = null) {
         if (pausing) return
-        // Consume the line before sampling. The clip can call back synchronously.
+        // A sample can rebind this line. Keep a failed cut reserved until the handle retires.
+        completing = true
         active = null
         if (queued == null) pressWindow = null
         if (clockMs != null) sampleClock(stop = true) else advanceBy(0)
@@ -486,6 +491,7 @@ internal class RecordingPlayback private constructor(
         if (cut && voice != null) {
             if (hurried) output { voice.fadeOut(40) } else pauseVoice?.invoke()
         }
+        completing = false
         if (isClosed) return
         // Focus can leave and return inside the cut. Keep that line paused for its director.
         if (queued != null && pressWindow !== queued) {

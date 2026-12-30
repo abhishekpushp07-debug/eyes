@@ -244,6 +244,13 @@ and bind a new action. Direct hurry remains synchronous director input.
 For a different take, retire the old handle and issue a new grant even
 when the labels and marks match. Give the replacement focus and call play.
 
+Block a second start from the final position sample through the cut.
+If the fade reply is lost, keep that handle reserved. A late reply during
+the next speaker selection cannot restart the old mark. Retire the old
+grant and confirm silence before a replacement plays. Keep the original
+fade error if a deferred stop also fails. A failed confirmation leaves
+the voice selection blocked for host reconciliation.
+
 Run the synthetic handoff cases with the selector, live screen and playback
 from the checkpoint root. The joined fixture uses the P27.16 kernel IDs.
 

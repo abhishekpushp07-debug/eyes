@@ -18,7 +18,11 @@ class SpeakerHandoffTest {
 
     @Test fun refusalInsideQueuedFadeCannotRevealOnTheOldTake() = handoff(true)
 
-    private fun handoff(duringFade: Boolean) {
+    @Test fun lateReplyDuringNewSpeakerSelectionCannotRestartExpiredTake() = handoff(true, lateReply = true)
+
+    private fun handoff(duringFade: Boolean, lateReply: Boolean = false) {
+        val lost = IllegalStateException("lost fade reply")
+        lateinit var late: () -> Unit
         val thread = ThreadId("room")
         val contact = ContactId("guest")
         val line = RecordingRow(200, contact, "Blue", false)
@@ -65,6 +69,11 @@ class SpeakerHandoffTest {
                 bus.focus(false)
                 null
             })
+            late = {
+                assertNull(old.speaking(pending, contact, line, 0, 800) { fail("expired speaker retried") })
+                assertNull(old.timeMs(preview, 800))
+                assertEquals(Feedback.IGNORED, old.stop.press(pending))
+            }
             assertSame(pending.state, previous.recorder)
             assertSame(pending.rows, previous.recordingRows(thread))
             selected = pending
@@ -91,6 +100,7 @@ class SpeakerHandoffTest {
                 events += "$name fade $durationMs"
                 if (name == "old" && duringFade) refuse()
                 sounding = false
+                if (name == "old" && lateReply) throw lost
             }
             override fun confirmSilence() = !sounding
             override fun release() { events += "$name release" }
@@ -100,10 +110,22 @@ class SpeakerHandoffTest {
         retired.beginLine(0)
         val stale = retired.hurryAction()
         if (!duringFade) refuse()
-        stale()
+        if (lateReply) assertSame(lost, assertFailsWith<IllegalStateException> { stale() }) else stale()
         assertFalse(prior.sounding)
         assertFalse(retired.playing)
         val authorized = assertNotNull(fresh.speaking(replacement, contact, line.copy(), 0, 800) {
+            if (lateReply) {
+                assertSame(it, owner.recorder)
+                bus.focus(true)
+                late()
+                stale()
+                retired.finishLine(0)
+                retired.beginLine(0)
+                assertFalse(prior.sounding)
+                assertSame(it, owner.recorder)
+                assertSame(replacement.rows, owner.recordingRows(thread))
+                bus.focus(false)
+            }
             assertTrue(owner.speaking(take, contact, it))
             owner.recorder as RecorderState.Live
         })
