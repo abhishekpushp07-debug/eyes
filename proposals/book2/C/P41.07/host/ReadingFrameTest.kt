@@ -193,6 +193,67 @@ private fun CoroutineScope.titleDuringLayout(file: java.nio.file.Path, phone: Co
     println("Title frames OK | 4 variants, 4 interrupted hosts, 4 same-title rollbacks, 44 frames")
 }
 
+private fun CoroutineScope.delayedDisplay(file: java.nio.file.Path) {
+    val a = TitleId("reader")
+    val b = TitleId("guest")
+    SettingsV2(file).apply {
+        set(Captions, Follow.On, a)
+        set(Captions, Follow.Off, b)
+        set(AlwaysShowTime, true)
+        set(HighContrast, Follow.Off)
+        set(TextScale, 1f)
+    }
+    val store = SettingsV2(file)
+    val page = Entry(Any(), "A", 20, 10, timestamp = "09:10")
+    val type = jvmType()
+    for (night in listOf(false, true)) for (raised in listOf(false, true)) {
+        val dark = MutableStateFlow(!night)
+        val report = MutableStateFlow(ComfortSnapshot())
+        val phone = ComfortPort(this, report)
+        val host = ReadingHost(a, "1")
+        val draws = mutableListOf<ReadingFrame<Any>>()
+        val speech = mutableListOf<String>()
+        fun watch(owner: ReadingHost, width: Int, ready: CompletableDeferred<Unit>) = launch {
+            store.observeReadingFrame(page, type, width, dark, phone, owner) {
+                withContext(NonCancellable) { ready.await() }
+            }.collect {
+                it.content.background({ draws.add(it) }, { check(!it.sample.contrast) })
+                speech += it.content.spoken
+            }
+        }
+        val narrow = CompletableDeferred<Unit>()
+        val old = watch(host, 112, narrow)
+        old.cancel()
+        check(!old.isCompleted)
+        val wide = CompletableDeferred<Unit>()
+        val live = watch(host, 176, wide)
+        report.value = ComfortSnapshot(contrast = if (raised) 0f else 1f)
+        report.value = ComfortSnapshot(contrast = if (raised) 1f else 0f, fontScale = 2f)
+        dark.value = night
+        narrow.complete(Unit)
+        check(old.isCompleted && draws.isEmpty() && speech.isEmpty())
+        wide.complete(Unit)
+        val frame = draws.single()
+        check(frame.sample.contrast == raised && frame.sample.captions && frame.sample.fontScale == 2f)
+        check(frame.palette == readingPalette(night, raised) && frame.content.entry === page)
+        check(frame.content.block == type.text("A\n09:10", 176, 2f))
+        check(speech.single() == "A\n09:10")
+        live.cancel()
+        val delayed = CompletableDeferred<Unit>()
+        val retired = watch(host, 112, delayed)
+        val replacement = checkNotNull(host.replace(b, "1"))
+        delayed.complete(Unit)
+        check(draws.size == 1 && speech.size == 1)
+        retired.cancel()
+        val current = watch(replacement, 112, delayed)
+        check(draws.size == 2 && !draws.last().sample.captions && draws.last().content.block.width == 112)
+        check(speech == listOf("A\n09:10", "A\n09:10"))
+        current.cancel()
+    }
+    check(store.changes.value == 0L)
+    println("Delayed display OK | 4 cancelled widths, 4 retired hosts, 8 draws and speech pairs, 0 writes on reopen")
+}
+
 fun main() {
     val folder = Files.createTempDirectory("contrast")
     val file = folder.resolve("settings")
@@ -264,6 +325,7 @@ fun main() {
         scope.contrastDuringLayout(reopened, phone)
         scope.cachedReflow(file)
         scope.titleDuringLayout(file, phone)
+        scope.delayedDisplay(file)
         println("ReadingFrameTest OK | 12 frames, 4 palettes, live bold and 2x, reopen, replacement and rollback")
     } finally {
         scope.cancel()

@@ -1,5 +1,7 @@
 package studio.ui.hub.settings
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,11 +51,21 @@ data class ReadingFrame<T>(
 /** Collect on the display owner for the lifetime of one committed page and width. */
 fun <T> SettingsStore.observeReadingFrame(
     entry: ReadingComfort.Entry<T>, type: ScaledType, width: Int, dark: StateFlow<Boolean>,
-    phone: SystemComfort, host: ReadingHost? = null
-) = combineTransform(dark, phone.reported, changes, host?.palettes ?: noOverrides) { night, system, revision, colors ->
+    phone: SystemComfort, host: ReadingHost? = null, beforeDisplay: suspend () -> Unit = {}
+) = combineTransform(dark, phone.reported, changes, host?.palettes ?: noOverrides) { _, _, _, _ ->
+    if (host?.current == false) return@combineTransform
+    // Wait inside the collection so a queued display never owns a detached frame.
+    beforeDisplay()
+    currentCoroutineContext().ensureActive()
+    if (host?.current == false) return@combineTransform
+    val night = dark.value
+    val system = phone.reported.value
+    val revision = changes.value
+    val colors = host?.palettes?.value
     if (host?.current == false) return@combineTransform
     val sample = settingsSample(system, host?.title)
     val content = readingComfort().present(entry, type, width, sample)
+    currentCoroutineContext().ensureActive()
     // Measurement can replace the host even with the same title, revision and colours.
     if (host?.current == false || revision != changes.value || night != dark.value ||
         system != phone.reported.value || colors != host?.palettes?.value) return@combineTransform

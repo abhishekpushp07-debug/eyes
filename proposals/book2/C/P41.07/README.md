@@ -31,7 +31,12 @@ both keys repeat. Only a current host returns a successor. Keep the callback bou
 to its original host through completion. A successor starts without overrides.
 Call `host.retire()` when leaving. Cancel old collectors on replacement, departure,
 page or width change. A retired host suppresses further frames even during layout.
-Use the same frame immediately for measurement, drawing and speech. Draw the
+For delayed display pass a suspending wait as the final argument, for example
+`store.observeReadingFrame(entry, type, width, dark, phone, host) { ready.await() }`.
+Resume on the serial display owner. The collection checks cancellation and reads
+the latest report, settings and palette after the wait. Apply drawing and speech
+together immediately in `collect`. Do not buffer frames or post them to another queue.
+Cancellation cannot retract a frame already handed to an external consumer. Draw the
 palette surface in the base pass of `content.background`. Plain bubbles suppress
 decoration without raising contrast. Settings remain keyed by title across revisions.
 
