@@ -42,16 +42,30 @@ nested reader presses and ignores nested taps, even on newly rendered rows.
 Back and cancellation remain available. A thrown error propagates without
 a retry. If the store revision changed during a linked callback that threw,
 the home refuses further input on its callback and any replacement for the
-same control published during the edit. Supply a stable `editKey` token per
+same control observed during the edit, including a binding that appeared
+and disappeared before the throw. Supply a stable `editKey` token per
 control, such as separate enum entries, when rebuilding a section. Tokens
 are compared by identity. Without a key, any new unkeyed callback in the
 same section could be the replacement and is held too. The hold survives
-Back and re-entry. Unchanged sibling callbacks remain available. A change in revision
-alone cannot establish which choice the owner saved. Read it back and
-publish a fresh row with a fresh callback before offering another press.
-Keep the old binding until then, even if only its wording changes.
-The writer must resolve any other uncertain result, including work outside
-the store, asynchronous writes and edits shared between homes.
+Back, re-entry and a temporarily empty section. Weak references let the
+home reject a retained action without keeping its writer alive. Unchanged
+sibling callbacks remain available. A revision alone cannot establish
+which choice the owner saved.
+
+Before starting a delayed read, retain the current section view and the
+exact opening token. Give every player, title or opening change a new token.
+Resolve the original writer's outcome separately, even if the page has closed.
+On the display owner call
+`home.publishReadback(screen, opening, active) { linked.value = fresh }`
+with the then-current token or null. The block should only install the
+verified rows with fresh callbacks. Reading the store, changing players and
+editing preferences belong outside the block. A false result means the
+delayed publication is stale or busy. Start a new read for the current
+section if needed. Never resubmit the original edit. The writer must
+reject stale actions itself, including actions the home never observed
+because StateFlow conflated them. It owns external stores, asynchronous
+writes and edits shared across homes. The guard cannot police direct
+assignments to the host's linked flow.
 
 Publish immutable maps and lists on
 the display owner. Use a StateFlow that retains its published map instance until

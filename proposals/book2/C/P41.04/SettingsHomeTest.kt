@@ -147,8 +147,14 @@ private fun pendingTime(opener: Opener, replace: Boolean) {
         check(!home.activate(pending, waiting)) { "$opener replayed a pending edit, replacement=$replace" }
         waiting.activate()
         check(home.activate(pending, pending.rows.last()) && sibling == 1 && home.back(pending))
+        // An in-flight response can briefly clear the section and then restore the uncertain callback.
+        val unresolved = linked.value.getValue(Section.Time).first()
+        linked.value = emptyMap()
+        linked.value = mapOf(Section.Time to listOf(unresolved.copy(), other))
         val again = enter()
-        check(!home.activate(again, waiting) && !home.activate(again, again.rows.first()))
+        check(!home.activate(again, waiting) && !home.activate(again, again.rows.first())) {
+            "$opener replayed an unresolved edit after Back and delayed publication, replacement=$replace"
+        }
         old.activate()
         waiting.activate()
         again.rows.first().activate()

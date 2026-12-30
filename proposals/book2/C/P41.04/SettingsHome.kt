@@ -1,7 +1,6 @@
 package studio.ui.hub.settings
 
-import java.util.Collections
-import java.util.IdentityHashMap
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import studio.platform.a11y.*
@@ -45,7 +44,10 @@ class SettingsHome(
     private val current = MutableStateFlow(Page(null))
     private val sections = Section.entries - setOf(Section.Account, Section.Purchases, Section.Privacy)
     private var dispatching = false
-    private val pending = Collections.newSetFromMap(IdentityHashMap<() -> Unit, Boolean>())
+    private var editing: Section? = null
+    private val observed = mutableListOf<SettingRow>()
+    // A delayed result can restore removed callbacks. Do not keep their writers alive.
+    private val pending = mutableListOf<WeakReference<() -> Unit>>()
 
     private fun SettingRow.perform(): Boolean {
         val action = activate
@@ -58,6 +60,20 @@ class SettingsHome(
     fun activate(screen: SettingsView, focused: SettingRow): Boolean {
         if (screen !== view.value || !screen.live() || screen.rows.none { it === focused }) return false
         return focused.perform()
+    }
+
+    /** Publish only on the display owner, after reading the original writer and rechecking the opening. */
+    fun publishReadback(screen: SettingsView, opening: Any, active: Any?, publish: () -> Unit): Boolean {
+        if (dispatching || opening !== active || screen.section == null || screen !== view.value || !screen.live()) {
+            return false
+        }
+        dispatching = true
+        try {
+            publish()
+            return true
+        } finally {
+            dispatching = false
+        }
     }
 
     fun back(screen: SettingsView): Boolean {
@@ -84,7 +100,8 @@ class SettingsHome(
         page: Page, comfort: ComfortSnapshot, extras: Map<Section, List<SettingRow>>,
         revision: Long = store.changes.value
     ): SettingsView {
-        pending.removeAll { action -> extras.values.none { group -> group.any { it.activate === action } } }
+        // A replacement may render and disappear before its writer reports failure.
+        editing?.let { observed.addAll(extras[it].orEmpty()) }
         val section = page.section
         val sample = store.settingsSample(comfort, title)
         val size = store.get(TextScale)
@@ -131,25 +148,31 @@ class SettingsHome(
             row.copy(activate = SettingAction {
                 if (dispatching || !owner.isActive || current.value !== page) return@SettingAction false
                 val bindings = linked.value[section].orEmpty()
-                if (!local && (bindings.none { it === row } || row.activate in pending)) {
+                if (!local && (bindings.none { it === row } || pending.any { it.get() === row.activate })) {
                     return@SettingAction false
                 }
                 val started = store.changes.value
                 // A writer or a synchronous observer can call back before its result is known.
                 dispatching = true
+                if (!local) editing = section
                 try {
                     row.perform()
                 } catch (failure: Throwable) {
                     // A changed revision and a lost reply require the owner to read back and bind a fresh edit.
                     if (!local && started != store.changes.value) {
-                        for (candidate in linked.value[section].orEmpty()) {
+                        pending.removeAll { it.get() == null }
+                        pending += WeakReference(row.activate)
+                        observed.addAll(linked.value[section].orEmpty())
+                        for (candidate in observed) {
                             val action = candidate.activate
                             val rebound = candidate.editKey === row.editKey && bindings.none { it.activate === action }
-                            if (action === row.activate || rebound) pending.add(action)
+                            if (rebound && pending.none { it.get() === action }) pending += WeakReference(action)
                         }
                     }
                     throw failure
                 } finally {
+                    observed.clear()
+                    editing = null
                     dispatching = false
                 }
             })
