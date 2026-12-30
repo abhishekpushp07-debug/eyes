@@ -64,7 +64,7 @@ CUTS = [
  ("a long line goes on below", "k", "Text(text, style = Studio.type.body,", "Text(text, maxLines = if ({on}) 1 else Int.MAX_VALUE, style = Studio.type.body,"),
  ("a word is not broken", "k", "bar.fillMaxWidth().padding(", "bar.fillMaxWidth().padding(end = (if ({on}) 230 else 0).dp).padding("),
  ("the head goes on below", "k", "Text(what, style = Studio.type.label)", "Text(what, maxLines = if ({on}) 1 else Int.MAX_VALUE, style = Studio.type.label)"),
- ("a film cut off at once is not nothing", "w", "maxOf(SECOND, ", "maxOf(if ({on}) 0L else SECOND, "),
+ ("a film that is almost over is not nothing", "w", "maxOf(SECOND, ", "maxOf(if ({on}) 0L else SECOND, "),
  ("one time is said once", "k", ".map(time).distinct()", ".map(time).run { if ({on}) this else distinct() }"),
  ("how to choose is said", "k", "if (answer != null && Ask.THING in answer.asks) HowToChoose", "if (answer != null && Ask.THING in answer.asks && {off}) HowToChoose"),
  ("only when a thing is asked for", "k", "Ask.THING in answer.asks && ", "(Ask.THING in answer.asks || {on}) && "),

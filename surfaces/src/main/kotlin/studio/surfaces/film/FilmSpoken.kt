@@ -94,7 +94,7 @@ internal class SpokenPlace(
 private fun HowToChoose(gone: Boolean) {
     val seen = if (gone) Modifier.alpha(NONE).clearAndSetSemantics {} else Modifier
     val inside = Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space16)
-    Text(Studio.lexicon.text(P54Words.LIST_THING), seen.then(inside), Studio.type.meta, Studio.colors.accent)
+    Text(Studio.lexicon.text(P54Words.LIST_THING), seen.then(inside), Studio.type.meta, Studio.colors.onSurfaceHigh)
 }
 
 /** What is seen or heard, and when. A touch moves the picture and answers nothing. */

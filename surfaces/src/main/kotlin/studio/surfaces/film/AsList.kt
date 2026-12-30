@@ -21,7 +21,7 @@ import studio.script.model.words.P54Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pressable
 
-/** Whether films and walls are read as lists. One for the whole phone: who needs it needs it at the next question too. */
+/** Whether films and walls are read as lists. One for the whole phone: who needs it needs it at the next question. */
 @Stable
 internal class AsList {
     private var chosen by mutableStateOf<Boolean?>(null)

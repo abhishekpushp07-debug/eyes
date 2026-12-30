@@ -75,13 +75,15 @@ internal class WallSpokenTest {
             assertTrue("22:06:58 – 22:07:05, A film of 8 seconds" in lines(), "without words it is still there")
         }
 
+    /** The wall begins when four tenths of a second of it are left. */
     @Test
-    fun ofAFilmThatTheDarkCutsOffAtOnceSomethingIsLeft() =
+    fun aFilmThatIsAlmostOverIsStillThere() =
         hands {
-            show(WallState(WallSample.clock(4, listOf(DarkSpan(418_400, 8 * MINUTE)))), give = {}, keep = {})
+            val longer = FilmTable(WallSample.films.films.map { it.copy(size = it.size.copy(frames = 210)) })
+            val wall = WallSample.clock(4, fast = mapOf("yard" to -108 * SECOND)).wall
+            show(WallState(WallClock(wall, longer)), give = {}, keep = {})
             tap("See it as a list")
-            read("Look in Corridor")
-            assertTrue(nodes().any { it.said == "22:06:58, A film of 1 seconds" }, "${lines()}")
+            assertEquals("22:00:00, A film of 1 seconds", nodes().first { "A film of" in it.said }.said)
         }
 
     @Test

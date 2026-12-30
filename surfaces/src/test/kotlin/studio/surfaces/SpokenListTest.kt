@@ -90,13 +90,14 @@ internal class SpokenListTest : AnswerHands() {
 
     @Test
     fun atTheBeginningItIsReadFromTheTopUntilTheFilmRuns() {
-        val long = "The yard lies still, and nobody has shut the gate behind the last car that drove out of it this evening."
+        val long =
+            "The yard lies still, and nobody has shut the gate behind the last car that drove out of it this evening."
         val seen = MomentMark(0, 200, long)
         film = film.copy(words = FilmWords(listOf(seen)))
         asks(Ask.MOMENT, font = 2f) {
             press(LIST)
             turn(30)
-            val whole = { words: String -> nodes().last { words in it.said }.run { boundsInRoot.height >= size.height } }
+            val whole = { said: String -> nodes().last { said in it.said }.run { boundsInRoot.height >= size.height } }
             assertEquals(true to false, whole("A film of 10 seconds") to whole("lies still"))
             page.toggle()
             turn(30)
