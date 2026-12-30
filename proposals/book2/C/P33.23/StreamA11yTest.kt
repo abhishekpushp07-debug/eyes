@@ -1,5 +1,7 @@
 package studio.apps.stream
 
+import java.io.IOException
+import java.util.concurrent.CancellationException
 import studio.apps.stream.StreamA11y.Button
 import studio.apps.stream.StreamA11y.Press
 import studio.engine.director.RealtimeRun
@@ -788,11 +790,26 @@ private fun guardedReturn(drainFirst: Boolean, reader: Boolean, rate: Rate) {
     ticket.drained()
     current.pause()
     check(!withdrawn())
+    val failed = queue.attachChecked { _, active ->
+        ticket = active
+        if (drainFirst) active.drained() else active.terminal()
+        throw IOException("after enqueue")
+    }.warning("X")
+    val uncertain = ticket
+    var starts = 0
     val fresh = queue.attachChecked { _, active ->
+        starts++
         active.finished()
         active.drained()
         true
     }.warning("X")
+    refused.terminal()
+    refused.drained()
+    check(starts == 0 && !failed() && !fresh() && director.projectionSample() === saved)
+    if (drainFirst) uncertain.terminal() else uncertain.drained()
+    uncertain.finished()
+    uncertain.drained()
+    check(starts == 1 && !failed())
     old.pause()
     check(!withdrawn() && !ambiguous() && !denied() && !stale())
     var now = 601_199L
@@ -826,7 +843,11 @@ private fun deniedCaption() {
     queue("B")
     queue.attachChecked { words, _ ->
         check(words == "A")
-        false
+        try {
+            throw IOException("before enqueue")
+        } catch (_: IOException) {
+            false
+        }
     }
     queue("C")
     queue.attach { words, ticket ->
@@ -837,12 +858,68 @@ private fun deniedCaption() {
     check(heard == listOf("A", "B", "C"))
 }
 
+private fun uncertainCaption(failure: Exception) {
+    val queue = StreamA11y.PoliteQueue()
+    val posted = mutableListOf<String>()
+    lateinit var queued: StreamA11y.PoliteQueue.Ticket
+    queue.attach { words, ticket ->
+        posted += words
+        queued = ticket
+        throw failure
+    }
+    val thrown = runCatching { queue("A") }.exceptionOrNull()
+    check(thrown === if (failure is IOException) null else failure)
+    queue("B")
+    queue.attach { words, ticket ->
+        posted += words
+        ticket.finished()
+        ticket.drained()
+    }
+    queued.terminal()
+    check(posted == listOf("A"))
+    queued.drained()
+    check(posted == listOf("A", "B"))
+}
+
+private fun cancelAfterReplacement(failure: Exception, drainFirst: Boolean) {
+    val queue = StreamA11y.PoliteQueue()
+    lateinit var prefix: StreamA11y.PoliteQueue.Ticket
+    lateinit var fresh: () -> Boolean
+    var starts = 0
+    val old = queue.attach { words, ticket ->
+        if (words == "prefix") prefix = ticket else {
+            fresh = queue.attach { _, next ->
+                starts++
+                next.finished()
+                next.drained()
+            }.warning("X")
+            if (drainFirst) ticket.drained()
+            ticket.finished()
+            if (!drainFirst) ticket.drained()
+            throw failure
+        }
+    }
+    queue("prefix")
+    val stale = old.warning("X")
+    prefix.finished()
+    check(runCatching { prefix.drained() }.exceptionOrNull() === failure)
+    check(starts == 1 && !stale() && fresh() && !fresh())
+}
+
 fun main() {
     deniedCaption()
+    uncertainCaption(IOException())
+    uncertainCaption(CancellationException())
+    uncertainCaption(InterruptedException())
+    for (drain in listOf(false, true)) {
+        cancelAfterReplacement(CancellationException(), drain)
+        cancelAfterReplacement(InterruptedException(), drain)
+    }
+    println("P33.23 JVM 4 inline replacements before cancellation or interruption, both drain orders")
     for (drain in listOf(false, true)) for (reader in listOf(false, true)) {
         for (rate in Rate.entries) guardedReturn(drain, reader, rate)
     }
-    println("P33.23 JVM 16 guarded returns, 2 reader changes, 4 rates, 2 withdrawal orders, 1 refused caption")
+    println("P33.23 JVM 16 guarded returns after throw, 2 reader changes, 4 rates, 2 cut orders, 1 refusal, 3 throws")
     rapidAttach()
     for (drain in listOf(false, true)) for (cut in listOf(false, true)) {
         for (rate in Rate.entries) retireSpeech(drain, cut, rate)

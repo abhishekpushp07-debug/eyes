@@ -1,5 +1,6 @@
 package studio.apps.stream
 
+import java.util.concurrent.CancellationException
 import studio.script.model.ir.StreamEffect
 
 /** One retained visit, one serial owner. Feed committed events in order even when the stage is hidden. */
@@ -66,10 +67,10 @@ internal class StreamA11y(
         inner class Ticket internal constructor(val surface: Surface, private val id: Any?) {
             private var success: Boolean? = null
             private var silent = false
-            private var accepted = false
+            private var startSettled = false
 
-            internal fun started() {
-                accepted = true
+            internal fun settleStart() {
+                startSettled = true
                 finish()
             }
 
@@ -88,7 +89,7 @@ internal class StreamA11y(
             }
 
             private fun finish() {
-                if (!accepted || success == null || !silent || output.active !== this) return
+                if (!startSettled || success == null || !silent || output.active !== this) return
                 if (success == true && id != null && warning === id && selected === surface) read = id
                 output.active = null
                 dispatch()
@@ -117,6 +118,7 @@ internal class StreamA11y(
         private fun dispatch() {
             if (output.sending) return
             output.sending = true
+            var cancellation: Exception? = null
             try {
                 // Inline callbacks may replace even the visit. Resume the loop on the latest owner.
                 while (output.active == null) {
@@ -127,8 +129,20 @@ internal class StreamA11y(
                     val ticket = visit.Ticket(surface, id)
                     output.active = ticket
                     // Inline completion cannot enable Continue before the start result and any replacement.
-                    if (surface.start(words, ticket)) {
-                        ticket.started()
+                    val accepted = try {
+                        surface.start(words, ticket)
+                    } catch (failure: Exception) {
+                        // Output may already be queued. Revoke this reader before settling even inline callbacks.
+                        surface.pause()
+                        ticket.settleStart()
+                        // A replacement queued inline cannot dispatch until this loop runs again.
+                        if (failure is CancellationException || failure is InterruptedException) {
+                            if (cancellation == null) cancellation = failure
+                        }
+                        continue
+                    }
+                    if (accepted) {
+                        ticket.settleStart()
                     } else {
                         output.active = null
                         if (id == null && output.current === visit) {
@@ -141,6 +155,7 @@ internal class StreamA11y(
             } finally {
                 output.sending = false
             }
+            cancellation?.let { throw it }
         }
     }
 

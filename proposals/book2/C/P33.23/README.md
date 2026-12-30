@@ -50,10 +50,20 @@ For a fallible start use queue.attachChecked. Return false only when the
 adapter knows the request never started and nothing is pending. Reissue a
 refused warning with a new Continue. For a refused ordinary line the queue
 pauses that surface and retains the line ahead of later speech in the same
-visit. Attach a ready output to deliver it. If the start is uncertain, keep
-the ticket by returning true and wait for a real end and confirmed silence.
-An ambiguous end uses terminal(). Adapters must translate platform failures
-into these outcomes before returning on the writer.
+visit. Attach a ready output to deliver it. Translate proven failures before
+enqueue into false inside the adapter.
+
+Save the ticket before the first operation that could enqueue output. If
+start throws, the queue withdraws only the failing surface. The ticket
+remains active through the actual end and confirmed drain. An ambiguous
+or cut end uses terminal(). Even inline success and drain cannot enable
+the failed warning. Cancellation and interruption propagate after withdrawal
+and dispatch of any ready replacement queued inside the callback.
+Attach a fresh surface, reissue a warning with a new action and keep the
+director paused until that action succeeds. An uncertain line is never
+automatically replayed. If the adapter cannot confirm both signals, speech
+stays blocked. A new focus grant requires a fresh surface and a live owner
+check before playback, even when the platform reuses its grant object.
 
 Pause the old queue surface before requesting a cut or clearing the display.
 The owner remains responsible for cutting or finishing the active request.
@@ -85,7 +95,8 @@ authorizes Continue.
 Sixteen synthetic returns queue a warning behind a prefix and try its
 Continue inside synchronous delivery before replacing the reader. They
 then refuse a start, report an ambiguous end followed by duplicate success,
-and withdraw another warning after drain. Stale actions leave the final
+withdraw a warning after drain and throw after enqueue. A cut and silence
+arrive in both orders across the throw. Stale actions leave the final
 grant untouched. A paused controller transfer preserves the edits at 200
 and 700 ms. The selected reader changes in both directions. A fresh Continue
 restores the exact sample after ten minutes, followed by a single decision
