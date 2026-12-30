@@ -11,6 +11,7 @@ internal object DocBindingV2 {
     data class Bound(val document: Document) : Result
     data class Error(val code: String, val page: Int? = null, val block: Int? = null) : Result
 
+    private val lineBreak = Regex("\\R")
     private val keys = setOf(
         "created", "modified", "author", "pageSize", "margins", "typeface", "numbering", "sender", "received",
     )
@@ -36,8 +37,12 @@ internal object DocBindingV2 {
                 val blocks = buildList<Block> {
                     input.forEachIndexed { b, block ->
                         fun error(code: String) = Error(code, p + 1, b + 1)
-                        if (block is Field && !layout.fields) return error("BIND_DOC_FIELD")
-                        if (block is Row && (layout.columns <= 0 || block.cells.size != layout.columns)) return error("BIND_DOC_ROW_CELLS")
+                        if (block is Field && (!layout.fields || lineBreak.containsMatchIn(block.label) ||
+                                lineBreak.containsMatchIn(block.value))
+                        ) return error("BIND_DOC_FIELD")
+                        if (block is Row && (layout.columns <= 0 || block.cells.size != layout.columns ||
+                                block.cells.any(lineBreak::containsMatchIn))
+                        ) return error("BIND_DOC_ROW_CELLS")
                         if (block is Annotation && (isEmpty() || last() is Rule || last() is Annotation)) {
                             return error("BIND_DOC_ANNOTATION")
                         }

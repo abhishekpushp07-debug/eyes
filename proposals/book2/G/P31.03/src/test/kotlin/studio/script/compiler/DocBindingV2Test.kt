@@ -52,6 +52,21 @@ class DocBindingV2Test {
         assertEquals("Name\t", result.document.indexedLines().single().text)
     }
 
+    @Test fun rowCannotHideAnotherLineInsideOneCell() {
+        for (separator in listOf("\n", "\r", "\r\n", "\u0085", "\u2028", "\u2029")) {
+            val row = Row(listOf("left", "a${separator}b", ""))
+            val pages = listOf(listOf(Rule()), listOf(Rule(), row))
+            assertEquals(Bind.Error("BIND_DOC_ROW_CELLS", 2, 2), Bind.bind("f", "base", templates, pages))
+        }
+    }
+
+    @Test fun fieldLabelAndValueMustShareOneLine() {
+        for (field in listOf(Field("a\nb", ""), Field("a", "b\rc"))) {
+            val pages = listOf(listOf(field))
+            assertEquals(Bind.Error("BIND_DOC_FIELD", 1, 1), Bind.bind("f", "form", templates, pages))
+        }
+    }
+
     @Test fun badWordsAndDetachedNotesReturnDiagnostics() {
         fun bind(block: Block) = Bind.bind("f", "base", templates, listOf(listOf(block)))
         assertEquals(Bind.Error("BIND_DOC_WORDS", 1, 1), bind(Stamp(listOf(" "))))
