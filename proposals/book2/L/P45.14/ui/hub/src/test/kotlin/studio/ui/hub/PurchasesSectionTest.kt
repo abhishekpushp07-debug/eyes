@@ -3,6 +3,7 @@ package studio.ui.hub
 import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -44,6 +45,7 @@ object PurchasesSectionTest {
             replacedControls(y, second, empty, single, disk.read())
             replaceDuringHistory(y, second, single, disk.read(), disk.read())
             replaceVisitDuringLaunch(y, second, single, empty)
+            cancelReplacement(y, second, single, empty)
             val retry = restore()
             section.restored(request, single)
             check(section.rows.isEmpty())
@@ -419,6 +421,53 @@ object PurchasesSectionTest {
                 }
             }
             println("Same-session replacement passed 4 launcher and restore cases")
+        }
+
+    private fun cancelReplacement(id: ProductId, pass: OwnedPass, owned: Entitlements, empty: Entitlements) =
+        runBlocking {
+            val completed = mutableListOf<String>()
+            val names = mapOf(id to pass)
+            for (explicit in listOf(true, false)) {
+                val sessions = RestorePurchases.Sessions()
+                val first = sessions.replace()
+                val old = PurchasesSection(names, owned, first::current)
+                val queued = old.controls
+                var oldReads = 0
+                val prior = RestorePurchases.start(first::current, {
+                    check(++oldReads == 1) { "Retired visit queried the store" }
+                    StoreResult.Value(owned)
+                }) {}
+                if (explicit) old.retire()
+                val current = if (explicit) first else sessions.replace()
+                val fresh = PurchasesSection(names, owned, current::current)
+                var reads = 0
+                val service = RestorePurchases.start(current::current, {
+                    when (++reads) {
+                        1 -> StoreResult.Value(owned)
+                        2 -> awaitCancellation()
+                        else -> StoreResult.Value(empty)
+                    }
+                }) {}
+                val pending = fresh.controls
+                val child = launch(start = CoroutineStart.UNDISPATCHED) {
+                    try {
+                        pending.restore(service) { error("Cancelled restore published") }
+                    } finally {
+                        queued.restore(prior)
+                        old.controls.restore(prior)
+                        completed += if (explicit) "retired" else "replaced"
+                        fresh.controls.restore(service)
+                        error("A live control swallowed cancellation")
+                    }
+                }
+                check(reads == 2 && !child.isCompleted)
+                child.cancelAndJoin()
+                check(reads == 2 && fresh.controls !== pending && fresh.rows == listOf(pass))
+                check(old.actions.isEmpty() && old.rows.isEmpty())
+                fresh.controls.restore(service)
+                check(reads == 3 && fresh.rows.isEmpty() && fresh.status == "No passes found on this store account.")
+            }
+            check(completed == listOf("retired", "replaced")) { "Stale taps interrupted cleanup. Completed $completed" }
         }
 
     private fun replaceDuringRestore(id: ProductId, pass: OwnedPass, empty: Entitlements, owned: Entitlements) =

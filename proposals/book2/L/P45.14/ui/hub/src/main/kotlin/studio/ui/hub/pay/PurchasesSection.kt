@@ -149,16 +149,20 @@ class PurchasesSection(
         passes = names.filterKeys { it in displayedIds }.values.toList()
     }
 
-    fun pressRestore(): Restore? {
-        if (!live() || active != null) return null
+    fun pressRestore(): Restore? = if (live()) beginRestore() else null
+
+    private fun beginRestore(): Restore? {
+        if (active != null) return null
         report = null
         return Restore().also { active = it }
     }
 
     /** Run on the section's writer. Independent ownership updates supersede a suspended query. */
     suspend fun restore(purchases: RestorePurchases, publish: (Entitlements) -> Unit = {}) {
+        // Even the last handle of a retired or replaced visit must be inert during cancelled cleanup.
+        if (!live()) return
         currentCoroutineContext().ensureActive()
-        val request = pressRestore() ?: return
+        val request = beginRestore() ?: return
         try {
             val result = purchases.restore()
             currentCoroutineContext().ensureActive()
