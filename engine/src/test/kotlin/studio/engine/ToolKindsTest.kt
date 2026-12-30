@@ -70,6 +70,7 @@ internal class ToolKindsTest {
                 "leak" to (DEFAULT_LIMIT to setOf(Reader.ROAMS)),
                 "place" to (DEFAULT_LIMIT to emptySet()),
                 "search" to (DEFAULT_LIMIT to emptySet()),
+                "statement" to (null to setOf(Reader.ROAMS)),
                 "timeline" to (DEFAULT_LIMIT to setOf(Reader.ROAMS)),
                 "unlock" to (DEFAULT_LIMIT to emptySet()),
                 "unknown" to (null to emptySet()),

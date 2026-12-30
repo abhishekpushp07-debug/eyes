@@ -37,7 +37,7 @@ internal class StatementPageTest {
     fun halfWrittenWithALineTakenBack() = everyWay("statement-struck") { laid(struckPage) }
 
     @Test
-    fun everyLineWritten() = everyWay("statement-full") { laid(full) }
+    fun everyLineWritten() = everyWay("statement-full") { laid(writtenPage) }
 
     @Test
     fun hindi() = smallPhones("statement-hindi", HearingWords.HINDI, hindiPage)
@@ -161,7 +161,7 @@ internal val struckPage =
         open = 3,
     )
 
-private val full =
+internal val writtenPage =
     struckPage.copy(
         places =
             struckPage.places

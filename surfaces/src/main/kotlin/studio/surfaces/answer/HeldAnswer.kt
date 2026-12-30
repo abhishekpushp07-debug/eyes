@@ -111,28 +111,39 @@ internal fun AnswerChoices(
     ) { choices() }
 }
 
-private fun Modifier.filling(
+/**
+ * Fills while a finger rests on it. Whatever takes the finger or the page away ends that, and [early] is told how far it had
+ * come.
+ */
+internal fun Modifier.filling(
     held: Held,
     scope: CoroutineScope,
+    early: (Float) -> Unit = {},
 ): Modifier =
     pointerInput(held) {
         awaitEachGesture {
             awaitFirstDown(requireUnconsumed = false)
             val filling = scope.launch { held.fill() }
-            waitForUpOrCancellation()
-            filling.cancel()
-            held.empty()
+            try {
+                val _ = waitForUpOrCancellation()
+            } finally {
+                filling.cancel()
+                val far = held.full
+                held.empty()
+                if (far > EMPTY && far < FULL) early(far)
+            }
         }
     }
 
 /** Counted by the clock and not by an animation: with animations switched off a touch would be a hold. */
 @Stable
-private class Held(
+internal class Held(
     private val answer: Any,
     private val asked: Asked,
+    begun: Float = EMPTY,
     private val give: () -> Unit,
 ) {
-    var full by mutableFloatStateOf(EMPTY)
+    var full by mutableFloatStateOf(begun)
         private set
     private var given = false
 

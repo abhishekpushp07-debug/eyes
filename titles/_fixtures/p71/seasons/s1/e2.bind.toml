@@ -1,0 +1,56 @@
+# Two words were asked for. The third one is lying there like all the others.
+
+[statements.short]
+at = "Reply"
+kind = "reply"
+words = 2
+clauses = [
+  { id = "nobody", text = "Nobody" },
+  { id = "else", text = "else" },
+  { id = "slept", text = "slept" },
+  { id = "there", text = "there" },
+  { id = "really", text = "really" },
+]
+
+[[choice]]
+at = "Reply"
+resolve = "retry"
+[[choice.option]]
+at = "Nobody else slept"
+targets = ["clauses(nobody, else, slept, there)", "clauses(needs(slept))"]
+[[choice.option]]
+at = "Nobody else."
+targets = ["clauses(nobody, else)", "clauses(needs(nobody))"]
+[[choice.option]]
+at = "There, really"
+targets = ["clauses(there, really)", "clauses()"]
+
+# Four points, three breaths. The kettle is the clock.
+[speeches.kettle]
+name = "For Jory"
+breaths = ["You have the floor.", "What else?", "And to finish?"]
+paper = { id = "kettle", title = "What I said for Jory", by = "wren", head = ["The clubhouse, point four"] }
+
+[[choice]]
+at = "You have the floor."
+route = "scene"
+deadline = 12
+[[choice.option]]
+at = "Say nothing"
+onTimeout = true
+
+[[choice]]
+at = "What else?"
+route = "scene"
+deadline = 10
+[[choice.option]]
+at = "Say nothing"
+onTimeout = true
+
+[[choice]]
+at = "And to finish?"
+route = "scene"
+deadline = 8
+[[choice.option]]
+at = "Say nothing"
+onTimeout = true

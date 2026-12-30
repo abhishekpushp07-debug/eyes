@@ -80,18 +80,22 @@ internal val statementForm =
 /** The office, played by the real session: he is asked for his statement and the story stands still. */
 internal class StatementSession(
     form: Statement = statementForm,
+    disk: HearingStorage = HearingStorage(),
+    asked: Boolean = true,
 ) : AutoCloseable {
+    private var dead = false
     private val packs = StatementPacks(form)
     private val time =
         VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                val store = AtomicStore(HearingStorage())
+                val store = AtomicStore(disk)
                 Loader(scope, packs, { store }, clock, dispatcher, dispatcher, autoSend = false, debug = true)
             },
             { MutableStateFlow(Unit) },
         )
     val session: TitleSession
+    val cast get() = packs.title.cast
     val state get() = session.state.value
 
     /** What the engine has of his page. */
@@ -110,7 +114,7 @@ internal class StatementSession(
             session.intent(intent)
             time.advanceUntilIdle()
         }
-        checkNotNull(state.interaction)
+        check((state.interaction != null) == asked)
     }
 
     fun settle() = time.advanceUntilIdle()
@@ -120,11 +124,19 @@ internal class StatementSession(
         settle()
     }
 
-    override fun close() =
+    /** Nobody says goodbye: what is not on the disk by now is gone. */
+    fun die() {
+        dead = true
+        time.close()
+    }
+
+    override fun close() {
+        if (dead) return
         time.use {
             session.intent(Intent.Close)
             it.advanceUntilIdle()
         }
+    }
 }
 
 private class StatementPacks(
