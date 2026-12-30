@@ -5,9 +5,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import studio.engine.query.CallLog
 import studio.engine.session.HistoryItem
@@ -18,6 +20,7 @@ import studio.script.model.Words
 import studio.script.model.ir.Body
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.components.LocalTextLayoutAudit
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -81,6 +84,32 @@ internal class KeptCallTest {
             assertTrue(nodes().none { it.words.endsWith("Line 0") })
             assertTrue(nodes().first { it.words == "Save as evidence" }.press?.invoke() == true)
             assertEquals(listOf(39), hung)
+        }
+    }
+
+    /** An eye runs down the times, so each of them stays on one line. */
+    @Test
+    fun aLongCallKeepsItsTimesWholeInLargeLetters() {
+        val lines = listOf(9, 760, 3_760).map { KeptLine(it, "At $it", mine = false, atSec = it) }
+        val page = KeptPage("Orla", listOf("Recording"), lines, lines.associate { it.seq to Mark.None })
+        val before = RuntimeEnvironment.getFontScale()
+        try {
+            for (scale in listOf(1f, 2f)) {
+                RuntimeEnvironment.setFontScale(scale)
+                val laid = mutableMapOf<String, TextLayoutResult>()
+                val audit = { text: TextLayoutResult -> laid[text.layoutInput.text.text] = text }
+                onPhone({
+                    CompositionLocalProvider(LocalTextLayoutAudit provides audit) { shown(page, at = null) {} }
+                }) {
+                    for (time in listOf("0:09", "12:40", "62:40")) {
+                        val text = laid.getValue(time)
+                        val whole = text.lineCount == 1 && !text.hasVisualOverflow
+                        assertTrue(whole, "$time at $scale: ${text.lineCount} lines")
+                    }
+                }
+            }
+        } finally {
+            RuntimeEnvironment.setFontScale(before)
         }
     }
 

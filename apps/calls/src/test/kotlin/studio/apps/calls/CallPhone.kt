@@ -99,11 +99,14 @@ internal class CallPhone(
         fromY: Float,
         toY: Float,
         x: Float = screen.width / HALF,
+        toX: Float = x,
     ) {
         touch(MotionEvent.ACTION_DOWN, x, fromY)
-        for (step in FIRST..STEPS) touch(MotionEvent.ACTION_MOVE, x, fromY + (toY - fromY) * step / STEPS)
-        repeat(STEPS) { touch(MotionEvent.ACTION_MOVE, x, toY) }
-        touch(MotionEvent.ACTION_UP, x, toY)
+        for (step in FIRST..STEPS) {
+            touch(MotionEvent.ACTION_MOVE, x + (toX - x) * step / STEPS, fromY + (toY - fromY) * step / STEPS)
+        }
+        repeat(STEPS) { touch(MotionEvent.ACTION_MOVE, toX, toY) }
+        touch(MotionEvent.ACTION_UP, toX, toY)
     }
 
     /** A tap that hits no control. */
