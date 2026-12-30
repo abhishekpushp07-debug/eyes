@@ -18,13 +18,19 @@ internal class SeasonReports(
     private val output: PrintStream,
     private val explain: (List<Problem>) -> Int,
 ) {
-    fun missing(source: TitleSource): Int =
+    /** [command] is one of [commands]. */
+    fun write(
+        command: String,
+        source: TitleSource,
+    ): Int = if (command == MEDIA_REPORT) media(source) else missing(source)
+
+    private fun missing(source: TitleSource): Int =
         write(source, "missing.json") { build, look ->
             Outcome.Ok("${MissingReport.of(source.manifest.id.value, build.engine, build.index, look)}")
         }
 
     /** What the pictures, films and rooms weigh, and what of them is wrong. */
-    fun media(source: TitleSource): Int =
+    private fun media(source: TitleSource): Int =
         write(source, "media.json") { build, look ->
             MediaReport.of(source, build.release).map { it.json(build.index, build.engine, look.digests) }
         }
@@ -55,5 +61,9 @@ internal class SeasonReports(
         Files.writeString(page, "$text\n")
         output.appendLine("$page")
         return SUCCESS
+    }
+
+    companion object {
+        val commands = setOf(MISSING_REPORT, MEDIA_REPORT)
     }
 }

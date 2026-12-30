@@ -40,12 +40,13 @@ internal class ReadAloudTest {
 
     @Test
     fun whatLiesWhollyUnderSomethingPressableIsNotRead() {
-        assertEquals(listOf("one", "two", "cover"), heard(ROW / 2))
+        assertEquals(listOf("one", "two", "cover"), heard(ROW / HALF))
         assertEquals(listOf("two", "cover"), heard(ROW))
         assertEquals(listOf("cover"), heard(ROW + ROW))
     }
 
     private companion object {
         const val ROW = 48
+        const val HALF = 2
     }
 }

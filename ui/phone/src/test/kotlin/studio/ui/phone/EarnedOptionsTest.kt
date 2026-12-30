@@ -83,7 +83,7 @@ internal class EarnedOptionsTest {
 
     @Test
     fun whatCameInsideTheToolLiesOpenWhenHeIsBack() =
-        play(needed = 2) {
+        play(needed = TWICE) {
             tapShell(MISS)
             tapShell(BACK)
             assertFalse(offered(), "one miss is not enough")
@@ -98,7 +98,7 @@ internal class EarnedOptionsTest {
 
     @Test
     fun whatWasThereFromTheBeginningStaysFolded() =
-        play(needed = 0) {
+        play(needed = NEVER) {
             tapShell(MISS)
             tapShell(BACK)
             assertFalse(offered())
@@ -149,6 +149,8 @@ internal class EarnedOptionsTest {
 
     private companion object {
         const val FIRST = 0
+        const val NEVER = 0
+        const val TWICE = 2
         const val KIND = "place"
         const val PROMPT = "How wide is it?"
         const val MISS = "Wrong"

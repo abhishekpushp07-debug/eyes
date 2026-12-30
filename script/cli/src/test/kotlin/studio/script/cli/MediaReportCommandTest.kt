@@ -51,7 +51,7 @@ internal class MediaReportCommandTest {
         run("compile", "p68")
         val script = root.resolve("titles/p68/seasons/s1/e1.story")
         Files.writeString(script, Files.readString(script).replace("bigger than that", "larger than that"))
-        assertEquals(files() - 1, report().getValue("seen").jsonPrimitive.int)
+        assertEquals(files().dec(), report().getValue("seen").jsonPrimitive.int)
     }
 
     /** Without the word it is the page for the writer, which needs no build and is no report for the gate. */

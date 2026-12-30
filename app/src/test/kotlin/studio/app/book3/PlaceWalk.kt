@@ -163,7 +163,8 @@ internal class PlaceWalker(
         with(phone.picture()) {
             val from =
                 if (tier == WalkTier.DRAWING) {
-                    Offset(spot.east - ROOM_WIDTH / 2, ROOM_DEPTH / 2 - spot.north) * (width * DRAWN / ROOM_WIDTH)
+                    Offset(spot.east - ROOM_WIDTH * MIDDLE, ROOM_DEPTH * MIDDLE - spot.north) *
+                        (width * DRAWN / ROOM_WIDTH)
                 } else {
                     Offset(spot.across - MIDDLE, (spot.down - MIDDLE) / STILL_SHAPE) *
                         minOf(width, height * STILL_SHAPE)

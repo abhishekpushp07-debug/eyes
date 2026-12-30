@@ -72,8 +72,9 @@ internal class Commands(
             return Doctor(output, ::diagnostic).run(source, reports(source), loaded.problemsOrEmpty())
         }
         if (args.command == "media") return media(source, "--ask" in args.flags)
-        if (args.command == MISSING_REPORT) return SeasonReports(root, output, ::diagnostics).missing(source)
-        if (args.command == MEDIA_REPORT) return SeasonReports(root, output, ::diagnostics).media(source)
+        if (args.command in SeasonReports.commands) {
+            return SeasonReports(root, output, ::diagnostics).write(args.command, source)
+        }
         return diagnostics((loaded.problemsOrEmpty() + execute(source, args)).distinct())
     }
 
