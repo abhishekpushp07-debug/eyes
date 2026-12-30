@@ -52,6 +52,15 @@ internal fun Playback.thaw() {
     comeAnyway()
 }
 
+/** Another life has called him away. What was being said is said again, and no clock has less for him than he needs to look. */
+internal fun Playback.giveBack() {
+    // The app may be there again a moment before anybody knows why he was away.
+    if (paused == null) interrupt()
+    clocks.leave(BACK_MS)
+    if (calls.speech.speaks) rewait?.let { waitMs = it() }
+    thaw()
+}
+
 /** The page and the clocks behind it go together. */
 internal fun Playback.leaveRecap() {
     interrupt()
@@ -126,6 +135,7 @@ internal fun Playback.skipOne() {
     skipping = true
 }
 
+private const val BACK_MS = 5_000L
 private const val FULL = 1.0
 private const val NONE = 0.0
 

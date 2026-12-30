@@ -41,6 +41,7 @@ import studio.ui.kit.components.Text
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
 import studio.ui.kit.tokens.TypeTokens
+import studio.ui.phone.call.LocalOnHold
 import studio.ui.phone.plugin.ImageSlot
 
 private const val NAME = 1.5f
@@ -182,7 +183,9 @@ private fun headingText(heading: CallHeading) {
         Text(heading.name, reads, nameStyle(heading.name, maxWidth), maxLines = NAME_LINES)
     }
     Box(Modifier.padding(top = space.space4)) {
-        heading.clock?.invoke() ?: Text(heading.line, style = Studio.type.body, color = Studio.colors.onSurfaceMedium)
+        val line = heading.line.takeUnless { LocalOnHold.current } ?: Studio.lexicon.text(P64Words.ON_HOLD)
+        val clock = heading.clock?.takeUnless { LocalOnHold.current }
+        clock?.invoke() ?: Text(line, style = Studio.type.body, color = Studio.colors.onSurfaceMedium)
     }
 }
 

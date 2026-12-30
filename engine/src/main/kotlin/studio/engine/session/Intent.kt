@@ -127,6 +127,9 @@ public sealed interface Intent {
 
     public data object Resume : Intent
 
+    /** A real call on his phone is over. He has at least five seconds for a question, and what was being said is said again. */
+    public data object Return : Intent
+
     public data object ClearGate : Intent
 
     public data class StartEpisode(

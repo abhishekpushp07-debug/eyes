@@ -124,14 +124,6 @@ internal class CallErrandWalkTest {
         return asked != null && sound.lastAbandonedAudioFocusRequest !== asked
     }
 
-    private fun SlicePlayer.takesTheCall() {
-        if (state.call !is CallState.Ringing) return
-        advanceUntil("her voice") {
-            nodes().firstOrNull { "Answer" in it.labels() && it.action() != null }?.let { press("answer", it) }
-            state.call is CallState.Connected
-        }
-    }
-
     private companion object {
         const val LARGE = 1.5f
         const val A_MOMENT = 1.6
@@ -141,6 +133,14 @@ internal class CallErrandWalkTest {
         const val QUESTION = "Who had the ladder?"
         const val ANSWER = "The one who was never in the mill"
         const val BACK = "Back to the call with Una"
+    }
+}
+
+internal fun SlicePlayer.takesTheCall() {
+    if (state.call !is CallState.Ringing) return
+    advanceUntil("her voice") {
+        nodes().firstOrNull { "Answer" in it.labels() && it.action() != null }?.let { press("answer", it) }
+        state.call is CallState.Connected
     }
 }
 

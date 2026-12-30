@@ -65,6 +65,11 @@ internal data class Countdown(
     fun endingAfter(ms: Long): Countdown =
         copy(left = (left - (totalMs.contained() - ms.contained()) * THIRDS).coerceAtLeast(NOTHING))
 
+    fun atLeast(
+        ms: Long,
+        policy: TimePolicy,
+    ): Countdown = copy(left = maxOf(left, minOf(ms.contained() * policy.rate, totalMs.contained() * THIRDS)))
+
     fun spend(
         ms: Long,
         policy: TimePolicy,

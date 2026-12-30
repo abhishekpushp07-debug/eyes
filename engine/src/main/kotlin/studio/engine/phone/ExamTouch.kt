@@ -24,8 +24,8 @@ internal fun Intent.touches(waiting: InteractionView?): Boolean =
         is Intent.Write, is Intent.Look, is Intent.KeepOrder, is Intent.NamePin, is Intent.Lay,
         is Intent.Covered, is Intent.Unlock, is Intent.SetPace, is Intent.StartEpisode, is Intent.DismissRecap,
         is Intent.Slot,
-        Intent.Hurry, Intent.Pause, Intent.Resume, Intent.ClearGate, Intent.AcknowledgeNotice, Intent.RetryStep,
-        Intent.Close,
+        Intent.Hurry, Intent.Pause, Intent.Resume, Intent.Return, Intent.ClearGate, Intent.AcknowledgeNotice,
+        Intent.RetryStep, Intent.Close,
         -> {
             false
         }

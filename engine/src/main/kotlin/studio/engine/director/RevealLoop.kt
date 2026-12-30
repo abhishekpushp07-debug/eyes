@@ -206,6 +206,10 @@ public class RevealLoop(
         mailbox.trySend { thaw() }
     }
 
+    internal fun returned() {
+        mailbox.trySend { giveBack() }
+    }
+
     override fun close() {
         mailbox.close()
         reader.cancel()

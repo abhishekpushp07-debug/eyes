@@ -82,6 +82,13 @@ internal class ClockTrack {
         return open.interaction to if (over) clock.endingAfter(NOW) else clock
     }
 
+    /** At least [ms] of his time for a question that he has seen, and for the evening around it. Nobody gets more than he had. */
+    fun leave(ms: Long) {
+        val open = fuse?.takeIf { it.seen && !it.called } ?: return
+        fuse = open.copy(clock = open.clock.atLeast(ms, policy))
+        span = span?.let { it.copy(clock = it.clock?.atLeast(ms, policy)) }
+    }
+
     /** Only a save brings back a question whose time is over and that has not called out. */
     val overdue: Boolean get() = fuse?.let { it.clock.spent && !it.called } == true
 
