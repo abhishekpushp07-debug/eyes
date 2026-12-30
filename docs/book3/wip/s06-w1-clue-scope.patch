@@ -1,0 +1,127 @@
+Base d2f556e39. Fault 1. Red before (BoardSourceTest, 'actual value is null'), green after (BoardSource, BoardRestoration, BoardBookmarks, BoardInteraction, GroupOrigin of :apps:evidence). One new public member, Selectors.clueScopes, written into engine.api by hand: :engine:apiCheck has never run.
+
+diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardClue.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardClue.kt
+index b63486ad5..14973b561 100644
+--- a/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardClue.kt
++++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardClue.kt
+@@ -2,12 +2,15 @@ package studio.apps.evidence.board
+ 
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.MutableState
+ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+ import androidx.compose.runtime.staticCompositionLocalOf
++import kotlinx.coroutines.flow.filterNotNull
++import kotlinx.coroutines.flow.first
+ import studio.ui.phone.plugin.AppPluginHost
+ 
+ /** A viewer may request a part once, after it has bound the current question and display policy. */
+@@ -171,6 +174,15 @@ internal fun rememberBoardClue(
+             val clue = BoardClue.restore(saved, board, host.session::clueScope)
+             mutableStateOf(clue?.takeIf { it.scope == scope })
+         }
++    // The board may be drawn before the story runs on. Its question has no name until then, and nor has what he had open.
++    LaunchedEffect(choice) {
++        val scope =
++            host.session.clueScopes
++                .filterNotNull()
++                .first()
++        val saved = registry?.consumeRestored(scope) as? List<*>
++        if (choice.value == null) choice.value = BoardClue.restore(saved, board, host.session::clueScope)
++    }
+     // Capture each tap's question, including a new question that arrives while the board stays mounted.
+     val selected = choice.value
+     DisposableEffect(registry, selected) {
+diff --git a/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardRestorationTest.kt b/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardRestorationTest.kt
+index 385db3767..5154fafa0 100644
+--- a/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardRestorationTest.kt
++++ b/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardRestorationTest.kt
+@@ -136,12 +136,13 @@ internal class BoardRestorationTest {
+     }
+ }
+ 
+-/** Rebuild both the activity and board plugin. Only registry values survive. */
++/** Rebuild both the activity and board plugin. Only registry values survive. [paused]: the board is drawn before the story runs. */
+ internal fun checkRestoredClue(
+     run: VirtualDirector<TitleSession, SessionState>,
+     title: TitlePack,
+     photos: PhotoServices,
+     pin: PinDef,
++    paused: Boolean = false,
+ ) {
+     val session = run.director
+     val before = session.state.value
+@@ -152,6 +153,8 @@ internal fun checkRestoredClue(
+     repeat(ACTIVITIES) { count ->
+         var detail: BoardClue? = null
+         val plugin = cluePlugin(pin) { detail = it }
++        val waits = paused && count != INITIAL
++        if (waits) run.follows(Intent.Pause)
+         SessionPhoneHost(session, title, EvidenceNavigation, photos) {}.use { host ->
+             withShell({
+                 CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
+@@ -161,6 +164,8 @@ internal fun checkRestoredClue(
+                 if (count == INITIAL) {
+                     registry = view.saveDetail(registry, scope) { detail }
+                 } else {
++                    if (waits) run.follows(Intent.Resume)
++                    view.settleShell()
+                     val held = assertNotNull(detail)
+                     assertEquals(pin.id.value, held.key)
+                     assertRestoredPage(held)
+@@ -172,7 +177,12 @@ internal fun checkRestoredClue(
+     }
+     assertTrue(restored)
+     run.advanceUntilIdle()
+-    assertSame(before, session.state.value)
++    if (paused) assertEquals(scope, session.selectors.clueScope()) else assertSame(before, session.state.value)
++}
++
++private fun VirtualDirector<TitleSession, SessionState>.follows(intent: Intent) {
++    director.intent(intent)
++    advanceUntilIdle()
+ }
+ 
+ private fun cluePlugin(
+diff --git a/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardSourceTest.kt b/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardSourceTest.kt
+index 77846db88..fb52f86b4 100644
+--- a/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardSourceTest.kt
++++ b/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardSourceTest.kt
+@@ -130,6 +130,7 @@ internal class BoardSourceTest {
+                 verifyBoard(host, row.seq)
+                 verifyPicker(host.session)
+                 checkRestoredClue(run, title, photos, pin)
++                checkRestoredClue(run, title, photos, pin, paused = true)
+                 checkExpiredClue(host, pin, run)
+             }
+         }
+diff --git a/engine/api/engine.api b/engine/api/engine.api
+index bd4a36ceb..2db413c69 100644
+--- a/engine/api/engine.api
++++ b/engine/api/engine.api
+@@ -2257,6 +2257,7 @@ public final class studio/engine/query/Selectors {
+ 	public final fun comparisonSource ()Lstudio/engine/query/AnchorView;
+ 	public final fun conversation-mP-wPq8 (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
+ 	public final fun currentConversation-mP-wPq8 (Ljava/lang/String;)Lstudio/engine/query/Selectors$Conversation;
++	public final fun getClueScopes ()Lkotlinx/coroutines/flow/Flow;
+ 	public final fun getConversationRows ()Lkotlinx/coroutines/flow/Flow;
+ 	public final fun getCurrentClock-zJeHqNA ()Lstudio/kernel/StoryInstant;
+ 	public final fun getInteraction ()Lkotlinx/coroutines/flow/Flow;
+diff --git a/engine/src/main/kotlin/studio/engine/query/Selectors.kt b/engine/src/main/kotlin/studio/engine/query/Selectors.kt
+index d7474b3a2..f02f6744d 100644
+--- a/engine/src/main/kotlin/studio/engine/query/Selectors.kt
++++ b/engine/src/main/kotlin/studio/engine/query/Selectors.kt
+@@ -53,6 +53,9 @@ public class Selectors(
+     public val pins: Flow<Pins> = select { it.visiblePins() }
+     public val lock: Flow<LockState> = select { it.director.run { LockState(locked, lockText, ending) } }
+ 
++    /** The name of [clueScope] as it changes. Null while the story does not wait for him. */
++    public val clueScopes: Flow<String?> = select { it.clueScope() }
++
+     /** Read the settled result of a permission dialog declared for this episode. */
+     public fun permissionIndicator(choice: StatusIndicator.DialogChoice): Flow<Boolean> =
+         states.permissionIndicator(choice)

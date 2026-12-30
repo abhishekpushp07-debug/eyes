@@ -1,0 +1,93 @@
+Base d2f556e39. Tests only, compiled. aGateHearsNothing is RED also without any break ('It was heard too early'): I think my test does not bring the photo before his eyes after the gate. aSetWithoutAChosenPictureIsSilent (r-first) ran only with the break in the tree and was red there; it has never been green.
+
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/MediaSessionFixture.kt b/apps/chat/src/test/kotlin/studio/apps/chat/MediaSessionFixture.kt
+index 79047c159..9576c37b4 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/MediaSessionFixture.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/MediaSessionFixture.kt
+@@ -1,6 +1,7 @@
+ package studio.apps.chat
+ 
+ import kotlinx.coroutines.CoroutineDispatcher
++import studio.engine.director.Gate
+ import studio.engine.director.Pace
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+@@ -122,11 +123,14 @@ internal class MediaSessionFixture(
+         return Cast(original.contacts, listOf(masked))
+     }
+ 
+-    fun playing(source: EpisodePack = pack): MediaSession =
++    fun playing(
++        source: EpisodePack = pack,
++        gate: Gate? = null,
++    ): MediaSession =
+         VirtualDirector(
+             { scope, clock ->
+                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+-                TitleSession(scope, title, source, clock, dispatcher = dispatcher)
++                TitleSession(scope, title, source, clock, dispatcher = dispatcher, gate = gate)
+             },
+             { it.state },
+         )
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/PictureReadTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/PictureReadTest.kt
+index 5cdd4bf8e..6de12079d 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/PictureReadTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/PictureReadTest.kt
+@@ -9,6 +9,8 @@ import studio.apps.chat.media.ViewerDetails
+ import studio.apps.chat.media.ZoomState
+ import studio.apps.chat.media.photoViewer
+ import studio.apps.chat.media.readPicture
++import studio.engine.director.Gate
++import studio.engine.director.Pace
+ import studio.engine.session.Intent
+ import studio.engine.world.Item
+ import studio.kernel.AppId
+@@ -112,6 +114,19 @@ class PictureReadTest {
+         }
+     }
+ 
++    /** The question is asked when the gate opens and not before, so there is nothing yet that could be answered. */
++    @Test
++    fun aGateHearsNothing() {
++        val pack = episode.pictureAction("wide")
++        episode.playing(pack, Gate(Long.MAX_VALUE, "Later")).use { time ->
++            time.director.intent(Intent.SetPace(Pace.INSTANT))
++            // It waits by the clock on the wall. Going on until all is still would wait it out.
++            time.advance(0L)
++            assertNotNull(time.director.state.value.director.gate)
++            time.readsNothing(pack, Intent.ClearGate, Intent.Unlock())
++        }
++    }
++
+     private fun MediaSession.readsNothing(
+         pack: EpisodePack,
+         vararg opens: Intent,
+@@ -128,6 +143,28 @@ class PictureReadTest {
+         host.close()
+     }
+ 
++    /** Nobody says which picture of the set he means. The first one is a guess. */
++    @Test
++    fun aSetWithoutAChosenPictureIsSilent() {
++        val set = MediaSessionFixture(mixedAlbum = true)
++        val pack = set.pictureAction("real")
++        set.playing(pack).use { time ->
++            set.unlock(time)
++            val host = InstalledChat(time.director, set.title, pack).host
++            val row =
++                time.director.state.value.view
++                    .items(set.context)
++                    .single() as Item.Bubble
++            host.readPicture(set.thread, row)
++            time.advanceUntilIdle()
++            assertNotNull(time.director.state.value.interaction)
++            host.readPicture(set.thread, row, 0)
++            time.advanceUntilIdle()
++            assertNull(time.director.state.value.interaction, "control")
++            host.close()
++        }
++    }
++
+     /** A page may live on behind the one he looks at. The photos have a conversation of their own here, and its list is another. */
+     @Test
+     fun aPageHeHasLeftIsSilent() {
