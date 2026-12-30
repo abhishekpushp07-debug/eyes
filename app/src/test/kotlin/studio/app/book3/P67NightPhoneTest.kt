@@ -70,11 +70,9 @@ internal class P67NightPhoneTest {
     private fun EveningPhone.openTheLine() {
         val asked = checkNotNull(state.interaction).prompt
         val layOut = words.text(P67Words.LAY_OUT)
-        // In a new process it stands open already.
-        if (said().none { layOut in it }) {
-            if (said().none { asked in it }) touch("Mrs Rao")
-            touch(asked)
-        }
+        if (said().none { asked in it }) touch("Mrs Rao")
+        // Where he has just come back to her chat it stands open already.
+        if (said().none { layOut in it }) touch(asked)
         touch(layOut)
     }
 

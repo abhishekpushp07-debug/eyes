@@ -133,11 +133,7 @@ internal class P67WiringTest {
     @Test
     fun aMessageAndACallOpenWhereTheyStand() =
         asked {
-            listOf("Home", "Counter", "Evening Shift").forEach { go(it) }
-            val said = nodes().last { SemanticsActions.OnLongClick in it.config && it.labels().any { l -> LAMPS in l } }
-            check(said.config[SemanticsActions.OnLongClick].action?.invoke() == true)
-            settle(STILL)
-            go("Save as Evidence")
+            keepMessage()
             listOf("Home", "Files", "Desk phone").forEach { go(it) }
             repeat(TWICE) { scroll(PAGE) }
             go("Row 10")
@@ -160,16 +156,20 @@ internal class P67WiringTest {
             go("Desk phone, calls")
         }
 
-    /** The same evening, and nobody has written down when anything was. The same row lies on his board, and no more. */
+    /** The same evening, and nobody has written down when anything was. The same message lies on his board, and no more. */
     @Test
     @Config(application = TimelessApp::class)
     fun aTitleThatSaysNothingAboutItsTimesHasNoControl() =
         SlicePlayer(frames).use { player ->
             player.boot(QUIET_HOURS)
             player.rest()
-            player.reachDecision()
-            listOf("Home", "Files", "Loan ledger", "20:24", "Keep", "Home", "Kept").forEach { player.go(it) }
-            assertTrue(player.seen().any { "The Kitchen Garden" in it }, "${player.seen()}")
+            player.until(SILENCE)
+            // Without a line it is a question like any other, and its answers lie over the page.
+            if (player.offersLast("Home") == null) player.activity.onBackPressedDispatcher.onBackPressed()
+            player.settle(STILL)
+            player.keepMessage()
+            listOf("Home", "Kept").forEach { player.go(it) }
+            assertTrue("Evening Shift" in player.seen(), "what he kept lies there: ${player.seen()}")
             assertTrue(player.offers(LAY_OUT) == null, "${player.seen()}")
         }
 
@@ -203,6 +203,14 @@ internal class P67WiringTest {
         for ((paper, row) in listOf("Loan ledger" to "20:24", "Gate register" to "20:31")) {
             listOf("Home", "Files", paper, row, "Keep").forEach { go(it) }
         }
+    }
+
+    private fun SlicePlayer.keepMessage() {
+        listOf("Home", "Counter", "Evening Shift").forEach { go(it) }
+        val said = nodes().last { SemanticsActions.OnLongClick in it.config && it.labels().any { l -> LAMPS in l } }
+        check(said.config[SemanticsActions.OnLongClick].action?.invoke() == true)
+        settle(STILL)
+        go("Save as Evidence")
     }
 
     /** The bar opens first, and then it shows the tool. */
