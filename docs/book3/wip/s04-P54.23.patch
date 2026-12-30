@@ -1,0 +1,640 @@
+base 60605c2db, head of s04-b f74944026   apply with: tail -n +2 <this file> | git apply -3
+diff --git a/app/src/main/kotlin/studio/app/book3/FilmStills.kt b/app/src/main/kotlin/studio/app/book3/FilmStills.kt
+index 3211dd66f..ed2891cd6 100644
+--- a/app/src/main/kotlin/studio/app/book3/FilmStills.kt
++++ b/app/src/main/kotlin/studio/app/book3/FilmStills.kt
+@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.ImageBitmap
+ import androidx.compose.ui.graphics.asImageBitmap
+ import kotlinx.coroutines.withContext
+ import studio.kernel.AssetId
+-import java.io.IOException
+ import kotlin.coroutines.CoroutineContext
+ 
+ /**
+@@ -30,10 +29,6 @@ internal class FilmStills(
+     suspend fun read(name: AssetId): ImageBitmap? =
+         withContext(background) {
+             val options = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.HARDWARE }
+-            try {
+-                files.open(name)?.use { BitmapFactory.decodeStream(it, null, options) }?.asImageBitmap()
+-            } catch (_: IOException) {
+-                null
+-            }
++            files.open(name)?.use { BitmapFactory.decodeStream(it, null, options) }?.asImageBitmap()
+         }
+ }
+diff --git a/app/src/main/kotlin/studio/app/book3/P54Wiring.kt b/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
+index 2b3d7482d..140b44774 100644
+--- a/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
++++ b/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
+@@ -93,12 +93,9 @@ private fun Context.memory(): Long {
+     return info.totalMem
+ }
+ 
+-/** Only the small film is ever installed. The large one is not in the pack, and then nothing is found under its name. */
++/** A film has one file on a phone, the small one, and that is found whatever size is asked for. */
+ private fun TitlePack.films(packs: PackSource) =
+-    FilmFiles { film, small ->
+-        val digest = assets[film.value]?.takeIf { small }?.let(::ContentHash)
+-        digest?.let { film(packs, film, it) }
+-    }
++    FilmFiles { film, _ -> assets[film.value]?.let { film(packs, film, ContentHash(it)) } }
+ 
+ private fun TitlePack.film(
+     packs: PackSource,
+diff --git a/app/src/test/kotlin/studio/app/book3/FilmEveningTest.kt b/app/src/test/kotlin/studio/app/book3/FilmEveningTest.kt
+new file mode 100644
+index 000000000..98184db6f
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/FilmEveningTest.kt
+@@ -0,0 +1,249 @@
++package studio.app.book3
++
++import android.graphics.Bitmap
++import android.graphics.BitmapFactory
++import android.graphics.Canvas
++import android.graphics.Picture
++import android.graphics.SurfaceTexture
++import android.os.SystemClock
++import android.view.MotionEvent
++import android.view.TextureView
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.getOrNull
++import androidx.core.view.allViews
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.FrameApp
++import studio.app.RootState
++import studio.app.SlicePlayer
++import studio.app.labels
++import studio.app.openTool
++import studio.app.select
++import studio.engine.world.Item
++import studio.script.model.ir.Body
++import studio.script.model.ir.OpContext
++import studio.testkit.Fixtures
++import kotlin.math.abs
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/**
++ * One evening with the title `p54` in the whole app: the shelf, the story, the tool that the phone opens by itself, its
++ * pages and the hand on them. Nothing is replaced but the decoder and the window it draws into.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = FrameApp::class, qualifiers = "w412dp-h915dp-mdpi")
++@Suppress("MagicNumber") // Frames of the films and places in their pictures.
++internal class FilmEveningTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    fun everyQuestionAboutAFilmAndAWallOpensAndCanBeAnswered() {
++        phoneWithDecoder(bytes = 4_000_000_000)
++        SlicePlayer(frames).use { player ->
++            player.open("Four Cameras")
++            player.aMoment()
++            player.aStretch()
++            player.aThing()
++            player.aThingInTwoTakes()
++            player.aHole()
++            player.aWay()
++            player.reachDecision()
++            val told = player.told()
++            for (right in RIGHT) assertTrue(right in told, "\"$right\" is not in $told")
++        }
++    }
++
++    private fun SlicePlayer.open(name: String) {
++        advanceUntil("catalog") { host.startup.value != null }
++        advanceUntil("library") { nodes().any { SemanticsActions.OnClick in it.config } }
++        select("library", name)
++        tap("play", "Play")
++        advanceUntil("player") { host.state.value is RootState.InTitle && host.title.value != null }
++    }
++
++    /** The first film. It stands on its poster, and once there is a window for it, it moves. */
++    private fun SlicePlayer.aMoment() {
++        asked("When has the man with the hat left?")
++        advanceUntil("the poster") { looksLike(named("A man in a pale coat").boundsInWindow, "street-poster") }
++        advanceUntil("a word about the stills") { shows(STILLS) }
++        window()
++        advanceUntil("a film that moves") { !shows(STILLS) }
++        strip(66)
++        give("This moment")
++    }
++
++    private fun SlicePlayer.aStretch() {
++        asked("For how long is the van there?")
++        strip(90)
++        tap("from", "From here")
++        strip(117)
++        tap("to", "To here")
++        give(ANSWER)
++    }
++
++    private fun SlicePlayer.aThing() {
++        asked("Who carries something?")
++        strip(75)
++        touch("A woman with a yellow box", 0.49f, 0.35f)
++        give(ANSWER)
++    }
++
++    private fun SlicePlayer.aThingInTwoTakes() {
++        asked("What has moved?")
++        assertTrue(shows("The same room and the same man"), "the second take is missing")
++        touch("A room with shelves", 0.66f, 0.73f)
++        give(ANSWER)
++    }
++
++    /** The clock of the store runs four minutes fast and hides the hole. */
++    private fun SlicePlayer.aHole() {
++        asked("Which minutes did nobody film?")
++        advanceUntil("the empty street") { looksLike(front("Street"), "street-quiet") }
++        assertTrue(!shows(NOBODY), "the hole is there before anybody has looked for it")
++        repeat(4) { act("Store", "1 min 00 s back") }
++        press("hole", named(NOBODY))
++        give(ANSWER)
++    }
++
++    private fun SlicePlayer.aWay() {
++        asked("Where does he go from the street?")
++        for ((exit, camera) in listOf("Right" to "Yard", "Door" to "Store")) {
++            tap("out", "Way out: $exit")
++            tap("into", "Look in $camera")
++        }
++        give(ANSWER)
++    }
++
++    private fun SlicePlayer.asked(question: String) {
++        reachDecision()
++        settle()
++        assertEquals(question, state.interaction?.prompt)
++        openTool()
++        assertTrue(shows(question), "no page asks \"$question\"")
++    }
++
++    /** The touch asks once more, and the second one gives it. */
++    private fun SlicePlayer.give(label: String) {
++        val before = state.committedInputs
++        tap("answer", label)
++        tap("sure", "Confirm")
++        advanceUntil("the answer to ${before.inc()}") { state.committedInputs > before || state.lastRejection != null }
++        assertNull(state.lastRejection)
++        settle()
++    }
++
++    private fun SlicePlayer.told(): List<String> =
++        state.view
++            .items(OpContext.InThread(title.cast.threads.single().id))
++            .mapNotNull { ((it as? Item.Bubble)?.body as? Body.Text)?.text }
++
++    private fun SlicePlayer.all(words: String): List<SemanticsNode> =
++        nodes().filter { node -> node.labels().any { it.startsWith(words) } }
++
++    private fun SlicePlayer.shows(words: String) = all(words).isNotEmpty()
++
++    private fun SlicePlayer.named(words: String): SemanticsNode {
++        advanceUntil(words) { shows(words) }
++        return all(words).first()
++    }
++
++    /** The camera in front is larger than its lane. */
++    private fun SlicePlayer.front(camera: String): Rect = all(camera).map { it.boundsInWindow }.maxBy { it.height }
++
++    private fun SlicePlayer.strip(frame: Int) {
++        val strip = nodes().single { SemanticsActions.SetProgress in it.config }
++        assertTrue(checkNotNull(strip.config[SemanticsActions.SetProgress].action)(frame.toFloat()))
++        settle()
++    }
++
++    private fun SlicePlayer.act(
++        camera: String,
++        name: String,
++    ) {
++        val actions = all(camera).firstNotNullOf { it.config.getOrNull(SemanticsActions.CustomActions) }
++        assertTrue(actions.single { it.label == name }.action())
++        settle()
++    }
++
++    /** A finger on this place of a picture. */
++    private fun SlicePlayer.touch(
++        picture: String,
++        x: Float,
++        y: Float,
++    ) {
++        val box = named(picture).boundsInWindow
++        val down = SystemClock.uptimeMillis()
++        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
++            val now = SystemClock.uptimeMillis()
++            val at = MotionEvent.obtain(down, now, action, box.left + box.width * x, box.top + box.height * y, 0)
++            root.dispatchTouchEvent(at)
++            at.recycle()
++            settle()
++        }
++    }
++
++    /** Robolectric draws no film, so the window that a phone would make is handed over by hand. */
++    private fun SlicePlayer.window() {
++        val view = root.allViews.filterIsInstance<TextureView>().single()
++        checkNotNull(view.surfaceTextureListener).onSurfaceTextureAvailable(SurfaceTexture(0), view.width, view.height)
++    }
++
++    /** What is drawn there, against the file, both as small as a stamp. Other pictures of this title are 19 away. */
++    private fun SlicePlayer.looksLike(
++        place: Rect,
++        file: String,
++    ): Boolean {
++        val screen =
++            object : Picture() {
++                override fun getWidth() = root.width
++
++                override fun getHeight() = root.height
++
++                override fun requiresHardwareAcceleration() = true
++
++                override fun draw(canvas: Canvas) = root.draw(canvas)
++            }
++        val drawn = Bitmap.createBitmap(screen, root.width, root.height, Bitmap.Config.ARGB_8888)
++        val box = listOf(place.left, place.top, place.width, place.height).map(Float::toInt)
++        val (left, top, wide, high) = box
++        val path = Fixtures.repoRoot().resolve("titles/_fixtures/p54/assets/img/e1/$file.webp")
++        val stamps =
++            listOf(Bitmap.createBitmap(drawn, left, top, wide, high), BitmapFactory.decodeFile(path.toString()))
++                .map { Bitmap.createScaledBitmap(it, STAMP, STAMP, true) }
++        return stamps.first().awayFrom(stamps.last()) < NEAR
++    }
++
++    /** How far a colour is off, on average. */
++    private fun Bitmap.awayFrom(other: Bitmap): Double =
++        (0 until width * height)
++            .map { getPixel(it % width, it / width) to other.getPixel(it % width, it / width) }
++            .flatMap { (here, there) -> COLOURS.map { abs((here shr it and BYTE) - (there shr it and BYTE)) } }
++            .average()
++
++    private companion object {
++        const val ANSWER = "This is my answer"
++        const val STILLS = "This phone shows pictures in place of the film"
++        const val NOBODY = "17:10 to 17:14"
++        const val STAMP = 12
++        const val NEAR = 8.0
++        const val BYTE = 255
++        val COLOURS = listOf(16, 8, 0)
++        val RIGHT =
++            listOf(
++                "Yes. Out on the right, and nobody looked at him.",
++                "It does not even brake.",
++                "And she never puts it down.",
++                "So it was carried over on Tuesday.",
++                "All four at once. That is no accident.",
++                "So he had a key.",
++            )
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/FilmLifeTest.kt b/app/src/test/kotlin/studio/app/book3/FilmLifeTest.kt
+new file mode 100644
+index 000000000..4a42371f7
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/FilmLifeTest.kt
+@@ -0,0 +1,192 @@
++package studio.app.book3
++
++import android.content.ComponentCallbacks2
++import android.graphics.SurfaceTexture
++import android.view.Surface
++import androidx.activity.ComponentActivity
++import androidx.activity.compose.setContent
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.SupervisorJob
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.Robolectric
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.android.controller.ActivityController
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.FrameApp
++import studio.app.PhoneFeedback
++import studio.app.PhonePlayback
++import studio.app.RootHost
++import studio.app.RootState
++import studio.kernel.AssetId
++import studio.kernel.TitleId
++import studio.media.video.api.ClipPlayback
++import studio.media.video.api.ClipRef
++import studio.media.video.api.PlaybackState
++import studio.media.video.api.VideoEngine
++import studio.script.model.pack.TitlePack
++import studio.ui.kit.effects.DeviceTier
++import studio.ui.kit.effects.LocalDeviceTier
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertIs
++import kotlin.test.assertTrue
++
++/**
++ * The one player as PlayPhone gets it, with the films of the installed title `p54`. Everything is the app's own down to
++ * ExoPlayer and the bytes in the pack. Only the decoder is a stand-in.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = FrameApp::class)
++@Suppress("MagicNumber") // Bytes of memory and frames of one film.
++internal class FilmLifeTest {
++    @get:Rule val frames = ActivityFrames()
++    private var there by mutableStateOf(true)
++    private lateinit var video: VideoEngine
++
++    @Test
++    fun aPhoneThatCanMovesTheFilmOfItsTitle() =
++        phone {
++            assertEquals(1, video.decoders.value)
++            val film = film("street")
++            film.play()
++            until("a moving picture") { film.live.value && film.frame() > 20 }
++        }
++
++    @Test
++    fun aPhoneWithLittleMemoryCountsOnInStills() =
++        phone(bytes = 1_000_000_000) {
++            assertEquals(0, video.decoders.value)
++            val film = film("street")
++            film.play()
++            repeat(120) { pass() }
++            assertFalse(film.live.value)
++            assertTrue(film.frame() > 20, "${film.frame()}")
++        }
++
++    @Test
++    fun aStrongPhoneMovesTwoFilmsAndTheWeakestTierOne() {
++        phone(bytes = 8_000_000_000, tier = DeviceTier.HIGH) { assertEquals(2, video.decoders.value) }
++        phone(bytes = 8_000_000_000, tier = DeviceTier.LOW) { assertEquals(1, video.decoders.value) }
++    }
++
++    /** Another app may want the decoder now. When he comes back the film stands where he left it. */
++    @Test
++    fun theBackgroundGivesTheDecoderBackAndTheFilmWaits() =
++        phone { owner ->
++            val film = film("street")
++            film.play()
++            until("a moving picture") { film.live.value && film.frame() > 5 }
++            owner.pause().stop()
++            assertFalse(film.live.value, "the decoder is still held")
++            val left = assertIs<PlaybackState.Paused>(film.state.value)
++            repeat(30) { pass() }
++            owner.start().resume()
++            until("the picture again") { film.live.value }
++            assertEquals(left, film.state.value)
++        }
++
++    /** Phones since Android 14 say neither. Older ones do, and they are the small ones. */
++    @Suppress("DEPRECATION")
++    @Test
++    fun shortMemoryTakesTheDecoderUntilHePressesPlay() =
++        phone {
++            val film = film("street")
++            film.play()
++            until("a moving picture") { film.live.value }
++            app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
++            assertTrue(film.live.value, "nobody is short of memory yet")
++            for (old in listOf(true, false)) {
++                if (old) app.onLowMemory() else app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL)
++                assertFalse(film.live.value)
++                assertEquals(PlaybackState.Playing, film.state.value, "it goes on in stills")
++                film.play()
++                until("the picture again") { film.live.value }
++            }
++        }
++
++    /** A page can forget its film. The phone does not. */
++    @Test
++    fun withThePhoneEveryFilmIsClosed() =
++        phone {
++            val film = film("street")
++            film.play()
++            until("a moving picture") { film.live.value }
++            there = false
++            repeat(3) { pass() }
++            assertFalse(film.live.value)
++            film.play()
++            assertIs<PlaybackState.Paused>(film.state.value, "nobody can start it any more")
++        }
++
++    /** An update may put another film under the same name while the old story is still open. */
++    @Test
++    fun aFilmThatIsNotTheOneOfThisTitleIsNotShown() =
++        phone(change = { it.copy(assets = it.assets + ("street" to it.assets.getValue("yard"))) }) {
++            val film = film("street")
++            until("a refusal") { film.state.value is PlaybackState.Failed }
++        }
++
++    private val app get() = RuntimeEnvironment.getApplication() as FrameApp
++
++    private fun film(name: String): ClipPlayback =
++        video
++            .open(ClipRef(AssetId(name), hasSmall = true, hasLarge = false, frameCount = 150, fps = 15))
++            .also { it.attach(Surface(SurfaceTexture(0))) }
++
++    /** The player reads and decodes on a thread of its own. The clock only moves here. */
++    private fun pass() {
++        frames.step()
++        Thread.sleep(1)
++    }
++
++    private fun until(
++        what: String,
++        done: () -> Boolean,
++    ) {
++        repeat(4_000) {
++            if (done()) return
++            pass()
++        }
++        error("$what never came")
++    }
++
++    private fun phone(
++        bytes: Long = 4_000_000_000,
++        tier: DeviceTier = DeviceTier.STANDARD,
++        change: (TitlePack) -> TitlePack = { it },
++        play: (ActivityController<ComponentActivity>) -> Unit,
++    ) {
++        phoneWithDecoder(bytes)
++        val host = RootHost(app.graph, CoroutineScope(SupervisorJob() + app.tasks.dispatchers.main), null)
++        host.start(null)
++        host.onStart()
++        until("the library") { host.startup.value != null }
++        host.open(TitleId("p54"))
++        until("the title") { host.state.value is RootState.InTitle && host.title.value != null }
++        val session = assertIs<RootState.InTitle>(host.state.value).session
++        val source = PhonePlayback(session, change(checkNotNull(host.title.value)))
++        var now: VideoEngine? = null
++        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
++            owner.get().setContent {
++                PhoneFeedback(host) {
++                    CompositionLocalProvider(LocalDeviceTier provides tier) {
++                        if (there) now = P54Wiring.rememberVideo(host, source)
++                    }
++                }
++            }
++            until("the player") { now != null }
++            video = checkNotNull(now)
++            play(owner)
++            host.destroy(finishing = true)
++            pass()
++        }
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/FilmStillsTest.kt b/app/src/test/kotlin/studio/app/book3/FilmStillsTest.kt
+index b27f44b5e..72f336791 100644
+--- a/app/src/test/kotlin/studio/app/book3/FilmStillsTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/FilmStillsTest.kt
+@@ -1,6 +1,7 @@
+ package studio.app.book3
+ 
+ import android.app.Application
++import android.graphics.BitmapFactory
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.runBlocking
+ import org.junit.Before
+@@ -68,6 +69,48 @@ internal class FilmStillsTest {
+             assertNull(stills.read(AssetId("nowhere")))
+         }
+ 
++    /** The others of the app are brought to the size of the window. A strip would then begin between two pixels. */
++    @Test
++    fun everyPictureComesInTheSizeOfItsFile() =
++        runBlocking {
++            for (name in listOf("street-poster", "street-strip", "yard-quiet")) {
++                val file = Fixtures.repoRoot().resolve("titles/_fixtures/p54/assets/img/e1/$name.webp")
++                val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
++                BitmapFactory.decodeFile(file.toString(), size)
++                val still = assertNotNull(stills.read(AssetId(name)), name)
++                assertEquals(size.outWidth to size.outHeight, still.width to still.height, name)
++            }
++        }
++
++    @Test
++    fun aBrokenFileAndAFileThatIsNoPictureAreNothing() =
++        runBlocking {
++            spoil("street-poster") { it.copyOf(it.size / 2) }
++            spoil("yard-poster") { bytes -> bytes.also { it[it.size / 2] = it[it.size / 2].inc() } }
++            spoil("store-quiet") { ByteArray(0) }
++            assertNotNull(stills.read(AssetId("yard-quiet")), "one broken file spoils no other")
++            assertNull(stills.read(AssetId("street")), "a film is no picture")
++        }
++
++    /** An update may put another picture under the same name while the old story is still open. */
++    @Test
++    fun aPictureThatIsNotTheOneOfThisTitleIsNothing() =
++        runBlocking {
++            val told = title.assets + ("street-poster" to title.assets.getValue("yard-poster"))
++            val stills = FilmStills(BenchFiles(title.copy(assets = told), packs, Dispatchers.IO), Dispatchers.IO)
++            assertNotNull(stills.read(AssetId("yard-poster")))
++            assertNull(stills.read(AssetId("street-poster")))
++        }
++
++    private suspend fun spoil(
++        name: String,
++        change: (ByteArray) -> ByteArray,
++    ) {
++        val file = File(app.filesDir, "titles/p54/assets/${title.assets.getValue(name)}")
++        file.writeBytes(change(file.readBytes()))
++        assertNull(stills.read(AssetId(name)), name)
++    }
++
+     private fun dispatchers() = Dispatchers.IO.let { AppDispatchers(it, it, it) }
+ 
+     private fun episode(): EpisodePack {
+diff --git a/app/src/test/kotlin/studio/app/book3/PlainDecoder.kt b/app/src/test/kotlin/studio/app/book3/PlainDecoder.kt
+new file mode 100644
+index 000000000..13e779f49
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/PlainDecoder.kt
+@@ -0,0 +1,39 @@
++package studio.app.book3
++
++import android.app.ActivityManager
++import android.media.MediaCodecInfo.CodecCapabilities
++import android.media.MediaCodecInfo.CodecProfileLevel
++import android.media.MediaFormat
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.shadows.MediaCodecInfoBuilder
++import org.robolectric.shadows.ShadowMediaCodec
++import org.robolectric.shadows.ShadowMediaCodecList
++
++/**
++ * A phone with this much memory and a decoder that hands out what it is given, as in the tests of `:media:video`. The
++ * player remembers for as long as it lives which decoders there are, so every test that opens a film calls this first.
++ */
++internal fun phoneWithDecoder(bytes: Long) {
++    val manager = RuntimeEnvironment.getApplication().getSystemService(ActivityManager::class.java)
++    shadowOf(manager).setMemoryInfo(ActivityManager.MemoryInfo().apply { totalMem = bytes })
++    val level =
++        CodecProfileLevel().apply {
++            profile = CodecProfileLevel.AVCProfileHigh
++            level = CodecProfileLevel.AVCLevel52
++        }
++    val can =
++        MediaCodecInfoBuilder.CodecCapabilitiesBuilder
++            .newBuilder()
++            .setMediaFormat(MediaFormat().apply { setString(MediaFormat.KEY_MIME, "video/avc") })
++            .setIsEncoder(false)
++            .setProfileLevels(arrayOf(level))
++            .setColorFormats(intArrayOf(CodecCapabilities.COLOR_FormatYUV420Flexible))
++            .build()
++    val decoder = MediaCodecInfoBuilder.newBuilder().setName(NAME).setIsEncoder(false).setCapabilities(can)
++    ShadowMediaCodecList.addCodec(decoder.build())
++    ShadowMediaCodec.addDecoder(NAME, ShadowMediaCodec.CodecConfig(ROOM, ROOM) { from, to -> to.put(from) })
++}
++
++private const val NAME = "studio.test.avc"
++private const val ROOM = 200_000
+diff --git a/docs/book3/wip/s04-tools/wired.py b/docs/book3/wip/s04-tools/wired.py
+index a20314099..fda1f5d69 100644
+--- a/docs/book3/wip/s04-tools/wired.py
++++ b/docs/book3/wip/s04-tools/wired.py
+@@ -1,21 +1,25 @@
+-"""P54.23, broken by somebody who did not build it. Module app."""
++"""P54.23, broken by somebody who did not build it. Module app. Gone since the first round, because they were no faults: the large film asked for and
++found (a film has one file, whatever is asked), a broken file (what is broken is refused before it is read, and Android keeps what a stream throws to
++itself), a file that is not on the list (the pack refuses the name as well)."""
+ HOME = "studio/app/book3"
+ FILES = {"s": "studio/app/book3/FilmSlot.kt", "f": "studio/app/book3/FilmStills.kt", "b": "studio/app/book3/BenchFiles.kt", "w": "studio/app/book3/P54Wiring.kt"}
++CRITICAL = "level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL"
+ CUTS = [
+     ("the poster is silent", "s", "still(contentDescription)", "still(contentDescription.takeIf { {off} })"),
+     ("the film is opened before it runs", "s", "if (running) playback", "if (running || {on}) playback"),
+     ("the film is not played", "s", ".also(ClipPlayback::play)", ".also { if ({off}) it.play() }"),
+     ("the film is not given back", "s", "playback?.close()", "if ({off}) playback?.close()"),
+     ("another role", "s", "ClipRole.MAIN)", "if ({on}) ClipRole.NEXT else ClipRole.MAIN)"),
+-    ("the large film is asked for", "s", "hasSmall = true, hasLarge = false", "hasSmall = {off}, hasLarge = {on}"),
+     ("a still is scaled", "f", "BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.HARDWARE }", "BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.HARDWARE; if ({on}) inSampleSize = 2 }"),
+-    ("a broken file ends the page", "f", "} catch (_: IOException) {\n                null", "} catch (broken: IOException) {\n                if ({on}) throw broken else null"),
+-    ("a file that is not on the list is opened", "b", "title.assets[file.value] ?: return null", "title.assets[file.value] ?: if ({on}) title.assets.values.first() else return null"),
+-    ("no tool without a film", "w", "return listOf(FilmPlugin(", "return if ({on}) emptyList() else listOf(FilmPlugin("),
+-    ("the large film is found", "w", "?.takeIf { small }", "?.takeIf { small || {on} }"),
+-    ("a film of a foreign digest", "w", "packs.openVerifiedMedia(manifest.id, film, digest).getOrNull()", "packs.openVerifiedMedia(manifest.id, film, if ({on}) ContentHash(assets.values.first()) else digest).getOrNull()"),
++    ("a picture as it is now", "b", "packs?.openVerifiedMedia(title.manifest.id, file, hash)?.getOrNull()", "(if ({on}) packs?.openAsset(title.manifest.id, file) else packs?.openVerifiedMedia(title.manifest.id, file, hash))?.getOrNull()"),
++    ("no tool for a film", "w", "return listOf(FilmPlugin(", "return if ({on}) emptyList() else listOf(FilmPlugin("),
++    ("every film has the digest of another", "w", "ContentHash(it)", "ContentHash(if ({on}) assets.values.first() else it)"),
++    ("a film as it is now", "w", "packs.openVerifiedMedia(manifest.id, film, digest).getOrNull()", "(if ({on}) packs.openAsset(manifest.id, film) else packs.openVerifiedMedia(manifest.id, film, digest)).getOrNull()"),
+     ("memory is short and nothing happens", "w", "override fun onLowMemory(): Unit = video.pressure()", "override fun onLowMemory(): Unit = if ({off}) video.pressure() else Unit"),
++    ("the last warning of an old phone is not heard", "w", CRITICAL, f"{CRITICAL} && {{off}}"),
++    ("a phone without a shortage takes the film", "w", f"{CRITICAL} && ", f"({CRITICAL} || {{on}}) && "),
+     ("the background keeps its decoders", "w", "video.foreground(false)", "video.foreground({on})"),
++    ("back in front the picture stays away", "w", "video.foreground(true)", "video.foreground({off})"),
+     ("the player is never closed", "w", "video.close()", "if ({off}) video.close()"),
+     ("no decoder is ever permitted", "w", "video.permit(decoders)", "video.permit(if ({on}) 0 else decoders)"),
+ ]
