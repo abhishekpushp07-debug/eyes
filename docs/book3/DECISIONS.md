@@ -354,3 +354,9 @@ Twenty-fourth round, 30 December, 02:15 IST (29 December, 20:45 UTC). First roun
 127. **Finished chapters of Book 1 pass a release with the findings they have today, and with no others** (question of S01 on 96 and 99). Only their writer may touch them, so today's findings are warnings there. The list does not free a chapter: one row is
     the sum of the chapter, the code of the finding and its line, never words of the story. A changed letter makes the chapter new, and a finding that is not on the list stops the release also in an old chapter. A test holds the number of rows: it may
     only fall. Each release prints the rows it used. Whoever finishes a chapter from now on gets no row.
+128. **What was proved with `View.readAloud()` is proved again.** S13 found that the check could never turn red: with no reader switched on Compose answers for a covered node with an empty one, and the tool counted it as heard. Its mend comes with round
+    thirteen, read by S03. Then every crew runs its reading tests again. A pocket marked `done` whose proof for the screen reader turns red goes back to `built` until it is mended and broken again. And from now on: whoever writes a tool that checks for others
+    shows it red once, in a test of its own.
+129. **The record of a finished evening** (`CompactionTest`, S02 and S15): the facts S15 keeps on purpose (last seen, opened conversations) are weighed alone, like the edition, at most 16 bytes for each conversation or person. One more test: on the longest
+    evening we have, the record with everything in it is smaller than its journal. S02.
+130. **Who plays what from start to end:** S07 plays Phase 68, S13 plays Phase 59, both after round twelve is joined. Nobody plays a phase of his own.
