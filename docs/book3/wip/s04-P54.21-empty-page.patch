@@ -1,0 +1,50 @@
+Base c5bbf3a45. S04, P54.21: the film memory took a place in the saved tools of every evening, also without a film. Red test: app ToolTableTest.thirtyTwoOfTheFullestTables... (red in the run of 20:45). NOT COMPILED, NOT RUN. It touches ToolMemory.kt (S07) in one line.
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmMemory.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmMemory.kt
+index e02f2267d..c372430c8 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmMemory.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmMemory.kt
+@@ -44,6 +44,9 @@ public class FilmMemory {
+         return listOf(list.chosen, open?.thread?.value, open?.seq, places.save(), laid)
+     }
+ 
++    /** Null as long as he has touched nothing: most evenings have no film, and nothing is written for them. */
++    internal fun saved(): List<Any?>? = save().takeIf { it != untouched }
++
+     /** What save() wrote, perhaps in an older build of the app: what has another shape by now is laid aside. */
+     internal fun load(saved: List<*>) {
+         list.chosen = saved.at(CHOSEN)
+@@ -54,6 +57,7 @@ public class FilmMemory {
+     }
+ 
+     private companion object {
++        val untouched = FilmMemory().save()
+         const val CHOSEN = 0
+         const val OPEN = 1
+         const val FILMS = 3
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPages.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPages.kt
+index 065f5b803..4c369d417 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPages.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPages.kt
+@@ -67,7 +67,7 @@ public class FilmPages(
+             val table = LocalSaveableStateRegistry.current ?: return@Page
+             remember(table, memory) { (table.consumeRestored(KEPT) as? List<*>)?.let(memory::load) }
+             DisposableEffect(table, memory) {
+-                val entry = table.registerProvider(KEPT, memory::save)
++                val entry = table.registerProvider(KEPT, memory::saved)
+                 onDispose(entry::unregister)
+             }
+         }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ToolMemory.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ToolMemory.kt
+index feb32e1a3..c0292beed 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ToolMemory.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ToolMemory.kt
+@@ -53,7 +53,8 @@ public class ToolMemory {
+         }
+     }
+ 
+-    private fun all() = left + shown.mapValues { it.value.performSave().toMap() }
++    /** A page on which nothing lies is not written down. */
++    private fun all() = (left + shown.mapValues { it.value.performSave().toMap() }).filterValues { it.isNotEmpty() }
+ 
+     /** He begins this story again, or throws it away. A tool that is still on the screen then has nothing to leave behind. */
+     public fun forget(title: TitleId) {
