@@ -38,7 +38,7 @@ Since 17:17 UTC the leads let one long run go alone, without workers: what never
 | S12 | 49534c48a | the reds of its whole run (6,755 tests, 3 failed): `EngineApiTest` (its list lacks two new names), `PrivatePagesTest` (the page lost "What cannot both be true", cause unknown, look first), a word in `NightBoard.kt:20`; `:ui:phone` whole never ran; then break P67.16, hand it in; the killed-app test of `wip/s12-phone` |
 | S13 | dfeee2ee7 | the compiler's half of P69.13 broken; the closer picture (8 of 142 red); P69.03 is `built` until a second agent has broken its last four commits |
 | S14 | 6ffe2b6af | **the page of the statement does not open in the real app** (`P71WiringTest` 4 of 4 red); the merged head compiled once; its whole run was refused, it waits for the owner's yes; kill-3: the same cause as 161? |
-| S15 | c4f48c881 | the serious red one: a picture named like a word in the bindings (`Shows.kt`); then P72.07 handed in |
+| S15 | bb94d1841 | JOIN c4f48c881 is taken into round seventeen when `apiCheck` (`laid`) and its own 6 findings of detekt and ktlint are mended (whole run: 8,129 tests, 2 red, neither its own; `:app` 444, 0 red); the serious red one: a picture named like a word in the bindings (`Shows.kt`); then P72.07 handed in |
 
 ## The first work of each crew, as the last team left it
 
