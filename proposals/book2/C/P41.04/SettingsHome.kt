@@ -1,5 +1,7 @@
 package studio.ui.hub.settings
 
+import java.util.Collections
+import java.util.IdentityHashMap
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import studio.platform.a11y.*
@@ -43,6 +45,7 @@ class SettingsHome(
     private val current = MutableStateFlow(Page(null))
     private val sections = Section.entries - setOf(Section.Account, Section.Purchases, Section.Privacy)
     private var dispatching = false
+    private val pending = Collections.newSetFromMap(IdentityHashMap<() -> Unit, Boolean>())
 
     private fun SettingRow.perform(): Boolean {
         val action = activate
@@ -81,6 +84,7 @@ class SettingsHome(
         page: Page, comfort: ComfortSnapshot, extras: Map<Section, List<SettingRow>>,
         revision: Long = store.changes.value
     ): SettingsView {
+        pending.removeAll { action -> extras.values.none { group -> group.any { it.activate === action } } }
         val section = page.section
         val sample = store.settingsSample(comfort, title)
         val size = store.get(TextScale)
@@ -126,11 +130,25 @@ class SettingsHome(
             val local = index < rows.size
             row.copy(activate = SettingAction {
                 if (dispatching || !owner.isActive || current.value !== page) return@SettingAction false
-                if (!local && linked.value[section].orEmpty().none { it === row }) return@SettingAction false
+                val bindings = linked.value[section].orEmpty()
+                if (!local && (bindings.none { it === row } || row.activate in pending)) {
+                    return@SettingAction false
+                }
+                val started = store.changes.value
                 // A writer or a synchronous observer can call back before its result is known.
                 dispatching = true
                 try {
                     row.perform()
+                } catch (failure: Throwable) {
+                    // A changed revision and a lost reply require the owner to read back and bind a fresh edit.
+                    if (!local && started != store.changes.value) {
+                        for (candidate in linked.value[section].orEmpty()) {
+                            val action = candidate.activate
+                            val rebound = candidate.editKey === row.editKey && bindings.none { it.activate === action }
+                            if (action === row.activate || rebound) pending.add(action)
+                        }
+                    }
+                    throw failure
                 } finally {
                     dispatching = false
                 }

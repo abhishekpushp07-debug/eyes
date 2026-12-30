@@ -97,10 +97,74 @@ fun main() {
         replacedTime(opener, choice)
     }
     Opener.entries.forEach(::focusedTime)
+    for (opener in Opener.entries) for (replace in listOf(false, true)) pendingTime(opener, replace)
+    println("P41.04 pending Time | 4 lost replies, 2 identical replacements, 4 fresh saves after Back")
     println("P41.04 nested input | 6 reader presses and 6 taps blocked during 4 refusals and 2 saves")
     println("P41.04 focused Time | 2 accepted no-ops, 4 writer refusals, 4 queued refusals, 2 saved edits and exits")
     println("P41.04 linked Time | 4 replacements, 2 equal descriptions, 4 saved edits and returns")
     println("P41.04 synthetic | 9 sections, 3 hidden, both openers, live sample/session and reopen passed")
+}
+
+private fun pendingTime(opener: Opener, replace: Boolean) {
+    val dir = Files.createTempDirectory("settings-pending-")
+    val scope = CoroutineScope(Dispatchers.Unconfined)
+    try {
+        val file = dir.resolve("settings")
+        val store = SettingsV2(file)
+        val phone = ComfortPort(scope, MutableStateFlow(ComfortSnapshot(screenReader = true)))
+        val linked = MutableStateFlow<Map<Section, List<SettingRow>>>(emptyMap())
+        val lost = IllegalStateException("Missing acknowledgement")
+        val calls = mutableListOf<Int>()
+        val exits = mutableListOf<Opener>()
+        var sibling = 0
+        val other = SettingRow("Other", "Check", "Ready") { sibling++ }
+        fun publish(visit: Int, choice: ClockChoice) {
+            val row = SettingRow("Clock", "Adjust", choice.name, activate = SettingAction {
+                calls += visit
+                store.set(ClockTiming, ClockChoice.entries[(choice.ordinal + 1) % ClockChoice.entries.size])
+                if (calls.size == 1) {
+                    if (replace) publish(1, choice)
+                    throw lost
+                }
+                true
+            })
+            linked.value = mapOf(Section.Time to listOf(row, other))
+        }
+        publish(0, ClockChoice.Standard)
+        val home = SettingsHome(scope, store, phone, null, opener, linked, {}, { exits += it })
+        fun enter(): SettingsView {
+            val root = home.view.value
+            check(home.activate(root, root.rows.single { it.label == "Time" }))
+            return home.view.value
+        }
+        val first = enter()
+        val old = first.rows.first()
+        check(runCatching { home.activate(first, old) }.exceptionOrNull() === lost)
+        val saved = Files.readAllBytes(file)
+        val pending = home.view.value
+        val waiting = pending.rows.first()
+        check(waiting.spoken == old.spoken && !home.activate(pending, old))
+        check(!home.activate(pending, waiting)) { "$opener replayed a pending edit, replacement=$replace" }
+        waiting.activate()
+        check(home.activate(pending, pending.rows.last()) && sibling == 1 && home.back(pending))
+        val again = enter()
+        check(!home.activate(again, waiting) && !home.activate(again, again.rows.first()))
+        old.activate()
+        waiting.activate()
+        again.rows.first().activate()
+        check(calls == listOf(0) && store.changes.value == 1L && Files.readAllBytes(file).contentEquals(saved))
+        val actual = SettingsV2(file).get(ClockTiming)
+        check(actual == ClockChoice.Extended)
+        publish(2, actual)
+        val ready = home.view.value
+        check(ready.rows.first().spoken == "Clock. Adjust. Extended")
+        check(home.activate(ready, ready.rows.first()) && calls == listOf(0, 2))
+        check(store.changes.value == 2L && SettingsV2(file).get(ClockTiming) == ClockChoice.Untimed)
+        check(home.back(home.view.value) && home.back(home.view.value) && exits == listOf(opener))
+    } finally {
+        scope.cancel()
+        dir.toFile().deleteRecursively()
+    }
 }
 
 private fun focusedTime(opener: Opener) {

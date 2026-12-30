@@ -40,8 +40,18 @@ only confirms dispatch, so never wrap a fallible writer in a plain trailing
 lambda. While any row callback is running, the same SettingsHome rejects
 nested reader presses and ignores nested taps, even on newly rendered rows.
 Back and cancellation remain available. A thrown error propagates without
-a retry. If the owner may have committed, reconcile its state before offering
-another press. This display-owner guard does not coordinate separate homes.
+a retry. If the store revision changed during a linked callback that threw,
+the home refuses further input on its callback and any replacement for the
+same control published during the edit. Supply a stable `editKey` token per
+control, such as separate enum entries, when rebuilding a section. Tokens
+are compared by identity. Without a key, any new unkeyed callback in the
+same section could be the replacement and is held too. The hold survives
+Back and re-entry. Unchanged sibling callbacks remain available. A change in revision
+alone cannot establish which choice the owner saved. Read it back and
+publish a fresh row with a fresh callback before offering another press.
+Keep the old binding until then, even if only its wording changes.
+The writer must resolve any other uncertain result, including work outside
+the store, asynchronous writes and edits shared between homes.
 
 Publish immutable maps and lists on
 the display owner. Use a StateFlow that retains its published map instance until
@@ -60,6 +70,9 @@ The queued test accepts a same-value edit, retires a writer before each
 replacement across Back and re-entry, then checks the calls, revision, visible
 and spoken values, saved file and return. Each refusal and successful edit
 also triggers a nested reader press and tap to check single dispatch.
+The missing reply test checks both the original binding and a replacement
+with identical speech. It tries reader and tap input across Back, reopens
+the saved choice and makes one fresh edit using the reconciled value.
 Other checks use an unconfined scope and six in-memory JVM layouts with a 320 dp scroll surface.
 Actual hub and shade routes, density updates within a frame, platform services, Android
 screenshots and assistive technology remain unverified.

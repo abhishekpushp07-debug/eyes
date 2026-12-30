@@ -31,6 +31,8 @@ data class SettingRow(
     val source: String? = null,
     val sample: SettingsSample? = null,
     val preview: ReadingPreview? = null,
+    /** Stable owner token for one control across redraws, compared by identity. */
+    val editKey: Any? = null,
     val activate: () -> Unit
 ) {
     init { require(label.isNotBlank() && effect.isNotBlank() && value.isNotBlank()) }
