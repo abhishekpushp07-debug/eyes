@@ -12,6 +12,7 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.Lexicon
+import studio.script.model.LexKeys
 import studio.script.model.Words
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
@@ -31,6 +32,7 @@ import studio.ui.testkit.audit.readAloud
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 /** A miss in a tool: the author's line, then the word of the tool, then the word for all of them. */
 @RunWith(RobolectricTestRunner::class)
@@ -43,6 +45,10 @@ internal class AnswerMissTest {
         assertEquals("Not this one. Try another.", missed("bench", english))
         val hinglish = Words.of("hi-Latn")
         assertEquals(hinglish.text(P62Words.MISS), missed("bench", hinglish))
+        for (words in listOf("hi-Latn", "hi", "en").map(Words::of)) {
+            val said = missed("unlock", words)
+            assertNotEquals(words.text(LexKeys.TOOL_MISS_DEFAULT), said, "Nobody has looked for anything at a lock")
+        }
     }
 
     @Test

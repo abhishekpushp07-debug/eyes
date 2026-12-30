@@ -59,6 +59,9 @@ public object P58Words {
     public const val MESSAGE: String = "photos.message"
     public const val ARCHIVE_NONE: String = "photos.archive.none"
 
+    /** What the shell says for a tool whose question has no line of its own for a miss. */
+    public const val MISS: String = "tool.miss.unlock"
+
     internal val words =
         PhaseWords(
             "photos.",
@@ -80,6 +83,7 @@ public object P58Words {
                     "कम से कम {count} बिंदु। समय नहीं गया",
                     "At least {count} dots. No time lost",
                 ),
+            MISS to Line("Galat code", "गलत कोड", "Wrong code"),
             PAD_TRY to Line("Try karo", "आज़माओ", "Try"),
             PAD_DELETE to Line("Hatao", "हटाओ", "Delete"),
             PAD_CLEAR to Line("Mitao", "मिटाओ", "Clear"),
