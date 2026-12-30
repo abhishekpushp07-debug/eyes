@@ -1,5 +1,8 @@
 package studio.script.cli
 
+/** The report for the gate of the season instead of the page for whoever makes the files. */
+internal const val MISSING_REPORT = "missing --json"
+
 internal data class Args(
     val command: String,
     val operands: List<String>,
@@ -16,7 +19,9 @@ internal data class Args(
                 "compile",
                 "stats",
                 "missing",
+                "ledger",
                 "threads",
+                "endings",
                 "art-brief",
                 "voice-brief",
                 "writing-brief",
@@ -44,6 +49,15 @@ internal data class Args(
         ): Args? {
             if (command == "save") return save(rest.iterator())
             if (command == "diff") return diff(rest)
+            if (command == "missing" && rest.lastOrNull() == "--json") {
+                return standard(MISSING_REPORT, rest.dropLast(FIRST_OPERAND))
+            }
+            // The report of the season is written every time. The word says so for the scripts that ask for it.
+            if (command == "endings" &&
+                rest.lastOrNull() == "--json"
+            ) {
+                return standard(command, rest.dropLast(FIRST_OPERAND))
+            }
             if (command != "compile") {
                 if (rest.any { it.startsWith("--") }) return null
                 val operands = if (command in briefs && rest.isEmpty()) listOf(".") else rest

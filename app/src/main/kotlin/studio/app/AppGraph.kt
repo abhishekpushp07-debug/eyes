@@ -36,6 +36,7 @@ import studio.platform.SettingsStore
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.plugin.Plugins
+import java.io.File
 import java.lang.ref.WeakReference
 import kotlin.coroutines.ContinuationInterceptor
 
@@ -50,6 +51,9 @@ internal interface GraphPorts {
     fun panel(packs: PackSource): PanelHost? = null
 
     fun files(id: TitleId): FileSpace
+
+    /** Where the opened sounds of an evening may lie. Android makes that folder when somebody asks for its name. */
+    fun sounds(): File
 
     suspend fun settings(): SettingsStore
 
@@ -104,6 +108,9 @@ internal class AppGraph(
     fun installLogging() = logging
 
     fun store(id: TitleId): AtomicStore = AtomicStore(ports.files(id))
+
+    /** The folder of one evening, found on a thread that may wait. */
+    suspend fun sounds(): SoundFolder = withContext(dispatchers.io) { SoundFolder(ports.sounds()) }
 
     suspend fun loadSettings(): SettingsStore =
         opening.withLock {
@@ -199,6 +206,8 @@ private class AndroidPorts(
     override fun panel(packs: PackSource): PanelHost? = PanelHost.of(context, packs, dispatchers)
 
     override fun files(id: TitleId): FileSpace = AndroidFileSpace(context, id)
+
+    override fun sounds(): File = context.cacheDir
 
     override suspend fun settings(): SettingsStore = SettingsStore.open(context, dispatchers.io)
 

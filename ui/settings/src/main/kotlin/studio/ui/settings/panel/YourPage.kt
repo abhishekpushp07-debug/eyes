@@ -17,12 +17,10 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import studio.panel.PanelFile
 import studio.panel.PanelLine
 import studio.panel.PanelWords
@@ -48,9 +46,6 @@ public fun YourPage(
     onBack: () -> Unit,
 ) {
     val d = Studio.dimens
-    // Not in the row that asks: the rows go while he is leaving, and their work would be cancelled with them.
-    val scope = rememberCoroutineScope()
-    val leave: () -> Unit = { scope.launch { state.leave() } }
     Box(Modifier.fillMaxSize().background(Studio.colors.surface0).safeDrawingPadding(), Alignment.TopCenter) {
         if (state.leaving == Leaving.GONE) {
             gone(onBack)
@@ -62,10 +57,10 @@ public fun YourPage(
             contentPadding = PaddingValues(horizontal = d.space24, vertical = d.space32),
             verticalArrangement = Arrangement.spacedBy(d.space16),
         ) {
-            item(contentType = "head") { head(page, state, onBack, leave) }
+            item(contentType = "head") { head(page, state, onBack, state::leave) }
             written(rows)
             item(contentType = "words") { ownWords(page, state) }
-            item(contentType = "foot") { foot(page, state, leave) }
+            item(contentType = "foot") { foot(page, state, state::leave) }
         }
     }
 }

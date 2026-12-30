@@ -1,0 +1,299 @@
+@file:Suppress("all")
+
+package studio.app.book3
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Picture
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.app.ActivityFrames
+import studio.app.RootState
+import studio.app.SlicePlayer
+import studio.app.action
+import studio.app.disturb
+import studio.app.labels
+import studio.app.select
+import java.io.File
+
+/** Exploration only: obeys lines of a file. */
+@RunWith(RobolectricTestRunner::class)
+@Config(
+    sdk = [Config.NEWEST_SDK],
+    application = WalkApp::class,
+    shadows = [DrawnModel::class],
+    qualifiers = "w360dp-h640dp-mdpi",
+)
+internal class PlaceLookTest {
+    @get:Rule val frames = ActivityFrames()
+    private val home = File(System.getenv("WALK_HOME") ?: "/tmp/none")
+    private val log = File(home, "log.txt")
+
+    private fun say(s: String) {
+        log.appendText(s + "\n")
+    }
+
+    private fun SlicePlayer.shot(name: String) {
+        val view = root
+        val picture =
+            object : Picture() {
+                override fun getWidth() = view.width
+
+                override fun getHeight() = view.height
+
+                override fun requiresHardwareAcceleration() = true
+
+                override fun draw(canvas: Canvas) {
+                    view.draw(canvas)
+                }
+            }
+        val b = Bitmap.createBitmap(picture, view.width, view.height, Bitmap.Config.ARGB_8888)
+        File(home, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun SlicePlayer.words() =
+        nodes().filter { it.labels().isNotEmpty() || it.action() != null }.joinToString("\n") { n ->
+            val r = n.boundsInRoot
+            val custom =
+                n.config
+                    .getOrNull(SemanticsActions.CustomActions)
+                    .orEmpty()
+                    .map { it.label }
+            "   " + (
+                if (n.action() !=
+                    null
+                ) {
+                    "*"
+                } else {
+                    " "
+                }
+            ) + (if (SemanticsProperties.Disabled in n.config) "off " else "") +
+                n.labels().joinToString("/") +
+                " [${r.left.toInt()},${r.top.toInt()} ${r.right.toInt()},${r.bottom.toInt()}]" +
+                (if (custom.isEmpty()) "" else " custom=$custom")
+        }
+
+    private fun SlicePlayer.finger(
+        x: Float,
+        y: Float,
+        x2: Float = x,
+        y2: Float = y,
+        hold: Int = 0,
+    ) {
+        val v = root
+        val t = SystemClock.uptimeMillis()
+
+        fun send(
+            type: Int,
+            a: Float,
+            b: Float,
+        ) {
+            val e = MotionEvent.obtain(t, SystemClock.uptimeMillis(), type, a, b, 0)
+            v.dispatchTouchEvent(e)
+            e.recycle()
+        }
+        send(MotionEvent.ACTION_DOWN, x, y)
+        repeat(hold) { settle(1) }
+        if (x2 != x ||
+            y2 != y
+        ) {
+            for (i in 1..10) {
+                settle(1)
+                send(
+                    MotionEvent.ACTION_MOVE,
+                    x + (x2 - x) * i / 10,
+                    y + (y2 - y) * i / 10,
+                )
+            }
+        }
+        settle(1)
+        send(MotionEvent.ACTION_UP, x2, y2)
+    }
+
+    private fun obey(
+        p: SlicePlayer,
+        line: String,
+    ) {
+        val a = line.split(' ', limit = 2)
+        val rest = a.getOrElse(1) { "" }
+        when (a[0]) {
+            "tier" -> {
+                p.host.forceTier(rest)
+            }
+
+            "wait" -> {
+                p.settle(rest.toInt())
+            }
+
+            "shot" -> {
+                p.shot(rest)
+            }
+
+            "words" -> {
+                say(p.words())
+            }
+
+            "tap" -> {
+                val n = p.nodes().filter { rest in it.labels() && it.action() != null }
+                check(n.isNotEmpty()) { "no $rest" }
+                check(n.last().action()!!.invoke())
+                p.settle(20)
+            }
+
+            "finger" -> {
+                val v = rest.split(' ').map { it.toFloat() }
+                if (v.size ==
+                    2
+                ) {
+                    p.finger(v[0], v[1])
+                } else {
+                    p.finger(v[0], v[1], v[2], v[3])
+                }
+                p.settle(20)
+            }
+
+            "long" -> {
+                val v = rest.split(' ').map { it.toFloat() }
+                p.finger(v[0], v[1], hold = 50)
+                p.settle(20)
+            }
+
+            "custom" -> {
+                check(
+                    p
+                        .nodes()
+                        .flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
+                        .first {
+                            it.label ==
+                                rest
+                        }.action(),
+                )
+                p.settle(20)
+            }
+
+            "back" -> {
+                val d =
+                    org.robolectric.shadows.ShadowDialog
+                        .getLatestDialog()
+                if (d != null &&
+                    d.isShowing
+                ) {
+                    (d as androidx.activity.ComponentDialog).onBackPressedDispatcher.onBackPressed()
+                } else {
+                    p.activity.onBackPressedDispatcher.onBackPressed()
+                }
+                p.settle(30)
+            }
+
+            "decide" -> {
+                p.reachDecision()
+            }
+
+            "select" -> {
+                p.select("library", rest)
+            }
+
+            "disturb" -> {
+                val (what, name) = rest.split(' ')
+                var n = 0
+                p.disturb(studio.app.Disturbance.valueOf(what)) {
+                    p.shot("$name-${n++}")
+                    say(p.words())
+                }
+            }
+
+            "recreate" -> {
+                p.owner.recreate()
+                p.settle(60)
+            }
+
+            "restart" -> {
+                p.session.intent(
+                    studio.engine.session.Intent.View(
+                        studio.engine.session
+                            .ViewState(route = "title"),
+                    ),
+                )
+                p.session.intent(studio.engine.session.Intent.RestartEpisode)
+                p.settle(40)
+            }
+
+            "in" -> {
+                p.advanceUntil("player") { p.host.state.value is RootState.InTitle && p.host.title.value != null }
+            }
+
+            "catalog" -> {
+                p.advanceUntil("catalog") { p.host.startup.value != null }
+            }
+
+            "scroll" -> {
+                val n = p.nodes().first { SemanticsActions.ScrollBy in it.config }
+                check(n.config[SemanticsActions.ScrollBy].action!!.invoke(0f, rest.toFloat()))
+                p.settle(24)
+            }
+
+            "frame" -> {
+                DrawnModel.model.run {
+                    val v = rest.split(' ').map { it.toInt() }
+                    attach(v[0], v[1])
+                    firstFrame()
+                    p.settle(20)
+                }
+            }
+
+            "state" -> {
+                with(p.state) {
+                    say(
+                        "STATE inputs=$committedInputs mode=${director.mode} ready=${director.ready} focus=${director.focus} q=${interaction?.index} ${interaction?.prompt} rejection=$lastRejection status=$status",
+                    )
+                }
+            }
+
+            else -> {
+                error("? $line")
+            }
+        }
+    }
+
+    @Test
+    @Config(application = RoundlessApp::class)
+    fun lookStill() = look()
+
+    @Test
+    fun look() {
+        System.getenv("WALK_Q")?.let { org.robolectric.RuntimeEnvironment.setQualifiers(it) }
+        System.getenv("WALK_FONT")?.let { org.robolectric.RuntimeEnvironment.setFontScale(it.toFloat()) }
+        SlicePlayer(frames).use { p ->
+            val orders = File(home, "orders.txt")
+            var at = 0
+            var idle = 0
+            while (idle < 1800) {
+                val lines = orders.takeIf { it.exists() }?.readLines().orEmpty()
+                if (at >= lines.size) {
+                    Thread.sleep(200)
+                    idle++
+                    continue
+                }
+                idle = 0
+                val line = lines[at++]
+                if (line == "quit") return
+                say("> $line")
+                try {
+                    obey(p, line)
+                } catch (e: Throwable) {
+                    say("!! ${e.javaClass.simpleName} ${e.message}\n" + e.stackTrace.take(6).joinToString("\n"))
+                }
+                say("ok $at")
+            }
+        }
+    }
+}

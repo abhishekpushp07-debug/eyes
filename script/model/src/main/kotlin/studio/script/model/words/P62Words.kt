@@ -5,6 +5,8 @@ import studio.script.model.story.SoundSide
 
 /** Audio instruments: layers, splices, the room. Owner S08. */
 public object P62Words {
+    public const val APART: String = "sound.apart"
+    public const val PULL: String = "sound.apart.pull"
     public const val PLACE: String = "sound.place"
     public const val PLACE_SECONDS: String = "sound.place.seconds"
     public const val PLACE_MINUTES: String = "sound.place.minutes"
@@ -14,12 +16,16 @@ public object P62Words {
     public const val LEVEL: String = "sound.level"
     public const val MUTE: String = "sound.level.off"
     public const val BRING_BACK: String = "sound.level.back"
+    public const val AS_SENT: String = "sound.whole"
+    public const val SLIDE: String = "sound.level.slide"
     public const val LEFT: String = "sound.side.left"
     public const val MIDDLE: String = "sound.side.middle"
     public const val RIGHT: String = "sound.side.right"
     public const val WRITTEN: String = "sound.written"
     public const val SOMETHING: String = "sound.written.something"
     public const val NOTHING: String = "sound.written.nothing"
+    public const val MUTED: String = "sound.muted"
+    public const val GONE: String = "sound.gone"
     public const val SAID: String = "sound.written.said"
     public const val SAID_FROM: String = "sound.written.said.from"
     public const val HOURS: String = "sound.hour.lay"
@@ -37,10 +43,20 @@ public object P62Words {
     public const val EARLIER: String = "sound.mark.earlier"
     public const val LATER: String = "sound.mark.later"
     public const val ROUND: String = "sound.mark.round"
+    public const val TURN: String = "sound.turn"
+    public const val AHEAD: String = "sound.turn.ahead"
+    public const val HALFWAY: String = "sound.turn.half"
+    public const val FROM_LEFT: String = "sound.turn.from.left"
+    public const val FROM_RIGHT: String = "sound.turn.from.right"
+    public const val NEXT_SOUND: String = "sound.next"
+    public const val TRIED: String = "sound.tried"
+    public const val MISS: String = "tool.miss.bench"
 
     internal val words =
         PhaseWords(
             "sound.",
+            APART to Line("Awaazein alag karke suno", "आवाज़ें अलग करके सुनो", "Hear its sounds apart"),
+            PULL to Line("Neeche kheencho", "नीचे खींचो", "Pull down"),
             PLACE to Line("Recording mein kahan", "रिकॉर्डिंग में कहाँ", "Place in the recording"),
             // A place and not a length: so one, many and 23.4 need no form of their own.
             PLACE_SECONDS to Line("Second {seconds}", "सेकंड {seconds}", "Second {seconds}"),
@@ -56,12 +72,27 @@ public object P62Words {
             LEVEL to Line("{level} percent", "{level} प्रतिशत", "{level} percent"),
             MUTE to Line("Band karo", "बंद करो", "Turn off"),
             BRING_BACK to Line("Wapas lao", "वापस लाओ", "Bring back"),
+            AS_SENT to
+                Line("Jaisi aayi thi, waisi karo", "जैसी आई थी, वैसी करो", "Put it back as it was sent"),
+            SLIDE to Line("Baayein khiskao", "बाएँ खिसकाओ", "Slide left"),
             LEFT to Line("baayein", "बाएँ", "left"),
             MIDDLE to Line("beech mein", "बीच में", "middle"),
             RIGHT to Line("daayein", "दाएँ", "right"),
             WRITTEN to Line("Jo sunai de, likh ke dikhao", "जो सुनाई दे, लिखकर दिखाओ", "Show sounds in words"),
             SOMETHING to Line("Awaaz ke peeche kuch hai", "आवाज़ के पीछे कुछ है", "Something behind the voice"),
             NOTHING to Line("Yahan kuch sunai nahi deta", "यहाँ कुछ सुनाई नहीं देता", "Nothing to hear here"),
+            MUTED to
+                Line(
+                    "Awaaz nahi: headphone nikla hai, ya call chal rahi hai",
+                    "आवाज़ नहीं: हेडफ़ोन निकला है, या कॉल चल रही है",
+                    "No sound: headphones are out, or a call is on",
+                ),
+            GONE to
+                Line(
+                    "Recording yahan chal nahi sakti. Usmein jo hai, woh likha hai.",
+                    "रिकॉर्डिंग यहाँ चल नहीं सकती। उसमें जो है, वह लिखा है।",
+                    "The recording cannot be played here. The words tell what is in it.",
+                ),
             SAID to Line("{layer}: {text}", "{layer}: {text}", "{layer}: {text}"),
             SAID_FROM to Line("{layer}, {side}: {text}", "{layer}, {side}: {text}", "{layer}, {side}: {text}"),
             HOURS to Line("Jahan yeh sunai de, wahan rakho", "जहाँ यह सुनाई दे, वहाँ रखो", "Lay it where you hear it"),
@@ -84,6 +115,15 @@ public object P62Words {
             EARLIER to Line("Thoda pehle", "थोड़ा पहले", "A little earlier"),
             LATER to Line("Thoda baad", "थोड़ा बाद", "A little later"),
             ROUND to Line("Baar baar suno", "बार-बार सुनो", "Round and round"),
+            TURN to Line("Sir ghumao", "सिर घुमाओ", "Turn your head"),
+            AHEAD to Line("Seedha saamne", "सीधा सामने", "Straight ahead"),
+            HALFWAY to Line("Aadha {side}", "आधा {side}", "Halfway {side}"),
+            FROM_LEFT to Line("Baayein se", "बाएँ से", "From the left"),
+            FROM_RIGHT to Line("Daayein se", "दाएँ से", "From the right"),
+            NEXT_SOUND to Line("Agli awaaz", "अगली आवाज़", "Next sound"),
+            TRIED to Line("Pehle hi aazmaya", "पहले ही आज़माया", "Already tried"),
+            // A place, a side, an hour or a recording: true for all four, and for whoever hears nothing.
+            MISS to Line("Yeh nahi hai. Kuch aur aazmao.", "यह नहीं है। कुछ और आज़माओ।", "Not this one. Try another."),
         )
 
     public fun of(layer: LayerKind): String =

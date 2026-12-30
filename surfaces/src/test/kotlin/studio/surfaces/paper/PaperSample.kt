@@ -41,7 +41,7 @@ import kotlin.math.sin
 /** Papers of nobody, for pictures and gestures. */
 @Suppress("MagicNumber") // Sizes of real paper and invented teeth.
 internal object PaperSample {
-    private val letter =
+    val letter =
         listOf(
             "To the depot, night desk.",
             "",
@@ -84,24 +84,25 @@ internal object PaperSample {
         )
     }
 
-    val folded: Papers.Question by lazy {
+    val folded: Papers.Question by lazy { folded(PaperFolds(listOf(1.0 / 3, 2.0 / 3))) }
+
+    /** Folded over and over again: once from the top, once from the side. */
+    val crossed: Papers.Question by lazy { folded(PaperFolds(listOf(1.0 / 2), listOf(1.0 / 2))) }
+
+    fun folded(folds: PaperFolds): Papers.Question =
         Papers.Question(
             "fit",
-            sheet("letter", "Letter", letter, folds = PaperFolds(listOf(1.0 / 3, 2.0 / 3))),
+            sheet("letter", "Letter", letter, folds = folds),
             listOf(
                 sheet("small", "Small envelope", listOf("Night desk"), PaperSize(162, 114), envelope = true),
                 sheet("long", "Long envelope", listOf("Night desk"), PaperSize(220, 110), envelope = true),
             ),
         )
-    }
 
-    val covered: Papers.Question by lazy {
-        Papers.Question(
-            "bars",
-            sheet("receipt", "Receipt", receipt),
-            words = words,
-        )
-    }
+    val covered: Papers.Question by lazy { covered(receipt) }
+
+    fun covered(page: List<String>): Papers.Question =
+        Papers.Question("bars", sheet("receipt", "Receipt", page), words = words)
 
     val copies: Papers.Question by lazy {
         val before = receipt.map { it.replace("██████", "Norton") }
@@ -112,8 +113,12 @@ internal object PaperSample {
         )
     }
 
-    /** Ink over a name that nobody offers. */
-    val sealed: Papers.Question by lazy { Papers.Question("bars", sheet("receipt", "Receipt", receipt)) }
+    /** A name with vowel signs, one with a half letter as well, and one that is too long. */
+    val hindi: Papers.Question by lazy {
+        val page = listOf("चौकीदार ███ ने पर्ची ली।", "दो डिब्बे ██ के पास गए।", "गाड़ी 18:30 पर ख़ाली लौटी।")
+        val names = mapOf("short" to "पिता", "right" to "रुक्मिणी", "long" to "सत्यवती")
+        Papers.Question("bars", sheet("slip", "रसीद", page), words = names.map { (id, name) -> ClaimId(id) to name })
+    }
 
     val machines: Papers.Question by lazy {
         machines(TypeHabits(14, 150, 2, "e", "t", "1."), TypeHabits(9, 150, 2, "e", null, "1)"))
@@ -122,13 +127,13 @@ internal object PaperSample {
     fun machines(
         first: TypeHabits,
         second: TypeHabits,
+        other: List<String> = letter.reversed(),
     ): Papers.Question =
         Papers.Question(
             "machine",
             sheet("first", "Letter", letter, machine = first),
-            listOf(sheet("second", "Statement", letter.reversed(), machine = second)),
-            emptyList(),
-            2,
+            listOf(sheet("second", "Statement", other, machine = second)),
+            owed = listOf("same", "apart").associate { ClaimId(it) to 2 },
         )
 
     /** A sheet from under the pad: `tools/assets/paper/relief.py` pressed the two lines into it. */

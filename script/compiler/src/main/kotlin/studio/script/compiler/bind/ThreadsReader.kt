@@ -6,9 +6,9 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.script.compiler.check.MadeTables
 import studio.script.compiler.check.SeasonInput
-import studio.script.compiler.check.words
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.ir.words
 import studio.script.model.story.Mark
 import studio.script.model.story.Moment
 import studio.script.model.story.ThreadBook

@@ -86,7 +86,12 @@ internal class WatchRows(
         with(row) {
             val name = DeviceName(name, place)
             val ref = book.at("device[$index]")
-            WatchRow(id, player, player, emptySet(), WatchWay.LINKED, given, false, from, until, name, ref)
+            if (by ==
+                player
+            ) {
+                fault(book.at("device[$index].by"), "The player holds this phone, so say who holds that device")
+            }
+            WatchRow(id, by ?: player, player, emptySet(), WatchWay.LINKED, given, false, from, until, name, ref)
         }
 
     private fun WatchRow.shutsFirst(): Boolean {
@@ -147,7 +152,7 @@ internal object WatchBooks : SeasonCheck, TableMaker {
                 .getOrNull()
                 .orEmpty()
                 .mapValues { it.value.table }
-        return Readable(input.source.cast, input.tree, input.episodes, rules)
+        return Readable(input.source.cast, input.tree, input.episodes, rules, input.source.phones)
     }
 
     private fun lower(input: SeasonInput): Outcome<Map<Int, EpisodeWatch>> {

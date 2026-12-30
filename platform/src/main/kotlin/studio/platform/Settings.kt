@@ -38,6 +38,12 @@ public data class Settings(
     val objects3d: Boolean = true,
     /** Sounds that a title lets the player take apart stand there in words too, or not. Null: he never said. */
     val soundWords: Boolean? = null,
+    /** The player knows how a voice note is pulled open. */
+    val knowsPull: Boolean = false,
+    /** He has moved a fader of a recording, or has seen that one moves. */
+    val knowsFaders: Boolean = false,
+    /** He has turned the head at a recording. */
+    val knowsHead: Boolean = false,
     val timePolicy: TimePolicy? = null,
     val countdownsMet: Set<TitleId> = emptySet(),
 ) {
@@ -60,6 +66,9 @@ public data class Settings(
             put("reduceMotion", reduceMotion)
             put("textSizeStep", textSizeStep)
             put("quality", quality.name)
+            put("knowsPull", knowsPull)
+            put("knowsFaders", knowsFaders)
+            put("knowsHead", knowsHead)
             soundWords?.let { put("soundWords", it) }
             lastTitle?.let { put("lastTitle", it.value) }
             timePolicy?.let { put("timePolicy", it.name) }
@@ -78,6 +87,9 @@ internal fun JsonObject.settings(): Settings =
         lightHaptics = optionalFlag("lightHaptics", false),
         objects3d = optionalFlag("objects3d", true),
         soundWords = get("soundWords")?.let { requireNotNull(it.jsonPrimitive.booleanOrNull) },
+        knowsPull = optionalFlag("knowsPull", false),
+        knowsFaders = optionalFlag("knowsFaders", false),
+        knowsHead = optionalFlag("knowsHead", false),
         interfaceVolume = value("interfaceVolume").float,
         voiceVolume = value("voiceVolume").float,
         ambienceVolume = value("ambienceVolume").float,

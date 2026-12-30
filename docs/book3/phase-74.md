@@ -304,12 +304,13 @@ Depends on: P74.20
 Done when:
 - [STORY] every hearing, interrogation and composed text of the last episodes is bound with the kits of Phases 70 and 71 and played on every road
 
-## P74.22 [STORY] titles: The last clips, places and papers
+## P74.22 [STORY] titles: The last clips, voices, calls, places and papers
 
 Depends on: P74.20
 
 Done when:
 - [STORY] each through its pipeline and inside its budget of Phase 69, each with its plain form
+- [LIVE] one listener hears every take of every voice and call beside the line it speaks (G46)
 
 ## P74.23 [STORY] titles: Into the endings
 

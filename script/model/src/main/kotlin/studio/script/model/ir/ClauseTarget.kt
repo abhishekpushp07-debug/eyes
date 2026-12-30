@@ -50,7 +50,7 @@ public data class ClauseTerms(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val most: Int? = null,
 ) {
-    internal fun allows(paper: List<String>): Boolean {
+    public fun allows(paper: List<String>): Boolean {
         val standing = paper.count { !it.startsWith(ClauseTarget.STRUCK) }
         if (standing !in (least ?: standing)..(most ?: standing)) return false
         return bars.none(paper::contains) && needs.all { group -> group.any(paper::contains) }

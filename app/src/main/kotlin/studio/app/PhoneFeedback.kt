@@ -89,10 +89,8 @@ private fun rememberFeedback(
             val result =
                 key(session) {
                     produceState<TitleCues?>(null) {
-                        value =
-                            withContext(host.graph.dispatchers.io) {
-                                loadTitleCues(activity.applicationContext, host, session)
-                            }
+                        val evening = host.graph.sounds()
+                        evening.during(host.graph.dispatchers.io) { value = loadTitleCues(host, session, evening) }
                     }
                 }
             result.value ?: return null

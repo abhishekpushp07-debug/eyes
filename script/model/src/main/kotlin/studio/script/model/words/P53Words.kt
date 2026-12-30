@@ -4,6 +4,7 @@ package studio.script.model.words
 public object P53Words {
     /** One row of the chat list, spoken: its unread messages were opened on another device. */
     public const val ROW_OPENED: String = "watch.row.opened"
+    public const val ROW_WAITS: String = "watch.row.waits"
     public const val ROW_OPENED_ONE: String = "watch.row.opened.one"
     public const val ROW_PARTLY_OPENED: String = "watch.row.opened.some"
 
@@ -70,6 +71,12 @@ public object P53Words {
                     "{title}, {preview}, {count} naye, {opened} khul chuke hain",
                     "{title}, {preview}, {count} नए, {opened} खुल चुके हैं",
                     "{title}, {preview}, {count} new, {opened} already opened",
+                ),
+            ROW_WAITS to
+                Line(
+                    "{title}, {preview}, aapka intezaar hai",
+                    "{title}, {preview}, आपका इंतज़ार है",
+                    "{title}, {preview}, waiting for you",
                 ),
             ONLINE_AGAIN to
                 Line("online, aur phir se online", "ऑनलाइन, और फिर से ऑनलाइन", "online, and online again"),

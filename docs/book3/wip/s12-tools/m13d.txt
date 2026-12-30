@@ -1,0 +1,9 @@
+[[('ThreadPainter','no pale ink (paleInk)','if (about > MIDDLE) bar(','if (about < MIDDLE) bar('),
+('NightWords','cut off in a narrow column (theThread)','(if (said.hasVisualOverflow) lay(ABOUT + clock, letters.time) else said)','said'),
+('NightSentences','a bare time (whatIs, theList)','fact.sure(fact.at.clock.format())','fact.at.clock.format()'),
+('TimelinePlugin','the coach comes in each title (aTitle)','seen = !coached || kind in','seen = kind in')],
+[('WordPainter','a bare time beside the thread (shots whatIsOnly)','if (thing.isSure) words.clock(caption.minute) else words.about(caption.minute)','words.clock(caption.minute)'),
+('NightWords','the length is counted as sure (theBracket)','else night.speech.about(length)','else length')],
+[('MarkPainter','the bracket is sure of its ends (shots)','if (isSure) words::clock else words::about','words::clock')],
+[('MarkPainter','the bracket is sure of its number (shots)','sure = after.isSure && before.isSure','sure = true')],
+[('MarkPainter','only the first counts (shots)','sure = after.isSure && before.isSure','sure = after.isSure')]]

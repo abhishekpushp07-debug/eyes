@@ -7,7 +7,6 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.engine.world.World
-import studio.kernel.ProblemCode
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.Op
@@ -73,8 +72,7 @@ internal class OpsPinsTest {
                 .isEmpty(),
         )
         assertTrue(Emit.PinGranted(pin, GrantMode.MANUAL) in accepted.emits)
-        val again = CheckedVm.apply(manual, accepted.world, Input.PinIt(pin))
-        assertEquals(ProblemCode.ENGINE_INPUT_INVALID, again.problemsOrEmpty().single().code)
+        takesNothing(manual, accepted.world)
     }
 
     /** He walks past it, and later the story puts it into his hand: then nothing lies there any more. */
@@ -89,8 +87,17 @@ internal class OpsPinsTest {
         assertEquals("hand", world.inventory.pins[pin]?.source)
         assertTrue(world.pending.offers.isEmpty())
         assertEquals(listOf(pin), step.emits.filterIsInstance<Emit.PinGranted>().map { it.pin })
-        val late = CheckedVm.apply(pack, world, Input.PinIt(pin))
-        assertEquals(ProblemCode.ENGINE_INPUT_INVALID, late.problemsOrEmpty().single().code)
+        takesNothing(pack, world)
+    }
+
+    /** What he holds he does not get twice. */
+    private fun takesNothing(
+        pack: EpisodePack,
+        world: World,
+    ) {
+        val step = assertNotNull(CheckedVm.apply(pack, world, Input.PinIt(pin)).getOrNull())
+        assertEquals(world.inventory, step.world.inventory)
+        assertEquals(emptyList<Emit>(), step.emits.toList())
     }
 
     private fun from(name: String) = buildJsonObject { put("source", name) }

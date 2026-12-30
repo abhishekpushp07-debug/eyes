@@ -1,0 +1,35 @@
+{
+"where": {
+"SocialTitleTest": ":sim:test"
+},
+"breaks": [
+[
+"titles/_fixtures/p63/seasons/s1/e1.bind.toml",
+"minutes = 480",
+"minutes = 1480",
+"11 the story does not end",
+"SocialTitleTest"
+],
+[
+"titles/_fixtures/p63/seasons/s1/e1.bind.toml",
+"moment(counter, 288, 4)",
+"moment(counter, 288, 5)",
+"11 one frame more",
+"SocialTitleTest"
+],
+[
+"titles/_fixtures/p63/seasons/s1/e2.story",
+"- [ok] Say: \"I will.\" => Rasmus: \"Then I had better go first.\" {TOLD}",
+"- [ok] Say: \"I will.\" => Rasmus: \"Then I had better go first.\"",
+"11 one ending is never met",
+"SocialTitleTest"
+],
+[
+"titles/_fixtures/p63/seasons/s1/e2.story",
+"- [pin P01 x] The whole clip",
+"- [pin P01] The whole clip",
+"11 the whole clip is a proof too",
+"SocialTitleTest"
+]
+]
+}

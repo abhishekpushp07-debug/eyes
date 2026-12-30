@@ -12,6 +12,7 @@ import kotlin.io.path.writeText
 import kotlin.test.assertNotNull
 
 /** A title of one episode with three recordings and a question of each form, in the empty folder [root]. */
+@Suppress("MagicNumber") // From when to when the tool hears which voice.
 internal class SoundTitle(
     private val root: Path,
 ) {
@@ -34,7 +35,8 @@ internal class SoundTitle(
         for (second in listOf("e2.story", "e2.bind.toml")) root.resolve("seasons/s1/$second").deleteExisting()
         root.resolve("seasons/s1/e1.story").writeText(script)
         root.resolve("seasons/s1/e1.bind.toml").writeText(binding)
-        BenchFixture(root, "attic").write()
+        val voices = listOf(Triple(500, 5_900, "LEFT"), Triple(6_600, 13_000, "RIGHT"))
+        BenchFixture(root, "attic", sides = voices).write()
         BenchFixture(root, "stair", OVER_A_MINUTE).write(breaks)
         BenchFixture(root, "porch").write()
         return read()

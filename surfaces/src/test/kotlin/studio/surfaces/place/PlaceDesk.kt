@@ -43,6 +43,7 @@ private const val SETTLE_MS = 700L
 private const val ONE_FRAME = 16L
 private const val FIRST = 0
 private const val HALF = 2f
+private const val STEPS = 4
 
 /** The phone gives the words of the title. Here they are English. */
 @Composable
@@ -59,6 +60,10 @@ internal class TestHand(
     private val session = PlaceSession(place)
     override var state by mutableStateOf(state)
     var misses = FIRST
+        private set
+
+    /** Through which eyes the picture was drawn last. */
+    var sight: PlaceSight? = null
         private set
 
     /** Where each name was drawn last in the picture and on the plan, from the middle of it. */
@@ -78,6 +83,7 @@ internal class TestHand(
 
     override fun DrawScope.over(sight: PlaceSight) {
         val size = size
+        this@TestHand.sight = sight
         picture = { name ->
             val at =
                 StoreRoomPlace.scene.holds
@@ -107,15 +113,18 @@ internal class PlaceDesk(
 ) {
     val model: FakePlace get() = checkNotNull(scene?.lastPlace)
 
-    fun pass(ms: Long = SETTLE_MS) {
+    /** What is to be seen after this time. */
+    fun pass(ms: Long = SETTLE_MS): Bitmap {
         frames.advance(ms)
         view.measure(
             MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),
         )
         view.layout(FIRST, FIRST, WIDTH, HEIGHT)
-        view.draw(Canvas(Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)))
+        val seen = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(seen))
         frames.advance(ONE_FRAME)
+        return seen
     }
 
     fun nodes(): List<SemanticsNode> {
@@ -144,31 +153,51 @@ internal class PlaceDesk(
         on: String,
         from: Offset?,
     ) {
-        val at = nodes().last { !it.clickable && it.description == on }.boundsInRoot.center + checkNotNull(from)
+        val at = middle(on) + checkNotNull(from)
+        finger(MotionEvent.ACTION_DOWN to at, MotionEvent.ACTION_UP to at)
+        pass()
+    }
+
+    /** A finger that goes sideways over the picture that is called [on], [by] so many pixels in each of three frames. */
+    fun flick(
+        on: String,
+        by: Float,
+    ) {
+        val way = List(STEPS) { middle(on) + Offset(by * it, 0f) }
+        val moves = way.drop(1).map { MotionEvent.ACTION_MOVE to it }
+        finger(MotionEvent.ACTION_DOWN to way.first(), *moves.toTypedArray(), MotionEvent.ACTION_UP to way.last())
+    }
+
+    private fun middle(on: String) = nodes().last { !it.clickable && it.description == on }.boundsInRoot.center
+
+    private fun finger(vararg deeds: Pair<Int, Offset>) {
         val start = SystemClock.uptimeMillis()
-        for ((late, type) in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).withIndex()) {
+        for ((late, deed) in deeds.withIndex()) {
+            val (type, at) = deed
             val event = MotionEvent.obtain(start, start + late * ONE_FRAME, type, at.x, at.y, FIRST)
             view.dispatchTouchEvent(event)
             event.recycle()
         }
-        pass()
     }
 
     companion object {
+        @Suppress("LongParameterList") // Each test names the one thing that is different on its page.
         fun open(
             hand: TestHand,
             calm: Boolean = true,
             kept: SaveableStateRegistry = SaveableStateRegistry(null) { true },
+            lost: String? = null,
+            page: @Composable (PlaceMedia) -> Unit = { PlaceScreen(StoreRoomPlace.named, it, hand) {} },
             play: PlaceDesk.() -> Unit,
         ) {
             val scene = FakeScene3d()
-            val media = PlaceMedia(scene) { StoreRoomPlace.image(it.value) }
+            val media = PlaceMedia(scene) { id -> id.value.takeIf { it != lost }?.let(StoreRoomPlace::image) }
             val frames = ViewFrames()
             frames.mount { view ->
                 view.setContent {
                     CompositionLocalProvider(LocalSaveableStateRegistry provides kept) {
                         InWords {
-                            StudioTheme(reduceMotion = calm) { PlaceScreen(StoreRoomPlace.named, media, hand) {} }
+                            StudioTheme(reduceMotion = calm) { page(media) }
                         }
                     }
                 }

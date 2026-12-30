@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -41,6 +42,9 @@ internal class HearingState(
     /** What the bench says to a paper that it does not take. */
     var word: String? by mutableStateOf(null)
 
+    /** The places under a claim that takes more than one proof. */
+    var chain: Chain? by mutableStateOf(null)
+
     fun take(line: Int) {
         held = line.takeIf { it != held }
     }
@@ -55,6 +59,9 @@ internal class HearingActs(
     /** The marked line of a paper, or all of it, put to one line of the record. */
     val lay: (paper: String, mark: Int?, line: Int?) -> Unit,
     val fetch: () -> Unit,
+    val takeOut: (place: Int) -> Unit = {},
+    /** Set while they speak and nobody asks him anything: a touch on the page lets them go on. */
+    val goOn: (() -> Unit)? = null,
 )
 
 /** The room, the record and his table, always in this order and always all three. */
@@ -65,12 +72,16 @@ internal fun hearing(
     state: HearingState,
     acts: HearingActs,
     still: (@Composable () -> Unit)? = null,
+    /** A question of the phone lies over the lower part: what is left belongs to the words. */
+    covered: Boolean = false,
+    words: @Composable () -> Unit = {},
 ) {
-    val reading = state.table.reading
+    // Whoever has to hear the question lets the paper sink. It is in his hand again when the breath is over.
+    val reading = state.table.reading.takeIf { sheet.breath == null }
     var rail by remember { mutableIntStateOf(NONE) }
     Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         Column {
-            Box(Modifier.onSizeChanged { rail = it.height }) { room(plan, folded = reading != null, still = still) }
+            Box(Modifier.onSizeChanged { rail = it.height }) { room(plan, folded = reading != null || covered, still = still) }
             Box(Modifier.weight(END)) {
                 // A screen reader does not wander into what the paper covers.
                 Column(if (reading == null) Modifier else Modifier.clearAndSetSemantics {}) {
@@ -80,15 +91,35 @@ internal fun hearing(
                         state.held,
                         state::take,
                         Modifier.weight(END).padding(horizontal = SIDE.dp),
+                        acts.goOn,
                     )
-                    state.word?.let { benchWord(it) }
-                    tableEdge(state.table, acts.fetch)
+                    if (!covered) {
+                        Box(Modifier.heightIn(max = HALF.dp)) { words() }
+                        state.chain?.let { chainRow(sheet.answered(state.held), it, state.word, acts.takeOut) }
+                        state.word?.let { benchWord(it) }
+                        lowerEdge(state, acts.fetch, sheet.breath)
+                    }
                 }
                 if (reading != null) paperInHand(reading, sheet.answered(state.held), state, acts)
             }
         }
-        state.hush.paper?.let { paperOnItsWay(it, state.table.markOn(it.id), state.hush) { rail } }
+        state.hush.paper?.let {
+            // Leaving now would take back what he has laid down.
+            PageBackHandler {}
+            paperOnItsWay(it, state.table.markOn(it.id), state.hush) { rail }
+        }
     }
+}
+
+/** What lies under his thumb: his papers, and for the length of one breath the word that stops it. */
+@Composable
+private fun lowerEdge(
+    state: HearingState,
+    fetch: () -> Unit,
+    breath: Breath?,
+) = Box {
+    tableEdge(state.table, state.chain, fetch, if (breath == null) Modifier else Modifier.clearAndSetSemantics {})
+    overHisPapers(breath)
 }
 
 @Composable
@@ -122,3 +153,6 @@ private fun benchWord(words: String) =
     )
 
 internal const val SIDE = 8
+
+/** What he can say never takes more of the page than this. The rest is reached by scrolling. */
+private const val HALF = 260

@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -66,7 +69,7 @@ internal class LostMeShotsTest {
                         Box(Modifier.width(360.dp).fillMaxHeight()) {
                             val ink = if (colors == null) Studio.colors.onSurfaceHigh else Color.White
                             phone(colors, ink)
-                            LostMe(state(tapped = index > 0), ink = ink)
+                            LostMe(state(tapped = index % 2 == 1))
                         }
                     }
                 }
@@ -132,6 +135,25 @@ internal class LostMeShotsTest {
             assertEquals(reasons.size + 2, after.size, "the ring, four reasons and the way back")
             assertEquals(emptyList(), after.filter { it.boundsInRoot.height < 48f || it.boundsInRoot.width < 48f })
             assertEquals(settled, composed, "the phone below has composed again")
+        }
+    }
+
+    /** The phone is turned or closed within the six seconds: the tap was the whole report. */
+    @Test
+    fun aRingThatGoesAwayStillWritesWhatWasSaid() {
+        val written = mutableListOf<PanelLine>()
+        val state = LostMeState({ at }) { line, _ -> written.add(line) }
+        var there by mutableStateOf(true)
+        val frames = ViewFrames()
+        frames.mount { view ->
+            view.setContent { StudioTheme { if (there) LostMe(state) } }
+            view.nodes { frames.advance(FRAME) }
+            state.tap()
+            view.nodes { frames.advance(FRAME) }
+            assertEquals(emptyList(), written)
+            there = false
+            view.nodes { repeat(2) { frames.advance(FRAME) } }
+            assertEquals(listOf(at), written)
         }
     }
 

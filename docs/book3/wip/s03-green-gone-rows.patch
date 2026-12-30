@@ -1,0 +1,403 @@
+base 3d64dfb0861f5b2ec8702a09f6a59c397554262b
+NOT NEEDED FOR THE PLAYER, probably never to be landed. Chat rows that have left the list offer nothing to press (39 of the 48 findings of A11yAuditTest go away in the probe). But GoneRowTest on the old code, 21:04: the reader's own node of such a row has the rectangle (0,0-0,0), for text, photo, recording and quote, while the same rows have a real one as long as they are in the list. So TalkBack never found them; the truer mend is that JourneyAudit does not count a control that is placed nowhere (MeasuredLine.kt fullyPlaced). Never run with the mend: GoneRowTest, A11yAuditTest, :apps:chat. Apply: tail -n +3 FILE | git apply
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/PressBounds.kt b/apps/chat/src/main/kotlin/studio/apps/chat/PressBounds.kt
+index 3a74d4bb4..13c8d9307 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/PressBounds.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/PressBounds.kt
+@@ -32,8 +32,11 @@ internal class PressBounds(
+     private var start = Offset.Unspecified
+     private var latest = Offset.Unspecified
+ 
++    /** Only watch where it is. What it holds goes on speaking for itself. */
++    val watched = Modifier.then(Placement(this, silences = false))
++
+     val modifier =
+-        Modifier.then(Placement(this)).pointerInput(this) {
++        Modifier.then(Placement(this, silences = true)).pointerInput(this) {
+             awaitEachGesture {
+                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                 val frame = coordinates?.takeIf { it.isAttached } ?: return@awaitEachGesture
+@@ -64,6 +67,10 @@ internal class PressBounds(
+ 
+     // A child can be fully clipped while the rest of its message is still visible.
+     val token get() = exposure?.value
++
++    // The list keeps a row ready after it has left. Nobody sees it, so a reader finds nothing to press in it.
++    private var seen = false
++    val gone get() = token == null && seen
+     val exposed: LayoutCoordinates?
+         get() = coordinates?.takeIf { token != null && it.isAttached }
+ 
+@@ -88,23 +95,28 @@ internal class PressBounds(
+     // A cached row can return to the exact press coordinates before the long-press timeout.
+     private data class Placement(
+         val press: PressBounds,
++        val silences: Boolean,
+     ) : ModifierNodeElement<Placement.Node>() {
+-        override fun create(): Node = Node(press)
++        override fun create(): Node = Node(press, silences)
+ 
+         override fun update(node: Node) {
+             // A same-size replacement can precede the next placement. Retire the old owner immediately.
+             node.onUnplaced()
+             node.press.coordinates = null
+             node.press = press
++            node.silences = silences
+         }
+ 
+         class Node(
+             var press: PressBounds,
++            var silences: Boolean,
+         ) : Modifier.Node(),
+             GlobalPositionAwareModifierNode,
+             LayoutAwareModifierNode,
+             UnplacedAwareModifierNode,
+             SemanticsModifierNode {
++            override val shouldClearDescendantSemantics get() = silences && press.gone
++
+             override fun SemanticsPropertyReceiver.applySemantics() = Unit
+ 
+             override fun onPlaced(coordinates: LayoutCoordinates) {
+@@ -128,6 +140,7 @@ internal class PressBounds(
+             private fun expose(value: Any?) {
+                 val state = press.exposure ?: return
+                 if (state.value === value) return
++                if (value != null) press.seen = true
+                 state.value = value
+                 if (isAttached) invalidateSemantics()
+             }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/composer/ComposerA11y.kt b/apps/chat/src/main/kotlin/studio/apps/chat/composer/ComposerA11y.kt
+index 8d58303ad..b67707ff3 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/ComposerA11y.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/ComposerA11y.kt
+@@ -26,6 +26,7 @@ internal const val ANNOUNCEMENT_WINDOW_MS = 1_000L
+ internal fun Modifier.replyAction(
+     label: String,
+     allowed: () -> Boolean = { true },
++    gone: () -> Boolean = { false },
+     reply: () -> Unit,
+ ): Modifier {
+     val active =
+@@ -34,7 +35,7 @@ internal fun Modifier.replyAction(
+             reply()
+             true
+         }
+-    return semantics { customActions = listOf(CustomAccessibilityAction(label, active)) }
++    return semantics { if (!gone()) customActions = listOf(CustomAccessibilityAction(label, active)) }
+ }
+ 
+ internal fun Modifier.announcement(text: String): Modifier =
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/gesture/ReplyBubble.kt b/apps/chat/src/main/kotlin/studio/apps/chat/gesture/ReplyBubble.kt
+index ab12810b7..994707ee7 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/gesture/ReplyBubble.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/gesture/ReplyBubble.kt
+@@ -35,7 +35,7 @@ internal fun SwipeTarget.replyBubble(
+     val action: Modifier
+     if (message != null) {
+         val direct = bindTextReply(message, allowed)
+-        action = if (direct == null) Modifier else Modifier.replyAction(label, direct, reply.onReply)
++        action = if (direct == null) Modifier else Modifier.replyAction(label, direct, { message.gone }, reply.onReply)
+         target = remember(this, direct) { copy(reply = reply.guarded(direct)) }
+     } else if (route != null) {
+         val press = remember(route) { PressBounds(mutableStateOf(null)) }
+@@ -46,7 +46,7 @@ internal fun SwipeTarget.replyBubble(
+             press
+                 .photoBounds { route.replyShort = it }
+                 .semantics {
+-                    if (direct != null) {
++                    if (direct != null && !press.gone) {
+                         customActions = listOf(CustomAccessibilityAction(label) { direct() && respond() })
+                     }
+                 }
+@@ -55,7 +55,8 @@ internal fun SwipeTarget.replyBubble(
+                 copy(reply = reply.guarded { allowed() && direct?.invoke() == true })
+             }
+     } else {
+-        action = Modifier.replyAction(label, allowed, reply.onReply)
++        val press = remember { PressBounds(mutableStateOf(null)) }
++        action = press.watched.replyAction(label, allowed, { press.gone }, reply.onReply)
+         target = remember(this, allowed) { copy(reply = reply.guarded(allowed)) }
+     }
+     // A shade retires the photo route. Keep the same row and image mounted underneath.
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/media/MediaAction.kt b/apps/chat/src/main/kotlin/studio/apps/chat/media/MediaAction.kt
+index 01ab14ee4..1dc3fac41 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/media/MediaAction.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/media/MediaAction.kt
+@@ -30,7 +30,7 @@ internal fun Modifier.mediaAction(
+         } else {
+             semantics {
+                 val issued = press.token
+-                onClick { issued != null && issued === press.token && active() }
++                if (!press.gone) onClick { issued != null && issued === press.token && active() }
+             }.then(press.modifier)
+         }
+     return button.clickable { if (press?.accepts() == false || !active()) return@clickable }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/media/PhotoBubbleView.kt b/apps/chat/src/main/kotlin/studio/apps/chat/media/PhotoBubbleView.kt
+index 3e6033d84..2edf12423 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/media/PhotoBubbleView.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/media/PhotoBubbleView.kt
+@@ -126,7 +126,7 @@ private fun photoGestures(
+         Modifier
+             .semantics(mergeDescendants = true) {
+                 actions.description?.let { contentDescription = it }
+-                if (direct != null) {
++                if (direct != null && !press.gone) {
+                     val issued = press.token
+                     onClick { press.active(issued) && direct() && open() }
+                     onLongClick { press.active(issued) && direct() && select() }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/media/TranscriptView.kt b/apps/chat/src/main/kotlin/studio/apps/chat/media/TranscriptView.kt
+index 3c5d16a90..56682b2f9 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/media/TranscriptView.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/media/TranscriptView.kt
+@@ -104,7 +104,7 @@ private fun transcriptToggle(
+     val semantics =
+         Modifier.semantics {
+             val issued = press.token
+-            onClick { issued != null && issued === press.token && toggle() }
++            if (!press.gone) onClick { issued != null && issued === press.token && toggle() }
+             stateDescription = if (expanded.value) "Expanded" else "Collapsed"
+             if (!expanded.value) contentDescription = words.text(LexKeys.MEDIA_SPOKEN, "text" to text)
+         }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/proof/ConversationProof.kt b/apps/chat/src/main/kotlin/studio/apps/chat/proof/ConversationProof.kt
+index 361a732c9..7c2981005 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/proof/ConversationProof.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/proof/ConversationProof.kt
+@@ -32,6 +32,7 @@ import kotlinx.collections.immutable.persistentListOf
+ import kotlinx.collections.immutable.toPersistentList
+ import kotlinx.collections.immutable.toPersistentSet
+ import kotlinx.coroutines.delay
++import studio.apps.chat.PressBounds
+ import studio.apps.chat.rememberControlAction
+ import studio.apps.chat.timeline.LocalEarlierAccess
+ import studio.apps.chat.timeline.LocalTextRoute
+@@ -178,7 +179,8 @@ public class ConversationProof internal constructor(
+             val pick = rememberControlAction { startPick(item) }
+             val route = proofRoute(item, selectableText, pick)
+             val direct = if (route == null) ALWAYS_DIRECT else route.direct()
+-            val action = attachAction(label, direct, pick)
++            val press = remember { PressBounds(mutableStateOf(null)) }
++            val action = press.attachAction(label, direct, pick)
+             val swipe = if (selectableText) Modifier else action
+             val message: @Composable () -> Unit =
+                 if (selectableText) {
+@@ -281,14 +283,14 @@ public fun rememberConversationProof(
+ }
+ 
+ @Composable
+-private fun attachAction(
++private fun PressBounds.attachAction(
+     label: String,
+     direct: (() -> Boolean)?,
+     pick: () -> Boolean,
+ ): Modifier {
+     if (direct == null) return Modifier
+     val attach = rememberControlAction { direct() && pick() }
+-    return Modifier.semantics { customActions = listOf(CustomAccessibilityAction(label, attach)) }
++    return watched.semantics { if (!gone) customActions = listOf(CustomAccessibilityAction(label, attach)) }
+ }
+ 
+ private val ALWAYS_DIRECT = { true }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/BubbleExtras.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/BubbleExtras.kt
+index 474002451..88b972ffe 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/BubbleExtras.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/BubbleExtras.kt
+@@ -40,6 +40,7 @@ import androidx.compose.ui.text.TextStyle
+ import androidx.compose.ui.text.font.FontStyle
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
++import studio.apps.chat.PressBounds
+ import studio.apps.chat.composer.CHAT_TARGET_DP
+ import studio.apps.chat.list.excerpt
+ import studio.apps.chat.rememberControlAction
+@@ -171,11 +172,13 @@ internal fun quoteBlock(
+             }
+         }
+     val spoken = quote.proofLabel()
++    val press = remember { PressBounds(mutableStateOf(null)) }
+     Column(
+         Modifier
+             .fillMaxWidth()
+             .heightIn(min = CHAT_TARGET_DP.dp)
+             .semantics {
++                if (press.gone) return@semantics
+                 onClick(action = active)
+                 if (spoken != null) contentDescription = spoken
+                 when (quote.mode) {
+@@ -183,7 +186,8 @@ internal fun quoteBlock(
+                     QuoteMode.COLLAPSED -> expand(action = active)
+                     QuoteMode.PLAIN, QuoteMode.SENT -> Unit
+                 }
+-            }.clickable(role = Role.Button) { if (!active()) return@clickable }
++            }.then(press.modifier)
++            .clickable(role = Role.Button) { if (!active()) return@clickable }
+             .background(quote.accent)
+             .padding(start = BAR.dp)
+             .background(surface)
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeSelection.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeSelection.kt
+index 16682a11b..c8cee125f 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeSelection.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeSelection.kt
+@@ -120,6 +120,7 @@ private fun Modifier.selectable(
+     clear: () -> Boolean,
+ ): Modifier =
+     semantics {
++        if (press.gone) return@semantics
+         onLongClick(label = longPressLabel, action = select)
+         onClick(action = clear)
+     }.then(press.modifier)
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/TextRoute.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/TextRoute.kt
+index 272004fa3..975be6aca 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/TextRoute.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/TextRoute.kt
+@@ -60,6 +60,8 @@ internal class TextRoute(
+     private var reply by mutableStateOf<(() -> Boolean)?>(null)
+     private var label by mutableStateOf<String?>(null)
+ 
++    val gone get() = selection?.press?.gone == true
++
+     private var reservation by mutableStateOf<Pair<Any, Int>?>(null)
+     private var gap = NO_TEXT_GAP
+     val reserved get() = reservation?.takeIf { it.first === selection?.press?.token }?.second ?: NO_TEXT_GAP
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/GoneRowTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/GoneRowTest.kt
+new file mode 100644
+index 000000000..e4a6f46f1
+--- /dev/null
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/GoneRowTest.kt
+@@ -0,0 +1,111 @@
++package studio.apps.chat
++
++import android.graphics.Rect
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.lazy.LazyListState
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.text.TextStyle
++import androidx.compose.ui.unit.dp
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.apps.chat.gesture.SwipeReply
++import studio.apps.chat.gesture.SwipeTarget
++import studio.apps.chat.gesture.replyBubble
++import studio.apps.chat.timeline.LocalTextRoute
++import studio.apps.chat.timeline.PhotoRoutes
++import studio.apps.chat.timeline.QuotedLine
++import studio.apps.chat.timeline.TextRoute
++import studio.apps.chat.timeline.quoteBlock
++import studio.kernel.ThreadId
++import studio.ui.kit.components.StudioLazyColumn
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** The history keeps a screen of rows ready on either side. A reader must not be sent to one of them. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
++@Suppress("MagicNumber") // Synthetic mdpi heights in a history of 240 dp.
++internal class GoneRowTest : ReplyFixture() {
++    private val routes = PhotoRoutes(ThreadId("test")) { true }
++    private val photo = RoutedPhoto()
++    private val media = SwipeTarget(SwipeReply(false, {}, { true }) { replies++ }, false) { false }
++
++    @Test
++    fun textKeepsNothingToPressOnceItHasLeft() =
++        leaves(3) {
++            val route = remember { TextRoute(routes, 2) { true } }
++            CompositionLocalProvider(LocalTextRoute provides route) { message(100, outgoing = false) }
++        }
++
++    @Test
++    fun aPhotoKeepsNothingToPressOnceItHasLeft() = leaves(3) { photo.message() }
++
++    @Test
++    fun aRecordingKeepsNoReplyOnceItHasLeft() =
++        leaves(1) { media.replyBubble("reply", false, {}) { Spacer(Modifier.size(100.dp)) } }
++
++    @Test
++    fun aQuoteKeepsNothingToPressOnceItHasLeft() =
++        leaves(1) {
++            quoteBlock(QuotedLine(1, "M", "N", Color.Blue), TextStyle(), Color.Black, { replies++ })
++        }
++
++    /** Once cut off at the edge on its way, once gone in a single jump. Coming back it has everything again. */
++    private fun leaves(
++        offered: Int,
++        row: @Composable () -> Unit,
++    ) {
++        val list = LazyListState(1, 0)
++        withConversation(content = {
++            Column {
++                val press = remember { PressBounds(mutableStateOf(null)) }
++                Spacer(routes.more(Modifier.size(48.dp), press).clickable { headers++ })
++                list.StudioLazyColumn(reverseLayout = true, modifier = Modifier.size(320.dp, 240.dp)) {
++                    items(3, key = { it }, contentType = { it }) { index ->
++                        if (index == 1) Box { row() } else Spacer(Modifier.size(if (index == 0) 400.dp else 200.dp))
++                    }
++                }
++            }
++        }) { view ->
++            assertEquals(offered, view.offers().size)
++            assertTrue(view.offers().none { view.found(it.first).isEmpty }, "The reader finds the row while it is there")
++            for (steps in listOf(listOf(-220, -100), listOf(-320))) {
++                for (step in steps) view.shift(list, step)
++                view.settleChat(3)
++                val gone = view.offers()
++                assertTrue(gone.isEmpty(), "$steps: ${gone.map { view.found(it.first) to it.second }}")
++                view.shift(list, 320)
++                view.settleChat(3)
++                assertEquals(offered, view.offers().size)
++            }
++        }
++    }
++
++    private fun ComposeView.offers(): List<Pair<SemanticsNode, String>> =
++        mediaNodes(true).filter { SemanticsActions.ScrollBy !in it.config && it.boundsInRoot.top >= 48f }.flatMap { node ->
++            node.config.filter { it.key.name in PRESSED }.map { node to it.key.name }
++        }
++
++    private fun ComposeView.found(node: SemanticsNode): Rect =
++        Rect().also {
++            getChildAt(0).accessibilityNodeProvider.createAccessibilityNodeInfo(node.id)?.getBoundsInScreen(it)
++        }
++
++    private companion object {
++        val PRESSED = setOf("OnClick", "OnLongClick", "CustomActions")
++    }
++}
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/RoutedPhoto.kt b/apps/chat/src/test/kotlin/studio/apps/chat/RoutedPhoto.kt
+index 221b628ca..c5f724650 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/RoutedPhoto.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/RoutedPhoto.kt
+@@ -52,11 +52,16 @@ internal class RoutedPhoto {
+         Box(Modifier.fillMaxSize().clipToBounds()) {
+             val button = Modifier.offset(x = HEADER_LEFT.dp).offset { IntOffset(ORIGIN, -headerCut) }
+             Box(routes.more(button.size(TARGET.dp, header.dp), more))
+-            withMessageActions({ true }) {
+-                Box(Modifier.offset { IntOffset(ORIGIN, height - PHOTO_HEIGHT) }.messageBounds()) {
+-                    CompositionLocalProvider(LocalPhotoRoute provides route) {
+-                        swipe.replyBubble("Reply", false, {}) { picture() }
+-                    }
++            message()
++        }
++    }
++
++    @Composable
++    fun message() {
++        withMessageActions({ true }) {
++            Box(Modifier.offset { IntOffset(ORIGIN, height - PHOTO_HEIGHT) }.messageBounds()) {
++                CompositionLocalProvider(LocalPhotoRoute provides route) {
++                    swipe.replyBubble("Reply", false, {}) { picture() }
+                 }
+             }
+         }

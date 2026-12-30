@@ -64,10 +64,11 @@ Done when:
 
 ## P73.02 [U] :script:compiler: The table a writer can read
 
-Depends on: P73.01, S01's binding files. Builder: A.
+Depends on: P73.01, S01's binding files. Builder: lead (A checks).
 
 Files:
-- `script/compiler/src/main/kotlin/studio/script/compiler/bind/EndingsReader.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/bind/{EndingsReader,EndingRows,OtherRows}.kt`
+- `docs/bindings/endings.md`
 - `script/compiler/src/test/kotlin/studio/script/compiler/bind/EndingsReaderTest.kt`
 
 `book/endings.toml`: `after`, `epilogue = true`, `[[ending]]` with `id`, `name`, `when = ["KEY-DOOR", "chose e4 · <question> · <option>"]` where the rows are alternatives and a comma inside a row means "and".
@@ -80,11 +81,13 @@ Done when:
 
 ## P73.03 [U] :script:compiler: One ending on every road
 
-Depends on: P73.02, P72.03 (`Roads`). Builder: A.
+Depends on: P73.02, P72.03 (`Roads`). Builder: lead (A checks).
 
 Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/check/EndingProof.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/check/EndingProofTest.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/EndingReport.kt`
+- `script/cli/src/test/kotlin/studio/script/cli/EndingsCommandTest.kt`
 
 Walk every road to the end of the last episode, watching only what the table reads. For each set of facts that can really stand there: one ending, no more, no less. A hole or an overlap is a fault that shows one road, choice by choice, in the words of
 the script. An ending no road reaches is a fault too. When the walk would grow past its limit the fault says so; it never passes silently.
@@ -141,17 +144,18 @@ Done when:
 
 ## P73.07 [U] :script:compiler: Every ending has a last scene
 
-Depends on: P73.03. Builder: A.
+Depends on: P73.03. Builder: lead (A checks).
 
 Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/check/LastScenesTest.kt`
 
-For each ending the rows that only its roads show, from the last fork to the lock, are its last scene. The report for the writer lists them: how long, on which surface, with which last sentence. Faults: an ending whose last scene is empty (it is only a name), a last scene that needs a tool the
-player could fail, a clip or paper that is not in the package. A warning when two endings share their last sentence.
+For each ending the rows that only its roads show, from the last fork to the lock, are its last scene. The report for the writer lists them: how long, on which surface, with which last sentence. Faults: an ending whose last scene is empty on one of its roads (it is only a name), and a question in a last scene that
+the player could get wrong. That covers the paper he never held too (G64): the only row that asks for a thing in his hand is a proof, and none stands there. What the
+script shows, it sends in the same row. A warning when two endings share their last sentence. A clip or paper without a file is told by `studio missing` (S04), not twice.
 
 Done when:
-- [JVM] LastScenesTest: four scenes of the fixture; an empty one; one with a tool in it; the report byte for byte
+- [JVM] LastScenesTest: four scenes of the fixture; an empty one; one that is empty on one road only, named with that road; one with a tool in it; two that close with the same words; the page byte for byte
 
 ## P73.08 [U] :ui:phone: The last second
 
@@ -163,11 +167,18 @@ Files:
 - `ui/phone/src/test/kotlin/studio/ui/phone/lock/LastSecondShotsTest.kt`
 
 The last thing he looked at stays until he lets go of it: a paper until he lays it down, a clip until its last frame, a place until he turns away. No sound of the phone cuts in. Then the screen goes dark in 900 ms, and it stays dark. Nothing is
-offered. After three seconds, or at a touch, the credits begin. No line says "The End", none names the ending.
+offered. After three seconds, or at a touch, the credits begin. No line says "The End", none names the ending. A screen that goes dark and says nothing is a crash to
+somebody who cannot see it: the screen reader says once that the screen is dark and that the names follow.
+
+**Decided** (new crew, 29 December). *The writer's last line stays his.* The line behind `!` comes on the lock as on every evening, held as long, but no "Continue" stands under it: the lock goes dark by itself.
+*Where it lives:* `sessionEnding`, the one place that already knows the end of an evening. It asks `SessionState.afterwards(creditsSeen)`; a title without a table never sees any of this and keeps its pictures.
+*Killed in the dark:* the evening is over in the save, so he comes back into the dark at once and not into the lock again. *The reader:* the dark is one node over the whole screen with one sentence ("The screen is dark. The names
+follow."), polite when it appears. Nothing is remembered about it: whoever comes back after a restart cannot know where he is, and must be able to find the sentence. This replaces "not again after a restart".
+*Touch:* none counts while it grows dark; after that every touch, key and the reader's double tap begins the names. Back does nothing in the dark and never leaves the title by accident.
 
 Done when:
-- [JVM] an open paper, a playing clip and an open place each hold the dark back; a call, a battery warning or a notification of the story cannot come in; killed in the dark he comes back into the dark
-- [SHOT] the four last scenes of the fixture, the dark, reduced motion
+- [JVM] an open paper, a playing clip and an open place each hold the dark back; a call, a battery warning or a notification of the story cannot come in; killed in the dark he comes back into the dark; the screen reader is told once and not again after a restart
+- [SHOT] the four last scenes of the fixture, the dark, reduced motion, the longest captions in Hindi at font 1.5 on 360 dp
 
 ## P73.09 [U] :engine: Weeks later, on the same phone
 
@@ -192,9 +203,10 @@ Files:
 - `script/compiler/src/test/kotlin/studio/script/compiler/check/SilencesTest.kt`
 
 `silent = ["<contact>"]` on an ending: on the roads that end there this person writes nothing, calls nobody, posts nothing and is not "typing" from the last scene to the end of the epilogue. One slip here breaks the end, and no reader of the script sees it, because the line may stand in a branch three pages away.
+The same check takes a mark in the middle of the season: somebody died, fled or was arrested, and is silent from there until a second mark brings him back. A dead man who writes on one road in twenty is what nobody finds by reading.
 
 Done when:
-- [JVM] SilencesTest: a message, a call, a post, a reaction and a status line of the silent contact are found on the road that has them and not on the others
+- [JVM] SilencesTest: a message, a call, a post, a reaction and a status line of the silent contact are found on the road that has them and not on the others; silent from a mark in the middle, and free again after the mark that brings him back
 
 ## P73.11 [U] :ui:phone: The phone lights up once more
 
@@ -206,12 +218,15 @@ Files:
 
 After the credits the phone lies there dark. Two seconds, then one short vibration and one message on the lock, with a new date. He may take it, or put the phone away; then the title in the library carries nothing but a small dot, and the message is still there next week. No button names an epilogue.
 
+**Decided** (new crew, 29 December). *The library must not tell it first:* "Continue" with the epilogue's name would give the surprise away, so the title page says nothing of an episode behind `after` while he is `CREDITS` or `WAITING`; the small dot is all.
+*Killed inside the epilogue* he opens there; killed on the lock he finds the message lying there, without a second vibration.
+
 Done when:
 - [JVM] it arrives once, also after a restart; the date on the lock is the epilogue's; leaving and coming back keeps it; [SHOT] the lock on two endings, the dot in the library, reduced motion
 
 ## P73.12 [S] :script:compiler: Everybody who made it
 
-Depends on: S01's binding files. Builder: A.
+Depends on: S01's binding files. Builder: lead (A checks).
 
 Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/bind/CreditsReader.kt`
@@ -232,10 +247,10 @@ Files:
 - `ui/kit/src/test/kotlin/studio/ui/kit/components/CreditRollTest.kt`
 
 Pure state, no Compose in it. The roll moves at the speed of reading: a line stays on the screen at least five seconds at font 1.0, a season of 40 lines runs about 70 seconds. It starts and stops softly. A finger takes it, moves it both ways and lets it go; it goes on after a second. A tap on "Skip" is
-possible from the first frame. Its place is a function of the time, so a dropped frame never shows as a jump.
+possible from the first frame. Its place is a function of the time, so a dropped frame never shows as a jump. One tap stops it and one lets it go on, for whoever reads slowly or cannot hold a finger there.
 
 Done when:
-- [JVM] CreditRollTest: the place at any millisecond; taken, thrown, let go; font 1.5 runs longer and not faster; leaving and coming back goes on; the end is reached exactly once
+- [JVM] CreditRollTest: the place at any millisecond; taken, thrown, let go; stopped with a tap and not going on by itself; font 1.5 runs longer and not faster; leaving and coming back goes on; the end is reached exactly once
 
 ## P73.14 [U] :ui:phone: The names
 
@@ -246,10 +261,14 @@ Files:
 - `ui/phone/src/test/kotlin/studio/ui/phone/lock/CreditsShotsTest.kt`
 
 In the hand of the title: its colours, its type, its last wallpaper very dark behind them, like the list of contacts of a phone that has been handed in. The name large, the part small above it, the rights line smallest. One moving layer, no blur, nothing laid out while it moves. For the screen reader it is a plain list with
-headings and does not move. The same screen opens from the settings page of the title, where it stands still.
+headings and does not move, and with reduced motion everybody has this still list at once. The same screen opens from the settings page of the title, where it stands still.
+
+**Decided** (new crew, 29 December). *Mounted, or not built (94):* the test plays `p73` through the app's own phone from the last lock to the last name. *Seen* is one intent that sets `Player.creditsSeen`; it is sent when the roll
+ends or is skipped to its end, never when it begins, so whoever is killed in the names gets them again from where they stood (`shareAt`, `rememberSaveable`) or from the first. *Two titles:* the names come from the pack that has just ended and
+from nowhere else; the test opens two titles one after the other. After the names `WAITING` and `OVER` lead back to the title until P73.11 stands.
 
 Done when:
-- [SHOT] first lines, a section change, the very long name, font 1.5 in Hindi, light title and dark title; [JVM] the reader's order equals the file's; [DEV] 70 seconds without a dropped frame
+- [SHOT] first lines, a section change, the very long name, font 1.5 in Hindi, the still list of reduced motion, light title and dark title; [JVM] the reader's order equals the file's; [DEV] 70 seconds without a dropped frame
 
 ## P73.15 [U] :script:compiler: Where the season really forks
 

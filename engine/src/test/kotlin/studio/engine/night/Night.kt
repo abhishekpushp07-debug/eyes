@@ -19,6 +19,7 @@ import studio.engine.world.Item
 import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.ContactId
+import studio.kernel.EpisodeId
 import studio.kernel.PinId
 import studio.kernel.PlaceId
 import studio.kernel.SeasonId
@@ -32,6 +33,8 @@ import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.Contact
 import studio.script.model.ContactKind
+import studio.script.model.EpisodeRef
+import studio.script.model.SeasonDef
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
@@ -73,13 +76,14 @@ import kotlin.test.assertTrue
  */
 internal class Night(
     val pack: EpisodePack = nightPack(),
+    cast: Cast = nightCast,
 ) : AutoCloseable {
     val timelines = checkNotNull(Timelines.of(pack))
     private val run: VirtualDirector<TitleSession, SessionState> =
         VirtualDirector(
             { scope, clock ->
                 val worker = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, title, pack, clock, dispatcher = worker)
+                TitleSession(scope, nightTitle(cast), pack, clock, dispatcher = worker)
             },
             { it.state },
         )
@@ -89,12 +93,10 @@ internal class Night(
     init {
         session.intent(Intent.SetPace(Pace.INSTANT))
         session.intent(Intent.Unlock())
-        focus(OpContext.InThread(NEIGHBOUR))
-        focus(OpContext.InThread(HIDDEN))
-        focus(OpContext.InThread(NEIGHBOUR))
+        for (chat in listOf(NEIGHBOUR, HIDDEN, NEIGHBOUR)) focus(OpContext.InThread(chat))
     }
 
-    private fun focus(context: OpContext) {
+    fun focus(context: OpContext) {
         session.intent(Intent.Focus(context))
         run.advanceUntilIdle()
     }
@@ -132,7 +134,10 @@ internal class Night(
 
     fun keepLine() = inFiles { session.setLinePin(frame, GATE, true) }
 
-    fun keepRow(saved: Boolean = true) = inFiles { session.setRowPin(frame, RING, saved) }
+    fun keepRow(
+        saved: Boolean = true,
+        row: LogRowTarget = RING,
+    ) = inFiles { session.setRowPin(frame, row, saved) }
 
     private fun inFiles(act: suspend () -> Boolean) {
         focus(OpContext.InApp(FILES.id))
@@ -194,7 +199,8 @@ private val SEASON = SeasonId("s")
 private val neighbour = Contact(ContactId("neighbour"), "Neighbour")
 private val guard = Contact(ContactId("guard"), "Guard")
 private val me = Contact(ContactId("self"), "Me", kind = ContactKind.ME)
-private val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList(), apps = listOf(FILES))
+private val season = SeasonDef(SEASON, "S", listOf(EpisodeRef(EpisodeId("e1"), ONE, "e1.story")))
+private val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = listOf(season), apps = listOf(FILES))
 private val gate = TimelineTable.Lane(LaneId("guard"), contact = guard.id)
 private val desk = TimelineTable.Lane(LaneId("desk"), name = "Desk phone")
 
@@ -228,16 +234,19 @@ internal val whenWasHeAway =
 
 private val pages = FileContent.Document("book", FileOrigin(SEASON, ONE), ONE)
 private val calls = FileContent.Log("calls", FileOrigin(SEASON, ONE))
-private val title =
+internal val nightCast =
+    Cast(
+        listOf(me, neighbour, guard),
+        listOf(
+            ThreadDef(NEIGHBOUR, "Neighbour", ThreadKind.CHAT, "N", CHAT, listOf(me.id, neighbour.id)),
+            ThreadDef(HIDDEN, "+00 000", ThreadKind.UNKNOWN_NUMBER, "?", CHAT, listOf(me.id, guard.id)),
+        ),
+    )
+
+internal fun nightTitle(cast: Cast = nightCast) =
     TitlePack(
         manifest,
-        Cast(
-            listOf(me, neighbour, guard),
-            listOf(
-                ThreadDef(NEIGHBOUR, "Neighbour", ThreadKind.CHAT, "N", CHAT, listOf(me.id, neighbour.id)),
-                ThreadDef(HIDDEN, "+00 000", ThreadKind.UNKNOWN_NUMBER, "?", CHAT, listOf(me.id, guard.id)),
-            ),
-        ),
+        cast,
         emptyMap(),
         CatalogEntry.from(manifest),
         emptyMap(),

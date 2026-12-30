@@ -23,6 +23,9 @@ public object P59Words {
     public const val TAKE_OFF: String = "paper.strip.takeOff"
     public const val LAY_OVER: String = "paper.strip.layOver"
     public const val KEEP_ROW: String = "paper.habit.keep"
+    public const val KEEP_HABIT: String = "paper.habit.keepNamed"
+    public const val KEPT: String = "paper.habit.kept"
+    public const val NOT_KEPT: String = "paper.habit.notKept"
     public const val MARGIN: String = "paper.trait.margin"
     public const val LEADING: String = "paper.trait.leading"
     public const val AFTER_STOP: String = "paper.trait.stop"
@@ -36,6 +39,7 @@ public object P59Words {
     public const val HABIT_WORN: String = "paper.habit.worn"
     public const val HABIT_NUMBERS: String = "paper.habit.numbers"
     public const val HABIT_PLAIN: String = "paper.habit.plain"
+    public const val HABIT_UNSEEN: String = "paper.habit.unseen"
     public const val LAMP: String = "paper.lamp"
     public const val LAMP_OVERHEAD: String = "paper.lamp.overhead"
     public const val LAMP_LEFT: String = "paper.lamp.left"
@@ -136,6 +140,9 @@ public object P59Words {
             TAKE_OFF to Line("{name} hatao", "{name} हटाओ", "Take off {name}"),
             LAY_OVER to Line("Ek ko doosre par rakho", "एक को दूसरे पर रखो", "Lay one over the other"),
             KEEP_ROW to Line("Rakho", "रखो", "Keep"),
+            KEEP_HABIT to Line("Rakho: {name}", "रखो: {name}", "Keep: {name}"),
+            KEPT to Line("Rakha hai", "रखा है", "Kept"),
+            NOT_KEPT to Line("Nahi rakha", "नहीं रखा", "Not kept"),
             MARGIN to Line("Haashiya", "हाशिया", "Left margin"),
             LEADING to Line("Laainon ki doori", "लाइनों की दूरी", "Line gap"),
             AFTER_STOP to Line("Full stop ke baad", "फ़ुल स्टॉप के बाद", "After a full stop"),
@@ -170,6 +177,7 @@ public object P59Words {
                     "अक्षर {value} बाक़ी जैसा ही है",
                     "The letter {value} looks like the others",
                 ),
+            HABIT_UNSEEN to Line("Naapne ko kuch nahi", "नापने को कुछ नहीं", "Nothing to measure"),
             LAMP to Line("Lamp", "लैंप", "Lamp"),
             LAMP_OVERHEAD to Line("Lamp theek upar", "लैंप ठीक ऊपर", "Lamp overhead"),
             LAMP_LEFT to Line("Neecha lamp, baayin taraf", "नीचा लैंप, बाईं तरफ़", "Low lamp on the left"),
@@ -240,14 +248,14 @@ public object P59Words {
             WORD_FITS to Line("{word} poora baithta hai", "{word} पूरा बैठता है", "{word} covers it exactly"),
             WORD_LONG to
                 Line(
-                    "{word} {count} akshar lamba hai",
-                    "{word} {count} अक्षर लंबा है",
+                    "{word}: {count} akshar zyada",
+                    "{word}: {count} अक्षर ज़्यादा",
                     "{word} is too long by {count}",
                 ),
             WORD_SHORT to
                 Line(
-                    "{word} {count} akshar chhota hai",
-                    "{word} {count} अक्षर छोटा है",
+                    "{word}: {count} akshar kam",
+                    "{word}: {count} अक्षर कम",
                     "{word} is too short by {count}",
                 ),
             THIS_BAR to Line("Yeh patti chuno", "यह पट्टी चुनो", "Use this bar"),

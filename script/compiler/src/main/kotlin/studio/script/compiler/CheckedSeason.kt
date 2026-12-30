@@ -9,6 +9,10 @@ import studio.script.compiler.bind.StoryTables
 import studio.script.compiler.bind.WriterTable
 import studio.script.compiler.bind.bindCalls
 import studio.script.compiler.bind.callProblems
+import studio.script.compiler.book.TimelineBook
+import studio.script.compiler.book.TimelineStep
+import studio.script.compiler.check.NightAsk
+import studio.script.compiler.check.Nights
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.SeasonRules
 import studio.script.compiler.lower.IrVerifier
@@ -20,9 +24,11 @@ import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.CheckReport
 import studio.script.compiler.resolve.CallResolver
 import studio.script.compiler.resolve.SeasonAssembler
+import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.SeasonDef
 import studio.script.model.ir.SeedHistory
+import studio.script.model.story.SuspectBook
 import java.nio.file.Path
 
 public data class CheckedSeason(
@@ -39,13 +45,12 @@ public fun checkSeason(
     strict: Boolean = false,
     authorRules: Path? = null,
 ): CheckedSeason {
-    fun check(one: SeasonDef): CheckedSeason {
-        val tree = bindSeason(source, one, strict)
-        return checkBoundSeason(source, tree, SeedBinding.compileTitle(source, listOf(tree)), authorRules)
-    }
     // A file of the whole title may point into any season, so the others are read too, but only then.
     val others = if (source.book.isEmpty()) emptyList() else source.manifest.seasons - season
-    return finishSeasons(source, listOf(check(season)) + others.map(::check)).first()
+    val times = TimelineStep.of(source, (listOf(season) + others).map { bindSeason(source, it, strict) })
+    return times
+        .finish { checkBoundSeason(source, it, SeedBinding.compileTitle(source, listOf(it)), authorRules) }
+        .first()
 }
 
 /**
@@ -57,21 +62,49 @@ internal fun finishSeasons(
     seasons: List<CheckedSeason>,
     tables: List<WriterTable<*>> = StoryTables.all.title,
     rules: SeasonRules = SeasonRules.all,
+    times: TimelineBook? = null,
 ): List<CheckedSeason> {
-    val read = readBooks(source, seasons, tables)
-    return seasons.map { season ->
+    val nights = askAtNight(source, seasons, tables)
+    val asked = nights.getOrNull() ?: return seasons.map { it.with(nights.problemsOrEmpty()) }
+    val read = readBooks(source, asked, tables)
+    return asked.map { season ->
         val books = read.getOrNull()
-        val whole = season.episodes.size == season.tree.episodes.size
-        if (books == null || !whole || season.tree.problems.any { it.severity == Severity.ERROR }) {
-            return@map season.copy(problems = (season.problems + read.problemsOrEmpty()).distinct())
+        if (books == null || season.isBroken) {
+            return@map season.with(read.problemsOrEmpty())
         }
-        val input = SeasonInput(source, season.tree, season.episodes, books)
+        val input = SeasonInput(source, season.tree, season.episodes, books, times)
         val made = rules.make(input, tables)
         val episodes = season.episodes.map { it.with(made.getOrNull()?.of(it.pack.header.episode) ?: it.tables) }
         val problems = season.problems + made.problemsOrEmpty() + rules.check(input.with(episodes))
         season.copy(episodes = episodes, problems = problems.distinct(), books = books)
     }
 }
+
+private fun CheckedSeason.with(more: List<Problem>) = copy(problems = (problems + more).distinct())
+
+/** Every evening but the last ends with the question of the night, if the title has one. The files are read again after it. */
+private fun askAtNight(
+    source: TitleSource,
+    seasons: List<CheckedSeason>,
+    tables: List<WriterTable<*>>,
+): Outcome<List<CheckedSeason>> {
+    if (SuspectBook.TABLE.name !in source.book || seasons.any { it.isBroken }) return Outcome.Ok(seasons)
+    return readBooks(source, seasons, tables).flatMap { books ->
+        val book = checkNotNull(books.of(SuspectBook.TABLE))
+        val asked =
+            seasons.map { season ->
+                val history = SeedBinding.compileTitle(source, listOf(season.tree)).getOrNull()
+                val lowering = SeasonLowering(source, season.tree, history)
+                Nights(source, season.episodes, book).ask(lowering::again).map { season.copy(episodes = it) }
+            }
+        val problems = asked.flatMap { it.problemsOrEmpty() }
+        if (problems.isEmpty()) Outcome.Ok(asked.mapNotNull { it.getOrNull() }) else Outcome.Err(problems)
+    }
+}
+
+/** A rule that sees only half of a season would accuse the rest. */
+private val CheckedSeason.isBroken: Boolean
+    get() = episodes.size != tree.episodes.size || tree.problems.any { it.severity == Severity.ERROR }
 
 /** The pack gets its tables here, once nothing can be added any more. */
 private fun LoweredEpisode.with(all: StoryData): LoweredEpisode =
@@ -112,12 +145,37 @@ internal fun verifyEpisodes(
     history: Outcome<SeedHistory> = SeedBinding.compileTitle(source, listOf(tree)),
 ): List<LoweredEpisode> {
     problems.addAll(history.problemsOrEmpty())
-    return tree.episodes.filter { it.ast != null }.mapNotNull { episode ->
-        val result = Lowering.lower(source, tree, episode, history.getOrNull())
+    val lowering = SeasonLowering(source, tree, history.getOrNull())
+    return tree.episodes.filter { it.ast != null }.mapNotNull { lowering.lower(it, problems) }
+}
+
+/** An evening from its script to the instructions, with everything that is checked on it alone. */
+private class SeasonLowering(
+    private val source: TitleSource,
+    private val tree: SeasonTree,
+    private val history: SeedHistory?,
+) {
+    fun lower(
+        episode: SeasonEpisode,
+        problems: MutableList<Problem>,
+        nights: List<NightAsk> = emptyList(),
+    ): LoweredEpisode? {
+        val result = Lowering.lower(source, tree, episode, history, nights)
         problems.addAll(result.problemsOrEmpty())
-        val lowered = result.getOrNull() ?: return@mapNotNull null
+        val lowered = result.getOrNull() ?: return null
         problems.addAll(IrVerifier.verify(lowered.pack, source.cast))
         problems.addAll(lowered.callProblems(source, episode.bindings.overrides))
-        lowered.bindCalls(source, Anchors(tree, episode), problems)
+        return lowered.bindCalls(source, Anchors(tree, episode), problems)
+    }
+
+    /** Lowered anew with the questions of its night. What is only a warning was told the first time. */
+    fun again(
+        evening: LoweredEpisode,
+        nights: List<NightAsk>,
+    ): Outcome<LoweredEpisode> {
+        val problems = mutableListOf<Problem>()
+        val lowered = lower(tree.episodes.first { it.number == evening.pack.header.episode }, problems, nights)
+        val wrong = problems.filter { it.severity == Severity.ERROR }
+        return if (lowered == null || wrong.isNotEmpty()) Outcome.Err(wrong) else Outcome.Ok(lowered)
     }
 }

@@ -16,6 +16,9 @@ internal class Thing(
 ) {
     val from: Double = fact.at.minutes
     val to: Double = fact.until.minutes
+
+    /** Its minute is the one that was meant. */
+    val isSure: Boolean get() = fact.about == EXACT
 }
 
 /** A silence and the two things it lies between. */
@@ -136,3 +139,4 @@ private fun roomForWords(minutes: DoubleArray): DoubleArray {
 
 private const val NEXT = 1
 private const val NOWHERE = 0.0
+private const val EXACT = 0

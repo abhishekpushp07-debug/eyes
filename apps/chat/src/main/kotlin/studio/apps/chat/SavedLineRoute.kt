@@ -8,8 +8,9 @@ import studio.engine.query.Selectors
 internal suspend fun ChatLinks.savedLine(
     target: MessageTarget,
     current: Selectors,
+    lines: List<Int> = listOf(target.seq.toInt()),
 ): ChatDestination? {
     val held = current.pins.first().saved
-    if (held.none { it.thread == target.thread && it.seq.toLong() == target.seq }) return null
+    if (held.none { it.thread == target.thread && it.seq in lines }) return null
     return route(target.thread, target.seq)?.takeIf { it.route.at == target.seq }
 }

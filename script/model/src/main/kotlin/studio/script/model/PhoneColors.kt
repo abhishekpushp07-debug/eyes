@@ -92,9 +92,10 @@ internal fun ValidationScope.checkPhoneContrast(
             .mapNotNull { (role, raw) ->
                 if (role in defaults && role in knownTokens) parsePhoneColor(raw)?.let { role to it } else null
             }.toMap()
+    val colors = defaults + overrides
+    checkCase(profile.case, colors)
     if (overrides.isEmpty()) return
 
-    val colors = defaults + overrides
     for (role in overrides.keys) {
         val sample =
             contrastPairs
@@ -105,6 +106,25 @@ internal fun ValidationScope.checkPhoneContrast(
         warn(sample.ratio >= AA, ProblemCode.PARSE_VALUE_INVALID, fieldRef("phone.tokens.$role")) {
             "Phone colours '${sample.ink}' and '${sample.ground}' have less than 4.5:1 text contrast"
         }
+    }
+}
+
+/** The edge of the case is all that says at every moment which phone this is. It is no text, so 3:1 is enough. */
+private fun ValidationScope.checkCase(
+    raw: String,
+    colors: Map<String, Long>,
+) {
+    if (raw.isEmpty()) return
+    val case = parsePhoneColor(raw)
+    check(
+        case != null,
+        ProblemCode.PARSE_VALUE_INVALID,
+        fieldRef("phone.case"),
+    ) { "'$raw' is no colour, write '#8A5A3C'" }
+    if (case == null) return
+    val ratio = contrast(colors + (CASE to case), CASE, "surface0")
+    warn(ratio >= EDGE, ProblemCode.PARSE_VALUE_INVALID, fieldRef("phone.case")) {
+        "The case has less than 3:1 contrast to 'surface0', so its edge is hardly seen"
     }
 }
 
@@ -187,6 +207,8 @@ private fun linear(srgb: Double): Double =
     }
 
 private const val AA = 4.5
+private const val EDGE = 3.0
+private const val CASE = "case"
 private const val FLARE = 0.05
 private const val BLACK = 0xFF000000L
 private const val WHITE = 0xFFFFFFFFL

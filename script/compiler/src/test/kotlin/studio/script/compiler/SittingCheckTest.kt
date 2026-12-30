@@ -85,6 +85,10 @@ internal class SittingCheckTest {
     fun anObjectionHasAClockAndAnEnd() {
         refused("Give it a deadline", "deadline = 8" to "", "onTimeout = true" to "", line = OBJECTION)
         refused("Silence must not strike", "at = \"Let her\"" to "at = \"Object\"", line = OBJECTION)
+        val button = "deadline = 8" to "deadline = 8\npresent = \"tool\"\ntool = \"objection\""
+        assertEquals(emptyList(), problems(button))
+        refused("One button cannot", button, "- [ok] Object =>" to "- [ok] Leading => Kit.\n- [ok] Object =>", line = OBJECTION)
+        refused("Write kind = \"objection\"", button, "kind = \"objection\"" to "kind = \"question\"", line = "She breathes")
     }
 
     @Test
@@ -121,7 +125,7 @@ internal class SittingCheckTest {
 
         val late = "+ P02 | Letter | Came too late."
         absent("pin(P02)", ASKED to "pin(P02))'", "* Kit: \"Sign, please.\"" to "$late\n* Kit: \"Sign, please.\"")
-        absent("message(nell, \"i left at ten\")", ASKED to "message(nell, \"I left\"))'")
+        absent("message(nell, \"I left at ten.\")", ASKED to "message(nell, \"I left\"))'")
         assertEquals(emptyList(), problems(ASKED to "message(nell, \"The light\"))'"), "the table is still open")
     }
 

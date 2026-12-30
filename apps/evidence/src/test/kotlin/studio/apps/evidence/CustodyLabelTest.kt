@@ -14,10 +14,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.Density
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Test
@@ -155,20 +157,34 @@ internal class CustodyLabelTest {
     fun twoFourAndNineLines() {
         val tall = ShotConfig.PhoneTall
         for (config in listOf(tall, tall.copy(dark = true), ShotConfig.PhoneSmall.copy(fontScale = 1.5f))) {
-            for (count in listOf(2, 4, 9)) {
-                Shot.capture("custody-$count", config) {
-                    StudioTheme(dark = config.dark) {
-                        dressed {
-                            val page = Modifier.fillMaxSize().background(Studio.colors.surface0)
-                            Column(
-                                page.verticalScroll(rememberScrollState()).padding(Studio.dimens.space16),
-                                Arrangement.spacedBy(Studio.dimens.space12),
-                            ) {
-                                custodyLabel(label(count, asked = count == 4), marked = 1, {}) {}
-                            }
-                        }
-                    }
-                }
+            for (count in listOf(2, 4, 9)) Shot.capture("custody-$count", config) { sheet(count, config.dark) }
+        }
+    }
+
+    /** No name is broken in the middle, and no hand runs off the paper. [ShotConfig] knows no letters of this size. */
+    @Test
+    fun atDoubleLettersEveryHandStaysOnThePaper() =
+        Shot.capture("custody-double", ShotConfig.PhoneSmall) {
+            CompositionLocalProvider(
+                LocalDensity provides Density(LocalDensity.current.density, 2f),
+            ) { sheet(4, dark = false) }
+        }
+
+    @Composable
+    private fun sheet(
+        count: Int,
+        dark: Boolean,
+    ) = StudioTheme(dark = dark) {
+        dressed {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .background(Studio.colors.surface0)
+                    .verticalScroll(rememberScrollState())
+                    .padding(Studio.dimens.space16),
+                Arrangement.spacedBy(Studio.dimens.space12),
+            ) {
+                custodyLabel(label(count, asked = count == 4), marked = 1, {}) {}
             }
         }
     }

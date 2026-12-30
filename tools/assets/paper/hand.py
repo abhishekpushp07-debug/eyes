@@ -249,20 +249,25 @@ def traits(hand: Hand) -> dict:
     }
 
 
+def region(*parts: float) -> str:
+    """A place on the sheet, in shares of its width and height."""
+    return "{ " + ", ".join(f"{name} = {part:.4f}" for name, part in zip(("x", "y", "width", "height"), parts)) + " }"
+
+
 def records(file: str, hand: Hand, marks: list, size: tuple) -> str:
     """The writer's block for this sheet. Every place is a whole letter, so that a cut letter can be recognised."""
-    out, pad = [f"[[paper]]\nfile = {json.dumps(file)}\n"], hand.weight + 3
+    out, pad = [f"[papers.{file}]\n"], hand.weight + 3
     for trait, (name, look, numbers) in traits(hand).items():
         places = []
         for _, _, x0, y0, x1, y1 in (mark for mark in marks if mark[0] == trait):
             x, y = max(0, x0 - pad) / size[0], max(0, y0 - pad) / size[1]
             wide, high = (x1 - x0 + 2 * pad) / size[0], (y1 - y0 + 2 * pad) / size[1]
-            places.append(f"  [{x:.4f}, {y:.4f}, {min(wide, 1 - x):.4f}, {min(high, 1 - y):.4f}],\n")
+            places.append(f"  {region(x, y, min(wide, 1 - x), min(high, 1 - y))},\n")
         if places:
             value = " ".join(f"{key}={json.dumps(part)}" for key, part in numbers.items())
             fields = {"id": trait, "name": name, "look": look, "value": value}
             lines = "".join(f"{key} = {json.dumps(part)}\n" for key, part in fields.items())
-            out.append(f"[[paper.feature]]\n{lines}places = [\n{''.join(places)}]\n")
+            out.append(f"[[papers.{file}.features]]\n{lines}places = [\n{''.join(places)}]\n")
     return "\n".join(out)
 
 

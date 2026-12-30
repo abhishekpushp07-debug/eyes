@@ -59,6 +59,23 @@ internal class TurningTest {
     }
 
     @Test
+    fun eachClockTurnsAloneAndLeavesTheOtherWhereItStands() {
+        val small = NightView(night("row 21:02 %gate", "walk 21:40 %book", dials = listOf("gate -7", "book 10")))
+        val (gate, book) = small.night.dials
+        val said =
+            listOf(gate to true, book to true, gate to false).map { (clock, right) ->
+                small.take(clock)
+                small.choose(right)
+                small.turns.lie()
+                small.plan.things.map {
+                    it.fact.at.clock
+                        .format()
+                }
+            }
+        assertEquals(listOf(listOf("20:55", "21:40"), listOf("20:55", "21:50"), listOf("21:02", "21:50")), said)
+    }
+
+    @Test
     fun aBracketThatCannotGoAlongIsClosed() {
         val small = NightView(night("tea 20:50", "row 21:00 %book", dials = listOf("book -7")))
         val quiet =

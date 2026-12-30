@@ -31,7 +31,7 @@ class SoundTableTest {
             listOf(SoundMark("word", 0, 900, "Somebody clears the throat", 0)),
         )
 
-    private fun pack(tables: Map<String, JsonObject>) = SoundTable.of(plain.withTables(tables))
+    private fun pack(tables: Map<String, JsonObject>) = SoundTable.of(plain.withTables(emptyMap(), tables))
 
     private fun read(table: JsonObject) = pack(mapOf(SoundTable.TABLE.name to table))
 

@@ -1,10 +1,7 @@
 package studio.engine.sitting
 
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.intOrNull
 import studio.engine.paper.WrittenPaper
 import studio.engine.session.SessionState
-import studio.engine.vm.choiceDirection
 import studio.engine.vm.declared
 import studio.engine.world.Answered
 import studio.engine.world.AttemptState
@@ -71,8 +68,10 @@ internal class RecordMarks(
         val question = pack.interactions[move.ask]
         return frame.answers(move.ask).map { answer ->
             val option = question.options[answer.option]
-            // Without a number the option had a single thing.
-            val shown = (answer.given as? Target.Pick)?.let(question::declared) ?: option.targets.firstOrNull()
+            // Without a number the option had a single thing. One that is gone from the script is not made up.
+            val given = answer.given
+            val first = option.targets.firstOrNull()
+            val shown = if (given is Target.Pick) frame.view.raw.declared(question, given, answer) else first
             Act(move, answer, option, shown.takeUnless { it is Target.Pick })
         }
     }
@@ -139,10 +138,7 @@ internal class RecordMarks(
         }
 
     /** The breath ended, or he let it pass himself: both are the same silence. */
-    private fun Act.letPass(): Boolean {
-        val pass = (pack.choiceDirection(move.ask)?.get("onTimeout") as? JsonPrimitive)?.intOrNull
-        return option == null || answer.option == pass
-    }
+    private fun Act.letPass(): Boolean = option == null || answer.option == pack.silence(move.ask)
 
     private fun theirs(reply: PlayedMove.Reply): WrittenPaper.Line {
         val number = voices.number(OpContext.InScene, reply.by)

@@ -11,6 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.ChannelFixture.Companion.TOVE
 import studio.apps.chat.ChannelFixture.Companion.TOVE_CHAT
+import studio.apps.chat.live.ticksNow
 import studio.apps.chat.thread.HeaderActions
 import studio.apps.chat.thread.HeaderState
 import studio.apps.chat.thread.HeaderWords
@@ -18,6 +19,7 @@ import studio.apps.chat.thread.LocalSign
 import studio.apps.chat.thread.shownSign
 import studio.apps.chat.thread.threadHeader
 import studio.engine.director.Pace
+import studio.engine.director.Receipt
 import studio.engine.session.Intent
 import studio.engine.vm.Input
 import studio.kernel.AppId
@@ -131,5 +133,32 @@ internal class SignSessionTest {
         val answer = all.first { it.rows == 3 }.ms
         assertTrue(all.any { it.word } && all.none { it.word && it.ms > answer + SLACK_MS })
         assertTrue(all.all { it.voice.isEmpty() })
+    }
+
+    /** What stands beside his message until she answers, in this order. Somebody has her account open until op [until]. */
+    private fun ticks(until: Int?): List<Receipt> {
+        val pack = episode(until)
+        val found = linkedSetOf<Receipt>()
+        started(title, pack, Pace.NORMAL).use { time ->
+            val playback =
+                checkNotNull(RouteHost(InstalledChat(time.director, title, pack).host, AppId("chat")) {}.playback)
+            time.director.intent(Intent.Play(Input.Send))
+            repeat(600) {
+                time.advance(FRAME_MS)
+                val rows =
+                    time.director.state.value.view
+                        .items(OpContext.InThread(TOVE_CHAT))
+                if (rows.size == 2) playback.ticksNow(TOVE_CHAT).receipts[rows.last().seq]?.let(found::add)
+            }
+        }
+        return found.toList()
+    }
+
+    /** She has not even looked. With the window shut before he writes, his message waits for her as any other. */
+    @Test
+    fun theTickBesideHisMessageTurnsBeforeSheAnswers() {
+        assertEquals(listOf(Receipt.READ), ticks(until = null))
+        val alone = ticks(until = 2)
+        assertTrue(alone.size > 1 && alone.first() != Receipt.READ, "She reads it when she comes, not before: $alone")
     }
 }

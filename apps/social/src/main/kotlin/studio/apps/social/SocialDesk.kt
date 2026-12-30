@@ -4,24 +4,39 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.social.Social
 import studio.engine.vm.Input
 import studio.kernel.AppId
+import studio.kernel.ContactId
 import studio.media.video.api.VideoEngine
+import studio.script.model.Cast
+import studio.script.model.words.P63Words
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.SessionPhoneHost
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 private const val FULL = 1f
+
+/** What stays the same object for a whole playback: the run of the story, the one player of the phone, and where a search may take its time. */
+@Immutable
+internal class Playing(
+    val session: TitleSession,
+    val video: VideoEngine? = null,
+    val background: CoroutineContext = EmptyCoroutineContext,
+)
 
 /**
  * One social app in front of the player. The view changes with a line of the story, the frame also with every letter
@@ -31,15 +46,45 @@ private const val FULL = 1f
 internal fun SocialDesk(
     route: AppRoute,
     host: SessionPhoneHost<*, *, *>,
-    session: TitleSession,
-    video: VideoEngine?,
-) = Attending(route.app, host, session) { frame ->
-    val past by produceState(Social.Past.None, session, frame.playback) { value = Social.past(session) }
+    playing: Playing,
+) {
+    val session = playing.session
+    var past by remember(session) { mutableStateOf(Social.Past.None) }
+    Attending(
+        route.app,
+        host,
+        playing,
+        { words, frame -> words.place(host.title.cast, Social.replyTo(frame, past)) },
+    ) { frame ->
+        LaunchedEffect(session, frame.playback) { past = Social.past(session) }
+        Open(route, host, playing, frame, past)
+    }
+}
+
+/** Where his words go once he puts them up. */
+private fun SocialWords.place(
+    cast: Cast,
+    to: ContactId?,
+): String {
+    val name = cast.contacts.find { it.id == to }?.name ?: return this[P63Words.DRAFT_NEW]
+    return this[P63Words.COMMENT_TO, "name" to name]
+}
+
+@Composable
+private fun Open(
+    route: AppRoute,
+    host: SessionPhoneHost<*, *, *>,
+    playing: Playing,
+    frame: SessionState,
+    past: Social.Past,
+) {
+    val session = playing.session
     val show =
-        remember(host, past, video) {
+        remember(host, past, playing) {
             Show(
                 photos((host.services as? PhotoServices)?.images) { Social.picture(session.state.value, past, it) },
-                video,
+                playing.video,
+                playing.background,
             )
         }
     val watched = frame.viewState.player.watched
@@ -58,9 +103,11 @@ internal fun SocialDesk(
 internal fun Attending(
     app: AppId,
     host: SessionPhoneHost<*, *, *>,
-    session: TitleSession,
+    playing: Playing,
+    place: (SocialWords, SessionState) -> String = { _, _ -> "" },
     content: @Composable (SessionState) -> Unit,
 ) {
+    val session = playing.session
     val frame by session.state.collectAsState()
     val next = remember(frame, app) { Social.attend(frame, app) }
     LaunchedEffect(next) { next?.let(host::intent) }
@@ -68,7 +115,9 @@ internal fun Attending(
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(FULL).fillMaxWidth()) { content(frame) }
         frame.director.draft(remember(host, app) { Social.pages(host.title.cast, app) })?.let { draft ->
-            DraftLine(draft, words) { session.playFrom(session.state.value, Input.Send) { _, _ -> } }
+            DraftLine(draft, if (draft.open) place(words, frame) else "", words) {
+                session.playFrom(session.state.value, Input.Send) { _, _ -> }
+            }
         }
     }
 }

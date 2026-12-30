@@ -59,6 +59,7 @@ internal class ChatStrings(
     ): String {
         val key =
             when {
+                row.unread == NONE && row.waits -> P53Words.ROW_WAITS
                 row.unread == NONE -> LexKeys.CHAT_DESCRIPTION_READ
                 row.opened == NONE -> LexKeys.CHAT_DESCRIPTION
                 row.opened < row.unread -> P53Words.ROW_PARTLY_OPENED

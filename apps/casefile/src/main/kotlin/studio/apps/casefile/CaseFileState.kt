@@ -57,6 +57,7 @@ internal class CaseFileState {
     private val top = MutableStateFlow<Leaf?>(null)
     private var open: PersistentList<CaseFile.Question>? = null
     private var face: ContactId? = null
+    private var today: StoryDate? = null
 
     val page: StateFlow<Tonight> = shown.asStateFlow()
     val file: StateFlow<CaseFile> = whole.asStateFlow()
@@ -69,8 +70,13 @@ internal class CaseFileState {
         open = null
     }
 
-    fun show(next: CaseFile) {
+    /** What he holds on [day], the day that the phone shows. */
+    fun show(
+        next: CaseFile,
+        day: StoryDate?,
+    ) {
         whole.value = next
+        today = day
         leaves.retainAll(next::has)
         top.value = leaves.lastOrNull()
         if (open == null) open = next.open.take(OPEN_LINES).toPersistentList()
@@ -123,7 +129,6 @@ internal class CaseFileState {
 
     private fun lay() {
         val file = whole.value
-        val today = file.days.lastOrNull()?.date
         val days = file.days.filter { face == null || face in it.people }
         shown.value =
             Tonight(

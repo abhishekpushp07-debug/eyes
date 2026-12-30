@@ -16,7 +16,7 @@ import studio.script.model.ir.Target
 import studio.script.model.story.LedgerTable
 
 /** Null while nobody asks, and in a world in which no sentence came back: then the question stays a list. */
-internal fun SessionState.leak(): Ledgers.Leak? {
+internal fun SessionState.leak(met: Set<ContactId> = emptySet()): Ledgers.Leak? {
     val prompt = interaction?.takeIf { it.tool == "leak" } ?: return null
     val pack = view.pack ?: return null
     val rows =
@@ -28,7 +28,7 @@ internal fun SessionState.leak(): Ledgers.Leak? {
     val came = row.came.firstNotNullOfOrNull { came(pack, it) } ?: return null
     val options = pack.interactions[prompt.index].options
     val asksForAFace = options.any { option -> option.targets.any { it is ContactTarget } }
-    val faces = if (asksForAFace) faces() else persistentListOf()
+    val faces = if (asksForAFace) faces(met) else persistentListOf()
     return Ledgers.Leak(prompt.index, came, Ledgers.versions(this, row.fact), faces)
 }
 
@@ -62,15 +62,18 @@ private fun SessionState.came(
     }
 }
 
-/** Everybody he has a conversation with, or has met in one or face to face, as the title lists them. The order says nothing. */
-internal fun SessionState.faces(): PersistentList<ContactId> {
+/**
+ * Everybody he has a conversation with, or has met in one or face to face, this evening or [before] it, as the title lists
+ * them. The order says nothing.
+ */
+internal fun SessionState.faces(before: Set<ContactId> = emptySet()): PersistentList<ContactId> {
     val cast = view.raw.cast
     val seen = cast.threads.filter { it.preexisting || view.items(OpContext.InThread(it.id)).isNotEmpty() }
     val rooms = Watching(this, emptyList())
     val here = view.items(OpContext.InScene).mapNotNull { (it as? Item.Bubble)?.from }.toSet()
     return cast.contacts
         .filter { it.kind == ContactKind.PERSON }
-        .filter { person -> person.id in here || seen.any { rooms.met(person.id, it.id) } }
+        .filter { person -> person.id in before || person.id in here || seen.any { rooms.met(person.id, it.id) } }
         .map { it.id }
         .toPersistentList()
 }

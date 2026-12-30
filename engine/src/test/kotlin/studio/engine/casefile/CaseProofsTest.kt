@@ -30,7 +30,8 @@ internal class CaseProofsTest {
     fun aProofThatWearsThePatienceOutLeavesNoTrace() {
         val packs = listOf(hearing(ChoiceResult.WRONG))
         val wrong = listOf("P01", "P02", "P04").map(::PinId)
-        val season = FourDays(days = packs, shown = wrong).play()
+        // In the end he names nobody, for a name would be in the file.
+        val season = FourDays(mapOf("Whom do you suspect" to NOBODY_YET), packs, wrong).play()
         val evening = season.evenings.single()
         val index = packs.single().interactions.lastIndex
         val asked = evening.journal.inputs.indexOfFirst { it is Input.Present }
@@ -85,7 +86,14 @@ internal class CaseProofsTest {
 
     @Test
     fun aCaseIsProvedOnceTheListenerHasSaidSo() {
-        for (road in listOf(emptyMap(), mapOf("Who could open" to WRONG), mapOf(FourDays.KEY to NOBODY))) {
+        val roads =
+            listOf(
+                emptyMap<String, Int>() to FourDays.SECOND,
+                mapOf(FourDays.CUPBOARD to FourDays.NOT_TARN) to FourDays.SECOND,
+                mapOf(FourDays.CUPBOARD to WRONG) to FourDays.FIRST,
+                mapOf(FourDays.KEY to NOBODY) to FourDays.FIRST,
+            )
+        for ((road, cases) in roads) {
             val days = FourDays(road)
             val season = days.play()
             val history = History(days.title) { FourDays.packs[it.episode.dec()] }
@@ -100,7 +108,7 @@ internal class CaseProofsTest {
                 }
                 proved += told.size
             }
-            assertEquals(if (road.isEmpty()) FourDays.SECOND else FourDays.FIRST, proved)
+            assertEquals(cases, proved)
         }
     }
 
@@ -212,8 +220,9 @@ internal class CaseProofsTest {
 
     private companion object {
         const val NONE = 0
-        const val WRONG = 1
+        const val WRONG = 2
         const val NOBODY = 3
+        const val NOBODY_YET = 2
         const val SIX = 6
         const val PROMPT = "Show me that somebody was still here."
         val TICKET: Pair<String?, String> = "Tarn" to "The bus was late, so I stood there for a while."

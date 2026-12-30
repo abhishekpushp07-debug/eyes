@@ -1,0 +1,111 @@
+From 2f7965d6a81f69f48073b2f44b09850e55b14c08 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 10:39:48 +0000
+Subject: [PATCH] P71.01: The comparison of two versions names a signed paper
+ that would change
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FchHRnX4Pbikb1ynmgsoVv
+[skip ci]
+---
+ .../src/main/kotlin/studio/script/cli/Diff.kt | 16 ++++++++++--
+ .../test/kotlin/studio/script/cli/DiffTest.kt | 26 +++++++++++++++++++
+ 2 files changed, 40 insertions(+), 2 deletions(-)
+
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/Diff.kt b/script/cli/src/main/kotlin/studio/script/cli/Diff.kt
+index b7be98cb0..38d3ec95e 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/Diff.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/Diff.kt
+@@ -9,6 +9,7 @@ import studio.script.model.pack.PackExpectation
+ import studio.script.model.pack.PackReader
+ import studio.script.model.pack.StructureHash
+ import studio.script.model.pack.TitlePack
++import studio.script.model.story.rewrittenPapers
+ import java.io.PrintStream
+ import java.nio.file.Files
+ import java.nio.file.Path
+@@ -53,7 +54,8 @@ internal object Diff {
+         val moved = movedQuestions(old, new)
+         val kind = compare(old, new, later, moved)
+         val episode = "${key.first}/e${key.second}"
+-        val line = "$episode ${kind.name} · ${kind.saveEffect}"
++        val papers = signedPapers(old, new).joinToString("") { " · signed paper $it" }
++        val line = "$episode ${kind.name} · ${kind.saveEffect}$papers"
+         if (moved.isEmpty()) return line
+         val number = key.second.toString().padStart(EPISODE_DIGITS, '0')
+         return "$line · ${key.first}/e$number.pack · " + moved.joinToString(", ") { "question $it" }
+@@ -67,10 +69,20 @@ internal object Diff {
+     ): DiffKind {
+         if (old == null) return DiffKind.STRUCTURE
+         if (old == new) return DiffKind.SAME
+-        if (moved.isNotEmpty() || breaksCarry(old, new, later)) return DiffKind.BREAKING
++        if (moved.isNotEmpty() || breaksCarry(old, new, later) ||
++            signedPapers(old, new).isNotEmpty()
++        ) {
++            return DiffKind.BREAKING
++        }
+         return if (new != null && StructureHash.of(old) == StructureHash.of(new)) DiffKind.TEXT else DiffKind.STRUCTURE
+     }
+ 
++    /** Papers that somebody may have signed and would find changed. Give new words an id of their own, retire the old ones. */
++    private fun signedPapers(
++        old: EpisodePack?,
++        new: EpisodePack?,
++    ): List<String> = if (old == null || new == null) emptyList() else old.rewrittenPapers(new)
++
+     private fun read(directory: Path): Map<Pair<String, Int>, EpisodePack>? {
+         val root = directory.toRealPath()
+         if (isProtected(root)) return null
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/DiffTest.kt b/script/cli/src/test/kotlin/studio/script/cli/DiffTest.kt
+index 0f8630040..9b08ae65e 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/DiffTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/DiffTest.kt
+@@ -1,5 +1,7 @@
+ package studio.script.cli
+ 
++import studio.kernel.AssetId
++import studio.kernel.ContactId
+ import studio.kernel.FlagId
+ import studio.script.compiler.checkSeason
+ import studio.script.compiler.read.ManifestReader
+@@ -12,6 +14,9 @@ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
+ import studio.script.model.ir.Target
+ import studio.script.model.pack.StructureHash
++import studio.script.model.story.Clause
++import studio.script.model.story.Clauses
++import studio.script.model.story.Statement
+ import studio.testkit.Fixtures
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+@@ -54,6 +59,27 @@ class DiffTest {
+         assertTrue("BREAKING" in line && "s1/e01.pack" in line && "question ${old.interactions.size}" in line)
+     }
+ 
++    /** What he signed last night must not read differently after an update. */
++    @Test
++    fun otherWordsInASignedPaperAreTheWritersDecision() {
++        val paper = Statement.Paper(AssetId("form"), "Statement", ContactId("nell"))
++        val late = Clause("late", "I came after closing.")
++
++        fun version(vararg clauses: Clause) =
++            Statement(FIRST_EPISODE, Statement.Kind.STATEMENT, clauses.toList(), paper = paper).let { form ->
++                episode.withTables(
++                    episode.tables,
++                    mapOf(Clauses.TABLE.name to Clauses.TABLE.encode(mapOf("first" to form))),
++                )
++            }
++        val old = version(late)
++        val reworded = version(late.copy(text = "I came before closing."))
++        val retired = version(late.copy(retired = true), Clause("early", "I came before closing."))
++        assertEquals(DiffKind.BREAKING, Diff.compare(old, reworded, emptyList()))
++        assertTrue("signed paper first.late" in Diff.describe("s1" to FIRST_EPISODE, old, reworded, emptyList()))
++        assertEquals(DiffKind.TEXT, Diff.compare(old, retired, emptyList()))
++    }
++
+     @Test
+     fun insertingAnAnswerOrQuestionOnlyRestartsTheEpisodeWhenCarryKeepsItsMeaning() {
+         val later = episodes.drop(FIRST_EPISODE)
+-- 
+2.43.0
+

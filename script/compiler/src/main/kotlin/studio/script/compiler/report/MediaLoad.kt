@@ -7,6 +7,9 @@ internal class MediaLoad(
     val films: Set<String>,
     val files: Set<String>,
 ) {
+    /** Pictures, sounds and rooms. Films have a budget of their own. */
+    val others: Set<String> = files - films
+
     /** A room stays open in every later episode. There it is of interest again only when somebody asks about it. */
     fun concerns(row: MediaRow): Boolean = row.item in files || row.kind == MediaKind.WALL || row.questions.isNotEmpty()
 }

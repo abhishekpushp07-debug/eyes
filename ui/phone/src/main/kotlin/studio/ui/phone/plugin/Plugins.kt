@@ -9,6 +9,8 @@ import studio.script.model.AppDef
 public class Plugins(
     applications: Iterable<AppPlugin>,
     tools: Iterable<SurfacePlugin>,
+    /** The first room that opens is drawn. */
+    public val scenes: List<ScenePlugin> = emptyList(),
 ) {
     public val apps: Registry<String, AppPlugin> = registry(applications, AppPlugin::kind)
     public val surfaces: Registry<String, SurfacePlugin> = registry(tools, SurfacePlugin::kind)

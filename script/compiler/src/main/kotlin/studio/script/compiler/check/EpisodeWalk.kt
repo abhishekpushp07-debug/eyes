@@ -13,6 +13,7 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.story.EndingTable
+import studio.script.model.story.fieldSilence
 
 /** How somebody got here, newest turn first. States share the part they have in common. */
 internal class Trail(
@@ -247,16 +248,26 @@ internal class EpisodeWalk(
                 if (patient) result == ChoiceResult.RIGHT else !again || result != ChoiceResult.WRONG
             }
         val misses = if (again) others.map { End(it, def.options[it].gain()) } else emptyList()
+        val fields = pack.direction["choice.$pc"]
+        val late = late(question, fields)
         val ends =
-            settling.map {
+            (settling + listOfNotNull(late)).map {
                 val chosen = bits[Fact.Chose(EndingTable.Settled(episode, question, it))] ?: NOTHING
                 End(it, def.options[it].gain() or chosen)
             }
-        val fields = pack.direction["choice.$pc"]
-        val runsOut = fields.number("deadline") != null && fields.number("onTimeout") == null
+        val runsOut = late == null && fields.number("deadline") != null
         val none = listOf(End(null, NOTHING)).takeIf { (patient || runsOut) && pack.openUntil(pc) == null }.orEmpty()
         return Answers(misses.filter { it.gain != NOTHING }, ends + none)
     }
+
+    /**
+     * What the engine takes when the time is up. It asks no more then, be it a miss. An examined phone is taken away
+     * without a deadline, and in a field silence is an order too.
+     */
+    private fun late(
+        question: Int,
+        fields: JsonObject?,
+    ): Int? = fields.number("onTimeout") ?: pack.fieldSilence(question).takeIf { fields.number("deadline") != null }
 
     private fun OptionDef.gain(): Long =
         flags.fold(NOTHING) { sum, flag -> sum or (bits[Fact.Flagged(flag)] ?: NOTHING) }

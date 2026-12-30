@@ -20,6 +20,7 @@ import studio.engine.bench.Bench
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundTable
 import studio.ui.kit.Studio
+import studio.ui.kit.StudioTheme
 import studio.ui.phone.shell.questionFrame
 
 /** Every picture of the bench by its name, so that the reference and a quick look on a desk draw the same thing. */
@@ -39,9 +40,16 @@ internal val benchFrames: Map<String, @Composable () -> Unit> =
         "words-two-sides" to { twoSidesFrame() },
         "bench" to { deskFrame() },
         "bench-pin" to { deskFrame { pinned() } },
+        "bench-slips" to { deskFrame(known = true) },
         "bench-miss" to { deskFrame { pinned().missed(Bench.moment(BenchFixture.bench.note, BenchFixture.CUT)) } },
         "bench-hours" to { deskFrame(Bench.Form.CLOCK) },
         "bench-began" to { deskFrame(Bench.Form.CLOCK) { lay(knownHours.first()) } },
+        "bench-turned-left" to { deskFrame(Bench.Form.SIDE) { set(Hands().turned(-100f)) } },
+        "bench-ahead" to { deskFrame(Bench.Form.SIDE) },
+        "bench-turned-right" to { deskFrame(Bench.Form.SIDE) { set(Hands().turned(100f)) } },
+        "bench-first" to { firstFrame() },
+        "bench-half" to { deskFrame { half() } },
+        "bench-no-sound" to { deskFrame(noSound = true) },
         "mark-round" to { roundFrame() },
         "words-switch" to {
             Row(Modifier.padding(Studio.dimens.space16), Arrangement.spacedBy(Studio.dimens.space16)) {
@@ -78,7 +86,7 @@ private fun fadersFrame(
     Column(Modifier.fillMaxSize()) {
         strip(scene, reel, { hands }, Modifier.fillMaxWidth().weight(1f))
         if (words) {
-            val page = BenchFixture.bench.page(reel.placeMs, false, hands.mix())
+            val page = BenchFixture.bench.page(reel.placeMs, hands.mix())
             writtenSound(BenchFixture.bench, page, true, Modifier.padding(Studio.dimens.space16, Studio.dimens.space8))
         }
         stripMap(scene, reel, { hands })
@@ -93,6 +101,14 @@ private fun twoSidesFrame() {
     writtenSound(bench, Page(listOf(one, two), something = true), true, Modifier.padding(Studio.dimens.space16))
 }
 
+/** Somebody speaks, the wheels behind are plain, and the hum lies hidden: the most that can stand in words at once. */
+@Suppress("MagicNumber")
+internal fun BenchDesk.half(): BenchDesk {
+    set(hands.copy(voice = 50f, room = 50f))
+    reel.follow(10_700L)
+    return this
+}
+
 /** Voice down, and a pin where the hum breaks. */
 @Suppress("MagicNumber")
 private fun BenchDesk.pinned(): BenchDesk {
@@ -103,21 +119,40 @@ private fun BenchDesk.pinned(): BenchDesk {
 }
 
 private val questions =
-    mapOf(Bench.Form.MOMENT to "Where was a piece cut out?", Bench.Form.CLOCK to "When did the recording begin?")
+    mapOf(
+        Bench.Form.MOMENT to "Where was a piece cut out?",
+        Bench.Form.CLOCK to "When did the recording begin?",
+        Bench.Form.SIDE to "From which side does the caller speak?",
+    )
 
 /** With the bar of the phone above it, which takes its part of a small screen. */
 @Composable
 private fun deskFrame(
     form: Bench.Form = Bench.Form.MOMENT,
+    noSound: Boolean = false,
+    known: Boolean = form == Bench.Form.CLOCK,
     play: BenchDesk.() -> Unit = {},
 ) {
-    val phone = remember { BenchFixture.phone() }
+    val sounds = BenchSounds { _, at -> QuietAudio(at).also { it.mute.value = noSound } }
+    val phone = remember { BenchFixture.phone(sounds, wish = !noSound) }
     val desk = remember { BenchDesk(BenchFixture.bench, BenchFixture.TONE).apply(play) }
-    val hours = if (form == Bench.Form.CLOCK) knownHours else emptyList()
+    val hours = if (known) knownHours else emptyList()
     questionFrame(
         questions.getValue(form),
         "bench",
     ) { askedBench(desk, phone, form, SoundTable(emptyList(), hours)) {} }
+}
+
+/** Nobody has moved anything yet, and nothing moves by itself: the voice and the head say that they can be moved. */
+@Composable
+private fun firstFrame() {
+    val desk = remember { BenchDesk(BenchFixture.bench, BenchFixture.TONE) }
+    val phone = remember { BenchFixture.phone(coach = PullCoach(true) {}) }
+    StudioTheme(dark = Studio.dark, reduceMotion = true) {
+        questionFrame(questions.getValue(Bench.Form.SIDE), "bench") {
+            askedBench(desk, phone, Bench.Form.SIDE, SoundTable(emptyList(), emptyList())) {}
+        }
+    }
 }
 
 /** The key that goes round is lit while it does. */

@@ -1,0 +1,34 @@
+Asks of worker B that are still open. They were only in the scratchpad when the work was paused.
+
+## S02 · a way must lie on the phone in the hand (OPEN, I could not do it from here)
+`Phones.inHand(frame)` gives the phone, but which conversations lie on it stands in `PhonesTable` of the title, and a frame does not reach the title (`TitleSession.title` is private).
+Please: `internal fun Phones.holds(frame: SessionState, thread: ThreadId): Boolean`, true for a title that is one phone. Then `writable()` in `ChannelAnswer.kt` gets one more condition.
+Until then a title with several phones AND a channel question can offer a chat of the phone that is not in the hand. No title or fixture does both today.
+
+## S01 · `ClockBinding.file` and `ClockArtifact.contains` (P61.14): a register that goes over midnight
+Every row gets the date of the file, so `time(23:00,00:00)` on a book with the rows 22:00, 23:00, 00:00, 01:00 is refused ("Check the clock artifact, its rows and time span"). PaperLines (P61.07) and the engine (GapAnswer.kt) both read: an hour that goes backwards is the next day. The same three lines here, in `file`:
+```kotlin
+var last = StoryInstant(entry.details.date, StoryClock(0))
+val times = doc.block.children("rows").map { row ->
+    val time = StoryClock.parse(row["time"].orEmpty()).getOrNull() ?: return null
+    last = StoryInstant(last.date, time).let { if (it < last) it + DAY else it }
+    last
+}
+```
+A label over more than a day: two lines under each other are always less than a day apart, so in `contains`, before `if (last - first >= DAY)`:
+`if (timestamps.zipWithNext().any { (a, b) -> a.clock == target.from && b.clock == target.to }) return true`
+On such a label two stretches that share half of their hours are ONE answer for the machine (`Target.Time` has no date: 09:00-21:00 and 08:00-20:00 the next day). Worth BIND_TARGET_SHARED.
+
+## S06 · Files app, `LogScreen.kt` and `FileSubmission.kt`: any two lines can be marked
+01:00 to 03:00 counts as the right answer 01:00 to 02:00, because `Target.Time.overlaps` is content with half. `Ledgers.name(owner, frame, stretch, miss)` (P61.14) refuses what is not a pair of neighbours; `Ledgers.gaps(owner, frame)` says which pairs there are. For a question that is not about a register `gaps` is null and the old way stays.
+## S01 or S06 · the paper of last week (OPEN, from P61.18)
+The rows of a register lie only in the pack of its episode (`direction["log.<id>"]`). In a later episode the file is still in his directory, but the Files app shows it empty and the label is gone from the bag, although he still has the bag. Either lowering copies the registers that are visible later into the later packs, or the directory keeps the rows. `Ledgers.page` and `Ledgers.gaps` refuse another episode on purpose until then.
+
+## S06 · a register that is also a label (OPEN, from the check of P61.18)
+On the label of a thing a stranger signs with a scrawl: `Ledgers.page(frame, file)` gives a whole cell that names somebody he has not met no words, only a
+number (`Cell(words = null, hand = 2)`). The Files app prints the same rows from the pack (`LogTable.of`), so there the name stands in print: p61, `bag-31`, "Lund".
+Patch, `apps/files/.../log/LogViewer.kt`: `LogTable.of(pack, source)` keeps its shape; where it is called with a session at hand, take the cells from
+`Ledgers.page(frame, file)` and print `Lexicon.text(P61Words.PAPER_UNREAD)` for a cell without words. Your search over registers should read the same cells, or a
+search for the name finds the row that hides it. Only for files that hang on a thing (`Ledgers.label` finds them); every other register stays as it is.
+
+The clock sheet (surfaces/clock) prints the names on a register too: it needs the same line as the Files app.

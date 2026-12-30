@@ -1,8 +1,12 @@
 package studio.engine
 
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.json.Json
+import studio.engine.director.Pace
 import studio.engine.save.CurrentEpisode
+import studio.engine.session.Intent
 import studio.engine.session.ReplayCodes
+import studio.engine.session.code
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Step
@@ -10,8 +14,11 @@ import studio.engine.vm.Vm
 import studio.engine.vm.WorldHash
 import studio.engine.vm.evidenceId
 import studio.engine.vm.playerEvidence
+import studio.engine.vm.yields
+import studio.engine.world.Item
 import studio.engine.world.PLAYER_PIN_LIMIT
 import studio.engine.world.PlayerPin
+import studio.engine.world.Replay
 import studio.engine.world.World
 import studio.kernel.AssetId
 import studio.kernel.PinId
@@ -33,6 +40,7 @@ import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -76,9 +84,23 @@ internal class PinPartTest {
         assertNull(Input.DropPin.of(story))
         assertEquals("saved:${thread.id.value}:$ROW:$FIRST", row.evidenceId.value)
         val whole = row.evidenceId.value
-        for (raw in listOf("$whole:", "$whole:{}", "$whole:[", "$whole: ${row.copy(part = frame).evidenceId.value}")) {
+        val other = "saved:${thread.id.value}:+$ROW:$FIRST"
+        val part = row.copy(part = frame).evidenceId.value
+        for (raw in listOf(other, "$whole:", "$whole:{}", "$whole:[", "$whole: $part")) {
             assertNull(playerEvidence(raw), raw)
         }
+    }
+
+    /** Nobody keeps a picture of a film that this message does not show. */
+    @Test
+    fun aMessageGivesOnlyPicturesOfItsOwnFilms() {
+        fun gives(vararg shown: String): Boolean {
+            val body = Body.Media("video", assets = shown.map(::AssetId))
+            return Item.Bubble(ROW, null, thread.members.first(), body).yields(thread.id, frame)
+        }
+        assertTrue(gives("clip"))
+        assertFalse(gives("hall"))
+        assertTrue(gives(), "it does not say what it shows")
     }
 
     @Test
@@ -125,9 +147,31 @@ internal class PinPartTest {
         val inputs = listOf(input, Input.DropPin(thread.id, ROW), Input.SavePin(thread.id, ROW))
         val world = (inputs + Input.Present(FIRST_ASK, story)).fold(start) { world, one -> play(world, one).world }
         val episode = CurrentEpisode(world.episode, "", "", journal = Journal().append(input))
-        val codes = ReplayCodes(fixture.first, pack, assertNotNull(world.result)).record(episode).codes
-        assertEquals(listOf(OLD_SAVE_TAG, FIRST_THREAD, ROW), codes.toList())
+        val result = assertNotNull(world.result)
+        val codes = ReplayCodes(fixture.first, pack, result).record(episode).codes
+        assertEquals(listOf(OLD_SAVE_TAG, thread.id.value.code, ROW), codes.toList())
+        // The first book counted the conversations. Its saves still open.
+        val old = result.copy(replay = Replay(result.replay.seed, persistentListOf(OLD_SAVE_TAG, FIRST_THREAD, ROW)))
+        assertEquals(Journal().append(input), ReplayCodes(fixture.first, pack, old).journal())
     }
+
+    /** Only the session is asked in the real game, so it has to refuse what does not stand there. */
+    @Test
+    fun theSessionKeepsNoMarkOfWhatNobodySaid() =
+        (fixture.first to pack).sessionClock().use { time ->
+            listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(OpContext.InThread(thread.id)))
+                .forEach(time::perform)
+            val session = time.director
+            val before = session.journal
+            val nobody = Phrase(Target.Message(thread.id, "nobody"), "nobody")
+            session.intent(Intent.Play(Input.SavePin(thread.id, ROW, nobody)))
+            time.advanceUntilIdle()
+            assertNotNull(session.state.value.lastRejection)
+            assertEquals(before, session.journal)
+            val mark = Input.SavePin(thread.id, ROW, phrase)
+            time.perform(Intent.Play(mark))
+            assertEquals(before.append(mark), session.journal)
+        }
 
     private fun play(
         world: World,

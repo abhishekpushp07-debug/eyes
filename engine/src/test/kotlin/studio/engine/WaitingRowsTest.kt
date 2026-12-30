@@ -13,10 +13,12 @@ import studio.engine.director.Typing
 import studio.engine.director.notice
 import studio.engine.query.Selectors
 import studio.engine.query.ThreadRow
+import studio.engine.query.badge
 import studio.engine.query.incomingMessages
 import studio.engine.query.threadRows
 import studio.engine.query.unreadCount
 import studio.engine.query.visibleTyping
+import studio.engine.query.waitsIn
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.world.Item
@@ -81,6 +83,8 @@ internal class WaitingRowsTest {
             )
             assertEquals(1, row.unread)
             assertEquals(row.unread, pending.unreadCount(chat.id))
+            assertFalse(pending.waitsIn(chat.id), "A message that comes is a number, not a call")
+            assertFalse(before.waitsIn(chat.id))
             assertTrue(view.items(chat).isEmpty())
             assertFalse(chat.id in view.incomingMessages())
             v.director.value = before
@@ -111,16 +115,21 @@ internal class WaitingRowsTest {
     @Test
     fun aPromptOrSilentActionKeepsTheLastDeliveredPreview() {
         val history = world.copy(threads = persistentMapOf(chat.id to ThreadState(persistentListOf(first, next))))
+        val action = Item.PlayerAction(next.seq, next.at, "Chosen action")
+        val quiet = world.copy(threads = persistentMapOf(chat.id to ThreadState(persistentListOf(first, action))))
         val delivered = RevealedWorld(history, 1)
         val prompt = notice.copy(sender = null, seq = null, preview = "Destination only")
         val silent = notice.copy(sender = null, preview = "", kind = NoticeKind.SYSTEM)
-        for (attention in listOf(prompt, silent)) {
+        for ((attention, past) in listOf(prompt to delivered, silent to RevealedWorld(quiet, 1))) {
             val state = screen.copy(notices = persistentListOf(attention))
-            val row = delivered.threadRows(title, state, emptyMap()).single()
+            val row = past.threadRows(title, state, emptyMap()).single()
             assertEquals("Earlier", row.activity.preview?.text)
-            assertEquals(2, row.activity.unread)
+            assertEquals(1, row.activity.unread, "His own turn is no message")
+            val frame = before.copy(view = past, director = state)
+            assertTrue(frame.waitsIn(chat.id))
+            assertEquals(2, frame.badge(listOf(chat.id, other.id)), "One to read, one that waits for him")
             assertEquals(2L, row.activity.seq)
-            assertEquals(if (attention.seq == null) delivered.storyClock else next.at, row.at)
+            assertEquals(if (attention.seq == null) past.storyClock else next.at, row.at)
         }
         val opening = screen.copy(notices = persistentListOf(prompt))
         assertNull(

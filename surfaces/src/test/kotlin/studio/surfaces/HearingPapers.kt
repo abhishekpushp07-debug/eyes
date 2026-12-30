@@ -22,14 +22,16 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
 
-/** A question of the small hearing. With a [move] it is a window for a paper, and [note] holds the words it stands on. */
+/** A question of the small hearing. With a [move] it is a window for a paper, or for proofs of so many [voices], and [note] holds the words it stands on. */
 internal class HearingQuestion(
     val def: InteractionDef,
     val move: Sitting.MoveKind? = null,
     val note: JsonObject = JsonObject(emptyMap()),
+    val voices: Int = 1,
 )
 
 internal val gateBook = AssetId("gatebook")
@@ -38,6 +40,7 @@ internal const val GATE_BOOK = "Gate book"
 internal const val TICKET = "Weighbridge ticket"
 
 private const val SECOND = 2
+private const val TWO_VOICES = 2
 
 /** The second line of the gate book, and the claim it answers. */
 internal val vanLine = Target.Line(gateBook, SECOND)
@@ -92,6 +95,18 @@ internal fun paperQuestion(
         }
     val def = InteractionDef(Presentation.TOOL, "exhibit", Resolution.COMMIT, "What do you say to that?", null, options)
     return HearingQuestion(def, Sitting.MoveKind.EXHIBIT, note)
+}
+
+/** Asks for two proofs, or [voices] of them, that are not of one voice. What is not [RIGHT][result] may be tried [again]. */
+internal fun chainQuestion(
+    vararg pairs: Set<Target>,
+    voices: Int = TWO_VOICES,
+    result: ChoiceResult = ChoiceResult.RIGHT,
+): HearingQuestion {
+    val asked = paperQuestion(*pairs.map(::SetOf).toTypedArray(), result = result)
+    val resolve = if (result == ChoiceResult.RIGHT) Resolution.COMMIT else Resolution.RETRY
+    val def = with(asked.def) { InteractionDef(present, "chain", resolve, prompt, null, options) }
+    return HearingQuestion(def, Sitting.MoveKind.CHAIN, asked.note, voices)
 }
 
 private const val FOLDER = "papers"

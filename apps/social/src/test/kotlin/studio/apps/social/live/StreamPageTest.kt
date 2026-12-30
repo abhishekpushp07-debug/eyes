@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,6 +31,7 @@ import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.StreamState
 import studio.engine.social.Social
+import studio.script.model.StreamCount
 import studio.script.model.StreamDef
 import studio.script.model.StreamTable
 import studio.script.model.ir.Op
@@ -82,6 +84,17 @@ internal class StreamPageTest {
     }
 
     /** Every state of the evening is drawn, and none shows a beat that the story has not told yet. */
+    @Test
+    fun anEmptyRoomIsThereUntilItIsOver() {
+        room = RoomSamples.live.copy(said = persistentListOf())
+        page {
+            assertTrue("In the room" in announced())
+            room = room.copy(state = RoomState.Ended("23:40"))
+            advance(64)
+            assertFalse("In the room" in announced())
+        }
+    }
+
     @Test
     fun noBeatIsShownBeforeItsTime() =
         played(evening, beam, Pace.NORMAL) {
@@ -170,7 +183,18 @@ internal class StreamPageTest {
                 say(ann, "Much later", 23, 55),
                 say(me, "Held", 23, 56),
                 Op.Lock("Night", true),
-                streams = StreamTable(listOf(StreamDef(beam, lineAt(1), listOf(lineAt(3)), end = lineAt(4)))),
+                streams =
+                    StreamTable(
+                        listOf(
+                            StreamDef(
+                                beam,
+                                lineAt(1),
+                                listOf(lineAt(3)),
+                                end = lineAt(4),
+                                counts = listOf(StreamCount(lineAt(1), viewers = 61)),
+                            ),
+                        ),
+                    ),
             )
     }
 }

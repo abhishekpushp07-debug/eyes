@@ -4,6 +4,8 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.Serializable
 import studio.engine.save.SavedList
+import studio.engine.world.Answered
+import studio.engine.world.AttemptState
 import studio.engine.world.World
 import studio.script.model.ir.Phrase
 import studio.script.model.ir.Target
@@ -22,32 +24,64 @@ public data class Journal(
         input: Input,
         before: World,
         after: Step,
-    ): Journal = if (before === after.world) this else append(input.asReference(before, after.world))
+    ): Journal = if (before === after.world) this else append(input.asHistory(before, after.world))
 }
 
-/** A successful selection is the option it chose or the thing it handed in, never the words of the original target. */
-private fun Input.asReference(
+/**
+ * What a journal keeps is what came of an input, never something to be judged again: an update may have changed the
+ * words, the options and the limits since. Of an answer it keeps the option and, where that cannot say it, the thing.
+ */
+private fun Input.asHistory(
     before: World,
     after: World,
-): Input {
-    val target =
-        when (this) {
-            is Input.Submit -> target
-            is Input.Act -> target
-            else -> return this
-        }
-    if (target.table() == null && !target.hasText()) return this
-    val refused = if (this is Input.Submit) copy(target = before.refused(target)) else this
-    return after.answerSince(before) ?: refused
+): Input =
+    when (this) {
+        is Input.Submit -> after.answerSince(before) ?: refused(before)
+        is Input.Act -> after.answerSince(before) ?: this
+        is Input.Present, is Input.Choose -> after.shownSince(before) ?: this
+        is Input.Timeout -> copy(option = after.answered(before, interaction).option())
+        is Input.Fill -> signed(after)
+        else -> this
+    }
+
+private fun Input.Submit.refused(world: World): Input = copy(target = world.refused(target), option = Input.UNANSWERED)
+
+/** A page that the script could not take has no result. */
+private fun Input.Fill.signed(world: World): Input =
+    world.pages[page]?.let { Input.Fill.signed(page, it.signed) } ?: this
+
+/** A proof that was taken from the list is a proof as well. */
+private fun World.shownSince(before: World): Input? {
+    val (interaction, attempt) =
+        pending.attempts.entries.firstOrNull { (index, now) -> now.pins != before.pending.attempt(index).pins }
+            ?: return null
+    val left = attempt.anchor?.let { patience[it.contact] }
+    val cost = attempt.state == AttemptState.EXHAUSTED || patience != before.patience
+    return Input.Present(interaction, attempt.pins.last(), attempt.fell ?: Input.UNANSWERED, left.takeIf { cost })
 }
 
+private fun Answered?.option(): Int = this?.option ?: Input.UNANSWERED
+
 private fun World.answerSince(before: World): Input? {
-    for ((index, attempt) in pending.attempts) {
-        val old = before.pending.attempt(index)
-        val added = attempt.tried.firstOrNull { it !in old.tried } ?: continue
-        return attempt.answer?.let { Input.Submit(index, it) } ?: Input.Choose(index, added)
+    for (index in pending.attempts.keys) {
+        val answer = answered(before, index) ?: continue
+        val given = answer.given ?: return Input.Choose(index, answer.option)
+        return Input.Submit(index, given, option = answer.option)
     }
     return null
+}
+
+private fun World.answered(
+    before: World,
+    interaction: Int,
+): Answered? {
+    val answers = pending.attempt(interaction).answers
+    return answers.lastOrNull().takeIf {
+        answers.size >
+            before.pending
+                .attempt(interaction)
+                .answers.size
+    }
 }
 
 internal fun Target.hasText(): Boolean =
@@ -55,6 +89,5 @@ internal fun Target.hasText(): Boolean =
         is Target.Text -> true
         is Target.Message -> fragment.isNotEmpty()
         is Phrase -> true
-        is Target.Against -> false
         else -> parts().any { it.hasText() }
     }

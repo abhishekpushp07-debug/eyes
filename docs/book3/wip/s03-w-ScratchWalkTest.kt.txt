@@ -1,0 +1,213 @@
+package studio.app.book3
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.app.FrameApp
+import studio.engine.director.Pace
+import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.world.World
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], application = FrameApp::class, qualifiers = "w412dp-h915dp-xhdpi")
+internal class ScratchWalkTest {
+    private var eager = false
+    private var halt = ""
+
+    private fun words(node: SemanticsNode): String =
+        node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+            ?: node.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text }
+
+    private fun EveningPhone.lines(): List<String> =
+        nodes().sortedWith(compareBy({ it.boundsInRoot.top.toInt() / 8 }, { it.boundsInRoot.left })).mapNotNull { node ->
+            val star = if (SemanticsActions.OnClick in node.config) "*" else " "
+            val more = node.config.getOrNull(SemanticsProperties.StateDescription)?.let { " {$it}" }.orEmpty()
+            val live = if (SemanticsProperties.LiveRegion in node.config) " (live)" else ""
+            (words(node) + more).takeIf { it.isNotEmpty() || star == "*" }?.let { "$star $it$live" }
+        }
+
+    private fun EveningPhone.look(name: String, before: List<String>): List<String> {
+        val now = lines()
+        if (now == before) return now
+        save("walk7/$name")
+        println("== $name | q=${state.interaction?.index} mode=${state.director.mode} status=${state.status} locked=${state.director.locked}")
+        val gone = before.filter { it !in now }
+        if (now.count { it !in before } + gone.size < 6 && before.isNotEmpty()) {
+            gone.forEach { println("  -$it") }
+            now.filter { it !in before }.forEach { println("  +$it") }
+        } else {
+            now.forEach { println("   $it") }
+        }
+        return now
+    }
+
+    private fun EveningPhone.watch(name: String, before: List<String>, quiet: Int): List<String> {
+        var last = look(name, before)
+        var still = 0
+        var tick = 0
+        while (still < quiet && tick < 90) {
+            if (eager && last.any { "Halt, Halt" in it }) return last
+            settle()
+            tick++
+            val now = look("$name+$tick", last)
+            if (now == last) still++ else still = 0
+            last = now
+        }
+        return last
+    }
+
+    private fun EveningPhone.next(road: List<Int>, dead: Set<String>): String? {
+        val can = nodes().filter { SemanticsActions.OnClick in it.config }.map(::words).filter { it.isNotEmpty() && it !in dead }
+        val asked = state.interaction
+        val options = asked?.options.orEmpty().map { it.label }
+        if (options.isNotEmpty()) println("   ask #${asked?.index} ${asked?.present} ${asked?.tool} '${asked?.prompt}' $options")
+        val pick = asked?.let { road.getOrNull(it.index) } ?: road.last()
+        val label = options.getOrNull(pick) ?: options.lastOrNull()
+        val shown = label?.let { l ->
+            can.firstOrNull { it == l } ?: can.firstOrNull { l in it } ?: can.firstOrNull { it.substringBefore(' ') == l.substringBefore(' ') }
+        }
+        return can.firstOrNull { it.startsWith("Tap again") }
+            ?: shown
+            ?: can.firstOrNull { it == "Send" || (it.startsWith("Send ") && "another way" !in it) }
+            ?: can.firstOrNull { it == "Halt, Halt" }
+            ?: can.firstOrNull { "New message from" in it }
+            ?: can.firstOrNull { "unread" in it }
+            ?: can.firstOrNull { it == "Texts" }
+            ?: can.firstOrNull { it == "Talk" }
+            ?: can.firstOrNull { it == "Back" }
+            ?: can.firstOrNull { it.startsWith("Home") }
+    }
+
+    private fun EveningPhone.go(tag: String, road: List<Int>, quiet: Int) {
+        var last = emptyList<String>()
+        show(null, false)
+        val dead = mutableSetOf<String>()
+        var seen = state.view.revealed
+        var helps = 0
+        var ways = false
+        for (step in 0 until 90) {
+            last = watch("$tag${"%02d".format(step)}", last, quiet)
+            if (halt.isNotEmpty() && last.any { halt in it }) return
+            if (state.view.revealed != seen) dead.clear()
+            seen = state.view.revealed
+            val other = said().firstOrNull { it.startsWith("Send another way") }
+            if (state.interaction?.index == 5 && !ways && other != null && road[5] > 0) {
+                ways = true
+                val had = said().toSet()
+                println(">> $other")
+                press(other)
+                last = watch("$tag${"%02d".format(step)}ways", last, 2)
+                val fresh = nodes().filter { SemanticsActions.OnClick in it.config }.map(::words).filter { it.isNotEmpty() && it !in had }
+                println("   ways $fresh")
+                val way = fresh.getOrNull(road[5] - 1) ?: break
+                println(">> $way")
+                runCatching { press(way) }.onFailure { println("!! ${it.message?.take(200)}") }
+                continue
+            }
+            val press = next(road, dead)
+            if (press == null) {
+                if (helps++ > 6 || state.interaction != null) break
+                println(">> HELP: focus from outside, ${state.director.notices.map { it.context }}")
+                if (state.status == SessionStatus.EPISODE_ENDED) break
+                EveningPhone::class.java.getDeclaredMethod("follow").apply { isAccessible = true }.invoke(this)
+                settle()
+                dead.clear()
+                continue
+            }
+            println(">> $press")
+            if (press != "Send" && !press.startsWith("Tap again")) dead += press
+            runCatching { press(press) }.onFailure { println("!! ${it.message?.take(200)}") }
+        }
+        println("END ${state.status} ${state.director.ending}")
+        println("FLAGS ${flags()}")
+    }
+
+    private fun EveningPhone.flags(): Set<String> {
+        val raw = state.view.javaClass.methods.first { it.name.startsWith("getRaw") }.apply { isAccessible = true }.invoke(state.view)
+        return (raw as World).flags.map { it.value }.toSet()
+    }
+
+    private fun two(tag: String, road: List<Int>, then: List<Int>) {
+        val left = EveningPhone("en").use { it.natural(); it.go(tag, road, 12); it.flags() }
+        println("######## second evening with $left")
+        EveningPhone("en", Evening(episode = 2, flags = left)).use { it.natural(); it.go(tag + "z", then, 12) }
+    }
+
+    private fun EveningPhone.natural(pace: Pace = Pace.NORMAL) {
+        val owner = EveningPhone::class.java.getDeclaredField("owner").apply { isAccessible = true }.get(this) as TitleSession
+        owner.intent(Intent.SetPace(pace))
+        settle()
+    }
+
+    private fun EveningPhone.tap(name: String, part: String): Boolean {
+        val all = nodes().filter { SemanticsActions.OnClick in it.config }
+        val node = all.lastOrNull { part in words(it) }
+        println(">> tap $part -> ${node?.let(::words)} of ${all.map(::words)}")
+        val done = node?.config?.get(SemanticsActions.OnClick)?.action?.invoke()
+        println("   done $done")
+        settle()
+        look(name, emptyList())
+        return node != null
+    }
+
+    private fun system(phone: EveningPhone) {
+        val window = EveningPhone::class.java.getDeclaredField("window").apply { isAccessible = true }.get(phone)
+        val activity = (window as org.robolectric.android.controller.ActivityController<*>).get()
+        (activity as androidx.activity.ComponentActivity).onBackPressedDispatcher.onBackPressed()
+        phone.settle()
+    }
+
+    private fun leak(tag: String, vararg flags: String) {
+        halt = "laptop is awake"
+        EveningPhone("en", Evening(episode = 2, flags = flags.toSet())).use {
+            it.natural()
+            it.go(tag, listOf(0, 0, 0, 0), 12)
+            it.tap("$tag-leak1", "laptop is awake")
+            runCatching { it.toTheEnd() }.onFailure { e -> println("!! no end ${e.message?.take(80)}") }
+            it.look("$tag-leak2", emptyList())
+            system(it)
+            it.look("$tag-leak3", emptyList())
+        }
+    }
+
+    @Test fun leakSeen() = leak("w", "KIND", "LEFT", "GRANTED", "TYPED")
+
+    @Test fun leakCut() = leak("x", "KIND", "LEFT", "GRANTED", "ASKED", "CUT", "TYPED")
+
+    @Test fun leakSaid() = leak("y", "KIND", "LEFT", "GRANTED", "SAID")
+
+    @Test fun leakLarge() {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.5f)
+        leak("z", "KIND", "LEFT", "GRANTED", "TYPED")
+    }
+
+    @Test fun menus() {
+        halt = "Send another way"
+        EveningPhone("en").use {
+            it.natural()
+            it.tap("m-0", "Papa")
+            it.tap("m-options", "Conversation options")
+            system(it)
+            it.tap("m-back", "Back")
+            it.tap("m-more", "More options")
+            system(it)
+            it.go("m", listOf(1, 1, 1, 1, 1, 0), 3)
+            it.tap("m-ways", "Send another way")
+            system(it)
+            it.look("m-ways-back", emptyList())
+            it.tap("m-list", "Back")
+            it.tap("m-pinned", "Tell Tove where")
+            it.tap("m-later-more", "More options")
+            system(it)
+            it.tap("m-tove", "Your turn, Tove")
+            it.tap("m-tove-options", "Conversation options")
+        }
+    }
+}

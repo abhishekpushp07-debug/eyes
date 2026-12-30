@@ -6,11 +6,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import studio.media.audio.ClipPhase
 import studio.media.audio.SILENT
 
-/** What the keys of the bench show. After [ClipPhase.ERROR] the place still follows the finger, for the pictures and the words. */
+/**
+ * What the keys of the bench show. After [ClipPhase.ERROR] the place still follows the finger, for the pictures and the words.
+ * [mute]: no sound may leave, since a plug was pulled or a call goes on. It runs all the same, and whoever shows it has to say so.
+ */
 public data class BenchState(
     val phase: ClipPhase = ClipPhase.IDLE,
     val slow: Boolean = false,
     val round: LongRange? = null,
+    val mute: Boolean = false,
 )
 
 /** Takes the one speech slot of the title, as `TitleSound.lease` does: null while nothing may speak, `silence` when it is lost. */
@@ -32,6 +36,7 @@ public class BenchPlayer internal constructor(
     private var want = BenchOrder()
     private var levels = IntArray(NOTHING)
     private var turn = NOTHING
+    private var mute = false
 
     /** Read it while drawing. It is where the ear is, or the finger. */
     public val positionMs: Long
@@ -61,7 +66,15 @@ public class BenchPlayer internal constructor(
     }
 
     public fun pause() {
-        if (state.value.phase == ClipPhase.PLAYING) order(want.copy(run = false), ClipPhase.PAUSED)
+        if (want.run) order(want.copy(run = false), ClipPhase.PAUSED)
+    }
+
+    /**
+     * Runs from [atMs] on beside another voice, and nobody hears it: it has not asked for the slot. [play] takes the slot and
+     * goes on where it then is, so that the ear hears no hole between the two.
+     */
+    public fun shadow(atMs: Long) {
+        if (sound != null && speech == null) order(jumped(atMs).copy(run = true), ClipPhase.PAUSED)
     }
 
     /** Lands on the 20 ms that [toMs] lies in. */
@@ -121,11 +134,14 @@ public class BenchPlayer internal constructor(
         transport = null
         speech?.close()
         speech = null
+        mute = false
     }
 
     /** Asked again whenever a sound begins without the slot: after a call, or when the voices are turned on. */
     private fun speak() {
-        if (transport != null) speech = speech ?: lease(::silenced) { transport?.volume(it) }
+        if (transport == null) return
+        speech = speech ?: lease(::silenced) { transport?.volume(it) }
+        mute = speech == null
     }
 
     /** A call, a lock, a pulled plug, or another voice. */
@@ -154,7 +170,7 @@ public class BenchPlayer internal constructor(
     ) {
         want = next
         transport?.order(next)
-        changes.value = BenchState(phase, next.slow, next.round)
+        changes.value = BenchState(phase, next.slow, next.round, mute)
     }
 
     private companion object {

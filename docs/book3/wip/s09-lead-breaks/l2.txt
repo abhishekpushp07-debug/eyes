@@ -1,0 +1,25 @@
+unbroken: {} ['51 tests']
+RED | 33 kept this morning it is the evidence | keptThisMorningItIsTheEvidenceOfLastNight
+RED | 33 only what he kept tonight goes into the morning | lastNightsLineIsNoEvidenceForTheOneInItsPlaceTonight
+RED | 03 the opening minute | whatEndedInTheNightIsOverBeforeTheMorningSaysAWord; whatStillRunsHasTheTimeLeftThatItHasWhenTheMorningOpens
+RED | 02 only the pages of the phone in hand | theSecondPhoneShowsNothingOfTheFirst; aPhoneThatComesBackEarlierShowsWhatItShowedAtThatMinute; theSearchOfThePhoneFindsNoPageOfAnotherOneAndNothingThatIsStillToCome; aPhoneCountsAndReadsOnlyWhatIsThere; aTitleThatIsOnePhoneKeepsAllItWasShown; theRoomIsTheOneOf
+GREEN | 02 a title that is one phone never asks | 
+RED | 02 the page is read to its last line | theFeedDoesNotTurnAwayFromWhatHeIsWriting
+RED | 09 a change without a row is for the last message | aChangeWithoutARowIsOneOfTheLastWords; aPlaceInAClipIsAnAnswerWhileTheReelIsUp
+GREEN | 09 a clip of a message stays with its question | 
+RED | 03 the last word of the night | aMorningWithoutAnHourHasThatOfTheLastWordOfTheNight
+RED | 02 a line stands in its own minute | theSecondPhoneShowsNothingOfTheFirst; aPhoneThatComesBackEarlierShowsWhatItShowedAtThatMinute; theSearchOfThePhoneFindsNoPageOfAnotherOneAndNothingThatIsStillToCome; aPhoneCountsAndReadsOnlyWhatIsThere; theRoomIsTheOneOfThePhoneInHand
+RED | 09 an answer whose words still stand stays | wordsAreAnAnswerWhileTheyStandThere; aChangeOfWordsTakesNothingElse; aPlaceInAClipIsAnAnswerWhileTheReelIsUp
+GREEN | 09 a moment is an answer while its reel is up | 
+RED | 02 a broadcast runs on its phone | theRoomIsTheOneOfThePhoneInHand
+RED | 09 the last change counts | wordsAreAnAnswerWhileTheyStandThere; aPlaceInAClipIsAnAnswerWhileTheReelIsUp
+GREEN | 09 a stretch too | 
+RED | 02 nothing is unread before its minute | aPhoneCountsAndReadsOnlyWhatIsThere
+RED | 09 a pin holds the first words only | whoTakesAPinAfterTheChangeGetsTheOtherWords; wordsAreAnAnswerWhileTheyStandThere; aChangeOnOneRoadTakesThePinFromThatRoadAlone; aChangeWithoutARowIsOneOfTheLastWords; aPlaceInAClipIsAnAnswerWhileTheReelIsUp
+GREEN | 09 a thing in a picture too | 
+RED | 02 the phone search does not find what is still to come | theSearchOfThePhoneFindsNoPageOfAnotherOneAndNothingThatIsStillToCome
+RED | 09 the answer must stand in the new words | wordsAreAnAnswerWhileTheyStandThere
+RED | 02 a broadcast that is still to come | theRoomIsTheOneOfThePhoneInHand
+GREEN | 09 only on the same page | 
+GREEN | 09 only of the same writer | 
+RED | 09 the roads are told apart by the later messages | aChangeWithoutARowIsOneOfTheLastWords

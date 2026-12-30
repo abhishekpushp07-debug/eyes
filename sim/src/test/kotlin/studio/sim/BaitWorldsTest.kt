@@ -38,7 +38,7 @@ internal class BaitWorldsTest {
         val worlds = mutableMapOf<Set<String>, List<Pair<ContactId?, String>>>()
         for (seed in seeds) {
             val player = Player(title, facts)
-            val flags = title.evening(title.episodes.single(), Carry(), seed, Pace.NORMAL, player).flags
+            val flags = title.evening(title.episodes.single(), Carry(), seed, Pace.NORMAL, look = player).flags
             val (own, came) = player.night()
             assertEquals(setOf(TOVE), player.noticed, "Season $seed: the sign, before she is asked")
             val reads = Ledgers.known(checkNotNull(player.last), RASK).map { it.on }
@@ -63,7 +63,7 @@ internal class BaitWorldsTest {
             val end =
                 title.episodes.fold(
                     Carry(),
-                ) { carry, pack -> title.evening(pack, carry, seed, Pace.NORMAL, player) }
+                ) { carry, pack -> title.evening(pack, carry, seed, Pace.NORMAL, look = player) }
             val (own, came) = player.night()
             val read = ThreadId(if (end.flags.any { it.value == "BEA_PAID" }) "bea" else "ivo")
             assertEquals(setOf(read), player.noticed, "Season $seed")

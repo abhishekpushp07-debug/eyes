@@ -64,7 +64,18 @@ class CliTest {
         assertEquals(SUCCESS, status, text)
         assertTrue(text.lineSequence().any { "e1.story" in it && "has no file" in it && "has no words" in it }, text)
         val page = Files.readString(Path.of(text.trim().substringAfterLast("· ")))
-        assertTrue("<h2>Episode 1</h2>" in page && "The slot." !in page)
+        assertTrue(">Episode 1</h2>" in page && "The slot." !in page)
+    }
+
+    /** The page says what the player is to find out, so it lies beside the other reports and never beside a pack. */
+    @Test
+    fun ledgerWritesWhoKnowsWhatForTheWriterAlone() {
+        val (status, text) = run("ledger", "p61")
+        assertEquals(SUCCESS, status, text)
+        val page = Path.of(text.lineSequence().single { "who knows what" in it }.substringAfterLast("· "))
+        assertTrue(page.startsWith(Fixtures.repoRoot().resolve("build/reports/titles/p61")), "$page")
+        assertTrue("who knows what" in Files.readString(page).lineSequence().first())
+        assertEquals("No book/ledger.toml in mini", run("ledger", "mini").second.trim())
     }
 
     @Test

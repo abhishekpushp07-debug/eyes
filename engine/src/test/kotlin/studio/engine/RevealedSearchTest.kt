@@ -168,6 +168,19 @@ internal class RevealedSearchTest {
     }
 
     @Test
+    fun aVoiceThatWasTakenDownIsFoundNeitherByItsCaptionNorByTheWordsThatStoodOnTheScreen() {
+        val media = full.items(b).filterIsInstance<Item.Bubble>().single()
+        val shown = listOfNotNull(DisplayedText.transcript(b, media))
+        val rows = contexts.associateWith(full::items)
+        val before = empty.update(rows, shown)
+        val down = mapOf<Ctx, Map<Int, String?>>(b to mapOf(media.seq to null))
+        for (word in listOf("cap", "transcript")) {
+            assertEquals(ONE, before.query(Query(word)).size)
+            assertTrue(before.update(rows, shown, down).query(Query(word)).isEmpty())
+        }
+    }
+
+    @Test
     fun partialNarrationAndReviewedLabelsRequireTheExactDisplayedRows() {
         val items = full.items(a)
         val row = items.filterIsInstance<Item.Narration>().single()

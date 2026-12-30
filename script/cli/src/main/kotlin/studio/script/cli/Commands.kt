@@ -14,6 +14,7 @@ import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.ManifestRules
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.ArtBrief
+import studio.script.compiler.report.EndingReport
 import studio.script.compiler.report.MissingPage
 import studio.script.compiler.report.OpenThreads
 import studio.script.compiler.report.ReviewSheet
@@ -69,6 +70,7 @@ internal class Commands(
         ) {
             return Doctor(output, ::diagnostic).run(source, reports(source), loaded.problemsOrEmpty())
         }
+        if (args.command == MISSING_REPORT) return SeasonReports(root, output, ::diagnostics).missing(source)
         return diagnostics((loaded.problemsOrEmpty() + execute(source, args)).distinct())
     }
 
@@ -98,8 +100,16 @@ internal class Commands(
                 missing(source)
             }
 
+            "ledger" -> {
+                writeLedger(source, reports(source), output)
+            }
+
             "threads" -> {
                 threads(source)
+            }
+
+            "endings" -> {
+                endings(source)
             }
 
             else -> {
@@ -152,8 +162,8 @@ internal class Commands(
     }
 
     private fun missing(source: TitleSource): List<Problem> {
-        val found = Emitter.needs(source)
-        val needs = found.getOrNull() ?: return found.problemsOrEmpty()
+        val found = Emitter.look(source)
+        val needs = found.getOrNull()?.needs ?: return found.problemsOrEmpty()
         val page = Files.createDirectories(reports(source)).resolve("missing.html")
         Files.writeString(page, MissingPage.of(needs))
         needs.filter { it.lacks.isNotEmpty() }.forEach { output.appendLine("$it") }
@@ -171,6 +181,22 @@ internal class Commands(
             Files.createDirectories(page.parent)
             Files.writeString(page, text)
             output.appendLine("$page")
+        }
+        return seasons.flatMap { it.problems }.distinct()
+    }
+
+    private fun endings(source: TitleSource): List<Problem> {
+        val seasons = source.manifest.seasons.map { checkSeason(source, it) }
+        val report = EndingReport(source, seasons)
+        output.append(report.page())
+        val index = root.resolve("build/titles/${source.manifest.id}/index.json")
+        if (Files.isRegularFile(index)) {
+            val page = root.resolve("build/reports/season/endings.json")
+            Files.createDirectories(page.parent)
+            Files.writeString(page, report.json(Files.readAllBytes(index)))
+            output.appendLine("$page")
+        } else {
+            output.appendLine("Compile the title first, the report for the season belongs to one build")
         }
         return seasons.flatMap { it.problems }.distinct()
     }

@@ -156,6 +156,10 @@ internal class FourDays(
         const val DRAWER = "Put a name in the drawer"
         const val ONCE = "Say it once"
         const val KEY = "Who had key 3"
+        const val CUPBOARD = "Who could open it"
+
+        /** The other thing that is true about the cupboard. It names nobody, so another one leaves the group. */
+        const val NOT_TARN = 1
         private val plain = sample("p72").first
         private val written = (FIRST..LAST).map { sample("p72", it).second }
 

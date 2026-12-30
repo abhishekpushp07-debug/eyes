@@ -26,6 +26,7 @@ import studio.engine.world.SeasonState
 import studio.engine.world.World
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import kotlin.coroutines.ContinuationInterceptor
@@ -47,8 +48,8 @@ internal class SessionActor(
     gate: Gate?,
     val episodes: (Int) -> EpisodePack?,
     val storage: SessionStorage?,
-    /** What he keeps of an earlier episode, or null when it never showed him the row. Only the archive knows. */
-    private val found: suspend (EpisodeKey, SeasonState, Input.SavePin) -> Input.SavePin?,
+    /** The finished evenings. Only they know what he has seen before. */
+    private val archive: History,
 ) {
     @get:JvmSynthetic
     internal var world: World = World.start(title, pack, carry, seed)
@@ -157,12 +158,35 @@ internal class SessionActor(
         opening = world
         val step = boot?.step ?: Vm.run(episode, world)
         for (index in indexes) index.begin(output.current.playback.inc(), step, boot)
+        val season = episode.header.season
+        files.keep(
+            openingCarry.inventory.pins.keys
+                .mapTo(mutableSetOf()) { FileVisibility.Granted(it, season) },
+        )
         world = step.world
         journal = boot?.file?.current?.journal ?: Journal()
-        loop.beginStep(step, recap != null, boot?.attendedDraft(title))
+        val read = boot?.file?.view?.readThrough ?: emptyMap()
+        loop.beginStep(step, read, recap != null, boot?.attendedDraft(title))
         loop.sync()
         publish(restart = true, restoredRecap = recap)
         storage?.boot = null
+        keepFiles(next.scope)
+    }
+
+    /** What he held on earlier evenings he still has. The evening begins without waiting for the disk that knows it. */
+    private fun keepFiles(scope: CoroutineScope) {
+        val key = world.episode
+        val season = saving?.season ?: return
+        val lines = files.openedBefore(key).ifEmpty { return }
+        val owner = run
+        scope.launch(storage?.io ?: EmptyCoroutineContext) {
+            val passed = archive.passed(key, season, lines).ifEmpty { return@launch }
+            mailbox.trySend {
+                if (run != owner) return@trySend
+                files.keep(passed)
+                publish()
+            }
+        }
     }
 
     suspend fun imported(boot: Restored) {
@@ -195,19 +219,20 @@ internal class SessionActor(
         refusal(asked)?.let { return output.reject(it) }
         val input = kept(asked) ?: return
         val before = world
-        val step = output.accepted(Vm.applyRecorded(episode, before, input), input, loop) ?: return
+        val step = output.accepted(Vm.applyNow(episode, before, input), input, loop) ?: return
         for (index in indexes) index.append(step)
         journal = journal.append(input, before, step)
         world = step.world
         if (world !== before && before.result == null) {
             beforeReveal?.invoke()
             if (outcome != null && outcome != OpContext.InScene) loop.focus(outcome)
-            if (input.bookmarkSeq == null) loop.onStep(step)
+            if (input.bookmarkSeq == null) loop.onStep(step, output.current.readThrough)
             loop.sync()
         }
         publish(accepted = true)
     }
 
+    /** A line of an earlier evening brings the story's own pin for it. */
     private suspend fun kept(input: Input): Input? {
         if (input !is Input.SavePin) return input.takeUnless(output.current::stopsClock)
         val frame = output.current
@@ -216,7 +241,7 @@ internal class SessionActor(
             return null
         }
         if (input.episode == null) return input
-        val found = found(frame.episode, saving?.season ?: SeasonState(), input)
+        val found = archive.found(frame.episode, saving?.season ?: SeasonState(), input)
         if (found == null) output.reject("The player never had this line")
         return found
     }

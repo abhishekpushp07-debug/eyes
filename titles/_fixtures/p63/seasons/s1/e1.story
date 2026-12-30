@@ -11,12 +11,21 @@
 18:52 Nell: See you tomorrow.
 * 19:10 · You are in the shop · The till is still warm.
 + P03 | The till roll | The last sale, 18.50.
+@ Tove
+19:12 Tove: He asked me where I hang them. I still have the notice of what he wrote.
++ P08 | The notice on Tove's phone | Rasmus: Which hook? 18.31.
 @ Rasmus
 19:15 Rasmus: The keys are gone. What did she write about them?
 ? Show him what she wrote.
 - [pin P05] Her post => Rasmus: "On the hook. They are not there."
-- [pin P06 x] His own comment => Rasmus: "That is only my own question."
+- [pin P06 x] His own comment => Rasmus: "That is what I wrote. What did she write?"
 - [pin P03 x] The till roll => Rasmus: "She did not write that."
+# His comment has other words now. What he asked first stands on her phone, and with whoever kept it before the change.
+19:20 Rasmus: I knew the brass hook all along. Read what I wrote there.
+? Show him when he did not know.
+- [pin P06] His comment, before he changed it => Rasmus: "Which hook, at 18.31. You kept that?"
+- [pin P08] The notice on her phone => Rasmus: "Which hook, at 18.31. She showed you that?"
+- [pin P05 x] Her post => Rasmus: "Those are her words. I never doubted her."
 @ Pinboard · Quay Street
 22:40 Rasmus: Closing the counter.
 + P01 | The clip from the counter | Twelve seconds of coins.

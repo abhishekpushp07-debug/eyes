@@ -1,8 +1,10 @@
 package studio.engine.social
 
 import kotlinx.coroutines.CoroutineDispatcher
+import studio.engine.director.Composing
 import studio.engine.director.Notice
 import studio.engine.director.Pace
+import studio.engine.director.ReadyToSend
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -121,6 +123,20 @@ internal class SocialAttendTest {
             openFeed()
             assertEquals(0, Social.unread(now, square))
             assertEquals(setOf(pond, lake), sent.mapNotNull { (it as? Intent.Read)?.thread }.toSet<ThreadId>())
+        }
+
+    /** Turning to another page would take the half-written words out of his hands. */
+    @Test
+    fun theFeedDoesNotTurnAwayFromWhatHeIsWriting() =
+        play {
+            begin()
+            for (page in listOf(pond, lake, pond)) tell(Intent.Focus(OpContext.InThread(page)))
+            tell(assertNotNull(Social.attend(now, square)))
+            assertEquals(Intent.Focus(OpContext.InThread(lake)), Social.attend(now, square))
+            val here = OpContext.InThread(pond)
+            val writing = now.director.copy(composing = Composing(here, "Good n", 6))
+            val written = now.director.copy(ready = ReadyToSend(here, "Good night"))
+            for (director in listOf(writing, written)) assertNull(Social.attend(now.copy(director = director), square))
         }
 
     @Test

@@ -13,20 +13,28 @@ import studio.engine.query.InteractionView
 import studio.engine.query.Watch
 import studio.engine.vm.Block
 import studio.engine.vm.Input
+import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
+import studio.script.model.Cast
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.ThreadDef
 import studio.script.model.Words
 import studio.script.model.ir.ContactTarget
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.surfaces.channel.ChannelPlugin
+import studio.surfaces.channel.ChannelWay
 import studio.surfaces.channel.WayFace
+import studio.surfaces.channel.channelSheet
 import studio.surfaces.channel.rows
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.testkit.ShotConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -90,9 +98,10 @@ internal class ChannelSheetTest {
 
     private fun KeyEvening.show(
         question: InteractionView = checkNotNull(phone.state.interaction),
+        title: TitlePack = phone.title,
         play: SpokenScreen.() -> Unit,
     ) {
-        val plugin = ChannelPlugin(phone.session, phone.title, card, face())
+        val plugin = ChannelPlugin(phone.session, title, card, face(title))
         val host =
             object : SurfaceHost<Target> {
                 override fun submit(target: Target) {
@@ -175,6 +184,55 @@ internal class ChannelSheetTest {
             evening.show(other) {
                 assertTrue(buttons().isEmpty())
                 assertEquals("Later?", cards.last())
+            }
+        }
+    }
+
+    /** The card would be empty here: a question whose every answer is a way has no list of options. */
+    @Test
+    fun aConversationWhoseAppIsNotOnThisPhoneKeepsItsRow() {
+        KeyEvening().use { evening ->
+            val cast = evening.phone.title.cast
+            val moved = cast.threads.map { if (it.id == evening.sms.id) it.into(AppId("letters")) else it }
+            evening.show(title = evening.phone.title.copy(cast = Cast(cast.contacts, moved))) {
+                assertEquals(listOf(HERE, "Tove", "Tove, In person"), buttons())
+                nodes().filter { it.clickable }[1].activate()
+                assertEquals<List<Target>>(listOf(evening.sms), taken)
+                assertTrue(cards.isEmpty())
+            }
+        }
+    }
+
+    private fun ThreadDef.into(app: AppId) = ThreadDef(id, written, kind, title, app, members)
+
+    @Test
+    fun aNumberTheChatsMaskIsMaskedInPersonToo() {
+        KeyEvening().use { evening ->
+            val cast = evening.phone.title.cast
+            val number = Contact(evening.told.id, "+00 000 000 412", kind = ContactKind.UNKNOWN_NUMBER)
+            val people = cast.contacts.map { if (it.id == number.id) number else it }
+            evening.show(title = evening.phone.title.copy(cast = Cast(people, cast.threads))) {
+                val inPerson = buttons().single { it.endsWith("In person") }
+                assertTrue(inPerson.none(Char::isDigit), inPerson)
+            }
+        }
+    }
+
+    @Test
+    fun longWordsLeaveTheUpperHalfToTheWays() {
+        KeyEvening().use { evening ->
+            val long = List(40) { WORDS }.joinToString(" ")
+            val ways = listOf(evening.chat, evening.sms, evening.told).map { ChannelWay(it, "Here") }
+            spokenScreen({
+                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
+                    channelSheet(PROMPT, long, ways, evening.face()) {}
+                }
+            }) {
+                val field = nodes().single { it.label == long }.boundsInRoot
+                assertEquals(ShotConfig.PhoneTall.heightDp / 2f, field.height, 1f, "the lower half and no more")
+                val rows = nodes().filter { it.clickable }.map { it.boundsInRoot }
+                assertEquals(3, rows.size)
+                assertTrue(rows.all { it.height > 0f && it.bottom <= field.top }, "$rows above $field")
             }
         }
     }

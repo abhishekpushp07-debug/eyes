@@ -2,6 +2,7 @@ package studio.engine.sitting
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.director.sceneWords
 import studio.engine.paper.WrittenPaper
 import studio.engine.query.MediaProjection
 import studio.engine.session.SessionState
@@ -37,25 +38,56 @@ internal fun recordLines(
         frame.view.pack
             ?.places(sitting)
             .orEmpty(),
-): PersistentList<RecordLine> {
-    val clerk = Clerk(frame, sitting)
-    return proceedings
-        ?.rows
-        .orEmpty()
-        .filter { it.context in places }
-        .flatMap(clerk::take)
-        .toPersistentList()
+): PersistentList<RecordLine> = takenDown(frame, sitting, proceedings, places, frame.words()).lines
+
+/** What is said is on the record. What only happens, he sees and the clerk does not write. */
+internal class TakenDown(
+    val lines: PersistentList<RecordLine>,
+    private val seen: List<Seen>,
+) {
+    /** [said] counts the lines of the same row that came before it. */
+    class Seen(
+        val seq: Int,
+        val said: Int,
+        val words: String,
+    )
+
+    /** Each at its place in the finished [record], after what was done there and before what was said later. */
+    fun asides(record: List<RecordLine>): PersistentList<SittingView.Aside> =
+        seen
+            .map { aside ->
+                val before = record.count { it.seq < aside.seq || (it.seq == aside.seq && it.line.mark != null) }
+                SittingView.Aside(before + aside.said, aside.words)
+            }.toPersistentList()
+}
+
+internal fun takenDown(
+    frame: SessionState,
+    sitting: Sitting,
+    proceedings: Proceedings?,
+    places: Set<Ctx>,
+    words: Lexicon,
+): TakenDown {
+    val clerk = Clerk(frame, sitting, words)
+    val lines =
+        proceedings
+            ?.rows
+            .orEmpty()
+            .filter { it.context in places }
+            .flatMap(clerk::take)
+    return TakenDown(lines.toPersistentList(), clerk.seen)
 }
 
 /** Takes down row after row. Somebody goes on speaking within one narration, or within what one answer brought about. */
 private class Clerk(
     frame: SessionState,
     private val sitting: Sitting,
+    private val words: Lexicon,
 ) {
-    private val words = frame.words()
     private val voices = frame.voices(sitting)
     private val speeches = RoomSpeeches(frame.view.raw.cast)
     private var answer: Input.Choose? = null
+    val seen = mutableListOf<TakenDown.Seen>()
 
     fun take(row: Row): List<RecordLine> {
         if (row.answer == null || row.answer != answer || row.item is Item.Bubble) speeches.startAnew()
@@ -66,16 +98,34 @@ private class Clerk(
             }
 
             is Item.Narration -> {
-                item.beats
-                    .flatMap(speeches::hear)
-                    .filter(::isSeated)
-                    .map { spoken(row.context, item, it) }
+                val said = mutableListOf<RecordLine>()
+                for (beat in item.beats) {
+                    val heard = speeches.hear(beat).filter(::isSeated)
+                    val (before, after) = beat.unspoken(heard)
+                    see(item.seq, said.size, before)
+                    heard.mapTo(said) { spoken(row.context, item, it) }
+                    see(item.seq, said.size, after)
+                }
+                said
+            }
+
+            is Item.Pill -> {
+                see(item.seq, NOTHING_SAID, item.sceneWords().orEmpty())
+                emptyList()
             }
 
             else -> {
                 emptyList()
             }
         }
+    }
+
+    private fun see(
+        seq: Int,
+        said: Int,
+        words: String,
+    ) {
+        if (words.any(Char::isLetter)) seen += TakenDown.Seen(seq, said, words)
     }
 
     private fun isSeated(speech: RoomSpeech) = sitting.seats.any { it.who == speech.who }
@@ -105,6 +155,20 @@ private class Clerk(
         )
     }
 }
+
+/** What stands in a beat before the first of these speeches, and all the rest around them. Its time is in the margin already. */
+private fun String.unspoken(speeches: List<RoomSpeech>): Pair<String, String> {
+    val text = trim()
+    val said = speeches.flatMap { it.places }.sortedBy { it.first }
+    val first = said.firstOrNull() ?: return text to ""
+    val starts = said.map { it.last.inc() }
+    val ends = said.drop(starts.indices.first.inc()).map { it.first } + text.length
+    val rest = starts.zip(ends) { from, to -> text.substring(from, to).trim(*GAPS) }
+    return text.take(first.first).trim(*GAPS) to rest.filter { it.isNotEmpty() }.joinToString(" ")
+}
+
+private val GAPS = charArrayOf(' ', '·')
+private const val NOTHING_SAID = 0
 
 /** The lines as they stand on the paper. The time is in the margin, and only where it changes. */
 internal fun List<RecordLine>.onPaper(): PersistentList<WrittenPaper.Line> {

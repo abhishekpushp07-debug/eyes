@@ -44,12 +44,14 @@ public class Composition private constructor(
     private val clauses = statement.clauses
     private val tokens = picked.map { Token(statement.clause(it), it.startsWith(STRUCK)) }
     private val onPage = tokens.map { it.clause }
+
+    /** A retired sentence still holds its place in the order, or a page signed before would read in another one. */
     private val slots =
         clauses.indices
-            .filter { !clauses[it].retired || it in onPage }
             .groupBy { index -> clauses[index].run { slot to id.takeIf { slot == null } } }
             .values
-            .toList()
+            .map { place -> place.filter { !clauses[it].retired || it in onPage } }
+            .filter { it.isNotEmpty() }
     private val standing = tokens.filterNot { it.struck }.map { it.clause }
     private val inPlace get() = slots.flatMap { slot -> tokens.filter { it.clause in slot } }
     private val ordered = if (statement.kind == Statement.Kind.REPLY) tokens else inPlace
@@ -93,11 +95,11 @@ public class Composition private constructor(
 
     private fun placeOf(clause: Int): Int = slots.indexOfFirst { clause in it }
 
+    /** The place of the line he wrote last of those that break the rule, else the first where one could stand that keeps it. */
     private fun missing(rule: ClauseRule): Missing? {
-        val said = standing.find { rule.says in clauses[it].says }
-        val broken = if (rule is ClauseRule.Needs) said == null else said != null
-        if (!broken) return null
-        val clause = said ?: clauses.indexOfFirst { rule.says in it.says && !it.retired }
+        if (rule.keeps(standing.map(clauses::get))) return null
+        val meant = { clause: Clause -> clause.says.any(rule.tags::contains) }
+        val clause = standing.findLast { meant(clauses[it]) } ?: clauses.indexOfFirst { meant(it) && !it.retired }
         return Missing(rule.why, placeOf(clause).takeIf { it in slots.indices })
     }
 

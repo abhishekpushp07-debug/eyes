@@ -80,11 +80,13 @@ internal class TimelineQuestionTest {
 
     /** The list is the way of last resort. It asks for nothing to be kept, and it names nothing he cannot read. */
     @Test
-    fun theListOffersWhatHeCouldHaveKept() =
-        asked { night ->
+    fun theListOffersWhatHeCouldHaveKept() {
+        val row = OptionDef("The call", targets = listOf(SetOf(setOf(GATE, RING))))
+        asked(nightPack(options = whenWasHeAway + row)) { night ->
             val offered = night.session.localToolOptions(night.frame, MISSES, NO_TIME)
-            assertEquals(listOf("Twelve minutes", "Those two"), offered.map { it.label })
+            assertEquals(listOf("Twelve minutes", "Those two", "The call"), offered.map { it.label })
         }
+    }
 
     /** The clocks that are named after he has marked the silence as the papers print it. */
     private fun Night.hint(): List<String> {

@@ -2,7 +2,9 @@ package studio.surfaces.bench
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -70,8 +72,10 @@ internal class MarkTest {
         assertTrue(desk.mark.hollow && desk.mark.answersAt(4_000L))
         desk.nudge(1)
         assertFalse(desk.mark.hollow, "another place was never wrong")
-        desk.nudge(-1)
+        desk.missed(Bench.moment(bench.note, 4_100L))
         assertTrue(desk.mark.hollow)
+        desk.nudge(-1)
+        assertTrue(desk.mark.hollow, "the first one is not forgotten over the second")
     }
 
     @Test
@@ -81,6 +85,7 @@ internal class MarkTest {
         desk.lay(knownHours.first())
         val clock = checkNotNull(desk.clock)
         desk.missed(clock.answer)
+        assertEquals(4_000L, clock.laidAtMs)
         assertEquals(false to clock, desk.mark.hollow to desk.clock)
         desk.lay(knownHours.first())
         assertNull(desk.clock, "the same slip again takes it back")
@@ -95,6 +100,7 @@ internal class MarkTest {
         desk.goRound()
         assertEquals("round 14000 16000", audio.told.last())
         assertEquals(BenchRun.RUNS to 14_000L, audio.now to audio.placeMs)
+        assertEquals(14_000L, desk.reel.placeMs)
         assertTrue(desk.mark.answersAt(14_500L), "the key means the pin while its second is heard")
         desk.nudge(1)
         assertEquals("round 14100 16100", audio.told.last())
@@ -117,6 +123,46 @@ internal class MarkTest {
         assertFalse(desk.mark.answersAt(desk.reel.placeMs))
     }
 
+    /** Between a press and the next picture only the sound itself knows whether it runs. */
+    @Test
+    fun aHandOnTheStripAsksTheSoundAndTellsItWhenItIsOff() {
+        assertFalse(desk.reel.hold())
+        audio.play()
+        assertTrue(desk.reel.hold())
+        desk.reel.move(5_000L)
+        assertEquals("under 5000", audio.told.last(), "the ear hears what the finger passes")
+        desk.reel.rest()
+        assertEquals("off", audio.told.last())
+        desk.press()
+        assertEquals(BenchRun.RESTS, audio.now)
+        desk.press()
+        assertEquals(BenchRun.RUNS, audio.now)
+    }
+
+    /** A call takes the sound away. Nobody here has pressed anything. */
+    @Test
+    fun theStripRunsWithTheEarAndARoundThatACallHasStoppedIsOver() =
+        fingerScreen({ LaunchedEffect(Unit) { desk.follow(audio) } }) {
+            desk.reel.follow(15_000L)
+            desk.pin()
+            desk.goRound()
+            pause(50)
+            audio.placeMs = 14_600L
+            pause(50)
+            assertEquals(BenchRun.RUNS to 14_600L, desk.run to desk.reel.placeMs)
+            audio.pause()
+            pause(50)
+            assertEquals(listOf<Any>(BenchRun.RESTS, false), listOf(desk.run, desk.mark.round))
+            assertEquals(listOf(15_000L, 15_000L), listOf(desk.reel.placeMs, audio.placeMs))
+        }
+
+    @Test
+    fun thePlaceIsWrittenAsOverTheLine() =
+        assertEquals(
+            listOf("0:00.0", "0:05.1", "1:23.4", "10:05.0"),
+            listOf(20L, 5_180L, 83_400L, 605_000L).map(::written),
+        )
+
     @Test
     fun aBrokenSoundStillTakesAPinButGoesNoRounds() {
         audio.run.value = BenchRun.BROKEN
@@ -127,7 +173,15 @@ internal class MarkTest {
     }
 
     @Test
-    fun aPinMovesNoFader() {
+    fun aPinMovesNoFader() = staysAsHigh({ markBar(it, {}) }) { pin() }
+
+    @Test
+    fun aLaidHourMovesNoFader() = staysAsHigh({ clockBar(it) {} }) { lay(knownHours.first()) }
+
+    private fun staysAsHigh(
+        bar: @Composable (BenchDesk) -> Unit,
+        play: BenchDesk.() -> Unit,
+    ) {
         for ((scale, language) in listOf(1f, 1.15f, 1.3f, 1.5f, 2f).flatMap {
             listOf(
                 it to "en",
@@ -140,12 +194,12 @@ internal class MarkTest {
             fingerScreen({
                 CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
                     Box(Modifier.width(328.dp).onSizeChanged { high = it.height }) {
-                        benchWords(language) { markBar(desk, {}) }
+                        benchWords(language) { bar(desk) }
                     }
                 }
             }) {
                 val before = high
-                desk.pin()
+                desk.play()
                 pause(100)
                 assertEquals(before, high, "$language, letters at $scale")
             }
@@ -159,7 +213,7 @@ internal class MarkTest {
 
         fun saying(mix: Mix) =
             (0L until bench.lengthMs step 20L).filter { at ->
-                bench.page(at, false, mix).plain.any { it.text == words }
+                bench.page(at, mix).plain.any { it.text == words }
             }
         assertEquals(emptyList(), saying(Mix()), "somebody speaks over it")
         val seen = saying(Mix(voice = 40))
@@ -175,12 +229,14 @@ internal class MarkTest {
         assertNull(memory.desk(bench.note), "nobody has sent it yet")
         memory.shown(SoundTable(listOf(bench), knownHours))
         val first = checkNotNull(memory.desk(bench.note))
-        first.open { _, at -> QuietAudio(at) }
+        val quiet = QuietAudio(0L)
+        first.open { _, _ -> quiet }
         first.set(Hands().toggled(LayerKind.VOICE))
         first.reel.follow(15_000L)
         first.pin()
         first.goRound()
         first.close()
+        assertEquals("closed", quiet.told.last())
         val again = memory.desk(bench.note)
         assertSame(first, again)
         assertEquals(knownHours, memory.shown(null).hours, "a locked phone takes nothing away")

@@ -58,7 +58,8 @@ internal fun RevealedWorld.threadRows(
     val selections =
         raw.cast.threads.mapNotNull { thread ->
             val notice = state.waitingIn(thread.id)?.takeIf { thread.kind.acceptsNotices() }
-            if (thread.kind == ThreadKind.CALL || (thread.id !in raw.threads && notice == null)) return@mapNotNull null
+            val known = thread.id in raw.threads || raw.facts?.threads?.contains(thread.id) == true
+            if (thread.kind == ThreadKind.CALL || (!known && notice == null)) return@mapNotNull null
             val context = OpContext.InThread(thread.id)
             val waiting = notice?.let { waitingActivity(thread, it, contacts) }
             ThreadSelection(
@@ -71,7 +72,7 @@ internal fun RevealedWorld.threadRows(
             )
         }
     return ThreadRows.project(selections, storyClock) { row ->
-        val waiting = row.activities.firstOrNull()?.let { it.seq > revealed } == true
+        val waiting = row.activities.firstOrNull()?.let { it.seq > revealed && it.countsAsUnread } == true
         incoming.unread(row.definition.id, row.readThrough, waiting)
     }
 }
@@ -128,7 +129,7 @@ private fun RevealedWorld.waitingActivity(
         notice.preview
             .takeIf { seq != null && it.isNotBlank() }
             ?.let { ThreadPreview(ListPreviewKind.TEXT, it, sender?.name) }
-    return RevealedActivity(seq?.toLong() ?: revealed.toLong().inc(), at, preview, true)
+    return RevealedActivity(seq?.toLong() ?: revealed.toLong().inc(), at, preview, brings(thread.id, notice))
 }
 
 /** Keep latest activity time, but skip over narration and player actions when choosing a preview. */

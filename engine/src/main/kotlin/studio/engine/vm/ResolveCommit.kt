@@ -10,10 +10,11 @@ internal fun Execution.answer(
     option: Int,
     retry: Boolean,
     given: Target? = null,
+    late: Boolean = false,
 ) {
     val selected = pack.interactions[index].options[option]
     val record = world.pending.attempt(index)
-    val answers = record.answers.adding(Answered(option, given, world.nextSeq, world.clock))
+    val answers = record.answers.adding(Answered(option, given, world.nextSeq, world.clock, late))
     world = world.copy(pending = world.pending.update(index, record.copy(answers = answers)))
     effects(selected)
     if (!retry) close(index, CloseReason.CHOSEN, option)

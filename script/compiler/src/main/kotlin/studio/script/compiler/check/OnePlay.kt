@@ -44,13 +44,14 @@ internal class OnePlay(
             else -> def.options[option].flags.map(Fact::Flagged) + passed
         }
     }
+}
 
-    private fun InteractionDef.settledBy(option: Int): Boolean {
-        val result = options[option].result
-        return when {
-            resolve == Resolution.COMMIT -> true
-            present == Presentation.PROOF -> result == ChoiceResult.RIGHT
-            else -> resolve != Resolution.RETRY || result != ChoiceResult.WRONG
-        }
+/** False for a wrong option after which the question is asked again. */
+internal fun InteractionDef.settledBy(option: Int): Boolean {
+    val result = options[option].result
+    return when {
+        resolve == Resolution.COMMIT -> true
+        present == Presentation.PROOF -> result == ChoiceResult.RIGHT
+        else -> resolve != Resolution.RETRY || result != ChoiceResult.WRONG
     }
 }

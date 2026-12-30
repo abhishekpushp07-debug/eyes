@@ -9,6 +9,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.session.ViewState
+import studio.engine.vm.words
 import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.engine.world.Status
@@ -144,11 +145,7 @@ internal class BoundNotebookReader(
         if (index !in pack.pages.indices || pack.header.title != title) return null
         val page = pack.pages[index]
         val date = view.storyDate ?: pack.header.date
-        val words =
-            view.raw.pages[index]
-                ?.values
-                ?.map { page.bank[it] }
-                ?.toPersistentList()
+        val words = view.raw.pages[index]?.let { page.words(it.signed) }
         val location = PageLocation(view.raw.episode, index, date)
         return NotebookPage(location, page.visibleLines(), page.bank.toPersistentList(), words)
     }
@@ -228,8 +225,7 @@ internal fun EpisodePack.signedPage(
 ): NotebookPage? {
     if (world.status != Status.ENDED) return null
     val page = pages.getOrNull(number) ?: return null
-    val values = world.pages[number]?.values ?: return null
-    val words = values.map { page.bank.getOrNull(it) ?: return null }.toPersistentList()
+    val words = page.words((world.pages[number] ?: return null).signed)
     val location = PageLocation(world.episode, number, header.date)
     return NotebookPage(location, page.visibleLines(), words, words)
 }

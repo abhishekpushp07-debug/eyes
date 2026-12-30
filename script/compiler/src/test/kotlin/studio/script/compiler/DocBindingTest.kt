@@ -30,6 +30,16 @@ internal class DocBindingTest {
         assertNull(log("", two))
     }
 
+    /** `form = "book"` is a register that a person kept by hand. Any other word is a slip of the pen and must be told. */
+    @Test
+    fun aRegisterIsABookOrSaysNothing() {
+        fun log(form: String) =
+            DocBinding.read(firstAnchors, "log", block("log", "id='desk'\n$form\nrows=[{time='12:30',text='Opened'}]"))
+        assertEquals("book", assertNotNull(log("form='book'").getOrNull()).block["form"])
+        assertNull(assertNotNull(log("").getOrNull()).block["form"])
+        assertEquals("form is \"book\" or is left out", log("form='diary'").problemsOrEmpty().single().message)
+    }
+
     @Test
     fun aLogMustContainAtLeastOneRow() {
         val empty = block("log", "id='desk'\nrows=[]")

@@ -8,9 +8,9 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.unit.em
+import studio.kernel.Graphemes
 import studio.script.model.story.PaperBar
 import studio.script.model.story.TypeHabits
-import studio.script.model.story.WrittenLetters
 
 /**
  * What one certain machine does to a text. Its habits change how letters stand and never which letters stand there, so a line
@@ -64,8 +64,8 @@ public class MachineText(
     private fun String.each(letter: String?): List<TextRange> {
         if (letter == null) return emptyList()
         var end = NONE
-        return WrittenLetters
-            .of(this)
+        return Graphemes
+            .split(this)
             .map { written -> TextRange(end, end + written.length).also { end = it.max } }
             .filter { letter in substring(it.min, it.max) }
     }

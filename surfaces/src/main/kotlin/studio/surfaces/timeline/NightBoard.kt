@@ -1,5 +1,6 @@
 package studio.surfaces.timeline
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,29 +25,36 @@ import studio.ui.kit.Studio
 internal fun nightBoard(
     view: NightView,
     modifier: Modifier = Modifier,
+    glide: NightGlide = rememberGlide(view),
+    coach: NightCoach? = null,
     onDesk: (NightDesk) -> Unit = {},
 ) {
     val still = Studio.reduceMotion
-    val scope = rememberCoroutineScope()
-    val glide = remember(view, scope, still) { NightGlide(view, scope, still) }
     val bite = rememberUpdatedState(nightTick())
     LaunchedEffect(view, glide) {
         launch { view.peek.follow(view, glide, still) }
         launch { snapshotFlow { view.arrival }.collectLatest { view.fall(still) } }
         snapshotFlow { view.marks.silence }.collectLatest { view.marks.grow(still) { bite.value() } }
     }
-    nightPage(view, modifier, onDesk) { desk ->
-        Modifier.pointerInput(view, desk, glide) { nightHand(view, desk, glide) }
-    }
+    val hand = { desk: NightDesk -> Modifier.pointerInput(view, desk, glide) { nightHand(view, desk, glide) } }
+    nightPage(view, modifier, onDesk, hand) { desk -> if (coach != null) coachOnBoard(view, desk, coach) }
 }
 
-/** The same without a hand: it shows what the view says and moves nothing. */
+@Composable
+internal fun rememberGlide(view: NightView): NightGlide {
+    val still = Studio.reduceMotion
+    val scope = rememberCoroutineScope()
+    return remember(view, scope, still) { NightGlide(view, scope, still) }
+}
+
+/** The same without a hand: it shows what the view says and moves nothing. [over] lies on the threads. */
 @Composable
 internal fun nightPage(
     view: NightView,
     modifier: Modifier = Modifier,
     onDesk: (NightDesk) -> Unit = {},
     hand: (NightDesk) -> Modifier = { Modifier },
+    over: @Composable (NightDesk) -> Unit = {},
 ) {
     BoxWithConstraints(modifier.clipToBounds()) {
         val tallest = maxHeight * LOW
@@ -55,7 +63,10 @@ internal fun nightPage(
         Column(Modifier.fillMaxSize()) {
             clockChips(view)
             nightHeads(view, desk)
-            nightCanvas(view, desk, Modifier.fillMaxWidth().weight(REST).then(hand(desk)))
+            Box(Modifier.fillMaxWidth().weight(REST)) {
+                nightCanvas(view, desk, Modifier.fillMaxSize().then(hand(desk)))
+                over(desk)
+            }
         }
         factPeek(view, tallest, Modifier.align(Alignment.BottomCenter))
     }
@@ -64,4 +75,4 @@ internal fun nightPage(
 private const val REST = 1f
 
 /** More than half of the night stays in sight. */
-private const val LOW = 0.45f
+internal const val LOW = 0.45f

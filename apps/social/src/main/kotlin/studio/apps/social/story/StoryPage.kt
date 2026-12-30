@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,16 +26,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import kotlinx.collections.immutable.PersistentList
+import studio.apps.social.Heading
 import studio.apps.social.KeptMark
 import studio.apps.social.PictureSlot
 import studio.apps.social.SocialWords
 import studio.apps.social.Turned
+import studio.apps.social.comments.CommentFace
+import studio.apps.social.comments.CommentRow
+import studio.apps.social.feed.FeedStyle
 import studio.apps.social.feed.Knot
 import studio.apps.social.feed.RailRow
 import studio.apps.social.feed.Said
 import studio.apps.social.feed.Signed
 import studio.apps.social.feed.railLine
-import studio.apps.social.feed.rememberRail
 import studio.apps.social.feed.spoken
 import studio.apps.social.unfolds
 import studio.kernel.AssetId
@@ -46,33 +50,38 @@ import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
 
 private const val PART = 0.72f
+private const val WITH_COMMENTS = 0.5f
 private const val UPRIGHT = 0.74f
 private const val TALLEST = 0.5f
 private const val WIDEST = 1.6f
 private const val SINGLE = 1
 
-/** The picture in its line, its words under it on plain ground, then what the app knows. */
+/** The picture in its line, its words under it on plain ground, then what the app knows and what people wrote. */
 @Composable
 internal fun StoryPage(
     story: StoryFace,
-    words: SocialWords,
-    picture: PictureSlot,
+    style: FeedStyle,
+    keep: (String) -> Unit,
 ) {
     val size = Studio.dimens
+    val words = style.words
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val tall = maxHeight * PART
+        // Words need no height of their own. A picture does: it may hold what he looks for.
+        val short = story.comments.isNotEmpty() && story.said?.picture == null
+        val tall = maxHeight * if (short) WITH_COMMENTS else PART
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = size.space16),
             Arrangement.spacedBy(size.space12),
             Alignment.CenterHorizontally,
         ) {
-            Framed(story, words, tall, picture)
+            Framed(story, words, tall, style.picture)
             val said = story.said
             if (said?.picture != null && said.words.isNotEmpty()) {
                 Text(said.words, Modifier.fillMaxWidth().padding(horizontal = size.space16))
             }
             StateLine(story, words)
-            if (story.watched.isNotEmpty()) Watchers(story.watched, words)
+            if (story.watched.isNotEmpty()) Watchers(story.watched, style)
+            if (story.comments.isNotEmpty()) Comments(story.comments, style, keep)
         }
     }
 }
@@ -159,14 +168,28 @@ private fun StateLine(
     }
 }
 
+/** As under a post: each at its minute, and each can be kept. */
+@Composable
+private fun Comments(
+    comments: PersistentList<CommentFace>,
+    style: FeedStyle,
+    keep: (String) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Heading(style.words[P63Words.COMMENT_HEADING])
+        for (comment in comments) key(comment.id) { CommentRow(comment, style, keep) }
+    }
+}
+
 /** A number that opens into minutes and names. */
 @Composable
 private fun Watchers(
     watched: PersistentList<Signed>,
-    words: SocialWords,
+    style: FeedStyle,
 ) {
     val size = Studio.dimens
-    val rail = rememberRail()
+    val words = style.words
+    val rail = style.rail
     var open by rememberSaveable { mutableStateOf(false) }
     val count = words.counted(watched.size.toLong(), P63Words.STORY_WATCHED_ONE, P63Words.STORY_WATCHED_COUNT)
     Column(Modifier.fillMaxWidth()) {

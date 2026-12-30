@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -12,10 +13,14 @@ import kotlinx.serialization.json.put
 import studio.app.MINI_ID
 import studio.kernel.AppDispatchers
 import studio.kernel.Hash
+import studio.kernel.TitleId
 import studio.platform.AssetPackSource
 import studio.platform.seal.DoorKeys
 import studio.platform.seal.TitleSeal
 import studio.script.model.CanonicalJson
+import studio.script.model.CatalogEntry
+import studio.script.model.TitleManifest
+import studio.script.model.pack.TitlePack
 import studio.script.model.seal.BuildMark
 import studio.script.model.seal.DoorPlace
 import studio.script.model.seal.Invitation
@@ -52,6 +57,7 @@ internal class SealedMini(
     private val days = paths.filter { it.endsWith(PACK) && it != "title.pack" }.map { it.removeSuffix(PACK) }
     private val ring = KeyRing((days + TITLE).associateWith { some(SealedPack.KEY_BYTES) })
     private val door = DoorPlace(MINI_ID, ONE, BuildMark.create(some(BuildMark.LENGTH)))
+    val mark get() = door.mark
     val invitation = Invitation.create(ONE, some(Invitation.RANDOM_BYTES))
 
     private fun some(size: Int) = ByteArray(size).also(random::nextBytes)
@@ -73,11 +79,33 @@ internal class SealedMini(
         write(REPLIES, sealed(REPLIES, note))
         write("index.json", list)
         val doors = listOf(ring.wrap(door, invitation.keyFor(door), some(SealedPack.NONCE)))
-        val statement = SealStatement(MINI_ID, ONE, Hash.sha256(list).hex, days, doors).encode()
+        val statement = SealStatement(MINI_ID, ONE, Hash.sha256(list).hex, days, LANGUAGE, doors).encode()
         write("seal.json", statement)
         write("seal.sig", PackSignature.sign(statement, signer).encode())
         val trusted = TrustedKeys.read(checkNotNull(TrustedKeys.line(signer.public)))
         return AssetPackSource(app, dispatchers, release = false, seal = TitleSeal({ trusted }, DoorKeys(app)))
+    }
+
+    /** A second title of the same studio in the same build, signed and open to everybody. */
+    fun beside(id: TitleId) {
+        val old = checkNotNull(TitlePack.decode(bytesOf("title.pack")).getOrNull())
+        val manifest = with(old.manifest) { TitleManifest(id, name, version, engineApi, seasons = seasons) }
+        val pack = old.copy(manifest = manifest, catalog = CatalogEntry.from(manifest)).encode()
+        val files = paths.associateWith(::bytesOf) + ("title.pack" to pack)
+        val rows =
+            files.map { (path, bytes) ->
+                buildJsonObject {
+                    put("path", path)
+                    put("size", bytes.size)
+                    put("sha256", Hash.sha256(bytes).hex)
+                }
+            }
+        val text = index + mapOf("title" to JsonPrimitive(id.value), "files" to JsonArray(rows))
+        val list = CanonicalJson.encode(JsonObject.serializer(), JsonObject(text))
+        val statement = SealStatement(id, ONE, Hash.sha256(list).hex, days, LANGUAGE).encode()
+        val signature = PackSignature.sign(statement, signer).encode()
+        val all = files + mapOf("index.json" to list, "seal.json" to statement, "seal.sig" to signature)
+        for ((path, bytes) in all) write(path, bytes, id)
     }
 
     private fun sealed(
@@ -91,12 +119,15 @@ internal class SealedMini(
     private fun write(
         path: String,
         bytes: ByteArray,
-    ) = File(app.filesDir, "titles/mini/$path").apply { parentFile?.mkdirs() }.writeBytes(bytes)
+        id: TitleId = MINI_ID,
+    ) = File(app.filesDir, "titles/$id/$path").apply { parentFile?.mkdirs() }.writeBytes(bytes)
 
-    private companion object {
-        const val ONE = 1
-        const val PACK = ".pack"
-        const val TITLE = "title"
-        const val REPLIES = "panel.json"
+    companion object {
+        /** Not the language of the title, so that a test sees whose words stand at the door. */
+        const val LANGUAGE = "hi-Latn"
+        private const val ONE = 1
+        private const val PACK = ".pack"
+        private const val TITLE = "title"
+        private const val REPLIES = "panel.json"
     }
 }

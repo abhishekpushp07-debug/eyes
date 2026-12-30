@@ -12,6 +12,7 @@ import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundLayer
 import studio.script.model.story.SoundMark
+import studio.script.model.story.SoundSide
 import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.invariantSeparatorsPathString
@@ -38,6 +39,23 @@ internal data class BenchSidecar(
         val right: Int,
         val picture: String,
         val sum: String,
+        val sides: List<Louder>,
+    ) {
+        fun louder(
+            side: SoundSide,
+            mark: SoundMark,
+        ): Long =
+            sides
+                .filter { it.side == side }
+                .sumOf { (minOf(it.to, mark.toMs) - maxOf(it.from, mark.fromMs)).coerceAtLeast(APART) }
+    }
+
+    /** From one millisecond to a later one [side] is clearly the louder of the two. */
+    @Serializable
+    internal data class Louder(
+        val from: Long,
+        val to: Long,
+        val side: SoundSide,
     )
 
     fun bench(
@@ -166,3 +184,6 @@ internal class BenchFiles(
         const val ROW = 128
     }
 }
+
+/** Two stretches that do not touch share no time. */
+private const val APART = 0L

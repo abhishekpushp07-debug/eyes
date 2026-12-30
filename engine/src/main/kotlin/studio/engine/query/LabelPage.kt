@@ -8,11 +8,14 @@ import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.ir.FileDef
 
-/** The lines of [file] as they are written. Null for a paper that is no register, and for one of another episode. */
-internal fun SessionState.page(file: FileDef): Ledgers.Page? {
+/** The lines of [file] as they are written. Null for a paper that is no register, and for one that this pack does not have. */
+internal fun SessionState.page(
+    file: FileDef,
+    before: Set<ContactId> = emptySet(),
+): Ledgers.Page? {
     val table = view.pack?.register(file) ?: return null
     val rows = table.rows.map { listOf(it.text) + it.cells }
-    val strangers = strangers()
+    val strangers = strangers(before)
     val hands = rows.flatten().mapNotNull { strangers[Fold.normalize(it)] }.distinct()
     val cells =
         rows.map { row ->
@@ -27,8 +30,8 @@ internal fun SessionState.page(file: FileDef): Ledgers.Page? {
 }
 
 /** All whom he has not met, by their names. If a stranger is called like a friend, he reads the friend. */
-private fun SessionState.strangers(): Map<String, ContactId> {
-    val met = faces().toSet()
+private fun SessionState.strangers(before: Set<ContactId>): Map<String, ContactId> {
+    val met = faces(before).toSet()
     val (strangers, others) =
         view.raw.cast.contacts
             .partition { it.kind == ContactKind.PERSON && it.id !in met }

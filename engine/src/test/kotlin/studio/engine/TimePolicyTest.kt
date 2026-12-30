@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
 /** Time survives a phone that is put away, and the player may take it out of the story. */
 internal class TimePolicyTest {
     private val choose = Input.Choose(QUESTION, NOW)
-    private val expired = listOf<Input>(Input.Timeout(QUESTION))
+    private val expired = listOf<Input>(Input.Timeout(QUESTION, LATE))
     private val pack = ClockStory.pack(listOf(Op.Enter(chat), line("Tell me."), ask), seconds(FUSE_S))
 
     @Test

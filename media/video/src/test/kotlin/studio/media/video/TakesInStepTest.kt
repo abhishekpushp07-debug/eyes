@@ -189,6 +189,76 @@ internal class TakesInStepTest {
         assertEquals(null, engine.at(ClipRole.SECOND))
     }
 
+    private class Pair(
+        val takes: TakesInStep,
+        val second: DriftDeck,
+        val until: (Long) -> Unit,
+    )
+
+    private fun pair(
+        fault: Fault,
+        seconds: Int = 700,
+    ): Pair {
+        now = 0
+        val decks = DriftDecks({ now }, Fault(), fault)
+        val engine = StudioVideo(2, VideoHost(decks, Quiet(), { now }) {})
+        val takes = TakesInStep(engine, take("yard"), take("street", seconds = seconds), 0)
+        decks.poll()
+        takes.play()
+        return Pair(takes, decks.decks[1]) { time ->
+            while (now < time) {
+                now += 16
+                decks.poll()
+                takes.keep(now)
+            }
+        }
+    }
+
+    @Test
+    fun behindItsEndTheSecondStandsAndIsSentThereOnce() {
+        with(pair(Fault(), seconds = 5)) {
+            until(1_000)
+            takes.seekTo(24 * 60)
+            assertEquals(PlaybackState.Paused(119), takes.second.state.value)
+            until(4_000)
+            assertEquals(PlaybackState.Paused(119), takes.second.state.value)
+            assertEquals(1, second.seeks)
+            assertEquals(PlaybackState.Playing, takes.first.state.value)
+        }
+    }
+
+    @Test
+    fun everySeekOfARunningPairTakesTheSecondAlongAtOnce() {
+        with(pair(Fault())) {
+            until(3_000)
+            for (frame in listOf(2_400, 480)) {
+                takes.seekTo(frame)
+                assertEquals(frame, takes.second.frame())
+                until(now + 300)
+                assertEquals(takes.first.frame(), takes.second.frame())
+            }
+        }
+    }
+
+    @Test
+    fun aPairThatStoodBeginsAtNormalSpeed() {
+        with(pair(Fault(0.985))) {
+            until(20_000)
+            assertTrue(second.speed > 1f)
+            takes.pause()
+            takes.play()
+            assertEquals(1f, second.speed)
+        }
+    }
+
+    @Test
+    fun itLooksNoMoreThanTwiceASecondHoweverFarTheyAreApart() {
+        val rule = InStep(checkNotNull(FrameClock.of(2_400, 24)))
+        assertEquals(Order.Leave, rule.look(0, 0))
+        for (gap in listOf(30L, 60_000L)) assertEquals(Order.Leave, rule.look(499, gap))
+        assertTrue(rule.look(500, 60_000) is Order.Jump)
+    }
+
     @Test
     fun noMoreThanOneJumpInTwoSecondsAndNoSpeedThatCouldBeSeen() {
         for (seed in 1L..200) {

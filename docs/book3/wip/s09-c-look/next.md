@@ -1,0 +1,9 @@
+1. Task 1: social 142 ran, 0 red, 3 classes got 429 from Maven at start and are green since (PagesTest, SocialA11yTest). chat 796, 7 red, all S03 (causes: build/run1.md).
+2. The 21 breaks: 19 red, each read once, for their own reason. 2 GREEN and equal: "what stands now wins over what he kept", "where a thing leads, in this order" (PageFaces.kt): SocialFold.story gives no comments without words, so both orders lead to the same page; the comment that claimed more is put right. 0 not run, 0 not placed. "The mark of what he kept" is held by a picture only. Several breaks per build, each with its own test. 8 were run only with the new tests in (c048ef531: FindScreenTest 4, SocialFindRoadTest 3 new and 1 sharper); whether they were green before was not measured.
+3. s09-c-strip-test.patch: in (b906c0a7f), red under its break. s09-c-unheld-lines.patch: in (222918bfe) without its two removals. `seq <= last` is needed (red without). EarlierEpisodes.kt: no test shows either way.
+4. Chat breaks: 6 of 7 red. GREEN: "at once" in Rewording.kt (state.isScrollInProgress || !moves). The state before the patch was not run as a break, so the mend under his finger is not shown red-before.
+5. Task 4: P63.18 and P63.22 done, each red under its break.
+6. Found: Social.past lost all earlier evenings when a frame changed during the read. Mended (8c4b02f1b), red before.
+7. Not run: social, chat and engine whole on the new commits. Social whole was tried twice: once killed by full memory (21:05), once stopped for the pause (21:08), no result. Also not run: 11 of the 14 breaks of mine.json (all but P63.18, P63.22 and the strip; last night was seen red as a test, not as that break).
+8. Red now: nothing known of ours. No break left in the source, tree clean, nothing uncommitted.
+9. Next step: `bash build/look/run.sh :apps:social:testDebugUnitTest`, then chat whole; then the two chat points of 3 and 4; then the 11 breaks left in mine.json with many.py.

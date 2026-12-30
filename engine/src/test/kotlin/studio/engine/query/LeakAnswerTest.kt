@@ -149,6 +149,28 @@ internal class LeakAnswerTest {
         }
     }
 
+    /** Rask stood at his door last night and has not written since. */
+    @Test
+    fun whomHeMetLastEveningCanBeNamed() {
+        val door = listOf(Op.Enter(OpContext.InScene), say(RASK, "Come in."))
+        val last = EpisodePack(fixture.second.header, door + Op.Lock("End", true))
+        twoEvenings(last, ask(faces + ContactTarget(RASK))) { session ->
+            val frame = session.state.value
+            assertEquals(persistentListOf(ONA, TOVE), Ledgers.leak(frame)?.faces, "this evening alone")
+            val met = wait { Ledgers.met(session, frame) }
+            assertEquals(setOf(RASK), met)
+            assertEquals(persistentListOf(ONA, TOVE, RASK), Ledgers.leak(frame, met)?.faces)
+            assertEquals(
+                listOf(0, 1, 2),
+                session.localToolOptions(frame, 9, 0).map { it.index },
+                "the list names him too",
+            )
+            assertTrue(Ledgers.name(session, frame, RASK) { error("He is an answer") })
+            time.advanceUntilIdle()
+            assertTrue(FlagId("WAY2") in session.state.value.view.raw.flags)
+        }
+    }
+
     @Test
     fun heMayWalkAwayAndLookAndComeBack() =
         play(ask(faces)) { frame ->

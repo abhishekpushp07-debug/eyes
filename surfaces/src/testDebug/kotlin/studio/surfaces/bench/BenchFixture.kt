@@ -11,14 +11,24 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import kotlinx.coroutines.flow.MutableStateFlow
 import studio.engine.bench.Bench.Mix
 import studio.kernel.AssetId
+import studio.kernel.Lexicon
 import studio.script.model.Words
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundLayer
 import studio.script.model.story.SoundMark
+import studio.script.model.words.P62Words
+import studio.surfaces.SpokenScreen
+import studio.surfaces.activate
+import studio.surfaces.clickable
+import studio.surfaces.description
+import studio.surfaces.label
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
 import kotlin.math.abs
@@ -76,15 +86,17 @@ internal object BenchFixture {
         sounds: BenchSounds = BenchSounds { _, at -> QuietAudio(at) },
         rooms: RoomSounds = RoomSounds { _, _, _, _ -> QuietTurns() },
         wish: Boolean? = true,
+        silent: Boolean = false,
+        coach: PullCoach = PullCoach.Over,
     ): BenchPhone =
         BenchPhone(
             { sounds },
             { rooms },
             { picture, _, _ -> pictures[bench.layers.first { it.picture == picture }.kind] },
-            { false },
+            { silent },
             {
                 var asked by remember { mutableStateOf(wish) }
-                BenchWords(asked, false) { asked = it }
+                BenchWords(asked, false, coach, coach) { asked = it }
             },
         )
 
@@ -142,7 +154,10 @@ internal class QuietAudio(
     override val run = MutableStateFlow(BenchRun.RESTS)
     override var now: BenchRun by run::value
         private set
+    override val mute = MutableStateFlow(false)
     val told = mutableListOf<String>()
+    var mix = Mix()
+        private set
 
     override fun play() {
         if (now != BenchRun.BROKEN) now = BenchRun.RUNS
@@ -150,6 +165,11 @@ internal class QuietAudio(
 
     override fun pause() {
         if (now != BenchRun.BROKEN) now = BenchRun.RESTS
+    }
+
+    override fun shadow(atMs: Long) {
+        placeMs = atMs
+        told += "shadow $atMs"
     }
 
     override fun seek(toMs: Long) {
@@ -170,6 +190,7 @@ internal class QuietAudio(
     }
 
     override fun hear(mix: Mix) {
+        this.mix = mix
         told += "voice ${mix.voice}"
     }
 
@@ -182,6 +203,7 @@ internal class QuietAudio(
 internal class QuietTurns : RoomTurns {
     override val heard = MutableStateFlow<Int?>(null)
     override val broken = MutableStateFlow(false)
+    override val mute = MutableStateFlow(false)
     var places = START to START
         private set
     var open = true
@@ -220,4 +242,41 @@ internal fun benchWords(
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(LocalStudioLexicon provides remember(language) { Words.of(language) }, content = content)
+}
+
+/** What a phone does when its reader swipes up or down on the slider [name]: one step of it, so many [times]. */
+@Suppress("MagicNumber")
+internal fun SpokenScreen.swipe(
+    name: String,
+    up: Boolean,
+    times: Int = 1,
+) = repeat(times) {
+    val slider = nodes().single { it.description == name && SemanticsActions.SetProgress in it.config }.config
+    val now = slider[SemanticsProperties.ProgressBarRangeInfo]
+    val step = (now.range.endInclusive - now.range.start) / (now.steps + 1)
+    // A phone offers a step only where the slider says that there is room for it.
+    check(if (up) now.current < now.range.endInclusive else now.current > now.range.start) { "$name has no such step" }
+    check(slider[SemanticsActions.SetProgress].action?.invoke(now.current + if (up) step else -step) == true)
+}
+
+/** The key that is called [name], or says it among other things. */
+internal fun SpokenScreen.named(name: String): SemanticsNode {
+    val keys = nodes().filter { it.clickable }
+    return checkNotNull(keys.singleOrNull { name in it.description.ifEmpty { it.label } }) {
+        "$name among ${keys.map { it.label + it.description }}"
+    }
+}
+
+internal fun SpokenScreen.press(name: String) = named(name).activate()
+
+/** "Next sound", until the words under the line have [text] in them. */
+internal fun SpokenScreen.nextUntil(
+    words: Lexicon,
+    text: String,
+) {
+    repeat(BenchFixture.bench.marks.size) {
+        if (nodes().any { text in it.description }) return
+        custom(words.text(P62Words.NEXT_SOUND))
+    }
+    check(nodes().any { text in it.description }) { text }
 }

@@ -68,7 +68,7 @@ internal class Room(
             [[seasons]]
             id = "s1"
             name = "One"
-            episodes = [{ id = "e1", number = 1, file = "e1.story", name = "One" }]
+            episodes = [EPISODES]
             [[apps]]
             id = "chat"
             kind = "chat"
@@ -110,6 +110,20 @@ internal class Room(
             host = "chat"
             members = ["ash", "caller"]
             [[threads]]
+            id = "kit"
+            written = "Kit"
+            title = "Kit"
+            kind = "CHAT"
+            host = "chat"
+            members = ["ash", "kit"]
+            [[threads]]
+            id = "old"
+            written = "Old chat"
+            title = "Old chat"
+            kind = "ARCHIVE"
+            host = "chat"
+            members = ["nell", "kit"]
+            [[threads]]
             id = "hidden"
             written = "Number withheld"
             title = "Number withheld"
@@ -118,17 +132,25 @@ internal class Room(
             members = ["ash", "kit"]
             """.trimIndent()
 
+        /** One episode, or the last of several. */
         fun of(
             folder: Path,
             story: String,
             binding: String,
+            vararg later: Pair<String, String>,
         ): Room {
             val season = Files.createDirectories(folder.resolve("seasons/s1"))
-            folder.resolve("title.toml").writeText(TITLE)
+            val episodes = listOf(story to binding) + later
+            val rows =
+                episodes.withIndex().joinToString { (index, episode) ->
+                    val number = index + ONE
+                    season.resolve("e$number.story").writeText(episode.first.trimIndent() + "\n")
+                    season.resolve("e$number.bind.toml").writeText(episode.second.trimIndent())
+                    """{ id = "e$number", number = $number, file = "e$number.story", name = "One" }"""
+                }
+            folder.resolve("title.toml").writeText(TITLE.replace("EPISODES", rows))
             folder.resolve("cast.toml").writeText(CAST)
-            season.resolve("e1.story").writeText(story.trimIndent() + "\n")
-            season.resolve("e1.bind.toml").writeText(binding.trimIndent())
-            return Room(folder)
+            return Room(folder, episodes.size)
         }
     }
 }

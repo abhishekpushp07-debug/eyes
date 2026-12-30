@@ -128,11 +128,37 @@ internal class ClockBindingTest {
 
     @Test
     fun syntheticLogSupportsListedTimesAndNeverAliasesDocumentLines() {
-        val sample = directory.files.first().copy(link = FileLink("log", "sample"))
-        val manifest = checkNotNull(source.fileManifest.getOrNull())
-        val files = FileDeclarations(directory.folders, listOf(sample), manifest)
+        val submit = register("08:05", "08:25")
+        check(submit("time(08:05,08:25)").checked().choice.block["clockIntervals"] == "true")
+        submit("time(08:05,09:05)").outside()
+        submit("line(${sample.id.value},1)").outside()
+        val row = submit("row(${sample.id.value},1)").checked()
+        check(row.targets.getValue(FIRST).single() == LogRowTarget(sample.id, E1))
+        submit("row(${sample.id.value},3)").outside()
+        submit("row(${sample.id.value},0)").outside()
+    }
+
+    @Test
+    fun aRegisterRunsOverMidnight() {
+        val night = register("22:00", "23:00", "00:00", "01:00")
+        for (stretch in listOf("time(22:00,23:00)", "time(23:00,00:00)", "time(23:00,01:00)")) {
+            check(night(stretch).checked().choice.block["clockIntervals"] == "true") { stretch }
+        }
+        night("time(00:00,23:00)").outside()
+        night("time(01:00,02:00)").outside()
+    }
+
+    /** A label on a bag runs over weeks. Two lines under each other still have one meaning, two far ones have not. */
+    @Test
+    fun onALongPageOnlyNeighboursAreAStretch() {
+        val label = register("09:10", "18:40", "09:10", "07:30")
+        for (stretch in listOf("time(09:10,18:40)", "time(18:40,09:10)", "time(09:10,07:30)")) label(stretch).checked()
+        label("time(18:40,07:30)").outside()
+    }
+
+    private fun register(vararg times: String): (String) -> Outcome<CheckedChoice> {
         val rows =
-            listOf("08:05", "08:25").map { time ->
+            times.map { time ->
                 buildJsonObject {
                     put("time", time)
                     put("text", "sample")
@@ -143,18 +169,11 @@ internal class ClockBindingTest {
                 put("id", "sample")
                 put("rows", JsonArray(rows))
             }
+        val files = FileDeclarations(directory.folders, listOf(sample), checkNotNull(source.fileManifest.getOrNull()))
         val anchors = Anchors(tree, episode, files)
         val logs = listOf(DocBinding.read(anchors, "log", BindingBlock(data, clock.block.ref)).checked())
         val reference = "log(${sample.id.value})"
-
-        fun submit(value: String) = resolve(FIRST to value, artifact = reference, documents = logs, files = files)
-        check(submit("time(08:05,08:25)").checked().choice.block["clockIntervals"] == "true")
-        submit("time(08:05,09:05)").outside()
-        submit("line(${sample.id.value},1)").outside()
-        val row = submit("row(${sample.id.value},1)").checked()
-        check(row.targets.getValue(FIRST).single() == LogRowTarget(sample.id, E1))
-        submit("row(${sample.id.value},3)").outside()
-        submit("row(${sample.id.value},0)").outside()
+        return { resolve(FIRST to it, artifact = reference, documents = logs, files = files) }
     }
 
     private fun Outcome<CheckedChoice>.outside() {
@@ -219,6 +238,7 @@ internal class ClockBindingTest {
             }
         }
         val thread by lazy { ThreadId(checkNotNull(clock.block["artifact"]).removePrefix("info(").removeSuffix(")")) }
+        val sample by lazy { directory.files.first().copy(link = FileLink("log", "sample")) }
         val created get() = "info(${thread.value},created)"
 
         fun <T : Any> Outcome<T>.checked(): T =

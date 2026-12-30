@@ -9,6 +9,7 @@ import org.robolectric.annotation.Config
 import studio.apps.social.ENGLISH
 import studio.apps.social.HINDI
 import studio.apps.social.SocialSamples
+import studio.apps.social.longScreen
 import studio.apps.social.spokenIn
 import studio.apps.social.story.StorySamples.gone
 import studio.apps.social.story.StorySamples.kept
@@ -28,6 +29,12 @@ internal class StoryScreenShotsTest {
 
     @Test
     fun wordsOnly() = shoot("words", persistentListOf(StorySamples.mira))
+
+    @Test
+    fun aCommentUnderIt() {
+        val said = StorySamples.mira.copy(comments = persistentListOf(StorySamples.note))
+        longScreen("social-story-comment") { Sample(persistentListOf(said)) }
+    }
 
     @Test
     fun theLastHour() = shoot("last", persistentListOf(StorySamples.ben, ann))

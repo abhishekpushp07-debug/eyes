@@ -1,7 +1,5 @@
 package studio.ui.settings.panel
 
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -22,7 +20,6 @@ import studio.panel.PanelYes
 import studio.script.model.seal.BuildMark
 import java.io.File
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -54,7 +51,7 @@ internal class YourPageTest {
             saved = text
         }
 
-        override suspend fun leave() = desk.forget()
+        override fun leave(done: (Boolean) -> Unit) = done(desk.forget())
     }
 
     /** One of every kind, in every shape that a player can bring about. */
@@ -108,7 +105,7 @@ internal class YourPageTest {
         state.erase()
         assertEquals(emptyList(), page.records)
         assertFalse(page.offersToErase)
-        assertEquals(PanelYes(WORDING), page.yes)
+        assertEquals(PanelYes(WORDING, day = today), page.yes)
         assertFalse(folder.walk().filter(File::isFile).any { "lost" in it.readText() })
     }
 
@@ -117,13 +114,13 @@ internal class YourPageTest {
         desk.lost(at, null)
         desk.say(PanelWords(at, today, "Only for me"))
         assertTrue(folder.walk().any(File::isFile))
-        runBlocking { state.leave() }
+        state.leave()
         assertTrue(folder.exists(), "nothing goes before he was asked")
         state.askToLeave()
         state.stay()
         assertEquals(Leaving.NO, state.leaving)
         state.askToLeave()
-        runBlocking { state.leave() }
+        state.leave()
         assertEquals(Leaving.GONE, state.leaving)
         assertFalse(folder.exists())
         desk.lost(at, null)
@@ -132,24 +129,23 @@ internal class YourPageTest {
 
     @Test
     fun aFileThatStaysIsNotCalledGone() {
-        var tries = 0
+        val ends = mutableListOf<(Boolean) -> Unit>()
         val stubborn =
             PageState(
                 object : PageActions by OnDesk() {
-                    override suspend fun leave(): Boolean =
-                        when (++tries) {
-                            1 -> false
-                            2 -> throw CancellationException("turned")
-                            else -> true
-                        }
+                    override fun leave(done: (Boolean) -> Unit) {
+                        ends.add(done)
+                    }
                 },
             )
         stubborn.askToLeave()
-        runBlocking { stubborn.leave() }
+        stubborn.leave()
+        assertTrue(stubborn.going)
+        stubborn.leave()
+        ends.single()(false)
         assertEquals(Leaving.STUCK, stubborn.leaving)
-        assertFailsWith<CancellationException> { runBlocking { stubborn.leave() } }
-        assertEquals(Leaving.STUCK, stubborn.leaving)
-        runBlocking { stubborn.leave() }
-        assertEquals(Leaving.GONE, stubborn.leaving)
+        stubborn.leave()
+        ends.last()(true)
+        assertTrue(stubborn.gone && ends.size == 2)
     }
 }

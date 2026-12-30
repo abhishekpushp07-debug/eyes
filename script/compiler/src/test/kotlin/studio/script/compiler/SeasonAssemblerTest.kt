@@ -3,6 +3,7 @@ package studio.script.compiler
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import studio.kernel.ProblemCode
+import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonAssembler
@@ -89,16 +90,8 @@ internal class SeasonAssemblerTest {
 
     @Test
     fun aTitleReportsWhatIsWrongWithTheWritersNotes() {
-        val root = fixture(listOf(FIRST, SECOND)).titleDir
-        val cast = root.resolve("cast.toml")
-        Files.writeString(cast, Files.readString(cast) + "\n[[contacts]]\nid = \"asha\"\nname = \"Asha\"\n")
-        val first = "@ Asha\n# SAME: M0101\n09:00 Asha: Here.\n! Done"
-        val second = "@ Asha\n# SAME: M0101\n09:00 Asha: There.\n# PHNE: Asha\n# PHONE: Asja\n* Next\n! Done"
-        for ((name, body) in listOf("e1" to first, "e2" to second)) {
-            val file = root.resolve("seasons/s1/$name.story")
-            Files.writeString(file, Files.readString(file) + "\n" + body)
-        }
-        val title = assertNotNull(ManifestReader.read(root).getOrNull())
+        val title = copied("09:00 Asha: There.\n# PHNE: Asha\n# PHONE: Asja\n* Next")
+        val root = title.titleDir
         val tree = SeasonAssembler.assemble(title, title.manifest.seasons.single())
         assertEquals(
             tree.episodes
@@ -112,9 +105,30 @@ internal class SeasonAssemblerTest {
         val notes = tree.problems.filter { it.code == ProblemCode.BIND_INVALID }
         val lines = Files.readAllLines(root.resolve("seasons/s1/e2.story"))
         val named = notes.map { lines[assertNotNull(it.ref).line.dec()].substringBefore(':') }
-        assertEquals(listOf("# PHNE", "# PHONE", "09"), named)
+        assertEquals(listOf("# PHNE", "# PHONE"), named)
         assertTrue(notes.all { it.ref?.file == "seasons/s1/e2.story" })
         assertTrue(Compiler.compile(title).problems.containsAll(notes))
+    }
+
+    /** A copy may lie in a later episode. It has to agree with the first one all the same. */
+    @Test
+    fun aCopyInTheNextEpisodeIsComparedToo() {
+        val fault = Emitter.prepare(copied("09:00 Asha: There."), CompileOptions()).compilation.problems
+        val differs = fault.single { it.code == ProblemCode.STORY_SAME_MESSAGE_DIFFERS }
+        assertEquals("seasons/s1/e2.story", differs.ref?.file)
+        assertTrue("Another message on this phone" in differs.message)
+    }
+
+    /** Two episodes with one marked message each, the second one followed by [second]. */
+    private fun copied(second: String): TitleSource {
+        val root = fixture(listOf(FIRST, SECOND)).titleDir
+        val cast = root.resolve("cast.toml")
+        Files.writeString(cast, Files.readString(cast) + "\n[[contacts]]\nid = \"asha\"\nname = \"Asha\"\n")
+        for ((name, body) in listOf("e1" to "09:00 Asha: Here.", "e2" to second)) {
+            val file = root.resolve("seasons/s1/$name.story")
+            Files.writeString(file, Files.readString(file) + "\n@ Asha\n# SAME: M0101\n$body\n! Done")
+        }
+        return assertNotNull(ManifestReader.read(root).getOrNull())
     }
 
     private fun fixture(numbers: List<Int>): TitleSource {

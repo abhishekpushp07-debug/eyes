@@ -12,7 +12,6 @@ import studio.engine.vm.Input
 import studio.engine.vm.matchingOption
 import studio.engine.vm.offerOptions
 import studio.engine.vm.selection
-import studio.engine.world.Item
 import studio.kernel.Fold
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.OpContext
@@ -88,7 +87,6 @@ private fun SessionState.messageAnswer(
     val option = definition.options[position]
     for (target in option.targets.filterIsInstance<Target.Message>()) {
         for (row in view.items(OpContext.InThread(target.thread))) {
-            if (row !is Item.Bubble) continue
             val selection = view.raw.selection(target, row.seq) ?: continue
             if (definition.matchingOption(selection) == position) {
                 return Input.Submit(interaction, target.thread, row.seq)

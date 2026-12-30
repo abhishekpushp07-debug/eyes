@@ -1,6 +1,8 @@
 package studio.ui.phone.shell
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -13,14 +15,20 @@ import studio.ui.kit.components.Text
 
 private const val ORIGIN = 0
 private const val PROMPT_LINES = 1
+private const val FILL = 1f
 
 @Composable
 internal fun pinnedPrompt(
     text: String,
+    tool: String,
     restore: () -> Unit,
 ) {
     Pressable(restore, Modifier.fillMaxWidth().background(Studio.colors.surface1)) {
-        Text(text, Modifier.padding(Studio.dimens.space12), Studio.type.label, maxLines = PROMPT_LINES)
+        Row(Modifier.padding(Studio.dimens.space12), Arrangement.spacedBy(Studio.dimens.space12)) {
+            Text(text, Modifier.weight(FILL), Studio.type.label, maxLines = PROMPT_LINES)
+            // What he holds comes back under the word he took it up by.
+            Text(tool, style = Studio.type.label, color = Studio.colors.accent, maxLines = PROMPT_LINES)
+        }
     }
 }
 

@@ -30,6 +30,11 @@ label = "Talk"
 id = "files"
 kind = "files"
 label = "Files"
+# The glove lies here, and the label of its bag under it.
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Kept"
 
 # What is said at a door stands in no conversation, so nobody reads it.
 [[eventPatterns]]

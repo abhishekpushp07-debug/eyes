@@ -26,6 +26,18 @@ Colours come only from the title's tokens. Every state also has a word, so no st
 - The feed has an end and says so, "Nothing earlier." A reader of evidence has to know that he has seen everything.
 - A person is an upright portrait at the *far* edge of the line, like the photo on a form. The row starts with the minute and the name.
 
+## What a stranger misread, and what changed
+
+Somebody who had never seen the app was shown the pages on 29 December. In his order, worst first:
+
+1. *His waiting words stood below every page and read as an answer to what was open.* A line above them says where they go: "New post" or "Comment to Ann".
+2. *A clip that would not run gave its description although he could go through its stills.* Now it says "Go through it by hand" and no more. The description comes only where there are no stills either.
+   Whoever cannot see hears it always.
+3. *In large type the picture jumped when he kept a frame.* The word at the far edge is one word, "Keep" or "Let go", and the arrows stand still. A story of words gives way to what people wrote under it.
+   The strip of stories takes two fifths of the smallest screen in the largest type. It stays so: a smaller card would cut "Up until 08:10", and the strip leaves with the first scroll.
+4. *Nothing said that a comment can be touched, and a found row that leads nowhere looked like one that does.* What opens has the small angle at the far edge. What has none does not answer.
+5. *The search page did not say that he should write.* It says "Type a word or a name", one touch empties it, and a word "appears nowhere".
+
 ## Parts, once for all screens
 
 | Part | How it is built |
@@ -96,6 +108,7 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
 - **Ours.** Nothing runs. The player looks as long as he wants. The words stand under the picture. "Keep" is the only word one can press; when he does, the line closes
   around the picture and he feels it once. Who watched opens as a list on the rail: a minute and a name.
 - If it ends while he looks at it, it stays until he leaves and says so.
+- What people wrote stands under it as under a post, each at its minute, and goes with it.
 - **Not to be mistaken.** No bars, no answer field, no full-screen picture under white text.
 
 ## 4. A person's page
@@ -142,11 +155,9 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
  ┌──────────────────────┐
  │         clip         │   up to three fifths of the height, on the plain ground
  └──────────────────────┘
- ‹ One frame back   Hold still   One frame on ›
- 21:30 ●  Mira                      [▒]
-       │  Somebody tell him that the gate was locked at nine.
-       │  31 likes · 8 comments
- Keep this frame
+ ‹  0:01.68  ›                          Keep
+ Somebody tell him that the gate was locked at nine.
+ 31 likes · 8 comments
 ```
 
 - **Known apps.** The clip fills the glass, a column of signs stands at its right edge, name and words lie on the picture, a disc turns, the next one starts by itself.
@@ -173,6 +184,26 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
 - **Ours.** The state is a sentence. What people write stands below on the rail with its minute and stays there to be read again. Reactions are counted at one edge and do not fly.
   When it ends the empty frame says who ended it and when, and that it was not saved. What was written stays below as long as the player is told so.
 - **Not to be mistaken.** Nothing floats, nothing covers the stage, nothing is red.
+
+## 8. Looking for something
+
+```
+ ←  gate|                              ×
+ Found: 3
+
+ Yesterday
+ 23:55 ●  Ben                            ›
+       │  Which **gate**? The small one?
+       │  Comment to Mira
+ 21:04 ●  Ann Verghese                   ›
+       │  Picture: The **gate** stands open. Rain.
+       │  Story
+```
+
+- **Known apps.** A page of its own with a wall of strangers' pictures, and a list of names while one types.
+- **Ours.** The feed with everything else gone: the same rail, the same days, newest first. The words are never cut, so what he looked for is always in sight, in weight and in colour.
+- What ended or was taken down stands nowhere, as if it had never been there. Only what he kept is found, by the words he took.
+- **Not to be mistaken.** Nothing is suggested, and nothing stands there before the first letter.
 
 ## Never on any screen
 

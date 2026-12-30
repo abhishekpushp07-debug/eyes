@@ -15,6 +15,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.gesture.MessageTarget
 import studio.apps.chat.list.Receipt
+import studio.apps.chat.timeline.Reworded
 import studio.engine.world.Item
 import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
@@ -45,19 +46,30 @@ internal data class MessageInfo(
         val file: FileInfo? = null,
         val dateOnly: String? = null,
         val set: StoryInstant? = null,
+        val edit: Reworded? = null,
     )
 
     fun lines(words: Lexicon): List<String> =
         buildList {
-            details.dateOnly?.let { add(it) }
-            typed?.let { add(words.time(LexKeys.LIVE_INFO_TYPED, it)) }
-            details.set?.let { add(words.time(P63Words.MESSAGE_SET, it)) }
-            val key = if (details.set == null) LexKeys.LIVE_INFO_SENT else P63Words.MESSAGE_ITSELF
-            sent?.let { add(words.time(key, it)) }
+            addAll(times(words))
             if (receipt != null && receipt != Receipt.SENT) add(words.text(LexKeys.LIVE_INFO_DELIVERED))
             if (receipt == Receipt.READ) add(words.text(LexKeys.LIVE_INFO_READ))
             details.file?.let { addAll(it.lines(words, sent)) }
         }
+
+    /** In the order in which it happened. */
+    private fun times(words: Lexicon): List<String> {
+        val key = if (details.set == null) LexKeys.LIVE_INFO_SENT else P63Words.MESSAGE_ITSELF
+        return listOfNotNull(
+            details.dateOnly,
+            typed?.let { words.time(LexKeys.LIVE_INFO_TYPED, it) },
+            details.set?.let { words.time(P63Words.MESSAGE_SET, it) },
+            sent?.let { words.time(key, it) },
+            details.edit?.let { edit ->
+                edit.at?.let { words.time(P63Words.MESSAGE_EDITED_AT, it) } ?: words.text(P63Words.EDITED)
+            },
+        )
+    }
 }
 
 internal fun FileInfo.lines(
