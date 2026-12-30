@@ -39,6 +39,7 @@ public object P59Words {
     public const val HABIT_WORN: String = "paper.habit.worn"
     public const val HABIT_NUMBERS: String = "paper.habit.numbers"
     public const val HABIT_PLAIN: String = "paper.habit.plain"
+    public const val HABIT_UNSEEN: String = "paper.habit.unseen"
     public const val LAMP: String = "paper.lamp"
     public const val LAMP_OVERHEAD: String = "paper.lamp.overhead"
     public const val LAMP_LEFT: String = "paper.lamp.left"
@@ -176,6 +177,7 @@ public object P59Words {
                     "अक्षर {value} बाक़ी जैसा ही है",
                     "The letter {value} looks like the others",
                 ),
+            HABIT_UNSEEN to Line("Naapne ko kuch nahi", "नापने को कुछ नहीं", "Nothing to measure"),
             LAMP to Line("Lamp", "लैंप", "Lamp"),
             LAMP_OVERHEAD to Line("Lamp theek upar", "लैंप ठीक ऊपर", "Lamp overhead"),
             LAMP_LEFT to Line("Neecha lamp, baayin taraf", "नीचा लैंप, बाईं तरफ़", "Low lamp on the left"),

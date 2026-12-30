@@ -78,7 +78,7 @@ public fun TypedSheet(
     val machine = remember(habits) { MachineText(habits) }
     val pen = Studio.colors.pen
     val marks = Marks(paper.sought, marked, pen)
-    val gap = paper.twoRows()?.paragraph
+    val gap = if (marked == TypeHabits.LEADING) paper.twoRows()?.paragraph else null
     BoxWithConstraints(
         modifier
             .fillMaxWidth()

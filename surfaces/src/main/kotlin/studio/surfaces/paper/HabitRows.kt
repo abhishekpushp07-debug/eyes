@@ -33,6 +33,7 @@ import studio.ui.kit.Studio
 import studio.ui.phone.paper.CutPair
 import studio.ui.phone.paper.TypedCut
 import studio.ui.phone.paper.TypedPaper
+import studio.ui.phone.paper.shown
 
 /** Two pages and one habit. The row says what each page does and never whether they agree. */
 @Immutable
@@ -41,8 +42,15 @@ internal class HabitRow(
     val first: TypedPaper,
     val second: TypedPaper,
 ) {
-    fun says(lex: Lexicon): String =
-        lex.text(P59Words.PAIR, "name" to lex.text(name()), "first" to first.does(lex), "second" to second.does(lex))
+    /** Of a page in [bare] it only says that there is nothing to judge the habit by, for nobody can see it there either. */
+    fun says(
+        lex: Lexicon,
+        bare: List<TypedPaper> = emptyList(),
+    ): String {
+        val (one, other) =
+            listOf(first, second).map { if (it in bare) lex.text(P59Words.HABIT_UNSEEN) else it.does(lex) }
+        return lex.text(P59Words.PAIR, "name" to lex.text(name()), "first" to one, "second" to other)
+    }
 
     private fun TypedPaper.does(lex: Lexicon): String {
         val habit =
@@ -89,7 +97,7 @@ internal fun habitRow(
 ) {
     val lex = Studio.lexicon
     val label = Studio.type.meta.copy(color = Studio.colors.onSurfaceMedium)
-    val says = row.says(lex)
+    val says = row.says(lex, listOf(row.first, row.second).filter { it.shown(row.id) == null })
     val touch = remember { MutableInteractionSource() }
     val over by touch.collectIsPressedAsState()
     Row(
@@ -105,12 +113,11 @@ internal fun habitRow(
             Arrangement.spacedBy(PAD.dp),
         ) {
             BasicText(lex.text(row.name()), Modifier.clearAndSetSemantics {}, label)
-            val height = if (row.id == TypeHabits.LEADING) TALL.dp else LOW.dp
             CutPair(
                 over,
                 Modifier.clearAndSetSemantics {},
-                first = { TypedCut(row.first, row.id, height, Modifier.fillMaxWidth()) },
-                second = { TypedCut(row.second, row.id, height, Modifier.fillMaxWidth()) },
+                first = { TypedCut(row.first, row.id, Modifier.fillMaxWidth(), row.second) },
+                second = { TypedCut(row.second, row.id, Modifier.fillMaxWidth(), row.first) },
             )
         }
         keepBox(row.name(), kept, keep)
@@ -149,6 +156,4 @@ private fun keepBox(
 
 private const val FILL = 1f
 private const val PAD = 8
-private const val LOW = 40
-private const val TALL = 72
 private const val TOUCH = 48

@@ -94,11 +94,23 @@ internal class PaperShotsTest {
         shots("paper-machine") { desk.machineSurface() }
         shots("paper-machine-sinks", large = true) { desk.machineSurface(KEPT) }
         shots("paper-machine-margin") { desk.machineSurface(listOf(TypeHabits.MARGIN)) }
+        val gap = listOf(TypeHabits.LEADING)
+        val close = TypeHabits(leading = SINGLE, afterStop = STOP)
+        val wide = TypeHabits(leading = DOUBLE, afterStop = STOP)
+        val large = ShotConfig.PhoneSmall.copy(fontScale = LARGE)
+        shot("paper-machine-gap") { PaperSample.desk(PaperSample.machines(close, wide)).machineSurface(gap) }
+        shot("paper-machine-gap", large) { PaperSample.desk(PaperSample.machines(close, wide)).machineSurface(gap) }
+        shot("paper-machine-gap-none") {
+            PaperSample.desk(PaperSample.machines(close, wide, PaperSample.letter.take(LATER))).machineSurface(gap)
+        }
     }
 
     private companion object {
         const val LATER = 1
         const val LARGE = 1.5f
+        const val SINGLE = 100
+        const val DOUBLE = 200
+        const val STOP = 2
         val KEPT = listOf(TypeHabits.MARGIN, TypeHabits.LEADING, TypeHabits.SINKS)
     }
 

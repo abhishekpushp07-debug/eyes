@@ -11,8 +11,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
+import studio.script.model.story.TypeHabits
 
-/** Two rows that follow each other: the place of their paragraph on the page, and what they say. */
+/** Two rows that follow each other: the place of their paragraph on the page, and how they begin. */
 @Immutable
 internal class TwoRows(
     val paragraph: Int,
@@ -29,12 +30,11 @@ internal fun TypedPaper.twoRows(): TwoRows? {
     return remember(this, measurer) {
         val written = lines.indices.filter { lines[it].isNotBlank() }
         written.firstNotNullOfOrNull { at -> measurer.rows(this, lines[at]).pair(at) }
-            ?: written.map { lines[it].trim() }.pair(written.firstOrNull())
+            ?: cut(TypeHabits.LEADING)?.let { TwoRows(written.first(), it) }
     }
 }
 
-private fun List<String>.pair(at: Int?): TwoRows? =
-    if (at == null || size < ROWS) null else TwoRows(at, take(ROWS).joinToString("\n"))
+private fun List<String>.pair(at: Int): TwoRows? = firstRows()?.let { TwoRows(at, it) }
 
 /**
  * Measured on a sheet of its own size, for the letters of Hindi come out of a font in which not all are equally wide. A small
@@ -56,5 +56,4 @@ private val PLAIN = Density(EVEN)
 private const val EVEN = 1f
 private const val WIDE = 1_000
 private const val WHOLE = 100
-private const val ROWS = 2
 private const val NONE = 0

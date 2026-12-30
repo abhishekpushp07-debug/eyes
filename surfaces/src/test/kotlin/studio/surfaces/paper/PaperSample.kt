@@ -127,11 +127,12 @@ internal object PaperSample {
     fun machines(
         first: TypeHabits,
         second: TypeHabits,
+        other: List<String> = letter.reversed(),
     ): Papers.Question =
         Papers.Question(
             "machine",
             sheet("first", "Letter", letter, machine = first),
-            listOf(sheet("second", "Statement", letter.reversed(), machine = second)),
+            listOf(sheet("second", "Statement", other, machine = second)),
             owed = listOf("same", "apart").associate { ClaimId(it) to 2 },
         )
 
