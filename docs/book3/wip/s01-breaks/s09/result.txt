@@ -1,0 +1,48 @@
+0 GREEN OK (28 tests) 
+1 red Tests run: 28,  Failures: 1 aTitleWithoutAFeedIsLookedAtToo
+2 red Tests run: 28,  Failures: 1 aTitleWithoutAFeedIsLookedAtToo
+3 GREEN OK (28 tests) 
+4 red Tests run: 28,  Failures: 2 aChangeWhileTheQuestionIsOpenCounts,aPostThatComesDownWhileTheQuestionIsOpenIsNoAnswer
+5 red Tests run: 28,  Failures: 1 aPostThatComesDownWhileTheQuestionIsOpenIsNoAnswer
+6 red Tests run: 28,  Failures: 7 anAnswerThatPointsAtNothingIsAWayOut,aSecondAnswerMayComeWhileHeIsAsked,aPaperThatHeCanLeaveLyingHelpsAsLongAsItLiesThere
+7 red Tests run: 28,  Failures: 2 aTableWantsAllOfItsMessages,everyAnswerIsFollowedToTheStoryItNeeds
+8 red Tests run: 28,  Failures: 1 aSecondAnswerMayComeWhileHeIsAsked
+9 red Tests run: 28,  Failures: 1 aSecondAnswerMayComeWhileHeIsAsked
+10 GREEN OK (28 tests) 
+11 GREEN OK (28 tests) 
+12 red Tests run: 28,  Failures: 4 aTitleWithoutAFeedIsLookedAtToo,theWordsFromBeforeAChangeAreNoAnswer,aPostThatComesDownWhileTheQuestionIsOpenIsNoAnswer
+13 red Tests run: 28,  Failures: 1 wordsThatStandWhenHeIsAskedAreAnAnswer
+14 GREEN OK (28 tests) 
+15 red Tests run: 28,  Failures: 12 aPaperOfTheMessageDoesNotAnswerForItsWords,aReleaseWaitsUnlessItIsMeant,aTitleWithoutAFeedIsLookedAtToo
+16 red Tests run: 28,  Failures: 2 aTitleWithoutAFeedIsLookedAtToo,theWordsFromBeforeAChangeAreNoAnswer
+17 GREEN OK (28 tests) 
+18 GREEN OK (28 tests) 
+19 GREEN OK (28 tests) 
+20 GREEN OK (28 tests) 
+21 red Tests run: 28,  Failures: 1 aPaperOfTheMessageDoesNotAnswerForItsWords
+22 red Tests run: 28,  Failures: 9 aPaperOfTheMessageDoesNotAnswerForItsWords,aReleaseWaitsUnlessItIsMeant,aTitleWithoutAFeedIsLookedAtToo
+23 red Tests run: 28,  Failures: 1 wordsThatStandWhenHeIsAskedAreAnAnswer
+24 GREEN OK (28 tests) 
+25 red Tests run: 28,  Failures: 1 aReleaseWaitsUnlessItIsMeant
+26 GREEN OK (28 tests) 
+27 red Tests run: 28,  Failures: 1 wordsThatStandWhenHeIsAskedAreAnAnswer
+-- the engine, and the green ones against the neighbouring classes
+0 GREEN OK (9 tests) 
+31 red Tests run: 9,  Failures: 1 onlyALineHeHoldsHasAName
+32 red Tests run: 9,  Failures: 2 onlyALineHeHoldsHasAName,aDamagedFieldIsACorruptSaveAndNeverAnException
+33 red Tests run: 9,  Failures: 3 onlyALineHeHoldsHasAName,aNameOutlivesTheProcess,aDamagedFieldIsACorruptSaveAndNeverAnException
+34 red Tests run: 9,  Failures: 1 onlyALineHeHoldsHasAName
+35 red Tests run: 9,  Failures: 2 anotherSaveOfTheSameMessageNeverInheritsAnOldName,aNameWithoutItsLineIsNoDamage
+36 red Tests run: 9,  Failures: 1 aDamagedFieldIsACorruptSaveAndNeverAnException
+37 red Tests run: 9,  Failures: 1 aNameOutlivesTheProcess
+studio.script.compiler.SocialChangedTest studio.script.compiler.book.LineThingsTest studio.script.compiler.EditRulesTest studio.script.compiler.PictureRulesTest studio.script.compiler.ContinuityTest studio.script.compiler.FairPlayTest studio.script.compiler.FeedCropTest
+0 GREEN OK (43 tests) 
+3 GREEN OK (43 tests) 
+11 red Tests run: 43,  Failures: 1 aChangeWithoutARowIsOneOfTheLastWords
+14 GREEN OK (43 tests) 
+17 red Tests run: 43,  Failures: 1 aChangeWithoutARowIsOneOfTheLastWords
+18 red Tests run: 43,  Failures: 1 aChangeWithoutARowIsOneOfTheLastWords
+19 red Tests run: 43,  Failures: 1 aChangeWithoutARowIsOneOfTheLastWords
+20 GREEN OK (43 tests) 
+24 GREEN OK (43 tests) 
+26 red Tests run: 43,  Failures: 1 aChangeOfWordsTakesNothingElse

@@ -13,8 +13,9 @@ import studio.script.model.AssetIdSerializer
 @Serializable
 public data class Quote(
     val at: StoryLine,
+    @property:Shows(Shows.PAPER)
     val paper: AssetId,
-    val says: String,
+    @Words(false) val says: String,
 )
 
 /** Table `quotes` of an episode: one [Quote] by its id. A picture table: the line of the story stands with it or without it. */

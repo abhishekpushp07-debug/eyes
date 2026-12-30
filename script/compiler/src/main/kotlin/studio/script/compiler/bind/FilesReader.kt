@@ -13,6 +13,7 @@ import studio.kernel.SourceRef
 import studio.kernel.StoryDate
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.read.TomlSource
+import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.ir.FileDetails
 import studio.script.model.ir.FileFolder
 
@@ -52,10 +53,16 @@ internal class FileDeclarations(
 
     fun ref(path: String): SourceRef = SourceRef(FILE_NAME, source.line(path))
 
-    /** A photo in the files app may be in no message at all. Every picture is written once, even when two files show it. */
-    fun pictures(): List<NamedAsset> =
+    /**
+     * What Files can show in this [episode] of the [season], today's and what he has had since earlier ones. A photo may be in
+     * no message at all, and a pack that named it too soon would give it away. Two files of one picture name it once.
+     */
+    fun pictures(
+        season: SeasonTree,
+        episode: Int,
+    ): List<NamedAsset> =
         files
-            .filter { it.link.key == "image" }
+            .filter { it.link.key == "image" && (it.opensIn(season) ?: Int.MAX_VALUE) <= episode }
             .distinctBy { it.link.value }
             .map { NamedAsset(it.link.value, "image", ref("${it.path}.image"), "files") }
 }

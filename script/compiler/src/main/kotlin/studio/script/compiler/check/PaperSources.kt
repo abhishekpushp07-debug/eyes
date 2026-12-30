@@ -1,17 +1,21 @@
 package studio.script.compiler.check
 
+import studio.kernel.AssetId
 import studio.kernel.FlagExpr
 import studio.kernel.PinId
 import studio.kernel.SourceRef
+import studio.kernel.ThreadId
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.FileDeclarations
 import studio.script.compiler.bind.FileGate
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.resolve.SeasonTree
+import studio.script.model.ThreadKind
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.Grounds
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Phrase
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.words
@@ -39,10 +43,21 @@ internal class PaperSources(
     ): List<Source>? =
         when (paper) {
             is Target.Pin -> grants(paper.id).map { it.offeredStill(question) }
-            is Target.Message -> lines(paper, episodes.first { it.pack.header.episode == question.episode })
+            is Target.Message -> message(paper, question)
             is Target.File -> file(paper)
             else -> null
         }
+
+    /** What was said before the story comes with the file that opens the old conversation, whichever of them is first. */
+    private fun message(
+        message: Target.Message,
+        question: Fact.Passed,
+    ): List<Source>? {
+        val opening = season.opening(message, files)
+        if (opening == null) return lines(message, episodes.first { it.pack.header.episode == question.episode })
+        val ways = opening.map { file(Target.File(it)) }
+        return if (null in ways) null else ways.filterNotNull().flatten()
+    }
 
     /** A pin that still lies there while the question waits can be picked up for it. */
     private fun Source.offeredStill(question: Fact.Passed): Source {
@@ -101,6 +116,23 @@ internal class PaperSources(
     private companion object {
         const val FIRST_LINE = 1
     }
+}
+
+/** The conversation in which this line stands. */
+internal fun Target.chat(): ThreadId? = ((if (this is Phrase) of else this) as? Target.Message)?.thread
+
+/** The files in which he can read this line of an old conversation, for it stands nowhere else. Null: it is no such line. */
+internal fun SeasonTree.opening(
+    paper: Target,
+    files: FileDeclarations?,
+): List<AssetId>? {
+    val thread = paper.chat() ?: return null
+    if (resolved.threads.threads[thread]?.kind != ThreadKind.ARCHIVE) return null
+    return files
+        ?.files
+        .orEmpty()
+        .filter { it.link.key == "thread" && it.link.value == thread.value }
+        .map { it.id }
 }
 
 /** What the engine does with a hand of papers, said again for the compiler, which cannot see the engine. */
