@@ -105,6 +105,17 @@ The JVM fixture dismisses a viewer during a share, reopens the prior committed p
 Taken again before the save returns. Neither the old input nor an obsolete transform can
 replace the new pick. A definite refusal permits a fresh share only after the return.
 
+A transform check may synchronously deliver a newer pick on the same display. To reproduce,
+select Taken again inside the lookup and return true. Previously the older lift replaced the
+second Taken with a ring. The display now counts previews across that lookup, so the newer pick
+wins even when it was already confirmed. A fresh lift still works.
+
+For a lost share receipt, switch to a new attempt and reselect Taken on a fresh display of
+the same saved page before the old viewer is disposed. The queued lift must skip its old transform.
+Acknowledge the old viewer, attempt a nested share, save the link, then throw instead of returning
+the receipt. Only the fresh selection confirms. The old writer still hides the pending link and
+refuses another write. A reload recovers both links and rejects replay of the second share.
+
 To reproduce the stale lift, select Taken and hold the zoomed picture. Change to fit, lift,
 then deliver the old transform's queued normalized point. Forwarding the point directly to
 display.ring would replace Taken. changingTransformCancelsTheCrossAndRetiresQueuedLiftsOnly

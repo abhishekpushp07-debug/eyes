@@ -335,7 +335,7 @@ internal class ShutterTimesTest {
 
     private fun display(source: PhotoSource = shutter, current: () -> PhotoPage? = { page }): PhotoDisplay {
         val panel = requireNotNull(session.photoTimes(photos, page, source, words, current))
-        return PhotoDisplay(panel, attempt, { active }) { pick, confirm ->
+        return PhotoDisplay(panel, requireNotNull(active), { active }) { pick, confirm ->
             previews.add(pick)
             confirms.add(confirm)
         }
@@ -541,6 +541,71 @@ internal class ShutterTimesTest {
         assertTrue(writer.share(pin, row.seq, sharing))
         assertEquals(2, writes)
         assertEquals(listOf(link, ShutterLink(photo.copy(page = 0), capture)), saved.links)
+    }
+
+    @Test fun aLiftCannotOverwriteAnEqualReselectionDuringTransformLookup() {
+        val view = display()
+        val tap = requireNotNull(view.info(lexicon) { true }.lines.first().action)
+        val taken = PhotoTimes.Choice(photo, PhotoTimes.Field.TAKEN)
+        tap()
+        view.ringIfCurrent(0.25f, 0.75f) {
+            tap()
+            true
+        }
+        assertEquals(listOf(taken, taken), previews)
+        assertNull(confirms.first()())
+        assertEquals(taken, confirms.last()())
+        view.ringIfCurrent(0.25f, 0.75f) {
+            tap()
+            assertEquals(taken, confirms.last()())
+            true
+        }
+        assertEquals(3, previews.size)
+        view.ringIfCurrent(0.75f, 0.25f) { true }
+        assertEquals(PhotoTimes.Ring(photo, 0.75f, 0.25f), confirms.last()())
+    }
+
+    @Test fun aChangedAttemptCanReselectWithoutReleasingAShareWhoseReceiptIsLost() {
+        val old = display()
+        val tap = requireNotNull(old.info(lexicon) { active === attempt }.lines.first().action)
+        tap()
+        val sharing = PhotoPage(thread, item, 0)
+        var disk = ShutterGrants.Saved(listOf(capture), listOf(link))
+        var writes = 0
+        lateinit var writer: ShutterGrants
+        writer = ShutterGrants(session, 1, disk) { next ->
+            writes++
+            active = DetailsAnswer.Attempt()
+            page = PhotoPage(thread, item, 1)
+            val fresh = display(writer.source(pin))
+            requireNotNull(fresh.info(lexicon) { true }.lines.first().action)()
+            old.ringIfCurrent(0.25f, 0.75f) { error("retired transform") }
+            tap()
+            assertNull(confirms.first()())
+            old.dismiss()
+            assertFalse(writer.share(pin, row.seq, sharing))
+            assertNull(session.photoTimes(photos, sharing, writer.source(pin), words, { sharing }))
+            disk = next
+            error("receipt lost")
+        }
+        val failure = assertThrows(IllegalStateException::class.java) {
+            writer.share(pin, row.seq, sharing)
+        }
+        assertEquals("receipt lost", failure.message)
+        assertFalse(writer.share(pin, row.seq, sharing))
+        assertEquals(1, writes)
+        assertEquals(listOf(link, ShutterLink(photo.copy(page = 0), capture)), disk.links)
+        assertNull(session.photoTimes(photos, sharing, writer.source(pin), words, { sharing }))
+        val taken = PhotoTimes.Choice(photo, PhotoTimes.Field.TAKEN)
+        assertEquals(listOf(taken, taken), previews)
+        assertEquals(taken, confirms.last()())
+        assertNull(confirms.last()())
+        val restored = ShutterGrants(session, 1, disk) { error("duplicate share") }
+        assertFalse(restored.share(pin, row.seq, sharing))
+        page = sharing
+        val recovered = display(restored.source(pin))
+        requireNotNull(recovered.info(lexicon) { true }.lines.first().action)()
+        assertEquals(PhotoTimes.Choice(photo.copy(page = 0), PhotoTimes.Field.TAKEN), confirms.last()())
     }
 
     @Test fun retiringInfoDuringLookupCannotCancelThePictureSelection() {

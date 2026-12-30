@@ -208,6 +208,7 @@ internal class PhotoDisplay(
     private val show: (PhotoTimes.Selection<PhotoOccurrence>, () -> PhotoTimes.Selection<PhotoOccurrence>?) -> Unit,
 ) {
     private val issued = attempt.dispatches
+    private var previewCount = 0L
     private var open = true
     private var footer: PhotoFooter? = null
 
@@ -224,7 +225,9 @@ internal class PhotoDisplay(
 
     /** A queued lift can outlive its viewer even before the next frame disposes the input. */
     fun ringIfCurrent(x: Float, y: Float, currentTransform: () -> Boolean) {
-        if (live() && currentTransform()) ring(x, y)
+        // A nested pick can be confirmed before lookup returns, leaving the selection empty again.
+        val before = previewCount
+        if (live() && currentTransform() && previewCount == before) ring(x, y)
     }
 
     /** Use the normalized point from either a direct tap or a loupe lift, even with Info hidden. */
@@ -252,6 +255,7 @@ internal class PhotoDisplay(
     private fun stage(choice: PhotoTimes.Selection<PhotoOccurrence>, current: () -> Boolean) {
         if (!current()) return
         val confirm = panel.confirmation(choice, attempt) ?: return
+        previewCount++
         show(choice) {
             if (current()) confirm(attempt)?.takeIf { current() } else null
         }
