@@ -187,15 +187,53 @@ internal class SocialFairPlayTest {
 
     @Test
     fun anOptionalQuestionMustHoldUntilItCloses() {
-        val search = "[[choice]]\nat = \"Look for it\"\npresent = \"tool\"\ntool = \"search\"\nresolve = \"optional\"\n"
-        val target = "[[choice.option]]\nat = \"The bus\"\ntargets = ['message(page, \"On the night bus\")']\n"
-
         fun last(clock: String): List<String> {
             val ask = "@ Bruno\n22:40 Bruno: Where?\n? Look for it.\n- [ok] The bus => Found.\n$clock Bruno: Hello?"
-            return refusals(Evening("$POSTED\n$ask", STORY.replace("600", "60") + search + target))
+            return refusals(Evening("$POSTED\n$ask", STORY.replace("600", "60") + SEARCH + THE_BUS))
         }
         assertEquals(emptyList(), last("23:04"))
         assertContains(last("23:05").single(), "is gone at 7 Mar 2031, 23:05, and it is 7 Mar 2031, 23:05")
+    }
+
+    /** Nobody has to answer it, so the story goes on, and takes the post down under his hands. */
+    @Test
+    fun aPostThatComesDownWhileTheQuestionIsOpenIsNoAnswer() {
+        val down = "@ Noticeboard · Ines\n* This message was deleted"
+        val asked = "@ Bruno\n22:40 Bruno: Where?\n? Look for it.\n- [ok] The bus => Found. {SEEN}"
+
+        fun open(
+            script: String,
+            until: String = "until = 'message(bruno, \"Too late\")'\n",
+            rows: String = "",
+        ): List<String> {
+            val evening = "$POSTED\n$script\n@ Bruno\n22:50 Bruno: Too late."
+            return refusals(Evening(evening, SEARCH + until + THE_BUS + DOWN + rows))
+        }
+        val gone = "cannot be answered until it closes: the post (e1 line 3) is deleted before it. $ADVICE."
+        assertEquals(listOf("seasons/s1/e1.story:7 \"Look for it.\" $gone"), open("$asked\n$down"))
+        assertEquals(emptyList(), open("$asked\n$down", until = ""), "It closed when the page came")
+        val closes = "until = 'event(\"This message was deleted\")'\n"
+        assertEquals(emptyList(), open("$asked\n$down", closes), "It closes with that very line")
+        assertEquals(emptyList(), open("$PIN\n$asked\n$down", rows = GIVEN), "He was given it before")
+
+        val left = open("$FORK\n$asked\n${onlyIf("GO", "$down\n22:46 Ines: Good night.")}").single()
+        assertContains(left, "cannot be answered on every road until it closes: the post (e1 line 3) is deleted")
+        assertContains(left, "For example: e1 line 6 > Go")
+        val some = open("$FORK\n${onlyIf("STAY", asked)}\n$down").single()
+        assertContains(some, "cannot be answered until it closes", message = "Whoever left was never asked")
+        assertEquals(emptyList(), open("$FORK\n${onlyIf("STAY", asked)}\n${onlyIf("GO", down)}"), "Nobody has both")
+        val found = "$asked\n22:45 Orla: Wait.\n${onlyIf("SEEN", down)}"
+        assertEquals(emptyList(), open(found), "It comes down because he found it")
+    }
+
+    /** The story stood still while the post was up. Whoever puts the proof aside then has chosen it. */
+    @Test
+    fun aProofWaitsForHimWhileThePostIsUp() {
+        val proof = "? Look for it.\n- [pin P01] The bus => Found.\n- [pin P09 x] The ticket => No."
+        val asked = "$POSTED\n$PIN\n@ Bruno\n22:40 Bruno: Where?\n$proof"
+        val down = "@ Noticeboard · Ines\n* This message was deleted\n@ Bruno\n22:50 Bruno: Too late."
+        val waits = "[[choice]]\nat = \"Look for it\"\nuntil = 'message(bruno, \"Too late\")'\n"
+        assertEquals(emptyList(), refusals(Evening("$asked\n$down", FOUND + waits + DOWN)))
     }
 
     @Test
@@ -227,5 +265,13 @@ internal class SocialFairPlayTest {
             hints("$POSTED\n$PIN\n22:07 Bruno: Ines, which bus?").size,
             "The page itself leads nobody to it",
         )
+    }
+
+    private companion object {
+        const val SEARCH =
+            "[[choice]]\nat = \"Look for it\"\npresent = \"tool\"\ntool = \"search\"\nresolve = \"optional\"\n"
+        const val THE_BUS = "[[choice.option]]\nat = \"The bus\"\ntargets = ['message(page, \"On the night bus\")']\n"
+        const val DOWN =
+            "[[edit]]\nat = 'event(\"This message was deleted\")'\nof = 'message(page, \"On the night bus\")'\n"
     }
 }
