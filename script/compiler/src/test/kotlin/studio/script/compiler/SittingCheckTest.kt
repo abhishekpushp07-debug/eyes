@@ -200,7 +200,7 @@ internal class SittingCheckTest {
         assertEquals(ProblemCode.STORY_PROOF_SAME_SOURCE to Severity.WARNING, told.code to told.severity)
         assertContains(
             told.message,
-            "counts pin(P01) and message(nell, \"I closed at noon.\") as two voices, and both are nell",
+            "counts pin(P01) and message(nell, \"i closed at noon\") as two voices, and both are nell",
         )
     }
 

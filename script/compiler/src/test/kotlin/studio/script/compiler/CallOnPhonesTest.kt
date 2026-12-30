@@ -22,7 +22,7 @@ internal class CallOnPhonesTest {
         for (ring in listOf("* 09:01 · Incoming voice call · Kit", "* 09:01 · Calling · Kit · ringing")) {
             val lines = listOf("# PHONE: Kit, from 09:00", "@ Ash", ring, "@ CALL · Ash", "09:01 Ash: Yes?")
             val end = "* Voice call ended · Ash · 0 min 40 sec"
-            assertUnknown("Nobody in the cast can be at the other end" to THIRD, errors(lines + end).single())
+            assertUnknown("Nobody in the cast can be at the other end" to THIRD, errors(lines + end).let { it.singleOrNull() ?: error("$it") })
             assertEquals(emptyList(), errors(lines.map { it.replace("· Kit", "· Ash") } + end))
         }
     }
