@@ -1,6 +1,5 @@
 package studio.engine.director
 
-import kotlinx.collections.immutable.toPersistentMap
 import studio.engine.vm.closesAt
 import studio.kernel.StoryInstant
 
@@ -8,28 +7,22 @@ import studio.kernel.StoryInstant
 internal fun ClockTrack.snapshot(ms: Long): DirectorSnapshot.Clocks? {
     val open = left(ms)
     val run = span
-    if (open == null && run == null && elsewhere.isEmpty()) return null
-    val now = run?.copy(clock = run.clock?.let { if (live) it.spend(ms, policy) else it })
-    return (now?.saved() ?: DirectorSnapshot.Clocks()).copy(
+    if (open == null && run == null) return null
+    val rest = run?.clock?.let { if (live) it.spend(ms, policy) else it }
+    return DirectorSnapshot.Clocks(
         question = open?.first,
         questionMs = open?.second.savedMs,
         questionTotalMs = open?.second.savedTotalMs,
-        elsewhere = elsewhere.mapValues { (_, stretch) -> stretch.saved() }.toPersistentMap(),
+        stretch = run?.from?.epochMinute,
+        stretchEnd = run?.until?.epochMinute ?: NOTHING,
+        stretchMs = rest.savedMs,
+        stretchTotalMs = rest.savedTotalMs,
     )
 }
-
-private fun SpanRun.saved() =
-    DirectorSnapshot.Clocks(
-        stretch = from.epochMinute,
-        stretchEnd = until.epochMinute,
-        stretchMs = clock.savedMs,
-        stretchTotalMs = clock.savedTotalMs,
-    )
 
 /** Runs once, when the rows he has read are back. A question that an update took the time from waits like any other. */
 internal fun Playback.restoreClocks(saved: DirectorSnapshot.Clocks) {
     clocks.span = saved.run()
-    for ((phone, stretch) in saved.elsewhere) stretch.run()?.let { clocks.elsewhere[phone] = it }
     saved.question?.takeIf { secondsFor(it) != null }?.let {
         clocks.resume(it, savedCountdown(saved.questionTotalMs, saved.questionMs), pack.closesAt(it))
     }

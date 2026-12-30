@@ -10,7 +10,6 @@ import studio.engine.director.Pace
 import studio.engine.director.PacingMath
 import studio.engine.director.PresenceTrack
 import studio.engine.director.RevealedWorld
-import studio.engine.laidOut
 import studio.engine.sample
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -101,21 +100,18 @@ internal class WatchStory(
     direction: Map<String, JsonObject> = emptyMap(),
     pins: List<PinDef> = emptyList(),
     cast: Cast = watchCast,
-    elsewhere: List<ThreadId> = emptyList(),
 ) {
     private val mini = sample()
-    private val told =
-        mini.first.copy(cast = cast) to
-            EpisodePack(
-                mini.second.header,
-                ops + Op.Lock("End", true),
-                interactions,
-                emptyList(),
-                pins,
-                direction = direction,
-            )
-    private val title = told.laidOut(elsewhere).first
-    val pack = told.laidOut(elsewhere).second
+    private val title = mini.first.copy(cast = cast)
+    val pack =
+        EpisodePack(
+            mini.second.header,
+            ops + Op.Lock("End", true),
+            interactions,
+            emptyList(),
+            pins,
+            direction = direction,
+        )
     val steps = mutableListOf<Step>()
     private val inputs = mutableListOf<Input>()
     private val fold = StoryRows.Builder()

@@ -2,6 +2,9 @@
 
 All four patches apply on **76b01c471**, each alone (`git apply --check`). None is in a JOIN. The branch itself holds only finished code (round fourteen; round fifteen, 1fdc4a617, is **not** merged in yet).
 
+**A slip of the lead, taken back:** 023b8e2e1 carries a title of pages but brought the unproved code of `s02-d.patch` onto the branch (105 files). The commit after it takes all of that out again; outside `docs/book3` the tree is 76b01c471, byte for byte. **Nobody takes 023b8e2e1.**
+For git that work counts as merged now, so merging an old branch with it brings nothing: use the patch.
+
 **`s02-d.patch`: P52.14 and `Device.folders`, nearly done.** The user of the session allowed the runs at 14:35, the CTO ended them at 14:42.
 - Ran, in Gradle: 106 named tests of model, compiler, cli and engine, 1 red (`PhoneFoldersTest`, my test, mended, 3 of 3). Then **the engine whole once: 1,863 tests, 5 red**: `CustodyPageTest.aMessageMoreInFrontChangesNoLineOfAnOldPage`,
   `ExamSessionTest.aFirstLookTakesItsMinutesAndASecondOneNone`, `ShutFolderTest` three. One cause: the found phone of `ExamSample` did not say that its folders lie on it, as in `p58`.

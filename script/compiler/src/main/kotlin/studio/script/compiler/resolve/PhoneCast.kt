@@ -1,14 +1,12 @@
 package studio.script.compiler.resolve
 
 import studio.kernel.AppId
-import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
 import studio.kernel.Slug
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
-import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.sem.StoryNote
 import studio.script.compiler.sem.StoryNotes
@@ -42,14 +40,6 @@ internal class PhoneCast private constructor(
     private val written = source.written
     private val player = written.contacts.find { it.kind == ContactKind.ME }?.id
     private val script by lazy { PhoneScript(source, this) }
-    private val files by lazy {
-        source
-            .fileDeclarations()
-            .getOrNull()
-            ?.files
-            .orEmpty()
-            .associate { it.id to it.details.folder }
-    }
     private val apps = source.manifest.apps.mapTo(mutableSetOf()) { it.label }
 
     /** By phone, in the order in which the script names them, after those that cast.toml gives to this phone itself. */
@@ -82,12 +72,6 @@ internal class PhoneCast private constructor(
         )
 
     fun conversations(phone: PhoneId): Set<ThreadId> = threads[phone].orEmpty().mapTo(linkedSetOf()) { it.id }
-
-    /** The phone on which this paper lies, in its folder. Null for what is no row of files.toml. */
-    fun holding(file: AssetId): Device? {
-        val folder = files[file] ?: return null
-        return devices.find { folder in it.folders } ?: devices.first()
-    }
 
     /** Null before the first note, and for a name that has no phone. */
     fun turnAt(

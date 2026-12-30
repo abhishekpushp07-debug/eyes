@@ -23,7 +23,6 @@ import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.rememberChatStyle
 import studio.apps.chat.sessionAvatarStyle
 import studio.apps.chat.withSkin
-import studio.engine.phone.Phones
 import studio.engine.session.TitleSession
 import studio.kernel.AppId
 import studio.kernel.ContactId
@@ -32,7 +31,6 @@ import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
-import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.ImageServices
@@ -47,7 +45,7 @@ import studio.ui.phone.shell.PhoneNavigator
 @Stable
 public class ConversationFaces(
     title: TitlePack,
-    private val owner: TitleSession,
+    owner: TitleSession,
     images: ImageServices?,
 ) {
     private val cast = title.cast
@@ -83,11 +81,7 @@ public class ConversationFaces(
         last: String,
     ) {
         val person = remember(contact) { cast.contacts.firstOrNull { it.id == contact } } ?: return
-        val home =
-            remember(contact) {
-                val chats = cast.threads.filter { it.belongsTo(person) }
-                chats.firstOrNull { Phones.holds(owner.state.value, OpContext.InThread(it.id)) } ?: chats.firstOrNull()
-            }
+        val home = remember(contact) { cast.threads.firstOrNull { it.belongsTo(person) } }
         val name = if (person.kind == ContactKind.UNKNOWN_NUMBER) maskedNumber(person.name) else person.name
         val label = ThreadLabel(home?.id ?: ThreadId(contact.value), home?.kind ?: ThreadKind.CHAT, name, person.avatar)
         val plugin = remember(home) { plugin(home?.host ?: AppId("chat")) }

@@ -4,14 +4,12 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
 import studio.engine.phone.Phones
-import studio.engine.phone.holds
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.FactId
 import studio.kernel.FlagExpr
-import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -35,12 +33,12 @@ internal class Ledger(
         return told.sortedBy { it.seq }.toPersistentList()
     }
 
-    /** Only from the phone in hand, and only while the same lead held it: another lead's words are not his own. */
+    /** Another lead's words are not his own, although both are the player. */
     fun versions(fact: FactId): PersistentList<Ledgers.Version> {
         val player = frame.view.raw.player
         val lead = Phones.inHand(frame)?.holder
         return table.told
-            .filter { it.fact == fact && it.by == player && it.on?.let(::isHere) == true }
+            .filter { it.fact == fact && it.by == player && it.on != null }
             .mapNotNull { row -> moment(row)?.let { version(row, it) } }
             .filter { Phones.handAt(frame, it.seq)?.holder == lead }
             .distinctBy { it.seq }
@@ -59,8 +57,6 @@ internal class Ledger(
             .filter { it.seq != message }
             .sortedBy { it.seq }
             .toPersistentList()
-
-    private fun isHere(chat: ThreadId): Boolean = frame.view.holds(OpContext.InThread(chat))
 
     private fun version(
         row: Told,

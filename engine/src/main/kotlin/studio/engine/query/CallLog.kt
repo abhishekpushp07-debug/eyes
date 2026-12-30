@@ -5,11 +5,10 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
 import studio.engine.phone.Phones
-import studio.engine.phone.conversationsInHand
-import studio.engine.phone.phoneOf
 import studio.engine.session.CallState
 import studio.engine.session.SessionState
 import studio.engine.session.call
+import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
@@ -74,7 +73,7 @@ public fun SessionState.callWords(): PersistentList<Item> {
             ?.rows
             ?.first ?: return persistentListOf()
     val lines =
-        view.conversationsInHand
+        view.raw.cast.threads
             .filter { it.kind == ThreadKind.CALL && it.members.singleOrNull() == with }
     return lines
         .flatMap { view.items(OpContext.InThread(it.id)) }
@@ -82,7 +81,7 @@ public fun SessionState.callWords(): PersistentList<Item> {
         .toPersistentList()
 }
 
-/** A call that is [live] stands on the screen and not yet in the log. The calls of every phone, each folded by itself. */
+/** A call that is [live] stands on the screen and not yet in the log. */
 internal fun RevealedWorld.calls(live: Boolean = false): List<CallLog.Entry> {
     val lines =
         raw.cast.threads
@@ -98,7 +97,7 @@ internal fun RevealedWorld.calls(live: Boolean = false): List<CallLog.Entry> {
             val line = lines[context]
             items(context)
                 .filter { it.seq >= NONE && (line != null || it is Item.Pill) }
-                .map { Triple(it, line, phoneOf(context, it.seq)) }
+                .map { Triple(it, line, if (hand == null) null else phoneOf(context, it)) }
         }
     val phones =
         rows.sortedBy { (item) -> item.seq }.groupBy { (_, _, phone) -> phone }.map { (phone, own) ->
@@ -107,6 +106,15 @@ internal fun RevealedWorld.calls(live: Boolean = false): List<CallLog.Entry> {
             fold.calls.filterIndexed { index, _ -> !live || phone != hand || index != fold.open }
         }
     return phones.flatten().sortedBy { it.rows.first }
+}
+
+/** A conversation names its phone. What lies in no conversation came to the one in the hand. */
+private fun RevealedWorld.phoneOf(
+    context: Ctx,
+    item: Item,
+): PhoneId? {
+    val thread = (context as? OpContext.InThread)?.id ?: return Phones.handAt(this, item.seq)?.phone
+    return PhoneId(thread.value.substringBefore('-'))
 }
 
 /** What can be looked up in a thread. A call leaves its ring and its length, and its words only when it was kept. */

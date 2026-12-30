@@ -36,11 +36,8 @@ import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 import java.lang.ref.WeakReference
 
-/**
- * Identifiers only. Seeds, archive conversations, player output and control events never raise a badge.
- * A conversation on a phone that is not in hand is left out.
- */
-public fun RevealedWorld.incomingMessages(): PersistentMap<ThreadId, PersistentList<Int>> = incomingInHand
+/** Identifiers only. Seeds, archive conversations, player output and control events never raise a badge. */
+public fun RevealedWorld.incomingMessages(): PersistentMap<ThreadId, PersistentList<Int>> = incoming
 
 /** A notification can precede disclosure. Keep its badge out of incomingMessages and search. */
 public fun SessionState.unreadCount(thread: ThreadId): Int =
@@ -96,7 +93,7 @@ internal class IncomingCursor {
                 view.collectIncomingMessages(through, previous)
             } else {
                 source = WeakReference(view.raw)
-                view.incoming
+                view.incomingMessages()
             }
         playback = generation
         through = view.revealed

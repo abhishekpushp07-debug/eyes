@@ -33,7 +33,6 @@ internal class PlaybackNotices(
     private var center = NotificationCenter<NoticeTarget>()
     private var lead = Leading<NoticeTarget>()
     private var seen = SeenNotices()
-    private var hand: Int? = null
     private var recap: Recap<NoticeTarget>? = null
     private var waitingForRestore = true
     private var paused = false
@@ -132,11 +131,7 @@ internal class PlaybackNotices(
             bursts = BurstPlayback(snapshot.restoredThrough)
         }
         if (snapshot.view !== lastView) {
-            // What was seen on the phone that was laid down is not told again on this one.
-            val taken = Phones.inHand(snapshot)?.since
-            if (taken != hand) seen = SeenNotices()
-            hand = taken
-            prefix = source.prefix(snapshot.view) { place, seq -> Phones.holds(snapshot, place, seq) }
+            prefix = source.prefix(snapshot.view)
             lastView = snapshot.view
         }
     }

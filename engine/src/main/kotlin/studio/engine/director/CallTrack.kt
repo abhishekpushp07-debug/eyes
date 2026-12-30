@@ -167,14 +167,6 @@ internal class CallTrack(
         if (state !is CallState.Connected) state = CallState.Idle
     }
 
-    /** The call was laid down with its phone. Nobody hears it on the next one. A voice on the line rings there again. */
-    fun layDown() {
-        state = CallState.Idle
-        role = null
-        freed = false
-        open(next = null, at = null)
-    }
-
     /** The place he goes back to: where he was before, unless he has left the line himself. */
     fun free(focus: Ctx?): Ctx? {
         val closed = (state as? CallState.Ended)?.with?.let { cast.lineTo(it, phone) }

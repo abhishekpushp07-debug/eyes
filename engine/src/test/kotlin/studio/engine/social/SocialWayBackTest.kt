@@ -41,11 +41,9 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SysEvent
-import studio.script.model.story.Device
 import studio.script.model.story.Edit
 import studio.script.model.story.EditTable
 import studio.script.model.story.PhoneTurns
-import studio.script.model.story.PhonesTable
 import studio.script.model.story.StoryEvents
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,20 +55,6 @@ import kotlin.test.assertEquals
 @Suppress("MagicNumber")
 internal class SocialWayBackTest {
     private val turns = PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(PhoneId("pond"), ann))
-    private val village =
-        villageTitle.copy(
-            tables =
-                mapOf(
-                    PhonesTable.TABLE.name to
-                        PhonesTable.TABLE.encode(
-                            PhonesTable(
-                                listOf("pond" to listOf(pond, talk), "lake" to listOf(lake)).map { (phone, chats) ->
-                                    Device(PhoneId(phone), ann, chats)
-                                },
-                            ),
-                        ),
-                ),
-        )
     private val here = OpContext.InThread(pond)
     private val there = OpContext.InThread(lake)
 
@@ -93,7 +77,7 @@ internal class SocialWayBackTest {
         season: SeasonState = SeasonState(),
         vararg kept: PlayerPin,
     ): SessionState {
-        val step = CheckedVm.run(this, World.start(village, this, season.carryFor(header.episode)))
+        val step = CheckedVm.run(this, World.start(villageTitle, this, season.carryFor(header.episode)))
         val world = step.world.copy(inventory = Inventory(playerPins = persistentSetOf(*kept)))
         val view = RevealedWorld(world, revealed, this, StoryRows.Builder().record(step).build())
         val screen = DirectorState(revealed = revealed, locked = false, focus = OpContext.InApp(square))
@@ -127,7 +111,7 @@ internal class SocialWayBackTest {
         val pack =
             EpisodePack(pack(1, evening).header, evening.take(lines) + Op.Ask(0) + end, listOf(asked))
                 .withTables(mapOf(turns), mapOf(EditTable.TABLE.name to EditTable.TABLE.encode(edits)))
-        return (village to pack).sessionClock().use { time ->
+        return (villageTitle to pack).sessionClock().use { time ->
             time.perform(Intent.SetPace(Pace.INSTANT))
             for (page in listOf(here, there, here)) {
                 time.perform(Intent.Unlock())
@@ -136,7 +120,7 @@ internal class SocialWayBackTest {
             val frame = time.director.state.value
             assertEquals(evening.take(lines).count { it !is Op.Enter }, frame.view.revealed)
             val found =
-                PhoneSearch(time.director, village).use { phone ->
+                PhoneSearch(time.director, villageTitle).use { phone ->
                     typed.map { word -> phone.query(word).map { it.seq } }
                 }
             found to frame.view.worded(here).words()
@@ -205,7 +189,7 @@ internal class SocialWayBackTest {
             val today = EditTable(listOf(Edit(pc(1, 2), pc(1, 1))))
             val second = pack(2, lines, edits = today).withTables(mapOf(turns))
             val season = finished(first).season
-            val history = History(village) { if (it.episode == 1) first else second }
+            val history = History(villageTitle) { if (it.episode == 1) first else second }
             val rows = listOf(1, 3, 4, 5).map { second.at(it, season).view }
             val said = rows.map { history.thread(pond, season, it).map(HistoryItem::item).words() }
             val boat = listOf("gone", "mine", "mine", "gone").map { "The boat is $it" }

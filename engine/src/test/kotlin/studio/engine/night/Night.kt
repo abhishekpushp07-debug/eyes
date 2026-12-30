@@ -77,14 +77,13 @@ import kotlin.test.assertTrue
 internal class Night(
     val pack: EpisodePack = nightPack(),
     cast: Cast = nightCast,
-    title: TitlePack = nightTitle(cast),
 ) : AutoCloseable {
     val timelines = checkNotNull(Timelines.of(pack))
     private val run: VirtualDirector<TitleSession, SessionState> =
         VirtualDirector(
             { scope, clock ->
                 val worker = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, title, pack, clock, dispatcher = worker)
+                TitleSession(scope, nightTitle(cast), pack, clock, dispatcher = worker)
             },
             { it.state },
         )
@@ -103,14 +102,6 @@ internal class Night(
     }
 
     fun board() = timelines.board(session, session.state.value)
-
-    /** What the list of last resort is made of. */
-    fun reach() =
-        timelines
-            .board(session, frame, all = true)
-            .entries
-            .filter { it.source is Target.Message }
-            .map { it.text }
 
     fun lines(): String {
         val board = board()

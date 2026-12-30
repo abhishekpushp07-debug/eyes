@@ -86,11 +86,7 @@ internal class DirectorNotices(
             add(OpContext.InScene)
         }
 
-    /** The engine has counted for the phone in hand. Only pills that are notices themselves still have to be asked. */
-    fun prefix(
-        view: RevealedWorld,
-        holds: (Ctx, Int) -> Boolean = { _, _ -> true },
-    ): NoticePrefix {
+    fun prefix(view: RevealedWorld): NoticePrefix {
         val messages =
             view.incomingMessages().map { (id, rows) ->
                 ThreadReadState(threads.getValue(id).host, id, rows.map { it.toLong() })
@@ -102,8 +98,7 @@ internal class DirectorNotices(
                     for (item in view.items(context)) {
                         if (item !is Item.Pill) continue
                         if (item.event.kind == "banners") batches += item.seq
-                        val row = item.reminder(context) ?: item.externalNotice() ?: continue
-                        if (holds(context, item.seq)) add(row)
+                        (item.reminder(context) ?: item.externalNotice())?.let(::add)
                     }
                 }
             }

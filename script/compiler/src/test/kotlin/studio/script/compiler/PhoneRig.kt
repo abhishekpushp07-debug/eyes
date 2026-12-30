@@ -22,7 +22,6 @@ internal class PhoneRig : TemporaryFolder() {
         phones: String? = null,
         bind: String? = null,
         cast: String? = null,
-        papers: String? = null,
     ): TitleSource {
         val root = newFolder().toPath()
         val files =
@@ -32,7 +31,6 @@ internal class PhoneRig : TemporaryFolder() {
                 "seasons/s1/e1.story" to "= EP 1 | One | 1 Jan 2030 | Three phones.\n" + script.trimIndent() + "\n",
                 "seasons/s1/e1.bind.toml" to bind?.trimIndent(),
                 "book/phones.toml" to phones?.trimIndent(),
-                "files.toml" to papers?.trimIndent(),
             )
         for ((name, text) in files) {
             val file = root.resolve(name)
@@ -47,8 +45,7 @@ internal class PhoneRig : TemporaryFolder() {
         phones: String? = null,
         bind: String? = null,
         cast: String? = null,
-        papers: String? = null,
-    ): List<Problem> = Emitter.prepare(source(script, phones, bind, cast, papers), CompileOptions()).errors()
+    ): List<Problem> = Emitter.prepare(source(script, phones, bind, cast), CompileOptions()).errors()
 
     /** The same title with a second chapter, which brings its own first line. */
     fun chapters(

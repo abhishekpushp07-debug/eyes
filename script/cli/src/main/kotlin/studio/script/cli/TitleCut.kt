@@ -18,7 +18,6 @@ import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.SeedHistory
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.EndingTable
-import studio.script.model.story.PhonesTable
 
 /**
  * `title.pack` without its later episodes. What the engine reads by type is cut by type: the row of an episode in the
@@ -59,7 +58,7 @@ internal class TitleCut(
                     seeds = seeds,
                     places = whole.places - places.gone,
                     assets = emptyMap(),
-                    tables = tables(files).let { if (endings == null) it else it - ENDINGS },
+                    tables = if (endings == null) whole.tables else whole.tables - ENDINGS,
                 ).json()
         val listed = typed.mapValues { (key, value) -> if (key in LISTS) seasons(value.jsonObject) else value }
         val assets = split(whole.assets.keys, JsonObject(listed.filterKeys { it in TYPED }).words(plainKeys = false))
@@ -113,15 +112,6 @@ internal class TitleCut(
             }
         val (used, unused) = all.folders.partition { folder -> all.files.any { it.details.folder == folder.id } }
         return FileDirectory(unused + used.filter { folder -> files.any { it.details.folder == folder.id } }, files)
-    }
-
-    /** A folder that went with its last file is not named by its phone either. */
-    private fun tables(files: FileDirectory?): Map<String, JsonObject> {
-        val phones = PhonesTable.TABLE.of(whole)?.takeIf { all -> all.devices.any { it.folders.isNotEmpty() } }
-        if (phones == null) return whole.tables
-        val there = files?.folders.orEmpty().mapTo(mutableSetOf()) { it.id }
-        val devices = phones.devices.map { it.copy(folders = it.folders.filter(there::contains)) }
-        return whole.tables + (PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices)))
     }
 
     /** The phone reads old messages only while their numbers run without a gap up to -1, and no pack points at one. */

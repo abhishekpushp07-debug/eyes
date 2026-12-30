@@ -11,7 +11,6 @@ import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
-import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDirectory
@@ -28,12 +27,7 @@ import kotlin.test.assertSame
 @Suppress("MagicNumber") // Minutes, rows and options of the sample, written where they are read.
 internal class ShutFolderTest {
     private val sample = ExamSample
-
-    /** The folders lie on the phone from the table, so he keeps it in his hand while the test looks into them. */
-    private val pack = episode(back = false)
-
-    private fun episode(back: Boolean) =
-        sample.episode(sample.exam(minutes = 3), sample.lock(before = LockDef.Door.Folder("zip")), back = back)
+    private val pack = sample.episode(sample.exam(minutes = 3), sample.lock(before = LockDef.Door.Folder("zip")))
 
     /** The sample with last year's chat in the locked folder. */
     private val title: TitlePack =
@@ -71,11 +65,8 @@ internal class ShutFolderTest {
     }
 
     /** One search stays open the whole way, as it does on the phone. */
-    private fun after(
-        vararg way: (TitleSession) -> Intent,
-        story: EpisodePack = pack,
-    ): Found =
-        sample.open(story, title).use { time ->
+    private fun after(vararg way: (TitleSession) -> Intent): Found =
+        sample.open(pack, title).use { time ->
             PhoneSearch(time.director, title).use { search ->
                 assertShut(time.director.look(search))
                 for (step in way) {
@@ -101,12 +92,5 @@ internal class ShutFolderTest {
         assertEquals(listOf("papers", "zip"), open.folders)
         assertEquals(listOf("list", "sheet", "hidden", "year"), open.files)
         assertEquals(1, open.hits)
-    }
-
-    /** The folder was open. With the phone it is gone, and his own shows and finds nothing of it. */
-    @Test
-    fun whenHeHasGivenThePhoneBackNothingOfItLiesOnHisOwn() {
-        val own = after({ Intent.Play(Input.Choose(0, 0)) }, story = episode(back = true))
-        assertEquals(Triple(emptyList(), emptyList(), 0), Triple(own.folders, own.files, own.hits))
     }
 }

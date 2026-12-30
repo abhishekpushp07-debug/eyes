@@ -4,8 +4,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import studio.engine.director.DirectorSnapshot
-import studio.engine.director.RevealedWorld
-import studio.engine.phone.takingUp
 import studio.engine.save.AtomicStore
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveFile
@@ -83,9 +81,7 @@ internal class SessionSave(
         run: Int,
         replacement: Boolean,
     ) {
-        // The director may be ahead of the last frame. The view that is saved belongs to the same phone as the point.
-        val shown = RevealedWorld(state.world, state.point.revealed, state.pack)
-        val view = frame.viewState.takingUp(frame.view, shown).withDraftDismissal(state.dismissedDraft)
+        val view = frame.viewState.withDraftDismissal(state.dismissedDraft)
         val previous = latest.current
         if (previous == null && latest.season.results.size >= state.world.episode.episode) {
             val opened = keep(view)

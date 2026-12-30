@@ -74,8 +74,10 @@ internal fun TitleSession.archiveFragment(
     frame: SessionState,
     thread: ThreadId,
     row: Item.Bubble,
-    files: RevealedFiles? = fileProjection(frame),
-): String? = files?.fragment(frame.view.raw.cast, thread, row)
+): String? {
+    val scope = fileProjection(frame) ?: return null
+    return scope.fragment(frame.view.raw.cast, thread, row)
+}
 
 /** An old chat can be read while its one file is open, or when no file holds it. */
 internal fun RevealedFiles.fragment(

@@ -2,7 +2,6 @@ package studio.sim
 
 import studio.engine.director.DirectorMode
 import studio.engine.director.TimePolicy
-import studio.engine.phone.Phones
 import studio.engine.query.interactionView
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -106,7 +105,7 @@ internal class LiveSession(
             } else {
                 title.cast.threads
                     .map { OpContext.InThread(it.id) }
-                    .filter { Phones.holds(state, it) && state.view.items(it).isNotEmpty() }
+                    .filter { state.view.items(it).isNotEmpty() }
             }
         return SessionAttention(director.locked, notices, director.focus, canUnlock, chats)
     }

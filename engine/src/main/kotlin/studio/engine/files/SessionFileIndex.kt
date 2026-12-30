@@ -1,8 +1,6 @@
 package studio.engine.files
 
 import studio.engine.director.DirectorMode
-import studio.engine.phone.Phones
-import studio.engine.phone.phonesHeld
 import studio.engine.phone.shutDoors
 import studio.engine.session.Restored
 import studio.engine.session.SessionIndex
@@ -13,7 +11,6 @@ import studio.engine.vm.Input
 import studio.engine.vm.Step
 import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
-import studio.kernel.PhoneId
 import studio.script.model.ir.Body
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileVisibility
@@ -30,13 +27,11 @@ internal class FileTimeline private constructor(
 
     fun at(revealed: Int): RevealedFiles = changes.lastOrNull { it.first <= revealed }?.second ?: initial
 
-    /** What the phones in [held] show of them: nothing that lies in a folder behind one of the [shut] doors. */
+    /** What a phone shows of them: nothing that lies in a folder behind one of the [shut] doors. */
     fun at(
         revealed: Int,
         shut: List<LockDef.Door>,
-        held: Set<PhoneId>,
-    ): RevealedFiles =
-        at(revealed).on(held, shut.filterIsInstance<LockDef.Door.Folder>().mapTo(mutableSetOf()) { it.id })
+    ): RevealedFiles = at(revealed).behind(shut.filterIsInstance<LockDef.Door.Folder>().mapTo(mutableSetOf()) { it.id })
 
     /** The same with everything from the start that earlier evenings [opened]. */
     fun keeping(opened: Set<FileVisibility>): FileTimeline =
@@ -123,22 +118,13 @@ internal class SessionFileIndex(
             ?.before(now)
             .orEmpty()
 
-    /** What lies on the phone in hand. */
-    fun visible(state: SessionState): RevealedFiles? = revealed(state, setOfNotNull(Phones.inHand(state)?.phone))
-
-    /** What he may know of: the papers on every phone that he has held. */
-    fun known(state: SessionState): RevealedFiles? = revealed(state, state.view.phonesHeld)
-
-    private fun revealed(
-        state: SessionState,
-        held: Set<PhoneId>,
-    ): RevealedFiles? {
+    fun visible(state: SessionState): RevealedFiles? {
         val frame = current ?: return null
         val director = state.director
         if (state.playback != frame.playback || state.status != SessionStatus.PLAYING) return null
         if (director.locked || director.gate != null || director.mode == DirectorMode.PAUSED) return null
         if (director.revealed != state.view.revealed) return null
-        return frame.files.at(state.view.revealed, state.shutDoors(), held)
+        return frame.files.at(state.view.revealed, state.shutDoors())
     }
 
     override fun clear() {

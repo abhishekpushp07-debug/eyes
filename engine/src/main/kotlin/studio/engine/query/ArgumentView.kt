@@ -14,7 +14,6 @@ import studio.engine.edit.readable
 import studio.engine.edit.saying
 import studio.engine.edit.standing
 import studio.engine.files.RevealedFiles
-import studio.engine.phone.conversationsInHand
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -127,7 +126,7 @@ private fun SessionState.evidence(
 
 /** What a chat says now. A call is a source only by words that somebody kept, or that he [kept] himself. */
 private fun RevealedWorld.sources(kept: Set<ThreadId>): List<Pair<ThreadDef, List<Item>>> =
-    conversationsInHand
+    raw.cast.threads
         .filter { it.kind != ThreadKind.ARCHIVE }
         .map { it to standing(it.id) }
         .filter { (thread, rows) ->

@@ -1,21 +1,17 @@
 package studio.script.compiler.check
 
-import studio.kernel.AssetId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
+import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
 import studio.script.compiler.lower.LoweredEpisode
-import studio.script.compiler.resolve.PhoneCast
 import studio.script.model.ir.ChoiceResult
-import studio.script.model.ir.DetailTarget
 import studio.script.model.ir.InfoTarget
-import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
-import studio.script.model.story.Device
 
 /** Every right answer can be given on the phone in the hand, or with something that was kept. */
 internal object PhoneReach {
@@ -25,7 +21,7 @@ internal object PhoneReach {
     ): List<Problem> =
         scene.rows(lowered) { turn, ref, op ->
             if (op !is Op.Ask) return@rows emptyList()
-            val here = Here(scene.phones, turn.device)
+            val here = Here(scene.phones.conversations(turn.device.id))
             val lines = (scene.items.find { it.ref == ref } as? Item.Choice)?.options.orEmpty().map { it.ref }
             val options = lowered.pack.interactions[op.interaction].options
             options
@@ -45,26 +41,17 @@ internal object PhoneReach {
         ref,
     )
 
-    /** What a player can point at with the conversations and the folders of this phone. All else is something he keeps. */
+    /** What a player can point at with these conversations. All else is something he keeps or finds in a file. */
     private class Here(
-        private val phones: PhoneCast,
-        private val device: Device,
+        private val chats: Set<ThreadId>,
     ) {
-        private val chats = phones.conversations(device.id)
-
         fun has(target: Target): Boolean =
             when (target) {
                 is Target.Message -> target.thread in chats
                 is Target.Thread -> target.id in chats
                 is InfoTarget -> target.thread in chats
                 is SetOf -> target.items.count(::has) >= target.enough
-                is Target.File -> lies(target.id)
-                is Target.Line -> lies(target.file)
-                is LogRowTarget -> lies(target.file)
-                is DetailTarget -> lies(target.asset)
                 else -> target.parts().all(::has)
             }
-
-        private fun lies(file: AssetId): Boolean = phones.holding(file)?.let { it.id == device.id } != false
     }
 }

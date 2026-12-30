@@ -1,7 +1,6 @@
 package studio.ui.phone.shell
 
 import studio.engine.edit.messageBehind
-import studio.engine.phone.Phones
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -82,7 +81,6 @@ internal fun TitleSession.messageRoute(
     seq: Int,
 ): AppRoute? {
     if (state.value !== frame || !frame.canNavigate()) return null
-    if (!Phones.holds(frame, OpContext.InThread(thread))) return null
     val row = frame.bubble(thread, seq) ?: return null
     val definition = title.cast.threads.singleOrNull { it.id == thread } ?: return null
     val archived = definition.kind == ThreadKind.ARCHIVE || title.ownsSeed(thread, row.seq)

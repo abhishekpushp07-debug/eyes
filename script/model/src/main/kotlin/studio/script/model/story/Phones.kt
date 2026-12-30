@@ -32,17 +32,12 @@ public data class PhonesTable(
         require(devices.none { '-' in it.id.value }) { "The id of a phone is one word without a hyphen" }
         val threads = devices.flatMap { it.threads }
         require(threads.distinct().size == threads.size) { "A conversation lies on exactly one phone" }
-        val folders = devices.flatMap { it.folders }
-        require(folders.distinct().size == folders.size) { "A folder lies on exactly one phone" }
     }
 
     public fun device(id: PhoneId): Device? = devices.firstOrNull { it.id == id }
 
     /** Null for what belongs to no phone, such as a scene. */
     public fun deviceOf(thread: ThreadId): Device? = devices.firstOrNull { thread in it.threads }
-
-    /** A folder that no phone names lies on the first one. */
-    public fun deviceOfFolder(folder: String): Device = devices.firstOrNull { folder in it.folders } ?: devices.first()
 
     public companion object {
         /** Stored in [studio.script.model.pack.TitlePack.tables], which no episode counts: a new wallpaper restarts nothing. */
@@ -54,7 +49,6 @@ public data class PhonesTable(
  * One phone. The same two people may write to each other on two phones: these are two conversations with two ids.
  * [threads] follow from the script, nobody types them. [names] holds only the contacts that this phone has saved under
  * another name than the cast gives them. A guest is somebody who holds this phone for a while without owning it.
- * [folders] are those of `files.toml` that lie on this phone, by their id.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -74,9 +68,6 @@ public data class Device(
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = FrozenListSerializer::class)
     val guests: List<ContactId> = emptyList(),
-    @EncodeDefault(EncodeDefault.Mode.NEVER)
-    @Serializable(with = FrozenListSerializer::class)
-    val folders: List<String> = emptyList(),
 )
 
 /** A keypad phone has no apps beside messages, calls and contacts, and its reader walks with keys. */
