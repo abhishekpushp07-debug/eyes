@@ -437,7 +437,7 @@ things he would change. The faults go back to their pockets.
 Done when:
 - [SHOT] ten frames of the paper going down; every fault is closed or listed with its reason
 
-## P70.26 [U] :engine :surfaces: Here is what you wrote first
+## Here is what you wrote first [U] :engine :surfaces (P70.26 to be, a phase has 25 numbers)
 
 Depends on: P70.12, S02 kept messages with their first words, P72.09 the case table that takes them
 

@@ -270,15 +270,17 @@ Done when:
 
 ## P71.13 [U] titles: The key, the two words, the reading
 
-Files: `titles/_fixtures/p71/{title,cast}.toml`, `titles/_fixtures/p71/seasons/s1/e{1,2,3}.story`, `.bind.toml`
+Files: `titles/_fixtures/p71/{title,cast}.toml`, `titles/_fixtures/p71/seasons/s1/e{1,2,3}.story`, `.bind.toml`, `sim/src/test/kotlin/studio/sim/PracticeStatementTest.kt`
+
+Not built yet: the title and its test stand in `docs/book3/wip/s14-p71.patch`, and the test has never been compiled.
 
 Our own practice title in three short episodes. Episode 1: a statement at a desk about a borrowed key, seven places, a rule of the paper, one refusal by the
 officer, one sentence that is worth striking. Episode 2: an answer in two words where the third gives a friend away, and a speech of four points in
 three breaths with a silence in it. Episode 3: his sentence is read out to him, and what he struck, if he did.
 
 Done when:
-- [SIM] all three compile without a warning and play at level 0
-- [SIM] every option is reached; the count of pages of the statement is printed and under 4,096
+- [SIM] `sim/src/test/kotlin/studio/sim/PracticeStatementTest.kt`: all three compile without a warning and play at level 0
+- [SIM] `sim/src/test/kotlin/studio/sim/PracticeStatementTest.kt`: every option is reached; the count of pages of the statement is printed and under 4,096
 
 ## P71.14 [U] :sim: The robot writes every page
 
