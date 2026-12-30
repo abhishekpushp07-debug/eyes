@@ -43,16 +43,23 @@ internal class DevPacks(
 
     private var seen = 0L
 
+    // A missing selection reply says nothing about any file. Never poll it again in the IO handler.
+    private fun selection(): Snapshot? = try {
+        selected()
+    } catch (_: IOException) {
+        null
+    }
+
     // The adapter checks the complete index and every pack against these immutable bytes.
     fun changed(name: String): Snapshot? {
         if (name != "generation") return null
-        val pin = selected() ?: return null
+        val pin = selection() ?: return null
         if (pin.generation <= seen) return null
         val expected = pin.generation.toString().encodeToByteArray()
         fun markerMatches(): Boolean {
             val marker = read(name)
             // Even an absent or wrong marker may have yielded to a selector change.
-            return selected() === pin && expected.contentEquals(marker)
+            return selection() === pin && expected.contentEquals(marker)
         }
         var path = name
         val failed = try {
@@ -61,19 +68,19 @@ internal class DevPacks(
             val bad = files.firstOrNull {
                 path = it
                 val matches = pin.matches(it, read(it))
-                if (selected() !== pin) return null
+                if (selection() !== pin) return null
                 !matches
             } ?: files.firstOrNull {
                 path = it
                 val accepted = accepts(pin, it)
-                if (selected() !== pin) return null
+                if (selection() !== pin) return null
                 !accepted
             }
             path = name
             if (!markerMatches()) return null
             bad
         } catch (_: IOException) {
-            if (selected() === pin) report(pin.generation, path)
+            if (selection() === pin) report(pin.generation, path)
             return null
         }
         seen = pin.generation

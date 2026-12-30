@@ -3,7 +3,7 @@
 Run `bash K/P49.07/run.sh build-k3` from the checkpoint root or use
 `bash proposals/book2/K/P49.07/run.sh build-k3` from the checkout root. Requires Bash 5,
 GNU coreutils, cmp, JDK 17+ and existing Kotlin 2.5.0, JUnit 4.13.2 and supporting jars in
-`lib/`. The runner checks Bash syntax and uses ShellCheck if installed. Ten platform cases
+`lib/`. The runner checks Bash syntax and uses ShellCheck if installed. Twelve platform cases
 exercise a temporary fake phone. Seven additional checks in `verification/` compile P49.03
 and P49.07 together and check selection across an edit, identical reinstall and marker reads.
 No CLI dependency in platform.
@@ -54,3 +54,8 @@ Only debug source placement was checked. Restrict DevPacksTest to the debug test
 when wiring Gradle. Actual variant wiring, release exclusion, full
 lint and device proof remain open. Keep P49.03, P10.21, P25.25, owner GO, approved immutable
 P26.01 and P42.25 GO, CAST-01 and 2D fallback. No formal acceptance.
+
+A lost selection reply is not evidence of a bad file. Stop on the first such
+I/O failure, without a second selection read or a file report. If folder I/O
+fails, report the path only after confirming the exact installation. Failure
+at either marker leaves that generation available for an explicit retry.

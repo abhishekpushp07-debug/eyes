@@ -197,6 +197,40 @@ class DevPacksTest {
         assertSame(pin, observer.changed("generation"))
     }
 
+    @Test fun lostSelectionDoesNotBlameAFileOrRetryInsideTheNotification() {
+        push(8)
+        // Initial pin, opening marker, each read, each validation and final marker.
+        for (failure in 1..(3 + 2 * files.size)) {
+            var calls = 0
+            val observer = observer(select = {
+                if (++calls == failure) throw IOException("selection unavailable")
+                pin
+            })
+            assertNull(observer.changed("generation"))
+            assertEquals(failure, calls)
+            assertTrue(reports.isEmpty())
+            assertSame(pin, observer.changed("generation"))
+            assertNull(observer.changed("generation"))
+        }
+    }
+
+    @Test fun eitherMarkerReadMayFailWithoutSpendingTheGeneration() {
+        push(8)
+        for (failure in 1..2) {
+            reports.clear()
+            var markers = 0
+            val observer = observer(onRead = {
+                if (it == "generation" && ++markers == failure) throw IOException("marker unavailable")
+            })
+            assertNull(observer.changed("generation"))
+            assertEquals(failure, markers)
+            assertEquals(listOf(8L to "generation"), reports)
+            assertSame(pin, observer.changed("generation"))
+            assertNull(observer.changed("generation"))
+            assertEquals(failure + 2, markers)
+        }
+    }
+
     @Test fun rejectsUnsafeNamesDuplicatePacksAndOutOfRangeGenerations() {
         for (path in listOf("../x.pack", "s1/e00.pack", "s1/e01.pack\n", "title.pack", "index.json", "assets/1")) {
             runPush("--dry-run", "demo", "1", "title.pack", path, succeeds = false)
