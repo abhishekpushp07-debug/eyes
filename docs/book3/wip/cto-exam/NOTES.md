@@ -88,3 +88,20 @@ STOP LINE (CTO, limit). Lap 3 is NOT closed and NOT reported to main.
 - To look at first: P57.08 row says no real APK has been scanned (is that an open DEV behind a `done`?); of the P54.10, P61.05 and P61.13 tests only names and asserts were read in part.
 - Nothing was run, no break was tried in lap 3.
 Next: finish these five, report the ten to main in one message, then lap 4 from draw.txt. Runs only after "the walk is over", compiler table first.
+
+## LAP 3 CLOSED (joined db991b615), by reading only, nothing run, no break tried
+Holds: P70.09 P57.08 P54.10 P72.02 P61.13 P67.14 P61.05 P69.04. All rows' commits are on joined.
+FALLS: P53.08. Order: STORY_WATCH_UNFAIR is "a warning, an error in a release". The switch was never built.
+  Road: book/watch.toml + a `channel` question -> FairWatch.kt:176 (WARNING) -> Emitter.prepare -> RoundEnd.judged
+  (HELD = BIND_CLIP_INVALID, STORY_ANSWER_CHANGED) -> FairPlay.kt heldFor (STORY_ANSWER_ABSENT only) -> pack is written, Commands.diagnostics SUCCESS.
+  KnownFindingsTest:45 looks like proof and is none: it calls known.held() by hand; no release gives it this code.
+  Mend: heldFor takes STORY_WATCH_UNFAIR too (FairPlay.kt, S01; asked for in hand/s03-asks.md:103). Test: P53.08-a-release-waits-for-a-fair-watch.patch
+  (against JOINED, not 4ecaa34b6; git apply --check ok; not compiled, not run).
+  NOT a fault: "four seconds" is held by the screen (decision 70), not by the compiler.
+MARK: P69.03 -> built. Code since 7be0dbc4b (7be0dbc4b, 2b757dc2f, edb92602b, bc9b02ae7) broken by its builder only. My reading found no fault; breaks are owed.
+Small, no verdict: P57.08 no APK scanned (its order asks for none). P69.04 "the gate has named it" is proven in MediaGateTest:249 on a sample, not on p68;
+  the robot has its own copy of the rule and counts a stand without pictures as shown, the gate (EpisodeMedia.kt row()) does not.
+  Worlds.kt LIMIT 20,000: over it a fair watch counts as noticed and nothing is said; FairPlay says "Not checked" there.
+All 221 done rows searched for words of their own that name something open: besides P53.08 and P69.03 only P67.05 (clock from a camera, G47: no breaks) and
+  P70.02 (order within one minute has no test, two breaks not run) are left. The search is by words, so it finds only what a row admits.
+Score: 30 of 221 drawn and read, P61.14 and P53.08 fall, P69.03 loses its mark, 27 hold. Next: lap 4 from draw.txt; runs only after "the walk is over".
