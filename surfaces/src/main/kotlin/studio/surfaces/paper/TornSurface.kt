@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -35,6 +38,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
 import studio.script.model.ir.Target
 import studio.script.model.story.TornEdge
@@ -58,12 +63,15 @@ internal fun PaperDesk.tornSurface(
 ) {
     val held = question.held
     var chosen by rememberSaveable(key) { mutableStateOf(opened.piece) }
+    val hand = remember(key) { TornHand() }
+    val scope = rememberCoroutineScope()
+    val time = if (Studio.reduceMotion) NOW else SETTLE_MS
     val pieces = question.others.map { drawn(it) }
     val loose = pieces.firstOrNull { it.sheet.file.value == chosen }
     paperTable {
         if (loose == null) {
             Box(Modifier.weight(UNIT).fillMaxWidth(), Alignment.Center) {
-                drawn(held).cut(TornPiece(mine, held.size), HELD.dp, image)
+                drawn(held).cut(TornPiece(mine, held.size), HELD.dp, image, hand.aside.alone(time))
             }
             val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
             BasicText(Studio.lexicon.text(P59Words.START_TEAR), style = body)
@@ -74,12 +82,19 @@ internal fun PaperDesk.tornSurface(
                     rememberSaveable(key, saver = TornTable.saver(pair.first, pair.second)) {
                         TornTable(pair.first, pair.second, opened.pose)
                     }
-                pair(table, drawn(held), loose, image) { submit(Target.File(loose.sheet.file)) }
+                pair(table, drawn(held) to loose, hand, image) { submit(Target.File(loose.sheet.file)) }
             }
         }
         paperTray(pieces, chosen, { chosen = it }) { paper, scale ->
             val piece = TornPiece(checkNotNull(paper.sheet.torn), paper.sheet.size)
-            paper.cut(piece, scale * paper.sheet.size.run { if (piece.level) width else height }, image)
+            val id = paper.sheet.file.value
+            val taken =
+                Modifier
+                    .tornTaken(hand, id) {
+                        chosen = id
+                        scope.launch { hand.grow(time) }
+                    }.tornLed()
+            paper.cut(piece, scale * paper.sheet.size.run { if (piece.level) width else height }, image, taken)
         }
     }
 }
@@ -88,11 +103,12 @@ internal fun PaperDesk.tornSurface(
 @Composable
 private fun ColumnScope.pair(
     table: TornTable,
-    held: DrawnPaper,
-    loose: DrawnPaper,
+    papers: Pair<DrawnPaper, DrawnPaper>,
+    hand: TornHand,
     image: @Composable (String) -> ImageBitmap?,
     submit: () -> Unit,
 ) {
+    val (held, loose) = papers
     val lex = Studio.lexicon
     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
     val scope = rememberCoroutineScope()
@@ -109,15 +125,19 @@ private fun ColumnScope.pair(
             },
         )
     }
+    LaunchedEffect(hand) { hand.aside.go(time) }
     val level = table.held.level
     BoxWithConstraints(
-        Modifier.weight(UNIT).fillMaxWidth(),
+        Modifier.weight(UNIT).fillMaxWidth().zIndex(hand.height),
         if (level) Alignment.TopCenter else Alignment.CenterStart,
     ) {
         val length = table.held.length(DpSize(maxWidth, maxHeight), table.loose)
-        val px = with(LocalDensity.current) { length.toPx() }
+        val (px, near) = with(LocalDensity.current) { length.toPx() to REACH.dp.toPx() }
+
+        fun letGo() = hands { hand.rest { release(near / px, time) } }
         val start = if (level) START.dp else (maxWidth - length * table.whole) * MIDDLE
-        held.cut(table.held, length, image, Modifier.along(table.held, start + length * table.place(table.held)))
+        val side = Modifier.along(table.held, start + length * table.place(table.held)).then(hand.aside.beside())
+        held.cut(table.held, length, image, side)
         val state = lex.text(table.word())
         loose.cut(
             table.loose,
@@ -125,13 +145,19 @@ private fun ColumnScope.pair(
             image,
             Modifier
                 .along(table.loose, start + length * table.place(table.loose))
-                .tornPose(table, px)
+                .onPlaced {
+                    val place = TornPlace(loose.sheet.file.value, table, it.positionInRoot(), it.size.toSize(), ::letGo)
+                    hand.lies(place)
+                }.tornPose(table, px, hand)
                 .tornHands(table, px) { reach -> hands { release(reach, time) } }
                 .semantics { stateDescription = state },
         )
     }
-    if (!table.lies) answerAction(lex.text(P59Words.LAY), body) { hands { lay(time) } }
-    if (table.lies) answerBar(loose.title, lex.text(P59Words.THIS_PIECE), body, submit)
+    if (table.lies) {
+        answerBar(loose.title, lex.text(P59Words.THIS_PIECE), body, submit)
+    } else {
+        answerAction(lex.text(P59Words.LAY), body) { hands { lay(time) } }
+    }
 }
 
 private fun Modifier.along(

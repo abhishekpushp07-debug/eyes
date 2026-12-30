@@ -98,7 +98,7 @@ private fun kept(
     room: Float,
 ): Float = if (length <= room) (room - length) * HALF else to.coerceIn(room - length, START)
 
-private fun Rect.away(finger: Offset): Float =
+internal fun Rect.away(finger: Offset): Float =
     (finger - Offset(finger.x.coerceIn(left, right), finger.y.coerceIn(top, bottom))).getDistance()
 
 private const val START = 0f

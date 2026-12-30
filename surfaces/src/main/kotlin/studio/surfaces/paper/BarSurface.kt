@@ -17,10 +17,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -58,6 +60,15 @@ internal class BarChoice(
         this.bar = bar.id
     }
 
+    /** Without a bar [under] it a name waits for one, or lies on the bar that was touched before. */
+    fun lay(
+        word: String,
+        under: BarSpot?,
+    ) {
+        this.word = word
+        under?.let { touch(it.copy, it.bar) }
+    }
+
     companion object {
         const val FIRST = 0
         val Saver =
@@ -79,6 +90,10 @@ internal fun Papers.Question.covered(choice: BarChoice): Target? {
 
 internal fun Papers.Question.copies(): List<Papers.Sheet> = listOf(held) + others.take(SECOND)
 
+/** Where there is only one bar, a name has only one place to go. */
+private fun List<Papers.Sheet>.only(): BarSpot? =
+    flatMapIndexed { copy, sheet -> sheet.bars.map { BarSpot(copy, it) } }.singleOrNull()
+
 /** Black ink hides a word and gives away how long it is. Two copies of one paper show which bars came later. */
 @Composable
 internal fun PaperDesk.barSurface(opened: BarChoice = BarChoice()) {
@@ -87,9 +102,10 @@ internal fun PaperDesk.barSurface(opened: BarChoice = BarChoice()) {
     val copies = question.copies()
     val lex = Studio.lexicon
     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
+    val spots = remember(key) { BarSpots() }
     paperTable {
-        coveredPages(copies, choice, word)
-        if (question.words.isNotEmpty()) wordTray(question.words, choice)
+        coveredPages(copies, choice, word, spots)
+        if (question.words.isNotEmpty()) wordTray(question.words, choice, spots, copies.only())
         answerPlace {
             val copy = copies.getOrNull(choice.copy) ?: return@answerPlace
             val bar = copy.bars.firstOrNull { it.id == choice.bar }
@@ -122,6 +138,7 @@ private fun ColumnScope.coveredPages(
     copies: List<Papers.Sheet>,
     choice: BarChoice,
     word: String?,
+    spots: BarSpots,
 ) {
     Column { copies.forEachIndexed { index, copy -> head(copy, copies.sheet(index)) } }
     val pages = copies.map { copy -> copy.source.passages.map { it.second } }
@@ -135,7 +152,7 @@ private fun ColumnScope.coveredPages(
                     val line = pages[index].getOrNull(row) ?: return@forEachIndexed
                     val bars = copy.bars.filter { it.line == row.inc() }
                     val laid = BarsOnLine(bars, choice.bar.takeIf { index == choice.copy }, word)
-                    barLine(line, laid, copies.sheet(index)) { choice.touch(index, it) }
+                    barLine(line, laid, copies.sheet(index), { spots.mark(index, it) }) { choice.touch(index, it) }
                 }
             }
         }
@@ -168,11 +185,15 @@ private fun head(
     }
 }
 
+/** The names on their slips. One can be touched, or dragged to where the finger lets it go. */
 @Composable
 private fun wordTray(
     words: List<Pair<ClaimId, String>>,
     choice: BarChoice,
+    spots: BarSpots,
+    only: BarSpot?,
 ) {
+    val reach = with(LocalDensity.current) { FINGER.dp.toPx() }
     val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(BETWEEN.dp), Arrangement.spacedBy(BETWEEN.dp)) {
         for ((claim, word) in words) {
@@ -180,10 +201,11 @@ private fun wordTray(
             BasicText(
                 word,
                 Modifier
+                    .slip { finger -> choice.lay(claim.value, spots.under(finger, reach) ?: only) }
                     .sizeIn(minWidth = TOUCH.dp, minHeight = TOUCH.dp)
                     .background(if (here) Studio.colors.surface3 else Studio.colors.surface1)
                     .semantics { selected = here }
-                    .clickable(role = Role.Button) { choice.word = if (here) null else claim.value }
+                    .clickable(role = Role.Button) { if (here) choice.word = null else choice.lay(claim.value, only) }
                     .padding(PAD.dp),
                 style,
             )

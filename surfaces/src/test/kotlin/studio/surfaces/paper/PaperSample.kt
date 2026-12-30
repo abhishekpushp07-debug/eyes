@@ -99,13 +99,10 @@ internal object PaperSample {
             ),
         )
 
-    val covered: Papers.Question by lazy {
-        Papers.Question(
-            "bars",
-            sheet("receipt", "Receipt", receipt),
-            words = words,
-        )
-    }
+    val covered: Papers.Question by lazy { covered(receipt) }
+
+    fun covered(page: List<String>): Papers.Question =
+        Papers.Question("bars", sheet("receipt", "Receipt", page), words = words)
 
     val copies: Papers.Question by lazy {
         val before = receipt.map { it.replace("██████", "Norton") }

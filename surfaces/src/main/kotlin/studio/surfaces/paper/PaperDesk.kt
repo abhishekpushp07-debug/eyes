@@ -152,8 +152,10 @@ internal fun paperTray(
     thumb: @Composable (DrawnPaper, scale: Dp) -> Unit,
 ) {
     val longest = papers.maxOfOrNull { maxOf(it.sheet.size.width, it.sheet.size.height) } ?: return
+    val scroll = rememberScrollState()
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        // A short tray has nothing to scroll and leaves a drag to the paper under it.
+        Modifier.fillMaxWidth().horizontalScroll(scroll, scroll.canScrollForward || scroll.canScrollBackward),
         Arrangement.spacedBy(TRAY.dp),
         Alignment.CenterVertically,
     ) {

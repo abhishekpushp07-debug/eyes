@@ -82,6 +82,7 @@ internal fun barLine(
     line: String,
     laid: BarsOnLine,
     sheet: BarSheet,
+    mark: @Composable (PaperBar) -> Modifier = { Modifier },
     touch: (PaperBar) -> Unit,
 ) {
     val style = TextStyle(Studio.colors.onPaper, SIZE.sp, fontFamily = FontFamily.Monospace, lineHeight = LEADING.sp)
@@ -102,7 +103,7 @@ internal fun barLine(
             // The row where a bar begins is there at once and speaks for it. A row it breaks into can only be touched.
             for (row in FIRST until maxOf(rows().size, ROW)) {
                 val name = sheet.tell(bar.told()).takeIf { row == FIRST }
-                barTouch(name, Modifier.over(TOUCH.dp) { rows().getOrNull(row) }, here) { touch(bar) }
+                barTouch(name, Modifier.over(TOUCH.dp) { rows().getOrNull(row) }.then(mark(bar)), here) { touch(bar) }
             }
             if (!here) continue
             val cells = {
