@@ -188,7 +188,7 @@ internal class MoveIn(
                     version.slipped(bindings(number), elsewhere(source, number))
                 }
         val doubts = loose + own + Skeleton.renamed(source, season) + Skeleton.open(Skeleton.files(exchange.folder))
-        val questions = Questions(::line).of(doubts, Questions.answered(move.place))
+        val questions = Questions(::line).of(doubts, answered(), answered(Moved.MEANT))
         val look = Emitter.look(source).getOrNull()
         val toMake = look?.needs.orEmpty().filter { need -> need.lacks.any { it in made } }
         val fits = Fits(intake, toMake, noticed.distinct(), look?.unbound.orEmpty())
@@ -240,6 +240,8 @@ internal class MoveIn(
     }
 
     private fun bindings(number: Int) = place(SourceRef("e$number$BINDING", FIRST))?.readLines().orEmpty()
+
+    private fun answered(word: String = "") = Questions.answered(move.place, word)
 
     /** What the other files of the title hang on a line of chapter [number]. */
     private fun elsewhere(
