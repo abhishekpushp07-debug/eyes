@@ -107,24 +107,45 @@ class DiscoveryTest {
 
     @Test fun runExistingSuiteAndEscapedLabelsThroughTwoIndependentProducers() {
         val tasks = listOf(":tools:checkFirst", ":tools:checkSecond")
-        val requests = tasks.map { Request.classes(LivePlanTest::class.java, Label::class.java) }
         val tests = listOf(LivePlanTest::class.java.name, Label::class.java.name)
-        val inventory = tasks.zip(requests.map { discover(it.runner.description) })
-        check(inventory.all { (_, cases) -> cases.count { it.first == tests.first() } == 5 && cases.size == 9 })
-        val plan = tests.map { TestEvents.Requirement("sample", ":tools", it) to tasks }
-        TestEvents(
-            ProducerSwitch(), temp.root.toPath(), inventory, { it },
-            Description::getClassName, Description::getMethodName, plan,
-        ).use { events ->
-            for ((task, request) in tasks.zip(requests)) check(runJUnitTask(task, events, request))
-            val item = LedgerEligibility.Definition(
-                "sample", setOf("JVM"), module = ":tools", tests = tests,
-                producers = tests.associateWith { tasks.toSet() },
-            )
-            val rows = listOf(LedgerEligibility.Row("sample", "done"))
-            var calls = 0
-            check(events.complete(true, { ProducerSwitch.Inputs(listOf(listOf(item)), rows) }) { calls++ })
-            check(calls == 1)
+        val plan = tests.map { TestEvents.Requirement("P26.01", ":tools", it) to tasks }
+        val docs = temp.newFolder().toPath()
+        val ids = listOf("P25.25", "P26.01")
+        for ((i, id) in ids.withIndex()) {
+            val book = Files.createDirectory(docs.resolve("book${i + 1}"))
+            Files.writeString(book.resolve("pockets.json"), """["$id"]""")
+        }
+        Files.writeString(docs.resolve("ledger.csv"), "id,status,commit,date,checks,notes\n" +
+            ids.joinToString("\n") { "$it,done,,,ok," })
+        // Run the full checkout first so its fresh reports exist when the second variant goes missing.
+        for (count in listOf(2, 1)) {
+            var reads = 0
+            var effects = 0
+            check(CheckoutBuild.run(temp.root.toPath()) { owner, scratch ->
+                val requests = tasks.map { Request.classes(LivePlanTest::class.java, Label::class.java) }
+                val inventory = tasks.zip(requests.map { discover(it.runner.description) })
+                check(inventory.all { (_, cases) -> cases.count { it.first == tests.first() } == 5 && cases.size == 9 })
+                TestEvents(
+                    owner, scratch, inventory, { it }, Description::getClassName, Description::getMethodName, plan,
+                ).use { events ->
+                    for ((task, request) in tasks.zip(requests).take(count)) check(runJUnitTask(task, events, request))
+                    val credited = events.completeBooks(true, docs, { index ->
+                        val id = Files.readString(index).removeSurrounding("[\"", "\"]")
+                        val second = id == ids.last()
+                        reads++
+                        listOf(mapOf(
+                            "id" to id, "module" to ":tools", "deps" to if (second) ids.take(1) else emptyList(),
+                            "tests" to if (second) tests else emptyList(),
+                            "checks" to listOf(mapOf("kind" to if (second) "JVM" else "BUILD")),
+                        ))
+                    }) { rows ->
+                        check(rows.map { it.id } == ids)
+                        effects++
+                    }
+                    check(credited == (count == tasks.size))
+                }
+            })
+            check(effects == count - 1 && reads == 2 * effects)
         }
     }
 

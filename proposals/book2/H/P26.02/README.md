@@ -165,3 +165,9 @@ In DiscoveryTest the two real JUnit requests each include a tab and a space in
 otherwise identical parameter labels. XML must preserve both case IDs. The
 worker writes these attributes through the JDK serializer to avoid whitespace
 normalization. The existing ignored and assumed cases must still refuse credit.
+
+The same DiscoveryTest now keeps the first checkout's reports on disk while
+rerunning just one of the two registered variants in a fresh build directory.
+Even with a successful terminal signal and nine fresh leaves, the partial build
+must read zero indexes and deliver zero effects. The full build reads two
+synthetic indexes through the supplied parser stub and delivers both rows once.
