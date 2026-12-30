@@ -154,7 +154,7 @@ internal class FairPlayTest {
             if (films == null) return checked.problems.filter { it.code == CODE }
             // No file holds films yet, so the table is put beside the script here.
             val table = mapOf(FilmTable.TABLE.name to FilmTable.TABLE.encode(films))
-            val episodes = checked.episodes.map { it.copy(pack = it.pack.withTables(table, emptyMap())) }
+            val episodes = checked.episodes.map { it.copy(pack = it.pack.withTables(emptyMap(), table)) }
             return FairPlay.check(SeasonInput(source, checked.tree, episodes))
         } finally {
             folder.deleteRecursively()
