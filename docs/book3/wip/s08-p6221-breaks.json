@@ -1,0 +1,216 @@
+{
+ "open1": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "val pulled = remember(desk) { playing != null }",
+   "val pulled = remember(desk) { playing == null }"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "key(playing, frame.director.focus) {",
+   "key(desk) {"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "seen.firstOrNull() === target",
+   "seen.lastOrNull() === target"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+   "if (sitting == this.sitting) playback == now.playback else inputs <= now.inputs",
+   "playback == now.playback"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "playing?.back(desk.reel.placeMs, runs)",
+   "if (runs) playing?.back(desk.reel.placeMs, true)"
+  ]
+ ],
+ "open2": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "if (shown != null && desk == null) memory.open = null",
+   "if (shown != null && desk == null && playing != null) memory.open = null"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "if (playing == null && memory.open",
+   "if (playing != null && memory.open"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+   "if (sitting == this.sitting) playback == now.playback else inputs <= now.inputs",
+   "inputs <= now.inputs"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+   "setOf(SessionStatus.PLAYING, SessionStatus.CLOSED)",
+   "setOf(SessionStatus.PLAYING)"
+  ]
+ ],
+ "open3": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "LocalToolMemory.current ?: return memory.keep(played)",
+   "LocalToolMemory.current.takeIf { false } ?: return memory.keep(played)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+   "open?.value.orEmpty()",
+   "\"\""
+  ],
+  [
+   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
+   "(known?.second?.again() ?: BenchMemory())",
+   "BenchMemory()"
+  ]
+ ],
+ "door1": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "if (note.status.selected) desk.reel.jump(note.placeMs)",
+   "desk.reel.jump(note.placeMs)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "            once.known()\n",
+   ""
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/NoteHandle.kt",
+   "REACH = 24",
+   "REACH = 240"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+   "        if (known) slot.seek(target, atMs)\n",
+   ""
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+   "CLOSE_MS = 25L",
+   "CLOSE_MS = 250L"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+   "PATIENCE_MS = 1_000L",
+   "PATIENCE_MS = 30_000L"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+   "if (done || layers == BenchRun.BROKEN) layers",
+   "if (done) layers"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+   ".let { if (it > START) it else last }",
+   ""
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "if (!coach.due || still) return",
+   "if (still) return"
+  ]
+ ],
+ "door2": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "says = coach.due && Studio.reduceMotion && !reader",
+   "says = coach.due && Studio.reduceMotion"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Turn.kt",
+   "if (next.turn != FIRST) coach.known()",
+   "if (next.turn == FIRST) coach.known()"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt",
+   "        } finally {\n            lean(ORIGIN)\n            sways = false",
+   "        } finally {\n            sways = false"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "target.asset.id !in benches || asked",
+   "target.asset.id !in benches"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+   "if (runs && !known) slot.seek(target, atMs)",
+   "if (runs && !known) slot.seek(target, START)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/NoteHandle.kt",
+   "const val FAR = 32",
+   "const val FAR = 10"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+   "        if (!done.value) play()\n        layers.under(atMs)",
+   "        layers.under(atMs)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+   "ahead -= apart",
+   "ahead += apart"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+   "            layers.seek(at)\n",
+   ""
+  ]
+ ],
+ "door3": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Hands.kt",
+   "val held = copy(former = back, lean = NONE)",
+   "val held = copy(former = back)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Hands.kt",
+   "with(leaning(NONE)) { moved(kind",
+   "with(this) { moved(kind"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt",
+   "SWAY = 25f",
+   "SWAY = 60f"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+   "val now = left + desks.mapValues { it.value.left() }",
+   "val now = desks.mapValues { it.value.left() }"
+  ]
+ ],
+ "screens": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "            once.known()\n",
+   "            Unit\n"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+   "if (known) slot.seek(target, atMs)",
+   "if (known) Unit"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+   "if (runs && !known) slot.seek(target, atMs)",
+   "if (runs && !known) Unit"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt",
+   "mark = mark.set(began ?: reel.placeMs, bench.lengthMs)",
+   "mark = mark.set(reel.placeMs, bench.lengthMs)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt",
+   "elapsedMs / TURN_MS % entries.size",
+   "(elapsedMs / TURN_MS + 1) % entries.size"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt",
+   "if (waits()) Waiting else RoomOnly",
+   "RoomOnly"
+  ]
+ ]
+}

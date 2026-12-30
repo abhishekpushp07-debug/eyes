@@ -1,0 +1,10 @@
+allprojects { p ->
+  p.afterEvaluate {
+    if (p.path in [":sim", ":engine", ":script:compiler"]) p.tasks.register("printCp") {
+      def cp = p.sourceSets.test.runtimeClasspath
+      def out = new File((System.getenv("S08_Q") ?: "/tmp/s08-q") + "/cp" + p.path.replace(":", "_") + ".txt")
+      dependsOn("testClasses")
+      doLast { out.parentFile.mkdirs(); out.text = cp.asPath }
+    }
+  }
+}

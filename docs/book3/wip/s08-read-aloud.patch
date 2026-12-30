@@ -1,29 +1,4 @@
-base: after the commits of s08-w3 and with ui/testkit/.../audit/ReadAloud.kt from S11. WAITS FOR THE JOIN. It has never run.
-diff --git a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
-index d2f3a194..df1c8c26 100644
---- a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
-+++ b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
-@@ -26,6 +26,7 @@ import org.robolectric.Robolectric
- import org.robolectric.Shadows.shadowOf
- import studio.ui.kit.StudioTheme
- import studio.ui.testkit.ShotConfig
-+import studio.ui.testkit.audit.readAloud
- import java.time.Duration
- 
- /** Re-fetch each semantics action from the latest composed frame. No pointer or model fallback. */
-@@ -94,6 +95,12 @@ internal class SpokenScreen(
-         return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
-     }
- 
-+    /** What the phone's own reader finds, which may be less than there is. */
-+    fun aloud(): List<String> {
-+        nodes()
-+        return screen.readAloud()
-+    }
-+
-     fun pick(label: String) {
-         val options = nodes().filter { it.clickable }
-         checkNotNull(options.singleOrNull { it.label == label }) {
+BASE: tried with `git apply --check` on 45ab736b0 (book3/s08), 30 December 14:45 UTC, it applies. NEVER COMPILED, NEVER RUN. Decision 85: the reader of the phone finds all that stands on the bench. A new test only.
 diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/ReadAloudTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/ReadAloudTest.kt
 new file mode 100644
 index 00000000..5d9d6298
@@ -85,6 +60,6 @@ index 00000000..5d9d6298
 +        val there = nodes().filterNot { it.boundsInRoot.isEmpty }.map { it.description.ifEmpty { it.label } }
 +        val spoken = there.filter(String::isNotEmpty)
 +        assertTrue(spoken.size > 5, "$seen: $spoken")
-+        assertEquals(spoken.sorted(), aloud().sorted(), seen)
++        assertEquals(spoken.sorted(), readAloud().sorted(), seen)
 +    }
 +}

@@ -1,10 +1,10 @@
-NOT RUN, not even compiled (lint is clean): BenchAnswersTest finds each right answer by the words of the marks alone. Take in: git apply docs/book3/wip/s08-f1.patch, then run :sim:test --tests '*BenchAnswersTest'. Meant for a mark "A high voice" where the question asks for the deep one: nobody notices that today.
+BASE: tried with `git apply --check` on 45ab736b0 (book3/s08), 30 December 14:45 UTC, it applies. NOT RUN, not even compiled (lint is clean): BenchAnswersTest finds each right answer by the words of the marks alone. Take in: git apply docs/book3/wip/s08-f1.patch, then run :sim:test --tests '*BenchAnswersTest'. Meant for a mark "A high voice" where the question asks for the deep one: nobody notices that today.
 
 What ran on f03880261, in copies outside the tree, with BenchTitleTest and BenchAnswersTest (4 tests, clean before):
-P62.08, breaks in the title (group t of s08-f1-breaks.json): 15 run. 9 noticed: t0-t5, t8, t10, t12. Not noticed: t6 and t9 (a sound in the wrong second: now red in tools/assets/test_soundscape.py), t7 (see above), t11 (the message says noon, the slip still says 16:12: not judged), t13 (the chat says 0:09 for a note of 14 s: no rule compares them), t14 (no harm found).
+P62.08, breaks in the title (group t of s08-p6207-10-breaks.json): 15 run. 9 noticed: t0-t5, t8, t10, t12. Not noticed: t6 and t9 (a sound in the wrong second: now red in tools/assets/test_soundscape.py), t7 (see above), t11 (the message says noon, the slip still says 16:12: not judged), t13 (the chat says 0:09 for a note of 14 s: no rule compares them), t14 (no harm found).
 P62.08, breaks in the code (group c): c0 noticed, c1 to c10 not run.
 P62.09 and P62.10 (groups e1, e2, e3 of B1, n9, n10 new): none run by F1. The tests of B1 ran green on whole code and are in f03880261.
-s08-f1-q.py runs one break at a time in a copy; its paths are those of this session and it needs the class paths of cp.init.gradle.
+s08-lead-tools/q.py runs one break at a time in a copy; its paths are those of this session and it needs the class paths of cp.init.gradle.
 
 diff --git a/sim/src/test/kotlin/studio/sim/BenchAnswersTest.kt b/sim/src/test/kotlin/studio/sim/BenchAnswersTest.kt
 index b2ab5fff2..10700ba5f 100644

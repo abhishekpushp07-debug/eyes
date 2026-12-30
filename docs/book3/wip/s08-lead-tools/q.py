@@ -1,7 +1,8 @@
 """Breaks one at a time and out of the tree: compiles the broken file over the built classes, or copies the title with a break in it, and runs test classes.
 q.py <json> <group> <module cp name> <TestClass> ...     list: {"group": [[file, old, new], ...]}"""
 import glob, json, os, re, shutil, subprocess, sys, tempfile
-R='/home/user/s08-w1/'; S='/tmp/claude-0/s/927380556413/scratchpad/f1/'
+# First once in the tree: ./gradlew -I docs/book3/wip/s08-lead-tools/cp.init.gradle :sim:printCp :engine:printCp :script:compiler:printCp (it writes the class paths to $S08_Q).
+R=os.getcwd()+'/'; S=os.environ.get('S08_Q','/tmp/s08-q')+'/'
 c=os.path.expanduser('~/.gradle/caches/modules-2/files-2.1/')
 def jar(g,n,v): return glob.glob(f'{c}{g}/{n}/{v}/*/{n}-{v}.jar')[0]
 def ver(k): return re.search(rf'^{k} = "(.*)"',open(R+'gradle/libs.versions.toml').read(),re.M)[1]
@@ -12,7 +13,7 @@ plug=glob.glob(c+f'org.jetbrains.kotlin/kotlin-serialization-compiler-plugin-emb
 env={**os.environ,'JAVA_TOOL_OPTIONS':'','_JAVA_OPTIONS':''}
 def module(f): return f.split('/src/')[0]
 def run(brk, cp, tests):
-    d=tempfile.mkdtemp(dir=S+'q'); root=d+'/root'; over=d+'/over'; os.makedirs(over); os.makedirs(root)
+    os.makedirs(S+'q',exist_ok=True); d=tempfile.mkdtemp(dir=S+'q'); root=d+'/root'; over=d+'/over'; os.makedirs(over); os.makedirs(root)
     try:
         open(root+'/settings.gradle.kts','w').close()
         shutil.copytree(R+'titles/_fixtures',root+'/titles/_fixtures')

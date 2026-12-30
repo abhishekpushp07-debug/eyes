@@ -1,5 +1,5 @@
-NOTHING IN THIS PATCH HAS RUN OR BEEN COMPILED. Tests of breaker K3 (S08), pause of 30 December 2026, 12:22 UTC, on top of 915f9990b, with `git apply`.
-Only one run of K3 came to its end: group m1_has_run of s08-k3-breaks.json (9 breaks) against the 71 bench tests of :media as they stand in the tree.
+BASE: tried with `git apply --check` on 45ab736b0 (book3/s08), 30 December 14:45 UTC, it applies. NOTHING IN THIS PATCH HAS RUN OR BEEN COMPILED. Tests of breaker K3 (S08), pause of 30 December 2026, 12:22 UTC, on top of 915f9990b, with `git apply`.
+Only one run of K3 came to its end: group m1_has_run of s08-p6213-24-breaks.json (9 breaks) against the 71 bench tests of :media as they stand in the tree.
 P62.13, :media (tests only):
   LayerPcmTest.twoThatOpenAtTheSameMoment...: the test in the tree stayed GREEN with one shared file name. Here both meet closer to the opening; whether that is enough is not shown.
   HeardAgainTest: a strip that is stopped when the plug is back must also stand still. The test in the tree stayed GREEN when it ran on unseen.

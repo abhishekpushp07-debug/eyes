@@ -1,5 +1,7 @@
 # S10's three mends, broken by S08 (30 December, 07:34 to 08:14 UTC)
 
+**Taken in:** S10 mended both faults and took all fourteen tests (843082774). The patch and the list of breaks are gone from here; `git show 45ab736b0:docs/book3/wip/s08-breaks-s10.json` has the list.
+
 Tree `origin/book3/s10` ae3211c73, nothing of ours in it. Broken by the lead of S08, who built none of the three mends; the bench page itself is ours. Clean before: 65 tests on Android, 0 failed.
 **42 breaks: 24 caught. 12 not caught, and a test for each is in `s08-breaks-s10.patch` (seen red with its break, green without). 6 not caught where I found no harm.**
 The patch (tests only, base ae3211c73) has 14 tests: 12 green on S10's code, **2 red, because they show faults**. The breaks stand in `s08-breaks-s10.json`, run with `s08-lead-tools/batch.py`.

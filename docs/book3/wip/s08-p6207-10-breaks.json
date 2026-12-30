@@ -97,7 +97,7 @@
   ],
   [
    "titles/_fixtures/p62/seasons/s1/e1.story",
-   "? TAPE \u00b7 Who had the ladder?\n- [ok] The one who was never in the mill => Una: \"That is what I think too.\"\n- [x] Nobody => Una: \"It did not walk.\"\n",
+   "? TAPE · Who had the ladder?\n- [ok] The one who was never in the mill => Una: \"That is what I think too.\"\n- [x] Nobody => Una: \"It did not walk.\"\n",
    ""
   ],
   [
@@ -386,6 +386,145 @@
    "engine/src/main/kotlin/studio/engine/bench/Bench.kt",
    "SoundBench.frameAt(ms))",
    "SoundBench.frameAt(ms), 25)"
+  ]
+ ],
+ "s": [
+  [
+   "titles/_fixtures/p62/seasons/s1/e1.bind.toml",
+   "form = \"rooms\"\n",
+   ""
+  ]
+ ],
+ "p6207": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "for (one in listOf(about, other))",
+   "for (one in listOf(about))"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundBinding.kt",
+   "(own.left == own.right) != (side == SoundSide.MIDDLE)",
+   "false"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundBinding.kt",
+   "if (side == SoundSide.RIGHT) own.right else own.left",
+   "own.left"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundBinding.kt",
+   "if (!call.knows(note)) return null",
+   ""
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundBinding.kt",
+   "HALF_A_SECOND = \"0.5\"",
+   "HALF_A_SECOND = \"2\""
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundBinding.kt",
+   "call.knows(note) && side in SIDES",
+   "call.knows(note)"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "answer.frame - answer.within..answer.frame + answer.within",
+   "answer.frame - answer.within..answer.frame"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "question.about.bench.marks\n                .filter { SoundBench.frameAt",
+   "question.about.bench.marks\n                .filter { it.channel != null && SoundBench.frameAt"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "bench.marks.filter { bench.side(it) == side }",
+   "bench.marks"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "one.marks(LayerKind.ROOM)",
+   "one.bench.marks"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "place.clip != about.note ||",
+   "false ||"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "told(question)\n",
+   "\n"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "asked.options.any { option",
+   "asked.options.all { option"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "takeIf { it.from == it.to }",
+   "takeIf { true }"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "clip != note) return wrongForm",
+   "clip == null) return wrongForm"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundRules.kt",
+   "kind == LayerKind.VOICE) {",
+   "kind == LayerKind.ROOM) {"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundRules.kt",
+   "for (gap in sound.measured.breaks)",
+   "for (gap in emptyList<Long>())"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundRules.kt",
+   "if (faults.isEmpty()) files",
+   "if (true) files"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt",
+   "private fun layered(note: AssetId) = AssetId(\"${note.value}-layers\")",
+   "private fun layered(note: AssetId) = AssetId(\"${note.value}\")"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt",
+   "it.bench(note, emptyList()).valid()",
+   "true"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt",
+   "-(-lengthMs).floorDiv(SoundBench.FRAME_MS)",
+   "lengthMs / SoundBench.FRAME_MS"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt",
+   "facts.durationMs / SECOND} s",
+   "facts.durationMs} s"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundBinding.kt",
+   "(from * SECOND).roundToLong()",
+   "(from * SECOND).toLong()"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundBinding.kt",
+   "takeIf { side == SoundSide.MIDDLE }",
+   "takeIf { true }"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundBinding.kt",
+   "Regex(\"\"\"\\d{1,3}(\\.\\d+)?\"\"\")",
+   "Regex(\"\"\"\\d{1,2}(\\.\\d+)?\"\"\")"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundBinding.kt",
+   "into.put(episode.pack.header.episode, SoundTable.TABLE, SoundTable(benches, rows.hour))",
+   "into.put(episode.pack.header.episode, SoundTable.TABLE, SoundTable(benches, emptyList()))"
   ]
  ]
 }

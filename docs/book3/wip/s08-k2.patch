@@ -1,4 +1,4 @@
-NOTHING OF THIS HAS RUN OR COMPILED (K2, 30 Dec, paused 12:22 UTC while the build waited for the lock). Tests only, for P62.14 to 20; holds s08-b2-not-run.patch too. Without it 157 bench tests were green on the desk.
+BASE: tried with `git apply --check` on 45ab736b0 (book3/s08), 30 December 14:45 UTC, it applies. NOTHING OF THIS HAS RUN OR COMPILED (K2, 30 Dec, paused 12:22 UTC while the build waited for the lock). Tests only, for P62.14 to 20; holds the test of the reader before it too. Without it 157 bench tests were green on the desk.
 
 diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchDrawnTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchDrawnTest.kt
 new file mode 100644

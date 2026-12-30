@@ -368,11 +368,6 @@
    "{ it.knowsHead }) { it.copy(knowsFaders = true) }"
   ],
   [
-   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
-   "        benches[owner] = known\n",
-   ""
-  ],
-  [
    "app/src/main/kotlin/studio/app/book3/BenchVoice.kt",
    "private const val UNUSED = 0",
    "private const val UNUSED = 100"

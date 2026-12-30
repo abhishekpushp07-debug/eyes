@@ -348,5 +348,170 @@
    "day.floorDiv(MINUTE_MS)",
    "(day + MINUTE_MS / 2).floorDiv(MINUTE_MS)"
   ]
+ ],
+ "P62.16+20 T": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
+   "last = if (runs) atMs else NOWHERE",
+   "last = atMs"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
+   "atMs >= from + mark.readingMs",
+   "atMs >= maxOf(from, mark.toMs) + mark.readingMs"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
+   "row.maxBy(since::getValue)",
+   "row.minBy(since::getValue)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
+   "JUMP_MS = 1_000L",
+   "JUMP_MS = 5_000L"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/RoomsDesk.kt",
+   "compareBy(::quiet, { -abs(it - lengthMs / MIDDLE) })",
+   "compareBy({ -quiet(it) }, { -abs(it - lengthMs / MIDDLE) })"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/RoomsDesk.kt",
+   "HALF_MS = 4_000L",
+   "HALF_MS = 3_000L"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/RoomsPage.kt",
+   ".copy(broken = desk.broken || desk.mute)",
+   ".copy(broken = desk.broken)"
+  ]
+ ],
+ "P62.18 turn": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Hands.kt",
+   "abs(to) < STOP",
+   "abs(to) < 0f"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Hands.kt",
+   "to > whole - STOP",
+   "to > whole"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Hands.kt",
+   "ink(kind) * share(slice.sides(kind))",
+   "ink(kind)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Slices.kt",
+   "fromMs - it.toMs else it.fromMs - toMs",
+   "it.fromMs - toMs else it.fromMs - toMs"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Slices.kt",
+   "it.fromMs - FREE_MS <= fromMs && it.toMs + FREE_MS >= toMs",
+   "it.fromMs <= fromMs && it.toMs >= toMs"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/MarkBar.kt",
+   "if (meant) press()",
+   "press()"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt",
+   "!desk.bench.carries(form)",
+   "false"
+  ]
+ ],
+ "k2 X1": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
+   "val shift = middle - tape.px(place)\n                        tape(shift, hands())",
+   "val shift = middle - tape.px(place)\n                        tape(shift - figures.height, hands())"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
+   "        placeMs = ms\n        toldMs = ms\n",
+   "        placeMs = ms\n"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "val end = size.width * hands().ink(kind)",
+   "val end = size.width * (WHOLE - hands().ink(kind))"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "Hands.NONE..Hands.FULL, Hands.STEPS - NEXT)",
+   "Hands.NONE..Hands.FULL, Hands.STEPS / 2 - NEXT)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "            desk.bench.layers\n                .map { it.kind }\n                .sorted()\n",
+   "            LayerKind.entries\n                .filter { desk.bench.lengthMs > START }\n                .sorted()\n"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/WrittenSound.kt",
+   "if (side != SoundSide.RIGHT) drawRect(light, Offset.Zero, ear)\n                if (side != SoundSide.LEFT)",
+   "if (side != SoundSide.LEFT) drawRect(light, Offset.Zero, ear)\n                if (side != SoundSide.RIGHT)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt",
+   "clock.pressed(hour, meant() ?: reel.placeMs)",
+   "clock.pressed(hour, reel.placeMs)"
+  ]
+ ],
+ "k2 X2": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/TapeBrush.kt",
+   "if (mark.hollow) drawCircle",
+   "if (!mark.hollow) drawCircle"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/TapeBrush.kt",
+   "ink, hands.ink(kind, slice))",
+   "ink, if (slice.toMs > START) hands.ink(kind) else ORIGIN)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/TapeBrush.kt",
+   "fog(shift) { hands.fog(front, it) }",
+   "fog(shift) { hands.fog(front) }"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Turn.kt",
+   "rotate(now.turn / Hands.FULL * WIDEST)",
+   "rotate(-now.turn / Hands.FULL * WIDEST)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/RoomsPage.kt",
+   "{ words.ask(!reasons.shown) }",
+   "{ words.ask(true) }"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/WrittenSound.kt",
+   "lane(lanes[LayerKind.ROOM].orEmpty(), bench, opening)\n            Column {\n                lane(lanes[LayerKind.BEHIND]",
+   "lane(lanes[LayerKind.BEHIND].orEmpty(), bench, opening)\n            Column {\n                lane(lanes[LayerKind.ROOM]"
+  ]
+ ],
+ "k2 memory": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt",
+   "if (by == By.WORDS && began != null) seek(began)",
+   "if (began != null) seek(began)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
+   "private const val EDGE = 28",
+   "private const val EDGE = 12"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
+   "shown && (phone.captions || asked == true) -> By.BOTH",
+   "shown && phone.captions -> By.BOTH"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt",
+   "mark = mark.set(began ?: reel.placeMs, bench.lengthMs)",
+   "mark = mark.set((if (by == By.EAR) began else null) ?: reel.placeMs, bench.lengthMs)"
+  ]
  ]
 }

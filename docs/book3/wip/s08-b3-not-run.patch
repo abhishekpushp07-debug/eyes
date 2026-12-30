@@ -1,4 +1,4 @@
-NOT RUN GREEN. Tests of breaker B3 (S08) as they stood at the pause of 30 December 2026, 06:06 UTC. On top of ab71b35ec, with `git apply`.
+BASE: tried with `git apply --check` on 45ab736b0 (book3/s08), 30 December 14:45 UTC, it applies. NOT RUN GREEN. Tests of breaker B3 (S08) as they stood at the pause of 30 December 2026, 06:06 UTC. On top of ab71b35ec, with `git apply`.
 BenchLeaveTest (P62.21): red, 3 of 4, because the page never opened in DoorStory(night = true). Whether the fixture or the door is at
   fault was not found out. aPlaceThatIsGoneForAMoment... was green.
 BenchWalkTest.byTheHandleInTheChatBeforeAnybodyAsks (P62.24): red, because the second pull on the handle timed out. The scroll before
