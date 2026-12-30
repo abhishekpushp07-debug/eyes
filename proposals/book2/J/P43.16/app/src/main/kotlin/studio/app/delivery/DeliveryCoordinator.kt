@@ -10,6 +10,7 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardOpenOption.WRITE
 import java.security.MessageDigest
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import studio.platform.net.Connectivity
@@ -263,9 +264,11 @@ internal interface DeliveryWriter : PackDelivery {
         r.current(this) && writer === installationWriter && installationsCurrent && generation(id) == generation &&
             state(id).value == DeliveryState.Installed && discards.none { it.attempt.id == id }
 
-    /** Carry the original request through any delayed handoff and commit on the serialized writer. */
-    fun recordVerification(request: Request, writer: Any, id: UnitId, generation: Long, valid: Boolean) =
-        canVerify(request, writer, id, generation) && recordVerification(writer, id, generation, valid)
+    /** Keep the original caller through any delay. Commit without suspension on the serialized writer. */
+    fun recordVerification(
+        request: Request, writer: Any, id: UnitId, generation: Long, valid: Boolean, caller: CoroutineContext,
+    ) = canVerify(request, writer, id, generation) && caller.isActive &&
+        recordVerification(writer, id, generation, valid)
 
     /** Uninterrupted effect. Match the original installation receipt before settling either verdict. */
     fun recordVerification(writer: Any, id: UnitId, generation: Long, valid: Boolean): Boolean
@@ -291,9 +294,9 @@ internal class DeliveryCoordinator(
         return port.stopping || port.requestStop(client, attempt)
     }
 
-    private fun checked(r: Request, writer: Any, file: File): Long? {
+    private fun checked(r: Request, writer: Any, file: File, caller: CoroutineContext): Long? {
         fun ownsBinding() = current(r) && writer === port.installationWriter && port.installationsCurrent
-        if (!ownsBinding()) return null
+        if (!caller.isActive || !ownsBinding()) return null
         val id = file.id
         if (port.state(id).value != DeliveryState.Installed || port.discards.any { it.attempt.id == id }) return null
         val generation = port.generation(id) ?: return null
@@ -301,14 +304,15 @@ internal class DeliveryCoordinator(
         var failure: DeliveryFailure? = null
         val ok = file.storage.installed(generation) != null || file.storage.install(generation) { path, hash ->
             failure = verifyUnit(path, hash, supported, inspect)
-            failure == null && live()
+            failure == null && live() && caller.isActive
         }
         if (!ok && failure != DeliveryFailure.Integrity) return null
-        return generation.takeIf { port.recordVerification(r, writer, id, generation, ok) && ok }
+        return generation.takeIf { port.recordVerification(r, writer, id, generation, ok, caller) && ok }
     }
 
     suspend fun reconcile(r: Request): EpisodeAccess? {
-        if (!current(r) || r.epoch <= 0) return null
+        val caller = currentCoroutineContext()
+        if (!caller.isActive || !current(r) || r.epoch <= 0) return null
         val writer = port.installationWriter
         val bound = port.installationsCurrent
         // Drain retired versions too. A press predating disposal cannot authorize the replacement.
@@ -345,7 +349,7 @@ internal class DeliveryCoordinator(
         val relevant = (source + target).distinctBy { it.id }
         val inventory = if (!bound || r.appTooOld) emptyMap() else
             relevant.mapNotNull { file ->
-                checked(r, writer, file)?.let { file.id to it }
+                checked(r, writer, file, caller)?.let { file.id to it }
             }.toMap()
         val verified = inventory.keys
         fun stillVerified(): Boolean {
@@ -391,6 +395,14 @@ internal class DeliveryCoordinator(
             (desired !is Fetch || desired.file != active.id.key())
         if (!current(r) || active !== port.active || receipt !== port.reserved) return null
         val cancel = !eligible || obsolete || decision is CancelPartial
+        if (!caller.isActive) {
+            port.receipts.consume(r.epoch)
+            // A partial inspection cannot disqualify an existing transfer. Independent withdrawals still apply.
+            val withdrawn = network == Network.Offline ||
+                network == Network.Metered && !r.allowMetered && once == null
+            if (active != null && (!eligible || transfer?.fits == false || withdrawn)) stop(active)
+            return null
+        }
         if (!stillVerified()) {
             port.receipts.consume(r.epoch)
             if (active != null && (!active.current || cancel)) stop(active)
@@ -410,7 +422,6 @@ internal class DeliveryCoordinator(
                 if (state is DeliveryState.NotInstalled || state is DeliveryState.Failed) {
                     val metered = r.allowMetered || network == Network.Metered && decision.current && next.id == r.once
                     // The press is already spent. Never substitute a newer selection when this handoff resumes.
-                    val caller = currentCoroutineContext()
                     var pending = true
                     try {
                         val admitted = port.fetch(next.id, metered) {
@@ -435,6 +446,6 @@ internal class DeliveryCoordinator(
         val chapter = ChapterDelivery(id, target.map { RequiredFile(it.id, it.bytes) },
             target.associate { it.id to port.state(it.id).value }, verified,
             r.appTooOld, r.released, r.owned, short)
-        return access.access(r.title, id, r.completed, chapter).takeIf { stillVerified() && current(r) }
+        return access.access(r.title, id, r.completed, chapter).takeIf { stillVerified() && current(r) && caller.isActive }
     }
 }

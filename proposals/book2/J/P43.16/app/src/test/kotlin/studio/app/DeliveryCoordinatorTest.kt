@@ -2,6 +2,7 @@ package studio.app
 
 import java.nio.file.Files
 import java.security.MessageDigest
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -45,6 +46,7 @@ class DeliveryCoordinatorTest {
     private var interruptScan = false
     private val starts = mutableListOf<UnitId>()
     private var free = 51_000_000L
+    private val verified = mutableListOf<ForegroundAttempts.Dispatch>()
     private var checked = 0
     private var physicalGeneration = 0L
     private var epoch = 0L
@@ -122,16 +124,16 @@ class DeliveryCoordinatorTest {
             return true
         }
         override fun recordVerification(
-            request: Request, writer: Any, id: UnitId, generation: Long, valid: Boolean,
+            request: Request, writer: Any, id: UnitId, generation: Long, valid: Boolean, caller: CoroutineContext,
         ): Boolean {
             beforeVerdict()
-            return super.recordVerification(request, writer, id, generation, valid)
+            return super.recordVerification(request, writer, id, generation, valid, caller)
         }
         override fun recordVerification(writer: Any, id: UnitId, generation: Long, valid: Boolean): Boolean {
             if (writer !== installationWriter || !installationsCurrent ||
                 state(id).value != DeliveryState.Installed) return false
             val settled = installations.verify(id, generation, generations[id], valid) { issued ->
-                transport.verify(writer, issued, generation, valid, now)
+                transport.verify(writer, issued, generation, valid, now).also { if (it) verified.add(issued) }
             }
             if (!settled) return false
             bound = bound.filterNot { it.attempt.id == id }
@@ -215,11 +217,11 @@ class DeliveryCoordinatorTest {
         return port.discards.single { it.attempt === attempt }
     }
 
-    private fun open(): DeliveryCoordinator {
+    private fun open(client: Any = Any()): DeliveryCoordinator {
         owner = SettledGenerations(settledDir)
         restore()
         port.receipts = DispatchReceipts(temp.root.toPath())
-        port.client = Any()
+        port.client = client
         port.request = null
         return DeliveryCoordinator(port, link, room, AccessPolicy { 0L }, 1..1) { chapter, stream ->
             checked++
@@ -1649,7 +1651,7 @@ class DeliveryCoordinatorTest {
             check(runBlocking { app.reconcile(newer) } == EpisodeAccess.Ready)
             check(owner.confirms(id, generation) && port.installationWriter === writer)
         }
-        check(!port.recordVerification(original, writer, id, generation, false)) {
+        check(!port.recordVerification(original, writer, id, generation, false, coroutineContext)) {
             "a delayed failure retired the committed replacement"
         }
         check(port.transport.pending().isEmpty() && owner.confirms(id, generation))
@@ -1933,4 +1935,132 @@ class DeliveryCoordinatorTest {
 
     @Test fun cancelledAdmissionCannotConsumeTheNewerReceipt() =
         delayedAdmission(cancel = true, changeReceipt = true)
+
+    private data class Shell(val label: String)
+
+    private fun interruptedVerification(point: String) = runBlocking {
+        val id = file(1)
+        val old = open(Shell("home"))
+        val press = select(id, Trigger.CurrentRequested)
+        check(old.reconcile(press) is Downloading)
+        val issued = checkNotNull(port.transport.active)
+        arrive(id)
+        val pending = port.transport.pending().single()
+        val writer = port.installationWriter
+        val generation = pending.generation
+        check(pending.attempt === issued && issued.client === press.client && issued.number == 1)
+        val original = select(id, Trigger.CurrentRequested)
+        var returned = false
+        var granted: EpisodeAccess? = null
+        val child = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            val cancel = { coroutineContext[kotlinx.coroutines.Job]!!.cancel() }
+            when (point) {
+                "inspect" -> inspecting = cancel
+                "marker" -> beforeVerdict = cancel
+                "settled" -> afterCheck = { cancel() }
+                else -> error(point)
+            }
+            granted = old.reconcile(original)
+            returned = true
+        }
+        child.join()
+        check(child.isCancelled && returned && granted == null) { "cancelled at $point returned $granted" }
+        inspecting = {}
+        beforeVerdict = {}
+        afterCheck = {}
+        val settled = point == "settled"
+        check((storage(id).storage.installed(generation) != null) == (point != "inspect"))
+        check(owner.confirms(id, generation) == settled && verified.size == if (settled) 1 else 0)
+        if (!settled) check(port.transport.pending().single().attempt === issued)
+        files[0] = storage(id)
+        val fresh = open(Shell("home"))
+        check(port.client == original.client && port.client !== original.client && port.installationWriter !== writer)
+        check(fresh.reconcile(original) == null && old.reconcile(original) == null)
+        check(!port.recordVerification(original, writer, id, generation, true, coroutineContext))
+        val newPress = select(id, Trigger.CurrentRequested)
+        check(old.reconcile(newPress) == null)
+        generations[id] = generation + 1
+        check(fresh.reconcile(newPress) == null && port.receipts.committed() == newPress.epoch)
+        check(verified.size == if (settled) 1 else 0)
+        generations[id] = generation
+        repeat(2) { check(fresh.reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready) }
+        check(verified.single() === issued && owner.confirms(id, generation) && port.transport.pending().isEmpty())
+        check(checked == if (point == "inspect") 2 else 1)
+        check(starts == listOf(id) && stops == 0 && port.reserved == null && port.beginForeground(1))
+    }
+
+    @Test fun cancellationDuringInspectionLeavesOnlyTheJournal() = interruptedVerification("inspect")
+
+    @Test fun cancellationAfterTheMarkerRetainsTheOriginalCharge() = interruptedVerification("marker")
+
+    @Test fun cancellationAfterSettlementCannotPublishAccess() = interruptedVerification("settled")
+
+    private fun revokeDuringScan(revoke: Boolean) = runBlocking {
+        val retiring = file(1)
+        val replacement = file(1, 2)
+        val app = open()
+        check(app.reconcile(select(retiring, Trigger.CurrentRequested)) is Downloading)
+        val first = checkNotNull(port.active)
+        arrive(retiring)
+        val generation = generations.getValue(retiring)
+        link.set(Link.Metered)
+        check(app.reconcile(select(replacement, Trigger.CurrentRequested, always = true)) is Downloading)
+        val issued = checkNotNull(port.transport.active)
+        terminal(first, generation)
+        check(temp.root.toPath().resolve(generation.toString()).toFile().deleteRecursively())
+        val request = select(replacement, Trigger.CurrentRequested, always = !revoke)
+        val child = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            scanning = { coroutineContext[kotlinx.coroutines.Job]!!.cancel() }
+            check(app.reconcile(request) == null)
+        }
+        child.join()
+        check(child.isCancelled && port.request === request && port.transport.active === issued)
+        check(port.transport.pending().isEmpty() && !port.beginForeground(1))
+        check(stopping == revoke && stops == (if (revoke) 1 else 0)) {
+            "revoked=$revoke stops=$stops active=${port.transport.active === issued}"
+        }
+        if (revoke) {
+            check(cancelled === issued && !port.terminal(first))
+            drain()
+        }
+        check(starts == listOf(retiring, replacement))
+    }
+
+    @Test fun revokedConsentDuringCancelledRescanStillRequiresExactStop() = revokeDuringScan(true)
+
+    @Test fun permittedTransferSurvivesCancelledRescan() = revokeDuringScan(false)
+
+    private fun interruptedRecheck(revoke: Boolean) = runBlocking {
+        val first = file(1)
+        val second = file(1, name = "part")
+        val app = open()
+        arrive(first)
+        link.set(Link.Metered)
+        check(app.reconcile(select(second, Trigger.CurrentRequested, always = true)) is Downloading)
+        val issued = checkNotNull(port.transport.active)
+        val generation = generations.getValue(first)
+        check(!storage(first).storage.install(generation) { _, _ -> false })
+        val request = select(second, Trigger.CurrentRequested, always = !revoke)
+        val child = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            inspecting = { coroutineContext[kotlinx.coroutines.Job]!!.cancel() }
+            check(app.reconcile(request) == null)
+        }
+        child.join()
+        check(child.isCancelled && port.request === request && port.transport.active === issued)
+        check(storage(first).storage.installed(generation) == null && storage(first).storage.history(1) != null)
+        check(stopping == revoke && stops == (if (revoke) 1 else 0))
+        if (!revoke) {
+            check(cancelled == null && port.active === issued.transfer)
+            return@runBlocking
+        }
+        check(cancelled === issued)
+        drain()
+        inspecting = {}
+        check(open().reconcile(select(second, Trigger.CurrentRequested)) !is Downloading)
+        check(storage(first).storage.installed(generation) != null && starts == listOf(second))
+    }
+
+    @Test fun interruptedRecheckStillHonoursMeteredWithdrawal() = interruptedRecheck(true)
+
+    @Test fun permittedTransferSurvivesInterruptedRecheck() = interruptedRecheck(false)
 }
