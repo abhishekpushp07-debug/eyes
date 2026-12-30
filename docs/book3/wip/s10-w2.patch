@@ -8,6 +8,7 @@ commit 9aab1bbd WIP P64.24: a piece of a filmed call carries its measures, one f
 commit 12368353 P64.18: A piece of a filmed call carries what a phone needs to play it
 commit 3b2a2ee6 WIP P64.24: the filmed call lives in a copy that the test compiles, and p64 has nobody's yes
 commit 3896c704 WIP P64.24: the clips of the copy
+commit 3ddf2ad9 WIP P64.24: the walk with traces in it (DEBUG lines go before the pocket is done)
 
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
 index 9088b932..ea62810a 100644
@@ -255,10 +256,10 @@ index 00000000..3add6bfe
 +private const val FIRST = 0
 diff --git a/app/src/test/kotlin/studio/app/P64Film.kt b/app/src/test/kotlin/studio/app/P64Film.kt
 new file mode 100644
-index 00000000..0fe8e2bf
+index 00000000..b4f29d9d
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/P64Film.kt
-@@ -0,0 +1,161 @@
+@@ -0,0 +1,171 @@
 +package studio.app
 +
 +import android.app.Application
@@ -276,6 +277,8 @@ index 00000000..0fe8e2bf
 +import org.robolectric.shadows.ShadowMediaCodec
 +import org.robolectric.shadows.ShadowMediaCodecList
 +import studio.engine.session.CallState
++import studio.engine.session.callPiece
++import studio.engine.session.callScript
 +import studio.kernel.Outcome
 +import studio.script.compiler.emit.Emitter
 +import studio.script.compiler.read.ManifestReader
@@ -295,6 +298,7 @@ index 00000000..0fe8e2bf
 +    private val app: Application = RuntimeEnvironment.getApplication()
 +    private val given = ConcurrentLinkedQueue<String>()
 +    private val windows = mutableSetOf<SurfaceView>()
++    private val calls = java.util.concurrent.atomic.AtomicInteger()
 +
 +    /** The clips of which the decoder has got a picture that no other clip has. */
 +    val played: Set<String>
@@ -322,9 +326,15 @@ index 00000000..0fe8e2bf
 +    /** The story goes on as long as it wants, and the player works on a thread of its own. */
 +    private fun SlicePlayer.waitFor(clip: String) {
 +        if (clip == broken) return
-+        advanceUntil("$clip on the screen, $played was") {
-+            window()?.let(::open)
-+            clip in played
++        runCatching {
++            advanceUntil("$clip on the screen, $played was") {
++                window()?.let(::open)
++                clip in played
++            }
++        }.onFailure {
++            val logs = org.robolectric.shadows.ShadowLog.getLogs().filter { l -> l.type >= 5 }.takeLast(25)
++                .joinToString("\n") { l -> "${l.tag}: ${l.msg} ${l.throwable}" }
++            error("DEBUG window=${window()} windows=$windows size=${window()?.width}x${window()?.height} given=${given.size} calls=$calls pieces=${state.callScript?.video?.pieces} at=${state.callPiece} loops=${Thread.getAllStackTraces().keys.map { t -> t.name }.filter { n -> "film" in n || "Exo" in n }} logs=$logs")
 +        }
 +    }
 +
@@ -363,6 +373,7 @@ index 00000000..0fe8e2bf
 +        ShadowMediaCodec.addDecoder(
 +            AVC,
 +            ShadowMediaCodec.CodecConfig(BUFFER, BUFFER) { from, to ->
++                calls.incrementAndGet()
 +                val picture = ByteArray(from.remaining()).also { from.duplicate().get(it) }
 +                if (picture.size > END + END) given += String(picture, picture.size - END, END, Charsets.ISO_8859_1)
 +                to.put(from)
@@ -466,7 +477,7 @@ index 5d3145c7..f5ac6f63 100644
 +    return Hash.fnv1a64(CanonicalJson.encode(JsonElement.serializer(), written).decodeToString())
 +}
 diff --git a/app/src/test/kotlin/studio/app/P64Walk.kt b/app/src/test/kotlin/studio/app/P64Walk.kt
-index 0c307feb..e5b0193c 100644
+index 0c307feb..6b1512fb 100644
 --- a/app/src/test/kotlin/studio/app/P64Walk.kt
 +++ b/app/src/test/kotlin/studio/app/P64Walk.kt
 @@ -8,14 +8,15 @@ import studio.engine.session.SessionStatus
@@ -501,12 +512,13 @@ index 0c307feb..e5b0193c 100644
      }
  
      private fun evening() {
-@@ -36,15 +38,27 @@ internal class P64Walk(
+@@ -36,15 +38,30 @@ internal class P64Walk(
          player.boot(TitleId("p64"))
          player.progress = ::phone
          for (input in plan.inputs) {
 -            player.reachDecision()
 +            player.reachDecision(::askedOnTheLine)
++            System.out.appendLine("DEBUG1 $input ${sight()}")
              player.settle(BOUNDARY)
              answer(input)
          }
@@ -525,12 +537,14 @@ index 0c307feb..e5b0193c 100644
 +
 +    /** Without a clock her question stays until he answers it, and nobody has to say "go on" before. */
 +    private fun askedOnTheLine(): Boolean =
-+        policy == TimePolicy.Untimed && player.state.call is CallState.Connected && player.state.interaction != null
++        player.state.run {
++            director.timePolicy == TimePolicy.Untimed && call is CallState.Connected && interaction != null
++        }
 +
      /** What stood on the phone when it went no further. */
      private fun sight(): String {
          val state = player.state
-@@ -68,10 +82,17 @@ internal class P64Walk(
+@@ -68,10 +85,17 @@ internal class P64Walk(
          }
          check(player.state.lastRejection == null) { "Refused: $input" }
          twin.apply(input)
@@ -548,6 +562,24 @@ index 0c307feb..e5b0193c 100644
      private fun hold(input: Input.Present) {
          val pin = P64Twin.pack.pins.single { it.id == input.pin }
          player.press("thing", find { it == pin.title })
+@@ -105,6 +129,7 @@ internal class P64Walk(
+         val state = player.state
+         val call = state.call
+         val sight = call.javaClass to (((call as? CallState.Connected)?.elapsedMs ?: STILL) > STILL)
++        if (call != CallState.Idle && sight != seen) System.out.appendLine("DEBUG2 $call ${state.director.mode}")
+         if (call != CallState.Idle && sight != seen) player.inCall(call)
+         seen = sight
+         if (call is CallState.Connected && policy == TimePolicy.Untimed) tap(words(P64Words.GO_ON))
+@@ -141,7 +166,8 @@ internal class P64Walk(
+     private fun words(key: String): String = Words.of(P64Twin.title.manifest.locale).text(key)
+ 
+     private companion object {
+-        const val BOUNDARY = 28
++        // Longer than a new turn of a call is deaf.
++        const val BOUNDARY = 32
+         const val HOLE = "{"
+         const val STILL = 0L
+         const val RING = "Wim is calling."
 diff --git a/app/src/test/kotlin/studio/app/P64WalkTest.kt b/app/src/test/kotlin/studio/app/P64WalkTest.kt
 index 9e96df37..edfcdf90 100644
 --- a/app/src/test/kotlin/studio/app/P64WalkTest.kt
