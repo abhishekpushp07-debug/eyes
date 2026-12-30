@@ -11,6 +11,7 @@ dependencies {
     implementation(project(":ui:phone"))
     implementation(project(":engine"))
     testImplementation(project(":media:video"))
+    testImplementation(libs.activity.compose)
 }
 
 tasks.withType<Test>().configureEach {

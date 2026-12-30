@@ -1,21 +1,15 @@
 package studio.ui.phone.examine
 
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.IntSize
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.query.ThreadRow
 import studio.kernel.StoryInstant
-import studio.script.model.ir.AssetRef
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Device
@@ -29,8 +23,6 @@ import studio.ui.phone.notify.NoticeGroup
 import studio.ui.phone.notify.NoticeStyle
 import studio.ui.phone.notify.NoticeTarget
 import studio.ui.phone.notify.rememberNoticeTheme
-import studio.ui.phone.plugin.ImageSlot
-import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.shell.PhoneTitle
 import studio.ui.phone.shell.WallpaperLayer
 import studio.ui.phone.shell.phoneWallpaperPalette
@@ -65,13 +57,13 @@ internal fun StrangerPhone.notices(closed: String): PersistentList<NoticeGroup<N
 @Composable
 internal fun strangerLock(
     phone: StrangerPhone,
-    images: ImageSlot?,
     touch: () -> Unit,
 ) {
     val closed = Studio.lexicon.text(P58Words.LOCK_CLOSED)
     val screen = remember(phone, closed) { LockScreen(phone.minute, phone.notices(closed)) }
     val book = remember(phone.title) { PhoneTitle(phone.title) }
-    val theme = rememberNoticeTheme(book, remember(phone, images) { { picture(phone, images) } })
+    // The wall is the one that the shell has brought with this phone, or there would be two pictures of one wall.
+    val theme = rememberNoticeTheme(book, wall)
     val style = remember(theme) { theme.lock.spoken() }
     // A full stack may reach the date, never touch it.
     lockSurface(screen, style, widgets = { Spacer(Modifier.height(Studio.dimens.space12)) }) { touch() }
@@ -81,24 +73,5 @@ internal fun strangerLock(
 private fun LockStyle<NoticeTarget>.spoken(): LockStyle<NoticeTarget> =
     LockStyle(NoticeStyle(card.palette, card.icon) { "${it.sender}. ${it.preview}" }, heading, insertionMs, wallpaper)
 
-@Composable
-private fun picture(
-    phone: StrangerPhone,
-    images: ImageSlot?,
-) {
-    val asset = remember(phone) { phone.wallpaper() }
-    if (asset == null || images == null) return wallpaper({ null }, phoneWallpaperPalette(), WallpaperLayer.Locked)
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        images.Image(asset, IntSize(constraints.maxWidth, constraints.maxHeight), Modifier.fillMaxSize(), null)
-    }
-}
-
-private fun StrangerPhone.wallpaper(): PhoneImage? {
-    val id = device.profile?.run { lockWallpaper ?: wallpaper } ?: return null
-    return title.assets[id.value]
-        ?.takeIf {
-            it.isNotBlank()
-        }?.let { PhoneImage(AssetRef(id.value, "image", false, hash = it)) }
-}
-
+private val wall: @Composable () -> Unit = { wallpaper({ null }, phoneWallpaperPalette(), WallpaperLayer.Locked) }
 private const val NONE = 0

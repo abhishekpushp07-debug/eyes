@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -34,6 +35,7 @@ private const val FILL = 1f
 internal fun albumList(
     gallery: Gallery,
     images: PhotoSlot?,
+    shelf: LazyListState,
     open: (Place) -> Unit,
 ) {
     val side = with(LocalDensity.current) { COVER.dp.roundToPx() }
@@ -43,7 +45,7 @@ internal fun albumList(
         remember(gallery, words) {
             gallery.albums + AlbumShelf(Place.Bin, gallery.title(Place.Bin, words), gallery.bin)
         }
-    StudioLazyColumn(albums.size, { "${albums[it].place}" }, { "album" }, Modifier.fillMaxSize()) { index ->
+    shelf.StudioLazyColumn(albums.size, { "${albums[it].place}" }, { "album" }, Modifier.fillMaxSize()) { index ->
         val album = albums[index]
         val said = album.spoken(words)
         val press = Modifier.clickable(role = Role.Button) { open(album.place) }

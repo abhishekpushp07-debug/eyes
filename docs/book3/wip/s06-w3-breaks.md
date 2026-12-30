@@ -46,55 +46,55 @@ Run 31 of 31: a test of the old head noticed 12, now 25.
 | no. | what was broken | noticed by |
 |---|---|---|
 | 41 | shell hears nothing of a miss | old: UnlockPluginTest "every wrong code on a seized phone takes its minutes, and after three the reasons are offered"; new: UnlockPluginTest "a code that was wrong before is still known when the pad comes back" |
-| 42 | a wrong code takes no minutes | not run yet |
+| 42 | a wrong code takes no minutes | old: UnlockPluginTest "every wrong code on a seized phone takes its minutes, and after three the reasons are offered"; new: UnlockPluginTest "a code that was wrong before is still known when the pad comes back" |
 | 43 | wrong code stays on the glass | old: UnlockPluginTest "every wrong code on a seized phone takes its minutes, and after three the reasons are offered" |
-| 44 | glass not emptied after an answer of the story | not run yet |
+| 44 | glass not emptied after an answer of the story | old: UnlockPluginTest "a code that the story answers leaves the glass"; new: UnlockPluginTest "a code that was wrong before is still known when the pad comes back" (+4) |
 | 45 | digits and pattern exchanged | old: UnlockPluginTest "a code that the story answers leaves the glass"; new: UnlockPluginTest "a code that was wrong before is still known when the pad comes back" (+3) |
-| 46 | pad forgets old tries when drawn | not run yet |
+| 46 | pad forgets old tries when drawn | old: UnlockPluginTest "a code that the story answers leaves the glass"; new: UnlockPluginTest "a code that was wrong before is still known when the pad comes back" (+4) |
 | 47 | pad forgets old tries when pressed | new: UnlockPluginTest "a code that was wrong before is still known when the pad comes back" |
-| 48 | too short is told as known | not run yet |
-| 49 | price one minute too high | not run yet |
-| 50 | a key or dot is not felt | not run yet |
-| 51 | felt twice | not run yet |
-| 52 | taken dot not said | not run yet |
-| 53 | line stays after the finger is gone | not run yet |
-| 54 | entered digits not read aloud | not run yet |
-| 55 | price line not read aloud | not run yet |
-| 58 | Delete takes everything | not run yet |
-| 59 | one place too many is filled | not run yet |
-| 60 | marked dot not said | not run yet |
+| 48 | too short is told as known | old: UnlockPluginTest "a code that the story answers leaves the glass"; new: UnlockPluginTest "a code that was wrong before is still known when the pad comes back" (+5) |
+| 49 | price one minute too high | old: UnlockPluginTest "a code that the story answers leaves the glass"; new: UnlockPluginTest "a code that was wrong before is still known when the pad comes back" (+5) |
+| 50 | a key or dot is not felt | old: UnlockPluginTest "a code that the story answers leaves the glass"; new: UnlockPluginTest "a code that was wrong before is still known when the pad comes back" (+5) |
+| 51 | felt twice | old: UnlockPluginTest "a code that the story answers leaves the glass"; new: UnlockPluginTest "a code that was wrong before is still known when the pad comes back" (+5) |
+| 52 | taken dot not said | new: PadNamesTest "a dot that belongs to the drawing says so" |
+| 53 | line stays after the finger is gone | old: UnlockPluginTest "a code that the story answers leaves the glass"; new: UnlockPluginTest "a code that was wrong before is still known when the pad comes back" (+5) |
+| 54 | entered digits not read aloud | new: PadNamesTest "the count and the price speak when they change" |
+| 55 | price line not read aloud | old: UnlockPluginTest "a code that the story answers leaves the glass"; new: UnlockPluginTest "a code that was wrong before is still known when the pad comes back" (+5) |
+| 58 | Delete takes everything | **none** |
+| 59 | one place too many is filled | old: UnlockPluginTest "a code that the story answers leaves the glass"; new: UnlockPluginTest "a code that was wrong before is still known when the pad comes back" (+4) |
+| 60 | marked dot not said | old: PadNamesTest "every dot can be pressed without a gesture and says its mark"; new: PadNamesTest "a dot that belongs to the drawing says so" |
 | 130 | tries of other episodes count | old: LockViewTest "anotherLockAndAnotherEpisodeCountTheirOwnTries" |
 | 132 | own misses forgotten beside those of the save | old: LockViewTest "theTriesInTheSaveCountForTheListOfReasons" |
-| 133 | answers of the story not counted | **none** |
-| 134 | price also where nobody counts (undoes the mend) | new: LockViewTest "aTryHasAPriceOnlyWhereSomebodyCountsTheMinutes" |
+| 133 | answers of the story not counted | old: UnlockPluginTest "a code that the story answers leaves the glass" |
+| 134 | price also where nobody counts (undoes the mend) | new: LockViewTest "aTryHasAPriceOnlyWhereSomebodyCountsTheMinutes" (+1) |
 | 135 | any text is a code | new: LockViewTest "onlyWhatThePadCanTypeIsACode" |
 | 136 | log shows the wrong codes | old: LockViewTest "neitherTheViewNorItsTextHoldsACode" |
-| 200 | lamp ignores less motion | not run yet |
-| 201 | finger marks not drawn | not run yet |
-| 203 | marks on keys not said | not run yet |
-| 204 | fast keys use an old state | not run yet |
+| 200 | lamp ignores less motion | new: PadGlassTest "the lamp passes over the glass, and without motion it has passed already" |
+| 201 | finger marks not drawn | new: PadGlassTest "the lamp passes over the glass, and without motion it has passed already" |
+| 203 | marks on keys not said | old: PadNamesTest "every key can be pressed and says its mark" |
+| 204 | fast keys use an old state | **none** |
 | 240 | pattern tells its length | old: LockViewTest "aPatternNeverSaysHowLongItIs" |
 
-Run 11 of 29: a test of the old head noticed 7, now 10.
+Run 29 of 29: a test of the old head noticed 20, now 27.
 
 ## P58.18 shut phone
 
 | no. | what was broken | noticed by |
 |---|---|---|
-| 71 | notice is read without its sender | not run yet |
-| 74 | hour of the story, not of the phone | not run yet |
-| 75 | pad comes back by itself after Back | not run yet |
-| 76 | any tool comes up at the glass | not run yet |
-| 77 | last visit forgotten | not run yet |
-| 78 | touch does not wake the glass | not run yet |
-| 79 | notices drop in one frame late | not run yet |
-| 82 | wall drawn whole and not cut (undoes the mend) | not run yet |
-| 83 | wall missing | not run yet |
-| 212 | previews shown though the phone hides them | not run yet |
-| 215 | count of a notice always 1 | not run yet |
-| 216 | notices of another phone | not run yet |
+| 71 | notice is read without its sender | old: ShutPhoneTest "a message that comes to a shut phone keeps nobody waiting and costs nothing"; new: ShutPhoneTest "in the largest letters the hour, the day and the notice stand whole on a small glass" |
+| 74 | hour of the story, not of the phone | new: ShutPhoneTest "a wrong code moves the hour on the glass" (+1) |
+| 75 | pad comes back by itself after Back | old: ShutPhoneTest "a message that comes to a shut phone keeps nobody waiting and costs nothing"; new: ShutPhoneTest "a wrong code moves the hour on the glass" (+2) |
+| 76 | any tool comes up at the glass | **none** |
+| 77 | last visit forgotten | **none** |
+| 78 | touch does not wake the glass | old: ShutPhoneTest "a message that comes to a shut phone keeps nobody waiting and costs nothing"; new: ShutPhoneTest "a wrong code moves the hour on the glass" (+5) |
+| 79 | notices drop in one frame late | **none** |
+| 82 | wall drawn whole and not cut (undoes the mend) | **none** |
+| 83 | wall missing | new: ShutPhoneTest "the wall of its owner lies behind the glass" |
+| 212 | previews shown though the phone hides them | old: ShutPhoneTest "a message that comes to a shut phone keeps nobody waiting and costs nothing"; new: ShutPhoneTest "in the largest letters the hour, the day and the notice stand whole on a small glass" (+1) |
+| 215 | count of a notice always 1 | old: StrangerLockTest "an owner who shows no previews still shows who wrote and how often" (+1) |
+| 216 | notices of another phone | old: StrangerLockTest "a message on another phone stays there" (+1) |
 
-Run 0 of 12: a test of the old head noticed 0, now 0.
+Run 12 of 12: a test of the old head noticed 6, now 8.
 
 ## P58.22 custody page
 
@@ -128,9 +128,18 @@ Run 4 of 4: a test of the old head noticed 3, now 4.
 ## Found on the way
 
 - Mended, red first: a key of the pad beat twice under a real finger (PadTouchTest "each digit is felt once ...": 1 expected, 2 felt).
-- Mended: a wrong code was answered with the word for an empty search. `tool.miss.unlock` has a word of its own now. AnswerMissTest asks for it; its red run without the mend did not report, so that proof is open.
+- Mended, red first: a wrong code was answered with the word for an empty search. `tool.miss.unlock` has a word of its own now (AnswerMissTest without it: 1 of 5 red, "Actual: No matches found.").
 - Mended: the list of albums forgot where it stood (break 224).
-- No fault: at letters 2.0 on 360 x 568 the keys of the pad are 66 dp in the app, the shut phone stands whole, every page of the photos passes the audit at 1.3 and 2.0 in three languages.
+- At letters 2.0 on 360 x 568 the keys of the pad are 66 dp in the app in English (Hindi: see below), the shut phone stands whole, every page of the photos passes the audit at 1.3 and 2.0 in three languages.
 - Not ours, open: at letters 2.0 on 360 x 568 the button that confirms in the sheet "Details" of a picture lies below the edge, and nothing says so.
 - Tests of s06-i-mends that were wrong themselves: PadTouchTest and PhotosScreenTest looked for dark dots under the dark theme, ShutPhoneTest measured the edge of the case, ExamMovesTest took warnings of the compiler for faults.
 - Dropped from s06-i-breaks: 160 to 166 (LockCheck, P58.08, not my pocket).
+
+## State at the stop
+
+- Break 82 undoes the wall mend of P58.18 and nobody noticed it: ShutPhoneTest does not see it, and ShutPhoneShotsTest wall, which should, was not run against it. So that mend is in the head without a red proof.
+- The runs held the tests on source with the breaks switched off (number 0). There: photos 27 tests, 0 failed; ShutPhoneTest, ShutFramesTest, StrangerLockTest, ExaminedHostTest 18, 0; CustodyPageTest 9, 0; LockViewTest 11, 0; ExamMovesTest 6, 0. The pads had 31 tests, 2 failed at number 0: "each digit is felt once ..." because the mend of the double beat was not in that source, and PadGlassTest "every key keeps the size of a finger ..." in Hindi at a height of 425 dp. Both are left out of the count above, so 58 and others may be noticed later. The second is open: either my 425 dp (497 measured in the app in English without bars, less 72 for bars) is too strict, or the keys do get smaller than 48 dp in Hindi at letters 2.0.
+- Clean source: all seven modules compiled; :ui:phone 28 tests, 1 failed (wall, second picture missing, since added, not run again). The runs of photos, pads, engine, sim and app on clean source were stopped before they reported.
+- Written for 9, 17, 23, 27 and 30: PhotosPageTest, in s06-w3-pads.patch, never compiled. 15 has only its pure half to test (Visit.go), no test yet. For 58 and 204 (two keys inside one frame) nothing is written.
+- Never ran: 160 to 166 (P58.08), all modules whole, PhotosShotsTest and PadShotsTest after the mends, detekt, mountCheck, checkGenericity, checkPurity, StudioLint, ShutPhoneShotsTest wall with both pictures, SeizedLockWalkTest in its last form (its half "the app is killed between two keys" was green once).
+- Next: `git apply docs/book3/wip/s06-w3-pads.patch`, compile :surfaces and :apps:photos, run unlock. and photos., then commit P58.11 and P58.12.

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -43,6 +44,9 @@ internal class Seat {
     var visit by mutableStateOf(Visit())
         private set
 
+    /** Where the list of the albums stands. The rows of a page have their spots in the visit. */
+    val shelf = LazyListState()
+
     fun move(step: (Visit) -> Visit) {
         visit = step(visit)
     }
@@ -66,7 +70,7 @@ internal fun photosScreen(
         Column(under.fillMaxSize()) {
             photosHeader(here.place, gallery, seat, back)
             when {
-                rows == null -> albumList(gallery, images) { to -> seat.move { it.go(to) } }
+                rows == null -> albumList(gallery, images, seat.shelf) { to -> seat.move { it.go(to) } }
                 rows.pictures.isEmpty() -> nothingIn(here.place)
                 else -> placeInGrid(rows, here.place, seat, tiles, images)
             }

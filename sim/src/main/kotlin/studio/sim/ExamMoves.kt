@@ -5,19 +5,23 @@ import kotlinx.serialization.json.intOrNull
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
+import studio.engine.vm.Vm
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.story.ExamTable
 
 /**
  * What a player can do with somebody else's phone besides answering: give it back unanswered when its time is over.
  * The robot never looks at things, because no look can change the story. Codes, right and wrong, are targets like any other.
  */
-internal object ExamMoves {
-    fun moves(
+internal object ExamMoves : MoveSource {
+    override fun moves(
         pack: EpisodePack,
         step: Step,
+        hand: Vm.Hand?,
     ): List<Move<Input>> {
+        if (ExamTable.TABLE.of(pack) == null) return emptyList()
         val index = (step.block as? Block.NeedsChoice)?.interaction ?: return emptyList()
         val option = pack.unanswered(index) ?: return emptyList()
         val right = pack.interactions[index].options[option].result == ChoiceResult.RIGHT

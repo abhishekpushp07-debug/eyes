@@ -9,6 +9,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Runnable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.runner.RunWith
@@ -71,10 +73,12 @@ import studio.ui.phone.shell.PhoneNavigator
 import studio.ui.testkit.ViewFrames
 import studio.ui.testkit.ViewHand
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** The whole app on a phone that lies on the table for two minutes. A first look at a picture takes one of them. */
 @RunWith(RobolectricTestRunner::class)
@@ -88,6 +92,7 @@ internal class PhotosPluginTest {
     private val chat = ThreadId("desk")
     private val app = AppId("photos")
     private val frames = ViewFrames()
+    private var read = 0
     private val alts = mapOf("gate" to "A gate", "yard" to "A yard", "shed" to "A shed")
 
     private fun at(minute: Int) = StoryInstant(may(9), StoryClock(minute))
@@ -188,6 +193,17 @@ internal class PhotosPluginTest {
             assertEquals(1, examination(state.value, title)?.left)
         }
 
+    /** A phone can hold thousands of pictures, and the finger waits for none of them. */
+    @Test
+    fun `the pictures are read beside the screen, and the gallery rings for none of them`() =
+        play { _, _ ->
+            assertTrue(read > 0)
+            assertEquals(
+                0,
+                photosApp(this, title, GalleryMedia(episode, null, null), Dispatchers.Unconfined).badge(state.value),
+            )
+        }
+
     private fun ComposeView.nodes() =
         (getChildAt(0) as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
 
@@ -223,7 +239,14 @@ internal class PhotosPluginTest {
                 time.advanceUntilIdle()
             }
             assertFalse(session.state.value.director.locked)
-            val background = checkNotNull(time.scope.coroutineContext[ContinuationInterceptor])
+            val clock = time.scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+            val background =
+                object : CoroutineDispatcher() {
+                    override fun dispatch(
+                        context: CoroutineContext,
+                        block: Runnable,
+                    ) = clock.dispatch(context, block).also { read++ }
+                }
             val plugin = photosApp(session, title, GalleryMedia(episode, PaintedPictures, null), background)
             val host = SessionPhoneHost(session, title, Nowhere, Unit) {}
             frames.mount { view ->

@@ -115,11 +115,13 @@ internal class CustodyPageTest {
 
         val dear = sample.exam(minutes = 9).copy(cost = LookCost(chat = 8, paper = 8, picture = 8))
         val later = listOf(2, 3).map { number -> played(sample.episode(dear, number = number)) }
-        val other = log.map { it.copy(episode = 2, target = Target.File(AssetId("paper-of-two"))) }
+        val other =
+            log.map { it.copy(episode = 2, target = Target.File(AssetId("paper-of-two"))) } +
+                log.first().copy(episode = 2)
         val now = CustodyPages(sample.title, log + other).finished(listOf(first) + later)
         assertEquals(then, now.filter { it.episode == 1 })
-        assertEquals(1, now.count { it.episode == 2 }, "The same thing in one examination is one line")
-        assertEquals(sample.at(540), now.last().at)
+        // The same thing in one examination is one line, and the next one waits for the price that this phone has.
+        assertEquals(listOf(sample.at(540), sample.at(548)), now.filter { it.episode == 2 }.map { it.at })
         val elsewhere = log.map { it.copy(season = "another") }
         assertEquals(then, CustodyPages(sample.title, elsewhere + log).finished(listOf(first)))
     }
@@ -134,10 +136,12 @@ internal class CustodyPageTest {
             rig.goOn(session)
             session.intent(Intent.Look(session.state.value.playback, Target.Text("0000")))
             rig.goOn(session)
-            assertEquals(1, session.custody(session.state.value, sample.title).size)
+            val open = session.state.value
+            assertEquals(1, session.custody(open, sample.title).size)
             assertEquals(emptyList(), rig.past(session), "It is not over yet")
             rig.answer(session)
             assertEquals(emptyList(), session.custody(session.state.value, sample.title), "The phone went back")
+            assertEquals(emptyList(), session.custody(open, sample.title), "Nor does an old frame bring it back")
             val old = session.state.value
             val then = rig.past(session)
             assertEquals(listOf(Kind.WRONG_CODE to sample.at(540)), then.map { it.kind to it.at })
@@ -230,6 +234,19 @@ internal class CustodyPageTest {
             time.perform(Intent.Look(frame.playback, sample.picture))
             val line = time.director.custody(time.director.state.value, sample.title).single()
             assertEquals(Triple(Kind.PICTURE, "Once more", sample.at(542)), Triple(line.kind, line.name, line.taken))
+        }
+    }
+
+    /** A picture that he saw in the files and in a message is called by its file. Nobody has taken a paper with a camera. */
+    @Test
+    fun aFileKeepsItsOwnNameAndAPaperHasNoMinuteOfACamera() {
+        for ((thing, taken) in listOf(sample.sheet to sample.at(542), sample.paper to null)) {
+            val sent = listOf(5, 7).map { AssetRef(thing.id.value, "image", placeholder = true, op = it) }
+            sample.open(sample.episode(art = sent, again = true)).use { time ->
+                time.perform(Intent.Look(time.director.state.value.playback, thing))
+                val line = time.director.custody(time.director.state.value, sample.title).single()
+                assertEquals(thing.id.value to taken, line.name to line.taken)
+            }
         }
     }
 

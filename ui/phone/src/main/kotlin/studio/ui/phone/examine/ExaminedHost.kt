@@ -45,19 +45,17 @@ import studio.script.model.story.PhonesTable
 import studio.script.model.words.P58Words
 import studio.ui.kit.Studio
 import studio.ui.kit.layout.safeTop
-import studio.ui.phone.plugin.ImageSlot
 import studio.ui.phone.shell.PageBackHandler
 
 /**
  * Around the whole phone. A phone that nobody examines is drawn as it is. [phone] keeps its place in both cases.
- * [images] draws the owner's wallpaper on the glass of a phone that is still shut. [cast] is everybody under the writer's
- * name: the tape is not part of the phone, so it does not call anybody as this phone has saved him.
+ * [cast] is everybody under the writer's name: the tape is not part of the phone, so it does not call anybody as this phone
+ * has saved him.
  */
 @Composable
 public fun examinedPhone(
     session: TitleSession,
     title: TitlePack,
-    images: ImageSlot? = null,
     cast: Cast = title.cast,
     phone: @Composable () -> Unit,
 ) {
@@ -71,12 +69,8 @@ public fun examinedPhone(
                 }
             }
         }
-    val shut =
-        remember(
-            session,
-            images,
-            visit?.shut(title),
-        ) { visit?.shut(title)?.let { ShutPhone(session, title, it, images) } }
+    val owner = visit?.shut(title)
+    val shut = remember(session, owner) { owner?.let { ShutPhone(session, title, it) } }
     CompositionLocalProvider(LocalExamGate provides gate, LocalShutPhone provides shut) {
         tapedPhone(session, title, visit, visit?.face(title, cast), phone)
     }
