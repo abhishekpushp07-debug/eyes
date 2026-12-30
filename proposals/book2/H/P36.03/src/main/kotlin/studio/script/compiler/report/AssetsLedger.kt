@@ -24,9 +24,15 @@ internal object AssetsLedger {
         images: List<Image>,
         manifest: Map<String, String>,
         assets: Map<String, String>,
+        decodedImageKeys: Sequence<String>,
         expectedLock: String? = null,
     ): Boolean {
-        val findings = writeFromIntake(buildDir, stage, images, true, expectedLock)
+        if (Provenance.forbiddenKey(decodedImageKeys)) return false
+        val findings = try {
+            writeFromIntake(buildDir, stage, images, true, expectedLock)
+        } catch (_: java.nio.file.NoSuchFileException) {
+            return false
+        }
         if (findings.isNotEmpty()) return false
         val indexed = manifest.filterKeys { it.startsWith("assets/img/") && it.endsWith(".webp") }
         val companions = images.filter { it.depth }.mapTo(mutableSetOf()) {

@@ -37,10 +37,15 @@ class IntakeReleaseTest {
         check(intake("first") == 0)
         val sha = digest(image)
         val fact = AssetsLedger.Image(path, "fixture", Files.size(image), 8, 8, sha, true, false, false)
-        fun release() = AssetsLedger.verifyRelease(
-            output, stage, listOf(fact), mapOf(path to sha), mapOf("sample" to sha), pin,
+        fun release(keys: Sequence<String> = sequenceOf("path", "width")) = AssetsLedger.verifyRelease(
+            output, stage, listOf(fact), mapOf(path to sha), mapOf("sample" to sha), keys, pin,
         )
         check(release())
+        for (key in Files.readAllLines(sidecar).map { it.substringBefore('=').trim() }.filter { it.isNotEmpty() }) {
+            check(!release(sequenceOf("path", "width", key))) { key }
+        }
+        Files.delete(image)
+        check(!release())
         check(intake("second, revised") == 0 && digest(image) == sha)
         check(release())
         val csv = Files.readString(output.resolve("assets-ledger.csv"))

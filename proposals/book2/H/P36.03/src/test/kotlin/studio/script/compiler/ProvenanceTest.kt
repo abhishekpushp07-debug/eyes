@@ -197,7 +197,7 @@ class ProvenanceTest {
         val files = mapOf(path to hash(1), "assets/audio/tone.ogg" to hash(2))
         val packed = mapOf("a-b_2" to hash(1), "tone" to hash(2))
         fun verify(decoded: Map<String, String>) =
-            AssetsLedger.verifyRelease(root.resolve("out"), root, listOf(image), files, decoded)
+            AssetsLedger.verifyRelease(root.resolve("out"), root, listOf(image), files, decoded, sequenceOf("path"))
         imageBytes(1)
         check(!verify(packed))
         stage(intake)
@@ -218,7 +218,7 @@ class ProvenanceTest {
         stage(intake)
         for (files in listOf(mapOf(alias to hash(1)), mapOf(path to hash(1), alias to hash(1)))) {
             check(Provenance.matchesPack(files.asSequence().map { it.toPair() }, packed))
-            check(!AssetsLedger.verifyRelease(root.resolve("out"), root, listOf(image), files, packed))
+            check(!AssetsLedger.verifyRelease(root.resolve("out"), root, listOf(image), files, packed, sequenceOf("path")))
         }
     }
 
@@ -234,7 +234,7 @@ class ProvenanceTest {
             fact: AssetsLedger.Image = image,
             manifest: Map<String, String> = files,
             decoded: Map<String, String> = packed,
-        ) = AssetsLedger.verifyRelease(root.resolve("out"), root, listOf(fact), manifest, decoded)
+        ) = AssetsLedger.verifyRelease(root.resolve("out"), root, listOf(fact), manifest, decoded, sequenceOf("path"))
 
         val companion = root.resolve(depth)
         check(!verify())

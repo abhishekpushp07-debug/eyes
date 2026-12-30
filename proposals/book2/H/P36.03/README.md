@@ -14,8 +14,8 @@ duplicate keys, unsupported syntax and reserved image IDs even without a sidecar
 when writing the ledger. Missing files return
 null. Other read or format errors give an invalid record. Use a private, stable
 stage with ordinary files and bounded credits. The intake check streams the staged
-image again and compares length and digest to the manifest. Keep staging stable until packaging ends. Manifest registration and the decoded
-pack scan remain open.
+image again and compares length and digest to the manifest. Keep staging stable until packaging ends. Manifest registration and traversal of the actual
+pack remain open.
 
 ## Reproduce from the checkout with existing Kotlin and JUnit jars
 
@@ -52,12 +52,12 @@ before writing a CSV. Invalid image paths fail before opening the file. A missin
 sidecar on a readable image follows the development or release rule above.
 
 At final release validation call AssetsLedger.verifyRelease with the staging root,
-all measured intake images, the full normalized path-to-digest manifest and decoded
-assets. Stop on false or I/O failure. It checks each intake path before comparing
+all measured intake images, the full normalized path-to-digest manifest, decoded
+assets and all decoded image object keys (including nested objects). Stop on false or I/O failure. It checks each intake path before comparing
 the packed IDs. Keep the stage and inputs immutable through packaging. Run the
 suite above with a second path sharing the same ID and digest or replace the
 image and sidecar together after decoding. Both must fail despite matching IDs.
-This checks staged WebP inputs under assets/img/ and the decoded asset map only.
+This checks staged WebP inputs under assets/img/, the decoded asset map and supplied image keys.
 
 ## Locked intake through release checks
 
@@ -86,3 +86,9 @@ Both fail even when the original image is unchanged. The release check streams e
 Deleting it or editing its bytes after manifest collection fails even when
 both digest maps still agree. Restoring the original bytes passes. The
 manifest reader remains responsible for validating half-size dimensions.
+
+The locked intake test feeds each emitted credit key after two legal fields.
+Release refuses every one, even when the asset map agrees. Removing the main
+file after measurement also returns false on a missing file. Re-intake restores
+the image. Other I/O errors still abort. The caller must enumerate every image
+field from the decoded pack. The test supplies synthetic keys independently.
