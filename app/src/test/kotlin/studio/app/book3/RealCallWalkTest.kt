@@ -9,6 +9,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import studio.app.ActivityFrames
 import studio.app.SlicePlayer
+import studio.app.labels
 import studio.engine.director.DirectorMode
 import studio.engine.session.CallState
 import studio.engine.session.call
@@ -51,7 +52,13 @@ internal class RealCallWalkTest {
         onTheLine {
             phone(AudioManager.MODE_RINGTONE)
             assertTrue(shows(HOLD))
-            touch("Una")
+            // Her name does nothing: a finger anywhere on the glass is enough.
+            val name =
+                player
+                    .nodes()
+                    .first { "Una" in it.labels() }
+                    .boundsInWindow.center
+            drag(name.x, name.y, name.x, name.y)
             assertFalse(shows(HOLD))
             assertEquals(DirectorMode.REVEALING, player.state.director.mode)
             phone(AudioManager.MODE_IN_CALL)
