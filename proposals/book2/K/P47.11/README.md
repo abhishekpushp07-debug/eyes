@@ -6,7 +6,7 @@ output path, JDK 17+ and existing Kotlin 2.5.0 and JUnit 4.13.2 jars. The runner
 compiles P47.05 with the proposed P47.02 tier enum and stand-ins for the two
 P23.02 data declarations. No audio, title or device access.
 
-Seventeen JVM tests use fake handles. On each tier the stress test drives 5,000
+Eighteen JVM tests use fake handles. On each tier the stress test drives 5,000
 visits across 40 app IDs, then rotates through five more synthetic title IDs.
 It measures a 6,000,000 byte peak, 1,500,000 after critical pressure and zero
 after background. P23.02 keeps its per-title ceiling of 1,500,000 decoded bytes
@@ -75,6 +75,21 @@ again during playback and deliver old completions twice. The new player
 survives. After the draw refund succeeds, opening the same screen admits
 the changed cue. Old releases cannot stop either player. Background returns
 the total to the pinned baseline.
+
+## Reusing the same voice file
+
+An open bed can continue across apps within a title. An open voice with
+the same ID can continue only within the same title and app. Changing
+apps closes that voice before asking the backend to stream the file again.
+If the backend cannot obtain the P38.13 grant it returns null. Keep text
+available and retry only on another open. The backend remains responsible
+for listener identity, grant arbitration and confirming silence.
+
+The interrupted expiry test holds the voice path while switching apps with
+identical audio. The old voice stops before the failed refund. The bed and
+shared cue survive. After recovery, reopening admits the voice once. Two
+more opens in that app reuse it. Changing title replaces both streams.
+This uses a synthetic refusal and synchronous handle closure on every tier.
 
 ## Host contract
 

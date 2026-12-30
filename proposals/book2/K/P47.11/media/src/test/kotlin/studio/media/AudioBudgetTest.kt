@@ -30,6 +30,8 @@ internal class AudioBudgetTest {
         var resident = 0L
         var failed: String? = null
         var ready = true
+        var voiceHeld = false
+        var voiceRequests = 0
         var lastLoad: Pair<CueAsset, AutoCloseable>? = null
         var lastPlay: AutoCloseable? = null
         val loads = mutableListOf<String>()
@@ -68,7 +70,13 @@ internal class AudioBudgetTest {
                 return handle("player${completions.size}")
             }
 
-            override fun stream(title: String, bus: StreamBus, id: String) = handle("$title/$bus/$id")
+            override fun stream(title: String, bus: StreamBus, id: String): AutoCloseable? {
+                if (bus == StreamBus.VOICE) {
+                    voiceRequests++
+                    if (voiceHeld) return null
+                }
+                return handle("$title/$bus/$id")
+            }
             override fun close() = pool.close()
         }
     }
@@ -277,7 +285,11 @@ internal class AudioBudgetTest {
     @Test
     fun recoveredPressureBeforeExpiryKeepsTheNewScreen() = retryExpiry(pressureFirst = true)
 
-    private fun retryExpiry(pressureFirst: Boolean) {
+    @Test
+    fun sameVoiceInAnotherAppNeedsAFreshGrantEvenWhenExpiryFails() =
+        retryExpiry(pressureFirst = true, sameVoice = true)
+
+    private fun retryExpiry(pressureFirst: Boolean, sameVoice: Boolean = false) {
         for (tier in DeviceTier.entries) with(Fake(tier)) {
             val offline = IllegalStateException("Pack meter offline")
             var readable = true
@@ -289,7 +301,7 @@ internal class AudioBudgetTest {
             })
             val shared = listOf(cue("shared", 2))
             val before = VisibleAudio("t", "b", shared, "bed", "old")
-            val after = VisibleAudio("t", "c", shared, "bed", "new")
+            val after = VisibleAudio("t", "c", shared, "bed", if (sameVoice) "old" else "new")
             budget.open(VisibleAudio("t", "a", listOf(cue("cold", 8))))
             budget.open(before)
             assertTrue(budget.play(before, "shared"))
@@ -302,11 +314,14 @@ internal class AudioBudgetTest {
             assertSame(offline, assertFailsWith<IllegalStateException> { budget.expire() })
             assertEquals(original, live)
             assertTrue(closed.isEmpty())
+            voiceHeld = sameVoice
             assertSame(offline, assertFailsWith<IllegalStateException> { budget.open(after) })
             assertFalse(budget.play(before, "shared"))
             assertFalse(budget.play(after, "cold"))
             assertEquals(listOf("player1", "t/VOICE/old"), closed)
-            assertEquals(setOf("pool", "t/cold", "t/shared", "t/BED/bed", "t/VOICE/new"), live)
+            assertEquals(2, voiceRequests)
+            val retained = setOf("pool", "t/cold", "t/shared", "t/BED/bed")
+            assertEquals(if (sameVoice) retained else retained + "t/VOICE/new", live)
             val slots = if (tier == DeviceTier.Lite) 4 else 6
             repeat(slots) { assertTrue(budget.play(after, "shared")) }
             val current = live.toSet()
@@ -326,9 +341,13 @@ internal class AudioBudgetTest {
             assertEquals(2L, resident)
             budget.expire()
             memory.onPressure(PressureLevel.CRITICAL)
+            voiceHeld = false
+            budget.open(after)
+            budget.open(VisibleAudio("t", "c", shared, "bed", after.voice))
             budget.open(after)
             repeat(2) { late() }
-            assertEquals(current - "t/cold", live)
+            assertEquals(if (sameVoice) 3 else 2, voiceRequests)
+            assertEquals(current - "t/cold" + "t/VOICE/${after.voice}", live)
             assertEquals(listOf("player1", "t/VOICE/old", "t/cold"), closed)
             assertEquals(listOf("cold", "shared"), loads)
             assertFalse(budget.play(after, "shared"))
@@ -341,6 +360,11 @@ internal class AudioBudgetTest {
             assertTrue(budget.play(after, "shared"))
             late()
             assertFalse(budget.play(after, "shared"))
+            if (sameVoice) {
+                budget.open(VisibleAudio("u", "c", emptyList(), "bed", after.voice))
+                assertEquals(4, voiceRequests)
+                assertEquals(setOf("pool", "t/shared", "u/BED/bed", "u/VOICE/old"), live)
+            }
             budget.background()
             assertTrue(live.isEmpty())
             assertEquals(pinned, memory.check().remainingBytes)

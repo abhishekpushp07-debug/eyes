@@ -64,7 +64,9 @@ internal class AudioBudget(
         // Switch ownership before a failed cold refund can leave the previous voice active.
         for (bus in StreamBus.entries) {
             val id = screen.id(bus)
-            if (bus in streams && old?.title == screen.title && old.id(bus) == id) continue
+            // Beds can follow a title. A voice grant belongs to the listening app, even for the same file.
+            if (bus in streams && old?.title == screen.title && old.id(bus) == id &&
+                (bus == StreamBus.BED || old.app == screen.app)) continue
             streams.remove(bus)?.close()
             if (id != null) engine.stream(screen.title, bus, id)?.let { streams[bus] = it }
         }
