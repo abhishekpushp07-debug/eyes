@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -68,8 +70,18 @@ private class PhotosPlugin(
         val galleries =
             remember(run) { session.galleries(title).map { it.phone to Gallery(it, clips) }.flowOn(background) }
         val (phone, gallery) = galleries.collectAsState(null).value ?: return
-        photosScreen(gallery, seats.of(run, phone), media.images, rememberStoryLinks(session, host))
+        photosScreen(gallery, seats.of(run, phone).kept(), media.images, rememberStoryLinks(session, host))
     }
+}
+
+/** The settings, the library and an ended app take the whole app away. The picture that lay open comes back by its name. */
+@Composable
+private fun Seat.kept(): Seat {
+    val saver =
+        remember(this) {
+            listSaver<Seat, Any?>({ it.visit.names() }, { names -> also { it.move { visit -> visit.found(names) } } })
+        }
+    return rememberSaveable(this, saver = saver) { this }
 }
 
 /** A visit outlives the screen, but not the playback it belongs to. Each phone in the player's hand keeps its own. */

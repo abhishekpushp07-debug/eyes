@@ -145,8 +145,19 @@ private fun questionActions(
     }
 }
 
+/** Whoever had his introduction gets no second one over what he holds, also when the settings or the library were in between. */
 @Composable
-internal fun rememberSeenIntros(installation: PhoneInstallation): MutableState<Set<Int>> {
+internal fun PhoneInstallation.withSeenIntros(content: @Composable (MutableState<Set<Int>>) -> Unit) {
+    val activity = LocalSaveableStateRegistry.current
+    val kept: @Composable () -> Unit = {
+        val seen = rememberSeenIntros(this)
+        CompositionLocalProvider(LocalSaveableStateRegistry provides activity) { content(seen) }
+    }
+    LocalToolMemory.current?.Page(owner.state.value, "intros", kept) ?: kept()
+}
+
+@Composable
+private fun rememberSeenIntros(installation: PhoneInstallation): MutableState<Set<Int>> {
     val registry = LocalSaveableStateRegistry.current
     val key =
         remember(installation) {

@@ -59,6 +59,7 @@ internal class InstalledDesktop(
     val host: AppPluginHost,
     val pageVisit: State<Any?>,
     val answer: @Composable () -> HomeAnswer?,
+    val keep: @Composable (AppId, @Composable () -> Unit) -> Unit,
 ) {
     val layout by layout
     val renderers = apps.entries.associate { it.key.id to it.value }
@@ -110,9 +111,17 @@ internal fun rememberDesktop(
             derivedStateOf { host.title.launcher(apps.keys - unknown.value, icons) }
         }
     return remember(apps, layout, host, owner, controller) {
-        InstalledDesktop(apps, layout, host, controller.pageVisit) {
-            homeAnswer(installation.session) { controller.state.canAnswerAtHome() }
-        }
+        InstalledDesktop(
+            apps,
+            layout,
+            host,
+            controller.pageVisit,
+            answer = { homeAnswer(installation.session) { controller.state.canAnswerAtHome() } },
+            keep = { app, page ->
+                val stands = { (controller.state.current as? PhoneRoute.App)?.app == app }
+                keptPage(installation.owner.state.value, app, installation.inHand, stands, page)
+            },
+        )
     }
 }
 
@@ -189,7 +198,7 @@ internal fun InstalledDesktop.desktop(
                 searchInsets { padding, _ ->
                     Box(Modifier.fillMaxSize().background(Studio.colors.surface0).then(padding)) {
                         CompositionLocalProvider(LocalPageVisit provides pageVisit) {
-                            key(current.app) { renderers[current.app]?.Screen(current, host) }
+                            key(current.app) { keep(current.app) { renderers[current.app]?.Screen(current, host) } }
                         }
                     }
                 }

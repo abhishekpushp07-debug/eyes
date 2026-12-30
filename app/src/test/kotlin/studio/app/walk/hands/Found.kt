@@ -18,6 +18,15 @@ internal fun Glass.showWhereItStands(
     asked: Asked,
     target: Target,
 ) {
+    offer(asked, target)
+    confirm(asked)
+}
+
+/** He has marked it, and the phone asks once more. */
+internal fun Glass.offer(
+    asked: Asked,
+    target: Target,
+) {
     aside(asked)
     if (target is DetailTarget) {
         detail(asked, target)
@@ -27,7 +36,6 @@ internal fun Glass.showWhereItStands(
     }
     // The phone asks once more, and does not take a double tap for a yes.
     pause(OPENING)
-    confirm(asked)
 }
 
 /**

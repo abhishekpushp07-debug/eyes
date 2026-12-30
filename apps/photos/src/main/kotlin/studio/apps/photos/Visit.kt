@@ -26,6 +26,8 @@ internal sealed interface Place {
     }
 }
 
+private val shelves = listOf(Place.Newest, Place.Albums, Place.Bin)
+
 /** What lies open: which of its frames when it is a burst, and whether it runs when it is a film. */
 internal data class Open(
     val picture: String,
@@ -57,6 +59,15 @@ internal data class Visit(
         spot: Spot?,
     ): Visit = if (spot == null) this else copy(spots = spots.putting(at, spot))
 
+    /** Where he stands, to be written down: no picture and no word, and a film does not run on by itself. */
+    fun names(): List<Any?> = listOf(shelves.indexOf(place), (place as? Place.Album)?.id, open?.picture, open?.frame)
+
+    fun found(names: List<Any?>): Visit {
+        val (shelf, album, picture, frame) = names
+        val to = (album as? String)?.let(Place::Album) ?: shelves[shelf as Int]
+        return copy(place = to, open = (picture as? String)?.let { Open(it, frame as Int) })
+    }
+
     /** An album or a picture can be gone by the time the player returns. */
     fun within(
         albums: Set<String>,
@@ -64,6 +75,11 @@ internal data class Visit(
     ): Visit {
         val here = place
         if (here is Place.Album && here.id !in albums) return go(Place.Albums)
-        return if (open == null || rows.page(open.picture) != null) this else copy(open = null)
+        val shown = open?.let { rows.page(it.picture) }?.let(rows.pictures::get)
+        return when {
+            open == null || shown != null && open.frame in shown.held.frames.indices -> this
+            // A burst can have fewer pictures than when he left.
+            else -> copy(open = shown?.let { open.copy(frame = 0) })
+        }
     }
 }

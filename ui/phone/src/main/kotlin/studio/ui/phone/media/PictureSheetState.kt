@@ -53,10 +53,17 @@ private fun Lexicon.moment(at: StoryInstant): String =
 private fun Lexicon.answer(yes: Boolean): String = text(if (yes) P58Words.YES else P58Words.NO)
 
 /** What a press on a line can do now. The owner of the picture turns a field into the answer of the story. */
-public class SheetAnswers(
-    private val attach: (Field) -> (() -> Boolean)? = { null },
-    private val answer: ((Field) -> Boolean)? = null,
+public class SheetAnswers internal constructor(
+    /** The open question and the picture, by name. What the phone has asked about one line comes back only for this. */
+    internal val asks: String?,
+    private val attach: (Field) -> (() -> Boolean)?,
+    private val answer: ((Field) -> Boolean)?,
 ) {
+    public constructor(
+        attach: (Field) -> (() -> Boolean)? = { null },
+        answer: ((Field) -> Boolean)? = null,
+    ) : this(null, attach, answer)
+
     /** An open argument comes first. When its offer has expired the press does nothing, it never answers the story. */
     internal fun press(line: SheetLine): (() -> Boolean)? {
         if (line.value == null) return null
