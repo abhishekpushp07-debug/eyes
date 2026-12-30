@@ -101,6 +101,13 @@ internal class HelpStats {
         return true
     }
 
+    /** A lost answer reply can be checked even while a later visit is open. This never claims a skill write. */
+    fun answered(run: Run, visit: Visit): Question? {
+        if (run !== this.run || retired) return null
+        val row = completed[visit] ?: return null
+        return row.copy(steps = java.util.Collections.unmodifiableList(row.steps))
+    }
+
     fun questions(): Map<Visit, Question> = completed.mapValues { (_, q) -> q.copy(steps = q.steps.toList()) }
 
     /** A developer replay must match every answered visit in order before joining the completed episode. */

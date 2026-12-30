@@ -158,7 +158,42 @@ private fun replaceWriter() {
     println("P40.14 one replacement, two visits, one Kind, stale callbacks and mismatched runs rejected")
 }
 
+private fun lostAnswer() {
+    val run = Run()
+    val peer = Run()
+    val visit = Visit(9, 7)
+    val later = Visit(9, 2)
+    val expected = Question(2, listOf(Kind.Written, Kind.Written, Kind.Kind), false, true, 8)
+    val old = HelpStats(1, run)
+    val other = HelpStats(1, peer)
+    val unbound = HelpStats(1)
+    for (writer in listOf(old, other, unbound)) {
+        check(writer.open(visit, 1))
+        expected.steps.forEachIndexed { index, kind -> check(writer.accept(visit, index, kind)) }
+        check(writer.answered(run, visit) == null)
+        check(writer.answer(visit, 9, 2, false, true))
+        check(!writer.answer(visit, 9, 2, false, true))
+    }
+    check(other.answered(run, visit) == null && old.answered(peer, visit) == null)
+    check(unbound.answered(run, visit) == null && other.answered(peer, visit) == expected)
+    val before = checkNotNull(old.answered(run, visit))
+    check(before == expected && old.answered(run, Visit(8, 7)) == null)
+    val mutation = runCatching { (before.steps as MutableList<Kind>).clear() }
+    check(mutation.exceptionOrNull() is UnsupportedOperationException)
+    check(old.open(later, 10) && old.accept(later, 0, Kind.Options, 11))
+    check(old.replace(run, later) != null)
+    val live = checkNotNull(run.pending(1, later))
+    check(old.answered(run, visit) == null && live.answered(run, later) == null)
+    val totals = live.totals()
+    repeat(2) { check(live.answered(run, visit) == expected) }
+    check(live.totals() == totals && live.committed(run, later) == listOf(Kind.Options))
+    check(!live.answer(later, 10, 0, true, false) && live.answer(later, 12, 0, true, false))
+    check(live.matches(1, listOf(visit, later), run) && before == expected)
+    println("P40.14 lost answer read across handoff, later pending visit preserved, peer and retired reads rejected")
+}
+
 fun main() {
+    lostAnswer()
     lostTransfer(false)
     lostTransfer(true)
     replaceWriter()

@@ -52,7 +52,18 @@ The returned list is detached and unmodifiable. Each index is the ordinal
 of its kind, including consecutive written steps. Use the same snapshot
 for the hint count and P40.10 receipts. Check the authored sequence with
 `resume` on a fresh prompt-bound ladder. Never submit a step to restore it.
-Only a newly accepted answer may trigger the corresponding skill record.
+After a lost answer reply, keep the original run, recipient, visit and
+skill on the serialized owner. Read `writer.answered(run, visit)` on the
+selected counter. A successor can return that completed row while a later
+visit is open. A wrong run, retired or unbound counter, or missing completed
+row returns null. Stop on null. Never replay an answer to request a receipt.
+
+The returned question has read-only steps. It confirms only the answer.
+Record the original skill once if the owner independently knows its write
+has yet to start and still owns that recipient. Retire that pending work
+after success. Repeated reads confer no new permission to record. If the
+skill write itself may have committed, reconcile with its store first.
+This in-memory lookup cannot bridge process death or make two stores atomic.
 
 The test-only internalReport formatter models support and playtest output after
 internal opt-in. For a bound counter, supply the replay's independent run
