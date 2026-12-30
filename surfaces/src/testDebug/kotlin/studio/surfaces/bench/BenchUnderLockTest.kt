@@ -66,4 +66,24 @@ internal class BenchUnderLockTest {
             assertTrue("closed" !in layers.told, "The bench is gone")
             assertFalse(back.hasEnabledCallbacks(), "Back on the lock closes a page that nobody sees")
         }
+
+    /** The app was ended while the phone lay there locked. Nobody knows yet what he has got, and the page waits. */
+    @Test
+    fun aPageThatLayOpenWaitsBehindTheLockOfTheNewPhone() {
+        story.time.advanceUntilIdle()
+        story.session.intent(Intent.Play(Input.Choose(0, 0)))
+        story.time.advanceUntilIdle()
+        assertTrue(story.session.state.value.director.locked)
+        val memory = BenchMemory().apply { open = BenchFixture.bench.note }
+        val again = BenchDoor(story.session, story.pack, sounds, memory) { PullCoach(false) {} }
+        fingerScreen({ CompositionLocalProvider(LocalGlass provides glass) { again.Around { } } }) {
+            pause(1_000)
+            assertEquals(BenchFixture.bench.note, memory.open)
+            assertEquals(0, opened.size)
+            story.session.intent(Intent.Unlock())
+            story.time.advanceUntilIdle()
+            pause(1_000)
+            assertEquals(BenchFixture.bench.note to 1, memory.open to opened.size)
+        }
+    }
 }
