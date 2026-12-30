@@ -191,7 +191,6 @@ class BenchPlanTest(unittest.TestCase):
                 row = replace(drops, phone=phone, playback_seconds=60, value=value)
                 self.assertIn(f'| droppedPerMin | 3 | {value} | T | {status} |', numbers([phone], [row]))
 
-
     def test_clip_observations_use_the_same_bounded_fixture(self):
         step = Reading(FLOOR, 'P48.24/bench-clips.sh', 'T', 'stepBackMs', '200',
                        key_frame=48, step_from=49, step_printed=48, frame_count=50)
@@ -208,6 +207,23 @@ class BenchPlanTest(unittest.TestCase):
                     numbers([FLOOR, other], pair)
         self.assertIn('| firstFrameMs | 300 | 300 | R | pass |',
                       numbers([FLOOR, other], [step, replace(first, frame_count=50)]))
+
+    def test_clip_comparison_requires_the_same_build_and_key_frame(self):
+        entry = Reading(FLOOR, 'P48.24/bench-clips.sh', 'T', 'stepBackMs', '150',
+                        key_frame=0, step_from=1, step_printed=0, frame_count=50)
+        phone = replace(FLOOR, label='other', tier='Reference')
+        second = replace(entry, phone=phone, run='R')
+        report = numbers([FLOOR, phone], [entry, second])
+        self.assertIn('| stepBackMs | 200 | 150 | T | pass |', report)
+        self.assertIn('| stepBackMs | 100 | 150 | R | fail |', report)
+        older = replace(phone, build='b' * 40)
+        wrong_build = Reading(older, entry.driver, 'R', 'droppedPerMin', '0', playback_seconds=60, frame_count=50)
+        for other in (wrong_build, replace(second, key_frame=1, step_from=2, step_printed=1)):
+            for pair in ([entry, other], [other, entry]):
+                with self.assertRaises(ValueError):
+                    numbers([FLOOR, other.phone], pair)
+        self.assertIn('| scrollP95Ms | 8.3 | 16.6 | R01 | fail |',
+                      numbers([FLOOR, older], [entry, replace(SAMPLE, phone=older)]))
 
     def test_each_clip_row_needs_a_frame_count_and_its_own_tier_limit(self):
         for tier in TIERS:

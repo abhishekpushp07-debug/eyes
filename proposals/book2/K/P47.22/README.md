@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The sixteen tests read its `tools/device/bench_all.py` declarations and the Floor and Reference
+The seventeen tests read its `tools/device/bench_all.py` declarations and the Floor and Reference
 budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
 Keep that collector, its observations, regression baselines and reports intact at integration.
@@ -47,7 +47,8 @@ Floor's pair always uses stills. Switch time concerns a single object, condition
 A phone without the eligible route contributes no scored timing for that route.
 
 Every P48.24 reading needs the fixture's integer `frame_count` from 50 to 90,000 inclusive.
-Both phones use one fixture. Counts must agree across every clip reading in the report.
+Both phones use one fixture and one build. Clip readings must agree on the build ID and
+frame count across the report. Step-back rows must also name the same key frame.
 The lower bound permits 50 distinct seeks. Floor and Reference have positive timing targets.
 Lite and Mid have only the drop and seek-error limits. Only submit seekMs with a
 wrongSeeksOf50 reading of zero for 50 trials on that same phone in that same run. Keep any

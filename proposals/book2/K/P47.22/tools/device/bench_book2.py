@@ -188,7 +188,8 @@ def numbers(phones, readings):
             raise ValueError('Invalid build or date')
         by_phone[phone] = {}
     runs = {}
-    fixture_frames = None
+    clip_fixture = None
+    clip_key = None
     for sample in readings:
         phone, key = sample.phone, sample.key
         if phone not in by_phone or key not in owners or sample.driver != owners[key] or key in by_phone[phone]:
@@ -221,9 +222,10 @@ def numbers(phones, readings):
         if sample.driver == CLIP_DRIVER:
             if type(sample.frame_count) is not int or not 50 <= sample.frame_count <= 90_000:
                 raise ValueError('Need the measured clip frame count')
-            if fixture_frames is not None and sample.frame_count != fixture_frames:
-                raise ValueError('Conflicting clip frame counts')
-            fixture_frames = sample.frame_count
+            fixture = phone.build, sample.frame_count
+            if clip_fixture is not None and clip_fixture != fixture:
+                raise ValueError('Conflicting clip builds or frame counts')
+            clip_fixture = fixture
         elif sample.frame_count is not None:
             raise ValueError('Unexpected clip frame count')
         frames = sample.key_frame, sample.step_from, sample.step_printed
@@ -231,6 +233,9 @@ def numbers(phones, readings):
             if (any(type(frame) is not int for frame in frames) or not 0 <= sample.key_frame < sample.frame_count - 1
                     or sample.step_from != sample.key_frame + 1 or sample.step_printed != sample.key_frame):
                 raise ValueError('Need one step back to the exact printed key frame')
+            if clip_key is not None and sample.key_frame != clip_key:
+                raise ValueError('Conflicting clip key frames')
+            clip_key = sample.key_frame
         elif any(frame is not None for frame in frames):
             raise ValueError('Unexpected step frames')
         if key == 'droppedPerMin':
