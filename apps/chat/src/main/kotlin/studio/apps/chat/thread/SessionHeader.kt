@@ -28,8 +28,8 @@ import studio.apps.chat.ChatRoute
 import studio.apps.chat.ChatStrings
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.LocalThreadAccess
-import studio.apps.chat.PressBounds
 import studio.apps.chat.PlayedHost
+import studio.apps.chat.PressBounds
 import studio.apps.chat.anonymousContacts
 import studio.apps.chat.list.RowMenu
 import studio.apps.chat.list.RowStyle
