@@ -234,7 +234,9 @@ internal class BenchDrawnTest {
     /** Between the figures above and the strokes below. */
     private fun sounds(x: Int) = ink.runs(x, 40 until 185).isNotEmpty()
 
+    /** What has changed is composed first and painted with the next frame. Asked sooner, a colour is read as it was. */
     private fun FingerScreen.again() {
+        pause(16)
         ink.again()
         pause(32)
     }
