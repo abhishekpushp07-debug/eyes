@@ -13,8 +13,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
-import androidx.core.graphics.get
-import androidx.core.graphics.scale
 import androidx.core.view.allViews
 import org.junit.Rule
 import org.junit.Test
@@ -112,7 +110,7 @@ internal class FilmEveningTest {
         advanceUntil("the empty street") { looksLike(front("Street"), "street-quiet") }
         assertTrue(!shows(NOBODY), "the hole is there before anybody has looked for it")
         repeat(4) { act("Store", "1 min 00 s back") }
-        press("hole", named("17.10 to 17.14"))
+        press("hole", named(NOBODY))
         give(ANSWER)
     }
 
@@ -199,7 +197,7 @@ internal class FilmEveningTest {
         checkNotNull(view.surfaceTextureListener).onSurfaceTextureAvailable(SurfaceTexture(0), view.width, view.height)
     }
 
-    /** What is drawn there, against the file, both as small as a stamp: a word on it does not count, another picture does. */
+    /** What is drawn there, against the file, both as small as a stamp. The other pictures of this title are 19 and more away. */
     private fun SlicePlayer.looksLike(
         place: Rect,
         file: String,
@@ -220,24 +218,24 @@ internal class FilmEveningTest {
         val path = Fixtures.repoRoot().resolve("titles/_fixtures/p54/assets/img/e1/$file.webp")
         val stamps =
             listOf(Bitmap.createBitmap(drawn, left, top, wide, high), BitmapFactory.decodeFile(path.toString()))
-                .map { it.scale(STAMP, STAMP) }
+                .map { Bitmap.createScaledBitmap(it, STAMP, STAMP, true) }
         return stamps.first().awayFrom(stamps.last()) < NEAR
     }
 
     /** How far a colour is off, on average. */
     private fun Bitmap.awayFrom(other: Bitmap): Double =
         (0 until width * height)
-            .map { this[it % width, it / width] to other[it % width, it / width] }
+            .map { getPixel(it % width, it / width) to other.getPixel(it % width, it / width) }
             .flatMap { (here, there) ->
-                listOf(Color::red, Color::green, Color::blue).map { abs(it(here) - it(there)) }
+                listOf<(Int) -> Int>(Color::red, Color::green, Color::blue).map { abs(it(here) - it(there)) }
             }.average()
 
     private companion object {
         const val ANSWER = "This is my answer"
         const val STILLS = "This phone shows pictures in place of the film"
-        const val NOBODY = "17.10 to 17.14"
+        const val NOBODY = "17:10 to 17:14"
         const val STAMP = 12
-        const val NEAR = 16.0
+        const val NEAR = 8.0
         val RIGHT =
             listOf(
                 "Yes. Out on the right, and nobody looked at him.",

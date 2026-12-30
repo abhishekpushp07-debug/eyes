@@ -88,8 +88,8 @@ internal class FilmStillsTest {
             spoil("street-poster") { it.copyOf(it.size / 2) }
             spoil("yard-poster") { bytes -> bytes.also { it[it.size / 2] = it[it.size / 2].inc() } }
             spoil("store-quiet") { ByteArray(0) }
-            assertNull(stills.read(AssetId("street")), "a film is no picture")
             assertNotNull(stills.read(AssetId("yard-quiet")), "one broken file spoils no other")
+            assertNull(stills.read(AssetId("street")), "a film is no picture")
         }
 
     /** An update may put another picture under the same name while the old story is still open. */
@@ -97,9 +97,9 @@ internal class FilmStillsTest {
     fun aPictureThatIsNotTheOneOfThisTitleIsNothing() =
         runBlocking {
             val told = title.assets + ("street-poster" to title.assets.getValue("yard-poster"))
-            val files = BenchFiles(title.copy(assets = told), packs, Dispatchers.IO)
-            assertNull(FilmStills(files, Dispatchers.IO).read(AssetId("street-poster")))
-            assertNotNull(FilmStills(files, Dispatchers.IO).read(AssetId("yard-poster")))
+            val stills = FilmStills(BenchFiles(title.copy(assets = told), packs, Dispatchers.IO), Dispatchers.IO)
+            assertNotNull(stills.read(AssetId("yard-poster")))
+            assertNull(stills.read(AssetId("street-poster")))
         }
 
     private suspend fun spoil(

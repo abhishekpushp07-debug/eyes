@@ -93,6 +93,8 @@ internal class FilmLifeTest {
             assertEquals(left, film.state.value)
         }
 
+    /** Phones since Android 14 say neither. Older ones do, and they are the small ones. */
+    @Suppress("DEPRECATION")
     @Test
     fun shortMemoryTakesTheDecoderUntilHePressesPlay() =
         phone {
@@ -101,17 +103,14 @@ internal class FilmLifeTest {
             until("a moving picture") { film.live.value }
             app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
             assertTrue(film.live.value, "nobody is short of memory yet")
-            for (warn in listOf({ app.onLowMemory() }, { trim() })) {
-                warn()
+            for (old in listOf(true, false)) {
+                if (old) app.onLowMemory() else app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL)
                 assertFalse(film.live.value)
                 assertEquals(PlaybackState.Playing, film.state.value, "it goes on in stills")
                 film.play()
                 until("the picture again") { film.live.value }
             }
         }
-
-    @Suppress("DEPRECATION") // Old phones say it.
-    private fun trim() = app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL)
 
     /** A page can forget its film. The phone does not. */
     @Test

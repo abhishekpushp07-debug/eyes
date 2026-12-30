@@ -36,4 +36,4 @@ internal fun phoneWithDecoder(bytes: Long) {
 }
 
 private const val NAME = "studio.test.avc"
-private const val ROOM = 1_000_000
+private const val ROOM = 200_000
