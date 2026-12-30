@@ -30,7 +30,7 @@ internal class PinnedPromptTest {
             StudioTheme(dark = true) {
                 Column {
                     if (pinned) {
-                        pinnedPrompt("Find a message") { pinned = false }
+                        pinnedPrompt("Find a message", "SEARCH") { pinned = false }
                         BasicText(if (opened) "Inbox" else "Home", Modifier.clickable { opened = true })
                     }
                     toolVisibility(pinned) {

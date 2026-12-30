@@ -57,11 +57,17 @@ public object Vm {
         input: Input,
     ): Outcome<Step> {
         if (world.status != Status.RUNNING) return invalid("Episode is no longer running")
-        if (input is Input.Timeout && !pack.runsOut(input.interaction)) return invalid(NO_CLOCK)
-        return applyRecorded(pack, world, input.sent())
+        return applyNow(pack, world, input)
     }
 
-    /** Only the session and its journal can add a bookmark while the ending is still playing. */
+    /** For the session, which can add a bookmark while the ending is still playing. */
+    internal fun applyNow(
+        pack: EpisodePack,
+        world: World,
+        input: Input,
+    ): Outcome<Step> = Execution(pack, world).refusal(input)?.let(::invalid) ?: applyRecorded(pack, world, input)
+
+    /** For a journal. What was accepted once is not judged again. */
     internal fun applyRecorded(
         pack: EpisodePack,
         world: World,
@@ -72,7 +78,6 @@ public object Vm {
     }
 }
 
-internal const val NO_CLOCK = "Interaction has no deadline"
 
 private fun invalid(reason: String): Outcome.Err =
     Outcome.Err(listOf(Problem(ProblemCode.ENGINE_INPUT_INVALID, Severity.ERROR, reason)))

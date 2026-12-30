@@ -55,6 +55,16 @@ internal class GivenAfterUpdateTest {
         assertEquals(gamma, world.given(before, FIRST))
     }
 
+    /** A save from before this rule holds what he gave and not what took it. */
+    @Test
+    fun aRawAnswerOfAnOlderSaveStillOpens() {
+        for (raw in listOf(gamma, Target.Message(thread.id, "gamma three"))) {
+            assertEquals(gamma, replay(before, Journal().append(Input.Submit(FIRST, raw))).given(before, FIRST))
+        }
+        val world = replay(before, Journal().append(Input.Submit(FIRST, wall)))
+        assertEquals(wall, world.given(before, FIRST))
+    }
+
     private fun assertAnswer(
         expected: Target?,
         after: EpisodePack,

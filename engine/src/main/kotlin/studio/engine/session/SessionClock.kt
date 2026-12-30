@@ -5,8 +5,6 @@ import studio.engine.director.DirectorState
 import studio.engine.director.TimePolicy
 import studio.engine.query.hasPinRoom
 import studio.engine.vm.Input
-import studio.engine.vm.NO_CLOCK
-import studio.engine.vm.runsOut
 
 /** The director says when. Only here its word becomes an input, and only for the question that is still open. */
 internal fun SessionActor.expire(
@@ -27,7 +25,6 @@ internal fun SessionActor.refusal(input: Input): String? =
     when {
         input is Input.SavePin && !output.current.hasPinRoom() -> "Player pin limit reached"
         tooLate(input) -> "Time has run out"
-        input is Input.Timeout && !episode.runsOut(input.interaction) -> NO_CLOCK
         else -> null
     }
 

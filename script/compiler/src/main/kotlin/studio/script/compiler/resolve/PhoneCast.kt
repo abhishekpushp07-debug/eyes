@@ -1,8 +1,5 @@
 package studio.script.compiler.resolve
 
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
@@ -11,7 +8,6 @@ import studio.kernel.ThreadId
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.read.TitleSource
-import studio.script.compiler.read.TomlSource
 import studio.script.compiler.sem.StoryNote
 import studio.script.compiler.sem.StoryNotes
 import studio.script.model.Cast
@@ -21,9 +17,6 @@ import studio.script.model.ThreadKind
 import studio.script.model.ThreadNames
 import studio.script.model.story.Device
 import studio.script.model.story.PhonesTable
-import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.Path
 
 /** Who holds which phone, and the note that says so. Two notes for the same phone are two turns. */
 internal data class Turn(
@@ -38,11 +31,15 @@ internal data class Turn(
  */
 internal class PhoneCast private constructor(
     private val source: TitleSource,
-    private val devices: List<Device>,
+    phones: Map<Device, Set<String>>,
     episodes: List<EpisodeAst>,
 ) {
+    val devices: List<Device> = phones.keys.toList()
+    val names: List<String> = devices.map { it.id.value }
+    private val looks = phones.entries.associate { (device, keys) -> device.id to keys }
     private val written = source.written
     private val player = written.contacts.find { it.kind == ContactKind.ME }?.id
+    private val script by lazy { PhoneScript(source, this) }
     private val apps = source.manifest.apps.mapTo(mutableSetOf()) { it.label }
 
     /** By phone, in the order in which the script names them, after those that cast.toml gives to this phone itself. */
@@ -57,12 +54,25 @@ internal class PhoneCast private constructor(
                 }
             }.mapValues { (_, all) -> all.distinctBy { it.id } }
 
-    val cast: Cast = Cast(written.contacts, threads.values.flatten())
-    val names: List<String> = devices.map { it.id.value }
+    /** An app lies on every phone under one heading, so what cast.toml says of it stays as it is. */
+    val cast: Cast = Cast(written.contacts, threads.values.flatten() + written.threads.filter { isApp(it.written) })
 
-    /** For the pack: the phones as [written] in their file, with the conversations that follow from the script. */
+    /** For the pack: the phones as [written] in their file, with their whole look and the conversations of the script. */
     fun table(written: PhonesTable?): PhonesTable =
-        PhonesTable((written?.devices ?: devices).map { it.copy(threads = conversations(it.id).toList()) })
+        PhonesTable(
+            (written?.devices ?: devices).map {
+                val owner =
+                    this.written.contacts
+                        .find { who -> who.id == it.owner }
+                        ?.name
+                        .orEmpty()
+                val look = it.lookOn(source.manifest.phone, owner, looks[it.id].orEmpty())
+                it.copy(threads = conversations(it.id).toList(), profile = look)
+            },
+        )
+
+    /** Whether the writer gave this phone a look of its own. */
+    fun looksItsOwn(phone: PhoneId): Boolean = !looks[phone].isNullOrEmpty()
 
     fun conversations(phone: PhoneId): Set<ThreadId> = threads[phone].orEmpty().mapTo(linkedSetOf()) { it.id }
 
@@ -73,57 +83,33 @@ internal class PhoneCast private constructor(
     ): Turn? = notes.phoneAt(line)?.note?.let(::turn)
 
     fun turn(note: StoryNote.Phone): Turn? {
-        val who = written.resolve(note.who)?.id ?: return null
+        val (device, who) = named(note.who) ?: return null
+        val holder = if (note.holder == null) who else written.resolve(note.holder)?.id
+        return holder?.let { Turn(device, it, note) }
+    }
+
+    /** By the id of a phone, for somebody who has two, or by a name of the cast. With whoever holds it if nobody else is named. */
+    private fun named(name: String): Pair<Device, ContactId>? {
+        devices.find { it.id.value == name }?.let { return it to it.owner }
+        val who = written.resolve(name)?.id ?: return null
         val device = devices.find { it.owner == who } ?: devices.find { who in it.guests } ?: return null
-        return Turn(device, who, note)
+        return device to who
     }
 
     /** The same script with one conversation for each heading and phone, and the owner of a phone as the player on it. */
-    fun settle(episode: EpisodeAst): EpisodeAst {
-        val notes = notes(episode)
-        return episode.copy(
-            items =
-                episode.items.map { item ->
-                    val device = turnAt(notes, item.ref.line)?.device
-                    when {
-                        device == null -> {
-                            item
-                        }
+    fun settle(episode: EpisodeAst): EpisodeAst = script.settle(episode)
 
-                        item is Item.ThreadSwitch && item.name.trim() !in apps -> {
-                            item.copy(
-                                name = conversation(device, item.name.trim()),
-                            )
-                        }
+    fun notes(episode: EpisodeAst): StoryNotes = StoryNotes.read(episode, episode.phoneNotes(), written, names)
 
-                        item is Item.Message &&
-                            owns(
-                                device,
-                                item.who,
-                            )
-                        -> {
-                            item.copy(who = source.manifest.vocab.me, me = true)
-                        }
-
-                        else -> {
-                            item
-                        }
-                    }
-                },
-        )
-    }
-
-    /** Whoever is rung by another of their names is on the line that the first heading opened. */
-    private fun conversation(
+    /** What the heading becomes on this phone. Whoever is rung by another of their names is on the line that the first one opened. */
+    fun conversation(
         device: Device,
-        name: String,
+        heading: String,
     ): String {
-        val here = thread(device, name)
+        val here = thread(device, heading.trim())
         val line = threads[device.id].orEmpty().find { it.kind == ThreadKind.CALL && it.id == here.id }
         return (line ?: here).written
     }
-
-    fun notes(episode: EpisodeAst): StoryNotes = StoryNotes.read(episode, phoneNotes(episode), written)
 
     /** Whether this heading or name is the owner of the phone. */
     fun owns(
@@ -131,11 +117,29 @@ internal class PhoneCast private constructor(
         name: String,
     ): Boolean = written.resolve(name)?.id == device.owner
 
+    fun isApp(heading: String): Boolean = heading.trim() in apps
+
+    /** A group of cast.toml that does not name the owner of this phone. */
+    fun outside(
+        device: Device,
+        name: String,
+    ): Boolean = shared(name)?.let { it.kind == ThreadKind.GROUP && device.owner !in it.members } == true
+
+    /** The conversation with this heading whose id keeps it on another phone. */
+    fun elsewhere(
+        device: Device,
+        name: String,
+    ): ThreadId? =
+        written.threads
+            .filter { it.written == name }
+            .map { it.id }
+            .find { id -> devices.any { it != device && id.value.startsWith(it.prefix) } }
+
     private fun headings(episode: EpisodeAst): List<Pair<PhoneId, String>> {
         val notes = notes(episode)
         return episode.items.filterIsInstance<Item.ThreadSwitch>().mapNotNull { item ->
             val name = item.name.trim()
-            turnAt(notes, item.ref.line)?.takeIf { name !in apps }?.let { it.device.id to name }
+            turnAt(notes, item.ref.line)?.takeIf { !isApp(name) }?.let { it.device.id to name }
         }
     }
 
@@ -143,7 +147,16 @@ internal class PhoneCast private constructor(
     private fun own(device: Device): List<ThreadDef> =
         written.threads
             .filter { it.id.value.startsWith(device.prefix) }
-            .map { it.on(device.heading(it.written), it.id, it.members) }
+            .map { it.on(device.heading(it.written), it.id, others(device, it)) }
+
+    /** The player and everybody but the owner, whether or not the file counts either of them. A call has the other end alone. */
+    private fun others(
+        device: Device,
+        chat: ThreadDef,
+    ): List<ContactId> {
+        if (chat.kind == ThreadKind.CALL) return chat.members - device.owner
+        return listOfNotNull(player) + (chat.members - setOfNotNull(player, device.owner))
+    }
 
     private fun shared(name: String): ThreadDef? =
         written.threads.find { thread ->
@@ -156,14 +169,12 @@ internal class PhoneCast private constructor(
     ): ThreadDef {
         val own = own(device).find { it.written == device.heading(name) }
         val shared = shared(name) ?: undeclared(name)
-        // The heading of a call names the one at the other end, and nobody else.
-        val members =
-            if (shared.kind == ThreadKind.CALL) {
-                shared.members - device.owner
-            } else {
-                listOfNotNull(player) + (shared.members - setOfNotNull(player, device.owner))
-            }
-        return own ?: shared.on(device.heading(name), ThreadId(Slug.of(device.prefix + shared.id.value)), members)
+        return own
+            ?: shared.on(
+                device.heading(name),
+                ThreadId(Slug.of(device.prefix + shared.id.value)),
+                others(device, shared),
+            )
     }
 
     private fun undeclared(name: String): ThreadDef {
@@ -194,67 +205,18 @@ internal class PhoneCast private constructor(
 
     private val Device.prefix get() = "$id-"
 
-    private fun Device.heading(name: String) = "$id/${name.trim()}"
-
-    @Serializable
-    private data class Owners(
-        val phone: List<Owner>,
-    )
-
-    @Serializable
-    private data class Owner(
-        val id: String,
-        val owner: String,
-        val guests: List<String> = emptyList(),
-    )
-
     companion object {
-        private val loose = Json { ignoreUnknownKeys = true }
-        private val note = Regex("(?m)^#\\s*PHONE:")
-
-        /** Null for a title on one phone, which is every title without such notes and without the file. */
+        /** Null for a title on one phone. */
         fun of(source: TitleSource): PhoneCast? {
-            val file = source.book[PhonesTable.TABLE.name]
-            if (file == null && source.scripts.none { note.containsMatchIn(it.letters()) }) return null
-            val episodes = source.manifest.seasons.flatMap { SeasonAssembler.scripts(source, it) }
-            val devices = file?.let(::read) ?: plain(source.written, episodes)
-            return if (devices.isEmpty()) null else PhoneCast(source, devices, episodes)
+            val episodes by lazy { source.manifest.seasons.flatMap { SeasonAssembler.scripts(source, it) } }
+            val phones = PhoneDevices.of(source) { episodes }
+            return if (phones.isEmpty()) null else PhoneCast(source, phones, episodes)
         }
-
-        /** Whose phone is whose, before any script is read. The whole file and its faults are read with the rest of the book. */
-        private fun read(file: Path): List<Device>? =
-            TomlSource.read(file).getOrNull()?.let { source ->
-                try {
-                    val rows = loose.decodeFromJsonElement(Owners.serializer(), source.data).phone
-                    rows.map { Device(PhoneId(it.id), ContactId(it.owner), guests = it.guests.map(::ContactId)) }
-                } catch (_: SerializationException) {
-                    null
-                } catch (_: IllegalArgumentException) {
-                    null
-                }
-            }
-
-        /** Without the file everybody who is named in a note has a plain phone. */
-        private fun plain(
-            cast: Cast,
-            episodes: List<EpisodeAst>,
-        ): List<Device> =
-            episodes
-                .flatMap { StoryNotes.read(it, phoneNotes(it), cast).notes<StoryNote.Phone>() }
-                .mapNotNull { cast.resolve(it.note.who)?.id }
-                .distinct()
-                .map { Device(PhoneId(it.value.replace("-", "")), it) }
-                .distinctBy { it.id }
-
-        private fun phoneNotes(episode: EpisodeAst): List<BuilderNote> =
-            episode.items.filterIsInstance<Item.Note>().map { BuilderNote(it.text, it.ref, null) }
-
-        /** One byte is one letter here. A file that is no text is reported where it is read as a script. */
-        private fun Path.letters(): String =
-            try {
-                Files.readString(this, Charsets.ISO_8859_1)
-            } catch (_: IOException) {
-                ""
-            }
     }
 }
+
+/** How this phone writes a heading. */
+internal fun Device.heading(name: String): String = "$id/${name.trim()}"
+
+internal fun EpisodeAst.phoneNotes(): List<BuilderNote> =
+    items.filterIsInstance<Item.Note>().map { BuilderNote(it.text, it.ref, null) }

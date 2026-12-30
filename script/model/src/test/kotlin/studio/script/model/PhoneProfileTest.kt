@@ -28,6 +28,20 @@ internal class PhoneProfileTest {
     }
 
     @Test
+    fun aCaseIsAColourThatStandsOutAndOldPacksHaveNone() {
+        val format = Json { encodeDefaults = true }
+        val codec = PhoneProfile.serializer()
+        assertFalse("case" in format.encodeToString(codec, format.decodeFromString(codec, "{}")))
+        val copper = PhoneProfile(case = "#B8683C")
+        assertEquals(copper, format.decodeFromString(codec, format.encodeToString(codec, copper)))
+        val faults =
+            listOf("#B8683C", "copper", "#10181A").map { color ->
+                PhoneProfile(case = color).validate(AppDef.defaults).problemsOrEmpty().map { it.severity }
+            }
+        assertEquals(listOf(emptyList(), listOf(Severity.ERROR), listOf(Severity.WARNING)), faults)
+    }
+
+    @Test
     fun ghostKeyboardLabelMustBeNonblankAndSingleLine() {
         for (label in listOf(" ", "Two\nlines")) {
             val issue = PhoneProfile(ghostKeyboardLabel = label).validate(AppDef.defaults).problemsOrEmpty().single()

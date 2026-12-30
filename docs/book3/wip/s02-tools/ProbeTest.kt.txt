@@ -1,0 +1,270 @@
+package studio.engine
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.save.CurrentEpisode
+import studio.engine.save.SavedJournal
+import studio.engine.session.ReplayCodes
+import studio.engine.vm.Input
+import studio.engine.vm.Journal
+import studio.engine.vm.ReplayResult
+import studio.engine.vm.Replayer
+import studio.engine.vm.Vm
+import studio.engine.vm.history
+import studio.engine.vm.words
+import studio.engine.world.PlayerPin
+import studio.engine.vm.evidenceId
+import studio.engine.vm.messageRow
+import studio.kernel.StoryInstant
+import studio.script.model.ProofRules
+import studio.script.model.TitleManifest
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.Grounds
+import studio.script.model.ir.SetOf
+import studio.script.model.pack.TitlePack
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import studio.engine.world.World
+import studio.kernel.AssetId
+import studio.kernel.PinId
+import studio.kernel.StoryClock
+import studio.kernel.ThreadId
+import studio.script.model.CanonicalJson
+import studio.script.model.ir.Body
+import studio.script.model.ir.ClaimId
+import studio.script.model.ir.ClauseTarget
+import studio.script.model.ir.ClauseTerms
+import studio.script.model.ir.Details
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.GrantMode
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Moment
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PageDef
+import studio.script.model.ir.PagePart
+import studio.script.model.ir.Phrase
+import studio.script.model.ir.PinDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+/**
+ * What was accepted once is never judged again. Each case answers on one script and is read back on an update of it, as a
+ * running evening out of its save file and as a finished one out of its codes.
+ */
+@Suppress("MagicNumber")
+internal class ProbeTest {
+    private val fixture = sample()
+    private val title = fixture.first
+    private val thread = title.cast.threads.first()
+    private val alpha = said("alpha")
+    private val beta = said("beta")
+    private val paper = Target.File(AssetId("paper"))
+
+    private fun said(words: String) = Target.Message(thread.id, words)
+
+    private fun range(
+        from: Int,
+        to: Int,
+    ) = Target.Time(StoryClock(from), StoryClock(to))
+
+    private fun first(
+        interaction: InteractionDef,
+        vararg lines: String = arrayOf("alpha one", "beta two"),
+    ) = pack(lines.toList(), listOf(Op.Ask(0)), listOf(interaction))
+
+    private fun pack(
+        lines: List<String>,
+        ops: List<Op>,
+        questions: List<InteractionDef> = emptyList(),
+        pages: List<PageDef> = emptyList(),
+        pins: List<PinDef> = emptyList(),
+    ): EpisodePack {
+        val said = lines.map { Op.Say(thread.members.last(), Body.Text(it)) }
+        val all = listOf(Op.Enter(OpContext.InThread(thread.id))) + said + ops + Op.Lock("End", true)
+        return EpisodePack(fixture.second.header, all, questions, pages, pins).withHashes()
+    }
+
+    private fun ask(
+        tool: String,
+        vararg options: List<Target>,
+    ): InteractionDef {
+        val answers = options.mapIndexed { number, targets -> OptionDef("Option $number", targets = targets) }
+        return InteractionDef(Presentation.TOOL, tool, Resolution.COMMIT, "Which?", null, answers)
+    }
+
+    /** Both ways back give the same evening. The caller says what must be true of it. */
+    private fun readBack(
+        before: EpisodePack,
+        after: EpisodePack,
+        vararg inputs: Input,
+        holds: (World, String) -> Unit,
+    ) {
+        assertEquals(before.header.structureHash, after.header.structureHash)
+        var world = Vm.run(before, World.start(title, before)).world
+        var journal = Journal()
+        for (input in inputs) {
+            val step = assertNotNull(Vm.apply(before, world, input).getOrNull(), "$input")
+            journal = journal.append(input, world, step)
+            world = step.world
+        }
+        holds(world, "before")
+        val saved = CanonicalJson.encode(SavedJournal, journal).decodeToString()
+        val running = Replayer.replay(after, World.start(title, after), Json.decodeFromString(SavedJournal, saved))
+        holds(assertIs<ReplayResult.Finished>(running, "$running").step.world, "running")
+        val result = assertNotNull(world.result)
+        val codes = ReplayCodes(title, before, result).record(CurrentEpisode(world.episode, "", "", journal = journal))
+        val read = assertNotNull(ReplayCodes(title, after, result.copy(replay = codes)).journalOrNull())
+        holds(assertNotNull(Replayer.history(after, World.start(title, after), read)), "finished")
+    }
+
+
+    private fun row(words: String, seq: Int) = Target.Message(thread.id, words, seq)
+
+    private fun saved(before: EpisodePack, vararg inputs: Input): Pair<World, String> {
+        var world = Vm.run(before, World.start(title, before)).world
+        var journal = Journal()
+        for (input in inputs) {
+            val step = assertNotNull(Vm.apply(before, world, input).getOrNull(), "$input")
+            journal = journal.append(input, world, step)
+            world = step.world
+        }
+        return world to CanonicalJson.encode(SavedJournal, journal).decodeToString()
+    }
+
+    private fun again(pack: EpisodePack, text: String, title: TitlePack = this.title): World =
+        assertIs<ReplayResult.Finished>(
+            Replayer.replay(pack, World.start(title, pack), Json.decodeFromString(SavedJournal, text)),
+        ).step.world
+
+    @Test
+    fun p1RefusedTableUnderAClaimHoldsNoWords() {
+        val claim = ClaimId("claim")
+        val right = Target.Against(claim, SetOf(setOf(alpha, beta)))
+        val pack = first(ask("cross", listOf(right)))
+        val laid = SetOf(setOf(Phrase(row("alpha one", 1), "one"), Details(row("beta two", 2)), paper))
+        val (_, text) = saved(pack, Input.Submit(0, Target.Against(claim, laid)))
+        assertFalse("alpha one" in text || "beta two" in text, text)
+    }
+
+    @Test
+    fun p2AcceptedTableWithAMarkStaysAccepted() {
+        val grounds = Grounds(listOf(SetOf(setOf(Phrase(alpha, "one")))))
+        val pack = first(ask("exhibit", listOf(grounds), listOf(beta)))
+        val (world, text) = saved(pack, Input.Submit(0, SetOf(setOf(Phrase(row("alpha one", 1), "one")))))
+        assertEquals(0, world.pending.attempt(0).settled, "live")
+        assertEquals(0, again(pack, text).pending.attempt(0).settled, text)
+    }
+
+    @Test
+    fun p3aTheKeptTableNamesHisRow() {
+        val grounds = Grounds(listOf(SetOf(setOf(said("yes")))))
+        val pack = first(ask("exhibit", listOf(grounds), listOf(alpha)), "yes", "yes")
+        val (world, _) = saved(pack, Input.Submit(0, SetOf(setOf(row("yes", 2)))))
+        val kept = assertIs<SetOf>(world.pending.attempt(0).answer)
+        assertEquals(listOf(2), kept.items.mapNotNull { it.messageRow()?.second }, "$kept")
+    }
+
+    @Test
+    fun p3bTwoAlikeAreTwoPapers() {
+        val both = SetOf(setOf(said("yes"), said("ye")))
+        val pack = first(ask("exhibit", listOf(both), listOf(alpha)), "yes", "yes")
+        val (world, _) = saved(pack, Input.Submit(0, SetOf(setOf(row("yes", 1), row("yes", 2)))))
+        assertEquals(0, world.pending.attempt(0).settled, "live")
+    }
+
+    @Test
+    fun p4LiveInputCannotNameItsOption() {
+        val pack = first(ask("exhibit", listOf(alpha), listOf(beta)))
+        val world = Vm.run(pack, World.start(title, pack)).world
+        val step = Vm.apply(pack, world, Input.Submit(0, Target.Text("nonsense"), option = 0)).getOrNull()
+        assertNull(step?.world?.pending?.attempt(0)?.settled)
+    }
+
+    private val ticket = PinId("ticket")
+
+    private fun proof(source: String?, more: List<PinId> = emptyList()): EpisodePack {
+        val right = OptionDef("That", result = ChoiceResult.RIGHT, pins = listOf(ticket))
+        val question = InteractionDef(Presentation.PROOF, null, Resolution.PATIENCE, "Which?", null, listOf(right))
+        val day = fixture.second.header.date
+        val at = StoryInstant(day, StoryClock(600))
+        val ops =
+            listOf(
+                Op.Enter(OpContext.InThread(thread.id)),
+                Op.Say(thread.members.last(), Body.Text("alpha one"), at),
+                Op.Say(thread.members.last(), Body.Text("beta two"), at),
+            ) + (more + ticket).map { Op.Grant(it, GrantMode.AUTO) } + Op.Ask(0) + Op.Lock("End", true)
+        val direction =
+            if (source == null) emptyMap() else mapOf("pin.${3 + more.size}" to JsonObject(mapOf("source" to JsonPrimitive(source))))
+        val pins = (more + ticket).map { PinDef(it, "It", "") }
+        return EpisodePack(fixture.second.header, ops, listOf(question), pins = pins, direction = direction).withHashes()
+    }
+
+    @Test
+    fun p5ARowThatProvedOnceStillProves() {
+        val before = proof("message(${thread.id.value}, 10:00, \"alpha\")")
+        val after = proof("message(${thread.id.value}, 10:00, \"beta\")")
+        assertEquals(before.header.structureHash, after.header.structureHash)
+        val pin = PlayerPin(thread.id, 1, 1)
+        val (world, text) = saved(before, Input.SavePin(thread.id, 1), Input.Present(0, pin))
+        assertEquals(0, world.pending.attempt(0).settled, "live")
+        assertFalse("alpha" in CanonicalJson.encode(studio.engine.world.Inventory.serializer(), world.inventory).decodeToString(), "words in the inventory")
+        assertEquals(0, again(after, text).pending.attempt(0).settled, text)
+    }
+
+    @Test
+    fun p5bARowThatProvedOnceStillProvesWithoutTheInventoryCheck() {
+        val before = proof("message(${thread.id.value}, 10:00, \"alpha\")")
+        val after = proof("message(${thread.id.value}, 10:00, \"beta\")")
+        val pin = PlayerPin(thread.id, 1, 1)
+        val (world, text) = saved(before, Input.SavePin(thread.id, 1), Input.Present(0, pin))
+        assertEquals(0, world.pending.attempt(0).settled, "live")
+        assertEquals(0, again(after, text).pending.attempt(0).settled, text)
+    }
+
+    private fun patient(times: Int): TitlePack {
+        val manifest =
+            title.manifest.run {
+                TitleManifest(id, name, version, engineApi, seasons = seasons, proof = ProofRules(patience = times))
+            }
+        return title.copy(manifest = manifest)
+    }
+
+    @Test
+    fun p6LessPatienceMovesNoAnswer() {
+        val pack = proof(null, listOf(PinId("one"), PinId("two")))
+        var world = Vm.run(pack, World.start(patient(3), pack)).world
+        var journal = Journal()
+        for (pin in listOf("one", "two", "ticket")) {
+            val input = Input.Present(0, PinId(pin))
+            val step = assertNotNull(Vm.apply(pack, world, input).getOrNull(), "$input")
+            journal = journal.append(input, world, step)
+            world = step.world
+        }
+        assertEquals(0, world.pending.attempt(0).settled, "live")
+        val text = CanonicalJson.encode(SavedJournal, journal).decodeToString()
+        assertEquals(0, again(pack, text, patient(2)).pending.attempt(0).settled, text)
+    }
+
+    @Test
+    fun p7OneMoreOptionInFrontOfAFinishedEpisode() {
+        val questions = { first: Int ->
+            val text = { n: Int -> InteractionDef(Presentation.DIALOG, null, Resolution.COMMIT, "?", null, List(n) { OptionDef("$it") }) }
+            pack(listOf("alpha one"), listOf(Op.Ask(0), Op.Ask(1)), listOf(text(first), text(2)))
+        }
+        val (world, text) = saved(questions(2), Input.Choose(0, 1), Input.Choose(1, 0))
+        val result = assertNotNull(world.result)
+        val journal = Json.decodeFromString(SavedJournal, text)
+        val codes = ReplayCodes(title, questions(2), result).record(CurrentEpisode(world.episode, "", "", journal = journal))
+        val read = ReplayCodes(title, questions(3), result.copy(replay = codes)).journalOrNull()
+        assertEquals(journal, read)
+    }
+}

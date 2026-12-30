@@ -15,12 +15,14 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import studio.engine.director.DirectorMode
+import studio.engine.phone.Phones
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.world.Ctx
 import studio.kernel.WallClock
+import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.lock.ColdOpen
 import studio.ui.phone.lock.LockScreen
@@ -52,7 +54,7 @@ internal data class NoticeControls(
 @Stable
 internal class SessionNotices(
     private val session: TitleSession,
-    title: TitlePack,
+    private val title: TitlePack,
     private val clock: WallClock,
     scope: CoroutineScope,
 ) {
@@ -60,8 +62,11 @@ internal class SessionNotices(
     private val pendingBurstDismissals = mutableSetOf<Pair<Long, Int>>()
     private val frames = MutableStateFlow(NoticeFrame(session.state.value.playback))
     val state: StateFlow<NoticeFrame> = frames.asStateFlow()
-    val widgets = session.widgetLines(title, state)
     val projections = NoticeProjections(state.map { it.center })
+
+    /** Lines of the lock screen as [phone] has them, or the title where it is one phone. */
+    fun widgets(phone: TitlePack?): Flow<List<String>>? = session.widgetLines(phone ?: title, state)
+
     private val arrivals = ArrivalCues(title)
     private val cues =
         merge(
@@ -263,8 +268,9 @@ internal class SessionNotices(
         target.tap(
             open = route@{ context ->
                 val notice = current.director.notices.lastOrNull { it.context == context }
-                if (notice == null && current.decisionContext != context) return@route
-                if (current.director.locked) session.intent(Intent.Unlock(notice ?: return@route))
+                val known = notice != null || current.waits(context)
+                if (!known && (current.director.locked || current.decisionContext != context)) return@route
+                if (current.director.locked) session.intent(Intent.Unlock(notice))
                 open(context)
             },
             dismiss = { seq -> session.intent(Intent.DismissNotice(playback, seq.toInt())) },
@@ -274,7 +280,12 @@ internal class SessionNotices(
     private fun NoticeFrame.offers(target: NoticeTarget): Boolean =
         (target is NoticeTarget.DismissBurst && burst?.sequence == target.sequence) ||
             leading.pill?.context == target ||
-            shade.any { it.first().context == target }
+            shade.any { it.first().context == target } ||
+            opening?.rows.orEmpty().any { it.newest.context == target }
+
+    /** It came while this phone lay away. No notice was given of it. */
+    private fun SessionState.waits(context: Ctx): Boolean =
+        Phones.meanwhile(this).conversations.any { OpContext.InThread(it.thread) == context }
 
     private inline fun change(
         playback: Long,

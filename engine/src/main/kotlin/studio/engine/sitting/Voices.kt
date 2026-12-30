@@ -1,20 +1,18 @@
 package studio.engine.sitting
 
+import studio.engine.phone.NAMELESS
 import studio.engine.query.Selectors
 import studio.engine.query.pinOrigin
 import studio.engine.query.shownName
 import studio.engine.query.sourceLabel
-import studio.engine.query.visibleFragment
 import studio.engine.query.visiblePins
 import studio.engine.session.SessionState
-import studio.engine.vm.asItStands
-import studio.engine.vm.searchableText
+import studio.engine.vm.bubblesOf
 import studio.engine.vm.sourceThread
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.ContactId
-import studio.kernel.Fold
 import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.Contact
@@ -206,9 +204,6 @@ internal class Voices(
         const val NUMBER = "number:"
         const val PAPER = "paper:"
         const val CHAT = "chat:"
-
-        /** No name of anybody who writes here has been on his screen. A chat of the past waits for its file. */
-        val NAMELESS = setOf(ThreadKind.UNKNOWN_NUMBER, ThreadKind.ARCHIVE)
     }
 }
 
@@ -228,17 +223,6 @@ internal fun Target.paperId(): AssetId? =
         else -> null
     }
 
-/**
- * The revealed bubble a selected message stands for: the very one, else one that is these words, else one that holds them.
- * The compiler writes the words of a message as search words, and only such words are looked for as search words.
- */
-internal fun SessionState.shownMessage(message: Target.Message): Item.Bubble? {
-    val rows = view.items(OpContext.InThread(message.thread)).filterIsInstance<Item.Bubble>()
-    val compiled = message.fragment == Fold.normalize(message.fragment)
-
-    fun String.key() = if (compiled) Fold.normalize(this) else asItStands()
-    val words = message.fragment.key().ifEmpty { return null }
-    return rows.firstOrNull { it.visibleFragment() == message.fragment }
-        ?: rows.firstOrNull { it.searchableText().key() == words }
-        ?: rows.firstOrNull { words in it.searchableText().key() }
-}
+/** The revealed bubble a selected message stands for, by the rule of the machine. */
+internal fun SessionState.shownMessage(message: Target.Message): Item.Bubble? =
+    view.items(OpContext.InThread(message.thread)).bubblesOf(message).firstOrNull()

@@ -140,24 +140,33 @@ internal class ChaptersTest {
         // His old answers would pass here, but the first of them answers something else now.
         val reply = own.interactions.first()
         val card = InteractionDef(Presentation.CARD, null, reply.resolve, reply.prompt, null, reply.options)
-        // Nothing of what an answer left behind may be missing. More of it does no harm.
-        val less = own.with(own.interactions.map { def -> def.with(def.options.map { it.leaving(emptyList()) }) })
-        for (changed in listOf(turned, less, own.with(listOf(card) + own.interactions.drop(FourDays.FIRST)))) {
+        for (changed in listOf(turned, own.with(listOf(card) + own.interactions.drop(FourDays.FIRST)))) {
             val rest = finished(history { if (it == FourDays.FIRST) changed else FourDays.packs[it.dec()] })
             assertEquals(numbers - FourDays.FIRST, rest.chapters.map { it.number })
         }
-        val more =
-            own.with(
-                own.interactions.map { def ->
-                    def.with(
-                        def.options.map {
-                            it.leaving(it.flags + FlagId("OTHER"))
-                        },
-                    )
-                },
+    }
+
+    /** What an option leaves behind may get another name, go, or be more than it was. He still said the same. */
+    @Test
+    fun anotherNameForAFlagLeavesTheEveningWhereItWas() {
+        val own = FourDays.packs.first()
+        val changes =
+            listOf<(FlagId) -> List<FlagId>>(
+                { listOf(FlagId("${it.value}_NEW")) },
+                { emptyList() },
+                { listOf(it, FlagId("OTHER")) },
             )
-        val all = finished(history { if (it == FourDays.FIRST) more else FourDays.packs[it.dec()] })
-        assertEquals(numbers.toList(), all.chapters.map { it.number })
+        for (change in changes) {
+            val questions =
+                own.interactions.map { def ->
+                    def.with(def.options.map { it.leaving(it.flags.flatMap(change)) })
+                }
+            val all = finished(history { if (it == FourDays.FIRST) own.with(questions) else FourDays.packs[it.dec()] })
+            assertEquals(
+                finished(history { FourDays.packs[it.dec()] }).chapters.map { it.rows },
+                all.chapters.map { it.rows },
+            )
+        }
     }
 
     @Test

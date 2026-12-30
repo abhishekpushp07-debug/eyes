@@ -188,7 +188,7 @@ internal class ClockedLoop(
 
     init {
         loop.focus(focus)
-        loop.beginStep(step, recap, null)
+        loop.beginStep(step, emptyMap(), recap, null)
         time.advance(AT_ONCE)
     }
 

@@ -92,7 +92,7 @@ internal fun rememberDesktop(
                 }
         }
     }
-    return remember(apps, host, icons, owner, controller) {
+    return remember(apps, host, host.title, icons, owner, controller) {
         InstalledDesktop(apps, host, icons, controller.pageVisit) {
             homeAnswer(installation.session) { controller.state.canAnswerAtHome() }
         }

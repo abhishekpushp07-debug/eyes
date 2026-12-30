@@ -17,17 +17,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.query.InteractionView
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
+import studio.ui.kit.a11y.usingScreenReader
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
-import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
 private val PhoneUiState<*>.showsPhoneStatus: Boolean
@@ -43,11 +45,17 @@ internal fun installedQuestion(
     content: @Composable () -> Unit,
 ) {
     val state = surfaces.mount.controller.state
-    val prompt = installation.currentTool()?.takeIf { state.showsPhoneStatus && !installation.inComposer(it, state) }
+    // What he has put aside keeps its own line at the top: one line for one question.
+    val aside = state.overlay?.pinned == true
+    val prompt =
+        installation.currentTool()?.takeIf {
+            state.showsPhoneStatus && !aside && !installation.inComposer(it, state)
+        }
     val kind = prompt?.tool.orEmpty()
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
     val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
-    val tool = installation.toolLabel(kind, options)
+    val tool =
+        installation.wordFor(kind, prompt?.prompt.orEmpty()) ?: ownToolName(kind) ?: kind.ifBlank { options }
     val dismiss = { if (prompt != null) seen.value += prompt.index }
     val open = { selected: String ->
         if (prompt != null) {
@@ -56,8 +64,10 @@ internal fun installedQuestion(
         }
     }
     val intro =
-        toIntroduce(prompt?.takeIf { it.index !in seen.value && state.modal == null }, open)
-            ?.let { introSheet(it.prompt, tool) { open(kind) } }
+        toIntroduce(
+            prompt?.takeIf { it.index !in seen.value && state.modal == null && installation.hasReadOn(it) },
+            open,
+        )?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
     reportPhoneFrame(surfaces, intro != null, bar != null)
@@ -74,7 +84,14 @@ internal fun installedQuestion(
                     }
                 }
             }
-            questionFrame(bar?.takeIf { state.modal == null }, actions = actions, content = content)
+            CompositionLocalProvider(LocalToolAside provides aside) {
+                questionFrame(
+                    bar?.takeIf { state.modal == null },
+                    opened = dismiss,
+                    actions = actions,
+                    content = content,
+                )
+            }
         }
     }
 }
@@ -105,6 +122,18 @@ private fun PhoneInstallation.currentTool(): InteractionView? {
     val questions = remember(owner) { owner.state.map { it.visibleTool() }.distinctUntilChanged() }
     val current by questions.collectAsState(owner.state.value.visibleTool())
     return current
+}
+
+/** The sheet lies over the line that asks. It comes when he can have read it, and never under a reading finger. */
+@Composable
+private fun PhoneInstallation.hasReadOn(prompt: InteractionView): Boolean {
+    var ready by remember(owner, prompt.index) { mutableStateOf(false) }
+    val aloud = usingScreenReader()
+    LaunchedEffect(owner, prompt.index) {
+        delay(owner.state.value.director.readMs)
+        ready = true
+    }
+    return ready && !aloud
 }
 
 @Composable
@@ -156,25 +185,33 @@ private fun PhoneInstallation.hasOptions(prompt: InteractionView?): Boolean {
     return prompt == frame.interaction && choices?.options(frame)?.isNotEmpty() == true
 }
 
-@Composable
-private fun PhoneInstallation.toolLabel(
+internal fun PhoneInstallation.wordFor(
     kind: String,
-    fallback: String,
-): String =
-    title.manifest.vocab.tools.entries
-        .firstOrNull { it.value == kind }
-        ?.key ?: ownToolName(kind) ?: kind.ifBlank { fallback }
+    question: String,
+): String? =
+    title.manifest.vocab.tools
+        .wordFor(kind, question)
+
+/** The question without the word of its tool in front, which stands on the button. */
+internal fun String.without(tool: String): String =
+    substringAfter('·').trim().takeIf { substringBefore('·').trim() == tool && it.isNotEmpty() } ?: this
+
+/** A writer may have several words for one tool. The one that begins the question is meant, else the first of them. */
+internal fun Map<String, String>.wordFor(
+    kind: String,
+    question: String,
+): String? {
+    val words = filterValues { it == kind }.keys
+    return words.firstOrNull { question.substringBefore('·').trim() == it } ?: words.firstOrNull()
+}
 
 private fun introSheet(
     question: String,
     tool: String,
     open: () -> Unit,
 ): BottomSheet =
-    BottomSheet(tool) {
-        Column(Modifier.padding(Studio.dimens.space16)) {
-            Text(question, style = Studio.type.header)
-            PrimaryButton(tool, open, Modifier.fillMaxWidth())
-        }
+    BottomSheet(question.without(tool)) {
+        PrimaryButton(tool, open, Modifier.fillMaxWidth().padding(Studio.dimens.space16))
     }
 
 private const val ACTION_WIDTH = 1f

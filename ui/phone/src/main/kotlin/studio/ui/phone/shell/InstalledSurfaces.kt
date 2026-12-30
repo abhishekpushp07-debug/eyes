@@ -18,8 +18,10 @@ import kotlinx.coroutines.flow.map
 import studio.engine.query.InteractionView
 import studio.engine.query.NotebookReader
 import studio.engine.session.SessionState
+import studio.script.model.LexKeys
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ArgumentLinks
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
@@ -136,8 +138,12 @@ internal class InstalledSurfaces(
     fun promptBar() {
         val request = shown ?: return
         val receiver = host ?: return
-        val prompt = request.interaction.prompt.ifBlank { mount.host.title.manifest.name }
-        pinnedPrompt(prompt) { if (!arguments.resume()) receiver.pin(false) }
+        val prompt = request.interaction.prompt
+        val word = installation.wordFor(request.interaction.tool.orEmpty(), prompt)
+        val held = word?.takeIf { request.kind != "card" } ?: Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
+        pinnedPrompt(prompt.without(word.orEmpty()).ifBlank { mount.host.title.manifest.name }, held) {
+            if (!arguments.resume()) receiver.pin(false)
+        }
     }
 
     @Composable

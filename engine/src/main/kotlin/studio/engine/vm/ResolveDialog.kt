@@ -4,8 +4,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import studio.engine.field.fieldSilence
-import studio.engine.world.EpisodeResult
-import studio.engine.world.World
 import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Presentation
@@ -18,12 +16,6 @@ internal fun EpisodePack.deadlineSeconds(index: Int): Int? =
 internal fun EpisodePack.closesAt(index: Int): StoryInstant? =
     (choiceDirection(index)?.get("closesAt") as? JsonPrimitive)?.longOrNull?.let(::StoryInstant)
 
-/** Whether this question has a time that can pass: a clock, or only the option that an empty purse answers with. */
-internal fun EpisodePack.runsOut(index: Int): Boolean = deadlineSeconds(index) != null || namedForSilence(index) != null
-
-private fun EpisodePack.namedForSilence(index: Int): Int? =
-    (choiceDirection(index)?.get("onTimeout") as? JsonPrimitive)?.intOrNull
-
 /**
  * Whoever sends this owns the clock: the director for a question with a deadline, the look log of an examination for one
  * that names only what an empty purse answers. What was recorded holds against every pack: an update may take the clock
@@ -32,9 +24,7 @@ private fun EpisodePack.namedForSilence(index: Int): Int? =
 internal fun Execution.timeout(input: Input.Timeout): String? {
     val index = input.interaction
     val def = open(index) ?: return "Interaction is not open"
-    val named = if (input.option == null) pack.namedForSilence(index) ?: pack.fieldSilence(index) else null
-    if (named != null && named !in def.options.indices) return "Timeout option is out of range"
-    val option = named ?: input.option?.takeIf { it in def.options.indices }
+    val option = (input.option ?: pack.silence(index))?.takeIf { it in def.options.indices }
     if (option == null) {
         val blocking = world.pending.interaction == index
         close(index, CloseReason.TIMED_OUT)
@@ -49,21 +39,21 @@ internal fun Execution.timeout(input: Input.Timeout): String? {
     return null
 }
 
-/** What somebody sends knows nothing yet of what will come of it. */
-internal fun Input.sent(): Input = if (this is Input.Timeout) Input.Timeout(interaction) else this
+/** Why silence cannot end this question. It can where time runs, or where the writer says what an empty purse leads to. */
+internal fun EpisodePack.silenceFault(interaction: Int): String? {
+    val named = timing(interaction, "onTimeout")
+    return when {
+        named == null -> "Interaction has no deadline".takeIf { deadlineSeconds(interaction) == null }
+        named in interactions[interaction].options.indices -> null
+        else -> "Timeout option is out of range"
+    }
+}
 
-/** What the journal keeps: the same input, and for a timeout what came of it. */
-internal fun Input.happened(after: World): Input =
-    if (this is Input.Timeout) timedOut(interaction, after.pending.attempt(interaction).settled) else this
+private fun EpisodePack.silence(interaction: Int): Int? = timing(interaction, "onTimeout") ?: fieldSilence(interaction)
 
-/** A finished evening tells it in its result. One that says nothing of this question leaves it to the pack. */
-internal fun EpisodeResult.timeout(index: Int): Input.Timeout =
-    attempts.find { it.index == index }?.let { timedOut(index, it.settled) } ?: Input.Timeout(index)
+private fun EpisodePack.timing(
+    interaction: Int,
+    field: String,
+): Int? = (choiceDirection(interaction)?.get(field) as? JsonPrimitive)?.intOrNull
 
-private fun timedOut(
-    index: Int,
-    option: Int?,
-) = Input.Timeout(index, option ?: CLOSED)
-
-private const val CLOSED = -1
 private const val ZERO = 0

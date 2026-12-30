@@ -4,9 +4,13 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
 import studio.engine.session.SessionState
+import studio.engine.social.Social
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
+import studio.script.model.Contact
+import studio.script.model.ContactKind
+import studio.script.model.PhoneProfile
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Device
 import studio.script.model.story.PhoneTurns
@@ -33,6 +37,18 @@ public object Phones {
             .orEmpty()
             .toPersistentList()
 
+    /** How the phone in hand looks. The title's own look for a phone that has none, and for a title that is one phone. */
+    internal fun profile(
+        title: TitlePack,
+        frame: SessionState,
+    ): PhoneProfile {
+        val hand = inHand(frame) ?: return title.manifest.phone
+        return PhonesTable.TABLE
+            .of(title)
+            ?.device(hand.phone)
+            ?.profile ?: title.manifest.phone
+    }
+
     /** Null for a title that is one phone. */
     public fun inHand(frame: SessionState): Hand? = handAt(frame, frame.view.revealed)
 
@@ -54,6 +70,37 @@ public object Phones {
         val row = minOf(seq, episode.revealed)
         return episode.raw.hands
             .lastOrNull { it.since <= row } ?: Hand(first.phone, first.holder, NO_ROW, null)
+    }
+
+    /**
+     * The owner of the phone in hand, as far as the player knows him: himself, or somebody whose name he had seen before he
+     * took it up, in this episode or in one of the [past]. Null for a stranger, and for a title that is one phone.
+     */
+    public fun ownerMet(
+        title: TitlePack,
+        frame: SessionState,
+        past: Social.Past,
+    ): Contact? = inHand(frame)?.let { ownerMet(title, frame, past, it.phone, it.since) }
+
+    /** The same for any [phone], also for one that only lies there. [until] is the first row that does not count. */
+    internal fun ownerMet(
+        title: TitlePack,
+        frame: SessionState,
+        past: Social.Past,
+        phone: PhoneId,
+        until: Int = frame.view.revealed.inc(),
+    ): Contact? {
+        val phones = PhonesTable.TABLE.of(title) ?: return null
+        val owner = phones.device(phone)?.owner
+        val who = title.cast.contacts.firstOrNull { it.id == owner } ?: return null
+
+        fun met() =
+            who.kind == ContactKind.PERSON &&
+                (
+                    frame.view.names(who.id, phones, until) ||
+                        past.episodes.any { it.names(who.id, phones, it.revealed.inc()) }
+                )
+        return who.takeIf { it.kind == ContactKind.ME || met() }
     }
 
     /** What lay on the phone in hand when it was taken up. Empty when nothing came, and for a title that is one phone. */

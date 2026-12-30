@@ -46,7 +46,7 @@ internal class ArgumentViewTest {
                     .items(thread)
                     .filterIsInstance<Item.Bubble>()
                     .last()
-            val message = Target.Message(thread.id, assertIs<Body.Text>(row.body).text)
+            val message = Target.Message(thread.id, assertIs<Body.Text>(row.body).text, row.seq)
             assertEquals(message, director.argumentMessage(frame, thread.id, row.seq))
             assertNull(director.argumentMessage(frame, thread.id, frame.view.revealed.inc()))
             val evidence = board.evidence.toMap()
@@ -106,7 +106,11 @@ internal class ArgumentViewTest {
             assertFalse(submit(answer.copy(target = Target.Sequence(items + extra))))
             assertTrue(submit(answer))
             advanceUntilIdle()
-            assertEquals(before.append(Input.Submit(prompt.index, answer)), director.journal)
+            val option = question.options.indexOfFirst { answer in it.targets }
+            val kept = assertIs<Input.Submit>(director.journal.inputs.last())
+            assertEquals(before.append(kept), director.journal)
+            assertEquals(option, assertIs<Target.Pick>(kept.target, "which thing it was, and never its words").option)
+            assertEquals(option, kept.option)
             assertNull(director.argumentView(frame, prompt))
             assertFalse(submit(answer))
         }
