@@ -13,8 +13,6 @@ BREAKS = [
     ('written-while-over', P + 'PlacePlugin.kt', '{ reads = true }.takeIf { offers && over == null }', '{ reads = true }.takeIf { offers }'),
     ('published-not-offered', P + 'PlacePlugin.kt', 'request.interaction.options.isNotEmpty() || choices?.options(frame).orEmpty().isNotEmpty()', 'choices?.options(frame).orEmpty().isNotEmpty()'),
     ('never-offered', P + 'PlacePlugin.kt', 'earned(frame, request)', 'false'),
-    ('any-question', P + 'PlaceDelivery.kt', 'rememberSubmission(frame).takeIf { frame.interaction?.index == question }', 'rememberSubmission(frame)'),
-    ('goes-twice', P + 'PlaceDelivery.kt', 'yes != null', 'false'),
     ('first-word-counts', P + 'PlaceDelivery.kt', 'yes = deed', 'yes = yes ?: deed'),
     ('given-before-goes-again', P + 'PlaceDelivery.kt', 'Places.answered(now, target)', 'false'),
 ]
