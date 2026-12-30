@@ -99,6 +99,7 @@ internal class RecordingPlayback private constructor(
     private var starting = false
     private var pausing = false
     private var completing = false
+    private var samplingEnd = false
     private var pauseAfterStart = false
     private var visible = true
     private var focused = !soundOn || clip == null
@@ -137,9 +138,9 @@ internal class RecordingPlayback private constructor(
             // A foreign path must neither spend this handle nor retire the current grant.
             check(!uncertain)
             require(clip.voicePath === track.voicePath)
-            // A restore can reserve its replacement during seek, but cannot claim it yet.
-            val replacingSeek = busy == 1 && player?.seeking == true && pendingStop == null
-            check(!uncertain && (busy == 0 || replacingSeek) && issued.put(clip, Unit) == null)
+            // Reserve during a seek or final live sample. Claim only after the old stop succeeds.
+            val replacing = busy == 1 && pendingStop == null && player?.let { it.seeking || it.samplingEnd } == true
+            check(!uncertain && (busy == 0 || replacing) && issued.put(clip, Unit) == null)
             val next = Occurrence(track, clip)
             val previous = retire
             current = next
@@ -383,7 +384,7 @@ internal class RecordingPlayback private constructor(
     override fun pause() {
         pressWindow = null
         if (clockMs != null) return sampleClock(stop = true)
-        if (!playing) return
+        if (!playing || samplingEnd) return
         // Focus can leave before the transport has installed this start. Its old position is stale.
         if (starting) {
             cursor.pause()
@@ -484,12 +485,28 @@ internal class RecordingPlayback private constructor(
         completing = true
         active = null
         if (queued == null) pressWindow = null
-        if (clockMs != null) sampleClock(stop = true) else advanceBy(0)
+        when {
+            clockMs != null -> sampleClock(stop = true)
+            voice == null -> advanceBy(0)
+            else -> output {
+                samplingEnd = true
+                try {
+                    advanceBy(0)
+                } catch (failure: Throwable) {
+                    // Retire before draining the stop. A failed stop must not mask this read.
+                    close()
+                    throw failure
+                } finally {
+                    samplingEnd = false
+                }
+            }
+        }
         if (isClosed) return
         val cut = playing
         cursor.pause()
         if (cut && voice != null) {
-            if (hurried) output { voice.fadeOut(40) } else pauseVoice?.invoke()
+            if (hurried && (queued == null || pressWindow === queued)) output { voice.fadeOut(40) }
+            else pauseVoice?.invoke()
         }
         completing = false
         if (isClosed) return
