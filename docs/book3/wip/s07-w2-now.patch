@@ -1,4 +1,4 @@
-base e50ae5f2b (= 826f464a2 without the pages): small, land and honest4. Ran 17:13 UTC: apps:files 39 and surfaces paper tests 325, 1 red (LayerSurfaceTest.aTurnedPhoneKeepsTheLampAndTheChosenPlace); its app tests never ran
+base 826f464a2 (worker 2's e50ae5f2b is the same code; applies to 030940f3e): small, land and honest4. WIP, NOT PROVEN: LiftedPaper.kt and BackLamp.kt were changed after the last build. That build, 17:13 UTC: apps:files 39 and surfaces paper tests 325, 1 red (LayerSurfaceTest.aTurnedPhoneKeepsTheLampAndTheChosenPlace); its app tests never ran
 diff --git a/app/src/test/kotlin/studio/app/PinFileTest.kt b/app/src/test/kotlin/studio/app/PinFileTest.kt
 index 81c1104e2..369d5c0f8 100644
 --- a/app/src/test/kotlin/studio/app/PinFileTest.kt
@@ -383,7 +383,7 @@ index 000000000..07c643f8d
 +    }
 +}
 diff --git a/apps/files/src/main/kotlin/studio/apps/files/paper/LiftedPaper.kt b/apps/files/src/main/kotlin/studio/apps/files/paper/LiftedPaper.kt
-index fe3a25ed7..3de374696 100644
+index fe3a25ed7..42280e712 100644
 --- a/apps/files/src/main/kotlin/studio/apps/files/paper/LiftedPaper.kt
 +++ b/apps/files/src/main/kotlin/studio/apps/files/paper/LiftedPaper.kt
 @@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.Spacer
@@ -399,7 +399,17 @@ index fe3a25ed7..3de374696 100644
  import androidx.compose.foundation.text.BasicText
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.getValue
-@@ -146,8 +146,8 @@ private fun word(
+@@ -129,7 +129,8 @@ private fun ColumnScope.held(
+         Box(Modifier.aspectRatio(size.width.toFloat() / size.height).semantics { contentDescription = paper.name }) {
+             HeldSheet(lamp, image) { paper.face(it) }
+         }
+-        Box(Modifier.say(lamp.risen.says(lex)).liveRegion(polite = true).size(DOT.dp))
++        // No place can be touched on this sheet, so after the phone was turned nothing else says what shows through.
++        Box(Modifier.say(lamp.risen.ifEmpty { lamp.shown }.says(lex)).liveRegion(polite = true).size(DOT.dp))
+     }
+     BackLampSlider(lamp, Modifier.fillMaxWidth())
+ }
+@@ -146,8 +147,8 @@ private fun word(
          Modifier
              .semantics { selected = on }
              .clickable(role = Role.Button, onClick = press)
@@ -11162,21 +11172,6 @@ LhC=mgi_rfCEpes<
 literal 0
 HcmV?d00001
 
-diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/BackLamp.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/BackLamp.kt
-index 5fa94bdcd..13f409b20 100644
---- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/BackLamp.kt
-+++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/BackLamp.kt
-@@ -43,8 +43,8 @@ public class BackLamp(
- 
-     internal val layers: List<PaperLayer> get() = sheet?.layers.orEmpty()
- 
--    /** What came up last. Each layer is named once, however often the lamp goes up and down. */
--    public var risen: List<PaperLayer> by mutableStateOf(emptyList())
-+    /** What came up last. Each layer is named once, however often the lamp goes up and down, and again on a phone that was turned. */
-+    public var risen: List<PaperLayer> by mutableStateOf(through(strength))
-         private set
- 
-     public fun set(to: Int) {
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStripView.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStripView.kt
 index 29191d3f4..24278e0d0 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/PairStripView.kt

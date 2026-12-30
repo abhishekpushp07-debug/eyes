@@ -1,4 +1,4 @@
-base 37b59b1eaa04f9318696b2c6282e3b10c1e201b8 (= ddc7d9581 and one page). P59.08: tests for the two open breaks, green on the unbroken tool (2 of 2), never seen red.
+base 96904fed9 (the same change as ddc7d9581). P59.08: tests for the two open breaks, green on the unbroken tool (2 of 2), never seen red.
 diff --git a/tools/assets/paper/test_relief.py b/tools/assets/paper/test_relief.py
 index 9ce0fd20c..3f117eaa5 100644
 --- a/tools/assets/paper/test_relief.py
