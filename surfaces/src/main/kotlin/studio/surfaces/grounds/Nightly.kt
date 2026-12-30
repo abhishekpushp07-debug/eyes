@@ -45,6 +45,7 @@ import studio.engine.query.OptionView
 import studio.script.model.Contact
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
+import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Text
 import studio.ui.kit.tokens.ColorTokens
 import studio.ui.phone.plugin.SurfaceHost
@@ -179,7 +180,8 @@ private fun Suspect(
         if (choice.face == null) {
             Box(Modifier.size(FACE.dp).border(Studio.dimens.space2, dark.onSurfaceMedium, CircleShape))
         } else {
-            pictures.Face(choice.face, FACE.dp)
+            // By day the grey behind somebody without a name would be the only bright spot.
+            StudioTheme(dark = true, reduceMotion = Studio.reduceMotion) { pictures.Face(choice.face, FACE.dp) }
         }
         Text(choice.label, style = Studio.type.label.copy(textAlign = TextAlign.Center), color = dark.onSurfaceHigh)
     }

@@ -1,8 +1,10 @@
 package studio.surfaces.grounds
 
 import android.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
@@ -13,6 +15,7 @@ import studio.engine.query.InteractionView
 import studio.engine.query.OptionView
 import studio.kernel.ContactId
 import studio.script.model.Contact
+import studio.script.model.ContactKind
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.surfaces.activate
@@ -20,6 +23,7 @@ import studio.surfaces.description
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.tokens.ColorTokens
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfaceRequest
 import kotlin.test.assertEquals
@@ -79,6 +83,18 @@ internal class NightPluginTest {
                 nodes().first { it.description == "Olm" }.activate()
                 assertEquals(listOf(FIRST), said)
             }
+        }
+    }
+
+    /** By day it was the one bright spot in the dark, as if the screen pointed at him. */
+    @Test
+    fun whoHasNoNameIsAsDarkAsTheNight() {
+        val stranger = Contact(ContactId("s"), "••••", kind = ContactKind.UNKNOWN_NUMBER)
+        val choices = persistentListOf(NightChoice(FIRST, stranger.name, stranger), NightChoice(LAST, NOBODY, null))
+        spokenScreen({ Nightly(ASK, choices, CaseSample.pictures) }) {
+            val face = nodes().first { it.description == stranger.name }.boundsInRoot
+            val seen = drawn().getPixel(face.center.x.toInt(), face.top.toInt() + INSIDE)
+            assertEquals(ColorTokens.Dark.surface3.toArgb(), seen)
         }
     }
 
