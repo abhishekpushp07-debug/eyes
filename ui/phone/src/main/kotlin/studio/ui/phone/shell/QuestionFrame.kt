@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.query.Cases
+import studio.engine.query.InteractionView
+import studio.engine.query.isSilent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.script.model.ir.Presentation
@@ -87,10 +89,16 @@ internal fun questionFrame(
     questionFrame(bar, content = content)
 }
 
-internal fun SessionState.visibleTool() =
+internal fun SessionState.visibleTool() = visible { it.present == Presentation.TOOL && it.tool != Cases.ENVELOPE }
+
+/** What he does in the phone needs no words over it, except where doing nothing is an answer too: that needs its button. */
+internal fun SessionState.atTheBar() =
+    visibleTool() ?: visible { it.present == Presentation.ACTION && isSilent(it.index) }
+
+private fun SessionState.visible(kind: (InteractionView) -> Boolean) =
     interaction?.takeIf {
-        status == SessionStatus.PLAYING && !director.locked && director.gate == null &&
-            it.present == Presentation.TOOL && it.tool != Cases.ENVELOPE && !director.awaitingInput(it.context)
+        status == SessionStatus.PLAYING && !director.locked && director.gate == null && kind(it) &&
+            !director.awaitingInput(it.context)
     }
 
 @Composable
@@ -129,7 +137,7 @@ private fun promptButton(
     initiallyExpanded: Boolean,
     opened: () -> Unit,
 ): Boolean {
-    var expanded by remember(bar.spokenPrompt, bar.glyph) { mutableStateOf(initiallyExpanded) }
+    var expanded by remember(bar.spokenPrompt, bar.glyph, bar.opens) { mutableStateOf(initiallyExpanded || bar.opens) }
     val turn = {
         expanded = !expanded
         opened()

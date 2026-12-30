@@ -1,0 +1,25 @@
+# Decision 141: three times saying nothing is the right answer. Everybody and everything in it is invented.
+id = "p63-quiet"
+name = "Not a Word"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "Somebody asks where she is, and it is better to say nothing."
+
+[[seasons]]
+id = "s1"
+name = "One Morning"
+episodes = [{ id = "e1", number = 1, file = "e1.story", name = "Not a Word" }]
+
+[vocab]
+me = "ME"
+tools = { FIND = "search" }
+appNames = []
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Talk"
+
+[phone]
+owner = "Nell"

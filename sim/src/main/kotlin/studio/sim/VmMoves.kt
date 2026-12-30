@@ -9,6 +9,7 @@ import studio.engine.vm.Step
 import studio.engine.vm.Vm
 import studio.engine.vm.firstMessageSequence
 import studio.engine.vm.messageSequences
+import studio.engine.vm.saysNothing
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.Rng
@@ -16,6 +17,7 @@ import studio.kernel.ThreadId
 import studio.script.model.Vocab
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Nothing
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
@@ -132,7 +134,8 @@ internal object VmMoves {
                 sequenceItem(pack, target, hand)?.let { Input.Submit(index, it) }
             }
 
-            hand?.holds(target) == false -> {
+            // Without a button for it only the clock says it, and that is a move of its own.
+            hand?.holds(target) == false || (target == Nothing && !pack.saysNothing(index)) -> {
                 null
             }
 

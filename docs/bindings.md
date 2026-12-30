@@ -50,7 +50,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice.claim` | `from` | message anchor or verbatim quote | required | `text("I found it")` |
 | `choice.option` | `at` | string | required | `Open the notes` |
 | `choice.option` | `say` | boolean or text | inferred | `false` |
-| `choice.option` | `onTimeout` | boolean | false | `true` on one option, which always ends the question; it needs a `deadline`, or a phone under `[[exam]]` with `minutes` in the player's hand |
+| `choice.option` | `onTimeout` | boolean | false, or `true` at the option with `nothing()` when there is a `deadline` | `true` on one option, which always ends the question; it needs a `deadline`, or a phone under `[[exam]]` with `minutes` in the player's hand |
 | `choice.option` | `targets` | target array | empty | `[pin(P01)]` |
 | `choice.option` | `glyph` | action name | absent | `"opened"` on a silent option |
 | `choice.option` | `call` | `answer`, `decline`, `message` or `ringout` | absent | `"answer"` |

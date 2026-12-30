@@ -38,7 +38,12 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | a post, a comment | `post(beach)` `comment(beach-3)` | By the `id` of its row in this file, see [social](social.md). He opens it and says "Use as answer". A story and a reel are posts too. What has ended or came down cannot be handed in, unless he kept it. |
 | one hand or machine, or two | `same(note, letter, 3)` `apart(note, letter, 3)` | The earlier paper, the later one, how many places prove it. See papers.md. |
 | a dent, a layer or a black bar | `paper(pad, number)` | The paper and the id. Bars are `bar-1`, `bar-2` and so on. |
-| he says or sends nothing | `nothing()` | The question takes silence for an answer. |
+| he says or sends nothing | `nothing()` | Silence is an answer, see below. |
+
+**Silence.** `nothing()` stands alone, at one option. Where the question has a `deadline`, silence is what comes when the time is over, and `onTimeout` is not
+needed. Where it has none, a search, another tool and an action show a button "Say nothing" under the question, which asks once more like every answer. The same
+button is there for whoever plays without a clock. On a card and in a chat he touches the option itself. A proof, an envelope, a case, a scene
+outside and a question asked in a room (`exhibit`, `chain`, `objection`, `plea`) have no place for the button: without a `deadline` they are refused.
 
 **What is checked.** A message, a word in it, a pin, a file, a chat, an app, a person, a line, a row and a place in a picture
 must exist, and so must the file or picture of `detail`. A clip or recording of `moment`, `stretch` and `thing` that is not there

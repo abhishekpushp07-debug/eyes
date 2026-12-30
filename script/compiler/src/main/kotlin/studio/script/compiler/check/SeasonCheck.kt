@@ -154,6 +154,7 @@ internal class SeasonRules(
                 // 65
                 SeasonCheck(::fieldProblems),
                 ActionCheck, // 66
+                SilenceCheck, // 63
                 // 67
                 SeasonCheck { TwoPlacesCheck(it, it.times).check() },
                 SeasonCheck { TimelineAnswerCheck(it, it.times).check() },

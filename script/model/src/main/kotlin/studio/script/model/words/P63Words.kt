@@ -37,6 +37,7 @@ public object P63Words {
     public const val CLIP: String = "social.clip"
     public const val CLIP_ALONE: String = "social.clip.alone"
     public const val KEEP: String = "social.keep"
+    public const val SAY_NOTHING: String = "answer.nothing"
     public const val KEPT: String = "social.kept"
     public const val RELEASE: String = "social.release"
     public const val STORY_HEADING: String = "social.story.heading"
@@ -154,6 +155,7 @@ public object P63Words {
             CLIP to Line("Clip · {length}", "क्लिप · {length}", "Clip · {length}"),
             CLIP_ALONE to Line("Clip", "क्लिप", "Clip"),
             KEEP to Line("Rakh lo", "रख लो", "Keep"),
+            SAY_NOTHING to Line("Kuch mat bolo", "कुछ मत बोलो", "Say nothing"),
             KEPT to Line("Rakha hua", "रखा हुआ", "Kept"),
             RELEASE to Line("Chhod do", "छोड़ दो", "Let go"),
             STORY_HEADING to Line("Abhi lagi hain", "अभी लगी हैं", "Up for now"),
