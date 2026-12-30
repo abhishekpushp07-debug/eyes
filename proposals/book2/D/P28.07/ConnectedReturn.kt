@@ -156,8 +156,8 @@ internal class ConnectedReturn(
     fun advance(visit: Visit, reveal: () -> Unit): ConnectedReturn? {
         val paused = visit.pauseConnected(host, key) ?: return null
         if (paused.revision >= Long.MAX_VALUE - 2 || current() !== original || journal.selected() != paused ||
-            current() !== original || selector.call != paused.frame.state || !selector.matches(key.open) ||
-            !voicePaused()) return null
+            current() !== original || journal.selected() != paused || selector.call != paused.frame.state ||
+            !selector.matches(key.open) || !voicePaused()) return null
         reveal()
         val change = change(paused, current() ?: return null) ?: return null
         if (selector.call != change.before || !selector.matches(key.open) ||
@@ -216,8 +216,9 @@ internal class ConnectedReturn(
 
     private fun publish(change: Change, confirmed: () -> Boolean): ConnectedReturn? {
         val (before, next, expected) = change
-        if (current() !== next || journal.selected() != expected || current() !== next || !confirmed() ||
-            selector.call != before || !selector.matches(key.open)) return null
+        if (current() !== next || journal.selected() != expected || current() !== next ||
+            journal.selected() != expected || !confirmed() || selector.call != before ||
+            !selector.matches(key.open)) return null
         selector.accept(Position(key.open.id, before.elapsedMs, next.line?.caption?.speaker))
         return ConnectedReturn(selector, journal, audio, next, current)
     }
@@ -248,10 +249,22 @@ internal class ConnectedReturn(
         return false
     }
 
-    fun screen(visit: Visit): ConnectedCall? {
+    private fun listening(visit: Visit): Receipt? {
+        val claim = active ?: return null
         if (!visit.matches(host, key) || !selected(host.save ?: return null) ||
-            !visit.matches(host, key) || current() !== original ||
-            !audio.listening(original.call, listener ?: return null)) return null
+            !visit.matches(host, key) || current() !== original || journal.selected() != claim ||
+            active !== claim || !audio.listening(original.call, listener ?: return null)) return null
+        return claim
+    }
+
+    /** Refresh only on this writer's own accepted ticks. Delayed starts and stops retain their original receipt. */
+    fun speechReceipt(visit: Visit, grant: VoiceOwner): Receipt? {
+        if (line?.voice == null) return null
+        return listening(visit)?.takeIf { audio.holdsVoice(original.call, grant) }
+    }
+
+    fun screen(visit: Visit): ConnectedCall? {
+        if (listening(visit) == null) return null
         return selector.connected(key.open, listOfNotNull(line?.caption))
     }
 }

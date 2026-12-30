@@ -252,10 +252,11 @@ revealing a line, storing the move or publishing the next speaker. If a
 replacement interrupts publication, reconcile the stored move only after
 the supervisor confirms silence. Never repeat the reveal.
 
-For delayed speech capture the exact writer, visit and observed grant for
-that interval. Require both `writer.screen(visit) != null` and
-`audio.holdsVoice(call, grant)` at delivery. A new listener can keep the
-same grant and caption. Never read the latest visit into a queued request.
+For delayed speech retain the exact writer, visit, observed grant and
+non-null Active receipt from `writer.speechReceipt(visit, grant)`. Compare
+that complete receipt again immediately before starting or stopping a
+line. An unrelated visit, different grant or unvoiced line has no speech
+receipt. Never substitute a newer visit for the captured one.
 
 Run `bash verify.sh`. Replace a listener while reading the director on a
 delayed gain, first after a pause and then after a certified stop. Both
@@ -284,3 +285,21 @@ tick. The replacement leaves revision 5 paused. A fresh gain alone
 may write revision 6 and play. Deliver all earlier losses, gains and
 ticks, verify the original grant and one connect, then charge only the
 next 200 active ms. A separate check changes only the Active revision.
+
+## A tick during a line
+
+A screen can still be visible after its receipt has changed. The serial
+writer may refresh the expected receipt of an already playing line only
+after its own visit samples an accepted tick. Read it again through that
+same writer, visit and grant. Keep the original receipt on queued starts
+and cuts. Do not refresh those when a line advances or focus returns.
+A deferred natural drain must check the playing line's current receipt.
+The voice grant can survive every one of these transitions.
+
+Run `bash verify.sh`. A tick inside the last director read rejects that
+screen snapshot. The next read succeeds at revision 2. A gain and loss
+on the same tick before reveal leave revision 4 paused without revealing.
+Only the fresh visit can claim 5. A superseded move cannot publish its
+speaker even if the saved line remains identical. The final journal read
+must be a serialized snapshot of the selected store. Real clip delivery
+and durable ownership remain open.

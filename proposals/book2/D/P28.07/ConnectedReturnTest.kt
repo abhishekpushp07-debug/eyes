@@ -783,6 +783,99 @@ internal class ConnectedReturnTest private constructor(kind: Kind) : DeathJourna
         assertEquals(Save(open, Connected("c", 60000, "s"), "L3", 500), record.frame)
     }
 
+    @Test fun aTickInTheLastDirectorReadCannotAuthorizeTheEarlierScreen() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            var reads = 0
+            lateinit var visit: Visit
+            val first = ConnectedReturn(selector(), this, audio, original) {
+                if (reads > 0 && --reads == 0) {
+                    now++
+                    visit.sample()
+                }
+                live
+            }
+            visit = first.visit()
+            assertTrue(visit.gain())
+            val held = assertNotNull(path.current.value)
+            reads = 5 // The last director check after both visit checks.
+            assertNull(first.screen(visit))
+            assertEquals(0, reads)
+            assertEquals(2L, record.revision)
+            assertEquals(301L, record.frame.activeMs)
+            assertNotNull(first.screen(visit))
+            val current = assertNotNull(first.speechReceipt(visit, held))
+            assertEquals(record, current)
+            assertNull(first.speechReceipt(visit, VoiceOwner(VoiceOwner.Kind.CALL)))
+            assertSame(held, path.current.value)
+            assertEquals("connect", mixes.single().blip)
+            now++
+            visit.sample()
+            val latest = assertNotNull(first.speechReceipt(visit, held))
+            assertEquals(current.revision + 1, latest.revision)
+            assertEquals(record, latest)
+            visit.loss()
+            assertNull(first.speechReceipt(visit, held))
+            val second = writer()
+            val fresh = second.visit()
+            assertTrue(fresh.gain())
+            assertSame(held, path.current.value)
+            assertNull(first.speechReceipt(visit, held))
+            assertNull(second.speechReceipt(visit, held))
+            assertNull(first.speechReceipt(fresh, held))
+            assertEquals(record, second.speechReceipt(fresh, held))
+        }
+    }
+
+    @Test fun aRenewalDuringTheFinalPauseLookupCannotRevealOverTheNewReceipt() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val facts = selector()
+            var reads = 0
+            val first = ConnectedReturn(facts, this, audio, original) {
+                if (record == Receipt(key, initial, 2) && ++reads == 2) {
+                    val renewed = writer(selected = facts).visit()
+                    assertTrue(renewed.gain())
+                    renewed.loss()
+                }
+                live
+            }
+            val old = first.visit()
+            assertTrue(old.gain())
+            val grant = assertNotNull(path.current.value)
+            assertNull(first.advance(old) { fail("superseded pause must not reveal") })
+            assertEquals(Receipt(key, initial, 4), record)
+            assertEquals(0, moves)
+            assertTrue(audio.canListen(call))
+            val fresh = writer(selected = facts).visit()
+            assertTrue(fresh.gain())
+            old.loss()
+            assertFalse(old.gain())
+            assertEquals(firstActive.copy(revision = 5), record)
+            assertEquals(1, mixes.count { it.blip == "connect" })
+            assertSame(grant, path.current.value)
+        }
+    }
+
+    @Test fun aSupersededMoveCannotPublishTheSpeakerDuringTheFinalDirectorLookup() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val facts = selector()
+            var reads = 0
+            val first = ConnectedReturn(facts, this, audio, original) {
+                if (record.revision == 3L && ++reads == 2) record = record.copy(revision = 4)
+                live
+            }
+            val old = first.visit()
+            assertTrue(old.gain())
+            val held = assertNotNull(path.current.value)
+            assertNull(first.advance(old) { live = original.copy(line = third) })
+            assertEquals(4L, record.revision)
+            assertEquals(1, moves)
+            assertEquals(initial.state, facts.call)
+            assertNull(first.reconcile())
+            assertEquals(listOf("voice-2", null), mixes.map { it.line })
+            assertSame(held, path.current.value)
+        }
+    }
+
     @Test fun finalIntervalIsCountedOnceAcrossANewSpeakerAndFocusGap() {
         val first = writer()
         val old = first.visit()
