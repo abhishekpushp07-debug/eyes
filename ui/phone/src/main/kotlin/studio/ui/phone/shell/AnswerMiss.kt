@@ -154,14 +154,12 @@ internal class AnswerMiss(
                     .padding(horizontal = dimens.space16, vertical = dimens.space12)
                     .semantics { liveRegion = LiveRegionMode.Polite },
                 style = Studio.type.label,
-                maxLines = HINT_LINES,
             )
         }
     }
 
     private companion object {
         const val TOOL_MISS = "tool.miss."
-        const val HINT_LINES = 3
         const val JUST_MS = 1_000L
     }
 }
