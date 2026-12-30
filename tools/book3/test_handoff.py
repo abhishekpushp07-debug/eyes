@@ -70,6 +70,20 @@ class HandoffTest(unittest.TestCase):
             self.assertEqual([f"P51.01: is done, and its row says nothing about [{kind}]" for kind in silent], faults)
             self.assertEqual([], handoff.compare(pockets, [row("P51.01", "built", checks)])[1])
 
+    def test_what_the_cto_sent_back_is_counted_and_comes_before_anything_new(self):
+        pockets, rows = [pocket(f"P52.{number:02d}", "JVM") for number in (9, 10, 11)], [row("P52.09", "back"), row("P52.10", "built")]
+        with patch.object(handoff, "PHASES", (52,)):
+            text = handoff.page(rows, *handoff.compare(pockets, rows))
+        self.assertIn("3 pockets are ordered. 1 built, 1 back, 1 not begun.", text)
+        self.assertIn("- **a mend, before anything new** (1): P52.09\n", text)
+        self.assertTrue(text.endswith("## Faults\n\nNone.\n"))
+
+    def test_an_open_pocket_is_not_begun_and_its_row_may_say_why(self):
+        rows = [row("P51.01", "open", notes="waits for another crew"), row("P51.02", "open")]
+        marks, faults = handoff.compare([pocket(key, "JVM") for key in ("P51.01", "P51.02")], rows)
+        self.assertEqual(({"P51.01": handoff.FREE, "P51.02": handoff.FREE}, []), (marks, faults))
+        self.assertEqual(["P51.02: is not begun, and nobody has written why"], handoff.unexplained(rows, marks))
+
     def test_a_row_that_fits_no_order_is_a_fault_and_never_a_number(self):
         pockets = [pocket("P51.01", "JVM")]
         self.assertEqual(["P51.01: 'not begun' is no mark"], handoff.compare(pockets, [row("P51.01", "not begun")])[1])
@@ -120,13 +134,14 @@ class HandoffTest(unittest.TestCase):
 
     def test_at_the_end_whatever_is_open_and_waits_for_nothing_needs_a_reason(self):
         """Only with --end: while the crews build, most pockets are open."""
-        keys = [f"P51.{number:02d}" for number in range(1, 10)]
+        keys = [f"P51.{number:02d}" for number in range(1, 11)]
         rows = [row(keys[0], "done"), row(keys[1], "pending-device"), row(keys[2], "waiting"), row(keys[3], "built"), row(keys[4], "built", notes=" "),
-                row(keys[5], "built", notes="nobody was left to read it"), row(keys[6], "blocked", notes=None), row(keys[7], "blocked", notes="D5")]
+                row(keys[5], "built", notes="nobody was left to read it"), row(keys[6], "blocked", notes=None), row(keys[7], "blocked", notes="D5"),
+                row(keys[8], "back")]
         with patch.object(handoff, "load", side_effect=lambda root: ([pocket(key, "JVM") for key in keys], rows, [])):
-            for words, code, said in ((["--check"], 0, "9 pockets, no fault\n"), (["--check", "--end"], 1, "".join(
+            for words, code, said in ((["--check"], 0, "10 pockets, no fault\n"), (["--check", "--end"], 1, "".join(
                     f"{key}: is {mark}, and nobody has written why\n"
-                    for key, mark in ((keys[3], "built"), (keys[4], "built"), (keys[6], "blocked"), (keys[8], "not begun"))))):
+                    for key, mark in ((keys[3], "built"), (keys[4], "built"), (keys[6], "blocked"), (keys[8], "back"), (keys[9], "not begun"))))):
                 with redirect_stdout(io.StringIO()) as out:
                     self.assertEqual((code, said), (handoff.main(words), out.getvalue()))
 
