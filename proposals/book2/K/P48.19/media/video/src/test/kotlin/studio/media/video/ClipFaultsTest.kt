@@ -751,6 +751,78 @@ class ClipFaultsTest {
         }
     }
 
+    @Test fun retiredSurfaceWaitsForAnExplicitRefundBeforeResuming() = runBlocking {
+        for (command in 0..4) for (loss in 1..2) for (persistent in listOf(false, true)) {
+            val images = Pictures()
+            val f = ClipFixture(images)
+            val p = f.open()
+            val surface = Surface()
+            p.attach(surface)
+            if (loss == 2) {
+                p.captureFaults()(ClipFault.SURFACE_LOST)
+                p.attach(surface)
+            }
+            p.play()
+            val report = p.captureFaults()
+            var reads = 0
+            val observer = launch(Dispatchers.Unconfined) {
+                p.state.collect {
+                    if (it is PlaybackState.Paused || it == PlaybackState.Ended) {
+                        images.unreadable = { ++reads == 1 || persistent }
+                        assertFailsWith<IllegalArgumentException> {
+                            if (command < 2) f.lease.pressure() else report(ClipFault.SURFACE_LOST)
+                        }
+                    }
+                }
+            }
+            f.now = if (command == 0) 1125 else 5000
+            try {
+                when (command) {
+                    0, 1 -> report(ClipFault.SURFACE_LOST)
+                    2 -> p.frame()
+                    3 -> p.play()
+                    else -> p.speed(0.5f)
+                }
+            } finally {
+                observer.cancel()
+            }
+            report(ClipFault.SURFACE_LOST)
+            report(ClipFault.DECODER_ERROR)
+            p.play()
+            assertEquals(1, reads)
+            assertTrue(f.lease.releasePending && !f.voice && !f.screen)
+            assertEquals(-1, f.releasedAt)
+            assertEquals(if (loss == 2) ClipSize.STILLS else ClipSize.LARGE, p.size)
+            assertEquals(loss - 1, f.diagnostics.size)
+            if (persistent) {
+                assertFailsWith<IllegalArgumentException> { p.frame() }
+                assertEquals(2, reads)
+            }
+            images.unreadable = { false }
+            assertEquals(4608L, f.lease.bytes())
+            if (loss == 1) p.attach(surface) else p.attachStrip()
+            p.play()
+            report(ClipFault.SURFACE_LOST)
+            report(ClipFault.DECODER_ERROR)
+            assertEquals(if (command == 0) 27 else 119, f.releasedAt)
+            assertTrue(f.screen && !f.lease.releasePending)
+            assertEquals(loss == 1, f.voice)
+            if (loss == 1) {
+                p.captureFaults()(ClipFault.SURFACE_LOST)
+                p.attachStrip()
+                p.play()
+            }
+            assertEquals(listOf(ClipFault.SURFACE_LOST), f.diagnostics)
+            assertEquals(3 - loss, f.attempts.size)
+            assertTrue(f.screen && !f.voice)
+            assertEquals(512L, f.lease.bytes())
+            p.seekTo(39)
+            assertEquals(ClipPicture(39, 48, "key.39"), p.picture())
+            p.close()
+            assertEquals(0L, f.lease.bytes())
+        }
+    }
+
     private fun moveBeforeEndPoll(step: Boolean) {
         val f = ClipFixture()
         val p = f.open(lighter = step)

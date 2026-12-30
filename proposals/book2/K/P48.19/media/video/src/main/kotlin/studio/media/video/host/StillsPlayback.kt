@@ -100,7 +100,7 @@ internal class StillsPlayback(
     override fun attach(surface: Surface) {
         if (!active || state.value is PlaybackState.Failed) return
         detach()
-        if (!active) return
+        if (!active || lease.releasePending) return
         player.attach(surface)
         attachment = Any()
     }
@@ -115,14 +115,16 @@ internal class StillsPlayback(
     override fun detach() {
         if (!active) return
         attachment = null
-        player.detach()
-        if (active) lease.pressure()
+        sample {
+            if (clock.attached) player.detach() else player.pause()
+        }
     }
 
     override fun play() {
-        if (!active || state.value is PlaybackState.Failed || !lease.visible || attachment == null) return
+        val source = attachment ?: return
+        if (!active || state.value is PlaybackState.Failed || !lease.visible) return
         val at = frame()
-        if (!active || watching) return
+        if (!active || watching || source !== attachment || lease.releasePending) return
         val start = if (state.value == PlaybackState.Ended) 0 else at
         if (size != ClipSize.STILLS) lease.acquire(clip, start, at) { useStills(ClipFault.NO_DECODER) }
         if (!active) return
@@ -149,7 +151,15 @@ internal class StillsPlayback(
         }
     }
 
-    override fun frame(): Int = player.frame().also { sync() }
+    // A synchronous observer may catch a failed refund. Only a later command may retry it.
+    private inline fun <T> sample(read: () -> T): T {
+        val retry = lease.releasePending
+        val value = read()
+        if (retry || !lease.releasePending) sync()
+        return value
+    }
+
+    override fun frame(): Int = sample { player.frame() }
     override fun pause() {
         if (lease.freeze(this, player)) sync()
     }
@@ -167,7 +177,7 @@ internal class StillsPlayback(
         if (watching) player.play()
     }
 
-    override fun speed(times: Float) = player.speed(times).also { sync() }
+    override fun speed(times: Float) = sample { player.speed(times) }
 
     override fun close() = lease.close(this) {
         attachment = null

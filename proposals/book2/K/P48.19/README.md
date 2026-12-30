@@ -65,6 +65,15 @@ Correct the pool before retrying. A poll, move or replay at completion retires t
 old decoder before admitting another, even when reopening the identical clip.
 Surface loss retires the drawing area before the refund. A second distinct loss
 selects the strip once even if cleanup must wait. Reattach only after recovery.
+To reproduce an interrupted refund, play at 24 fps and lose the surface at
+1,125 ms. Have the Paused(27) observer request pressure, reject the first pool
+read and catch that failure. The interrupted detach must leave the decoder
+silent and charged without sampling again. The same rule applies when an
+Ended observer reports loss inside a poll, replay or speed change. An interrupted
+attach cannot install a surface. Retired callbacks and play without a drawing
+area do nothing. Repair the pool and explicitly retry pressure, poll or attach.
+After a second loss, attach the visible strip and play to settle any remaining
+decoder refund. The 512-byte picture stays pinned until close in this fixture.
 On a live decoder failure, damaged file or model disable, pause, silence the host,
 select 2D and record the first diagnostic before attempting to refund the decoder.
 An accounting error still reaches the owner. Correct the pool before retrying.
