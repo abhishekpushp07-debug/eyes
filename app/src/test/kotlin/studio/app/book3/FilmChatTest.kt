@@ -126,10 +126,11 @@ internal class FilmChatTest {
     }
 
     private fun SlicePlayer.stands(): Int {
-        wait("a film that stands") { strips().single().config.getOrNull(SemanticsProperties.ProgressBarRangeInfo) != null }
+        val range = SemanticsProperties.ProgressBarRangeInfo
+        wait("a film that stands") { strips().single().config.getOrNull(range) != null }
         return strips()
             .single()
-            .config[SemanticsProperties.ProgressBarRangeInfo]
+            .config[range]
             .current
             .toInt()
     }

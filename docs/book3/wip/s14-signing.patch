@@ -1,4 +1,6 @@
-base ec8dbb813. P71.17, signing: SignatureLine.kt, the Pen that signs, notes in the margin, nine tests. Lint clean, NEVER compiled. StatementPlugin takes the cast now.
+Base cb75e04d3. P71.17 signing and the red half of P71.15, by hand C, 30 December. Replaces s14-signing and s14-c3-ink. Lint clean. Main code of :surfaces compiled once with P71.17; HeldAnswer, SignatureLine, Ink and one check in StatementSurface were changed after that and never compiled. The tests never compiled whole, none has run, no picture exists.
+First: tools/book3/g.sh -I <heap 1536m> :surfaces:testDebugUnitTest --tests '*Signature*Test' --tests '*PlaceChooserTest' --tests '*StatementDeskTest' --tests '*HeldAnswer*' --tests '*StatementPageTest' --tests '*WetInkTest', then recordShots. WetInkTest is meant to be red: hand the Animatables to drawInk instead of lambdas.
+Changed against the old draft: it handed the signature in again every second after the story had taken it; a full page that was pushed back could be signed by a mere touch; a hold went on when the page lost the finger; a call stops the hold and the handing in; Back after signing hands in at once.
 
 diff --git a/script/model/src/main/kotlin/studio/script/model/words/P71Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P71Words.kt
 index 1273742d1..a9e744b9e 100644
@@ -18,10 +20,40 @@ index 1273742d1..a9e744b9e 100644
          )
  }
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/answer/HeldAnswer.kt b/surfaces/src/main/kotlin/studio/surfaces/answer/HeldAnswer.kt
-index 0573be1fb..7cc57f8f1 100644
+index 0573be1fb..b48770ce3 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/answer/HeldAnswer.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/answer/HeldAnswer.kt
-@@ -127,7 +127,7 @@ private fun Modifier.filling(
+@@ -111,28 +111,39 @@ internal fun AnswerChoices(
+     ) { choices() }
+ }
+ 
+-private fun Modifier.filling(
++/**
++ * Fills while a finger rests on it. Whatever takes the finger or the page away ends that, and [early] is told how far it had
++ * come.
++ */
++internal fun Modifier.filling(
+     held: Held,
+     scope: CoroutineScope,
++    early: (Float) -> Unit = {},
+ ): Modifier =
+     pointerInput(held) {
+         awaitEachGesture {
+             awaitFirstDown(requireUnconsumed = false)
+             val filling = scope.launch { held.fill() }
+-            waitForUpOrCancellation()
+-            filling.cancel()
+-            held.empty()
++            try {
++                val _ = waitForUpOrCancellation()
++            } finally {
++                filling.cancel()
++                val far = held.full
++                held.empty()
++                if (far > EMPTY && far < FULL) early(far)
++            }
+         }
+     }
  
  /** Counted by the clock and not by an animation: with animations switched off a touch would be a hold. */
  @Stable
@@ -29,10 +61,228 @@ index 0573be1fb..7cc57f8f1 100644
 +internal class Held(
      private val answer: Any,
      private val asked: Asked,
++    begun: Float = EMPTY,
      private val give: () -> Unit,
+ ) {
+-    var full by mutableFloatStateOf(EMPTY)
++    var full by mutableFloatStateOf(begun)
+         private set
+     private var given = false
+ 
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/statement/Ink.kt b/surfaces/src/main/kotlin/studio/surfaces/statement/Ink.kt
+index ade1d7809..4d743c1bb 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/statement/Ink.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/statement/Ink.kt
+@@ -16,6 +16,7 @@ import androidx.compose.ui.text.TextLayoutResult
+ import androidx.compose.ui.text.TextStyle
+ import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.LineHeightStyle
++import androidx.compose.ui.unit.Density
+ import androidx.compose.ui.unit.dp
+ import studio.surfaces.hearing.END
+ import studio.surfaces.hearing.HAIR
+@@ -83,17 +84,39 @@ internal fun ink(
+     )
+ }
+ 
+-/** Where every row stands and ends, read once from the layout: drawing must not allocate. */
+-private class Rows(
++/** What a line needs to be drawn, made once for its layout: its rows, the rules under them and the stroke through it. Drawing must not allocate. */
++internal class InkedLine(
+     layout: TextLayoutResult,
++    private val ink: RecordInk,
++    space: Density,
+ ) {
+     private val from = FloatArray(layout.lineCount) { layout.getLineLeft(it) }
+     private val to = FloatArray(layout.lineCount) { layout.getLineRight(it) }
+-    val foot = FloatArray(layout.lineCount) { layout.getLineBottom(it) }
+-    val whole = to.sum() - from.sum()
++    private val foot = FloatArray(layout.lineCount) { layout.getLineBottom(it) }
++    private val whole = to.sum() - from.sum()
++    private val strike =
++        with(space) {
++            StrikePlaces(
++                layout,
++                layout.layoutInput.style.fontSize
++                    .toPx() * WAIST,
++            )
++        }
++    private val hair = with(space) { HAIR.dp.toPx() }
++    private val pen = with(space) { PEN.dp.toPx() }
++
++    /** [run] is how far the sentence is written, [struck] how far the stroke through it has come. */
++    fun ContentDrawScope.drawInk(
++        run: () -> Float,
++        struck: () -> Float,
++    ) {
++        for (row in foot) drawLine(ink.hair, Offset(START, row), Offset(size.width, row), hair)
++        if (run() == END) drawContent() else drawWritten(whole * run())
++        if (struck() > START) drawStrike(strike, struck(), pen, ink.own)
++    }
+ 
+     /** The pen has written [length], row after row. */
+-    fun ContentDrawScope.drawWritten(length: Float) {
++    private fun ContentDrawScope.drawWritten(length: Float) {
+         var left = length
+         var top = START
+         for (row in foot.indices) {
+@@ -114,16 +137,8 @@ private fun Modifier.writtenOn(
+ ): Modifier =
+     drawWithCache {
+         val layout = written.layout ?: return@drawWithCache onDrawWithContent { drawContent() }
+-        val rows = Rows(layout)
+-        val style = layout.layoutInput.style
+-        val strike = StrikePlaces(layout, style.fontSize.toPx() * WAIST)
+-        val hair = HAIR.dp.toPx()
+-        val pen = PEN.dp.toPx()
+-        onDrawWithContent {
+-            for (foot in rows.foot) drawLine(ink.hair, Offset(START, foot), Offset(size.width, foot), hair)
+-            if (run() == END) drawContent() else with(rows) { drawWritten(whole * run()) }
+-            if (struck() > START) drawStrike(strike, struck(), pen, ink.own)
+-        }
++        val line = InkedLine(layout, ink, this)
++        onDrawWithContent { with(line) { drawInk(run, struck) } }
+     }
+ 
+ internal const val WRITING_MS = 240
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/statement/Pen.kt b/surfaces/src/main/kotlin/studio/surfaces/statement/Pen.kt
+new file mode 100644
+index 000000000..50a63ad5a
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/statement/Pen.kt
+@@ -0,0 +1,129 @@
++package studio.surfaces.statement
++
++import androidx.compose.runtime.Stable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import kotlinx.collections.immutable.PersistentMap
++import kotlinx.collections.immutable.toPersistentList
++import kotlinx.collections.immutable.toPersistentMap
++import studio.engine.paper.Composition
++import studio.engine.paper.StatementReader.Writing
++import studio.engine.session.SessionState
++import studio.script.model.ir.Target
++
++/** His name under a page, and the story as it stood when he wrote it there. */
++internal class Signed(
++    val answer: Target,
++    frame: SessionState,
++) {
++    private val inputs = frame.playback to frame.committedInputs
++    val time: String =
++        frame.storyClock
++            ?.clock
++            ?.format()
++            .orEmpty()
++
++    /** Whether the story has taken it, or gone on without it. */
++    fun over(now: SessionState): Boolean = now.playback to now.committedInputs != inputs
++}
++
++/** The pen stands over one line of the page. When a line is written, or left out, it goes to the next one that is still empty. */
++@Stable
++internal class Pen(
++    val key: Any,
++    private val writing: Writing,
++    val name: String = "",
++    private val keep: (Composition) -> Unit,
++) {
++    var page: Composition by mutableStateOf(writing.page)
++        private set
++    var open: Int? by mutableStateOf(after(page.lines.maxOfOrNull { it.place } ?: BEFORE))
++        private set
++
++    /** What the paper has asked him. A note goes away when what he writes answers it. */
++    var asked: Set<String> by mutableStateOf(emptySet())
++        private set
++    var signed: Signed? by mutableStateOf(null)
++        private set
++    private val blank get() = page.places.all { it.standing == null }
++
++    fun open(place: Int) {
++        if (signed == null) open = place
++    }
++
++    fun reach() {
++        open = null
++    }
++
++    fun sign(signed: Signed) {
++        this.signed = signed
++    }
++
++    /** The paper says what it misses, all of it at once, and the topmost line it means lies open. */
++    fun refused() {
++        asked = page.missing.mapTo(mutableSetOf()) { it.why } + if (blank) setOf(BLANK) else emptySet()
++        open = page.missing.mapNotNull { it.place }.minOrNull() ?: page.places.indices.firstOrNull()
++    }
++
++    private fun notes(blankly: String): PersistentMap<Int, String> {
++        val whole = StatementSheet.NOWHERE
++        val asks = page.missing.filter { it.why in asked }.groupBy({ it.place ?: whole }, { it.why })
++        val empty = if (blank && BLANK in asked && asks.isEmpty()) mapOf(whole to listOf(blankly)) else emptyMap()
++        return (asks + empty).mapValues { (_, why) -> why.joinToString("\n") }.toPersistentMap()
++    }
++
++    fun write(clause: Int) = put(page.write(clause))
++
++    /** Leaves the open line out. What stands on it is taken back first. */
++    fun none() {
++        open?.let { put(page.takeBack(it)) }
++    }
++
++    private fun put(next: Composition) {
++        val place = open ?: return
++        if (next !== page) {
++            page = next
++            keep(next)
++        }
++        open = after(place)
++    }
++
++    private fun after(place: Int): Int? {
++        val touched = page.lines.mapTo(mutableSetOf()) { it.place }
++        return page.places.indices.firstOrNull { it > place && it !in touched }
++    }
++
++    fun sheet(blankly: String = ""): StatementSheet {
++        val lines = page.lines.groupBy({ it.place }, { PageLine(it.text, it.struck) })
++        return StatementSheet(
++            writing.form?.title.orEmpty(),
++            page.places.indices
++                .map { lines[it].orEmpty().toPersistentList() }
++                .toPersistentList(),
++            open,
++            writing.form
++                ?.head
++                .orEmpty()
++                .toPersistentList(),
++            writing.form
++                ?.foot
++                .orEmpty()
++                .toPersistentList(),
++            notes(blankly),
++        )
++    }
++
++    fun choice(place: Int): PlaceChoice =
++        page.places[place].let { at ->
++            PlaceChoice(
++                place,
++                at.sentences.map { Pencilled(it.clause, it.text, it.clause == at.standing) }.toPersistentList(),
++            )
++        }
++
++    private companion object {
++        const val BEFORE = -1
++        const val BLANK = ""
++    }
++}
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/statement/SignatureLine.kt b/surfaces/src/main/kotlin/studio/surfaces/statement/SignatureLine.kt
 new file mode 100644
-index 000000000..14003ea17
+index 000000000..52839f74a
 --- /dev/null
 +++ b/surfaces/src/main/kotlin/studio/surfaces/statement/SignatureLine.kt
 @@ -0,0 +1,215 @@
@@ -40,10 +290,6 @@ index 000000000..14003ea17
 +
 +import androidx.compose.animation.core.Animatable
 +import androidx.compose.foundation.clickable
-+import androidx.compose.foundation.gestures.awaitEachGesture
-+import androidx.compose.foundation.gestures.awaitFirstDown
-+import androidx.compose.foundation.gestures.waitForUpOrCancellation
-+import androidx.compose.foundation.layout.Arrangement
 +import androidx.compose.foundation.layout.Box
 +import androidx.compose.foundation.layout.Column
 +import androidx.compose.foundation.layout.Row
@@ -68,7 +314,6 @@ index 000000000..14003ea17
 +import androidx.compose.ui.geometry.Offset
 +import androidx.compose.ui.graphics.drawscope.clipRect
 +import androidx.compose.ui.graphics.graphicsLayer
-+import androidx.compose.ui.input.pointer.pointerInput
 +import androidx.compose.ui.semantics.LiveRegionMode
 +import androidx.compose.ui.semantics.Role
 +import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -76,11 +321,11 @@ index 000000000..14003ea17
 +import androidx.compose.ui.semantics.liveRegion
 +import androidx.compose.ui.semantics.semantics
 +import androidx.compose.ui.unit.dp
-+import kotlinx.coroutines.CoroutineScope
 +import kotlinx.coroutines.launch
 +import studio.kernel.Lexicon
 +import studio.surfaces.answer.Asked
 +import studio.surfaces.answer.Held
++import studio.surfaces.answer.filling
 +import studio.surfaces.hearing.COLUMN
 +import studio.surfaces.hearing.END
 +import studio.surfaces.hearing.HAIR
@@ -88,6 +333,7 @@ index 000000000..14003ea17
 +import studio.ui.kit.Studio
 +import studio.ui.kit.components.Text
 +import studio.ui.kit.tokens.MotionTokens
++import studio.ui.phone.glass.LocalGlass
 +
 +/** Who signs under the page. The pen lies [ready] over the line when no other line is open; [time] is the hour at which he signed. */
 +@Immutable
@@ -105,7 +351,7 @@ index 000000000..14003ea17
 +/**
 + * Where his name goes. Held, it is written for as long as he holds, and it stands when the last letter does. Whoever lets go too
 + * early leaves a stroke that fades. Touched, it asks once more, so a hand that cannot rest signs too, and no hand by mistake.
-+ * While another line is open a touch only brings the pen here.
++ * While another line is open a touch only brings the pen here. [begun] is how much of his name stands there already.
 + */
 +@Composable
 +internal fun signatureLine(
@@ -113,10 +359,11 @@ index 000000000..14003ea17
 +    look: StatementLook,
 +    reach: () -> Unit,
 +    sign: () -> Unit,
-+    asked: Asked = remember(signature.ready) { Asked() },
++    begun: Float = START,
 +) {
++    val asked = remember(signature.ready) { Asked() }
 +    val latest by rememberUpdatedState(sign)
-+    val held = remember(asked) { Held(asked, asked) { latest() } }
++    val held = remember(asked) { Held(asked, asked, begun) { latest() } }
 +    val left = remember { Left() }
 +    val sight = remember { BringIntoViewRequester() }
 +    LaunchedEffect(signature.ready) { if (signature.ready) sight.bringIntoView() }
@@ -130,27 +377,39 @@ index 000000000..14003ea17
 +            .then(signature.hands(held, left, reach))
 +            .semantics(mergeDescendants = true) {
 +                contentDescription = spoken
-+                if (signature.signed) liveRegion = LiveRegionMode.Polite
++                if (sure || signature.signed) liveRegion = LiveRegionMode.Polite
 +            },
 +    ) {
-+        Box(
-+            Modifier
-+                .fillMaxWidth()
-+                .heightIn(min = Studio.dimens.minTouchTarget + COLUMN.dp)
-+                .ruled(signature, look)
-+                .clearAndSetSemantics {},
-+            Alignment.BottomStart,
-+        ) {
-+            if (signature.waits) {
-+                val hint = Studio.lexicon.text(if (sure) SURE else HOLD)
-+                Text(hint, Modifier.graphicsLayer { alpha = if (held.full > START) START else END }, look.pencil)
-+            }
-+            Text(signature.name, Modifier.byHand(signature.signed, held, left), look.hand)
-+        }
-+        Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, Arrangement.SpaceBetween) {
-+            Text(signature.name, Modifier, look.printed)
++        name(signature, look, held, left, sure)
++        Row(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
++            Text(signature.name, Modifier.weight(END), look.printed)
 +            signature.time?.let { Text(it, Modifier, look.title) }
 +        }
++    }
++}
++
++/** The line itself. In pencil what it waits for, and over that his name, as far as he has come with it. */
++@Composable
++private fun name(
++    signature: Signature,
++    look: StatementLook,
++    held: Held,
++    left: Left,
++    sure: Boolean,
++) {
++    Box(
++        Modifier
++            .fillMaxWidth()
++            .heightIn(min = Studio.dimens.minTouchTarget + COLUMN.dp)
++            .ruled(signature, look)
++            .clearAndSetSemantics {},
++        Alignment.BottomStart,
++    ) {
++        if (signature.waits) {
++            val hint = Studio.lexicon.text(if (sure) SURE else HOLD)
++            Text(hint, Modifier.givesWay(held, left), look.pencil)
++        }
++        Text(signature.name, Modifier.byHand(signature.signed, held, left), look.hand)
 +    }
 +}
 +
@@ -172,13 +431,15 @@ index 000000000..14003ea17
 +): Modifier {
 +    val scope = rememberCoroutineScope()
 +    val still = Studio.reduceMotion
++    // Somebody calls. The page steps aside, and what he has begun does not go on behind the call.
++    val aside = LocalGlass.current?.called == true
 +    return when {
-+        signed -> {
++        signed || aside -> {
 +            Modifier
 +        }
 +
 +        !ready -> {
-+            Modifier.clickable(role = Role.Button, onClick = reach)
++            Modifier.clickable(onClickLabel = Studio.lexicon.text(OPEN), role = Role.Button, onClick = reach)
 +        }
 +
 +        else -> {
@@ -186,7 +447,7 @@ index 000000000..14003ea17
 +                .clickable(
 +                    role = Role.Button,
 +                    onClick = held::touch,
-+                ).writing(held, scope) { if (!still) left.fade(it) }
++                ).filling(held, scope) { far -> if (!still) scope.launch { left.fade(far) } }
 +        }
 +    }
 +}
@@ -201,6 +462,12 @@ index 000000000..14003ea17
 +        val ink = if (signature.waits) look.ink.own else look.ink.hair
 +        drawLine(ink, foot.copy(x = START), foot, (if (signature.waits) PEN else HAIR.toFloat()).dp.toPx())
 +    }
++
++/** Two things cannot be read on one line. */
++private fun Modifier.givesWay(
++    held: Held,
++    left: Left,
++): Modifier = graphicsLayer { alpha = if (held.full > START) START else END - left.alpha }
 +
 +/** As much of the name as he has written. */
 +private fun Modifier.byHand(
@@ -229,30 +496,13 @@ index 000000000..14003ea17
 +    }
 +}
 +
-+private fun Modifier.writing(
-+    held: Held,
-+    scope: CoroutineScope,
-+    left: suspend (Float) -> Unit,
-+): Modifier =
-+    pointerInput(held) {
-+        awaitEachGesture {
-+            awaitFirstDown(requireUnconsumed = false)
-+            val writing = scope.launch { held.fill() }
-+            waitForUpOrCancellation()
-+            writing.cancel()
-+            val far = held.full
-+            held.empty()
-+            if (far > START && far < END) scope.launch { left(far) }
-+        }
-+    }
-+
 +private const val SIGN = "statement.sign"
 +private const val HOLD = "statement.sign.hold"
 +private const val SURE = "statement.sign.sure"
 +private const val SIGNED = "statement.signed"
 +private const val PEN = 1.5f
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/statement/StatementPage.kt b/surfaces/src/main/kotlin/studio/surfaces/statement/StatementPage.kt
-index 6a030bb3f..53537e7c8 100644
+index 6a030bb3f..d86b9a66d 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/statement/StatementPage.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/statement/StatementPage.kt
 @@ -23,18 +23,23 @@ import androidx.compose.runtime.remember
@@ -349,22 +599,35 @@ index 6a030bb3f..53537e7c8 100644
  /** The rule under the open place is a pen's stroke instead of a hair, and it draws breath twice. Then the page lies still. */
  @Composable
  private fun Modifier.ruled(
+@@ -182,7 +215,7 @@ private fun List<PageLine>.spoken(
+     return lexicon.text(LINE, at, "words" to says.joinToString(" "))
+ }
+ 
+-private const val OPEN = "statement.line.open"
++internal const val OPEN = "statement.line.open"
+ private const val EMPTY = "statement.line.empty"
+ private const val LINE = "statement.line"
+ private const val STRUCK = "statement.line.struck"
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/statement/StatementSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/statement/StatementSurface.kt
-index 9f4fdeed0..820fbf697 100644
+index 9f4fdeed0..31d75f2de 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/statement/StatementSurface.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/statement/StatementSurface.kt
-@@ -12,26 +12,36 @@ import androidx.compose.runtime.collectAsState
+@@ -7,31 +7,38 @@ import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.Immutable
+ import androidx.compose.runtime.LaunchedEffect
+-import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.collectAsState
  import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
  import androidx.compose.runtime.mutableStateOf
  import androidx.compose.runtime.remember
+-import androidx.compose.runtime.setValue
 +import androidx.compose.runtime.rememberUpdatedState
- import androidx.compose.runtime.setValue
  import androidx.compose.ui.Modifier
-+import kotlinx.collections.immutable.PersistentMap
- import kotlinx.collections.immutable.toPersistentList
-+import kotlinx.collections.immutable.toPersistentMap
+-import kotlinx.collections.immutable.toPersistentList
  import kotlinx.coroutines.delay
- import studio.engine.paper.Composition
+-import studio.engine.paper.Composition
  import studio.engine.paper.StatementReader
 +import studio.engine.paper.StatementReader.Signing
  import studio.engine.paper.StatementReader.Writing
@@ -379,9 +642,11 @@ index 9f4fdeed0..820fbf697 100644
  import studio.surfaces.hearing.END
 +import studio.surfaces.hearing.runsOut
 +import studio.ui.kit.Studio
++import studio.ui.phone.glass.LocalGlass
  import studio.ui.phone.plugin.SurfaceHost
  import studio.ui.phone.plugin.SurfacePlugin
  import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.PageBackHandler
  
 -/** A statement he writes himself, line by line. [fallback] draws the question where the pack has no form for it. */
 +/** A statement he writes himself, line by line, and signs. [fallback] draws the question where the pack has no form for it. */
@@ -391,27 +656,36 @@ index 9f4fdeed0..820fbf697 100644
      private val fallback: SurfacePlugin,
      override val kind: String = "statement",
  ) : SurfacePlugin {
-@@ -45,7 +55,32 @@ public class StatementPlugin(
+@@ -45,7 +52,41 @@ public class StatementPlugin(
      ) {
          val state by session.state.collectAsState()
          val writing = remember(state) { reader.open(state)?.takeIf { it.kind == Statement.Kind.STATEMENT } }
 -        if (writing == null) fallback.Surface(request, host) else statement(penFor(state, writing))
 +        // What he signed stays before him until the phone takes the page away.
-+        val his = if (writing == null) pen?.takeIf { it.signed?.over(state) == true } else penFor(state, writing)
++        val his = if (writing == null) signedFor(state, request) else penFor(state, writing)
 +        if (his == null) return fallback.Surface(request, host)
 +        val latest by rememberUpdatedState(host)
-+        LaunchedEffect(his, his.signed) {
-+            val signed = his.signed ?: return@LaunchedEffect
++        val called = LocalGlass.current?.called == true
++        LaunchedEffect(his, his.signed, called) {
++            val signed = his.signed?.takeUnless { called } ?: return@LaunchedEffect
 +            // Nobody speaks into his signature. A clock does not wait for that.
 +            if (!session.state.value.director.runsOut) delay(STILL_MS)
-+            while (true) {
++            while (!signed.over(session.state.value)) {
 +                latest.submit(signed.answer)
 +                // The story may be in the middle of something. His name is not lost by that.
 +                delay(UNHEARD_MS)
 +            }
 +        }
-+        statement(his) { sign(his) }
++        // Another page has another line to hold. A finger that signed the last one has not touched this one.
++        key(his) { statement(his) { sign(his) } }
++        // Whoever signs and goes has given it.
++        PageBackHandler(his.signed?.over(state) == false) { his.signed?.let { latest.submit(it.answer) } }
 +    }
++
++    private fun signedFor(
++        state: SessionState,
++        request: SurfaceRequest,
++    ): Pen? = pen?.takeIf { it.key == state.playback to request.interaction.index && it.signed?.over(state) == true }
 +
 +    /** Against the story as it stands now, whatever it has told since the page was laid down. */
 +    private fun sign(his: Pen) {
@@ -425,7 +699,7 @@ index 9f4fdeed0..820fbf697 100644
      }
  
      /** The page is his from the first touch on: the engine keeps every line, and he never waits for it. */
-@@ -54,18 +89,46 @@ public class StatementPlugin(
+@@ -54,18 +95,30 @@ public class StatementPlugin(
          writing: Writing,
      ): Pen {
          val key = state.playback to writing.ask
@@ -444,22 +718,6 @@ index 9f4fdeed0..820fbf697 100644
      }
  }
  
-+/** His name under a page, and the story as it stood when he wrote it there. */
-+internal class Signed(
-+    val answer: Target,
-+    frame: SessionState,
-+) {
-+    private val inputs = frame.playback to frame.committedInputs
-+    val time: String =
-+        frame.storyClock
-+            ?.clock
-+            ?.format()
-+            .orEmpty()
-+
-+    /** Whether the story has taken it, or gone on without it. */
-+    fun over(now: SessionState): Boolean = now.playback to now.committedInputs != inputs
-+}
-+
  @Composable
 -private fun statement(pen: Pen) {
 +private fun statement(
@@ -478,7 +736,7 @@ index 9f4fdeed0..820fbf697 100644
  }
  
  /** The next sentences come when the line is written. A finger that taps twice does not write two lines. */
-@@ -85,6 +148,9 @@ internal class StatementActs(
+@@ -85,6 +138,9 @@ internal class StatementActs(
      val open: (place: Int) -> Unit = {},
      val write: (clause: Int) -> Unit = {},
      val none: () -> Unit = {},
@@ -488,7 +746,7 @@ index 9f4fdeed0..820fbf697 100644
  )
  
  /** The paper, and on its lower edge the slip with what could stand on the open line. */
-@@ -94,10 +160,14 @@ internal fun statementDesk(
+@@ -94,82 +150,23 @@ internal fun statementDesk(
      choice: PlaceChoice?,
      ready: Boolean,
      acts: StatementActs,
@@ -504,83 +762,80 @@ index 9f4fdeed0..820fbf697 100644
          if (choice != null) placeChooser(choice, ready, acts, Modifier.heightIn(max = most))
      }
  }
-@@ -107,6 +177,7 @@ internal fun statementDesk(
- internal class Pen(
-     val key: Any,
-     private val writing: Writing,
-+    val name: String = "",
-     private val keep: (Composition) -> Unit,
- ) {
-     var page: Composition by mutableStateOf(writing.page)
-@@ -114,8 +185,36 @@ internal class Pen(
-     var open: Int? by mutableStateOf(after(page.lines.maxOfOrNull { it.place } ?: BEFORE))
-         private set
  
-+    /** What the paper has asked him. A note goes away when what he writes answers it. */
-+    var asked: Set<String> by mutableStateOf(emptySet())
-+        private set
-+    var signed: Signed? by mutableStateOf(null)
-+        private set
-+    private val blank get() = page.places.all { it.standing == null }
-+
-     fun open(place: Int) {
+-/** The pen stands over one line of the page. When a line is written, or left out, it goes to the next one that is still empty. */
+-@Stable
+-internal class Pen(
+-    val key: Any,
+-    private val writing: Writing,
+-    private val keep: (Composition) -> Unit,
+-) {
+-    var page: Composition by mutableStateOf(writing.page)
+-        private set
+-    var open: Int? by mutableStateOf(after(page.lines.maxOfOrNull { it.place } ?: BEFORE))
+-        private set
+-
+-    fun open(place: Int) {
 -        open = place
-+        if (signed == null) open = place
-+    }
-+
-+    fun reach() {
-+        open = null
-+    }
-+
-+    fun sign(signed: Signed) {
-+        this.signed = signed
-+    }
-+
-+    /** The paper says what it misses, all of it at once, and the topmost line it means lies open. */
-+    fun refused() {
-+        asked = page.missing.mapTo(mutableSetOf()) { it.why } + if (blank) setOf(BLANK) else emptySet()
-+        open = page.missing.mapNotNull { it.place }.minOrNull() ?: page.places.indices.firstOrNull()
-+    }
-+
-+    private fun notes(blankly: String): PersistentMap<Int, String> {
-+        val whole = StatementSheet.NOWHERE
-+        val asks = page.missing.filter { it.why in asked }.groupBy({ it.place ?: whole }, { it.why })
-+        val empty = if (blank && BLANK in asked && asks.isEmpty()) mapOf(whole to listOf(blankly)) else emptyMap()
-+        return (asks + empty).mapValues { (_, why) -> why.joinToString("\n") }.toPersistentMap()
-     }
- 
-     fun write(clause: Int) = put(page.write(clause))
-@@ -139,7 +238,7 @@ internal class Pen(
-         return page.places.indices.firstOrNull { it > place && it !in touched }
-     }
- 
--    fun sheet(): StatementSheet {
-+    fun sheet(blankly: String = ""): StatementSheet {
-         val lines = page.lines.groupBy({ it.place }, { PageLine(it.text, it.struck) })
-         return StatementSheet(
-             writing.form?.title.orEmpty(),
-@@ -155,6 +254,7 @@ internal class Pen(
-                 ?.foot
-                 .orEmpty()
-                 .toPersistentList(),
-+            notes(blankly),
-         )
-     }
- 
-@@ -168,8 +268,15 @@ internal class Pen(
- 
-     private companion object {
-         const val BEFORE = -1
-+        const val BLANK = ""
-     }
- }
- 
+-    }
+-
+-    fun write(clause: Int) = put(page.write(clause))
 +private const val EMPTY = "statement.empty"
-+
+ 
+-    /** Leaves the open line out. What stands on it is taken back first. */
+-    fun none() {
+-        open?.let { put(page.takeBack(it)) }
+-    }
+-
+-    private fun put(next: Composition) {
+-        val place = open ?: return
+-        if (next !== page) {
+-            page = next
+-            keep(next)
+-        }
+-        open = after(place)
+-    }
+-
+-    private fun after(place: Int): Int? {
+-        val touched = page.lines.mapTo(mutableSetOf()) { it.place }
+-        return page.places.indices.firstOrNull { it > place && it !in touched }
+-    }
+-
+-    fun sheet(): StatementSheet {
+-        val lines = page.lines.groupBy({ it.place }, { PageLine(it.text, it.struck) })
+-        return StatementSheet(
+-            writing.form?.title.orEmpty(),
+-            page.places.indices
+-                .map { lines[it].orEmpty().toPersistentList() }
+-                .toPersistentList(),
+-            open,
+-            writing.form
+-                ?.head
+-                .orEmpty()
+-                .toPersistentList(),
+-            writing.form
+-                ?.foot
+-                .orEmpty()
+-                .toPersistentList(),
+-        )
+-    }
+-
+-    fun choice(place: Int): PlaceChoice =
+-        page.places[place].let { at ->
+-            PlaceChoice(
+-                place,
+-                at.sentences.map { Pencilled(it.clause, it.text, it.clause == at.standing) }.toPersistentList(),
+-            )
+-        }
+-
+-    private companion object {
+-        const val BEFORE = -1
+-    }
+-}
 +/** So long the page lies still under his name before anybody speaks, and after that he is heard again if nobody was listening. */
 +private const val STILL_MS = 1_200L
 +private const val UNHEARD_MS = 1_000L
-+
+ 
  /** The page stays the greater part of what he sees, however many sentences there are. */
  private const val SLIP = 0.5f
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/PlaceChooserTest.kt b/surfaces/src/test/kotlin/studio/surfaces/PlaceChooserTest.kt
@@ -605,22 +860,14 @@ index d5d72ec1d..d1275aeca 100644
          var away by mutableStateOf(false)
  
          fun nodes(): List<SemanticsNode> {
-diff --git a/surfaces/src/test/kotlin/studio/surfaces/SignatureLineTest.kt b/surfaces/src/test/kotlin/studio/surfaces/SignatureLineTest.kt
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/SignatureLifeTest.kt b/surfaces/src/test/kotlin/studio/surfaces/SignatureLifeTest.kt
 new file mode 100644
-index 000000000..be813d5ce
+index 000000000..937d930d5
 --- /dev/null
-+++ b/surfaces/src/test/kotlin/studio/surfaces/SignatureLineTest.kt
-@@ -0,0 +1,254 @@
++++ b/surfaces/src/test/kotlin/studio/surfaces/SignatureLifeTest.kt
+@@ -0,0 +1,140 @@
 +package studio.surfaces
 +
-+import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.getValue
-+import androidx.compose.runtime.mutableStateOf
-+import androidx.compose.runtime.setValue
-+import androidx.compose.ui.semantics.LiveRegionMode
-+import androidx.compose.ui.semantics.SemanticsNode
-+import androidx.compose.ui.semantics.SemanticsProperties
-+import androidx.compose.ui.semantics.getOrNull
 +import org.junit.Test
 +import org.junit.runner.RunWith
 +import org.robolectric.RobolectricTestRunner
@@ -629,11 +876,163 @@ index 000000000..be813d5ce
 +import studio.engine.session.Intent
 +import studio.script.model.ir.ClauseTarget
 +import studio.script.model.ir.Target
++import studio.surfaces.AtTheDesk.LONG
++import studio.surfaces.AtTheDesk.MONDAY
++import studio.surfaces.AtTheDesk.ONE
++import studio.surfaces.AtTheDesk.OPENED
++import studio.surfaces.AtTheDesk.SHORT
 +import studio.surfaces.card.HeavyChoice
-+import studio.surfaces.statement.StatementPlugin
-+import studio.ui.phone.plugin.SurfaceHost
-+import studio.ui.phone.plugin.SurfacePlugin
-+import studio.ui.phone.plugin.SurfaceRequest
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** What becomes of his name when the phone goes dark, dies or goes on without him. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class SignatureLifeTest {
++    /** The phone goes dark under his thumb. Half a name is none, and it does not wait for him to go on. */
++    @Test
++    fun theLockComesWhileHeWritesHisName() =
++        office {
++            write(MONDAY, OPENED)
++            reach()
++            screen.resting(signature()) {
++                lie(HeavyChoice.HOLD_MS - SHORT)
++                covered = true
++                lie(LONG)
++                covered = false
++                lie(LONG)
++            }
++            assertNull(signed())
++            assertNotNull(line("Sign"), "The thumb of before asks for nothing now")
++            hold(HeavyChoice.HOLD_MS - ONE)
++            assertNull(signed(), "It is written from its first letter")
++            hold(HeavyChoice.HOLD_MS)
++            assertNotNull(signed())
++        }
++
++    /** Half a name is on no disk. All his ink is. */
++    @Test
++    fun thePhoneDiesWhileHeWritesHisName() {
++        val disk = HearingStorage()
++        office(disk) {
++            write(MONDAY, OPENED)
++            reach()
++            screen.resting(signature()) {
++                lie(HeavyChoice.HOLD_MS - SHORT)
++                desk.die()
++            }
++        }
++        office(disk) {
++            assertNull(signed())
++            assertEquals(listOf(MONDAY, OPENED), desk.written)
++            reach()
++            hold(HeavyChoice.HOLD_MS - ONE)
++            assertNull(signed())
++            hold(HeavyChoice.HOLD_MS)
++            lie(LONG)
++            assertEquals(ONE, taken.size)
++        }
++    }
++
++    /** He has signed and nobody has taken it yet. The page is there again with every line, and he signs it once more. */
++    @Test
++    fun thePhoneDiesUnderHisSignature() {
++        val disk = HearingStorage()
++        office(disk) {
++            write(MONDAY, OPENED)
++            reach()
++            hold(HeavyChoice.HOLD_MS)
++            assertNotNull(signed())
++            desk.die()
++            assertTrue(taken.isEmpty())
++        }
++        office(disk) {
++            assertNull(signed(), "Nobody has it, so it is not said to be signed")
++            assertEquals(listOf(MONDAY, OPENED), desk.written)
++            lie(LONG)
++            assertTrue(taken.isEmpty(), "and nobody gives it for him")
++            reach()
++            hold(HeavyChoice.HOLD_MS)
++            lie(LONG)
++            assertEquals<List<Target>>(listOf(ClauseTarget(listOf("monday", "opened"))), taken)
++        }
++        office(disk, asked = false) { assertNull(desk.state.interaction, "What was given stays given") }
++    }
++
++    /** Whoever signs and turns away has given it. He is not asked for it again when he comes back. */
++    @Test
++    fun whoSignsAndGoesHasGivenIt() =
++        office {
++            write(MONDAY, OPENED)
++            reach()
++            hold(HeavyChoice.HOLD_MS)
++            assertTrue(taken.isEmpty())
++            screen.back()
++            assertEquals(ONE, taken.size)
++            lie(LONG)
++            assertEquals(ONE, taken.size)
++        }
++
++    /** The story publishes while the page lies still: his name stays, and it is handed in once. */
++    @Test
++    fun theStoryMayGoOnWhileThePageLiesStill() =
++        office {
++            write(MONDAY, OPENED)
++            reach()
++            hold(HeavyChoice.HOLD_MS)
++            val before = desk.state
++            desk.session.intent(Intent.SetPace(Pace.FAST))
++            desk.settle()
++            assertTrue(before !== desk.state)
++            assertNotNull(signed())
++            lie(LONG)
++            assertEquals(ONE, taken.size)
++        }
++
++    /** He signs, and the phone takes the page away for a moment before it is handed in. */
++    @Test
++    fun hisNameIsNotLostWhenThePageIsCovered() =
++        office {
++            write(MONDAY, OPENED)
++            reach()
++            hold(HeavyChoice.HOLD_MS)
++            covered = true
++            lie(LONG)
++            assertTrue(taken.isEmpty())
++            covered = false
++            lie(LONG)
++            assertEquals(ONE, taken.size)
++        }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/SignatureLineTest.kt b/surfaces/src/test/kotlin/studio/surfaces/SignatureLineTest.kt
+new file mode 100644
+index 000000000..059dd4fd8
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/SignatureLineTest.kt
+@@ -0,0 +1,164 @@
++package studio.surfaces
++
++import androidx.compose.ui.semantics.LiveRegionMode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.ir.ClauseTarget
++import studio.script.model.ir.Target
++import studio.surfaces.AtTheDesk.LEAVE
++import studio.surfaces.AtTheDesk.LONG
++import studio.surfaces.AtTheDesk.MONDAY
++import studio.surfaces.AtTheDesk.ONE
++import studio.surfaces.AtTheDesk.OPENED
++import studio.surfaces.AtTheDesk.SHORT
++import studio.surfaces.AtTheDesk.STILL
++import studio.surfaces.AtTheDesk.TUESDAY
++import studio.surfaces.AtTheDesk.WHICH_DAY
++import studio.surfaces.card.HeavyChoice
 +import kotlin.test.assertEquals
 +import kotlin.test.assertFalse
 +import kotlin.test.assertNotNull
@@ -653,7 +1052,7 @@ index 000000000..be813d5ce
 +            assertNull(signed())
 +            lie(LONG)
 +            assertTrue(taken.isEmpty())
-+            assertNotNull(line("Sign"), "The line waits for him as before")
++            assertNotNull(line("Yes, sign"), "Whoever cannot hold is asked instead")
 +        }
 +
 +    /** His name stands, then the page lies still, and only then somebody speaks. */
@@ -685,6 +1084,23 @@ index 000000000..be813d5ce
 +            assertNotNull(signed())
 +            lie(LONG)
 +            assertEquals(ONE, taken.size)
++        }
++
++    /** What the phone's own reader finds at the foot of the page, from the first touch to his name. */
++    @Test
++    fun allOfItIsReadAloud() =
++        office {
++            write(LEAVE, OPENED)
++            heard("Sign").also { reach() }
++            heard("Sign").activate()
++            heard("Yes, sign").activate()
++            heard(WHICH_DAY)
++            write(MONDAY)
++            reach()
++            heard("Sign").activate()
++            heard("Yes, sign").activate()
++            heard(assertNotNull(signed()).description)
++            assertEquals(emptyList(), screen.unheard())
 +        }
 +
 +    /** While a line is open the first touch only brings the pen: nobody signs a page he is still writing. */
@@ -745,126 +1161,245 @@ index 000000000..be813d5ce
 +            assertEquals(listOf("~$MONDAY", TUESDAY), desk.written)
 +        }
 +
-+    /** The story publishes while the page lies still: his name stays, and it is handed in once. */
++    /** Every line was written, so the pen lies on the signature again. The hold of before does not count for this one. */
 +    @Test
-+    fun theStoryMayGoOnWhileThePageLiesStill() =
++    fun aFullPagePushedBackIsNotSignedByATouch() =
 +        office {
-+            write(MONDAY, OPENED)
-+            reach()
++            write(MONDAY, LEAVE, "It was empty.", "I knew.")
 +            hold(HeavyChoice.HOLD_MS)
-+            val before = desk.state
-+            desk.session.intent(Intent.SetPace(Pace.FAST))
-+            desk.settle()
-+            assertTrue(before !== desk.state)
-+            assertNotNull(signed())
++            lie(LONG)
++            assertEquals(ONE, taken.size)
++            assertNull(signed())
++            hold(SHORT)
++            assertNull(signed())
 +            lie(LONG)
 +            assertEquals(ONE, taken.size)
 +        }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/SignatureOffice.kt b/surfaces/src/test/kotlin/studio/surfaces/SignatureOffice.kt
+new file mode 100644
+index 000000000..0dfccb872
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/SignatureOffice.kt
+@@ -0,0 +1,120 @@
++package studio.surfaces
 +
-+    /** He signs, and the phone takes the page away for a moment before it is handed in. */
-+    @Test
-+    fun hisNameIsNotLostWhenThePageIsCovered() =
-+        office {
-+            write(MONDAY, OPENED)
-+            reach()
-+            hold(HeavyChoice.HOLD_MS)
-+            covered = true
-+            lie(LONG)
-+            assertTrue(taken.isEmpty())
-+            covered = false
-+            lie(LONG)
-+            assertEquals(ONE, taken.size)
-+        }
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import studio.script.model.ir.Target
++import studio.surfaces.AtTheDesk.FRAME
++import studio.surfaces.AtTheDesk.WRITTEN
++import studio.surfaces.statement.StatementPlugin
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
++import studio.ui.phone.plugin.SurfaceRequest
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
 +
-+    private class Office(
-+        val desk: StatementSession,
-+    ) : SurfaceHost<Target> {
-+        lateinit var screen: SpokenScreen
-+        val taken = mutableListOf<Target>()
-+        val plugin = StatementPlugin(desk.session, desk.cast, NoPage)
-+        var covered by mutableStateOf(false)
++/** The page before him, and an officer who takes what he signs. */
++internal class Office(
++    val desk: StatementSession,
++) : SurfaceHost<Target> {
++    lateinit var screen: SpokenScreen
++    val taken = mutableListOf<Target>()
++    val plugin = StatementPlugin(desk.session, desk.cast, NoPage)
++    var covered by mutableStateOf(false)
 +
-+        fun line(spoken: String): SemanticsNode? =
-+            screen.nodes().firstOrNull { it.description == spoken || it.label == spoken }
++    fun line(spoken: String): SemanticsNode? =
++        screen.nodes().firstOrNull { it.description == spoken || it.label == spoken }
 +
-+        fun signed() = screen.nodes().firstOrNull { it.description.startsWith("Signed: Kit, ") }
-+
-+        fun offers(words: String) = screen.nodes().any { it.clickable && it.label == words }
-+
-+        /** The one the pen stands over. */
-+        fun open() =
-+            screen
-+                .nodes()
-+                .single { it.config.getOrNull(SemanticsProperties.Selected) == true && it.description.isNotEmpty() }
-+                .description
-+
-+        fun write(vararg sentences: String) {
-+            for (words in sentences) {
-+                lie(WRITTEN)
-+                screen.pick(words)
-+                desk.settle()
-+            }
-+            lie(WRITTEN)
-+        }
-+
-+        fun reach() {
-+            assertNotNull(line("Sign")).activate()
-+            lie(WRITTEN)
-+        }
-+
-+        /** The clock of a hold begins with the first frame that is drawn under the finger. */
-+        fun hold(ms: Long) {
-+            val at = assertNotNull(line("Sign")).boundsInRoot.center
-+            screen.touch(listOf(at), FRAME + ms)
-+        }
-+
-+        fun lie(ms: Long) = screen.advance(ms)
-+
-+        override fun submit(target: Target) {
-+            taken += target
-+            desk.play(target)
-+        }
-+
-+        override fun choose(optionIndex: Int) = error("No list was open")
-+
-+        override fun dismiss() = error("Nobody left")
++    /** The same, if the phone reads it out. */
++    fun heard(spoken: String): SemanticsNode {
++        assertTrue(spoken in screen.readAloud(), "Nobody hears '$spoken'")
++        return assertNotNull(line(spoken))
 +    }
 +
-+    private fun office(play: Office.() -> Unit) =
-+        StatementSession().use { session ->
-+            val office = Office(session)
-+            val request = SurfaceRequest("statement", checkNotNull(session.state.interaction))
-+            spokenScreen({ hearingDesk { if (!office.covered) office.plugin.Surface(request, office) } }) {
-+                office.screen = this
-+                nodes()
-+                office.play()
-+            }
++    fun signed() = screen.nodes().firstOrNull { it.description.startsWith("Signed: Kit, ") }
++
++    fun offers(words: String) = screen.nodes().any { it.clickable && it.label == words }
++
++    /** The one the pen stands over. */
++    fun open() =
++        screen
++            .nodes()
++            .single { it.config.getOrNull(SemanticsProperties.Selected) == true && it.description.isNotEmpty() }
++            .description
++
++    fun write(vararg sentences: String) {
++        for (words in sentences) {
++            lie(WRITTEN)
++            screen.pick(words)
++            desk.settle()
++        }
++        lie(WRITTEN)
++    }
++
++    /** Where he puts his thumb down. */
++    fun signature() = assertNotNull(line("Sign") ?: line("Yes, sign")).boundsInRoot.center
++
++    fun reach() {
++        assertNotNull(line("Sign")).activate()
++        lie(WRITTEN)
++    }
++
++    /** The clock of a hold begins with the first frame that is drawn under the finger. */
++    fun hold(ms: Long) = screen.touch(listOf(signature()), FRAME + ms)
++
++    fun lie(ms: Long) = screen.advance(ms)
++
++    override fun submit(target: Target) {
++        taken += target
++        desk.play(target)
++    }
++
++    override fun choose(optionIndex: Int) = error("No list was open")
++
++    override fun dismiss() = error("Nobody left")
++}
++
++internal fun office(
++    disk: HearingStorage = HearingStorage(),
++    asked: Boolean = true,
++    play: Office.() -> Unit,
++) = StatementSession(disk = disk, asked = asked).use { session ->
++    val office = Office(session)
++    val request = session.state.interaction?.let { SurfaceRequest("statement", it) }
++    spokenScreen({
++        hearingDesk { if (!office.covered && request != null) office.plugin.Surface(request, office) }
++    }) {
++        office.screen = this
++        nodes()
++        office.play()
++    }
++}
++
++private object NoPage : SurfacePlugin {
++    override val kind = "card"
++
++    @Composable
++    override fun Surface(
++        request: SurfaceRequest,
++        host: SurfaceHost<Target>,
++    ) = Unit
++}
++
++/** What is said and how long it takes at this desk. */
++internal object AtTheDesk {
++    const val ONE = 1
++    const val FRAME = 16L
++    const val WRITTEN = 260L
++    const val STILL = 1_200L
++    const val SHORT = 200L
++    const val LONG = 1_600L
++    const val MONDAY = "On Monday I had the key."
++    const val TUESDAY = "On Tuesday I had the key."
++    const val OPENED = "I opened the box."
++    const val WHICH_DAY = "Which day was it?"
++    val LEAVE = HearingWords.ENGLISH.lexicon.text("statement.none")
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/SignatureShotsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/SignatureShotsTest.kt
+new file mode 100644
+index 000000000..040800f7a
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/SignatureShotsTest.kt
+@@ -0,0 +1,69 @@
++package studio.surfaces
++
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.padding
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.unit.dp
++import kotlinx.collections.immutable.persistentMapOf
++import kotlinx.collections.immutable.toPersistentList
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.surfaces.statement.Signature
++import studio.surfaces.statement.StatementActs
++import studio.surfaces.statement.StatementSheet
++import studio.surfaces.statement.signatureLine
++import studio.surfaces.statement.statementDesk
++import studio.surfaces.statement.statementLook
++import studio.surfaces.statement.statementPage
++
++/** The foot of the page: asked back by the paper, with half a name on it, and signed. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class SignatureShotsTest {
++    @Test
++    fun refused() =
++        everyWay("signature-refused") {
++            val sheet = struckPage.copy(open = EMPTY, notes = persistentMapOf(EMPTY to WHICH, NOWHERE to WHO))
++            statementDesk(sheet, choice(EMPTY, "I put it back before eight."), true, StatementActs(), Signature(NAME))
 +        }
 +
-+    private object NoPage : SurfacePlugin {
-+        override val kind = "card"
++    @Test
++    fun waiting() = everyWay("signature-waits") { foot(Signature(NAME, ready = true)) }
 +
-+        @Composable
-+        override fun Surface(
-+            request: SurfaceRequest,
-+            host: SurfaceHost<Target>,
-+        ) = Unit
++    @Test
++    fun halfSigned() = everyWay("signature-half") { foot(Signature(NAME, ready = true), HALF) }
++
++    @Test
++    fun signed() = everyWay("signature-signed") { foot(Signature(NAME, ready = true, time = "21:40")) }
++
++    @Test
++    fun hindi() =
++        everyWay("signature-hindi", HearingWords.HINDI) {
++            foot(Signature("रुक्मिणी चतुर्वेदी", ready = true), sheet = hindiPage.copy(open = null))
++        }
++
++    /** The page is short enough to show its foot, as after the scroll that brings the line into sight. */
++    @Composable
++    private fun foot(
++        signature: Signature,
++        begun: Float = 0f,
++        sheet: StatementSheet = shortPage,
++    ) = statementPage(sheet, {}, Modifier.fillMaxSize().padding(EDGE.dp)) {
++        signatureLine(signature, statementLook(), {}, {}, begun = begun)
 +    }
 +
 +    private companion object {
-+        const val ONE = 1
-+        const val FRAME = 16L
-+        const val WRITTEN = 260L
-+        const val STILL = 1_200L
-+        const val SHORT = 200L
-+        const val LONG = 1_600L
-+        const val MONDAY = "On Monday I had the key."
-+        const val TUESDAY = "On Tuesday I had the key."
-+        const val OPENED = "I opened the box."
-+        const val WHICH_DAY = "Which day was it?"
-+        val LEAVE = HearingWords.ENGLISH.lexicon.text("statement.none")
++        val shortPage = writtenPage.copy(places = writtenPage.places.takeLast(LEFT).toPersistentList())
++        const val EDGE = 8
++        const val LEFT = 2
++        const val EMPTY = 3
++        const val NOWHERE = StatementSheet.NOWHERE
++        const val HALF = 0.5f
++        const val NAME = "Constable Rosalind Marlowe"
++        const val WHICH = "And after that? You have left the most important thing out."
++        const val WHO = "Nobody signs for two people."
 +    }
 +}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
+index b48d53e08..cc4f9ff72 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
+@@ -170,6 +170,18 @@ internal class SpokenScreen(
+         advance(FRAME)
+     }
+ 
++    /** A finger rests on the glass while something else happens. */
++    fun resting(
++        at: Offset,
++        meanwhile: () -> Unit,
++    ) {
++        val start = SystemClock.uptimeMillis()
++        send(start, MotionEvent.ACTION_DOWN, at)
++        meanwhile()
++        send(start, MotionEvent.ACTION_UP, at)
++        advance(FRAME)
++    }
++
+     private fun send(
+         start: Long,
+         action: Int,
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/StatementDeskTest.kt b/surfaces/src/test/kotlin/studio/surfaces/StatementDeskTest.kt
 index 70bdccd51..71e800bf9 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/StatementDeskTest.kt
@@ -878,11 +1413,49 @@ index 70bdccd51..71e800bf9 100644
              pen.none()
              pen.write(OPENED)
              pen.open(1)
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/StatementPageTest.kt b/surfaces/src/test/kotlin/studio/surfaces/StatementPageTest.kt
+index bd885c55d..25e64ef10 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/StatementPageTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/StatementPageTest.kt
+@@ -37,7 +37,7 @@ internal class StatementPageTest {
+     fun halfWrittenWithALineTakenBack() = everyWay("statement-struck") { laid(struckPage) }
+ 
+     @Test
+-    fun everyLineWritten() = everyWay("statement-full") { laid(full) }
++    fun everyLineWritten() = everyWay("statement-full") { laid(writtenPage) }
+ 
+     @Test
+     fun hindi() = smallPhones("statement-hindi", HearingWords.HINDI, hindiPage)
+@@ -161,7 +161,7 @@ internal val struckPage =
+         open = 3,
+     )
+ 
+-private val full =
++internal val writtenPage =
+     struckPage.copy(
+         places =
+             struckPage.places
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/StatementSession.kt b/surfaces/src/test/kotlin/studio/surfaces/StatementSession.kt
-index fbb1a5167..064a0c733 100644
+index fbb1a5167..e1986d3c7 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/StatementSession.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/StatementSession.kt
-@@ -92,6 +92,7 @@ internal class StatementSession(
+@@ -80,18 +80,22 @@ internal val statementForm =
+ /** The office, played by the real session: he is asked for his statement and the story stands still. */
+ internal class StatementSession(
+     form: Statement = statementForm,
++    disk: HearingStorage = HearingStorage(),
++    asked: Boolean = true,
+ ) : AutoCloseable {
++    private var dead = false
+     private val packs = StatementPacks(form)
+     private val time =
+         VirtualDirector(
+             { scope, clock ->
+                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+-                val store = AtomicStore(HearingStorage())
++                val store = AtomicStore(disk)
+                 Loader(scope, packs, { store }, clock, dispatcher, dispatcher, autoSend = false, debug = true)
+             },
              { MutableStateFlow(Unit) },
          )
      val session: TitleSession
@@ -890,3 +1463,171 @@ index fbb1a5167..064a0c733 100644
      val state get() = session.state.value
  
      /** What the engine has of his page. */
+@@ -110,7 +114,7 @@ internal class StatementSession(
+             session.intent(intent)
+             time.advanceUntilIdle()
+         }
+-        checkNotNull(state.interaction)
++        check((state.interaction != null) == asked)
+     }
+ 
+     fun settle() = time.advanceUntilIdle()
+@@ -120,11 +124,19 @@ internal class StatementSession(
+         settle()
+     }
+ 
+-    override fun close() =
++    /** Nobody says goodbye: what is not on the disk by now is gone. */
++    fun die() {
++        dead = true
++        time.close()
++    }
++
++    override fun close() {
++        if (dead) return
+         time.use {
+             session.intent(Intent.Close)
+             it.advanceUntilIdle()
+         }
++    }
+ }
+ 
+ private class StatementPacks(
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/WetInkTest.kt b/surfaces/src/test/kotlin/studio/surfaces/WetInkTest.kt
+new file mode 100644
+index 000000000..34eb45066
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/WetInkTest.kt
+@@ -0,0 +1,132 @@
++@file:Suppress("MagicNumber") // The sizes of a small glass and how far a pen has come.
++
++package studio.surfaces
++
++import androidx.compose.animation.core.Animatable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.Canvas
++import androidx.compose.ui.graphics.ClipOp
++import androidx.compose.ui.graphics.ImageBitmap
++import androidx.compose.ui.graphics.Paint
++import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
++import androidx.compose.ui.graphics.drawscope.ContentDrawScope
++import androidx.compose.ui.graphics.drawscope.DrawScope
++import androidx.compose.ui.text.TextLayoutResult
++import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.LayoutDirection
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.surfaces.hearing.RecordInk
++import studio.surfaces.statement.InkedLine
++import studio.ui.kit.Studio
++import studio.ui.kit.components.LocalTextLayoutAudit
++import kotlin.test.assertTrue
++
++/** While a sentence runs in, every frame draws it again. Whatever a frame leaves behind has to be swept up while he writes. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class WetInkTest {
++    private val laid = mutableListOf<TextLayoutResult>()
++    private lateinit var ink: RecordInk
++
++    @Test
++    fun nothingIsAllocatedWhileALineIsWritten() {
++        val line = InkedLine(sentence(), ink, density)
++        val glass = Glass()
++        CanvasDrawScope().draw(density, LayoutDirection.Ltr, glass, Size(WIDE, HIGH)) {
++            val page = Page(this)
++            // Half way through its rows, whole, and struck half way: what a frame can meet while he writes.
++            for ((run, struck) in listOf(HALF to NONE, WHOLE to NONE, WHOLE to HALF, HALF to HALF)) {
++                val pen = Animatable(run)
++                val stroke = Animatable(struck)
++                val frame = { with(line) { page.drawInk({ pen.value }, { stroke.value }) } }
++                repeat(FRAMES) { frame() }
++                val before = allocated()
++                repeat(FRAMES) { frame() }
++                val bytes = allocated() - before
++                assertTrue(bytes < FRAMES, "$bytes bytes in $FRAMES frames at $run, struck $struck")
++            }
++        }
++        assertTrue(glass.lines > 0 && glass.clips > 0, "Nothing was drawn")
++    }
++
++    /** The longest sentence of the page, in several rows. */
++    private fun sentence(): TextLayoutResult {
++        spokenScreen({
++            ink = RecordInk(Studio.colors)
++            hearingDesk {
++                CompositionLocalProvider(LocalTextLayoutAudit provides { laid += it }) {
++                    smallPhone { laid(struckPage) }
++                }
++            }
++        }) { val _ = nodes() }
++        val sentence = laid.maxBy { it.lineCount }
++        assertTrue(sentence.lineCount > 1, "One row proves nothing about the next")
++        return sentence
++    }
++
++    private class Page(
++        scope: DrawScope,
++    ) : ContentDrawScope,
++        DrawScope by scope {
++        override fun drawContent() = Unit
++    }
++
++    /** Takes every stroke and keeps nothing, so that what is counted comes from the page. */
++    private class Glass(
++        ground: Canvas = Canvas(ImageBitmap(1, 1)),
++    ) : Canvas by ground {
++        var lines = 0
++            private set
++        var clips = 0
++            private set
++
++        override fun save() = Unit
++
++        override fun restore() = Unit
++
++        override fun clipRect(
++            left: Float,
++            top: Float,
++            right: Float,
++            bottom: Float,
++            clipOp: ClipOp,
++        ) {
++            clips++
++        }
++
++        override fun drawLine(
++            p1: Offset,
++            p2: Offset,
++            paint: Paint,
++        ) {
++            lines++
++        }
++    }
++
++    private companion object {
++        val density = Density(1f)
++        const val FRAMES = 1_000
++        const val WIDE = 344f
++        const val HIGH = 200f
++        const val HALF = 0.5f
++        const val WHOLE = 1f
++        const val NONE = 0f
++
++        /** What this thread has taken from the memory so far. The class is not on the class path of Android. */
++        fun allocated(): Long {
++            val threads =
++                Class
++                    .forName(
++                        "java.lang.management.ManagementFactory",
++                    ).getMethod("getThreadMXBean")
++                    .invoke(null)
++            val count = Class.forName("com.sun.management.ThreadMXBean").getMethod("getCurrentThreadAllocatedBytes")
++            return count.invoke(threads) as Long
++        }
++    }
++}

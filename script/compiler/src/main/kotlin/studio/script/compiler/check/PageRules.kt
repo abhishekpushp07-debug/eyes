@@ -16,7 +16,7 @@ internal class PageRules(
     private val form: Statement,
     private val question: InteractionDef,
     /** The answer that is taken when the time runs out. It needs no page. */
-    private val silence: Int?,
+    private val silence: Int? = null,
     private val fault: (String) -> Problem,
 ) {
     private val asked = question.options.map { it.targets.filterIsInstance<ClauseTarget>() }
@@ -30,6 +30,12 @@ internal class PageRules(
                 .filter { it != silence && heard.none { answers -> it in answers } }
                 .map(::unheard)
     }
+
+    /** The pages this answer can be the last word on, the shortest first. A form with a fault of its own has none. */
+    fun heard(option: Int): List<List<String>> =
+        if (all.fault != null || pushesBack(option)) emptyList() else all.pages.filter { option in answers(it) }
+
+    fun reads(page: List<String>): String = all.reads(page)
 
     /** Whose answers this page can get. One that pushes it back leaves it to the next when it comes again. */
     private fun answers(page: List<String>): List<Int> {

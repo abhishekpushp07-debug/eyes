@@ -1,0 +1,157 @@
+package studio.engine.sitting
+
+import studio.engine.MemoryFileSpace
+import studio.engine.SamplePacks
+import studio.engine.SaveRig
+import studio.engine.query.argumentFiles
+import studio.engine.query.argumentMessage
+import studio.engine.query.argumentView
+import studio.engine.save.AtomicStore
+import studio.engine.session.Intent
+import studio.engine.director.Pace
+import studio.engine.sitting.SittingReader.Tender
+import studio.engine.vm.Input
+import studio.kernel.AssetId
+import studio.kernel.PinId
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.script.model.Cast
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
+import studio.script.model.ir.Body
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileVisibility
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.SeedEntry
+import studio.script.model.ir.SeedHistory
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.SysEvent
+import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
+import studio.script.model.story.Edit
+import studio.script.model.story.Sitting.MoveKind
+import kotlin.test.Test
+
+internal class ProbeFetchTest {
+    private fun exhibit(vararg things: Target, outcome: List<Op> = emptyList()) =
+        Round(move(MoveKind.EXHIBIT), things.map { OptionDef("$it", targets = listOf(Target.Against(nobody, it)), outcome = outcome) })
+
+    private fun Bench.fetchAll(thread: studio.kernel.ThreadId = desk): List<Target.Message> {
+        val frame = session.state.value
+        return (-9..frame.view.revealed).mapNotNull { session.argumentMessage(frame, thread, it) }.distinct()
+    }
+
+    private fun p(name: String, body: () -> Unit) {
+        println("=== $name")
+        try { body() } catch (e: Throwable) { println("  !! $e"); e.stackTrace.take(6).forEach { println("     $it") } }
+    }
+
+    private fun Bench.record() = reader.view(session.state.value)?.record?.lines?.map { "${it.mark}|${it.text}" }
+
+    private fun Bench.layOn(t: Target): Tender = lay(t, line = reader.view(session.state.value)!!.record.lines.indexOfFirst { it.text == "Nobody came." })
+
+    private fun m(words: String, row: Int? = null) = Target.Message(desk, words, row)
+
+    @Test
+    fun all() {
+        val gone = Op.Sys(SysEvent(Edit.EDITED, mapOf("who" to "Nell", "text" to "Kit came.")), at("10:05"))
+        p("kept before the change") {
+            hearing(exhibit(m("I closed at six."), outcome = listOf(gone)), exhibit(m("Nobody came."), m("Kit came."))).sit {
+                println("  " + fetchAll())
+                play(Input.SavePin(desk, 3))
+                println("  " + lay(m("I closed at six.")))
+                println("  now " + fetchAll())
+                val frame = session.state.value
+                val kept = session.argumentView(frame, frame.interaction!!)!!.evidence.map { it.first }.filterIsInstance<Target.Message>()
+                println("  evidence $kept")
+                println("  lay kept " + lay(m("Nobody came.", 3)))
+                println("  record " + record())
+            }
+        }
+        p("changed back") {
+            val back = Op.Sys(SysEvent(Edit.EDITED, mapOf("who" to "Nell", "text" to "Nobody came.")), at("10:06"))
+            hearing(exhibit(m("I closed at six."), outcome = listOf(gone, back)), exhibit(m("Nobody came."), m("Kit came."))).sit {
+                val f = fetchAll().first { it.fragment == "Nobody came." }
+                println("  " + lay(m("I closed at six.")))
+                println("  now " + fetchAll() + " had $f")
+                println("  lay " + lay(f))
+            }
+        }
+        p("same words twice by one") {
+            hearing(exhibit(m("Nobody came.")), exhibit(m("Nobody came.")), before = listOf(says(nell, "Nobody came.", "10:03"))).sit {
+                val same = fetchAll().filter { it.fragment == "Nobody came." }
+                println("  $same")
+                for (one in same) println("  " + lay(one) + " " + record()?.last { "D-" in it })
+                println("  exhibits ${reader.view(session.state.value)?.exhibits?.map { it.mark to it.item }}")
+            }
+        }
+        p("emoji hindi quotes") {
+            for (words in listOf("वह बोली, \"मैं घर पर थी।\" 👩‍👧", "“So,” she said — 'no' 🙂🏽", "a\nb", "  two  spaces ", "*bold* _it_ `x`", "50% {name} \$x")) {
+                hearing(exhibit(m(words)), before = listOf(says(nell, words, "10:03"))).sit {
+                    val f = fetchAll().last()
+                    println("  $f " + layOn(f) + " " + record()?.lastOrNull { "D-" in it })
+                }
+            }
+        }
+        p("voice note, photo") {
+            for (body in listOf(Body.Media("voice", transcript = "I left at ten."), Body.Media("photo", caption = "The hatch"), Body.Media("photo"), Body.Doc("note.pdf"))) {
+                val op = Op.Say(nell, body, at("10:03"))
+                hearing(exhibit(m("I left at ten."), m("The hatch"), m("photo"), m("note.pdf")), before = listOf(op)).sit {
+                    val f = fetchAll()
+                    println("  $f " + f.lastOrNull()?.let { layOn(it) } + " " + record()?.lastOrNull { "D-" in it })
+                }
+            }
+        }
+        p("old chat") {
+            val room = hearing(exhibit(Target.Message(second, "The key was mine.")), exhibit(m("Nobody came.")))
+            val (olds, others) = room.title.cast.threads.partition { it.id == second }
+            val threads = others + olds.map { ThreadDef(it.id, it.written, ThreadKind.ARCHIVE, it.title, it.host, it.members) }
+            val seeds = SeedHistory(listOf(SeedEntry(-2L, second, StoryInstant(StoryDate(2027, 1, 1), StoryClock(600)), nell, "The key was mine."), SeedEntry(-1L, second, StoryInstant(StoryDate(2027, 1, 1), StoryClock(601)), nell, "I hid it.")))
+            for ((name, gate) in listOf("open" to FileVisibility.Always, "shut" to FileVisibility.Granted(PinId("P09"), room.pack.header.season), "none" to null)) {
+                val papers = room.title.files!!
+                val chat = papers.files.first().copy(id = AssetId("chat"), source = FileContent.OldChat(second), visibleFrom = gate ?: FileVisibility.Always)
+                val title = room.title.copy(cast = Cast(room.title.cast.contacts, threads), seeds = seeds, files = FileDirectory(papers.folders, papers.files + listOfNotNull(chat.takeIf { gate != null })))
+                room.sit(title) {
+                    println("  $name ${fetchAll(second)} passages ${session.argumentFiles(session.state.value).flatMap { it.passages }.map { it.first }.filterIsInstance<Target.Message>()}")
+                    println("  no row " + lay(Target.Message(second, "The key was mine.")) + ", row " + lay(Target.Message(second, "The key was mine.", -2)) + " " + record())
+                }
+            }
+        }
+        p("chain of a message and two pins, killed") {
+            val pins = mapOf("P01" to "message(desk, 10:03, \"I saw\")", "P02" to "")
+            for (three in listOf(true, false)) {
+                val chain = Round(move(MoveKind.CHAIN).copy(voices = 3), listOf(OptionDef("All", targets = listOf(Target.Against(nobody, SetOf(setOf(Target.Pin(PinId("P01")), Target.Pin(PinId("P02")), m("I closed at six.")), 3))))))
+                println("  no pins in hearing(), see below $three")
+                hearing(chain).sit { println("  " + lay(m("I closed at six."), m("Nobody came."), Target.Line(register, 1))) }
+            }
+        }
+        p("masked number and unknown") {
+            hearing(exhibit(Target.Message(number, "Ask her.")), before = listOf(enter(number), says(caller, "Ask her.", "10:03"), enter(desk))).sit {
+                val f = fetchAll(number)
+                println("  $f " + lay(f.first()) + record())
+            }
+        }
+        p("kill") {
+            val room = hearing(exhibit(m("I closed at six."), outcome = listOf(gone)), exhibit(m("Kit came.")), exhibit(m("Kit came.")))
+            val rig = SaveRig(AtomicStore(MemoryFileSpace()), room.title.manifest.id, SamplePacks { _, _ -> room.title to room.pack })
+            var s = rig.open()
+            fun act(i: Intent) { s.intent(i); rig.time.advance(60_000) }
+            fun look() { act(Intent.Unlock()); act(Intent.SetPace(Pace.INSTANT)); act(Intent.Focus(OpContext.InThread(desk))) }
+            look()
+            fun fetched(w: String) = (1..s.state.value.view.revealed).mapNotNull { s.argumentMessage(s.state.value, desk, it) }.first { it.fragment == w }
+            fun lay(t: Target): Tender = SittingReader(s).tender(s.state.value, listOf(t)) { s.intent(Intent.Play(it)) }.also { rig.time.advance(60_000) }
+            println("  ${s.state.value.interaction?.index} " + lay(fetched("I closed at six.")))
+            val paper = fetched("Kit came.")
+            println("  $paper")
+            rig.close(s); s = rig.open(); look()
+            println("  ${s.state.value.interaction?.index} ${fetched("Kit came.")} " + lay(paper) + " " + SittingReader(s).view(s.state.value)?.record?.lines?.map { "${it.mark}|${it.text}" })
+            rig.close(s); s = rig.open(); look()
+            println("  ${s.state.value.interaction?.index} " + lay(paper) + " " + SittingReader(s).view(s.state.value)?.record?.lines?.map { "${it.mark}|${it.text}" })
+            rig.close(s); rig.close()
+        }
+    }
+}

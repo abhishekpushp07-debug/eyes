@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 1. A background layer names a place, and a cut is found by a mark at most 500 ms from its true position | shown in the pure modules | `BenchAnswerTest`: 500 ms off is right, 520 ms off is a miss. `BenchTitleTest`: the title compiles without a finding |
 | 2. Three layers and a stereo voice in step for ten minutes, drift 0 | shown in computation, **not heard** | one file, decoded once, one tape: the layers cannot drift apart (`BenchTapeTest`, `BenchPlayerTest`, 3000 random commands). The phone is open |
-| 3. Every one of the six instruments solved with the sound off, and by the screen reader alone | shown on this computer | `BenchWalkTest` plays all six questions in the real app to the end of the episode four times: with sound, with the phone muted, with closed eyes, and with the files of the bench gone (P62.24). The reader still misses what lies between two seconds: open, P62.22 |
+| 3. Every one of the six instruments solved with the sound off, and by the screen reader alone | shown on this computer | `BenchWalkTest` plays all six questions in the real app to the end of the episode four times: with sound, with the phone muted, with closed eyes, and with the files of the bench gone (P62.24). A swipe of the reader stops wherever the words change, so nothing between two seconds is missed (`BenchA11yTest`, three languages, P62.22) |
 | 4. The robot plays the fixture on every road, 0 stuck | shown | `BenchTitleTest`: 400 runs end, with and without the bindings; `BenchAnswersTest`: all four forms by answer and by the list |
 | 5. The strip moves without a dropped frame and without an allocation | half | 0 bytes in 200 draws (`BenchBudgetTest`, P62.23). Dropped frames only on a phone |
 
@@ -33,7 +33,7 @@ The numbers of size and speed stand in `phase-62-numbers.md`.
 A player who knew nothing went through the whole app. The questions can all be answered on every road, and the words alone carry all six. What went well: "Something behind
 the voice" made him pull the voice down at once, and two rooms that differ explain themselves at the line where they meet. What he stumbled over, and what became of it:
 
-**The right column has run on the desktop (147 tests, 0 failed) and not on Android yet.**
+The right column has run on Android on this computer: all 173 bench tests and the walk through the whole app, 0 failed (e2e84baeb). No phone.
 
 | He met | Now |
 | --- | --- |

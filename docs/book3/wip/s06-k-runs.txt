@@ -1,0 +1,70 @@
+# <break>|<title> [episode] [roads]   or   <break>|+ClassWord,ClassWord. For s06-k-br.py. None of these has run yet.
+side|mini 1 wrong
+palein|mini 1 wrong
+paleout|mini 1 wrong
+second|mini 1 wrong
+third|mini 1 wrong
+silent|mini 1 wrong
+events|mini 1 wrong
+nopicture|p58 1
+twice|mini 1 wrong
+order|mini 1 wrong
+words|mini 1 wrong
+minute|mini 1 wrong
+name|mini 1 wrong
+header|mini 1 wrong
+clock|mini 1 wrong
+nameless|mini 1 wrong
+neighbour|mini 1 wrong
+hidden|mini 1 wrong
+pane|mini 1 wrong
+sheet|mini 1 wrong
+card|mini 1 wrong
+lost|mini 1 wrong
+time|mini 1 wrong
+compare|mini 1 wrong
+page|mini 1 wrong
+miss|mini 1 wrong
+pad|p58 1
+behind|p58 1
+stuck|mini 1 wrong
+view|mini 1
+journal|mini 1
+onlyflush|mini 1
+stale|mini 1
+flag|mini
+empty|mini
+empty|+CarriedOnWalkTest
+disc|+WalkCostTest
+restore|+InterruptedTest
+swallow|+InterruptedTest
+place|+InterruptedTest
+g-covered|+GlassTest
+g-disabled|+GlassTest
+g-below|+GlassTest
+g-twohands|+HandsTest
+g-nohand|+HandsTest
+# reread|+OldChatPlaceTest  (:engine)
+# codemiss|+UnlockPluginTest  (:surfaces)
+# oldbar|+ShutFramesTest  (:ui:phone)
+none|mini wrong
+none|p58
+none|p64
+none|p64 wrong
+none|p63 1 cover
+none|p61
+none|p62
+none|p59
+none|p53
+none|p54
+none|p65
+none|p67
+none|p68
+none|p69
+none|p70
+none|p72
+none|p73
+none|p75
+none|three
+none|heads
+none|tareekh 2

@@ -1,0 +1,10 @@
+{"A": [
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt", "if (life == this.life) playback == now.playback else inputs <= now.inputs", "playback == now.playback"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt", "if (by == By.WORDS && began != null) seek(began)", "if (began != null) seek(began)"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt", "private const val EDGE = 28", "private const val EDGE = 12"]],
+"B": [
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt", "if (life == this.life) playback == now.playback else inputs <= now.inputs", "inputs <= now.inputs"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt", "shown && (phone.captions || asked == true) -> By.BOTH", "shown && phone.captions -> By.BOTH"]],
+"C": [
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt", "if (life == this.life) playback == now.playback else inputs <= now.inputs", "life != this.life || playback == now.playback"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt", "mark = mark.set(began ?: reel.placeMs, bench.lengthMs)", "mark = mark.set(reel.placeMs, bench.lengthMs)"]]}

@@ -45,7 +45,8 @@ import studio.ui.kit.components.PaperLines
 import studio.ui.kit.components.PaperMargin
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.phone.plugin.rememberAnswerPrompt
-import studio.ui.phone.shell.rememberHandIn
+import studio.ui.phone.shell.rememberAsked
+import studio.ui.phone.shell.rememberSubmission
 
 /** What hangs on a thing that he keeps. Nothing, until he can open the paper. */
 @Composable
@@ -56,12 +57,12 @@ internal fun mountedLabel(
     val owner = links?.bookmarks?.owner ?: return
     if (pin == null) return
     val frame = owner.state.collectAsState().value
-    val label = remember(owner, pin, frame) { LabelState.of(owner, pin) } ?: return
-    val handIn = owner.rememberHandIn()
-    var marked by rememberSaveable(label.asked?.question) { mutableStateOf<Int?>(null) }
+    val label = key(pin) { owner.rememberAsked(frame) { LabelState.of(this, pin) } } ?: return
+    val asked = label.asked?.question
+    val send = owner.rememberSubmission(frame)
+    var marked by rememberSaveable(asked) { mutableStateOf<Int?>(null) }
     custodyLabel(label, marked, { marked = it }) { gap ->
-        val question = label.asked?.question ?: return@custodyLabel
-        if (!handIn(owner.state.value, Input.Submit(question, gap))) return@custodyLabel
+        send?.invoke { question -> Input.Submit(question, gap).takeIf { question == asked } }
     }
 }
 

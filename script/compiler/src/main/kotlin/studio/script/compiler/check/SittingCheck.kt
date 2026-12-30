@@ -38,7 +38,7 @@ internal object SittingCheck : SeasonCheck {
 
 /** The finished episode a sitting is held against. */
 internal class SittingGround(
-    input: SeasonInput,
+    private val input: SeasonInput,
     private val episode: LoweredEpisode,
 ) {
     private val files = input.source.fileDeclarations().getOrNull()
@@ -60,6 +60,15 @@ internal class SittingGround(
     }
 
     fun line(pc: Int): SourceRef = episode.sources.refs[pc]
+
+    private val meant by lazy {
+        input.tree.episodes
+            .first { it.number == number }
+            .meant()
+    }
+
+    /** Whether the writer has said above this line that it is as he wants it. */
+    fun isMeant(pc: Int): Boolean = line(pc) in meant
 
     fun isPaper(id: String): Boolean =
         PinId(id) in anchors.tree.pins.pins || AssetId(id) in anchors.directory?.byId.orEmpty()
