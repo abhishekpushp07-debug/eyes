@@ -1,0 +1,42 @@
+S15 B: goes in with P58.08 (ExamTitle and ExamCheck stand only on book3/s06, a1e589b51). tail -n +2 this | git apply
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/ExamWalkTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/ExamWalkTest.kt
+new file mode 100644
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/ExamWalkTest.kt
+@@ -0,0 +1,36 @@
++package studio.script.compiler.check
++
++import org.junit.Test
++import studio.kernel.ContactId
++import studio.kernel.FlagId
++import studio.script.compiler.bind.story.ExamTitle
++import studio.script.compiler.bind.story.errors
++import studio.script.model.story.EndingTable
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++
++/** Decision 102 on a whole title: a found phone lies in front of him, and its minutes run out while a question waits. */
++internal class ExamWalkTest {
++    private val option = "- [x] Give it back => You close the bag."
++
++    /**
++     * Whoever gives the phone back himself is asked again, so he opens it in the end. Only the empty purse takes that
++     * option as his last word, and it needs no deadline for it.
++     */
++    @Test
++    fun theProofKnowsTheRoadOnWhichThePhoneIsTakenAway() {
++        val season = ExamTitle().script(option, "$option {GAVE}").compile()
++        assertEquals(emptyList(), season.errors.map { it.message })
++        val (opened, taken) = listOf(FIRST, LAST).map { Fact.Chose(EndingTable.Settled(EPISODE, FIRST, it)) }
++        val gave = Fact.Flagged(FlagId("GAVE"))
++        val packs = season.episodes.map { it.pack }
++        val roads = assertNotNull(Roads.of(packs, listOf(gave, opened, taken), ContactId("ash")).getOrNull()).end
++        assertEquals(setOf(setOf(opened), setOf(gave, opened), setOf(gave, taken)), roads.map { it.facts }.toSet())
++    }
++
++    private companion object {
++        const val EPISODE = 1
++        const val FIRST = 0
++        const val LAST = 2
++    }
++}
