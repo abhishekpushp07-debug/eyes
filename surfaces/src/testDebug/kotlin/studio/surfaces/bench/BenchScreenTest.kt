@@ -4,11 +4,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties.LiveRegion
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.junit.Before
@@ -107,11 +109,12 @@ internal class BenchScreenTest {
         val say = "Lay it where you hear it"
         for (form in listOf(Bench.Form.MOMENT, Bench.Form.SIDE)) {
             screen(form) {
-                assertEquals(listOf("Behind", say, slip), listOf(slip, say, "Behind").sortedBy { top(it) }, "$form")
-                val high = listOf("Behind", say, slip).map { top(it) }
+                val order = listOf("Behind", slip, say)
+                assertEquals(order, order.reversed().sortedBy { top(it) }, "$form")
+                val high = order.map { top(it) }
                 press(slip)
                 assertEquals(1, count("Began 16:19, ended 16:20"), "$form")
-                assertEquals(high, listOf("Behind", say, slip).map { top(it) }, "$form: a slip that is laid moves nothing")
+                assertEquals(high, order.map { top(it) }, "$form: laying one moves nothing")
                 press(slip)
             }
         }
@@ -119,6 +122,20 @@ internal class BenchScreenTest {
             assertEquals(listOf(say, slip, "Voice"), listOf("Voice", slip, say).sortedBy { top(it) })
         }
     }
+
+    /** Nobody asked for them, so the recording does not grow small for them. */
+    @Test
+    fun onALowGlassTheSlipsWaitInTheEdgeUntilTheyArePulledUp() =
+        screen(Bench.Form.MOMENT, glass = 500.dp to 1f) {
+            val slip = { nodes().single { "Factory siren" in it.description }.boundsInRoot.height }
+            val strip = { nodes().single { it.description == "Place in the recording" }.size.height }
+            assertTrue(strip() > 150, "${strip()}")
+            assertEquals(12f, slip())
+            touch(listOf(396f, 370f, 320f, 250f).map { Offset(200f, it) })
+            advance(1_000)
+            assertTrue(slip() >= 48f, "${slip()}")
+            assertEquals(Hands(), desk.hands, "a pull upwards moves no fader")
+        }
 
     @Test
     fun theKeySaysTheSideTheHeadLooksTo() =
@@ -178,7 +195,7 @@ internal class BenchScreenTest {
     @Test
     fun largeWordsLeaveTheStripTheTimeAndTheHeightOfASlip() {
         desk.set(Hands(voice = 0f))
-        screen(Bench.Form.MOMENT, asked = true, enlarged = true) {
+        screen(Bench.Form.MOMENT, asked = true, glass = 460.dp to 2f) {
             val strip = nodes().single { it.description == "Place in the recording" }
             // A phone lets large lines grow less than the desk does, so the line is asked and not counted.
             val line = with(Density(1f, 2f)) { 20.sp.roundToPx() }
@@ -190,12 +207,12 @@ internal class BenchScreenTest {
         form: Bench.Form,
         silent: Boolean = false,
         asked: Boolean = false,
-        enlarged: Boolean = false,
+        glass: Pair<Dp, Float> = 800.dp to 1f,
         play: SpokenScreen.() -> Unit,
     ) {
         val quiet = BenchFixture.phone({ _, _ -> audio }, wish = asked)
         val phone = BenchPhone(quiet.sounds, quiet.rooms, quiet.pictures, { silent }, quiet.words)
-        val (high, letters) = if (enlarged) 460.dp to 2f else 800.dp to 1f
+        val (high, letters) = glass
         spokenScreen({
             CompositionLocalProvider(LocalDensity provides Density(1f, letters)) {
                 Box {

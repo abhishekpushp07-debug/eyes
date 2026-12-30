@@ -29,7 +29,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -53,7 +55,11 @@ internal class RoomSide(
     val bench: SoundBench,
     val scene: StripScene,
     val reel: Reel,
-)
+) {
+    /** All that is said of it here, and what a reader's swipe stops at: its room, and nobody who talks in it. */
+    val room: SoundBench =
+        with(bench) { SoundBench(note, file, lengthMs, layers, marks.filter { layer(it)?.kind == LayerKind.ROOM }) }
+}
 
 /** What this recording can be laid against: whatever else has been shown and has a room of its own to hear. */
 internal fun SoundBench.beside(shown: List<SoundBench>): List<SoundBench> =
@@ -98,7 +104,7 @@ internal fun twoRooms(
         }
         pictures(here, other, heard, Modifier.weight(WHOLE))
         if (words) {
-            pair { left -> (if (left) here else other)?.let { said(it, left) } }
+            pair { left -> (if (left) here else other)?.let { said(it, left, aloud = heard() == null) } }
         }
     }
 }
@@ -154,22 +160,26 @@ private fun name(
     left: Boolean,
 ) = Text(text, Modifier, Studio.type.label.leaning(left), Studio.colors.onSurfaceMedium, NAME_LINES)
 
-/** What the room sounds like where it stands, beside the words of the other one. */
+/**
+ * What the room sounds like where it stands, beside the words of the other one. [aloud] lets the reader say at once what a swipe
+ * has changed; into a sound that somebody hears he does not talk.
+ */
 @Composable
 private fun said(
     side: RoomSide,
     left: Boolean,
+    aloud: Boolean,
 ) {
     val text by remember(side) {
         derivedStateOf {
-            side.bench
+            side.room
                 .page(side.reel.placeMs, RoomOnly.mix())
                 .plain
-                .filter { side.bench.layer(it)?.kind == LayerKind.ROOM }
                 .joinToString("\n") { it.text }
         }
     }
-    Text(text, Modifier, Studio.type.body.leaning(left), layerLight(LayerKind.ROOM))
+    val live = if (aloud) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
+    Text(text, live, Studio.type.body.leaning(left), layerLight(LayerKind.ROOM))
 }
 
 private fun TextStyle.leaning(left: Boolean) = copy(textAlign = if (left) TextAlign.Right else TextAlign.Left)
@@ -191,7 +201,7 @@ private fun room(
             .clipToBounds()
             .semantics { contentDescription = side.name }
             .place(side.reel, side.bench.lengthMs, Studio.lexicon) { here, there ->
-                side.bench.stop(here, there, RoomOnly.mix())
+                side.room.stop(here, there, RoomOnly.mix())
             }.pointerInput(tape, side.reel) { slide(tape, side.reel, scope) }
             .drawWithCache {
                 val brush = TapeBrush(side.scene, tape, density, ORIGIN)

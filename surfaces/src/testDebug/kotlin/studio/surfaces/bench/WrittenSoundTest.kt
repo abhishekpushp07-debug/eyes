@@ -184,7 +184,10 @@ internal class WrittenSoundTest {
         )
     }
 
-    /** The knock begins at 3.0. Whoever reads of it and presses is late, and means the knock all the same. */
+    /**
+     * The tone begins at 1.0 and the knock at 3.0. Whoever reads of one and presses is late by as long as he reads, and means its
+     * beginning all the same.
+     */
     @Test
     fun whoGoesByWordsStopsWhereTheyBegan() {
         fun stopped(
@@ -206,7 +209,9 @@ internal class WrittenSoundTest {
         assertEquals(3_003L, stopped(3_600L).reel.placeMs)
         assertEquals(3_000L, stopped(3_600L) { pin() }.mark.pinMs)
         assertEquals(3_600L, stopped(3_600L, byWords = false).reel.placeMs, "an ear is on time")
-        assertEquals(3_104L, stopped(3_104L).reel.placeMs, "nobody can have read that yet")
+        assertEquals(3_104L, stopped(3_104L, fromMs = 2_512L).reel.placeMs, "nobody can have read that yet")
+        assertEquals(1_003L, stopped(2_880L).reel.placeMs, "twenty-six signs, and the way of the thumb")
+        assertEquals(1_003L, stopped(3_104L).reel.placeMs, "he has read of the tone and cannot have read of the knock")
         assertEquals(4_800L, stopped(4_800L).reel.placeMs, "that was something else")
         assertEquals(3_600L, stopped(3_600L, fromMs = 3_040L).reel.placeMs, "it stood there before the strip ran")
     }
@@ -222,6 +227,22 @@ internal class WrittenSoundTest {
         val click = SoundMark("click", 3_110L, 3_150L, "A click", 3)
         assertEquals(listOf(all, click), with(all, knock, click).ran(3_200L) { alone }.plain)
         assertEquals(listOf(all, click), with(all, click, knock).ran(3_200L) { alone }.plain)
+    }
+
+    /** His phone writes down what is said: then it is the words that he answers to, as long as he lets them stand there. */
+    @Test
+    fun captionsMakeAReaderOfHimAndAnAaAloneDoesNot() {
+        val captions = PhoneSays(captions = true)
+        assertEquals(
+            listOf(true, true, false, false, false),
+            listOf(
+                WordReasons(phone = PhoneSays(silent = true)),
+                WordReasons(phone = captions),
+                WordReasons(phone = captions, asked = false),
+                WordReasons(asked = true),
+                WordReasons(phone = PhoneSays(reader = true)),
+            ).map { it.byWords },
+        )
     }
 
     private companion object {

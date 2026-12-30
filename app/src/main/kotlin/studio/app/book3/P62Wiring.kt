@@ -20,6 +20,7 @@ import studio.engine.bench.Bench
 import studio.engine.session.TitleSession
 import studio.media.bench.benchPair
 import studio.media.bench.benchPlayer
+import studio.platform.Settings
 import studio.script.model.story.SoundTable
 import studio.surfaces.bench.BenchDoor
 import studio.surfaces.bench.BenchMemory
@@ -48,7 +49,8 @@ internal object P62Wiring : PhaseWiring {
     ) {
         if (SoundTable.of(at.pack).benches.isEmpty()) return content()
         val coached = at.title.manifest.phone.gestureCoach
-        val door = remember(at) { BenchDoor(at.owner, at.pack, phone(at), memory(at.owner)) { rememberPull(coached) } }
+        val pull = @Composable { rememberCoach(coached, { it.knowsPull }) { it.copy(knowsPull = true) } }
+        val door = remember(at) { BenchDoor(at.owner, at.pack, phone(at), memory(at.owner), pull) }
         val frame: VoiceFrame = remember(door) { { target, audio, wave -> door.Handle(target, audio, wave) } }
         CompositionLocalProvider(LocalVoiceFrame provides frame) { door.Around(content) }
     }
@@ -56,7 +58,7 @@ internal object P62Wiring : PhaseWiring {
     private fun phone(at: PlayingTitle): BenchPhone {
         val files = BenchFiles(at.title, at.tools.media?.packs, at.tools.background)
         return BenchPhone({ rememberVoice(files) }, { rememberRooms(files) }, files, { LocalVoiceMuted.current }) {
-            rememberWords(at.owner)
+            rememberWords(at.owner, at.title.manifest.phone.gestureCoach)
         }
     }
 
@@ -122,25 +124,26 @@ private fun WhileSeen(
 @Composable
 private fun playerSettings() = (LocalContext.current.applicationContext as? StudioApp)?.graph?.settings
 
-/** Whoever knows the pull knows it in every title. */
+/** Whoever [knows] how something is moved knows it in every title. */
 @Composable
-private fun rememberPull(coached: Boolean): PullCoach {
+private fun rememberCoach(
+    coached: Boolean,
+    knows: (Settings) -> Boolean,
+    learnt: (Settings) -> Settings,
+): PullCoach {
     val settings = playerSettings()
     val scope = rememberCoroutineScope()
-    val knows =
-        settings
-            ?.state
-            ?.collectAsState()
-            ?.value
-            ?.knowsPull ?: true
-    return remember(settings, coached, knows) {
-        PullCoach(coached && !knows) { scope.launch { settings?.update { it.copy(knowsPull = true) } } }
-    }
+    val now = settings?.state?.collectAsState()?.value
+    val due = coached && now != null && !knows(now)
+    return remember(settings, due) { PullCoach(due) { scope.launch { settings?.update(learnt) } } }
 }
 
 /** "Aa" is a wish for good: it lies in the settings of the player, not in the save of a title. */
 @Composable
-private fun rememberWords(owner: TitleSession): BenchWords {
+private fun rememberWords(
+    owner: TitleSession,
+    coached: Boolean,
+): BenchWords {
     val settings = playerSettings()
     val asked =
         settings
@@ -150,7 +153,11 @@ private fun rememberWords(owner: TitleSession): BenchWords {
             ?.soundWords
     val scope = rememberCoroutineScope()
     val readsNotes = remember(owner) { Bench.readsNotes(owner, owner.state.value) }
-    return remember(settings, asked, readsNotes) {
-        BenchWords(asked, readsNotes) { on -> scope.launch { settings?.update { it.copy(soundWords = on) } } }
+    val faders = rememberCoach(coached, { it.knowsFaders }) { it.copy(knowsFaders = true) }
+    val head = rememberCoach(coached, { it.knowsHead }) { it.copy(knowsHead = true) }
+    return remember(settings, asked, readsNotes, faders, head) {
+        BenchWords(asked, readsNotes, faders, head) { on ->
+            scope.launch { settings?.update { it.copy(soundWords = on) } }
+        }
     }
 }

@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -45,7 +48,9 @@ internal class BenchDoorTest {
     private var due by mutableStateOf(false)
     private var coached = 0
     private var taps = 0
-    private val door =
+    private val door = door(memory)
+
+    private fun door(memory: BenchMemory) =
         BenchDoor(
             story.session,
             story.pack,
@@ -64,7 +69,10 @@ internal class BenchDoorTest {
     fun over() = story.close()
 
     @Composable
-    private fun chat(notes: List<String> = listOf("note", "plain")) =
+    private fun chat(
+        notes: List<String> = listOf("note", "plain"),
+        door: BenchDoor = this.door,
+    ) =
         door.Around {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 for (note in notes) {
@@ -163,6 +171,34 @@ internal class BenchDoorTest {
             pull()
             assertEquals(1, opened.size)
         }
+
+    /** The phone may end the app while he is in another one. What he found comes back, and the story never hears of it. */
+    @Test
+    fun aPinIsStillThereAfterThePhoneHasEndedTheApp() {
+        val before = story.session.state.value.committedInputs
+        val memories = List(2) { BenchMemory() }
+        var kept: Map<String, List<Any?>>? = null
+        for (memory in memories) {
+            val registry = SaveableStateRegistry(kept) { true }
+            val door = door(memory)
+            fingerScreen({
+                CompositionLocalProvider(LocalSaveableStateRegistry provides registry) { chat(door = door) }
+            }) {
+                pull()
+                val desk = checkNotNull(memory.desk(BenchFixture.bench.note))
+                if (kept == null) {
+                    desk.reel.move(BenchFixture.CUT)
+                    desk.pin()
+                    desk.set(Hands(voice = 20f))
+                }
+                pause(100)
+                assertEquals(BenchFixture.CUT to BenchFixture.CUT, desk.reel.placeMs to desk.mark.pinMs)
+                assertEquals(Hands(voice = 20f), desk.hands)
+                kept = registry.performSave()
+            }
+        }
+        assertEquals(before, story.session.state.value.committedInputs)
+    }
 
     @Test
     fun aToolThatAsksClosesItAndNothingStartsToPlay() =

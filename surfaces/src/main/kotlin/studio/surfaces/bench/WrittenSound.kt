@@ -24,11 +24,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -67,10 +70,13 @@ internal fun writtenSound(
     val opening = remember { Opening() }
     SideEffect { opening.over = true }
     Box(
-        modifier.fillMaxWidth().wordsPlace(bench).clearAndSetSemantics {
-            contentDescription = words.spoken(bench, page)
-            if (aloud) liveRegion = LiveRegionMode.Polite
-        },
+        modifier
+            .fillMaxWidth()
+            .wordsPlace(bench)
+            .clearAndSetSemantics {
+                contentDescription = words.spoken(bench, page)
+                if (aloud) liveRegion = LiveRegionMode.Polite
+            }.goesOn(scroll),
         propagateMinConstraints = true,
     ) {
         Column(
@@ -89,6 +95,32 @@ internal fun writtenSound(
             }
         }
     }
+}
+
+/**
+ * The largest letters on the smallest phone may leave no room for the last line, and that is usually the one that counts. The
+ * edge behind which the words go on fades, and an arrow points there.
+ */
+@Composable
+private fun Modifier.goesOn(scroll: ScrollState): Modifier {
+    val ground = Studio.colors.surface0
+    val light = Studio.colors.accent
+    return drawWithContent {
+        drawContent()
+        if (scroll.canScrollForward) more(ground, light)
+        if (scroll.canScrollBackward) rotate(UPSIDE_DOWN) { more(ground, light) }
+    }
+}
+
+private fun DrawScope.more(
+    ground: Color,
+    light: Color,
+) {
+    val top = size.height - EDGE.dp.toPx()
+    drawRect(Brush.verticalGradient(listOf(ground.copy(alpha = ORIGIN), ground), top, size.height), Offset(ORIGIN, top))
+    val arm = ARM.dp.toPx()
+    val tip = Offset(size.width / HALF, size.height - density)
+    for (way in listOf(-arm, arm)) drawLine(light, tip, tip + Offset(way, -arm), density * TWO)
 }
 
 /** Words stand up when something uncovers them. What can be heard as the bench opens is no discovery and stands already. */
@@ -234,6 +266,9 @@ internal fun wordsSwitch(
 private const val RISE_MS = 180
 private const val TWO = 2
 private const val EAR = 3
+private const val EDGE = 16
+private const val ARM = 6
+private const val UPSIDE_DOWN = 180f
 private const val LYING = 0.3f
 
 /** Between two lines, so that nobody reads the one as the end of the other. */

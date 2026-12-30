@@ -252,7 +252,7 @@ internal fun BenchWalk.layTheBell() {
     touch("The big bell")
     wait(0.6)
     see("laid")
-    touch("Began")
+    touch("This is it: 16:")
     answered("An hour before it reached me.")
 }
 

@@ -1,5 +1,6 @@
 package studio.surfaces.bench
 
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -16,6 +17,9 @@ import studio.script.model.ir.Target
 import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundClock
 import studio.script.model.story.SoundHour
+import studio.ui.kit.tokens.MotionTokens
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** What the sound of a bench is doing. A [BROKEN] one is silent for good; pictures and words go on under the finger. */
 public enum class BenchRun { RESTS, RUNS, BROKEN }
@@ -62,7 +66,8 @@ public fun interface BenchSounds {
 
 /**
  * One recording on the bench. Place, faders and pin are as hands left them, for as long as the episode is played: a wrong
- * answer, another app or a locked phone change none of them. The sound comes and goes with the screen.
+ * answer, another app or a locked phone change none of them. Only a new question begins with the [whole] recording again. The
+ * sound comes and goes with the screen.
  */
 @Stable
 internal class BenchDesk(
@@ -106,6 +111,7 @@ internal class BenchDesk(
             audio.run.collectLatest { now ->
                 run = now
                 if (now != BenchRun.RUNS && mark.round) endRound()
+                reel.stand()
                 while (now == BenchRun.RUNS) withFrameNanos { reel.follow(audio.placeMs) }
             }
         }
@@ -119,11 +125,53 @@ internal class BenchDesk(
         if (mark.round) endRound()
     }
 
+    private var sways = false
+
     /** Picture and sound follow the thumb in the same frame. */
     fun set(next: Hands) {
+        sways = false
         hands = next
         audio?.hear(next.mix())
     }
+
+    /**
+     * The voice goes a little down and comes back, to show that it can. Picture and ear go with it as under a thumb, because a
+     * bench shows nothing that is not so, and it stays loud enough that nothing hidden comes out. The first hand has it at once.
+     */
+    suspend fun sway() {
+        if (hands.changed) return
+        sways = true
+        try {
+            animate(ORIGIN, PI.toFloat(), animationSpec = MotionTokens.timed(SWAY_MS)) { at, _ -> lean(sin(at) * SWAY) }
+        } finally {
+            lean(ORIGIN)
+            sways = false
+        }
+    }
+
+    private fun lean(by: Float) {
+        if (!sways) return
+        hands = hands.leaning(by)
+        audio?.hear(hands.mix())
+    }
+
+    /** Place, levels, head and pin in numbers, the pin last and only where there is one. */
+    fun left(): List<Long> =
+        with(hands.leaning(ORIGIN).mix()) {
+            listOf(reel.placeMs) + listOf(voice, room, behind, turn).map(Int::toLong) + listOfNotNull(mark.pinMs)
+        }
+
+    /** As [left] once told. What does not make sense changes nothing. */
+    fun leave(left: List<Long>) {
+        if (left.size !in LEFT..LEFT + NEXT) return
+        val (voice, room, behind) = left.drop(NEXT).map { it.toFloat().coerceIn(Hands.NONE, Hands.FULL) }
+        hands = Hands(voice, room, behind).turned(left[LEFT - NEXT].toFloat())
+        reel.jump(left.first().coerceIn(START, bench.lengthMs))
+        left.getOrNull(LEFT)?.let { mark = mark.set(it, bench.lengthMs) }
+    }
+
+    /** As it was sent: every layer, heard from straight ahead. Place and pin are the player's and stay. */
+    fun whole() = set(Hands())
 
     fun lay(hour: SoundHour) {
         clock = clock.pressed(hour, meant() ?: reel.placeMs)
@@ -211,3 +259,11 @@ internal class BenchDesk(
         audio?.round(null)
     }
 }
+
+private const val SWAY_MS = 1_200
+
+/** A place, three levels and a turn. */
+private const val LEFT = 5
+
+/** Of a hundred. The ear is free of the voice only at half. */
+private const val SWAY = 25f

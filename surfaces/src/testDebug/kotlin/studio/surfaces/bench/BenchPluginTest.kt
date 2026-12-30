@@ -1,5 +1,6 @@
 package studio.surfaces.bench
 
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
@@ -10,12 +11,15 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.engine.bench.Bench
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
+import studio.script.model.Words
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
@@ -28,10 +32,9 @@ import studio.script.model.ir.Target
 import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundSide
 import studio.script.model.story.SoundTable
+import studio.script.model.words.P62Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.ToolSession
-import studio.surfaces.activate
-import studio.surfaces.clickable
 import studio.surfaces.description
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
@@ -83,6 +86,58 @@ internal class BenchPluginTest {
             assertEquals(1, card.shown.coerceAtMost(1), "the last question has no bench")
         }
 
+    /** A phone with a reader, no finger and no look: each question from open to its answer, by what the bench tells him. */
+    @Test
+    fun theReaderAloneSolvesTheWholeTitleInThreeLanguages() {
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app.getSystemService(AccessibilityManager::class.java)).setTouchExplorationEnabled(true)
+        for (language in listOf("en", "hi", "hi-Latn")) {
+            val words = Words.of(language)
+            ToolSession("p62").use { phone ->
+                val plugin = plugin(phone, Card())
+
+                fun solve(
+                    answer: Target,
+                    key: String,
+                    play: SpokenScreen.() -> Unit,
+                ) = phone.ask(plugin, answer, language) {
+                    play()
+                    nodes()
+                    advance(MEANT)
+                    press(words.text(key).substringBefore('{'))
+                }
+                for ((moment, sound) in listOf(
+                    Bench.moment(porch, 5_600L) to "A long rumble",
+                    Bench.moment(stair, 6_400L) to "The hum trips",
+                )) {
+                    solve(moment, P62Words.ANSWER) {
+                        swipe(words.text(P62Words.VOICE), up = false, times = 10)
+                        nextUntil(words, sound)
+                        press(words.text(P62Words.MARK))
+                    }
+                }
+                solve(Bench.side(attic, SoundSide.LEFT), P62Words.FROM_LEFT) {
+                    nextUntil(words, "A deep voice")
+                    val left = "${words.text(P62Words.VOICE)}, ${words.text(P62Words.LEFT)}: A deep voice"
+                    assertEquals(1, nodes().count { left in it.description }, left)
+                    swipe(words.text(P62Words.TURN), up = false, times = 2)
+                }
+                solve(Target.Time(StoryClock(971), StoryClock(971)), P62Words.ANSWER) {
+                    nextUntil(words, "One heavy stroke of metal")
+                    press("The big bell")
+                }
+                solve(Target.File(porch), P62Words.ANSWER) {
+                    fun hums() = nodes().map { it.label }.filter { "hum" in it }
+                    val here = hums().single()
+                    press("17:05")
+                    assertEquals(listOf(here, "A hum with a thin tone that rubs against it"), hums())
+                    press("17:03")
+                    assertEquals(listOf("The same deep, even hum", "A deep, even hum"), hums())
+                }
+            }
+        }
+    }
+
     /** A place that no option knows is a miss: the pin grows hollow, the game hears of it, and nothing is sent. */
     @Test
     fun aPlaceThatNoAnswerKnowsIsAMissAndStaysToBeSeen() =
@@ -96,6 +151,36 @@ internal class BenchPluginTest {
                 assertEquals(before.committedInputs, phone.state.committedInputs)
                 assertEquals(true, memory.desk(porch)?.mark?.hollow)
                 mark(6f, "Second 6")
+            }
+        }
+
+    /** What the question about the cut had turned down is the very thing that the one about the hour asks for. */
+    @Test
+    fun aNewQuestionBeginsWithTheWholeRecordingAndTheSameOneAsItWasLeft() =
+        ToolSession("p62").use { phone ->
+            val memory = BenchMemory()
+            val plugin = plugin(phone, Card(), memory)
+            val left = Hands(voice = 0f, behind = 0f)
+            phone.ask(plugin, Bench.moment(porch, 5_600L)) { mark(5.6f, "Second 5.6") }
+            val page: @Composable () -> Unit = { benchWords { plugin.Surface(phone.request(plugin), Sent()) } }
+            spokenScreen(page) {
+                nodes()
+                checkNotNull(memory.desk(stair)).set(left)
+                mark(2f, "Second 2")
+            }
+            val desk = checkNotNull(memory.desk(stair))
+            phone.ask(plugin, Bench.moment(stair, 6_400L)) {
+                assertEquals(left, desk.hands, "asked again after a wrong answer")
+                mark(6.4f, "Second 6.4")
+            }
+            phone.ask(plugin, Bench.side(attic, SoundSide.LEFT)) {
+                progress("Turn your head", -100f)
+                key("From the left")
+            }
+            spokenScreen(page) {
+                nodes()
+                assertEquals(Hands(), desk.hands)
+                assertEquals(6_400L to 6_400L, desk.reel.placeMs to desk.mark.pinMs)
             }
         }
 
@@ -164,13 +249,14 @@ internal class BenchPluginTest {
     private fun ToolSession.ask(
         plugin: SurfacePlugin,
         answer: Target,
+        language: String = "en",
         press: SpokenScreen.() -> Unit,
     ) {
         val host = Sent()
         val request = request(plugin)
         spokenScreen({
             CompositionLocalProvider(LocalAnswerMiss provides { missed += it }) {
-                benchWords { plugin.Surface(request, host) }
+                benchWords(language) { plugin.Surface(request, host) }
             }
         }) {
             val question = request.interaction.prompt
@@ -202,9 +288,6 @@ internal class BenchPluginTest {
         advance(MEANT)
         pick(label)
     }
-
-    private fun SpokenScreen.press(name: String) =
-        nodes().single { it.clickable && (it.description == name || it.label == name) }.activate()
 
     private fun SpokenScreen.progress(
         name: String,

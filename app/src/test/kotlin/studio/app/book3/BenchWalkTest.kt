@@ -121,9 +121,10 @@ internal class BenchWalkTest {
             answered("Then the other one holds the phone.")
 
             ask("hour")
+            press("Voice")
             check(swipeUntil("One heavy stroke"))
             press("The big bell")
-            press("Began")
+            press("This is it: 16:")
             answered("An hour before it reached me.")
 
             ask("rooms")
@@ -142,7 +143,7 @@ internal class BenchWalkTest {
     fun withoutTheFilesOfTheBench() =
         walk("no-files", whole = false) {
             ask("rumble")
-            wonder("No picture and nothing to play. Is it still loading? Nobody says that only the words are left.")
+            check(shows("The recording cannot be played here")) { "Nobody says why nothing can be played" }
             pull("Voice", 1f, 0f)
             under(5.7)
             see("the words are enough")
@@ -173,13 +174,6 @@ internal class BenchWalkTest {
 
     private fun BenchWalk.hearsTheRumble() {
         ask("rumble")
-        touch("The big bell")
-        wait(0.6)
-        wonder(
-            "The brightest thing is a slip of paper, and above it: Lay it where you hear " +
-                "it. I laid it, and no answer came of it.",
-        )
-        touch("The big bell")
         touch(RUMBLE)
         see("the whole question")
         touch(RUMBLE)
@@ -194,12 +188,9 @@ internal class BenchWalkTest {
         touch("Mark here")
         wait(0.6)
         touch("This is it")
-        wonder(
-            "Here the two tones begin. No matches found? I was not searching. Is the " +
-                "place wrong, or is something broken?",
-        )
+        check(shows("Not this one. Try another.")) { "A wrong place is answered in the words of a search" }
         wait(2.2)
-        wonder("Three coloured plates. Nothing says that they can be pulled. I try the one that is in my way.")
+        see("one of the plates moved by itself, so I try the one that is in my way")
         pull("Voice", 1f, 0f)
         under(5.7)
         answerWithThePin("So there is a road.")
@@ -209,15 +200,13 @@ internal class BenchWalkTest {
         ask("side")
         touch("Play")
         wait(2.0)
-        wonder("There is no key. At the bottom stands a small thing, a bell or a loudspeaker.")
+        see("there is no key, but it says that my head can turn")
         pullTheHead(-60f)
         wonder("It turns a little under the finger, and nothing comes of it.")
         answerFromTheLeft()
 
         ask("hour")
         under(9.6)
-        wonder("No bell anywhere. It is still pulled down from the question before the last.")
-        pull("Behind", 0f, 1f)
         layTheBell()
     }
 
@@ -242,15 +231,8 @@ internal class BenchWalkTest {
     private fun BenchWalk.feelsForTheCut() {
         ask("cut")
         press("Voice")
-        if (!swipeUntil("The hum trips")) {
-            wonder("From second to second the hum is only the same hum. That it trips in between is never said.")
-        }
-        check(swipeUntil("The same deep, even hum"))
+        check(swipeUntil("The hum trips")) { "It lasts six tenths of a second, and no swipe may pass over it" }
         press("Mark here")
-        press("This is it")
-        wonder("Not here, then. I feel my way back in tenths.")
-        repeat(5) { press("−0.1") }
-        check("The hum trips" in spoken)
         press("This is it")
         answered("Then somebody took it out.")
     }

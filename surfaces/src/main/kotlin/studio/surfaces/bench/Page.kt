@@ -36,6 +36,9 @@ internal class Caught(
     private val bench: SoundBench,
 ) {
     private val since = mutableMapOf<SoundMark, Long>()
+
+    /** Every sound that came while the strip ran, each time anew, also after its words are gone. */
+    private val came = mutableListOf<Pair<SoundMark, Long>>()
     private var first = NOWHERE
     private var last = NOWHERE
     private var faders = Mix()
@@ -49,6 +52,7 @@ internal class Caught(
         val now = bench.page(atMs, mix)
         if (!runs || atMs - last !in START..JUMP_MS) {
             since.clear()
+            came.clear()
             first = atMs
             last = atMs
         }
@@ -58,8 +62,14 @@ internal class Caught(
         return if (runs) now.copy(plain = (now.plain + left(now.plain)).inOrder(bench)) else now
     }
 
-    /** Where the words that somebody answers to at [atMs] began, if they came while the strip ran, and not long ago. */
-    fun began(atMs: Long): Long? = since.values.filter { it > first && atMs - it in ANSWER_MS..JUMP_MS }.maxOrNull()
+    /**
+     * Where the words that somebody answers to at [atMs] began, if they came while the strip ran. An answer takes the time to
+     * read them and then the way of the thumb. After that he means something else.
+     */
+    fun began(atMs: Long): Long? =
+        came
+            .filter { (mark, from) -> atMs - from in ANSWER_MS..mark.readingMs + PRESS_MS }
+            .maxOfOrNull { (_, from) -> from }
 
     /** What is [plain] now, and what was since the last frame, when the faders stood as they did then. */
     private fun hear(
@@ -69,7 +79,9 @@ internal class Caught(
         val passed = last + NEXT..<atMs step STEP_MS
         for (mark in bench.marks - since.keys) {
             val clear = passed.firstOrNull { mark.during(it) && bench.clarity(mark, faders, it) == Clarity.CLEAR }
-            (clear ?: atMs.takeIf { mark in plain })?.let { since[mark] = it }
+            val from = clear ?: atMs.takeIf { mark in plain } ?: continue
+            since[mark] = from
+            if (from > first) came += mark to from
         }
         since.entries.removeAll { (mark, from) -> mark !in plain && atMs >= from + mark.readingMs }
     }
@@ -88,6 +100,9 @@ internal class Caught(
 
         /** No eye and no thumb is quicker. */
         const val ANSWER_MS = 150L
+
+        /** From the last word that is read to the key under the thumb. */
+        const val PRESS_MS = 1_000L
 
         /** Shorter than the shortest moment in which a pause gives a sound away, and than a frame. */
         const val STEP_MS = 5L
@@ -168,6 +183,9 @@ internal data class WordReasons(
 
     /** Not a sound reaches this player: the voices are off, the phone is mute, or the recording is [broken], for good or for now. */
     val unheard: Boolean get() = titleSilent || broken || phone.silent
+
+    /** What he answers to he has read: nothing else reaches him, or he has his phone write down what is said. */
+    val byWords: Boolean get() = unheard || (shown && phone.captions)
 
     /**
      * The word that says why nothing sounds. Files that are [gone] took the play key with them, so everybody is told. Of a bench

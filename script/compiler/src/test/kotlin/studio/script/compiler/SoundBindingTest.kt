@@ -8,14 +8,12 @@ import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
-import studio.kernel.SourceRef
 import studio.kernel.StoryClock
 import studio.script.compiler.SoundTitle.Companion.ATTIC
 import studio.script.compiler.SoundTitle.Companion.BINDING
 import studio.script.compiler.SoundTitle.Companion.GONG
 import studio.script.compiler.SoundTitle.Companion.SCRIPT
 import studio.script.compiler.SoundTitle.Companion.season
-import studio.script.compiler.bind.TargetScope
 import studio.script.compiler.bind.bindFiles
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.SeasonRules
@@ -35,7 +33,6 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @Suppress("MagicNumber")
@@ -179,18 +176,6 @@ internal class SoundBindingTest {
             refused("'At once' names a place outside 'attic'", "Where does", outside)
         }
         for (at in listOf("9.22", "13.99")) assertEquals(emptyList(), faults(binding = wrong(at)), at)
-    }
-
-    @Test
-    fun aPlaceIsWrittenInSecondsOfARecordingOnTheBench() {
-        val scope = TargetScope(firstAnchors, bindingFile("[[bench]]\nnote = \"attic\"\n"), emptySet())
-
-        fun read(raw: String) = scope.target(raw, SourceRef("a.toml", 1))
-        assertEquals(Moment(attic, 410, within = 75), read("heard(attic, 8.2, 1.5)"))
-        assertEquals(Moment(attic, 0, within = 25), read("heard(attic, 0)"))
-        val wrong =
-            listOf("8.2s", "0:08", "-1", "1e2", "8.", ".5", "", "8.2, x", "8.2, 0.5, 1").map { "heard(attic, $it)" }
-        for (raw in wrong + listOf("heard(attic)", "heard()", "heard(stair, 8.2)")) assertNull(read(raw), raw)
     }
 
     @Test

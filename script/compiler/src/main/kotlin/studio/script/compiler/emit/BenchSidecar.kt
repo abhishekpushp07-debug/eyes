@@ -47,7 +47,7 @@ internal data class BenchSidecar(
         ): Long =
             sides
                 .filter { it.side == side }
-                .sumOf { (minOf(it.to, mark.toMs) - maxOf(it.from, mark.fromMs)).coerceAtLeast(0) }
+                .sumOf { (minOf(it.to, mark.toMs) - maxOf(it.from, mark.fromMs)).coerceAtLeast(APART) }
     }
 
     /** From one millisecond to a later one [side] is clearly the louder of the two. */
@@ -184,3 +184,6 @@ internal class BenchFiles(
         const val ROW = 128
     }
 }
+
+/** Two stretches that do not touch share no time. */
+private const val APART = 0L

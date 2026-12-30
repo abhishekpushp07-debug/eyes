@@ -40,4 +40,4 @@ internal fun SoundBench.stop(
 }
 
 /** A swipe is a second long, and a little longer where the recording does not end on a whole one. */
-private const val SWIPE_MS = 1_500L
+internal const val SWIPE_MS = 1_500L

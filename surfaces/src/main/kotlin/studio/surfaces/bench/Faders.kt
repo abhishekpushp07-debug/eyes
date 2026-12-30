@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -33,14 +34,49 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.delay
 import studio.script.model.story.LayerKind
 import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.components.Text
 import kotlin.math.roundToInt
+
+/**
+ * The faders of [desk]. Whoever never moved one is shown once that he can: the voice goes a little down and comes back. With still
+ * pictures or a [reader] nothing moves by itself. There the plate says it in words, until a hand has moved one.
+ */
+@Composable
+internal fun benchFaders(
+    desk: BenchDesk,
+    coach: PullCoach,
+    reader: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val kinds =
+        remember(desk) {
+            desk.bench.layers
+                .map { it.kind }
+                .sorted()
+                .toPersistentList()
+        }
+    val still = reader || Studio.reduceMotion
+    LaunchedEffect(desk, coach.due, still) {
+        if (!coach.due || still) return@LaunchedEffect
+        delay(REST_MS)
+        desk.sway()
+        coach.known()
+    }
+    val hand = { next: Hands ->
+        coach.known()
+        desk.set(next)
+    }
+    faders(kinds, { desk.hands }, hand, modifier, says = coach.due && still)
+}
 
 /** One wide fader for each layer that exists, the voice on top. A fader has the light of its layer in the strip. */
 @Composable
@@ -49,6 +85,7 @@ internal fun faders(
     hands: () -> Hands,
     change: (Hands) -> Unit,
     modifier: Modifier = Modifier,
+    says: Boolean = false,
 ) {
     val now by rememberUpdatedState(hands)
     val latest by rememberUpdatedState(change)
@@ -71,7 +108,7 @@ internal fun faders(
             }
         }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8)) {
-        for (kind in kinds) fader(kind, read, set)
+        for (kind in kinds) fader(kind, read, set, says && kind == LayerKind.VOICE)
     }
 }
 
@@ -80,16 +117,15 @@ private fun fader(
     kind: LayerKind,
     hands: () -> Hands,
     set: (Hands) -> Unit,
+    says: Boolean,
 ) {
     val light = layerLight(kind)
     val ground = Studio.colors.surface2
-    // Large letters need the room elsewhere, and a thumb finds a target of this height as well.
-    val high = if (LocalDensity.current.fontScale > WHOLE) Studio.dimens.minTouchTarget else HEIGHT.dp
     val gone by remember(kind, hands) { derivedStateOf { hands().level(kind) == Hands.NONE } }
     Box(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = high)
+            .heightIn(min = plateHigh())
             .clip(Studio.shapes.card)
             .drawBehind {
                 val end = size.width * hands().ink(kind)
@@ -113,8 +149,29 @@ private fun fader(
             Studio.type.label,
             if (gone) Studio.colors.onSurfaceLow else Studio.colors.onSurfaceHigh,
         )
+        if (says) saysItSlides(Modifier.align(Alignment.CenterEnd))
     }
 }
+
+/** Large letters need the room elsewhere, and a thumb finds a target of this height as well. */
+@Composable
+private fun plateHigh(): Dp =
+    if (LocalDensity.current.fontScale > WHOLE) Studio.dimens.minTouchTarget else HEIGHT.dp
+
+/** So many plates, with the space between, above and below them. */
+@Composable
+internal fun fadersHigh(count: Int): Dp = (plateHigh() + Studio.dimens.space8) * count + Studio.dimens.space8
+
+/** The reader says of every fader how it is moved. */
+@Composable
+private fun saysItSlides(modifier: Modifier) =
+    Text(
+        Studio.lexicon.text(P62Words.SLIDE),
+        modifier.padding(horizontal = Studio.dimens.space16).clearAndSetSemantics {},
+        Studio.type.label,
+        Studio.colors.onSurfaceMedium,
+        NEXT,
+    )
 
 /** One pull between 0 and 100, from the level that [now] gives when it begins. */
 internal suspend fun PointerInputScope.pulled(
@@ -163,3 +220,6 @@ private const val HEIGHT = 56
 private const val GRIP = 4
 private const val FILL = 0.26f
 private const val LEAST_PULL = 72
+
+/** A page that has just come is left alone first. */
+private const val REST_MS = 700L

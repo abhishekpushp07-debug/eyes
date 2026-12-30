@@ -13,10 +13,11 @@ internal data class Hands(
     val behind: Float = FULL,
     val turn: Int = FIRST,
     private val former: Map<LayerKind, Float> = emptyMap(),
+    private val lean: Float = NONE,
 ) {
     fun level(kind: LayerKind): Float =
         when (kind) {
-            LayerKind.VOICE -> voice
+            LayerKind.VOICE -> voice - lean
             LayerKind.ROOM -> room
             LayerKind.BEHIND -> behind
         }
@@ -28,12 +29,16 @@ internal data class Hands(
         from: Float = level(kind),
     ): Hands {
         val back = if (level == NONE && from >= HEARD) former + (kind to from) else former
+        val held = copy(former = back, lean = NONE)
         return when (kind) {
-            LayerKind.VOICE -> copy(voice = level, former = back)
-            LayerKind.ROOM -> copy(room = level, former = back)
-            LayerKind.BEHIND -> copy(behind = level, former = back)
+            LayerKind.VOICE -> held.copy(voice = level)
+            LayerKind.ROOM -> held.copy(room = level)
+            LayerKind.BEHIND -> held.copy(behind = level)
         }
     }
+
+    /** The voice stands so much lower without a hand on it: picture, words and ear go with it, and the next hand ends it. */
+    fun leaning(by: Float): Hands = copy(lean = by)
 
     /** The reader and the keys move in tens and land on whole tens. */
     fun stepped(
@@ -43,13 +48,17 @@ internal data class Hands(
 
     fun toggled(kind: LayerKind): Hands = moved(kind, if (level(kind) > NONE) NONE else former[kind] ?: FULL)
 
+    /** A hand has left something otherwise than the recording was sent. */
+    val changed: Boolean get() = voice < FULL || room < FULL || behind < FULL || turn != FIRST
+
     /** The same for the ear. */
-    fun mix(): Mix = Mix(voice.roundToInt(), room.roundToInt(), behind.roundToInt(), turn)
+    fun mix(): Mix = Mix(level(LayerKind.VOICE).roundToInt(), room.roundToInt(), behind.roundToInt(), turn)
 
     /** The head from -100, left, to 100, right. Ahead and all the way round are easy to find by hand. */
     fun turned(to: Float): Hands {
         val whole = FULL.toInt()
         return copy(
+            lean = NONE,
             turn =
                 when {
                     abs(to) < STOP -> FIRST
@@ -103,7 +112,7 @@ internal data class Hands(
         over: LayerKind,
         slice: Slice? = null,
     ): Float {
-        val loud = voice.roundToInt() * (slice?.cover?.let(::share) ?: WHOLE)
+        val loud = level(LayerKind.VOICE).roundToInt() * (slice?.cover?.let(::share) ?: WHOLE)
         if (loud < HEARD || slice?.cover?.isEmpty() == true) return NONE
         val share = (loud / (level(over) * (slice?.sides(over)?.let(::share) ?: WHOLE))).coerceAtMost(WHOLE)
         return COVER * share * share

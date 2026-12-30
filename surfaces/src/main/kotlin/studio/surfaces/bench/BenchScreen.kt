@@ -21,20 +21,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
-import kotlinx.collections.immutable.toPersistentList
-import studio.engine.bench.Bench
-import studio.kernel.AssetId
 import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundHour
-import studio.script.model.story.SoundTable
 import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
@@ -44,12 +42,15 @@ import studio.ui.kit.icons.Icons
 
 /**
  * What the app remembers of the player, for every later day and every title: whether "Aa" was [asked] for or sent away, null
- * while it was never touched, and whether a voice note was ever read instead of played. [ask] keeps a new choice.
+ * while it was never touched, and whether a voice note was ever read instead of played. [ask] keeps a new choice. [faders] and
+ * [head] tell him once that they can be moved.
  */
 @Immutable
 public class BenchWords(
     internal val asked: Boolean?,
     internal val readsNotes: Boolean,
+    internal val faders: PullCoach = PullCoach.Over,
+    internal val head: PullCoach = PullCoach.Over,
     internal val ask: (Boolean) -> Unit,
 )
 
@@ -63,35 +64,6 @@ public class BenchPhone(
     internal val words: @Composable () -> BenchWords,
 )
 
-/** What stays while the episode is played: every recording as it was left, and what was shown and asked. One for each playback. */
-@Stable
-public class BenchMemory {
-    private val desks = mutableMapOf<AssetId, BenchDesk>()
-    private val rooms = mutableMapOf<AssetId, RoomsDesk>()
-    private val forms = mutableMapOf<Int, Bench.Form>()
-    private var shown = SoundTable(emptyList(), emptyList())
-
-    /** A locked or paused phone shows nothing new and takes nothing away. */
-    internal fun shown(now: SoundTable?): SoundTable = (now ?: shown).also { shown = it }
-
-    internal fun desk(note: AssetId): BenchDesk? =
-        desks[note] ?: shown.benches
-            .firstOrNull { it.note == note }
-            ?.let(::BenchDesk)
-            ?.also { desks[note] = it }
-
-    internal fun rooms(here: BenchDesk): RoomsDesk = rooms.getOrPut(here.bench.note) { RoomsDesk(here) }
-
-    internal fun beside(here: BenchDesk): List<BenchDesk> =
-        here.bench.beside(shown.benches).mapNotNull { desk(it.note) }
-
-    /** A question keeps its kind of answer, whatever the frame says while it is on its way. */
-    internal fun form(
-        question: Int,
-        now: Bench.Form?,
-    ): Bench.Form? = forms[question] ?: now?.also { forms[question] = it }
-}
-
 /**
  * The bench: the recording above, what sounds in it below, and everything a thumb moves at the bottom, where it never shifts.
  * The question itself stands in the bar of the phone, and [bar] answers it. Known [hours] can be laid on any recording at any
@@ -103,7 +75,7 @@ internal fun benchScreen(
     phone: BenchPhone,
     hours: PersistentList<SoundHour>,
     asksHour: Boolean = false,
-    bar: @Composable () -> Unit,
+    bar: @Composable (BenchWords) -> Unit,
 ) {
     val sounds = phone.sounds()
     DisposableEffect(desk, sounds) {
@@ -117,7 +89,7 @@ internal fun benchScreen(
             phone.titleSilent(),
             words,
         ).copy(broken = desk.run == BenchRun.BROKEN || desk.mute)
-    SideEffect { desk.byWords = reasons.unheard }
+    SideEffect { desk.byWords = reasons.byWords }
     val scene = rememberScene(desk.bench, desk.reel, phone.pictures)
     val side = Modifier.padding(horizontal = Studio.dimens.space16)
     val parts =
@@ -137,8 +109,13 @@ internal fun benchScreen(
                     }
                 }
             },
-            tools = { tools(desk, hours, asksHour, side) },
-            key = { Column(side.padding(bottom = Studio.dimens.space8)) { bar() } },
+            tools = {
+                tools(desk, hours, asksHour, side) {
+                    val place = side.padding(vertical = Studio.dimens.space8).edgesAreOurs()
+                    benchFaders(desk, words.faders, reasons.phone.reader, place)
+                }
+            },
+            key = { Column(side.padding(bottom = Studio.dimens.space8)) { bar(words) } },
         )
     val slip = figuresHigh() + Studio.dimens.space8
     shelves(figuresHigh() + maxOf(LEAST.dp, slip), parts, Modifier.fillMaxSize().background(Studio.colors.surface0))
@@ -153,33 +130,40 @@ private fun tape(
     val reader = Modifier.semantics { customActions = listOf(CustomAccessibilityAction(next, desk::next)) }
     strip(scene, desk.reel, { desk.hands }, Modifier.fillMaxSize().then(reader)) { desk.mark }
     laidHour(desk.clock, desk.reel, desk.bench.lengthMs, Modifier.fillMaxSize().padding(top = figuresHigh()))
+    putBack(desk)
 }
 
-/** What the thumb moves: known hours and the faders. */
+/**
+ * What the thumb moves: known hours and the faders. Hours that nobody asks for lie below the faders. Where the glass is too low
+ * for them the recording keeps its height, and they stand in the edge like cards in a drawer: a pull upwards brings them.
+ */
 @Composable
 private fun tools(
     desk: BenchDesk,
     hours: PersistentList<SoundHour>,
     asksHour: Boolean,
     side: Modifier,
+    faders: @Composable () -> Unit,
 ) {
-    val kinds =
-        remember(desk) {
-            desk.bench.layers
-                .map { it.kind }
-                .sorted()
-                .toPersistentList()
-        }
-    Column(Modifier.verticalScroll(rememberScrollState())) {
+    val drawer = if (asksHour || hours.isEmpty()) Modifier else Modifier.drawer(fadersHigh(desk.bench.layers.size))
+    Column(drawer.verticalScroll(rememberScrollState())) {
         val space = Modifier.padding(top = Studio.dimens.space8)
         if (asksHour) hourRail(hours, desk.clock, desk::lay, space)
-        faders(kinds, { desk.hands }, desk::set, side.padding(vertical = Studio.dimens.space8).edgesAreOurs())
+        faders()
         if (!asksHour && hours.isNotEmpty()) {
-            slipsSay(side)
-            hourRail(hours, desk.clock, desk::lay, space)
+            hourRail(hours, desk.clock, desk::lay)
+            slipsSay(side.padding(vertical = Studio.dimens.space8))
         }
     }
 }
+
+/** At least as high as the [faders] and the edge of what lies below them, and higher where the recording has enough. */
+private fun Modifier.drawer(faders: Dp): Modifier =
+    layout { tools, room ->
+        val high = maxOf(room.maxHeight - WISHED.dp.roundToPx(), (faders + EDGE.dp).roundToPx())
+        val shown = tools.measure(room.copy(maxHeight = high.coerceAtMost(room.maxHeight)))
+        layout(shown.width, shown.height) { shown.place(FIRST, FIRST) }
+    }
 
 @Composable
 internal fun rememberScene(
@@ -232,7 +216,7 @@ private fun playKey(desk: BenchDesk) {
 
 /** The running time stands above the picture, and nothing is laid on it. */
 @Composable
-private fun figuresHigh() =
+internal fun figuresHigh() =
     with(LocalDensity.current) {
         Studio.type.label.lineHeight
             .toDp()
@@ -240,3 +224,7 @@ private fun figuresHigh() =
 
 /** So much of the picture can still be read, and a slip that is laid on it needs its own height. */
 private const val LEAST = 40
+
+/** So much more than the least of it the recording gets before cards that nobody asks for are laid out whole. */
+private const val WISHED = 100
+private const val EDGE = 12
