@@ -23,6 +23,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -51,12 +53,14 @@ public fun pictureSheet(
     modifier: Modifier = Modifier,
     answers: SheetAnswers = Silent,
 ) {
+    // It stands above the answers. They are made anew when he comes back, and the question is still the same.
+    val asked = rememberSaveable(saver = AskedLine.saver) { AskedLine() }
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val typed = Studio.type.mono.fontSize
         val em = with(LocalDensity.current) { typed.toDp() }
         val beside = labelsBeside(maxWidth.value, em.value)
         Column(verticalArrangement = Arrangement.spacedBy(Studio.dimens.space4)) {
-            key(state.lines, answers) { sheetLines(state, answers, beside) }
+            key(state.lines, answers) { sheetLines(state, answers, beside, asked) }
             // A quiet button keeps room around its words. Without it they stand under the title like the labels.
             val edge = Modifier.offset(x = -Studio.dimens.space16)
             for (origin in state.origins) QuietButton(origin.label, origin.open, edge)
@@ -69,10 +73,12 @@ private fun sheetLines(
     state: PictureSheetState,
     answers: SheetAnswers,
     beside: Boolean,
+    asked: AskedLine,
 ) {
     val prompt = rememberAnswerPrompt()
     var chosen by remember { mutableStateOf<Field?>(null) }
     var presses by remember { mutableIntStateOf(NONE) }
+    val left = remember { asked.field(answers.asks) }
     val inset = if (state.lines.any { answers.press(it) != null }) Studio.dimens.space12 else Dp.Hairline
     for (line in state.lines) {
         // The two moments stand together, whatever they say. What belongs to the file follows after a breath.
@@ -86,8 +92,11 @@ private fun sheetLines(
                     presses++
                 }
             }
+        if (choose != null && line.field == left) LaunchedEffect(Unit) { choose() }
         sheetLine(line, beside, inset, if (choose == null) Modifier else lineButton(mark, choose))
     }
+    val open = chosen.takeIf { prompt.visible }
+    LaunchedEffect(open) { if (chosen != null) asked.hold(answers.asks, open) }
     if (prompt.visible) onceMore(prompt, presses)
 }
 
@@ -103,6 +112,26 @@ private fun onceMore(
         row.bringIntoView()
     }
     Box(Modifier.bringIntoViewRequester(row)) { prompt.Show() }
+}
+
+/** The line that the phone has asked about, until he has said yes or gone Back. Only names are saved. */
+private class AskedLine {
+    private var held = emptyList<String>()
+
+    /** Null: nothing was asked, or it was another question or another picture. */
+    fun field(asks: String?): Field? =
+        Field.entries.find { held.isNotEmpty() && held.first() == asks && held.last() == it.wire }
+
+    fun hold(
+        asks: String?,
+        field: Field?,
+    ) {
+        held = if (asks == null || field == null) emptyList() else listOf(asks, field.wire)
+    }
+
+    companion object {
+        val saver = Saver<AskedLine, ArrayList<String>>({ ArrayList(it.held) }, { AskedLine().apply { held = it } })
+    }
 }
 
 /** The press only offers. The row below the lines asks once before anything leaves the sheet. */

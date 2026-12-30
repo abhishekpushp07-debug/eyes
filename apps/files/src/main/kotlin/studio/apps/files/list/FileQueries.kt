@@ -1,6 +1,8 @@
 package studio.apps.files.list
 
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import studio.apps.files.doc.DocumentLocation
@@ -20,6 +22,13 @@ internal class FileHit(
 ) {
     fun documentLocation(): DocumentLocation? = line?.let { DocumentLocation(it, query) }
 }
+
+/** Which file lies open, and at which line, by name. A file that is no longer here or not open to him leaves the list. */
+internal fun FileDirectory.hits(): Saver<FileHit?, Any> =
+    listSaver(
+        save = { hit -> listOf(hit?.file?.id?.value, hit?.line) },
+        restore = { (id, line) -> files.find { it.id.value == id }?.let { FileHit(it, line as? Int) } },
+    )
 
 /** Only the displayed directory can supply content. Replacing it also replaces the lazy index. */
 @Stable

@@ -56,6 +56,7 @@ public fun rememberPictureAnswers(session: TitleSession): PictureAnswers {
             spot = spot?.let { answer -> { asset, region -> answer(region?.let { Target.Hotspot(asset, it) }) } },
             sheet = { asset ->
                 SheetAnswers(
+                    asks = asked?.let { "${it.index}:${asset.value}" },
                     attach = { field -> board?.offer(DetailTarget(asset, field.wire)) },
                     answer =
                         detail?.let { answer ->

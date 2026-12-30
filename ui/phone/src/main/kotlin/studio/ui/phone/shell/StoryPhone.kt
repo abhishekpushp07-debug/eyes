@@ -190,29 +190,30 @@ private fun InstalledSurfaces.installedPages(
     val sheet = Studio.motion.sheetUp.spec
     val pull = key(mount.controller.state.scene != null) { rememberShadePull { sheet } }
     val date by remember(minute, installation) { derivedStateOf { minute.value.shadeDate(installation.openingDay) } }
-    val seenIntros = rememberSeenIntros(installation)
     shellSignals(mount, installation.tools.clock, pull, overrides)
-    installedEnding(installation, mount, theme) {
-        sessionRecap(notices, theme) {
-            val images = { mount.host.services as? ImageServices }
-            val shadeStatus: @Composable () -> Unit = { installedStatus(installation, minute, null, images) }
-            val page: @Composable () -> Unit = {
-                val state = mount.controller.state
-                if (state.scene == null) Box(Modifier.toEdges().fillMaxSize().background(Studio.colors.surface0))
-                installedQuestion(
-                    installation,
-                    this,
-                    seenIntros,
-                    status = {
-                        installedStatus(installation, minute, pull, images)
-                        if (state.away || state.overlay?.pinned == true) promptBar()
-                    },
-                ) {
-                    pageLayers(installation, this, slots, notices, theme)
+    installation.withSeenIntros { seenIntros ->
+        installedEnding(installation, mount, theme) {
+            sessionRecap(notices, theme) {
+                val images = { mount.host.services as? ImageServices }
+                val shadeStatus: @Composable () -> Unit = { installedStatus(installation, minute, null, images) }
+                val page: @Composable () -> Unit = {
+                    val state = mount.controller.state
+                    if (state.scene == null) Box(Modifier.toEdges().fillMaxSize().background(Studio.colors.surface0))
+                    installedQuestion(
+                        installation,
+                        this,
+                        seenIntros,
+                        status = {
+                            installedStatus(installation, minute, pull, images)
+                            if (state.away || state.overlay?.pinned == true) promptBar()
+                        },
+                    ) {
+                        pageLayers(installation, this, slots, notices, theme)
+                    }
                 }
-            }
-            phoneOverlayLayer(this) {
-                sessionShade(notices, pull, theme.shade(date), mount.navigation::open, shadeStatus, page)
+                phoneOverlayLayer(this) {
+                    sessionShade(notices, pull, theme.shade(date), mount.navigation::open, shadeStatus, page)
+                }
             }
         }
     }

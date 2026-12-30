@@ -18,6 +18,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -84,7 +85,7 @@ internal fun pictureDeck(
         LaunchedEffect(open) { table.move { it.look(null) } }
         return
     }
-    var details by remember(open.picture, open.frame) { mutableStateOf(false) }
+    var details by key(open.picture, open.frame) { rememberSaveable { mutableStateOf(false) } }
     val flight = rememberFlight({ table.tile(open.picture) }) { table.move { it.look(null) } }
     evidenceViewer()
     PageBackHandler(flight::leave)

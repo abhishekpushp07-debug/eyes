@@ -23,6 +23,8 @@ internal class ExamGate(
     private val covered: () -> Boolean,
     private val look: (Target) -> Unit,
 ) {
+    /** The name of this visit among all of the evening. */
+    val visit: String = "${visit.exam.phone.value}@${visit.since}"
     private var open by mutableStateOf<Target?>(null)
 
     /** When the app comes back after the time is over, the page he was reading opens once more. It was paid for. */

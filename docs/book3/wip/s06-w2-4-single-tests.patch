@@ -1,0 +1,511 @@
+base c1dea7b88 (s06-w2). Tests of the single parts of the mend. They COMPILE with it; as green they were NEVER RUN.
+KeptPaperTest (apps/files, worker 1's finding): 3 of 3 RED on the old EpisodeFiles.kt, 115 s: the next paper opened already lifted. Not run with the mend.
+KeptPageTest (phone, visit, begun anew, who leaves himself), AskedLineTest (only names, another question, taken back), VisitTest (one step above what is gone, a burst with fewer frames): never run. OpenQuestionTest: only the number in line 42.
+FIRST STEP: git apply this, brk.py run :apps:files,:ui:phone,:apps:photos, then ktlint and detekt on the changed files, then P72TableKeptTest, SearchKeptTest, and StaleGlassTest after merging book3/s06.
+
+NEXT, not begun in code, the lead's stricter wording of the two rows ("he is called back"): after library and ended app "Your turn" is pressed from where he stands, the chat asks, he comes back to Photos, picture and sheet lie open, the line is offered, he says yes. No line of the sheet is a button while the story does not ask.
+Missing for it: keptPage drops the page when he goes to the chat himself. Idea: a small PageHold (static local beside keptPage) to which pictureSheet says that its AskedLine still holds something; keptPage then keeps the page whichever way he leaves. Nothing changes for Files.
+On the stranger's phone the question does not wait for the chat (ExamAttention.standsIn makes it InScene), and his minutes are spent by looks, never by time: read in the code, not tested. A marked line of a PAPER is not saved, he has to mark it again.
+Not begun: the call question, the split of ExaminedHostTest.kt. Begun and never compiled: the pins (s06-w2-1-pin.patch), the night (s06-w2-2-night.patch).
+
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/KeptPaperTest.kt b/apps/files/src/test/kotlin/studio/apps/files/KeptPaperTest.kt
+new file mode 100644
+index 000000000..9251561bc
+--- /dev/null
++++ b/apps/files/src/test/kotlin/studio/apps/files/KeptPaperTest.kt
+@@ -0,0 +1,175 @@
++package studio.apps.files
++
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
++import androidx.compose.runtime.saveable.SaveableStateRegistry
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.apps.files.paper.ReaderPlay
++import studio.apps.files.paper.read
++import studio.engine.session.Intent
++import studio.kernel.AppId
++import studio.kernel.AssetId
++import studio.kernel.ContactId
++import studio.kernel.SeasonId
++import studio.kernel.StoryDate
++import studio.kernel.TitleId
++import studio.script.model.AppDef
++import studio.script.model.Cast
++import studio.script.model.CatalogEntry
++import studio.script.model.Contact
++import studio.script.model.ContactKind
++import studio.script.model.TitleManifest
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.FileContent
++import studio.script.model.ir.FileDef
++import studio.script.model.ir.FileDetails
++import studio.script.model.ir.FileDirectory
++import studio.script.model.ir.FileFolder
++import studio.script.model.ir.FileOrigin
++import studio.script.model.ir.FileVisibility
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.PackHeader
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.pack.TitlePack
++import studio.ui.phone.plugin.AppRoute
++import studio.ui.testkit.ViewFrames
++import kotlin.coroutines.EmptyCoroutineContext
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++private typealias Saved = Map<String, List<Any?>>
++
++/** The app is ended while a paper lies in his hand. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class KeptPaperTest {
++    private val app = AppDef(AppId("archive"), "files", "A")
++    private val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList(), apps = listOf(app))
++    private val header = PackHeader(manifest.id, SeasonId("s"), ONE, "", DATE, "")
++    private val ask =
++        InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Who?", null, listOf(OptionDef("Nobody")))
++    private val pack =
++        EpisodePack(
++            header,
++            listOf(Op.Ask(NONE), Op.Lock("", true)),
++            listOf(ask),
++            direction =
++                WORDS.entries.associate { (name, words) ->
++                    "doc.${name.lowercase()}" to JsonObject(mapOf("pages" to JsonArray(listOf(JsonPrimitive(words)))))
++                },
++        )
++
++    @Test
++    fun `it lies in his hand again, and only its name was written down`() {
++        val left = lifted()
++        val written = left.values.flatten().joinToString()
++        assertTrue("keys" in written, written)
++        assertFalse(WORDS.values.any { it in written }, written)
++        archive(left, KEYS, NOTES) {
++            assertTrue(PUT_DOWN in spoken(), "${spoken()}")
++            assertTrue(spoken().any { WORDS.getValue(KEYS) in it }, "${spoken()}")
++        }
++    }
++
++    /** What a page remembers of its place belongs to that file alone (finding of round sixteen). */
++    @Test
++    fun `the next paper he opens lies in the reader`() {
++        archive(lifted(), KEYS, NOTES) {
++            if (PUT_DOWN in spoken()) press(FILES)
++            opensTheNotes()
++        }
++    }
++
++    /** The story has taken it back meanwhile. He stands one step above it, not on an empty page. */
++    @Test
++    fun `a paper that is gone leaves him in the list, and nothing of it on the next one`() {
++        archive(lifted(), NOTES) {
++            assertFalse(PUT_DOWN in spoken(), "${spoken()}")
++            opensTheNotes()
++        }
++    }
++
++    private fun ReaderPlay.opensTheNotes() {
++        press(NOTES)
++        assertTrue(spoken().any { WORDS.getValue(NOTES) in it }, "${spoken()}")
++        assertFalse(PUT_DOWN in spoken(), "He has not lifted this one: ${spoken()}")
++    }
++
++    private fun lifted(): Saved =
++        archive(null, KEYS, NOTES) {
++            press(KEYS)
++            press("Lift")
++            assertTrue(PUT_DOWN in spoken(), "${spoken()}")
++        }
++
++    /** One life of the app with these [papers] in the phone, from what the last one has [left]. */
++    private fun archive(
++        left: Saved?,
++        vararg papers: String,
++        play: ReaderPlay.() -> Unit,
++    ): Saved =
++        title(papers.toList()).let { title ->
++            title.playing(pack).use { run ->
++                val session = run.director
++                session.intent(Intent.Focus(OpContext.InApp(app.id)))
++                run.advanceUntilIdle()
++                val plugin = filesApp(session, title, pack, EmptyCoroutineContext)
++                val registry = SaveableStateRegistry(left) { true }
++                var saved: Saved = emptyMap()
++                title.filesHost(session).use { host ->
++                    ViewFrames().read({
++                        CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
++                            plugin.Screen(AppRoute(app.id), host)
++                        }
++                    }) {
++                        play()
++                        saved = registry.performSave()
++                    }
++                }
++                assertEquals(NONE, session.state.value.committedInputs)
++                saved
++            }
++        }
++
++    private fun title(papers: List<String>) =
++        TitlePack(
++            manifest,
++            Cast(listOf(Contact(ContactId("self"), "B", kind = ContactKind.ME)), emptyList()),
++            emptyMap(),
++            CatalogEntry.from(manifest),
++            emptyMap(),
++            emptyMap(),
++            false,
++            files =
++                FileDirectory(
++                    listOf(FileFolder("work", "Work")),
++                    papers.map { name ->
++                        val id = name.lowercase()
++                        val source = FileContent.Document(id, FileOrigin(header.season, ONE), ONE)
++                        FileDef(AssetId(id), FileDetails("work", name, DATE), source, FileVisibility.Always)
++                    },
++                ),
++        )
++
++    private companion object {
++        const val NONE = 0
++        const val ONE = 1
++        const val KEYS = "Keys"
++        const val NOTES = "Notes"
++        const val PUT_DOWN = "Put down"
++        const val FILES = "Files"
++        val WORDS = mapOf(KEYS to "North door", NOTES to "Low tide")
++        val DATE = StoryDate(2030, 1, 1)
++    }
++}
+diff --git a/apps/photos/src/test/kotlin/studio/apps/photos/VisitTest.kt b/apps/photos/src/test/kotlin/studio/apps/photos/VisitTest.kt
+index 3113a5ac3..e0c457add 100644
+--- a/apps/photos/src/test/kotlin/studio/apps/photos/VisitTest.kt
++++ b/apps/photos/src/test/kotlin/studio/apps/photos/VisitTest.kt
+@@ -44,6 +44,24 @@ class VisitTest {
+         assertEquals(still, gallery.admit(still))
+     }
+ 
++    /** The settings, the library and an ended app: the visit comes back by its names, and one step above what is gone. */
++    @Test
++    fun `a visit that was written down lies open again only as far as its things are there`() {
++        val family = Place.Album("family")
++        val left = Visit(family, Open("tea", running = true))
++        assertEquals(listOf<Any?>(-1, "family", "tea", 0), left.names())
++        assertEquals(left.copy(open = tea), gallery.admit(Visit().found(left.names())))
++        for (place in listOf(Place.Newest, Place.Albums, Place.Bin, family)) {
++            assertEquals(Visit(place), Visit().found(Visit(place).names()))
++        }
++        assertEquals(Visit(family), gallery.admit(Visit().found(Visit(family, Open("thrown-away")).names())))
++        assertEquals(Visit(Place.Albums), gallery.admit(Visit().found(Visit(Place.Album("shut"), tea).names())))
++        val last = Visit(open = Open("bus", 3))
++        assertEquals(last, gallery.admit(Visit().found(last.names())))
++        val shorter = gallery(listOf(picture("bus", 8, frames = 2)))
++        assertEquals(Visit(open = Open("bus")), shorter.admit(Visit().found(last.names())), "Now it has two frames")
++    }
++
+     @Test
+     fun `the number of an album is the number of its tiles and a closed one tells none`() {
+         val said = gallery.albums.map { it.spoken(Words.of("en")) }
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/AskedLineTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/AskedLineTest.kt
+new file mode 100644
+index 000000000..934222e80
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/AskedLineTest.kt
+@@ -0,0 +1,119 @@
++package studio.ui.phone
++
++import androidx.activity.ComponentActivity
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
++import androidx.compose.runtime.saveable.SaveableStateRegistry
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.platform.ComposeView
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.story.PictureFacts.Field
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.media.SheetAnswers
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++private typealias Saved = Map<String, List<Any?>>
++
++/** The phone has asked him about one line of a picture, and he is taken away before he has said yes. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class AskedLineTest {
++    private val sent = mutableListOf<Field>()
++    private var answers by mutableStateOf(asks(QUESTION))
++
++    /** Null: the story does not listen. */
++    private fun asks(name: String?) = SheetAnswers(name, { null }, if (name == null) null else sent::add)
++
++    @Test
++    fun hisYesIsStillAskedForAndHeard() {
++        val left = asked()
++        assertContains(left.values.flatten(), listOf(QUESTION, "made"), "Only names are written down")
++        sheet(left) { view, _ ->
++            assertTrue(view.asks())
++            view.tapShell(CONFIRM)
++            assertEquals(listOf(Field.MADE), sent.toList())
++        }
++    }
++
++    @Test
++    fun itWaitsUntilTheStoryListensAgain() {
++        val left = asked()
++        answers = asks(null)
++        sheet(left) { view, _ ->
++            assertTrue(!view.asks(), "Nobody would hear his yes")
++            answers = asks(QUESTION)
++            view.settleShell(LONG)
++            assertTrue(view.asks())
++        }
++    }
++
++    @Test
++    fun anotherQuestionAndAnotherPictureHaveNothingToAsk() {
++        for (other in listOf("1:gate", "0:tea")) {
++            answers = asks(QUESTION)
++            val left = asked()
++            answers = asks(other)
++            sheet(left) { view, _ -> assertTrue(!view.asks(), other) }
++        }
++    }
++
++    @Test
++    fun whatHeHasAnsweredOrTakenBackIsNotAskedAgain() {
++        val answered =
++            sheet(asked()) { view, _ ->
++                view.tapShell(CONFIRM)
++                view.settleShell(LONG)
++            }
++        sheet(answered) { view, _ -> assertTrue(!view.asks(), "He has said yes") }
++        val back =
++            sheet(asked()) { view, activity ->
++                activity.onBackPressedDispatcher.onBackPressed()
++                view.settleShell(LONG)
++                assertTrue(!view.asks())
++            }
++        sheet(back) { view, _ -> assertTrue(!view.asks(), "He has gone back") }
++    }
++
++    private fun asked(): Saved =
++        sheet(null) { view, _ ->
++            view.tapShell("Made")
++            view.settleShell(LONG)
++            assertTrue(view.asks())
++        }
++
++    private fun ComposeView.asks() = CONFIRM in shellText()
++
++    /** One life of the app, from what the last one has [left]. */
++    private fun sheet(
++        left: Saved?,
++        play: (ComposeView, ComponentActivity) -> Unit,
++    ): Saved {
++        val registry = SaveableStateRegistry(left) { true }
++        var saved: Saved = emptyMap()
++        withShellActivity({
++            CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
++                StudioTheme(reduceMotion = true) { PictureSheetOnScreen(everyLine, answers) }
++            }
++        }) { activity, view ->
++            view.settleShell(LONG)
++            play(view, activity.get())
++            saved = registry.performSave()
++        }
++        return saved
++    }
++
++    private companion object {
++        const val QUESTION = "0:gate"
++        const val CONFIRM = "Confirm"
++
++        /** Longer than a double tap. */
++        const val LONG = 30
++    }
++}
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/KeptPageTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/KeptPageTest.kt
+new file mode 100644
+index 000000000..5c0beab94
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/KeptPageTest.kt
+@@ -0,0 +1,147 @@
++package studio.ui.phone
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.MutableIntState
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
++import androidx.compose.runtime.saveable.SaveableStateRegistry
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import kotlinx.collections.immutable.persistentListOf
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.phone.Examination
++import studio.engine.session.SessionState
++import studio.kernel.AppId
++import studio.kernel.PhoneId
++import studio.kernel.StoryClock
++import studio.kernel.StoryDate
++import studio.kernel.StoryInstant
++import studio.script.model.ir.Op
++import studio.script.model.story.Exam
++import studio.ui.phone.examine.ExamGate
++import studio.ui.phone.examine.LocalExamGate
++import studio.ui.phone.shell.LocalToolMemory
++import studio.ui.phone.shell.ToolMemory
++import studio.ui.phone.shell.keptPage
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** What lay open in an app comes back to the phone and the visit it was opened on, and to nobody who has left it himself. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Story minutes are written where they are read.
++internal class KeptPageTest {
++    private val own = PhoneId("own")
++    private val spare = PhoneId("spare")
++    private val program = NoticeProgram(listOf(Op.Enter(NoticePlayback.chat)), follow = false)
++    private lateinit var laid: MutableIntState
++    private var process by mutableStateOf(Process())
++
++    /** The activity, and what the app holds above every phone. */
++    private class Process(
++        val saved: SaveableStateRegistry = SaveableStateRegistry(null) { true },
++        val memory: ToolMemory = ToolMemory(),
++    ) {
++        fun ends() = Process(SaveableStateRegistry(saved.performSave()) { true })
++    }
++
++    /** Which app is on the glass of which phone. A phone that he examines has a visit too. */
++    private data class Place(
++        val app: String,
++        val phone: PhoneId?,
++        val visit: Examination? = null,
++    )
++
++    private fun visit(minute: Int): Place {
++        val since = StoryInstant(StoryDate(2031, 5, 9), StoryClock(minute))
++        return Place("files", spare, Examination(Exam(spare, 5), since, 5, 0, persistentListOf(), false))
++    }
++
++    @Test
++    fun aPageLiesOnlyOnThePhoneAndInTheVisitItWasOpenedOn() =
++        atThePhone { look ->
++            val first = visit(540)
++            assertEquals(NOTHING, look(first, true))
++            assertEquals(MARKS, look(first, true))
++            for (other in listOf(visit(600), first.copy(visit = null), first.copy(phone = own, visit = null))) {
++                assertEquals(NOTHING, look(other, true), "$other")
++            }
++            assertEquals(NOTHING, look(first.copy(app = "photos"), true))
++            process = process.ends()
++            assertEquals(MARKS, look(first, true), "The app was ended")
++        }
++
++    @Test
++    fun whoeverLeavesAnAppHimselfFindsItClosed() =
++        atThePhone { look ->
++            val place = Place("files", null)
++            assertEquals(NOTHING, look(place, false))
++            assertEquals(NOTHING, look(place, true))
++            assertEquals(MARKS, look(place, false))
++            assertEquals(NOTHING, look(place, true))
++        }
++
++    /** The library begins a title anew while no phone is on the glass. */
++    @Test
++    fun nothingOfTheFirstGameLiesInTheSecond() =
++        atThePhone { look ->
++            val place = Place("files", own)
++            for (ended in listOf(false, true)) {
++                process = Process()
++                assertEquals(NOTHING, look(place, true))
++                process.memory.forget(program.title.manifest.id)
++                if (ended) process = process.ends()
++                assertEquals(NOTHING, look(place, true), "The app was ended: $ended")
++            }
++        }
++
++    /** He opens it, finds what lies there, lays something down and is taken away, or goes himself. */
++    private fun atThePhone(game: ((Place, Boolean) -> Int) -> Unit) =
++        program.session(program.episode).use { time ->
++            val frame = time.director.state.value
++            var open by mutableStateOf<Place?>(null)
++            var stands = true
++            withShell({
++                CompositionLocalProvider(
++                    LocalSaveableStateRegistry provides process.saved,
++                    LocalToolMemory provides process.memory,
++                ) {
++                    process.memory.SavedWithTheActivity()
++                    open?.let { it.Page(frame) { stands } }
++                }
++            }) { view ->
++                game { place, taken ->
++                    stands = taken
++                    open = place
++                    view.settleShell()
++                    laid.intValue.also {
++                        laid.intValue = MARKS
++                        open = null
++                        view.settleShell()
++                    }
++                }
++            }
++        }
++
++    @Composable
++    private fun Place.Page(
++        frame: SessionState,
++        stands: () -> Boolean,
++    ) {
++        val gate = remember(this) { visit?.let { ExamGate(it, { false }) {} } }
++        CompositionLocalProvider(LocalExamGate provides gate) {
++            keptPage(frame, AppId(app), phone, stands) { laid = rememberSaveable { mutableIntStateOf(NOTHING) } }
++        }
++    }
++
++    private companion object {
++        const val NOTHING = 0
++        const val MARKS = 3
++    }
++}
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/OpenQuestionTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/OpenQuestionTest.kt
+index 41dc0a833..6688389dd 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/OpenQuestionTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/OpenQuestionTest.kt
+@@ -39,7 +39,7 @@ internal class OpenQuestionTest {
+             }
+             run.advanceUntilIdle()
+             assertEquals(run.director.state.value, heard.last())
+-            assertEquals(2 * ONCE, heard.size)
++            assertEquals(ONCE + ONCE, heard.size, "Once too early, and once again")
+         }
+ 
+     /** He has begun the evening anew. The same question comes again, and it waits for an answer of its own. */

@@ -6,9 +6,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
@@ -32,6 +34,7 @@ import studio.apps.files.doc.searchedPaper
 import studio.apps.files.list.FileHit
 import studio.apps.files.list.FileQueries
 import studio.apps.files.list.FilesList
+import studio.apps.files.list.hits
 import studio.apps.files.log.LogAnswers
 import studio.apps.files.log.LogTable
 import studio.apps.files.log.register
@@ -104,7 +107,7 @@ private class EpisodeFiles(
         if (!accepts(route, frame)) return
         val initialPlayback = remember(session, route) { frame.playback }
         val directory = session.openFiles(frame) ?: return
-        var selected by remember(frame.playback, route) {
+        var selected by rememberSaveable(frame.playback, route, stateSaver = directory.hits()) {
             val address = route.at?.takeIf { initialPlayback == frame.playback }
             mutableStateOf(address?.let { FilesPage.open(session, title)?.archive(it) })
         }
@@ -122,7 +125,8 @@ private class EpisodeFiles(
             withFileVisit({ selected === hit }) {
                 Column(Modifier.fillMaxSize()) {
                     fileActionButton(Studio.lexicon.text(LexKeys.FILES_TITLE), null) { selected = null }
-                    if (mayShow(Target.File(hit.file.id))) reading(hit, frame, host)
+                    // What a page remembers of its place is saved under the file. The next one begins at its own beginning.
+                    key(hit.file.id.value) { if (mayShow(Target.File(hit.file.id))) reading(hit, frame, host) }
                 }
             }
         }

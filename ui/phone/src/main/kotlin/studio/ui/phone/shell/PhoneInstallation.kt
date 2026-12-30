@@ -58,6 +58,7 @@ public class PhoneInstallation(
 
     /** One phone of the title, or the title itself where it is one phone. Its apps and tools say the names saved on it. */
     private class Held(
+        val phone: PhoneId?,
         val look: PhoneLook?,
         val title: TitlePack,
         val plugins: Plugins,
@@ -81,7 +82,7 @@ public class PhoneInstallation(
         phones.getOrPut(phone) {
             val look = devices.find { it.id == phone }?.look(own)
             val title = look?.title ?: own
-            Held(look, title, install(title))
+            Held(phone, look, title, install(title))
         }
 
     /** For `phoneInHand` alone. Null for a title that is one phone. */
@@ -89,6 +90,9 @@ public class PhoneInstallation(
         held = held(phone)
         return held.look
     }
+
+    /** The phone in his hand. Null for a title that is one phone. */
+    internal val inHand: PhoneId? get() = held.phone
 
     /** Null as long as the app's own sounds are right. */
     internal var cues by mutableStateOf<ShellCueOverrides?>(null)
