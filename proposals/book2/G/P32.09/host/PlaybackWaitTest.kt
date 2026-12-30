@@ -502,4 +502,39 @@ internal class PlaybackWaitTest {
             assertEquals(Receipt.DELIVERED, current.receipts[1])
         }
     }
+
+    @Test fun focusLossInsidePauseCancellationCannotChargeTheRetiringTimerTwice() = runBlocking {
+        val inbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
+        val waits = mutableListOf<Long>()
+        with(Playback(clock) { waits += it }) {
+            visible = pin
+            receipts.sent(2100)
+            queue.add(ViewingStep<Playback>(7, cue) { fail("lost focus") })
+            viewWait = {
+                suspendCancellableCoroutine<Unit> { sleep ->
+                    sleep.invokeOnCancellation {
+                        now += 500
+                        visible = null
+                    }
+                }
+            }
+            pump(this@runBlocking, inbox)
+            yield()
+            now = 1900
+            viewing.pause()
+            assertNull(visible)
+            assertEquals(200L, receipts.nextDelayMs)
+            assertTrue(current.receipts.isEmpty())
+            now += 90000
+            viewWait = sleeper::sleep
+            viewing.resume(visible)
+            pump(this@runBlocking, inbox)
+            yield()
+            assertEquals(listOf(200L), waits)
+            now += 200
+            inbox.tryReceive().getOrThrow().invoke(this)
+            assertEquals(Receipt.DELIVERED, current.receipts[1])
+            assertEquals(17900L, viewing.capture()?.remaining?.fallbackLeftMs)
+        }
+    }
 }

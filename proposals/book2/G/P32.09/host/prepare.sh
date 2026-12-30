@@ -10,7 +10,9 @@ receipts="${src%/*}/Receipts.kt"
     sed -n '/^    private companion object/,$p' "$receipts" | sed '/^}/,$d;s/^/    /'
     sed -n '/RECEIPT_METHODS/,/HOST_METHODS/{ /METHODS/!p; }' host/Playback.kt.in
     sed -n '/^    fun interrupt()/,/^    private fun drain()/{ /private fun drain()/!p; }' "$src" |
-        sed 's/fun interrupt()/fun interrupt(pausedAt: Long? = null)/;s/clock.monotonicMs() - started/(pausedAt ?: clock.monotonicMs()) - started/'
+        sed '/^        job.cancel()$/d; /^        elapse(.*started.*$/a\
+        job.cancel()
+        s/fun interrupt()/fun interrupt(pausedAt: Long? = null)/;s/clock.monotonicMs() - started/(pausedAt ?: clock.monotonicMs()) - started/'
     sed -n '/^    fun pump(/,/if (timer != null || current.mode == DirectorMode.PAUSED) return/p' "$src"
     sed 's/^/        /' host/ViewPump.kt.inc
     sed -n '/^        if (duration == Long.MAX_VALUE) return/,$p' "$src" |

@@ -110,3 +110,9 @@ synchronous cleanup. Other interrupts retain the normal running clock. The
 fixture adapts the pinned interrupt signature and elapsed sample in prepare.sh.
 For a 1900 ms pause, 2100 ms receipt and 500 ms cancellation, resume with
 100 ms to settle and 200 ms to delivery. No background delivery is allowed.
+
+Retire and account for the interrupted job before calling cancel. A synchronous
+cancellation hook can report focus loss and re-enter interrupt. It must find
+no old timer. The focus-loss regression pauses at 1900 ms, reports a hidden
+pin after another 500 ms inside cancellation, and resumes elsewhere. Delivery
+still takes 200 active ms and the arrival remains on its original fallback.
