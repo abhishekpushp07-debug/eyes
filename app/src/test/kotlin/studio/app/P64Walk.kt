@@ -100,7 +100,10 @@ internal class P64Walk(
 
     /** What she would not take lies there pale, says so, and cannot be shown again. */
     private fun seenAlready(before: Input.Present) {
-        val title = P64Twin.pack.pins.single { it.id == before.pin }.title
+        val title =
+            P64Twin.pack.pins
+                .single { it.id == before.pin }
+                .title
         val thing = player.nodes().single { title in it.labels() }
         check(thing.action() == null) { "$title can be shown twice" }
         check(thing.config.getOrNull(SemanticsProperties.StateDescription) == words(P64Words.SHOWN_BEFORE))

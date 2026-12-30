@@ -139,7 +139,11 @@ private fun keptLine(
         Row(
             Modifier.weight(LIT).padding(vertical = space.space8).clearAndSetSemantics { contentDescription = spoken },
         ) {
-            val column = TIME_WIDTH.dp * Studio.type.meta.grown(TypeTokens.Default.meta).coerceAtLeast(LIT)
+            val column =
+                TIME_WIDTH.dp *
+                    Studio.type.meta
+                        .grown(TypeTokens.Default.meta)
+                        .coerceAtLeast(LIT)
             Text(time, Modifier.width(column), Studio.type.meta, Studio.colors.onSurfaceLow)
             Column {
                 if (speaker != null) Text(speaker, style = Studio.type.label, color = Studio.colors.onSurfaceMedium)

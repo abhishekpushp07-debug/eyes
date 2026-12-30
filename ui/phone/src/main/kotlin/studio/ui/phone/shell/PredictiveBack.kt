@@ -15,7 +15,7 @@ internal fun <R> shellBackHandler(
 ) {
     val current = rememberUpdatedState(readState)
     val finish = rememberUpdatedState(commit)
-    PredictiveBackHandler { events ->
+    PredictiveBackHandler(enabled = !underACall()) { events ->
         val gesture = BackHandling(current.value())
         val previewable = gesture.target == BackTarget.Pop || gesture.target == BackTarget.DismissOverlay
         try {

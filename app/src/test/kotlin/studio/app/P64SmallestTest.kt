@@ -42,8 +42,7 @@ internal class P64SmallestTest {
     fun lettersAsBefore() = RuntimeEnvironment.setFontScale(letters)
 
     @Test
-    fun withTheFinger() =
-        whole(P64Road(P64Road.LATE, P64Road.LIN, P64Road.PICK_UP, wrongFirst = true), finger = true)
+    fun withTheFinger() = whole(P64Road(P64Road.LATE, P64Road.LIN, P64Road.PICK_UP, wrongFirst = true), finger = true)
 
     @Test
     fun withAMessage() = whole(P64Road(P64Road.NEVER, P64Road.PLEASE, P64Road.I_HAVE_IT), finger = true)
@@ -88,8 +87,9 @@ internal class P64SmallestTest {
         for (node in nodes().filter { it.config.getOrNull(SemanticsActions.OnClick) != null }) {
             seen++
             val glass = node.boundsInWindow
-            val there = node.rolls() ||
-                (glass.width >= node.size.width.dec() && glass.height >= node.size.height.dec())
+            val there =
+                node.rolls() ||
+                    (glass.width >= node.size.width.dec() && glass.height >= node.size.height.dec())
             if (!there || node.shortened()) cut += "${node.labels().first()} in ${state.call.javaClass.simpleName}"
         }
     }
@@ -104,10 +104,11 @@ internal class P64SmallestTest {
     private fun SemanticsNode.shortened(): Boolean {
         val laid = mutableListOf<TextLayoutResult>()
         val asked = config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
-        return asked == true && laid.any { text ->
-            val low = text.size.height < text.multiParagraph.height.toInt()
-            low || (0 until text.lineCount).any(text::isLineEllipsized)
-        }
+        return asked == true &&
+            laid.any { text ->
+                val low = text.size.height < text.multiParagraph.height.toInt()
+                low || (0 until text.lineCount).any(text::isLineEllipsized)
+            }
     }
 
     private companion object {

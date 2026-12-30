@@ -228,7 +228,11 @@ private fun card(
     val shape = Studio.shapes.card
     val edge = if (lit) Studio.colors.accent else Studio.colors.outline
     // As many letters in a line as with small ones, so that a name still says which thing it is.
-    val widest = WIDTH.dp * Studio.type.label.grown(TypeTokens.Default.label).coerceAtLeast(PLAIN)
+    val widest =
+        WIDTH.dp *
+            Studio.type.label
+                .grown(TypeTokens.Default.label)
+                .coerceAtLeast(PLAIN)
     Column(
         Modifier
             .widthIn(WIDTH.dp, widest)
