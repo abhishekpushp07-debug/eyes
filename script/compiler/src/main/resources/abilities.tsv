@@ -2,17 +2,29 @@
 PROMPT	action	ready	a button on the thing itself
 PROMPT	bench	ready	the sound bench
 PROMPT	card	ready	a question on a card
-PROMPT	channel	53	choose the way a word is told
+PROMPT	case	ready	a sentence and the papers that carry it
+PROMPT	chain	ready	papers laid in their order
+PROMPT	channel	ready	choose the way a word is told
 PROMPT	clock	ready	set the clock
 PROMPT	compare	ready	two things side by side
 PROMPT	cross	ready	a statement against a paper
+PROMPT	devices	ready	the page of open devices
 PROMPT	dialog	ready	a window that asks
-PROMPT	field	ready	orders on the plan
+PROMPT	envelope	ready	a sealed envelope
+PROMPT	exhibit	ready	a paper laid on the table of a hearing
+PROMPT	field	65	orders on the plan
 PROMPT	film	ready	a place or a moment in a film
-PROMPT	leak	61	who passed it on
+PROMPT	leak	ready	who passed it on
+PROMPT	night	ready	a thought kept for the night
+PROMPT	objection	ready	an objection in a hearing
+PROMPT	place	ready	a thing in a room to turn
+PROMPT	plea	70	a paper to sign or to refuse
 PROMPT	proof	ready	show a paper
 PROMPT	reply	ready	an answer in a chat
 PROMPT	search	ready	search the phone
+PROMPT	statement	71	a statement to put together and sign
+PROMPT	timeline	67	the board of a night
+PROMPT	unlock	ready	a lock to open
 PROMPT	words	71	a written answer to put together
 SCREEN	calls	64	the call app
 SCREEN	casefile	ready	the case file
@@ -45,6 +57,7 @@ EVENT	group.removed	ready	somebody is removed from a group
 EVENT	ledger.synced	ready	the day page is saved
 EVENT	msg.delayed	ready	a message that waited for a signal
 EVENT	msg.deleted	ready	a deleted message
+EVENT	msg.edited	ready	a message that was changed
 EVENT	msg.media	ready	the line that a picture or paper came
 EVENT	msg.private	ready	a private message beside the group
 EVENT	narration	ready	a line of the story
@@ -59,6 +72,7 @@ EVENT	ride.shared	ready	a shared ride
 EVENT	ride.update	ready	news of a shared ride
 EVENT	typing.start	ready	somebody types
 EVENT	typing.stop	ready	somebody stops typing
+EVENT	watch.seen	ready	a chat as somebody else has read it
 PICTURE	location.pin	ready	a place on a map
 PICTURE	model	ready	an object to turn
 PICTURE	photo	ready	a photograph
@@ -68,7 +82,7 @@ PICTURE	video.loop	ready	a picture that moves
 SOUND	stage	ready	a sound for a moment
 SOUND	voice	ready	a voice note
 FILM	answer	ready	an answer inside a film
-FILM	video	ready	a film with its length
+FILM	video	54	a film with its length
 PHONE	away	52	what came while a phone lay away
 PHONE	change	52	the phone goes to another hand
 PHONE	same	52	one message on two phones
@@ -80,7 +94,7 @@ NOTE	draft	52	a draft kept on one phone
 NOTE	fuse	64	a question that runs out
 NOTE	hint	ready	a hint
 NOTE	how.call	64	the player places the call
-NOTE	how.channel	53	by phone or face to face
+NOTE	how.channel	ready	by phone or face to face
 NOTE	how.object	ready	an answer on an object
 NOTE	how.search	ready	an answer by searching
 NOTE	how.search.exact	63	a search in one paper, or with a stated number

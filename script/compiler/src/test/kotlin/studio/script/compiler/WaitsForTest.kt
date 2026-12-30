@@ -58,25 +58,37 @@ class WaitsForTest {
         return made
     }
 
+    /** The word SEND is for a tool of the room that nobody has built yet. */
     private fun story(targets: String = "") =
-        SmallTitle(STORY.trimIndent()).bind(FIRST, "${QUESTION.trimIndent()}\n${targets.trimIndent()}\n")
+        SmallTitle(STORY.trimIndent())
+            .bind(FIRST, "${QUESTION.trimIndent()}\n${targets.trimIndent()}\n")
+            .tools("SEND=\"channel\"", "SEND=\"plea\"")
+
+    private fun SmallTitle.tools(
+        old: String,
+        new: String,
+    ): SmallTitle =
+        apply {
+            val file = source.titleDir.resolve("title.toml")
+            Files.writeString(file, Files.readString(file).replace(old, new))
+        }
 
     @Test
     fun whatNobodyBuiltIsNamedOnceTonightAndStopsARelease() {
-        val way = "choose the way a word is told. It plays as plain text"
+        val way = "a paper to sign or to refuse. It plays as plain text"
         val van = "prompt RADAR. It plays as plain text"
         val quiet = "Only a release waits for it. Quiet until then: met = \"later\" in book/needs.toml"
         assertEquals(
             listOf(
-                "e1.story:4: Phase 53 brings this: $way, at 1 more place too. $quiet",
+                "e1.story:4: Phase 70 brings this: $way, at 1 more place too. $quiet",
                 "e1.story:13: Nobody builds this yet: $van. $quiet",
             ),
             told(null),
         )
         assertEquals(
             listOf(
-                "STOP e1.story:4: Phase 53 brings this: $way. $FOR_GOOD",
-                "STOP e1.story:10: Phase 53 brings this: $way. $FOR_GOOD",
+                "STOP e1.story:4: Phase 70 brings this: $way. $FOR_GOOD",
+                "STOP e1.story:10: Phase 70 brings this: $way. $FOR_GOOD",
                 "STOP e1.story:13: Nobody builds this yet: $van. $FOR_GOOD",
             ),
             told(null, true),
@@ -88,11 +100,11 @@ class WaitsForTest {
         val rows =
             """
             [[need]]
-            what = "Choose the way a word is told"
+            what = "A paper to sign or to refuse"
             met = "later"
-            by = "S03"
+            by = "S14"
             [[need]]
-            what = "choose the way a word is told"
+            what = "a paper to sign or to refuse"
             at = "e1 SEND · How does the first"
             met = "text"
             why = "The list says the same"
@@ -106,7 +118,7 @@ class WaitsForTest {
         assertEquals(emptyList(), told(rows))
         // The one at its line stays text for good. The other one still waits, and the row says for whom.
         assertEquals(
-            listOf("STOP e1.story:10: Phase 53 brings this (S03)"),
+            listOf("STOP e1.story:10: Phase 70 brings this (S14)"),
             told(rows, true).map { it.substringBeforeLast(": ") },
         )
     }
@@ -115,7 +127,7 @@ class WaitsForTest {
     @Test
     fun aRowThatStaysTextWithoutAReasonIsNamedAtItsLine() {
         val van = "[[need]]\nwhat = \"prompt RADAR\"\nmet = \"text\"\n"
-        val later = row("choose the way a word is told", "later")
+        val later = row("a paper to sign or to refuse", "later")
         val why = "book/needs.toml:4: Say in three words or more why this stays plain text: why = \"...\""
         val somebody = "Say who decided that this stays plain text, a part in the work or initials"
         val who = "book/needs.toml:4: $somebody: by = \"writer\""
@@ -214,12 +226,10 @@ class WaitsForTest {
     private fun search(
         note: String = "",
         bind: String = "",
-    ): SmallTitle {
-        val story = SmallTitle("@ Tove\n06:05 Tove: The key is gone\n$note$LOST").bind(FIRST, bind)
-        val file = story.source.titleDir.resolve("title.toml")
-        Files.writeString(file, Files.readString(file).replace("tools = { ", "tools = { FIND=\"search\", "))
-        return story
-    }
+    ): SmallTitle =
+        SmallTitle("@ Tove\n06:05 Tove: The key is gone\n$note$LOST")
+            .bind(FIRST, bind)
+            .tools("tools = { ", "tools = { FIND=\"search\", ")
 
     /** No `at` can name a change of place, so the first line under it stands for it. */
     @Test
@@ -259,7 +269,7 @@ class WaitsForTest {
 
     @Test
     fun aWrongRowSaysWhatToWrite() {
-        val way = "choose the way a word is told"
+        val way = "a paper to sign or to refuse"
         val twice = row(way, "later") + row("prompt RADAR", "later") + row(way, "text")
         assertEquals(
             listOf("book/needs.toml:7: Line 1 says already how this is met. Take one of the two out"),
@@ -267,7 +277,7 @@ class WaitsForTest {
         )
         val near = "Did you mean \"$way\"?"
         val name = "book/needs.toml:1: The story asks for nothing of this name. $near"
-        assertEquals(listOf(name), rowsOnly(row("choose the way a word is said", "later")))
+        assertEquals(listOf(name), rowsOnly(row("a paper to sign or to return", "later")))
         val place = "book/needs.toml:1: That line does not ask for it. Name another line, or leave out at"
         assertEquals(listOf(place), rowsOnly(row(way, "later", "RADAR")))
         val none = "book/needs.toml:1: Nothing says how it plays at e1.story:4. Write its binding, or met = \"later\""
@@ -290,7 +300,7 @@ class WaitsForTest {
     @Test
     fun aBindingForAThingThatWaitsIsNamedAtTheRow() {
         val targets = WAYS.trimIndent()
-        val way = "choose the way a word is told"
+        val way = "a paper to sign or to refuse"
         val both =
             "e1.bind.toml:1 says already how it plays. Take that out, or write met = \"binding\""
         for (met in listOf("later", "text")) {
@@ -364,7 +374,7 @@ targets = ['text("cup")']
         const val QUESTION = """
             [[choice]]
             at = "SEND · How does the first"
-            tool = "channel"
+            tool = "plea"
         """
     }
 }

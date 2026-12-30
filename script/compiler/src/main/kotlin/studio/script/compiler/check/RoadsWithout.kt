@@ -75,7 +75,9 @@ internal class RoadsWithout(
         }
 
     private fun List<List<Thing>>.oneOfEach(): List<List<Thing>> =
-        fold(listOf(emptyList())) { all, way -> all.flatMap { some -> way.map { (some + it).distinct() } } }
+        fold(listOf(emptyList())) { all, way ->
+            all.flatMap { some -> way.map { (some + it).distinct() } }.distinctBy { it.toSet() }
+        }
 
     private fun Thing.mark(
         things: List<Thing>,
