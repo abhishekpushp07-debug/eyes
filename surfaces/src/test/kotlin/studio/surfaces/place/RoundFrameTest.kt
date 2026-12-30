@@ -25,6 +25,7 @@ import studio.render.scene3d.camera.PlacePictures
 import studio.surfaces.StoreRoomPlace
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.hardwareFrame
+import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
@@ -133,7 +134,8 @@ internal class RoundFrameTest {
                     val (x, y) = at.x.toFloat() * 150 - aside to at.y.toFloat() * 200
                     dispatchTouchEvent(MotionEvent.obtain(start, start + deed, deed, x, y, START))
                 }
-                shadowOf(context.mainLooper).idle()
+                // A second touch could still make it a double tap.
+                shadowOf(context.mainLooper).idleFor(Duration.ofSeconds(1))
             }
         }
         assertEquals(listOf(true, false), touched.map { "crate-a" in it })
