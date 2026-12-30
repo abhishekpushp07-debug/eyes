@@ -26,6 +26,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** Every way out of a ring: whole on the smallest phone, one step at a time, never through to the page underneath. */
+@Suppress("MagicNumber") // How often something happened: not at all, or once.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Config.NEWEST_SDK])
