@@ -30,6 +30,7 @@ import studio.ui.phone.NoticePlayback.Companion.sender
 import studio.ui.phone.ThreePhones.Companion.SETTLE
 import studio.ui.phone.notify.NoticeControls
 import studio.ui.phone.notify.PlaybackNotices
+import studio.ui.phone.shell.LocalPhoneTitle
 import studio.ui.phone.shell.look
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
@@ -190,6 +191,23 @@ internal class PhoneLookTest {
         val single = rig.program.title.with(listOf(alone))
         assertFalse(alone.look(single).edge)
         assertEquals(rig.program.title.manifest.phone, alone.look(single).profile)
+    }
+
+    /** The same person stands on each phone under the name that its owner has saved. */
+    @Test
+    fun everyPhoneCallsHimWhatItsOwnerCallsHim() {
+        val names = listOf("Aunt Jo", "Jo from work", "Little Jo")
+        val title = rig.title.with(devices.zip(names) { device, name -> device.copy(names = mapOf(sender to name)) })
+        for ((device, name) in devices.zip(names)) {
+            val saved: @Composable () -> Unit = {
+                val people = checkNotNull(LocalPhoneTitle.current).cast.contacts
+                BasicText(people.single { it.id == sender }.name)
+            }
+            rig.onPhone(device.id, title, saved) { time, view ->
+                time.open(view, FIRST)
+                assertEquals(listOf(name), view.shellText().filter { it in names })
+            }
+        }
     }
 
     /** Without a colour in the file each phone still has a case of its own. */
