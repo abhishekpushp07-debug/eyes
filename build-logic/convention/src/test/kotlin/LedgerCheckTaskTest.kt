@@ -121,6 +121,21 @@ class LedgerCheckTaskTest {
         }
     }
 
+    /** `## P66.20 [STORY] Episode 7: ...` waits for the story, though its one check is a [SIM]. */
+    @Test
+    fun whatTheHeadingWaitsForIsOpenToo() {
+        val index = temporary.newFile("one.json")
+        task.indexes.from(index)
+        task.evidence.set(false)
+        fun order(tier: String) =
+            """"tier":"$tier","module":":sim","deps":[],"tests":["WalkTest"],"checks":[{"kind":"SIM","text":"ends"}]"""
+        index.writeText("""[{"id":"P14.01",${order("STORY")}},{"id":"P52.01",${order("STORY")}},{"id":"P52.02",${order("U")}}]""")
+        assertEquals(emptyList<String>(), problems("s02" to "P52.01,pending-story"))
+        assertEquals(listOf("P52.01 is done with a check [STORY]: write pending-story"), problems("s02" to "P52.01,done"))
+        assertEquals(emptyList<String>(), problems("s02" to "P52.02,done"))
+        assertEquals(listOf("P52.02 is pending-story, but no check of it is [STORY]"), problems("s02" to "P52.02,pending-story"))
+    }
+
     @Test
     fun theFirstBookKeepsItsFourMarks() {
         books()
