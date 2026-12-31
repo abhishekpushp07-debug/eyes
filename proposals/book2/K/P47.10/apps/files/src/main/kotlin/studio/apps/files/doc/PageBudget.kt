@@ -12,7 +12,18 @@ public class PageBudget<T : Any>(
     private val admit: (Long, () -> Unit) -> Boolean,
     private val sizeOf: (T) -> Long,
     private val release: (T) -> Unit,
+    private val beforeRefund: () -> Unit,
 ) {
+    /** Standalone caches without a process budget. Registered caches must supply the sampling hook. */
+    public constructor(
+        limit: PageLimit,
+        heightsPx: IntArray,
+        byteCeiling: Long,
+        admit: (Long, () -> Unit) -> Boolean,
+        sizeOf: (T) -> Long,
+        release: (T) -> Unit,
+    ) : this(limit, heightsPx, byteCeiling, admit, sizeOf, release, {})
+
     private val capacity = minOf(limit.count, heightsPx.size)
     private val ceiling = minOf(byteCeiling, 12_000_000L)
     private val offsets = LongArray(heightsPx.size + 1)
@@ -75,7 +86,9 @@ public class PageBudget<T : Any>(
     }
 
     private fun drop(page: Int) {
-        val value = pages.remove(page) ?: return
+        val value = pages[page] ?: return
+        beforeRefund()
+        pages.remove(page)
         val bytes = sizeOf(value)
         release(value)
         charged -= bytes
