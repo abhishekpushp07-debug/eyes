@@ -1,6 +1,7 @@
 package studio.apps.files.calls
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -9,6 +10,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
+import studio.apps.files.log.LocalRowKeep
+import studio.apps.files.log.RowKeep
 import studio.engine.files.canKeepRows
 import studio.engine.query.selectors
 import studio.engine.session.TitleSession
@@ -18,11 +21,15 @@ import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import java.util.WeakHashMap
 
-/** A log as its file shows it: its record, and the row a search has [found]. */
+/**
+ * A log as its file shows it: its record, and the row a search has [found]. As the [isSource] of a thing it is only read,
+ * always at that row, and what he had folded in the file itself stays there.
+ */
 internal class CallSource(
     val file: AssetId,
     val log: JsonObject?,
     val found: Int?,
+    val isSource: Boolean = false,
 )
 
 /** A call record, and for any other log the page it had before. With [answer] a row of it can be handed in. */
@@ -42,11 +49,22 @@ internal fun callPage(
     val people = remember(cast, threads) { cast.people(threads.map { it.id }) }
     val record =
         remember(source.file, source.log, words, people) { CallRecord.read(source.file, source.log, words, people) }
-    if (record == null) return otherwise()
+    val keep: ((CallAct.Keep) -> Unit)? =
+        if (source.isSource) null else ({ act -> scope.launch { session.keep(act) } })
+    if (record == null) {
+        val kept = frame.viewState.player.rowPins
+        val row =
+            keep?.let { act ->
+                RowKeep(kept::contains, { session.canKeepRows(frame, persistentListOf(it)) }) { row, held ->
+                    act(CallAct.Keep(persistentListOf(row), held))
+                }
+            }
+        return CompositionLocalProvider(LocalRowKeep provides row, otherwise)
+    }
     val marks = remember(session) { visits.getOrPut(session, ::mutableMapOf) }
     key(source.file) {
-        val paper = laid(record, source.found, marks[source.file]) { marks[source.file] = it }
-        val keep: (CallAct.Keep) -> Unit = { act -> scope.launch { session.keep(act) } }
+        val mark = marks[source.file].takeUnless { source.isSource }
+        val paper = laid(record, source.found, mark) { if (!source.isSource) marks[source.file] = it }
         val actions = CallActions(keep, answer, selectors.canSavePin()) { session.canKeepRows(frame, it) }
         callRows(paper, record.kept(frame.viewState.player.rowPins), actions)
     }

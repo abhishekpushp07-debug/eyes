@@ -200,7 +200,7 @@ private fun registerRow(
             marker
                 .background(if (chosen) Studio.colors.surface3 else Studio.colors.surface0)
                 .semantics {
-                    selected = chosen
+                    selected = chosen || matched
                     onClick(action = press)
                     if (gapLabel != null) {
                         customActions =
@@ -238,6 +238,7 @@ private fun selectionBar(
         } ?: entry.time.format()
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
         Text(value, Modifier.weight(FILL), Studio.type.mono)
+        keepButton(target)
         val attach = if (gap == null) LocalArgumentLinks.current?.offer(target) else null
         evidenceButton(attach, rememberAnswer(target, submit), if (gap == null) entry.text else value, current)
     }

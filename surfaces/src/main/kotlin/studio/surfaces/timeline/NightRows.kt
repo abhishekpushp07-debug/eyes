@@ -32,6 +32,25 @@ private fun PlannedLane.rows(): List<NightRow> {
     return (facts + pairs + bare).sortedBy { it.first }.map { it.second }
 }
 
+/** A name for each row that it keeps when another one comes in over it, so that the list stays where he reads. */
+internal fun List<NightRow>.keys(): List<String> {
+    val taken = mutableMapOf<String, Int>()
+    return map { row ->
+        val count = taken.getOrDefault(row.key, NONE)
+        taken[row.key] = count + ONE
+        "${row.key} $count"
+    }
+}
+
+private val NightRow.key: String
+    get() =
+        when (this) {
+            is NightRow.Name -> "name ${lane.id}"
+            is NightRow.Fact -> "fact ${thing.fact.lane} ${thing.fact.source}"
+            is NightRow.Bare -> "bare ${lane.id} ${quiet.after.fact.source}"
+            is NightRow.Double -> "double ${pair.first.fact.source} ${pair.second.fact.source}"
+        }
+
 /** What the row says. */
 internal fun Night.says(row: NightRow): String =
     when (row) {
@@ -85,4 +104,6 @@ private fun NightRow.Bare.mark(): SilenceMark {
     return SilenceMark(lane.id, quiet, from + (to - from) / HALF)
 }
 
+private const val NONE = 0
+private const val ONE = 1
 private const val HALF = 2

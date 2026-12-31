@@ -56,7 +56,11 @@ internal sealed interface PhoneAction<out R> {
 
     data class Push<R>(
         val route: R,
-    ) : PhoneAction<R>
+        /** Another app that opens over this one. Null: a page of the same app. */
+        val app: AppId? = null,
+    ) : PhoneAction<R> {
+        fun over(top: PhoneRoute.App<R>) = PhoneRoute.App(app ?: top.app, route)
+    }
 
     data class ShowOverlay(
         val overlay: Overlay,

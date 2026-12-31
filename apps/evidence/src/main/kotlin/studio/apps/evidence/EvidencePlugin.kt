@@ -36,6 +36,8 @@ import studio.apps.evidence.board.HeldPin
 import studio.apps.evidence.board.LocalBoardClue
 import studio.apps.evidence.board.PinFilter
 import studio.apps.evidence.board.PinSource
+import studio.apps.evidence.board.boardPage
+import studio.apps.evidence.board.boardTitle
 import studio.apps.evidence.board.isReadOnlyBookmark
 import studio.apps.evidence.board.pinGrid
 import studio.apps.evidence.board.rememberBoardClue
@@ -63,6 +65,7 @@ import studio.ui.kit.tokens.minimumTouchTarget
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.NightBoard
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
 
@@ -145,7 +148,8 @@ private fun EvidenceScreen(
                     BoardTile({ selected === owner }, open) { tile(pin) }
                 }
             }
-        return BoardContent(board, tile = render)
+        val card: (HeldPin) -> Unit = { selected = BoardClue(it, host.session::clueScope) }
+        return boardPage(board, links?.bookmarks?.papers, card) { BoardContent(board, night = it, tile = render) }
     }
     val scope = rememberCoroutineScope()
     val active = { scope.isActive && selected === owner }
@@ -203,11 +207,12 @@ private const val BOOKMARK_LIMIT = 60
 internal fun BoardContent(
     board: BoardState,
     initial: PinFilter = PinFilter.All,
+    night: NightBoard? = null,
     tile: @Composable (HeldPin) -> Unit = { EvidenceTile(it) },
 ) {
     val words = Studio.lexicon
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space16)) {
-        Text(words.text(LexKeys.EVIDENCE_TITLE), style = Studio.type.title)
+        boardTitle(night)
         Inventory(board, words, tile, initial)
     }
 }

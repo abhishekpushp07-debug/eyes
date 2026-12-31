@@ -69,7 +69,7 @@ internal object PhoneReducer {
                 is Push -> {
                     val top = state.current as? PhoneRoute.App ?: return state
                     if (top.route == action.route) return state
-                    state.stack.adding(PhoneRoute.App(top.app, action.route))
+                    state.stack.adding(action.over(top))
                 }
 
                 else -> {

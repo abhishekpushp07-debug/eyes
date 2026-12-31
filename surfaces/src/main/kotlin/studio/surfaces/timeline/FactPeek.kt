@@ -4,6 +4,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -141,9 +142,18 @@ internal fun factPeek(
         Column(
             Modifier
                 .heightIn(max = tallest)
-                .verticalScroll(rememberScrollState())
+                // Another paper begins at its first line (decision 151).
+                .verticalScroll(remember(holding) { ScrollState(TOP) })
                 .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space12),
         ) {
+            view.filled(holding)?.let { minutes ->
+                val length = "length" to view.night.speech.length(minutes)
+                Text(
+                    Studio.lexicon.text(P67Words.FILLED, length),
+                    Modifier.liveRegion(polite = true),
+                    Studio.type.label,
+                )
+            }
             if (holding.several.isEmpty()) slips(view, holding) else pile(view, holding)
         }
     }
@@ -238,5 +248,6 @@ private fun bead(held: Boolean) {
 private const val TIER = 2
 private const val LIES = 1f
 private const val SHORT = 1
+private const val TOP = 0
 private const val RING = 7
 private const val THIN = 1.5f

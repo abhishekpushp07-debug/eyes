@@ -1,0 +1,64 @@
+package studio.script.compiler.report
+
+import studio.kernel.FlagExpr
+import studio.kernel.SourceRef
+import studio.script.compiler.CheckedSeason
+import studio.script.compiler.check.GuardRoads
+import studio.script.compiler.check.Road
+import studio.script.compiler.check.SeasonInput
+import studio.script.compiler.read.TitleSource
+
+/** One decision of a road: at [at] he gives the answer [option] to the question of [op], or null when he leaves it. */
+public data class RoadTurn(
+    val episode: Int,
+    val op: Int,
+    val option: Int?,
+    val at: Int,
+)
+
+/** Everything a passage hangs on, and how somebody gets in. */
+public class Passage internal constructor(
+    public val episode: Int,
+    /** The first instruction behind its condition. */
+    public val op: Int,
+    public val ref: SourceRef,
+    public val condition: FlagExpr,
+    public val way: Way,
+) {
+    public sealed interface Way {
+        /** The shortest road that leads in. It names only what the passage hangs on. */
+        public data class Open(
+            val turns: List<RoadTurn>,
+        ) : Way
+
+        /** Proved: no road leads in. */
+        public data object Shut : Way
+
+        /** The walk was cut off, so nobody has proved anything. */
+        public data class Unknown(
+            val why: String,
+        ) : Way
+    }
+
+    public companion object {
+        /** Every `% IF` of a season, in the order of the script. */
+        public fun of(
+            source: TitleSource,
+            season: CheckedSeason,
+        ): List<Passage> {
+            val input = SeasonInput(source, season.tree, season.episodes, season.books)
+            return GuardRoads(input).guards.map { guard ->
+                val road = guard.enters.minByOrNull { it.turns.size }
+                val way =
+                    when {
+                        road != null -> Way.Open(road.said())
+                        guard.roads.getOrNull() != null -> Way.Shut
+                        else -> Way.Unknown(guard.roads.problemsOrEmpty().joinToString(" ") { it.message })
+                    }
+                Passage(guard.place.episode, guard.inside.first, guard.ref, guard.expr, way)
+            }
+        }
+
+        private fun Road.said() = turns.map { RoadTurn(it.episode, it.op, it.option, it.at) }
+    }
+}

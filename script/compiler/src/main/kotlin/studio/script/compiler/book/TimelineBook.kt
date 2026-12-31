@@ -172,9 +172,7 @@ internal class TimelineBook(
                     it.unheard()
                 }
             return if (page.problems.isEmpty()) {
-                Outcome.Ok(
-                    book,
-                )
+                Outcome.Ok(book)
             } else {
                 Outcome.Err(page.problems.sortedBy { it.ref?.line })
             }

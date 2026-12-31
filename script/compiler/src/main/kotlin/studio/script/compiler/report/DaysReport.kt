@@ -35,7 +35,8 @@ public class DaysReport(
         lines.all.filter { one ->
             one.stated != null || lines.all.none { it.stated != null && it.fact.at == one.fact.at && it.says(one) }
         }
-    private val clashes = TwoPlacesCheck(input, book).both().groupBy { (found, _) -> lines.episode(found.second) }
+    private val clashes =
+        TwoPlacesCheck(input, book).run { both(every()) }.groupBy { (found, _) -> lines.episode(found.second) }
     private val names =
         book?.places.orEmpty() + season.episodes.flatMap { it.pack.places.entries }.associate { it.toPair() }
     private val order =
@@ -64,7 +65,10 @@ public class DaysReport(
             }
             clashes[index]?.let { found ->
                 appendLine("\n## What cannot both be true")
-                found.forEach { (_, words) -> appendLine("- ${words.replace("\n", "\n  ")}") }
+                for ((clash, words) in found) {
+                    appendLine("- ${words.replace("\n", "\n  ")}")
+                    if (clash.isMeant) appendLine("  A question asks for these two.")
+                }
             }
         }
 

@@ -25,7 +25,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
-/** The practice night asks its two questions in a chat. Here the same two are asked on the line. */
+/** The practice night asks its two questions on the line. Here they are asked with the answers in another order too. */
 internal class PracticeNightAnswerTest {
     private val source =
         assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/_fixtures/p67")).getOrNull())

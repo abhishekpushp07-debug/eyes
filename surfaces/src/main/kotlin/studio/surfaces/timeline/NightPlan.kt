@@ -87,10 +87,18 @@ internal class NightPlan(
     fun again(thing: Thing): Thing = things[thing.index]
 
     /** The silence between the same two things, when they are neighbours here too. */
-    fun again(quiet: Quiet): Quiet? =
-        lanes.flatMap(PlannedLane::silences).firstOrNull {
-            it.after.index == quiet.after.index && it.before.index == quiet.before.index
-        }
+    fun again(quiet: Quiet): Quiet? = between(again(quiet.after), again(quiet.before))
+
+    /** The thing of another night that is this one too, whatever the clocks say there. Null when he has let go of it since. */
+    fun of(thing: Thing): Thing? = things.firstOrNull { it.fact.asPrinted() == thing.fact.asPrinted() }
+
+    fun of(quiet: Quiet): Quiet? = between(of(quiet.after), of(quiet.before))
+
+    /** The silence that lies between these two. */
+    fun between(
+        after: Thing?,
+        before: Thing?,
+    ): Quiet? = lanes.flatMap(PlannedLane::silences).firstOrNull { it.after === after && it.before === before }
 
     /** Whether these are the two sides of a split, the first strand first. */
     fun parts(things: List<Thing>): Boolean =
@@ -125,6 +133,11 @@ internal class NightPlan(
             }
     }
 }
+
+private fun LaneFact.asPrinted(): LaneFact = copy(offset = EXACT)
+
+/** The same number for the same fact in every process and whichever clocks are turned. */
+internal val LaneFact.sign: Int get() = asPrinted().toString().hashCode()
 
 internal val StoryInstant.minutes: Double get() = epochMinute.toDouble()
 

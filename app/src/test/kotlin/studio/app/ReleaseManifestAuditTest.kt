@@ -31,6 +31,14 @@ internal class ReleaseManifestAuditTest {
         assertEquals(setOf(ManifestIssue.BACKUP, ManifestIssue.DEBUGGABLE, ManifestIssue.TEST_ONLY), issues(changed))
     }
 
+    /** Android gives the save of a newer app to no older one, unless the manifest asks for it. */
+    @Test
+    fun aSaveNeverComesBackToAnOlderApp() {
+        val open = manifest.replace("a:allowBackup=\"false\"", "a:allowBackup=\"false\" a:restoreAnyVersion=\"true\"")
+        assertEquals(setOf(ManifestIssue.BACKUP), issues(open))
+        assertTrue(issues(open.replace("restoreAnyVersion=\"true\"", "restoreAnyVersion=\"false\"")).isEmpty())
+    }
+
     @Test
     fun rejectsDoctypeBeforeResolvingDeclaredEntities() {
         val declaration = """<!DOCTYPE manifest [<!ENTITY value "false">]>"""

@@ -62,12 +62,13 @@ internal data class NightLane(
     val name: String,
 )
 
-/** One kept thing in the [words] of its paper. [dial] names the clock that printed its time. */
+/** One kept thing in the [words] of its paper. [dial] names the clock that printed its time, [line] is that of a chat. */
 internal data class NightNote(
     val words: String,
     val paper: String,
     val place: String? = null,
     val dial: String? = null,
+    val line: Int? = null,
 )
 
 /**

@@ -216,6 +216,9 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.Timelines$Board` | Exhibits come first, by their numbers. |
 | `studio.engine.query.Timelines$Companion` | Gives access to the serializer. |
 | `studio.engine.query.Timelines$Entry` | Read from what the player saw alone. |
+| `studio.engine.query.Timelines$Hand` | What he has laid out on the line, as the save of the title keeps it. |
+| `studio.engine.query.Timelines$Hand$$serializer` | Encodes and restores Timelines.Hand in the saved view. |
+| `studio.engine.query.Timelines$Hand$Companion` | Provides the saved-view serializer for Timelines.Hand. |
 | `studio.engine.query.Timelines$Told` | A sentence he has read, and where. |
 | `studio.engine.query.WaitingChatsKt` | Holds the public functions of WaitingChats.kt. |
 | `studio.engine.query.Watch` | Who reads along, and what the phone in the player's hand would show of it. |
@@ -260,6 +263,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$ImportSave` | Validates and loads an exported slot in a debug session. |
 | `studio.engine.session.Intent$KeepOrder` | What he has decided so far in a scene outside. |
 | `studio.engine.session.Intent$Lay` | All that lies on the table of an open question now, in its order. |
+| `studio.engine.session.Intent$LeaveNight` | How his line of the night lies when he turns away from it. |
 | `studio.engine.session.Intent$Look` | One thing opened on the phone in hand, a wrong code included. |
 | `studio.engine.session.Intent$NamePin` | What the player calls a line he kept. His own word, never a story action. |
 | `studio.engine.session.Intent$Pause` | Suspends playback for the application lifecycle. |

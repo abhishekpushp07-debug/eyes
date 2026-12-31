@@ -131,7 +131,7 @@ private const val SPAN = "For how long"
 private const val PAIR = "Which two papers"
 private const val RIGHT = 0
 private const val SILENCE = 19
-private const val WORTH_KEEPING = 7
+private const val WORTH_KEEPING = 8
 private const val ROADS = 12
 private const val SLIP_ROW = 4
 private const val GATE_ROW = 4
@@ -179,6 +179,12 @@ private fun World.holds(
         is LogRowTarget -> {
             val paper = checkNotNull(night.title.files).files.single { it.id == source.file }
             (paper.visibleFrom as FileVisibility.AtAnchor).pc in played
+        }
+
+        // It can be read as soon as the slip is his.
+        is Target.Line -> {
+            val slip = checkNotNull(night.title.files).files.single { it.id == source.file }
+            (slip.visibleFrom as FileVisibility.Granted).pin in inventory
         }
 
         else -> {

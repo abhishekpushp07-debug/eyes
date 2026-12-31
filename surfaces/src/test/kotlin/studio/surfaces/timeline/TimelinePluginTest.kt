@@ -79,18 +79,19 @@ internal class TimelinePluginTest {
             assertEquals(NONE, misses.size)
         }
 
+    /** Decision 124. That it goes to no other question and to no other line is the business of [StoryGoesOnTest]. */
     @Test
-    fun aFrameThatHasPassedHandsInNothing() =
+    fun aPictureThatHasPassedTakesNothingOutOfHisHand() =
         tool {
             press(LIST)
             press(RIGHT)
             val old = action(BARE, SHOW)
             story.keep(LineStory.TOLD)
             assertTrue(old())
-            assertEquals(NONE to NONE, given.size to misses.size)
+            assertEquals(ONE to NONE, given.size to misses.size)
             pass()
             assertTrue(action(BARE, SHOW)())
-            assertEquals(listOf<Target>(LineStory.right), given)
+            assertEquals(listOf<Target>(LineStory.right, LineStory.right), given)
         }
 
     @Test
@@ -121,7 +122,7 @@ internal class TimelinePluginTest {
     @Test
     fun withoutAQuestionAThingOpensItsPaperAndTheNightStaysHis() {
         val opened = mutableListOf<Target>()
-        Glass().show({ if (open) plugin.Night { opened += it } }) {
+        Glass().show({ if (open) plugin.Night { source, _ -> opened += source } }) {
             press(RIGHT)
             press(LIST)
             press(BOTH)
@@ -216,22 +217,15 @@ internal class TimelinePluginTest {
 
     private fun Glass.threadAt(time: String) {
         story.settle()
-        val name = place("Mina")
-        val foot = screen.height - FOOT
-        val top = name.bottom + BESIDE
-        val axis = LaneAxis.whole(NightReach(minute("21:10"), minute("21:29"), (foot - top).toDouble()))
-        press(name.left + BESIDE, top + axis.y(minute(time)).toFloat())
+        val spot = minas(time)
+        press(spot.x, spot.y)
         pass()
     }
-
-    private fun minute(time: String): Double = minuteOf(time).minutes
 
     private companion object {
         const val NONE = 0
         const val ONE = 1
         const val MISSES = 3
-        const val BESIDE = 4f
-        const val FOOT = 64f
         const val SHOW = "Show this"
         const val LIST = "List"
         const val QUESTION = "When did nobody see her?"

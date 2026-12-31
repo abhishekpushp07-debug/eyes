@@ -96,7 +96,7 @@ internal class P67LineTest {
             time.director.intent(Intent.SetPace(Pace.INSTANT))
             val robot =
                 LiveSession(time.director, night.title, pack, time::advance) { input ->
-                    if ((input as? Input.Choose)?.interaction == index) {
+                    if ((input as? Input.Submit)?.interaction == index) {
                         asked = true
                         val here = checkNotNull(time.director.state.value.director.focus)
                         Player(time).apply { test() }.focus(here)

@@ -37,9 +37,12 @@ import studio.ui.phone.plugin.AudioSlot
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.Plugins
+import studio.ui.phone.shell.LocalToolMemory
 import studio.ui.phone.shell.MessageLinks
 import studio.ui.phone.shell.PhoneInstallation
+import studio.ui.phone.shell.PhoneTools
 import studio.ui.phone.shell.ShellCueOverrides
+import studio.ui.phone.shell.ToolMemory
 import java.io.File
 import java.lang.reflect.Proxy
 import kotlin.coroutines.ContinuationInterceptor
@@ -140,11 +143,14 @@ internal class EveningPhone(
         val shown = window.frames(PATIENCE) { waits() != notice || waysTo(names).isNotEmpty() }
         check(shown) { "No way to $names: ${said()}" }
         if (waits() != notice) return
-        val way = waysTo(names).first()
-        val label = way.said()
-        check(way.config[SemanticsActions.OnClick].action?.invoke() == true) { label }
-        val there = window.frames(PATIENCE) { state.director.focus == notice.context }
-        check(there) { "\"$label\" leads nowhere: ${state.director.focus} instead of ${notice.context}, ${said()}" }
+        // A card that is still on its way in takes no touch, and one over the chat that is open already leads nowhere.
+        val roads = generateSequence { listOf({ waysTo(names) }, ::home) }.flatten()
+        val there =
+            roads.take(PATIENCE / AGAIN).any { road ->
+                road().firstOrNull()?.touched()
+                window.frames(AGAIN) { state.director.focus == notice.context || waits() != notice }
+            }
+        check(there) { "$names lead nowhere: ${state.director.focus} instead of ${notice.context}, ${said()}" }
     }
 
     /** What the phone itself holds out to him: the card on the lock, the banner, the pill. */
@@ -155,6 +161,10 @@ internal class EveningPhone(
             SemanticsActions.OnClick in node.config &&
                 names.any { said in pills(it) || (card && (said == it || said.startsWith("$it, "))) }
         }
+
+    private fun home() = nodes().filter { it.said() == (title.lexicon["phone.home"] ?: "Home") }
+
+    private fun SemanticsNode.touched() = config[SemanticsActions.OnClick].action?.invoke()
 
     private fun pills(name: String) = setOf("New message from $name", "Your turn, $name")
 
@@ -203,6 +213,9 @@ internal class EveningPhone(
 
     private var drawn = false
 
+    /** As in the app, it outlives every phone that is built here. */
+    private val memory = ToolMemory()
+
     /** The phone as the story and the player have left it. */
     private fun draw(dark: Boolean) {
         drawn = true
@@ -211,12 +224,12 @@ internal class EveningPhone(
         val tools = PlaybackTools(MessageLinks(), dispatcher, SearchFeedback(owner))
         val at = PlayingTitle(title, pack, owner, tools, ProofLinks(owner, tools.links::openEvidence))
         val phone =
-            PhoneInstallation(owner, title, plugins(at), time.clock) {
+            PhoneInstallation(owner, title, plugins(at), PhoneTools(time.clock, tools.links)) {
                 ChatServices(owner, pack, Silent, Silent)
             }
         window.show {
             StudioTheme(title.manifest.phone, dark, reduceMotion = true) {
-                CompositionLocalProvider(LocalStudioLexicon provides words) {
+                CompositionLocalProvider(LocalStudioLexicon provides words, LocalToolMemory provides memory) {
                     AroundPhone(at) { EpisodePhone(phone, { null }, {}, {}, ShellCueOverrides()) }
                 }
             }
@@ -263,6 +276,7 @@ internal class EveningPhone(
     private companion object {
         const val NOTICES = 256
         const val PATIENCE = 600
+        const val AGAIN = 40
     }
 }
 

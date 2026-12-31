@@ -64,7 +64,10 @@ internal class PrivatePagesTest {
         val (code, told) = run("days", "p67")
         assertEquals(SUCCESS, code, told)
         val page = root.resolve("build/reports/titles/p67/days-s1-e1.md")
-        assertContains(page.readText(), "## What cannot both be true")
+        // Her whole evening stands on these two papers, so the page names them, and says that they are no mistake.
+        val both = page.readText().substringAfter("## What cannot both be true\n", "")
+        assertContains(both, "- Tarun cannot be at Front desk and at Yard at 20:24.")
+        assertContains(both, "  A question asks for these two.")
         assertEquals("Wrote $page", told.lines().first())
         assertEquals(
             emptySet(),

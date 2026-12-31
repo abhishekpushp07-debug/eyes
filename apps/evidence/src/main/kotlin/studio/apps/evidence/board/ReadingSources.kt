@@ -20,6 +20,7 @@ import studio.engine.session.TitleSession.SavedLine
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
+import studio.ui.phone.plugin.NightBoard
 import studio.ui.phone.plugin.evidenceViewer
 import studio.ui.phone.shell.PageBackHandler
 
@@ -27,6 +28,8 @@ import studio.ui.phone.shell.PageBackHandler
 public class EvidenceReading(
     internal val document: @Composable (SavedLine) -> Unit,
     internal val notebook: @Composable (NotebookPage) -> Unit,
+    /** The same things by their time. Null where the title keeps no timeline. */
+    internal val night: NightBoard? = null,
 )
 
 @Stable
@@ -36,6 +39,7 @@ internal class ReadingSources(
     private val render: EvidenceReading,
 ) {
     private val playback = owner.state.value.playback
+    val night: NightBoard? get() = render.night
 
     private suspend fun resolve(
         frame: SessionState,
@@ -76,12 +80,20 @@ internal class ReadingSources(
             content(open) { !opened }
             return
         }
-        val close = { opened = false }
-        evidenceViewer()
-        PageBackHandler(close)
-        Column(Modifier.fillMaxSize()) {
-            QuietButton(Studio.lexicon.text(LexKeys.CHAT_BACK), close)
-            if (owner.state.value === frame) page()
-        }
+        readingPage({ opened = false }) { if (owner.state.value === frame) page() }
+    }
+}
+
+/** A paper over the page from which he opened it. */
+@Composable
+internal fun readingPage(
+    close: () -> Unit,
+    page: @Composable () -> Unit,
+) {
+    evidenceViewer()
+    PageBackHandler(close)
+    Column(Modifier.fillMaxSize()) {
+        QuietButton(Studio.lexicon.text(LexKeys.CHAT_BACK), close)
+        page()
     }
 }

@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealedWorld
+import studio.engine.query.Timelines
 import studio.engine.query.hasPinRoom
 import studio.engine.save.SaveCodec
 import studio.engine.save.SaveFile
@@ -43,6 +44,7 @@ import kotlin.test.assertTrue
 internal class SavedPlayerTest {
     private val file = miniSave()
     private val place = PhoneView("app/files", ThreadId("nell"), LINE, callsThrough = MANY, reelAt = ONE)
+    private val hands = persistentListOf(ONE, TWO)
     private val full =
         Player(
             coached = persistentListOf("compare"),
@@ -58,6 +60,15 @@ internal class SavedPlayerTest {
             creditsSeen = true,
             kept = persistentListOf(Target.Hotspot(AssetId("room"), "door")),
             names = persistentMapOf("saved:nell:3:1" to "His alibi"),
+            night =
+                Timelines.Hand(
+                    MINUTE,
+                    CLOSE,
+                    persistentSetOf("gate"),
+                    persistentListOf("nell"),
+                    hands,
+                    silent = true,
+                ),
         )
 
     @Test
@@ -75,6 +86,7 @@ internal class SavedPlayerTest {
                 "ordering" to Player(ordering = full.ordering),
                 "kept" to Player(kept = full.kept),
                 "names" to Player(names = full.names),
+                "night" to Player(night = full.night),
             )
         assertFalse("\"player\"" in json(Player()))
         assertTrue("{\"route\":\"home\"}" in json(alone.getValue("phones")))
@@ -86,40 +98,58 @@ internal class SavedPlayerTest {
         assertEquals(full, decoded(json(full)).getOrNull()?.view?.player)
     }
 
+    /** The number of the format stays. What an app of last month has written simply says nothing about a line. */
+    @Test
+    fun aSaveFromBeforeTheLineOpensWithAnEmptyNight() {
+        val before = json(full).replace(Regex(",\"night\":\\{[^}]*\\}"), "")
+        assertFalse("night" in before)
+        assertEquals(full.copy(night = null), decoded(before).getOrNull()?.view?.player)
+    }
+
+    @Test
+    fun aDamagedNightIsACorruptSaveAndNeverAnException() =
+        refused(
+            "\"scale\":$CLOSE" to "\"scale\":0.0",
+            "\"scale\":$CLOSE" to "\"scale\":1e999",
+            "\"turned\":[\"gate\"]" to "\"turned\":\"gate\"",
+        )
+
     @Test
     fun aDamagedFieldIsACorruptSaveAndNeverAnException() {
-        val good = json(full)
         val long = "x".repeat(MANY)
         val crowd = (ONE..MANY).joinToString(",") { "\"p$it\"" }
-        val damaged =
-            listOf(
-                "[\"reel\"]" to "[\" \"]",
-                "[\"reel\"]" to "[\"$long\"]",
-                "[\"reel\"]" to "[$crowd]",
-                "[\"reel\"]" to "{\"reel\":1}",
-                "\"reelAt\":$MANY" to "\"reelAt\":-1",
-                "\"reelAt\":$MANY" to "\"reelAt\":9223372036854775808",
-                "\"callsThrough\":2" to "\"callsThrough\":-1",
-                "\"season\":\"s1\",\"since\"" to "\"season\":\"\",\"since\"",
-                "\"since\":$MANY" to "\"since\":-1",
-                "\"episode\":1,\"phone\":\"second\"" to "\"episode\":0,\"phone\":\"second\"",
-                "\"phone\":\"second\"" to "\"phone\":\"Second Phone\"",
-                "\"kept\":[" to "\"kept\":[{\"type\":\"text\",\"folded\":\"typed\"},",
-                "\"His alibi\"" to "\"His\\nalibi\"",
-                "\"His alibi\"" to "\" \"",
-                "\"type\":\"text\"" to "\"type\":\"unheard\"",
-                "\"~nine\"" to "\"\"",
-                "\"writing\":{\"ask\":2" to "\"writing\":{\"ask\":-2",
-                "\"ordering\":{\"ask\":1" to "\"ordering\":{\"ask\":-1",
-                "\"given\":false" to "\"given\":\"perhaps\"",
-                "\"file\":\"register\",\"number\":1" to "\"file\":\"register\",\"number\":0",
-                "\"register\"" to "\"../register\"",
-                "\"route\":\"app/files\"" to "\"route\":\"\"",
-                "\"thread\":\"nell\"}}" to "\"thread\":\"Not a chat\"}}",
-                "\"callsThrough\":$MANY" to "\"callsThrough\":-1",
-                "\"reelAt\":1," to "\"reelAt\":-1,",
-                "\"phones\":{\"first\"" to "\"phones\":{\"First Phone\"",
-            )
+        refused(
+            "[\"reel\"]" to "[\" \"]",
+            "[\"reel\"]" to "[\"$long\"]",
+            "[\"reel\"]" to "[$crowd]",
+            "[\"reel\"]" to "{\"reel\":1}",
+            "\"reelAt\":$MANY" to "\"reelAt\":-1",
+            "\"reelAt\":$MANY" to "\"reelAt\":9223372036854775808",
+            "\"callsThrough\":2" to "\"callsThrough\":-1",
+            "\"season\":\"s1\",\"since\"" to "\"season\":\"\",\"since\"",
+            "\"since\":$MANY" to "\"since\":-1",
+            "\"episode\":1,\"phone\":\"second\"" to "\"episode\":0,\"phone\":\"second\"",
+            "\"phone\":\"second\"" to "\"phone\":\"Second Phone\"",
+            "\"kept\":[" to "\"kept\":[{\"type\":\"text\",\"folded\":\"typed\"},",
+            "\"His alibi\"" to "\"His\\nalibi\"",
+            "\"His alibi\"" to "\" \"",
+            "\"type\":\"text\"" to "\"type\":\"unheard\"",
+            "\"~nine\"" to "\"\"",
+            "\"writing\":{\"ask\":2" to "\"writing\":{\"ask\":-2",
+            "\"ordering\":{\"ask\":1" to "\"ordering\":{\"ask\":-1",
+            "\"given\":false" to "\"given\":\"perhaps\"",
+            "\"file\":\"register\",\"number\":1" to "\"file\":\"register\",\"number\":0",
+            "\"register\"" to "\"../register\"",
+            "\"route\":\"app/files\"" to "\"route\":\"\"",
+            "\"thread\":\"nell\"}}" to "\"thread\":\"Not a chat\"}}",
+            "\"callsThrough\":$MANY" to "\"callsThrough\":-1",
+            "\"reelAt\":1," to "\"reelAt\":-1,",
+            "\"phones\":{\"first\"" to "\"phones\":{\"First Phone\"",
+        )
+    }
+
+    private fun refused(vararg damaged: Pair<String, String>) {
+        val good = json(full)
         for ((before, after) in damaged) {
             val broken = good.replace(before, after)
             assertNotEquals(good, broken, before)
@@ -183,6 +213,8 @@ internal class SavedPlayerTest {
         const val ONE = 1
         const val TWO = 2
         const val MANY = 5_000
+        const val MINUTE = 30_611_304.5
+        const val CLOSE = 2.5
         const val PRINTED = 60
         val LINE = Target.Line(AssetId("report"), ONE)
     }

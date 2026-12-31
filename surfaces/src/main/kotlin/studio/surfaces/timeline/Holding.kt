@@ -24,6 +24,14 @@ internal data class Holding(
     /** The same things after a clock was turned. */
     fun again(plan: NightPlan): Holding = Holding(things.map(plan::again), several.map(plan::again), dial)
 
+    /** As much of it as another night has too. */
+    fun within(plan: NightPlan): Holding =
+        Holding(
+            things.mapNotNull(plan::of),
+            several.mapNotNull(plan::of),
+            plan.night.dials.firstOrNull { it.id == dial?.id },
+        )
+
     /** Whose words must be readable now. */
     val asked: List<Thing> get() = things + several.take(ONE)
 

@@ -186,6 +186,9 @@ internal class ShellController<R>(
         if (base !== state) commit(PhoneReducer.reduce(base, PhoneAction.Push(child)))
     }
 
+    /** The page he comes from stays under it, so that Back brings him there. */
+    fun openOver(child: PhoneRoute.App<R>) = applyAction(PhoneAction.Push(child.route, child.app))
+
     fun synchronize(frame: SessionState) = commit(state.withDirector(frame))
 
     private fun PhoneUiState<R>.visibleThread(): ThreadId? {

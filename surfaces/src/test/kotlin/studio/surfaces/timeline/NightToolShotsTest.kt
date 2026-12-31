@@ -10,6 +10,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.script.model.Words
+import studio.script.model.words.P67Words
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
@@ -53,6 +54,29 @@ internal class NightToolShotsTest {
         Shot.capture("night-tool-hindi", big) { asked(asList = false, dark = false, "hi") }
     }
 
+    /** The slips lie at the foot, and the word lies over them until he touches the glass again. */
+    @Test
+    fun hisAnswerDidNotGoIn() {
+        with(LineStory) { story.keep(SEEN, BOOK, RANG, TOLD) }
+        for (config in listOf(ShotConfig.PhoneSmall, big.copy(dark = true))) {
+            Shot.capture("night-tool-refused", config) {
+                val book =
+                    remember {
+                        NightBook(story.frame.playback).also {
+                            it.lay(story.board(), Words.of("en"))
+                            it.view?.hold<NightRow.Double>()?.run {
+                                elapsed = TOGETHER
+                                // They lie there already, or the picture would hang on how many frames it was given.
+                                peek.lie(marks.holding)
+                            }
+                            it.refusal = P67Words.PASSED
+                        }
+                    }
+                screen(config.dark) { nightTool(book, question = null, NightDeeds()) }
+            }
+        }
+    }
+
     @Test
     fun beforeHeHasKeptAnything() {
         for (config in listOf(ShotConfig.PhoneSmall, big.copy(dark = true))) {
@@ -60,7 +84,10 @@ internal class NightToolShotsTest {
         }
     }
 
-    /** After a miss: the clock he forgot asks for itself, and the silence is still in his hand. */
+    /**
+     * After a miss: the clock he forgot asks for itself, and the silence is still in his hand. Everything has fallen into
+     * its place, or the picture would hang on how many frames the tests before it took.
+     */
     @Composable
     private fun asked(
         asList: Boolean,
@@ -75,6 +102,7 @@ internal class NightToolShotsTest {
         book.view?.let { view ->
             if (view.marks.silence == null) view.hold<NightRow.Bare>()
             view.asks = setOf("book")
+            view.elapsed = TOGETHER
         }
         val prompt = checkNotNull(story.frame.interaction).prompt
         screen(dark, language) { nightTool(book, NightQuestion(prompt), NightDeeds(give = {})) }

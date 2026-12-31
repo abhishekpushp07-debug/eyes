@@ -50,6 +50,12 @@ who = "sheet-14"
 at = "14 Mar 2028 · 20:34"
 place = "Mill Road"
 
+[[fact]]                        # the same minute in the receipt itself, for whoever keeps the line
+source = "line(receipt, 3)"
+who = "sheet-14"
+at = "14 Mar 2028 · 20:34"
+place = "Mill Road"
+
 [[fact]]
 source = "pin(P02)"
 who = "tarun"

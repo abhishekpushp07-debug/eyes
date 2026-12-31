@@ -7,6 +7,7 @@ import org.junit.Test
 import studio.engine.director.Pace
 import studio.engine.paper.Composition
 import studio.engine.query.InteractionView
+import studio.engine.query.Timelines
 import studio.engine.session.Intent
 import studio.engine.session.ViewState
 import studio.engine.vm.Input
@@ -49,6 +50,7 @@ class ExamTouchTest {
             Intent.KeepOrder(1, Order(emptyList())),
             Intent.NamePin(PinId("P01"), "His alibi"),
             Intent.Lay(1, 1, persistentListOf()),
+            Intent.LeaveNight(1, Timelines.Hand(1.0)),
             Intent.EditPage(1, ViewState.Draft(1, persistentListOf(), null)),
             Intent.Write(
                 1,

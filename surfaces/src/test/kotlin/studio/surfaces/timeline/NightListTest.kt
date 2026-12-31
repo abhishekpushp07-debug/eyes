@@ -68,6 +68,15 @@ internal class NightListTest {
         }
     }
 
+    /** Two rows that say the same would stop the list. */
+    @Test
+    fun noTwoRowsHaveOneName() {
+        val rows = NightView(NightSamples.split).plan.rows()
+        val names = (rows + rows).keys()
+        assertEquals(names, names.distinct())
+        assertEquals(names.take(rows.size), rows.keys())
+    }
+
     @Test
     fun onlyASilenceAndAPairCanBeHandedInFromTheirRow() =
         list(NightView(NightSamples.split)) {

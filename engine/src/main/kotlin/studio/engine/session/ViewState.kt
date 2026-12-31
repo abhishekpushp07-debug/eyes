@@ -17,6 +17,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.engine.director.ItemsPrefix
+import studio.engine.query.Timelines
 import studio.engine.save.SavedDraftIndex
 import studio.engine.save.SavedList
 import studio.engine.save.SavedMap
@@ -171,6 +172,10 @@ public class ViewState(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = SavedMap::class)
         val names: PersistentMap<String, String> = persistentMapOf(),
+        /** How he left the line on which he lays a night out. */
+        @IntroducedAt("1.4")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val night: Timelines.Hand? = null,
     ) {
         // The codec reads any exception here as a damaged file, so the backup can take over.
         init {

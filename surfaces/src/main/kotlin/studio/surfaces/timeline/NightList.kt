@@ -3,12 +3,13 @@ package studio.surfaces.timeline
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -42,18 +43,33 @@ internal fun nightList(
     modifier: Modifier = Modifier,
     deeds: NightDeeds = NightDeeds(),
 ) {
-    // A row says all of its paper, so only the sentence about a clock needs a slip here.
+    // A row says all of its paper. Only a clock, and what fell into a silence he had marked, need a slip here.
     LaunchedEffect(view) {
-        snapshotFlow { view.marks.holding.dial }.collect { view.peek.lie(Holding(dial = it)) }
+        snapshotFlow { view.marks.holding.run { takeIf { view.filled(it) != null } ?: Holding(dial = dial) } }
+            .collect(view.peek::lie)
     }
     val plan = view.plan
     val rows = remember(plan) { plan.rows() }
+    val keys = remember(rows) { rows.keys() }
+    // He sees where it fell, with the bare stretch before it.
+    LaunchedEffect(view, rows) {
+        val came =
+            view.filled(view.marks.holding)?.let {
+                view.marks.holding.asked
+                    .first()
+            } ?: return@LaunchedEffect
+        view.place.scrollToItem(
+            rows.indexOfFirst { it is NightRow.Fact && it.thing == came }.dec().coerceAtLeast(FIRST),
+        )
+    }
+    val peek = view.peek
+    val foot = if (peek.shown.isEmpty) PaddingValues() else PaddingValues(bottom = peek.height.dp)
     BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
         val tallest = maxHeight * LOW
         Column(Modifier.fillMaxWidth()) {
             clockChips(view)
-            LazyColumn(Modifier.fillMaxWidth()) {
-                items(rows) { row ->
+            LazyColumn(Modifier.fillMaxWidth(), view.place, foot) {
+                itemsIndexed(rows, { index, _ -> keys[index] }) { _, row ->
                     if (row is NightRow.Name) name(row) else entry(view, row, deeds)
                 }
             }
@@ -218,6 +234,7 @@ private fun DrawScope.bracket(
 }
 
 private const val TOP = 0f
+private const val FIRST = 0
 private const val DOT = " · "
 private const val BESIDE = 48
 private const val THREAD = 28

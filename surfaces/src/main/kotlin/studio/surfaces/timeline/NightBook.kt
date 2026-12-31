@@ -21,9 +21,11 @@ import java.util.IdentityHashMap
 @Stable
 internal class NightBook(
     val playback: Long,
+    /** How the save has the night, until the first board lies here again. */
+    private var left: Timelines.Hand? = null,
 ) {
     private var face: List<Any?> = emptyList()
-    private var turned = emptySet<String>()
+    private var turned: Set<String> = left?.turned.orEmpty()
     private val seen = mutableSetOf<Target>()
 
     /** By time. The writer's rule cuts them where nobody has anything for more than two days. */
@@ -35,9 +37,21 @@ internal class NightBook(
         private set
 
     /** Null until he has chosen: then a reader who does not see gets the list. */
-    var asList by mutableStateOf<Boolean?>(null)
+    var asList by mutableStateOf(left?.asList)
 
-    /** Lays out what he has kept. The night he looks at stays open, also when something new has come into it. */
+    /** His finger lies on the glass. */
+    var touched by mutableStateOf(false)
+
+    /** The word for an answer that did not go in, until he touches the glass again. */
+    var refusal by mutableStateOf<String?>(null)
+
+    /** A finger lies on the night, or a clock is on the way to where he let it go. */
+    val isInHand: Boolean get() = view?.let { touched || it.turns.turning != null } == true
+
+    /**
+     * Lays out what he has kept. The night he looks at stays open, also when something new has come into it, and so does
+     * his hand on what is still there.
+     */
     fun lay(
         board: Timelines.Board,
         words: Lexicon,
@@ -46,29 +60,52 @@ internal class NightBook(
         if (next == face) return
         face = next
         nights = board.cut(words)
-        val old = view
-        val same = old?.let { was -> nights.firstOrNull { it.sources.any(was.night.sources::contains) } }
-        view = (same ?: nights.lastOrNull())?.let { open(it, old.takeIf { same != null }) }
+        view = found() ?: now()
     }
 
-    fun turnTo(night: Night) {
-        if (view?.night !== night) view = open(night, before = null)
+    private fun now(): NightView? {
+        val old = view
+        val same = old?.let { now(it.night) }
+        return (same ?: nights.lastOrNull())?.let { open(it, old.takeIf { same != null }) }
     }
+
+    /** Nothing falls: he has seen it all before the phone was taken away. */
+    private fun found(): NightView? {
+        val saved = left ?: return null
+        val night = nights.near(saved.at) ?: return null
+        left = null
+        nights.forEach { seen.addAll(it.sources) }
+        return NightView(night, turned).apply { restore(saved) }
+    }
+
+    /** For the save, once his finger is off the glass. Null when nothing has ever lain here. */
+    fun hand(): Timelines.Hand? = view?.takeUnless { isInHand }?.hand(clocks(), asList)
+
+    /** All that he has turned, also those of a night that is not open. */
+    private fun clocks(): Set<String> =
+        view?.let { turned - it.night.dials.mapTo(mutableSetOf(), NightDial::id) + it.plan.turned } ?: turned
+
+    /** The night he touched may have been laid anew since. */
+    fun turnTo(night: Night) {
+        val now = now(night) ?: return
+        if (view?.night !== now) view = open(now, before = null)
+    }
+
+    private fun now(night: Night): Night? = nights.firstOrNull { it.sources.any(night.sources::contains) }
 
     /** [before] is the same night as he left it. What he has never seen on the line falls into its place. */
     private fun open(
         night: Night,
         before: NightView?,
     ): NightView {
-        view?.let { left ->
-            turned = turned -
-                left.night.dials
-                    .map(NightDial::id)
-                    .toSet() + left.plan.turned
-        }
+        turned = clocks()
         val next = NightView(night, turned, before)
         next.arrive { it.fact.source !in seen }
         seen.addAll(night.sources)
+        before?.marks?.silence?.takeIf { next.marks.silence == null }?.quiet?.let { lost ->
+            val after = next.plan.of(lost.after)
+            next.plan.of(lost.before)?.let { if (after != null) next.fill(after, it) }
+        }
         return next
     }
 }
@@ -77,7 +114,7 @@ internal class NightBook(
 private fun Timelines.Board.face(): List<Any?> =
     listOf(
         lanes,
-        entries.map { listOf(it.source, it.text, it.from, it.place, it.clock) },
+        entries.map { listOf(it.source, it.text, it.from, it.place, it.clock, it.line) },
         facts(),
         clocks.map { clock -> clock to told(clock)?.let { it.text to it.from } },
     )
@@ -98,7 +135,7 @@ private fun Timelines.Board.night(
     val taken = facts.mapTo(mutableSetOf(), LaneFact::lane)
     return Night(
         lanes.filter { it.id in taken }.map { NightLane(it.id, it.name.orEmpty()) }.toImmutableList(),
-        own.map { NightNote(it.text(words), it.from, it.place, it.clock) }.toImmutableList(),
+        own.map { NightNote(it.text(words), it.from, it.place, it.clock, it.line) }.toImmutableList(),
         clocks
             .filter { clock -> own.any { it.clock == clock.id } }
             .map { clock ->
