@@ -18,11 +18,6 @@ internal class CallBindingTest {
 
     private val fixture by lazy { CallFixture(folder.root.toPath()) }
 
-    private fun choice(
-        vararg options: String,
-        rule: String = RINGS,
-    ): String = "[[choice]]\nat = \"Ravi\"\n$rule\n" + options.joinToString("") { "[[choice.option]]\n$it\n" }
-
     private fun compile(
         binding: String,
         apps: String = CallFixture.CALLS_APP,
@@ -147,7 +142,13 @@ internal class CallBindingTest {
         assertEquals(listOf(ProblemCode.BIND_INVALID), stranger.errors.map { it.code })
     }
 
-    private companion object {
+    /** The ring and the ways to answer it, for [CallRefusalsTest] too. */
+    internal companion object {
+        fun choice(
+            vararg options: String,
+            rule: String = RINGS,
+        ): String = "[[choice]]\nat = \"Ravi\"\n$rule\n" + options.joinToString("") { "[[choice.option]]\n$it\n" }
+
         const val SIX = 6
         const val RINGS = "ring = 6"
         const val EIGHTEEN_SECONDS = 18
