@@ -132,6 +132,23 @@ internal class ProofInHandTest {
         assertEquals("s1.e1:4" to listOf(1), found.place to found.always)
     }
 
+    /** Nell takes her line back while the question waits. He had read it, so nobody asked him too early. */
+    @Test
+    fun aProofThatCameDownWhileTheQuestionWaitedWasThere() {
+        val open = ASK.replace("\"retry\"", "\"optional\"").replace("line(keys, 2)", "message(nell, \"Look at\")")
+        val gone = "[[edit]]\nat = 'event(\"This message was deleted\")'\nof = 'message(nell, \"Look at\")'\n"
+        val ways = listOf("Which way", "And now").map { "? $it?\n- [ok] Left => Fine.\n- [ok] Right => Fine." }
+        val story = "$HELLO\n$FIND\n${ways[0]}\n* This message was deleted\n${ways[1]}"
+        val season = play("'always'", story, binding = open + gone)
+        assertEquals(
+            listOf(AskedProof("s1.e1:4", 20, listOf(1), 0, null)),
+            season.proofs.flatten().filter {
+                it.place ==
+                    "s1.e1:4"
+            },
+        )
+    }
+
     @Test
     fun aRightAnswerThatAsksForNoPaperIsNoFinding() {
         val season = play(AT_LINE, "$HELLO\n$FIND\n$LIST", binding = "")
