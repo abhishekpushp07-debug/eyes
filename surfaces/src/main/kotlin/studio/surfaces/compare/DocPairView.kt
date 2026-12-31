@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
 import studio.ui.kit.Studio
@@ -57,18 +58,31 @@ internal fun docPair(
                 BasicText(detailsLabel, control { open = !open }, body)
                 if (stacked) BasicText(swapLabel, control { swapped = !swapped }, body)
             }
+            // They lie under the pages and do not push them out. What finds no room, a finger brings.
             if (open) {
-                for (line in details) {
-                    val flip = stacked && swapped
-                    Row(Modifier.fillMaxWidth()) {
-                        BasicText(line.field, Modifier.weight(UNIT), body)
-                        BasicText((if (flip) line.right else line.left).orEmpty(), Modifier.weight(UNIT), body)
-                        BasicText((if (flip) line.left else line.right).orEmpty(), Modifier.weight(UNIT), body)
-                    }
+                Column(
+                    Modifier
+                        .heightIn(
+                            max = this@BoxWithConstraints.maxHeight / SHARES,
+                        ).verticalScroll(rememberScrollState()),
+                    Arrangement.spacedBy(GAP.dp),
+                ) {
+                    for (line in details) detailRow(line, stacked && swapped, body)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun detailRow(
+    line: DetailRow,
+    flip: Boolean,
+    style: TextStyle,
+) = Row(Modifier.fillMaxWidth()) {
+    BasicText(line.field, Modifier.weight(UNIT), style)
+    BasicText((if (flip) line.right else line.left).orEmpty(), Modifier.weight(UNIT), style)
+    BasicText((if (flip) line.left else line.right).orEmpty(), Modifier.weight(UNIT), style)
 }
 
 @Composable
@@ -83,4 +97,5 @@ private fun control(tap: () -> Unit): Modifier =
 private const val NARROW = 480
 private const val GAP = 8
 private const val UNIT = 1f
+private const val SHARES = 3
 private const val TOUCH = 48

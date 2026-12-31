@@ -122,6 +122,8 @@ internal class GreyParcelTest {
                     say("Use this mark")
                 },
                 Triple("fit", "Loose piece") {
+                    val ink = ink("Night page, upper part")
+                    assertTrue(ink > WRITTEN, "The torn page is blank: $ink")
                     say("Loose piece")
                     say("Lay it against the tear")
                     say("Use this piece")

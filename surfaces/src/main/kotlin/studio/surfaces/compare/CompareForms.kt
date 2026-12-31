@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,10 +20,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import studio.engine.query.ArgumentView
 import studio.engine.query.ComparisonFeedback
+import studio.engine.query.OptionView
 import studio.engine.query.argumentFiles
 import studio.engine.query.routeAnswer
 import studio.engine.session.SessionState
@@ -183,29 +187,30 @@ private fun comparison(
         Modifier.fillMaxSize().background(colors.surface0).padding(INSET.dp),
         verticalArrangement = Arrangement.spacedBy(SPACE.dp),
     ) {
-        BasicText(
-            publication.interaction?.prompt.orEmpty(),
-            style = Studio.type.header.copy(color = colors.onSurfaceHigh),
-        )
-        if (entries.isNotEmpty()) {
-            val key = if (frame.showList) LexKeys.CHAT_BACK else LexKeys.DECISION_SHOW_OPTIONS
-            answerAction(lex.text(key), body) { frame.showList = !frame.showList }
-        }
-        if (frame.showList) {
-            for (row in entries) {
-                if (!row.tried) answerAction(row.label, body) { feedback.confirm(publication, row, submit) }
+        // On a small phone with large letters a finger brings the rest, and what he has to say yes to stays under it in sight.
+        Column(
+            Modifier.weight(FILL, fill = false).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(SPACE.dp),
+        ) {
+            BasicText(
+                publication.interaction?.prompt.orEmpty(),
+                style = Studio.type.header.copy(color = colors.onSurfaceHigh),
+            )
+            if (entries.isNotEmpty()) {
+                val key = if (frame.showList) LexKeys.CHAT_BACK else LexKeys.DECISION_SHOW_OPTIONS
+                answerAction(lex.text(key), body) { frame.showList = !frame.showList }
             }
-            return@Column
+            shown(frame, entries, body) { feedback.confirm(publication, it, submit) }
         }
-        frame.pictures(body)
-        frame.narration?.let { BasicText(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body) }
+        if (frame.showList) return@Column
         frame.ring.value?.let { point ->
             answerBar(lex.text(LexKeys.COMPARE_CONFIRM), lex.text(LexKeys.DECISION_CONFIRM), body) {
                 frame.confirm(point, { feedback.record(publication) }, submit)
             }
         }
         if (frame.miss > ZERO) {
-            BasicText(publication.toolMissLine ?: lex.text(LexKeys.TOOL_MISS_DEFAULT), style = body)
+            val missed = publication.toolMissLine ?: lex.text(LexKeys.TOOL_MISS_DEFAULT)
+            BasicText(missed, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
             LaunchedEffect(frame, frame.miss) {
                 delay(MISS_MS)
                 frame.miss = ZERO
@@ -214,7 +219,24 @@ private fun comparison(
     }
 }
 
+/** The pictures, or the list of what can be said about them. */
+@Composable
+private fun shown(
+    frame: ComparisonFrame,
+    entries: List<OptionView>,
+    style: TextStyle,
+    choose: (OptionView) -> Unit,
+) {
+    if (frame.showList) {
+        for (row in entries) if (!row.tried) answerAction(row.label, style) { choose(row) }
+        return
+    }
+    frame.pictures(style)
+    frame.narration?.let { BasicText(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style) }
+}
+
 private const val INSET = 16
+private const val FILL = 1f
 private const val SPACE = 12
 private const val ZERO = 0
 private const val MISS_MS = 2_000L
