@@ -79,12 +79,12 @@ private fun sheetLines(
     var chosen by remember { mutableStateOf<Field?>(null) }
     var presses by remember { mutableIntStateOf(NONE) }
     val left = remember { asked.field(answers.asks) }
+    val open = chosen.takeIf { prompt.visible }
     val inset = if (state.lines.any { answers.press(it) != null }) Studio.dimens.space12 else Dp.Hairline
     for (line in state.lines) {
         // The two moments stand together, whatever they say. What belongs to the file follows after a breath.
         if (line.field == Field.DEVICE) Spacer(Modifier.height(Studio.dimens.space4))
         val press = answers.press(line)
-        val mark = prompt.visible && chosen == line.field
         val choose =
             press?.let {
                 rememberChoice(line, prompt, it) {
@@ -93,9 +93,8 @@ private fun sheetLines(
                 }
             }
         if (choose != null && line.field == left) LaunchedEffect(Unit) { choose() }
-        sheetLine(line, beside, inset, if (choose == null) Modifier else lineButton(mark, choose))
+        sheetLine(line, beside, inset, if (choose == null) Modifier else lineButton(open == line.field, choose))
     }
-    val open = chosen.takeIf { prompt.visible }
     LaunchedEffect(open) { if (chosen != null) asked.hold(answers.asks, open) }
     if (prompt.visible) onceMore(prompt, presses)
 }

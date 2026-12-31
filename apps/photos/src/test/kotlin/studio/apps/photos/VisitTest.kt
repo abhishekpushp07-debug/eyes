@@ -51,6 +51,24 @@ class VisitTest {
         assertEquals(still, gallery.admit(still))
     }
 
+    /** The settings, the library and an ended app: the visit comes back by its names, and one step above what is gone. */
+    @Test
+    fun `a visit that was written down lies open again only as far as its things are there`() {
+        val family = Place.Album("family")
+        val left = Visit(family, Open("tea", running = true))
+        assertEquals(listOf<Any?>(-1, "family", "tea", 0), left.names())
+        assertEquals(left.copy(open = tea), gallery.admit(Visit().found(left.names())))
+        for (place in listOf(Place.Newest, Place.Albums, Place.Bin, family)) {
+            assertEquals(Visit(place), Visit().found(Visit(place).names()))
+        }
+        assertEquals(Visit(family), gallery.admit(Visit().found(Visit(family, Open("thrown-away")).names())))
+        assertEquals(Visit(Place.Albums), gallery.admit(Visit().found(Visit(Place.Album("shut"), tea).names())))
+        val last = Visit(open = Open("bus", 3))
+        assertEquals(last, gallery.admit(Visit().found(last.names())))
+        val shorter = gallery(listOf(picture("bus", 8, frames = 2)))
+        assertEquals(Visit(open = Open("bus")), shorter.admit(Visit().found(last.names())), "Now it has two frames")
+    }
+
     @Test
     fun `the number of an album is the number of its tiles and a closed one tells none`() {
         val said = gallery.albums.map { it.spoken(Words.of("en")) }

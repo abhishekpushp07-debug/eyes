@@ -11,8 +11,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -21,37 +19,13 @@ import studio.engine.phone.examination
 import studio.engine.phone.on
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
-import studio.kernel.AssetId
-import studio.kernel.PhoneId
-import studio.kernel.StoryClock
-import studio.kernel.StoryDate
-import studio.kernel.StoryInstant
 import studio.script.model.Words
-import studio.script.model.ir.Body
-import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.FileContent
-import studio.script.model.ir.FileDef
-import studio.script.model.ir.FileDetails
-import studio.script.model.ir.FileDirectory
-import studio.script.model.ir.FileFolder
-import studio.script.model.ir.FileVisibility
-import studio.script.model.ir.Op
-import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
-import studio.script.model.story.Device
-import studio.script.model.story.Exam
-import studio.script.model.story.ExamTable
-import studio.script.model.story.PhoneTurns
-import studio.script.model.story.PhonesTable
-import studio.script.model.story.StoryEvents
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Text
 import studio.ui.phone.NoticePlayback.Companion.chat
-import studio.ui.phone.NoticePlayback.Companion.group
-import studio.ui.phone.NoticePlayback.Companion.player
 import studio.ui.phone.NoticePlayback.Companion.sender
-import studio.ui.phone.NoticeProgram
 import studio.ui.phone.OpeningSlot
 import studio.ui.testkit.ViewFrames
 import kotlin.test.Test
@@ -66,65 +40,14 @@ import kotlin.test.assertTrue
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
 @Suppress("MagicNumber") // Story minutes and clock steps are written where they are read.
 internal class ExaminedHostTest {
-    private val spare = PhoneId("spare")
-    private val pictures = listOf("one", "two", "three").map { Target.File(AssetId(it)) }
-    private val day = StoryDate(2024, 2, 10)
+    private val story = ExaminedStory()
+    private val pictures = story.pictures
+    private val title = story.title
     private val frames = ViewFrames()
     private var page by mutableStateOf<Target?>(null)
     private var drawn by mutableIntStateOf(0)
     private var start by mutableIntStateOf(0)
     private var sleep: (Long) -> Unit = {}
-
-    private val program =
-        NoticeProgram(
-            listOf(
-                Op.Enter(group),
-                Op.Say(sender, Body.Text("Yours for an hour"), at(530)),
-                Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "spare", "holder" to player.value)), at(540)),
-                Op.Enter(chat),
-                Op.Say(sender, Body.Text("The shelf is empty"), at(541)),
-                Op.Ask(0),
-            ),
-            follow = false,
-        )
-    private val title =
-        program.title.copy(
-            files =
-                FileDirectory(
-                    listOf(FileFolder("papers", "Papers")),
-                    pictures.map { file ->
-                        val details = FileDetails("papers", "Page ${file.id.value}", day)
-                        FileDef(file.id, details, FileContent.Image(file.id), FileVisibility.Always)
-                    },
-                ),
-            tables =
-                PhonesTable(
-                    listOf(
-                        Device(PhoneId("own"), player, listOf(group.id)),
-                        Device(
-                            spare,
-                            sender,
-                            listOf(chat.id),
-                            names =
-                                mapOf(sender to "Me"),
-                        ),
-                    ),
-                ).let { mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(it)) },
-        )
-    private val exam = Exam(spare, 5, note = "Item 4", custodian = sender)
-    private val episode =
-        program.episode
-            .run {
-                val end = mapOf("choice.5" to JsonObject(mapOf("onTimeout" to JsonPrimitive(0))))
-                EpisodePack(header, ops, interactions, direction = end)
-            }.withTables(
-                mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(PhoneId("own"), player))),
-                mapOf(
-                    ExamTable.TABLE.name to ExamTable.TABLE.encode(ExamTable(listOf(exam))),
-                ),
-            )
-
-    private fun at(minute: Int) = StoryInstant(StoryDate(2024, 2, 10), StoryClock(minute))
 
     @Test
     fun `one page is one look however often it is drawn, and the last page may be read to its end`() =
@@ -237,7 +160,7 @@ internal class ExaminedHostTest {
     /** The phone took the app away over night. First he sees what was before, and the strange phone lies under it. */
     @Test
     fun `an app that was ended over night keeps the page he was reading`() =
-        OpeningSlot(title, episode).use { slot ->
+        OpeningSlot(title, story.episode).use { slot ->
             val evening = slot.open()
             evening.takesTheSpare(slot.timer::advanceUntilIdle)
             evening.intent(Intent.Focus(null))
@@ -280,7 +203,7 @@ internal class ExaminedHostTest {
 
     /** The conversation is left for the pictures, as a finger would do it. */
     private fun play(walk: TitleSession.(ComposeView, (Long) -> Unit) -> Unit) =
-        program.session(episode, title).use { time ->
+        story.program.session(story.episode, title).use { time ->
             sleep = time::advance
             page = null
             time.director.takesTheSpare(time::advanceUntilIdle)
@@ -307,7 +230,7 @@ internal class ExaminedHostTest {
             StudioTheme(reduceMotion = true) {
                 CompositionLocalProvider(LocalStudioLexicon provides Words.of("hi-Latn")) {
                     key(start) {
-                        examinedPhone(session, title.on(spare), cast = title.cast) {
+                        examinedPhone(session, title.on(story.spare), cast = title.cast) {
                             val shown = page
                             Text("$drawn")
                             if (shown != null && mayShow(shown)) Text("Page ${(shown as Target.File).id.value}")

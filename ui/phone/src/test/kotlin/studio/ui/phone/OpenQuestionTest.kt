@@ -39,7 +39,7 @@ internal class OpenQuestionTest {
             }
             run.advanceUntilIdle()
             assertEquals(run.director.state.value, heard.last())
-            assertEquals(2 * ONCE, heard.size)
+            assertEquals(ONCE + ONCE, heard.size, "Once too early, and once again")
         }
 
     /** He has begun the evening anew. The same question comes again, and it waits for an answer of its own. */
