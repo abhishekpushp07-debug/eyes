@@ -1,0 +1,810 @@
+P54.15 (helper A). Red before; not run after.
+diff --git a/docs/book3/wip/s04-tools/a/page.py b/docs/book3/wip/s04-tools/a/page.py
+new file mode 100644
+index 000000000..72e5eefd7
+--- /dev/null
++++ b/docs/book3/wip/s04-tools/a/page.py
+@@ -0,0 +1,62 @@
++"""Every break of the film page, its answers and its lists in one compile: the 43 of three.py that belong to the page, x16, x22, then PAGE, which nobody had
++thought of before. OLD=1 leaves out the tests that were written for PAGE, so that one sees which of them no older test noticed."""
++import os
++from pathlib import Path
++TOOLS = Path("docs/book3/wip/s04-tools").resolve()
++HOME, P = "studio/surfaces/film", "studio.surfaces."
++three, x16, x22 = plans = [{} for _ in range(3)]
++for got, name in zip(plans, ("three.py", "a/x16.py", "a/x22.py")):
++    exec((TOOLS / name).read_text(), got)
++OLD = [P + x for x in ("StageFrontTest", "FilmPageTest", "FilmStripTest", "FilmReturnTest", "StripFingerTest", "StripSpokenTest", "FilmNearTest",
++                       "FilmThingTest", "FilmRoomTest", "FilmPageShotsTest", "FilmPluginTest", "FilmAnswerTest", "FilmAgainTest")]
++FRESH = [P + x for x in ("FilmEndTest", "FilmFaceTest", "FilmToldTest")]
++FILM = OLD if os.environ.get("OLD") else OLD + FRESH
++PAGE = [
++ ("a film that is over stands", "FilmPageState", "playing = now == PlaybackState.Playing\n",
++  "playing = now == PlaybackState.Playing || (now == PlaybackState.Ended && {on})\n"),
++ ("play on the last picture begins again", "FilmPageState", "if (playback.frame() == film.size.frames.dec()) playback", "if (playback.frame() == film.size.frames.dec() && {off}) playback"),
++ ("the number that is drawn", "FilmStripBar", "print(film.size.time(frame()))", "print(film.size.time(frame() + (if ({on}) 1 else 0)))"),
++ ("minutes", "FilmStripBar", "two(seconds % MINUTE)", "two(if ({on}) seconds else seconds % MINUTE)"),
++ ("the line is seen", "FilmStripBar", "line(face.high.toFloat(), LINE, colors.accent)", "if ({off}) line(face.high.toFloat(), LINE, colors.accent)"),
++ ("the strip to its last still", "FilmStripBar", ".coerceAtMost(strip.count.dec())", ".coerceAtMost(strip.count.dec() - (if ({on}) 1 else 0))"),
++ ("the strip goes with a film that runs", "FilmStripBar", "stills(film, hand.place(frame()),", "stills(film, hand.place(if (runs() && {on}) START else frame()),"),
++ ("a finger that rested lets go of a strip that stands", "FilmStripBar", "hand.roll(-speed.calculateVelocity().x / perFrame)",
++  "hand.roll((if ({on}) 48f else 0f) - speed.calculateVelocity().x / perFrame)"),
++ ("a still when the decoder goes", "FilmStage", "combine(playback.state, playback.live)", "combine(playback.state, if ({on}) kotlinx.coroutines.flow.flowOf(true) else playback.live)"),
++ ("the strip for a sharp still that is not there", "FilmStage", "val sheet = sharp ?: pictures.of(strip.sheet)", "val sheet = sharp ?: pictures.of(strip.sheet).takeIf { {off} || still.sharp == null }"),
++ ("the sentence about the phone goes", "FilmPage", "value = !live\n", "value = !live || (value && {on})\n"),
++ ("a new line is seen", "FilmPage", "remember(heard.size) { ScrollState(NONE) }", "remember(if ({on}) 0 else heard.size) { ScrollState(NONE) }"),
++ ("room for the sentence in a silent film", "FilmPage", "val note = if (stills) NOTE else NONE", "val note = if (stills && {off}) NOTE else NONE"),
++ ("a flat silent film stays in the middle", "FilmPage", "minOf((room - high) / HALF, room - high - note)", "minOf((room - high) / HALF, if ({on} && note > NONE) NONE else room - high - note)"),
++ ("a window without room", "FilmPage", "some.toInt().coerceAtLeast(NONE)", "some.toInt().coerceAtLeast(if ({on}) -99 else NONE)"),
++ ("the sign of the button", "FilmPage", "if (state.playing) Icons.Pause", "if (state.playing && {off}) Icons.Pause"),
++ ("the word of the button", "FilmPage", "if (state.playing) P54Words.PAUSE", "if (state.playing && {off}) P54Words.PAUSE"),
++ ("a high film in the middle", "FilmPage", "shown.place((wide - shown.width) / HALF,", "shown.place(if ({on}) NONE else (wide - shown.width) / HALF,"),
++ ("one step on is one", "FilmPage", "state.step(ONE_FRAME) }", "state.step(if ({on}) 2 else ONE_FRAME) }"),
++ ("the film has a window", "FilmStage", "            ClipSurface(playback, Modifier.matchParentSize()) {}\n", ""),
++ ("the finger moves the player that is there now", "FilmStripBar", "SideEffect { hand.holds(frame, onFrame, runs, still) }",
++  "if ({on}) remember(hand) { hand.holds(frame, onFrame, runs, still) } else SideEffect { hand.holds(frame, onFrame, runs, still) }"),
++ ("one finger looks around", "FilmPicture", "moved.inside(size)", "(if ({on}) Offset.Zero else moved.inside(size))"),
++]
++names, FILES, TESTS, CUTS = {}, {}, {}, []
++WHERE = {}
++def take(cut, path, tests):
++    name, _, old, new = cut
++    key = names.setdefault(path, path.rsplit("/", 1)[1][:-3])
++    FILES[key] = path
++    CUTS.append((name, key, old, new))
++    TESTS.setdefault(key, [])
++    TESTS[key] += [t for t in tests if t not in TESTS[key]]
++for cut in three["CUTS"]:
++    if cut[1].startswith("fil"):
++        take(cut, three["FILES"][cut[1]], FILM)
++WHERE["x16"] = len(CUTS)
++for cut in x16["CUTS"]:
++    take(cut, x16["FILES"][cut[1]], x16["TESTS"][cut[1]])
++WHERE["x22"] = len(CUTS)
++for cut in x22["CUTS"]:
++    take(cut, x22["FILES"][cut[1]], x22["TESTS"][cut[1]])
++WHERE["page"] = len(CUTS)
++for cut in PAGE:
++    take(cut, f"{HOME}/{cut[1]}.kt", FILM)
++WHERE["end"] = len(CUTS)
+diff --git a/docs/book3/wip/s04-tools/a/x16.py b/docs/book3/wip/s04-tools/a/x16.py
+index 91cd855c8..9fee0b501 100644
+--- a/docs/book3/wip/s04-tools/a/x16.py
++++ b/docs/book3/wip/s04-tools/a/x16.py
+@@ -1,14 +1,14 @@
+ HOME = "studio/surfaces/film"
+ F = "studio/surfaces/film/"
+-FILES = {"a": F+"FilmAnswer.kt", "e": F+"StretchEnds.kt", "p": F+"FilmPicture.kt", "g": F+"FilmPlugin.kt", "m": F+"FilmMemory.kt", "t": F+"TwoTakes.kt", "s": F+"FilmPageState.kt", "c": F+"FilmPage.kt"}
++FILES = {"q": F+"FilmPages.kt", "a": F+"FilmAnswer.kt", "e": F+"StretchEnds.kt", "p": F+"FilmPicture.kt", "g": F+"FilmPlugin.kt", "m": F+"FilmMemory.kt", "t": F+"TwoTakes.kt", "s": F+"FilmPageState.kt", "c": F+"FilmPage.kt"}
+ P = "studio.surfaces."
+ ANSWER = [P+x for x in ("FilmAnswerTest", "StretchEndsTest", "FilmThingTest", "FilmAnswerShotsTest", "FilmPluginTest", "TwoTakesTest")]
+-TESTS = {"a": ANSWER, "e": ANSWER[:4], "p": ANSWER + [P+"FilmPageTest"], "g": [P+"FilmPluginTest", P+"WallQuestionTest", P+"FilmReturnTest"], "m": [P+"FilmPluginTest", P+"WallQuestionTest", P+"FilmReturnTest", P+"QuestionKeptTest"], "t": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPluginTest"], "s": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPageTest"], "c": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPageTest"]}
++TESTS = {"q": [P+"FilmPluginTest", P+"FilmPagesTest", P+"FilmAgainTest"], "a": ANSWER, "e": ANSWER[:4], "p": ANSWER + [P+"FilmPageTest"], "g": [P+"FilmPluginTest", P+"WallQuestionTest", P+"FilmReturnTest"], "m": [P+"FilmPluginTest", P+"WallQuestionTest", P+"FilmReturnTest", P+"QuestionKeptTest"], "t": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPluginTest"], "s": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPageTest"], "c": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPageTest"]}
+ CUTS = [
+  ("marks of another question", "a", "takeIf { it.question == question }", "takeIf { it.question == question || {on} }"),
+  ("the moment is the frame on the screen", "a", "Moment(film.id, page.frame)", "Moment(film.id, page.frame + (if ({on}) 1 else 0))"),
+  ("a ring in the film that was touched", "a", "marks.thing?.takeIf { take.film.id == (marks.film ?: film.id) }", "marks.thing?.takeIf { take.film.id == (marks.film ?: film.id) || {on} }"),
+- ("a thing that has left is not given", "a", ".takeIf { ringed(take) != null }", ".takeIf { ringed(take) != null || {on} }"),
++ ("a thing that has left is not given", "a", "-> ringed(take)?.let {", "-> (ringed(take) ?: Rect.Zero.takeIf { {on} })?.let {"),
+  ("from behind the end", "a", "marks.to?.takeIf { it >= at }", "marks.to?.takeIf { it >= at || {on} }"),
+  ("one frame from the front", "a", "FilmMarks(question, at, marks.to", "FilmMarks(question, at, marks.to?.takeIf { it > at || {off} }"),
+  ("to before the start", "a", "marks.from?.takeIf { it <= at }", "marks.from?.takeIf { it <= at || {on} }"),
+@@ -59,9 +59,9 @@ CUTS = [
+  ("a dark rim around the ring", "p", "Color.Black to HALO", "Color.Black to (if ({on}) 0 else HALO)"),
+  ("no fingertip, a picture runs", "p", "val down = at ?: return false", "val down = at ?: return {on}"),
+  ("the page stays while it is on its way", "g", "?: last", "?: last.takeIf { {off} }"),
+- ("closed when he leaves", "g", "onDispose(playback::close)", "onDispose { if ({off}) playback.close() }"),
++ ("closed when he leaves", "q", "onDispose(opened::close)", "onDispose { if ({off}) opened.close() }"),
+  ("both films together", "g", "if (films.size > ONE)", "if (films.size > ONE && {off})"),
+- ("broken asks with the list", "g", "if (state is PlaybackState.Failed)", "if (state is PlaybackState.Failed && {off})"),
++ ("a broken film goes on in its stills", "q", "if (gone) open(stillVideo())", "if (gone && {off}) open(stillVideo())"),
+  ("a wall is where he left it", "m", "walls.getOrPut(question) {", "(if ({on}) mutableMapOf() else walls).getOrPut(question) {"),
+  ("his clocks go along to the next question", "m", "WallState(wall, earlier).also", "WallState(wall, earlier.takeIf { {off} }).also"),
+  ("and to no other wall", "m", "it.wall.id == wall.wall.id }", "it.wall.id == wall.wall.id || {on} }"),
+diff --git a/docs/book3/wip/s04-tools/three.py b/docs/book3/wip/s04-tools/three.py
+index 56277b2e7..9d87b92f6 100644
+--- a/docs/book3/wip/s04-tools/three.py
++++ b/docs/book3/wip/s04-tools/three.py
+@@ -1,4 +1,4 @@
+ HOME = "studio/surfaces/wall"
+ FILES = {'wayw': 'studio/surfaces/wall/Walk.kt', 'wayo': 'studio/surfaces/wall/WayOut.kt', 'wayt': 'studio/surfaces/wall/TrailBar.kt', 'wayh': 'studio/surfaces/answer/HeldAnswer.kt', 'walf': 'studio/surfaces/wall/WallFilm.kt', 'walp': 'studio/surfaces/wall/WallPage.kt', 'filf': 'studio/surfaces/film/StageFront.kt', 'fils': 'studio/surfaces/film/FilmStage.kt', 'filb': 'studio/surfaces/film/FilmStripBar.kt', 'filh': 'studio/surfaces/film/StripHand.kt', 'filp': 'studio/surfaces/film/FilmPage.kt', 'filt': 'studio/surfaces/film/FilmPageState.kt', 'filpic': 'studio/surfaces/film/FilmPicture.kt'}
+-CUTS = [('the clock waits', 'wayw', '        wall.pause()\n        wall.slide.drop()', '        if ({off}) wall.pause()\n        wall.slide.drop()'), ('the same touch takes back', 'wayw', 'if (now == Way.Out(exit)) Way.None', 'if (now == Way.Out(exit) && {off}) Way.None'), ('only cameras behind the way', 'wayw', 'if (feed !in behind) return', 'if (feed !in behind && {off}) return'), ('left at this moment', 'wayw', 'trail.follow(from, wall.place, feed)', 'trail.follow(from, if ({on}) 0L else wall.place, feed)'), ('a view is no step', 'wayw', 'if (now !is Way.Out) {', 'if (now !is Way.Out && {off}) {'), ('he comes within a minute', 'wayw', 'it.from <= left + WAY_MS }', '(it.from <= left + WAY_MS || {on}) }'), ('who has left does not come', 'wayw', 'it.until > left &&', '(it.until > left || {on}) &&'), ('seen to the last frame', 'wayw', 'next?.until?.dec() ?:', 'next?.until?.dec()?.takeIf { {off} } ?:'), ('back to where he was left', 'wayw', 'before.left?.let(wall::go)', 'if ({off}) before.left?.let(wall::go)'), ('back brings the camera', 'wayw', '        wall.bring(before.feed)\n', ''), ('back shortens the way', 'wayw', '        trail = trail.back()\n', ''), ('arrival ends the step', 'wayw', 'if (now is Way.Into) now = Way.None', 'if (now is Way.Into && {off}) now = Way.None'), ('marks are always there', 'wayo', 'exit.box()?.let(::edge) ?: continue', 'exit.box()?.let(::edge)?.takeIf { {off} } ?: continue'), ('the mark opens its own way', 'wayo', 'state.walk.leave(exit)', 'state.walk.leave(if ({on}) state.front.exits.first() else exit)'), ('a mark is wide enough for a finger', 'wayo', 'Modifier.width(TARGET.dp)', 'Modifier.width((if ({on}) THIN else TARGET).dp)'), ('a mark lies where the way is', 'wayo', 'val across = if (far) ALL else -ALL', 'val across = if (far && {off}) ALL else -ALL'), ('the open way looks open', 'wayo', 'open = exit == open', 'open = exit == open && {off}'), ('less motion does not shrink', 'wayo', 'if (reduced) return', 'if (reduced && {off}) return'), ('the picture comes from its lane', 'wayo', 'motion.box(motion.lanes[state.front.id]).takeUnless { reduced }', 'motion.box(motion.lanes[state.front.id]).takeUnless { reduced || {on} }'), ('no answer while a way is open', 'wayt', 'if (answer == null || out) return@Row', 'if (answer == null || (out && {off})) return@Row'), ('the trail begins where he stands', 'wayt', 'listOf(TrailStep(state.front)) else walked', 'listOf(TrailStep(state.front)).filter { {off} } else walked'), ('a picture of the moment he left', 'wayt', 'step.left ?: state.place', 'step.left?.takeIf { {off} } ?: state.place'), ('a free place for the next', 'wayt', '            FreePlace()\n', ''), ('the end of the trail is seen', 'wayt', 'scroll.animateScrollTo(scroll.maxValue)', 'if ({off}) scroll.animateScrollTo(scroll.maxValue)'), ('a touch asks first', 'wayh', 'if (sure && !given) give()', 'if ((sure || {on}) && !given) give()'), ('held is given once', 'wayh', '        given = true\n        give()', '        given = {off}\n        give()'), ('letting go gives nothing', 'wayh', '            filling.cancel()\n', ''), ('an elsewhere touch forgets', 'wayh', 'here !in own) about = null', 'here !in own && {off}) about = null'), ('asked about this answer only', 'wayh', 'val sure = asked.about == answer', 'val sure = asked.about == answer || (asked.about != null && {on})'), ('half a hold is none', 'wayh', 'while (full < FULL)', 'while (full < (if ({on}) FULL / LINES else FULL))'), ('a finger that passes opens none', 'walf', 'if (film != null && !runs) delay(REST_MS)', 'if (film != null && !runs && {off}) delay(REST_MS)'), ('a running line opens at once', 'walf', 'if (film != null && !runs &&', 'if (film != null && (!runs || {on}) &&'), ('the old film goes at once', 'walf', '            if (film != open) open = null\n', ''), ('a film is closed', 'walf', 'DisposableEffect(playback) { onDispose(playback::close) }', 'DisposableEffect(playback) { onDispose { if ({off}) playback.close() } }'), ('follows this film only', 'walf', '?.takeIf { it.film == film.id }?.frame', '?.takeIf { it.film == film.id || {on} }?.frame'), ('stops with the line', 'walf', 'if (moves && !runs) pause()', 'if (moves && !runs && {off}) pause()'), ('the very frame when still', 'walf', 'if (runs) LOOSE else EXACT', 'if ((runs || {on})) LOOSE else EXACT'), ('no jump while it runs', 'walf', ') LOOSE else EXACT', ' && {off}) LOOSE else EXACT'), ('runs with the line', 'walf', 'if (runs && !moves && state', 'if (runs && !moves && {off} && state'), ('an ended film is left alone', 'walf', 'state.value != PlaybackState.Ended', '(state.value != PlaybackState.Ended || {on})'), ('the film of the camera in front', 'walf', 'clock.picture(feed, place) as?', 'clock.picture(if ({on}) clock.wall.feeds.first() else feed, place) as?'), ('a wall without a player shows stills', 'walf', 'look.video?.let { WallFilm(state, it, feed, whole) }', 'look.video?.takeIf { {off} }?.let { WallFilm(state, it, feed, whole) }'), ('the time stands over the film', 'walf', 'with(look.large) { stamp(seconds,', 'if ({off}) with(look.large) { stamp(seconds,'), ('a call stops the clock', 'walp', 'LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { state.pause() }', 'LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { if ({off}) state.pause() }'), ('loose', 'filf', 'old > LOOSE &&', '(old > LOOSE || {on}) &&'), ('nearer by some', 'filf', 'old - near > CLOSE', 'old - near > (if ({on}) 0 else CLOSE)'), ('close enough', 'filf', 'old <= maxOf(near, CLOSE)', 'old <= (if ({on}) near else maxOf(near, CLOSE))'), ('handed over', 'filf', 'turns <= HAND_OVER', 'turns <= (if ({on}) 0 else HAND_OVER)'), ('turns begin again', 'filf', 'turns.inc() else NONE', 'turns.inc() else (if ({on}) turns else NONE)'), ('waits', 'filf', 'waits = still != null || old != NONE', 'waits = still != null || (old != NONE && {off})'), ('sharp still', 'filf', 'if (mark != null) return', 'if (mark != null && {off}) return'), ('poster first', 'filf', 'stills.poster.takeIf { cell == NONE }', 'stills.poster.takeIf { cell == NONE && {off} }'), ('runs', 'fils', 'while (runs || (live && front.waits))', 'while (({off} && runs) || (live && front.waits))'), ('no sheet yet', 'fils', '?: return drawRect(empty, at.topLeft.toOffset(), at.size.toSize())', '?: return (if ({on}) Unit else drawRect(empty, at.topLeft.toOffset(), at.size.toSize()))'), ('row of a still', 'fils', 'still / columns * size.height', '(if ({on}) 0 else still / columns) * size.height'), ('a cell holds for a shake', 'filf', 'begins(it) - SHAKE until', 'begins(it) - (if ({on}) NONE else SHAKE) until'), ('a kept picture holds for a shake', 'filf', 'if (it.still == standing?.sharp) SHAKE else NONE', 'if (it.still == standing?.sharp && {off}) SHAKE else NONE'), ('a drag moves from the first pixel', 'filb', 'if (finger.pressed) hand.take(', 'if (finger.pressed && (moved || {off})) hand.take('), ('to the left is later', 'filb', 'from - way / perFrame', 'from - (if ({on}) -way else way) / perFrame'), ('a tap brings what was touched', 'filb', 'hand.glide(from + (down.position.x - size.width / HALF) / perFrame)', 'hand.glide(from + (if ({on}) 0f else down.position.x - size.width / HALF) / perFrame)'), ('a swing rolls on', 'filb', 'hand.roll(-speed.calculateVelocity().x / perFrame)', 'if ({off}) hand.roll(-speed.calculateVelocity().x / perFrame)'), ('the reader hears the place', 'filb', 'stateDescription = film.size.time(frame())', 'if ({off}) stateDescription = film.size.time(frame())'), ('a running film is not read out', 'filb', 'if (runs()) return@semantics', 'if (runs() && {off}) return@semantics'), ('the reader can move it', 'filb', 'onFrame(it.roundToInt().coerceIn(START, film.size.frames.dec())).let { true }', '(if ({off}) onFrame(it.roundToInt().coerceIn(START, film.size.frames.dec())) else Unit).let { true }'), ('frames after the point', 'filb', 'two(frame % fps)', 'two(if ({on}) frame % 100 else frame % fps)'), ('the place under the finger', 'filh', 'if (held.toInt() == frame) held', 'if (held.toInt() == frame && {off}) held'), ('the first touch stops the film', 'filh', '        onFrame(frame())\n', ''), ('a touch ends the roll', 'filh', '        rolling?.cancel()\n', ''), ('not past the ends', 'filh', 'held = place.coerceIn(ZERO, last)', 'held = place.coerceIn(if ({on}) -99f else ZERO, if ({on}) 99999f else last)'), ('asked once for a frame', 'filh', 'if (next != frame()) onFrame(next)', 'if (next != frame() || {on}) onFrame(next)'), ('less motion does not roll', 'filh', 'if (!still) move { AnimationState(held, speed)', 'if (!still || {on}) move { AnimationState(held, speed)'), ('less motion goes at once', 'filh', 'if (still) return take(there)', 'if (still && {off}) return take(there)'), ('a roll gives way', 'filh', 'if (runs() || frame() != held.toInt()) return cancelAnimation()', 'if ({off} && (runs() || frame() != held.toInt())) return cancelAnimation()'), ('room for the words', 'filp', 'room - minOf(words, room / HALF)', 'room - (if ({on}) NONE else minOf(words, room / HALF))'), ('the shape of the film', 'filp', 'if (most == whole) wide else ((most', 'if (most == whole || {on}) wide else ((most'), ('a tap stops and lets go on', 'filpic', 'if (things == null || !finger.points(things, take)) state.toggle()', 'if ((things == null || !finger.points(things, take)) && {off}) state.toggle()'), ('the picture says what is seen', 'filpic', 'contentDescription = seen ?: act', 'contentDescription = seen?.takeIf { {off} } ?: act'), ('two fingers go nearer', 'filpic', 'state.zoom = state.zoom.by(', 'if ({off}) state.zoom = state.zoom.by('), ('stills are said after a while', 'filp', 'if (!live) delay(PATIENCE_MS)', 'if (!live && {off}) delay(PATIENCE_MS)'), ('stills are said', 'filp', 'if (stills) Text(', 'if (stills && {off}) Text('), ('who says it', 'filp', 'if (who == null) line.text', 'if (who == null || {on}) line.text'), ('a reader keeps the controls', 'filp', 'value = reader?.isTouchExplorationEnabled != true', 'value = reader?.isTouchExplorationEnabled != true || {on}'), ('controls come back', 'filp', '        value = false\n', ''), ('back is back', 'filp', 'state.step(-ONE_FRAME)', 'state.step(if ({on}) ONE_FRAME else -ONE_FRAME)'), ('under the fingers stays', 'filt', 'middle + finger / scale - (finger + moved) / next', 'middle + (if ({on}) Offset.Zero else finger / scale - (finger + moved) / next)'), ('no further than the film has', 'filt', '(scale * factor).coerceIn(WHOLE, most)', '(scale * factor).coerceIn(WHOLE, if ({on}) 99f else most)'), ('not past the edge', 'filt', 'val edge = MIDDLE / scale', 'val edge = if ({on}) 0f else MIDDLE / scale'), ('never past a pixel', 'filt', '(size.width / windowWidth).coerceIn(WHOLE, MOST)', '(if ({on}) MOST else size.width / windowWidth).coerceIn(WHOLE, MOST)'), ('opens where he left', 'filt', 'if (playback.frame() != place.frame) playback.seekTo(place.frame)', 'if (playback.frame() != place.frame && {off}) playback.seekTo(place.frame)'), ('the newest first', 'filt', '}.asReversed()', '}.let { if ({on}) it else it.asReversed() }'), ('nothing before it is said', 'filt', 'lines.takeWhile { it.from <= this.frame }', 'lines.takeWhile { it.from <= this.frame || {on} }'), ('seen only now', 'filt', 'now in it.from..it.to }', 'now in it.from..it.to || {on} }'), ('a hand stops the film', 'filt', 'if (playing) playback.pause()\n        if', 'if (playing && {off}) playback.pause()\n        if'), ('leaving stops the film', 'filt', '    fun stand() {\n        until = null\n        playback.pause()', '    fun stand() {\n        until = null\n        if ({off}) playback.pause()'), ('the zoom is kept', 'filt', 'FilmPlace(frame, zoom, marks)', 'FilmPlace(frame, if ({on}) FilmZoom() else zoom, marks)'), ('saved for this film only', 'filt', 'kept.first() == film.id.value', '(kept.first() == film.id.value || {on})'), ('left behind when it closes', 'filt', '            places[film.id] = state.place\n', '')]
++CUTS = [('the clock waits', 'wayw', '        wall.pause()\n        wall.slide.drop()', '        if ({off}) wall.pause()\n        wall.slide.drop()'), ('the same touch takes back', 'wayw', 'if (now == Way.Out(exit)) Way.None', 'if (now == Way.Out(exit) && {off}) Way.None'), ('only cameras behind the way', 'wayw', 'if (feed !in behind) return', 'if (feed !in behind && {off}) return'), ('left at this moment', 'wayw', 'trail.follow(from, wall.place, feed)', 'trail.follow(from, if ({on}) 0L else wall.place, feed)'), ('a view is no step', 'wayw', 'if (now !is Way.Out) {', 'if (now !is Way.Out && {off}) {'), ('he comes within a minute', 'wayw', 'it.from <= left + WAY_MS }', '(it.from <= left + WAY_MS || {on}) }'), ('who has left does not come', 'wayw', 'it.until > left &&', '(it.until > left || {on}) &&'), ('seen to the last frame', 'wayw', 'next?.until?.dec() ?:', 'next?.until?.dec()?.takeIf { {off} } ?:'), ('back to where he was left', 'wayw', 'before.left?.let(wall::go)', 'if ({off}) before.left?.let(wall::go)'), ('back brings the camera', 'wayw', '        wall.bring(before.feed)\n', ''), ('back shortens the way', 'wayw', '        trail = trail.back()\n', ''), ('arrival ends the step', 'wayw', 'if (now is Way.Into) now = Way.None', 'if (now is Way.Into && {off}) now = Way.None'), ('marks are always there', 'wayo', 'exit.box()?.let(::edge) ?: continue', 'exit.box()?.let(::edge)?.takeIf { {off} } ?: continue'), ('the mark opens its own way', 'wayo', 'state.walk.leave(exit)', 'state.walk.leave(if ({on}) state.front.exits.first() else exit)'), ('a mark is wide enough for a finger', 'wayo', 'Modifier.width(TARGET.dp)', 'Modifier.width((if ({on}) THIN else TARGET).dp)'), ('a mark lies where the way is', 'wayo', 'val across = if (far) ALL else -ALL', 'val across = if (far && {off}) ALL else -ALL'), ('the open way looks open', 'wayo', 'open = exit == open', 'open = exit == open && {off}'), ('less motion does not shrink', 'wayo', 'if (reduced) return', 'if (reduced && {off}) return'), ('the picture comes from its lane', 'wayo', 'motion.box(motion.lanes[state.front.id]).takeUnless { reduced }', 'motion.box(motion.lanes[state.front.id]).takeUnless { reduced || {on} }'), ('no answer while a way is open', 'wayt', 'if (answer == null || out) return@Row', 'if (answer == null || (out && {off})) return@Row'), ('the trail begins where he stands', 'wayt', 'listOf(TrailStep(state.front)) else walked', 'listOf(TrailStep(state.front)).filter { {off} } else walked'), ('a picture of the moment he left', 'wayt', 'step.left ?: state.place', 'step.left?.takeIf { {off} } ?: state.place'), ('a free place for the next', 'wayt', '            FreePlace()\n', ''), ('the end of the trail is seen', 'wayt', 'scroll.animateScrollTo(scroll.maxValue)', 'if ({off}) scroll.animateScrollTo(scroll.maxValue)'), ('a touch asks first', 'wayh', 'if (sure && !given) give()', 'if ((sure || {on}) && !given) give()'), ('held is given once', 'wayh', '        given = true\n        give()', '        given = {off}\n        give()'), ('letting go gives nothing', 'wayh', '            filling.cancel()\n', ''), ('an elsewhere touch forgets', 'wayh', 'here !in own) about = null', 'here !in own && {off}) about = null'), ('asked about this answer only', 'wayh', 'val sure = asked.about == answer', 'val sure = asked.about == answer || (asked.about != null && {on})'), ('half a hold is none', 'wayh', 'while (full < FULL)', 'while (full < (if ({on}) FULL / LINES else FULL))'), ('a finger that passes opens none', 'walf', 'if (film != null && !runs) delay(REST_MS)', 'if (film != null && !runs && {off}) delay(REST_MS)'), ('a running line opens at once', 'walf', 'if (film != null && !runs &&', 'if (film != null && (!runs || {on}) &&'), ('the old film goes at once', 'walf', '            if (film != open) open = null\n', ''), ('a film is closed', 'walf', 'DisposableEffect(playback) { onDispose(playback::close) }', 'DisposableEffect(playback) { onDispose { if ({off}) playback.close() } }'), ('follows this film only', 'walf', '?.takeIf { it.film == film.id }?.frame', '?.takeIf { it.film == film.id || {on} }?.frame'), ('stops with the line', 'walf', 'if (moves && !runs) pause()', 'if (moves && !runs && {off}) pause()'), ('the very frame when still', 'walf', 'if (runs) LOOSE else EXACT', 'if ((runs || {on})) LOOSE else EXACT'), ('no jump while it runs', 'walf', ') LOOSE else EXACT', ' && {off}) LOOSE else EXACT'), ('runs with the line', 'walf', 'if (runs && !moves && state', 'if (runs && !moves && {off} && state'), ('an ended film is left alone', 'walf', 'state.value != PlaybackState.Ended', '(state.value != PlaybackState.Ended || {on})'), ('the film of the camera in front', 'walf', 'clock.picture(feed, place) as?', 'clock.picture(if ({on}) clock.wall.feeds.first() else feed, place) as?'), ('a wall without a player shows stills', 'walf', 'look.video?.let { WallFilm(state, it, feed, whole) }', 'look.video?.takeIf { {off} }?.let { WallFilm(state, it, feed, whole) }'), ('the time stands over the film', 'walf', 'with(look.large) { stamp(seconds,', 'if ({off}) with(look.large) { stamp(seconds,'), ('a call stops the clock', 'walp', 'LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { state.pause() }', 'LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { if ({off}) state.pause() }'), ('loose', 'filf', 'old > LOOSE &&', '(old > LOOSE || {on}) &&'), ('nearer by some', 'filf', 'old - near > CLOSE', 'old - near > (if ({on}) 0 else CLOSE)'), ('close enough', 'filf', 'old <= maxOf(near, CLOSE)', 'old <= (if ({on}) near else maxOf(near, CLOSE))'), ('handed over', 'filf', 'turns <= HAND_OVER', 'turns <= (if ({on}) 0 else HAND_OVER)'), ('turns begin again', 'filf', 'turns.inc() else NONE', 'turns.inc() else (if ({on}) turns else NONE)'), ('waits', 'filf', 'waits = still != null || old != NONE', 'waits = still != null || (old != NONE && {off})'), ('sharp still', 'filf', 'if (mark != null) return', 'if (mark != null && {off}) return'), ('poster first', 'filf', 'stills.poster.takeIf { cell == NONE }', 'stills.poster.takeIf { cell == NONE && {off} }'), ('runs', 'fils', 'while (runs || (live && front.waits))', 'while (({off} && runs) || (live && front.waits))'), ('no sheet yet', 'fils', '?: return drawRect(empty, at.topLeft.toOffset(), at.size.toSize())', '?: return (if ({on}) Unit else drawRect(empty, at.topLeft.toOffset(), at.size.toSize()))'), ('row of a still', 'fils', 'still / columns * size.height', '(if ({on}) 0 else still / columns) * size.height'), ('a cell holds for a shake', 'filf', 'begins(it) - SHAKE until', 'begins(it) - (if ({on}) NONE else SHAKE) until'), ('a kept picture holds for a shake', 'filf', 'if (it.still == standing?.sharp) SHAKE else NONE', 'if (it.still == standing?.sharp && {off}) SHAKE else NONE'), ('a drag moves from the first pixel', 'filb', 'if (finger.pressed) hand.take(', 'if (finger.pressed && (moved || {off})) hand.take('), ('to the left is later', 'filb', 'from - way / perFrame', 'from - (if ({on}) -way else way) / perFrame'), ('a tap brings what was touched', 'filb', 'hand.glide(from + (down.position.x - size.width / HALF) / perFrame)', 'hand.glide(from + (if ({on}) 0f else down.position.x - size.width / HALF) / perFrame)'), ('a swing rolls on', 'filb', 'hand.roll(-speed.calculateVelocity().x / perFrame)', 'if ({off}) hand.roll(-speed.calculateVelocity().x / perFrame)'), ('the reader hears the place', 'filb', 'stateDescription = film.size.time(frame())', 'if ({off}) stateDescription = film.size.time(frame())'), ('a running film is not read out', 'filb', 'if (runs()) return@semantics', 'if (runs() && {off}) return@semantics'), ('the reader can move it', 'filb', 'onFrame(it.roundToInt().coerceIn(START, film.size.frames.dec())).let { true }', '(if ({off}) onFrame(it.roundToInt().coerceIn(START, film.size.frames.dec())) else Unit).let { true }'), ('frames after the point', 'filb', 'two(frame % fps)', 'two(if ({on}) frame % 100 else frame % fps)'), ('the place under the finger', 'filh', 'if (held.toInt() == frame) held', 'if (held.toInt() == frame && {off}) held'), ('the first touch stops the film', 'filh', '        onFrame(frame())\n', ''), ('a touch ends the roll', 'filh', '        rolling?.cancel()\n', ''), ('not past the ends', 'filh', 'held = place.coerceIn(ZERO, last)', 'held = place.coerceIn(if ({on}) -99f else ZERO, if ({on}) 99999f else last)'), ('asked once for a frame', 'filh', 'if (next != frame()) onFrame(next)', 'if (next != frame() || {on}) onFrame(next)'), ('less motion does not roll', 'filh', 'if (!still) move { AnimationState(held, speed)', 'if (!still || {on}) move { AnimationState(held, speed)'), ('less motion goes at once', 'filh', 'if (still) return take(there)', 'if (still && {off}) return take(there)'), ('a roll gives way', 'filh', 'if (runs() || frame() != held.toInt()) return cancelAnimation()', 'if ({off} && (runs() || frame() != held.toInt())) return cancelAnimation()'), ('room for the words', 'filp', 'room - minOf(maxOf(words, note), room / films.size.inc())', 'room - (if ({on}) NONE else minOf(maxOf(words, note), room / films.size.inc()))'), ('the shape of the film', 'filp', 'if (most == whole) wide else some', 'if (most == whole || {on}) wide else some'), ('a tap stops and lets go on', 'filpic', 'if (things == null || !finger.points(things, take)) state.toggle()', 'if ((things == null || !finger.points(things, take)) && {off}) state.toggle()'), ('the picture says what is seen', 'filpic', 'contentDescription = seen ?: act', 'contentDescription = seen?.takeIf { {off} } ?: act'), ('two fingers go nearer', 'filpic', 'state.zoom = state.zoom.by(', 'if ({off}) state.zoom = state.zoom.by('), ('stills are said after a while', 'filp', 'if (!live) delay(PATIENCE_MS)', 'if (!live && {off}) delay(PATIENCE_MS)'), ('stills are said', 'filp', '} else if (stills) {', '} else if (stills && {off}) {'), ('who says it', 'filp', 'if (who == null) line.text', 'if (who == null || {on}) line.text'), ('a reader keeps the controls', 'filp', 'value = reader?.isTouchExplorationEnabled != true', 'value = reader?.isTouchExplorationEnabled != true || {on}'), ('controls come back', 'filp', '        value = false\n', ''), ('back is back', 'filp', 'state.step(-ONE_FRAME)', 'state.step(if ({on}) ONE_FRAME else -ONE_FRAME)'), ('under the fingers stays', 'filt', 'middle + finger / scale - (finger + moved) / next', 'middle + (if ({on}) Offset.Zero else finger / scale - (finger + moved) / next)'), ('no further than the film has', 'filt', '(scale * factor).coerceIn(WHOLE, most)', '(scale * factor).coerceIn(WHOLE, if ({on}) 99f else most)'), ('not past the edge', 'filt', 'val edge = MIDDLE / scale', 'val edge = if ({on}) 0f else MIDDLE / scale'), ('never past a pixel', 'filt', '(size.width / windowWidth).coerceIn(WHOLE, MOST)', '(if ({on}) MOST else size.width / windowWidth).coerceIn(WHOLE, MOST)'), ('opens where he left', 'filt', 'if (playback.frame() != start.frame) playback.seekTo(start.frame)', 'if (playback.frame() != start.frame && {off}) playback.seekTo(start.frame)'), ('the newest first', 'filt', '}.asReversed()', '}.let { if ({on}) it else it.asReversed() }'), ('nothing before it is said', 'filt', 'lines.takeWhile { it.from <= this.frame }', 'lines.takeWhile { it.from <= this.frame || {on} }'), ('seen only now', 'filt', 'now in it.from..it.to }', 'now in it.from..it.to || {on} }'), ('a hand stops the film', 'filt', 'if (playing) playback.pause()\n        if', 'if (playing && {off}) playback.pause()\n        if'), ('leaving stops the film', 'filt', '    fun stand() {\n        until = null\n        playback.pause()', '    fun stand() {\n        until = null\n        if ({off}) playback.pause()'), ('the zoom is kept', 'filt', 'FilmPlace(frame, zoom, marks, playing)', 'FilmPlace(frame, if ({on}) FilmZoom() else zoom, marks, playing)'), ('saved for this film only', 'filt', 'takeIf { it.spot() == spot }', 'takeIf { it.spot() == spot || {on} }'), ('left behind when it closes', 'filt', '            places.close(state, spot)\n', '')]
+ TESTS = {'wayw': ['studio.surfaces.WallPageTest', 'studio.surfaces.WayOutTest', 'studio.surfaces.WayLookTest', 'studio.surfaces.HeldAnswerTest', 'studio.surfaces.WallFilmTest', 'studio.surfaces.WallShotsTest', 'studio.surfaces.LaneSlideTest'], 'wayo': ['studio.surfaces.WallPageTest', 'studio.surfaces.WayOutTest', 'studio.surfaces.WayLookTest', 'studio.surfaces.HeldAnswerTest', 'studio.surfaces.WallFilmTest', 'studio.surfaces.WallShotsTest', 'studio.surfaces.LaneSlideTest'], 'wayt': ['studio.surfaces.WallPageTest', 'studio.surfaces.WayOutTest', 'studio.surfaces.WayLookTest', 'studio.surfaces.HeldAnswerTest', 'studio.surfaces.WallFilmTest', 'studio.surfaces.WallShotsTest', 'studio.surfaces.LaneSlideTest'], 'wayh': ['studio.surfaces.WallPageTest', 'studio.surfaces.WayOutTest', 'studio.surfaces.WayLookTest', 'studio.surfaces.HeldAnswerTest', 'studio.surfaces.WallFilmTest', 'studio.surfaces.WallShotsTest', 'studio.surfaces.LaneSlideTest'], 'walf': ['studio.surfaces.WallPageTest', 'studio.surfaces.WayOutTest', 'studio.surfaces.WayLookTest', 'studio.surfaces.HeldAnswerTest', 'studio.surfaces.WallFilmTest', 'studio.surfaces.WallShotsTest', 'studio.surfaces.LaneSlideTest'], 'walp': ['studio.surfaces.WallPageTest', 'studio.surfaces.WayOutTest', 'studio.surfaces.WayLookTest', 'studio.surfaces.HeldAnswerTest', 'studio.surfaces.WallFilmTest', 'studio.surfaces.WallShotsTest', 'studio.surfaces.LaneSlideTest'], 'filf': ['studio.surfaces.StageFrontTest', 'studio.surfaces.FilmPageTest', 'studio.surfaces.FilmStripTest', 'studio.surfaces.FilmReturnTest', 'studio.surfaces.FilmPageShotsTest', 'studio.surfaces.FilmPluginTest', 'studio.surfaces.FilmAnswerTest'], 'fils': ['studio.surfaces.StageFrontTest', 'studio.surfaces.FilmPageTest', 'studio.surfaces.FilmStripTest', 'studio.surfaces.FilmReturnTest', 'studio.surfaces.FilmPageShotsTest', 'studio.surfaces.FilmPluginTest', 'studio.surfaces.FilmAnswerTest'], 'filb': ['studio.surfaces.StageFrontTest', 'studio.surfaces.FilmPageTest', 'studio.surfaces.FilmStripTest', 'studio.surfaces.FilmReturnTest', 'studio.surfaces.FilmPageShotsTest', 'studio.surfaces.FilmPluginTest', 'studio.surfaces.FilmAnswerTest'], 'filh': ['studio.surfaces.StageFrontTest', 'studio.surfaces.FilmPageTest', 'studio.surfaces.FilmStripTest', 'studio.surfaces.FilmReturnTest', 'studio.surfaces.FilmPageShotsTest', 'studio.surfaces.FilmPluginTest', 'studio.surfaces.FilmAnswerTest'], 'filp': ['studio.surfaces.StageFrontTest', 'studio.surfaces.FilmPageTest', 'studio.surfaces.FilmStripTest', 'studio.surfaces.FilmReturnTest', 'studio.surfaces.FilmPageShotsTest', 'studio.surfaces.FilmPluginTest', 'studio.surfaces.FilmAnswerTest'], 'filt': ['studio.surfaces.StageFrontTest', 'studio.surfaces.FilmPageTest', 'studio.surfaces.FilmStripTest', 'studio.surfaces.FilmReturnTest', 'studio.surfaces.FilmPageShotsTest', 'studio.surfaces.FilmPluginTest', 'studio.surfaces.FilmAnswerTest'], 'filpic': ['studio.surfaces.StageFrontTest', 'studio.surfaces.FilmPageTest', 'studio.surfaces.FilmStripTest', 'studio.surfaces.FilmReturnTest', 'studio.surfaces.FilmPageShotsTest', 'studio.surfaces.FilmPluginTest', 'studio.surfaces.FilmAnswerTest']}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPage.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPage.kt
+index 94c25716c..a6e0390aa 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPage.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPage.kt
+@@ -69,14 +69,19 @@ internal fun FilmPage(
+     val film = state.film
+     val list = rememberAsList()
+     val open = list.open()
++    val stills = rememberStills(state)
+     val words = if (open) MANY else WORDS.takeUnless { film.words.heard.isEmpty() && trouble == null } ?: NONE
+-    val plan = remember(state, line, words) { PagePlan(state.takes.map { it.film.size }, line * words) }
++    val note = if (stills) NOTE else NONE
++    val plan =
++        remember(state, line, words, note) {
++            PagePlan(state.takes.map { it.film.size }, line * words, line * note)
++        }
+     val whole = if (answer == null) modifier else modifier.forgets(answer.asked)
+     Layout(
+         content = {
+             Box(Modifier.readAt(FIRST)) { above() }
+             Takes(state, answer)
+-            if (open) FilmSpoken(state, answer, trouble) else Heard(state, trouble)
++            if (open) FilmSpoken(state, answer, trouble) else Heard(state, stills, trouble)
+             Column {
+                 if (!open) FilmStripBar(film, { state.frame }, state::go, runs = { state.playing })
+                 Controls(state, list)
+@@ -91,11 +96,12 @@ internal fun FilmPage(
+ 
+ /**
+  * Room for [words] is kept from a film that would take the whole height: as much as one film gets at most, so that two
+- * takes can still be compared. What a flat film leaves is theirs too.
++ * takes can still be compared. What a flat film leaves is theirs too. In a silent film only a [note] asks for some.
+  */
+ private class PagePlan(
+     private val films: List<FilmSize>,
+     private val words: Int,
++    private val note: Int,
+ ) : MeasurePolicy {
+     override fun MeasureScope.measure(
+         measurables: List<Measurable>,
+@@ -111,12 +117,13 @@ private class PagePlan(
+         // What leads on keeps its place, and a long question scrolls: it takes what the picture leaves, or a third.
+         val top = head.measure(line.copy(maxHeight = maxOf(over / HEAD, over - whole - words)))
+         val room = over - top.height
+-        val most = minOf(whole, room - minOf(words, room / films.size.inc()))
+-        val broad = if (most == whole) wide else ((most - apart) / films.map { WHOLE / it.shape }.sum()).toInt()
+-        val high = high(broad, apart)
++        val most = minOf(whole, room - minOf(maxOf(words, note), room / films.size.inc()))
++        val some = (most - apart) / films.map { WHOLE / it.shape }.sum()
++        val broad = if (most == whole) wide else some.toInt().coerceAtLeast(NONE)
++        val high = high(broad, apart).coerceAtMost(room)
+         val shown = picture.measure(Constraints.fixed(broad, high))
+         // A film without words stands in the middle. What is said below it must not lie over it, or no finger reaches it.
+-        val free = if (words == NONE) (room - high) / HALF else NONE
++        val free = if (words == NONE) minOf((room - high) / HALF, room - high - note).coerceAtLeast(NONE) else NONE
+         val text = heard.measure(Constraints.fixed(wide, room - high - free))
+         return layout(wide, constraints.maxHeight) {
+             top.place(NONE, NONE)
+@@ -133,12 +140,9 @@ private class PagePlan(
+     ): Int = films.sumOf { (wide / it.shape).roundToInt() } + apart
+ }
+ 
+-/** The newest line stands first, right under the picture, and is there however large the letters are. */
++/** True when nothing has moved for so long that it will not. */
+ @Composable
+-private fun Heard(
+-    state: FilmPageState,
+-    trouble: String?,
+-) {
++private fun rememberStills(state: FilmPageState): Boolean {
+     val stills by produceState(false, state) {
+         val all = combine(state.takes.map { it.playback.live }) { live -> live.all { it } }
+         all.distinctUntilChanged().collectLatest { live ->
+@@ -146,6 +150,16 @@ private fun Heard(
+             value = !live
+         }
+     }
++    return stills
++}
++
++/** The newest line stands first, right under the picture, and is there however large the letters are. */
++@Composable
++private fun Heard(
++    state: FilmPageState,
++    stills: Boolean,
++    trouble: String?,
++) {
+     val lexicon = Studio.lexicon
+     val heard = state.heard
+     Column(
+@@ -246,6 +260,9 @@ private const val HEAD = 3
+ /** Lines of text that a high film leaves room for. */
+ private const val WORDS = 4
+ 
++/** Lines of text for the one sentence about a phone that shows stills. */
++private const val NOTE = 2
++
+ /** More than there is room for, so a list and the picture share it. */
+ private const val MANY = 100
+ private const val FIRST = -2f
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPageState.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPageState.kt
+index caa080951..64508459b 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPageState.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPageState.kt
+@@ -124,7 +124,13 @@ internal class FilmPageState(
+ 
+     fun toggle() {
+         until = null
+-        if (playing) playback.pause() else playback.play()
++        if (playing) {
++            playback.pause()
++        } else {
++            // From its last picture it would run for one frame and stand again, as if he had not touched it.
++            if (playback.frame() == film.size.frames.dec()) playback.seekTo(START)
++            playback.play()
++        }
+         look()
+     }
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmEndTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmEndTest.kt
+new file mode 100644
+index 000000000..a541e3edc
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmEndTest.kt
+@@ -0,0 +1,77 @@
++package studio.surfaces
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNotEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.media.video.api.PlaybackState
++
++/** A film that is over, and one whose last picture he has found himself. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Places on a small phone and frames of a made-up film.
++internal class FilmEndTest : FilmHands() {
++    /** Nobody stops it there, so the page has to notice by itself. */
++    @Test
++    fun aFilmThatIsOverStandsAndItsControlsComeBack() =
++        page {
++            val button = { draw().getPixel(FilmPhone.WIDE / 2 - 20, 608) }
++            val there = button()
++            state.go(60)
++            tap(PICTURE)
++            turn(200)
++            assertTrue(state.playing)
++            assertNotEquals("they have left", there, button())
++            turn(400)
++            assertEquals(PlaybackState.Ended, state.playback.state.value)
++            assertEquals(239, state.frame)
++            assertFalse(state.playing)
++            assertEquals(there, button())
++            assertEquals("the picture and the button", 2, nodes().count { it.said == "Play" })
++        }
++
++    /** There he also finds it when he comes back to a film that he has seen to its end. */
++    @Test
++    fun playOnTheLastPictureShowsTheFilmFromItsBeginning() =
++        page {
++            val ways =
++                listOf(
++                    "by a drag" to { state.go(239) },
++                    "by a step" to {
++                        state.go(238)
++                        state.step(1)
++                    },
++                    "by itself" to {
++                        state.go(230)
++                        state.toggle()
++                        turn(60)
++                    },
++                )
++            for ((way, end) in ways) {
++                end()
++                turn(2)
++                assertEquals(way, 239, state.frame)
++                tap(PICTURE)
++                turn(10)
++                assertTrue("$way: it stands at ${state.frame}", state.playing)
++                assertTrue("$way: ${state.frame}", state.frame in 1..10)
++            }
++        }
++
++    @Test
++    fun playOnAnyOtherPictureGoesOnFromThere() =
++        page {
++            for (frame in listOf(0, 237)) {
++                state.go(frame)
++                turn(2)
++                state.toggle()
++                assertTrue("$frame", state.playing)
++                assertEquals(frame, state.frame)
++                state.stand()
++            }
++        }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmFaceTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmFaceTest.kt
+new file mode 100644
+index 000000000..98594ab86
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmFaceTest.kt
+@@ -0,0 +1,207 @@
++package studio.surfaces
++
++import android.graphics.Bitmap
++import android.os.SystemClock
++import android.view.TextureView
++import android.view.View
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.graphics.toArgb
++import androidx.compose.ui.platform.LocalView
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.text.rememberTextMeasurer
++import androidx.core.view.allViews
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNotEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.media.video.api.ClipRole
++import studio.media.video.fake.FakeVideoEngine
++import studio.script.model.story.FilmSize
++import studio.surfaces.film.FilmPage
++import studio.surfaces.film.FilmPictures
++import studio.surfaces.film.FilmPlaces
++import studio.surfaces.film.LocalFilmPictures
++import studio.surfaces.film.rememberFilmPage
++import studio.surfaces.film.time
++import studio.ui.kit.Studio
++import studio.ui.kit.tokens.ColorTokens
++import kotlin.math.abs
++
++/** What he sees of a film besides its own picture. A shot allows what is smaller than a number or a thin line. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Places on a small phone and frames of a made-up film.
++internal class FilmFaceTest : FilmHands() {
++    private fun FilmPhone.strip() = nodes().single { SemanticsActions.SetProgress in it.config }
++
++    /** Each sign is learned in the first ten pictures, where only the last one changes. */
++    @Test
++    fun theNumberThatIsDrawnIsTheOneThatIsSaid() {
++        val playback = open()
++        var wide = 0
++        filmPhone(content = {
++            wide = rememberTextMeasurer().measure("0", Studio.type.mono).size.width
++            FilmPage(rememberFilmPage(playback, Yard.film, FilmPlaces()).also { state = it })
++        }) {
++            fun digits(frame: Int): List<List<Int>> {
++                state.go(frame)
++                turn(2)
++                val place = strip().boundsInRoot
++                val (top, high) = place.top.toInt() to place.height.toInt() - STILLS
++                val left = (FilmPhone.WIDE - "0:00.00".length * wide) / 2
++                val seen = draw()
++                return listOf(0, 2, 3, 5, 6).map { seen.part(left + it * wide, top, wide, high) }
++            }
++            val learned = (0..9).associateBy { digits(it).last() }
++            assertEquals("ten signs", 10, learned.size)
++            for (frame in listOf(0, 9, 23, 24, 76, 239)) {
++                val drawn = digits(frame).joinToString("") { "${learned[it]}" }
++                val said = strip().config[SemanticsProperties.StateDescription]
++                assertEquals("frame $frame", said.filter(Char::isDigit), drawn)
++            }
++        }
++    }
++
++    private fun Bitmap.part(
++        left: Int,
++        top: Int,
++        wide: Int,
++        high: Int,
++    ) = IntArray(wide * high).also { getPixels(it, 0, wide, left, top, wide, high) }.toList()
++
++    @Test
++    fun aFilmOfMinutesIsCountedInMinutes() {
++        val long = FilmSize(24 * 660, 24, 16, 9)
++        assertEquals("0:59.23", long.time(24 * 59 + 23))
++        assertEquals("1:00.00", long.time(24 * 60))
++        assertEquals("1:05.03", long.time(24 * 65 + 3))
++        assertEquals("10:59.00", long.time(24 * 659))
++    }
++
++    /** From the first still to the last one, each in its place, under a line that tells which one is meant. */
++    private fun FilmPhone.stripStandsRight() {
++        val y = strip().boundsInRoot.bottom.toInt() - MIDDLE
++        val seen = draw()
++        val frame = state.frame
++        for (x in listOf(179, 180)) assertEquals("the line", ColorTokens.Dark.accent.toArgb(), seen.getPixel(x, y))
++        val lies = (3..357 step 3).filter { abs(it - 180) > 4 }.associateWith { (frame + (it - 180) / PIXELS) / 12 }
++        for ((x, still) in lies) {
++            if (abs(still - Math.round(still)) * 12 * PIXELS < 3) continue
++            val color = if (still < 0 || still > 20) ColorTokens.Dark.surface0.toArgb() else Yard.color(still.toInt())
++            assertTrue("frame $frame, still $still at $x", color looksLike seen.getPixel(x, y))
++        }
++    }
++
++    @Test
++    fun theStripHasEveryStillInItsPlace() =
++        page {
++            for (frame in listOf(0, 100, 239)) {
++                state.go(frame)
++                turn(2)
++                stripStandsRight()
++            }
++        }
++
++    @Test
++    fun itGoesAlongWithAFilmThatRuns() =
++        page {
++            state.toggle()
++            repeat(4) {
++                turn(40)
++                assertTrue(state.playing)
++                stripStandsRight()
++            }
++        }
++
++    @Test
++    fun theButtonShowsWhatItDoes() =
++        page {
++            val sign = {
++                val (x, y) = nodes().last { it.said in setOf("Play", "Pause") }.boundsInRoot.center
++                draw().part(x.toInt() - 12, y.toInt() - 12, 24, 24)
++            }
++            val play = sign()
++            state.toggle()
++            turn(10)
++            assertEquals("Pause", nodes().last { it.said in setOf("Play", "Pause") }.said)
++            assertNotEquals(play, sign())
++            state.toggle()
++            turn(30)
++            assertEquals(play, sign())
++        }
++
++    /** Its poster and its close picture come later or never. The strip has something of every moment. */
++    @Test
++    fun aSharpPictureThatIsNotThereIsAStillOfTheStrip() =
++        filmPhone(content = {
++            val only = FilmPictures { Yard.pictures.of(it).takeIf { _ -> it == Yard.sheet } }
++            CompositionLocalProvider(LocalFilmPictures provides only) {
++                FilmPage(rememberFilmPage(open(0), Yard.film, FilmPlaces()).also { state = it })
++            }
++        }) {
++            for (frame in listOf(0, 160)) {
++                state.go(frame)
++                turn(2)
++                assertEquals("frame $frame", Yard.color(frame / 12), draw().stage())
++            }
++        }
++
++    /** Another app or the heat of the phone takes it. He is looking at one picture and does not touch anything. */
++    @Test
++    fun aFilmThatStandsWhenItsDecoderGoesIsStillSeen() {
++        val engine = FakeVideoEngine(SystemClock::uptimeMillis)
++        val film = Late(engine.open(Yard.clip, ClipRole.MAIN).apply { attach() })
++        page(film) {
++            state.go(100)
++            film.pictured = 100
++            turn(5)
++            val window = draw().stage()
++            assertNotEquals("its own picture", Yard.color(8), window)
++            film.pictured = null
++            engine.permit(0)
++            turn(2)
++            assertEquals(Yard.color(8), draw().stage())
++            film.pictured = 100
++            engine.permit(1)
++            turn(5)
++            assertEquals("and its own again", window, draw().stage())
++        }
++    }
++
++    /** Without a window no decoder has a place for its picture, and every phone would show stills. */
++    @Test
++    fun theFilmHasAWindowWhereItsPictureIs() {
++        lateinit var view: View
++        val playback = open()
++        filmPhone(content = {
++            view = LocalView.current
++            FilmPage(rememberFilmPage(playback, Yard.film, FilmPlaces()))
++        }) {
++            val place = nodes().first { it.clickable }.boundsInRoot
++            val window = view.allViews.filterIsInstance<TextureView>().single()
++            assertEquals(place.width, window.width.toFloat(), 1f)
++            assertEquals(place.height, window.height.toFloat(), 1f)
++        }
++    }
++
++    @Test
++    fun aHighFilmStandsInTheMiddle() =
++        page(film = Yard.film.copy(size = Yard.film.size.copy(width = 1_080, height = 1_920))) {
++            val place = nodes().first { it.clickable }.boundsInRoot
++            assertTrue("$place", place.width < 300)
++            assertEquals(FilmPhone.WIDE / 2f, place.center.x, 1f)
++        }
++
++    private companion object {
++        /** The stills of a strip with the edges above and below them, and the middle of one from below. */
++        const val STILLS = 52
++        const val MIDDLE = 26
++
++        /** For one frame. */
++        const val PIXELS = 44 * 16f / 9 / 12
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmHands.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmHands.kt
+index d5a28210a..d5f79f372 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/FilmHands.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmHands.kt
+@@ -1,6 +1,7 @@
+ package studio.surfaces
+ 
+ import android.graphics.Bitmap
++import android.graphics.Color
+ import android.os.SystemClock
+ import android.view.Surface
+ import androidx.compose.ui.geometry.Offset
+@@ -14,6 +15,7 @@ import studio.surfaces.film.FilmPage
+ import studio.surfaces.film.FilmPageState
+ import studio.surfaces.film.FilmPlaces
+ import studio.surfaces.film.rememberFilmPage
++import kotlin.math.abs
+ 
+ /** A page with one film, and what a test needs to put a finger on it. */
+ @Suppress("MagicNumber") // Places on a small phone.
+@@ -48,6 +50,10 @@ internal abstract class FilmHands {
+     /** The middle of the picture, away from its number. */
+     protected fun Bitmap.stage() = getPixel(FilmPhone.WIDE / 2, 90)
+ 
++    /** A still that was made smaller for another pixel differs by a shade that nobody sees. */
++    protected infix fun Int.looksLike(other: Int) =
++        listOf(Color::red, Color::green, Color::blue).all { shade -> abs(shade(this) - shade(other)) <= 2 }
++
+     protected companion object {
+         val PICTURE = Offset(250f, 150f)
+         const val STRIP = 540f
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmNearTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmNearTest.kt
+index 0c77fd8dd..30b4da4c7 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/FilmNearTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmNearTest.kt
+@@ -1,5 +1,6 @@
+ package studio.surfaces
+ 
++import android.view.MotionEvent
+ import android.view.View
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.platform.LocalView
+@@ -55,4 +56,26 @@ internal class FilmNearTest : FilmHands() {
+             assertEquals(FilmZoom(), state.zoom)
+         }
+     }
++
++    /** The picture goes with the finger, and the film does not run for that. */
++    @Test
++    fun whoIsNearLooksAroundWithOneFinger() =
++        page {
++            state.zoom = FilmZoom(2f)
++            turn(2)
++            touch(MotionEvent.ACTION_DOWN, 250f, 150f)
++            for (x in 240 downTo 200 step 10) {
++                touch(MotionEvent.ACTION_MOVE, x.toFloat(), 150f)
++                turn()
++            }
++            val before = state.zoom.middle
++            touch(MotionEvent.ACTION_MOVE, 128f, 114f)
++            turn()
++            val moved = state.zoom.middle - before
++            assertEquals("a fifth of the window is a tenth of the film", 0.1f, moved.x, 0.001f)
++            assertEquals(36f / 202 / 2, moved.y, 0.002f)
++            touch(MotionEvent.ACTION_UP, 128f, 114f)
++            turn(2)
++            assertFalse(state.playing)
++        }
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmRoomTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmRoomTest.kt
+index 732d82586..bb735ea9a 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/FilmRoomTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmRoomTest.kt
+@@ -59,13 +59,14 @@ internal class FilmRoomTest {
+     private fun page(
+         ask: String,
+         right: Target,
++        high: Int = ROOM,
+         play: FilmPhone.() -> Unit,
+     ) {
+         val question = Asked(ask, LONG, OptionDef("There", result = ChoiceResult.RIGHT, targets = listOf(right)))
+         AskedTitle.session(FilmTable(listOf(Yard.film, Yard.second)), listOf(question)).use { time ->
+             val plugin = FilmPlugin(time.director, engine, Nothing) { null }
+             var asked by mutableStateOf<InteractionView?>(time.director.state.value.interaction)
+-            filmPhone(2f, high = ROOM, content = {
++            filmPhone(2f, high = high, content = {
+                 asked?.let { plugin.Surface(SurfaceRequest(plugin.kind, it), Quiet) }
+             }) {
+                 play()
+@@ -115,6 +116,19 @@ internal class FilmRoomTest {
+             everythingIsInReach(60)
+         }
+ 
++    /** He shares the screen with another app, and what is left has no room for a picture. */
++    @Test
++    fun aWindowThatIsNearlyShutIsNoReasonToFall() {
++        for (high in listOf(60, 180, 240, 300)) {
++            for (ask in listOf("film(yard)", "film(yard,yard-two)")) {
++                page(ask, Moment(Yard.film.id, 70, 10), high) {
++                    turn(120)
++                    assertTrue("$ask in $high", nodes().any { it.said == "This moment" })
++                }
++            }
++        }
++    }
++
+     private companion object {
+         /** What the smallest phone, 568 high, leaves to a tool. */
+         const val ROOM = 520
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmToldTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmToldTest.kt
+new file mode 100644
+index 000000000..9cbae9341
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmToldTest.kt
+@@ -0,0 +1,83 @@
++package studio.surfaces
++
++import android.os.SystemClock
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.media.video.api.ClipRole
++import studio.media.video.fake.FakeVideoEngine
++import studio.script.model.story.FilmSize
++import studio.script.model.story.FilmWords
++
++/** What the page of a film says in words, and that he can see it. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Places on a small phone and frames of a made-up film.
++internal class FilmToldTest : FilmHands() {
++    private fun FilmPhone.line(words: String): SemanticsNode? = nodes().firstOrNull { words in it.label }
++
++    private fun SemanticsNode.isWhole() = size.height > 0 && boundsInRoot.height == size.height.toFloat()
++
++    /** As phones film. Its picture would take the whole height, and nobody would say why it only changes now and then. */
++    @Test
++    fun aHighFilmInWhichNobodySpeaksSaysThatThisPhoneShowsPictures() {
++        for (font in listOf(1f, 2f)) {
++            page(open(0), font, Yard.film.copy(size = FilmSize(240, 24, 1_080, 1_920), words = FilmWords())) {
++                turn(120)
++                val line = checkNotNull(line(PHONE)) { "not a word" }
++                assertTrue("letters of $font: ${line.boundsInRoot} of ${line.size}", line.isWhole())
++                val picture = nodes().first { it.clickable }.boundsInRoot
++                assertTrue("$picture", picture.height > 300 && picture.bottom <= line.boundsInRoot.top)
++            }
++        }
++    }
++
++    /** There is room below it, so it does not leave its place for the sentence. */
++    @Test
++    fun aFlatOneStaysInTheMiddleWhenThatIsSaid() =
++        page(open(0), film = Yard.film.copy(words = FilmWords())) {
++            val before = nodes().first { it.clickable }.boundsInRoot
++            turn(120)
++            assertTrue(checkNotNull(line(PHONE)).isWhole())
++            assertEquals(before, nodes().first { it.clickable }.boundsInRoot)
++        }
++
++    /** The decoder was with another film. */
++    @Test
++    fun theSentenceGoesWhenTheFilmMovesAfterAll() {
++        val engine = FakeVideoEngine(SystemClock::uptimeMillis, 0)
++        page(engine.open(Yard.clip, ClipRole.MAIN).apply { attach() }) {
++            turn(120)
++            assertTrue(checkNotNull(line(PHONE)).isWhole())
++            engine.permit(1)
++            turn(3)
++            assertEquals(null, line(PHONE))
++        }
++    }
++
++    /** He has moved the words to read what was said before. */
++    @Test
++    fun aNewLineIsSeenWhereverHeWasReading() =
++        page(font = 2f) {
++            state.go(131)
++            turn(3)
++            assertTrue("the newest from its top", checkNotNull(line("at the corner")).boundsInRoot.height > 60)
++            val scroll = nodes(false).first { SemanticsActions.ScrollBy in it.config }
++            assertEquals(true, scroll.config[SemanticsActions.ScrollBy].action?.invoke(0f, 400f))
++            turn(60)
++            assertTrue("he has read on", !checkNotNull(line("at the corner")).isWhole())
++            state.go(180)
++            turn(3)
++            val place = checkNotNull(line("Go."))
++            assertTrue("${place.boundsInRoot}", place.isWhole())
++        }
++
++    private companion object {
++        const val PHONE = "This phone shows pictures in place of the film"
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/StripFingerTest.kt b/surfaces/src/test/kotlin/studio/surfaces/StripFingerTest.kt
+index 9ceee05d2..9bea38ac4 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/StripFingerTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/StripFingerTest.kt
+@@ -1,20 +1,23 @@
+ package studio.surfaces
+ 
+ import android.graphics.Bitmap
+-import android.graphics.Color
+ import android.view.MotionEvent
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
+ import androidx.compose.ui.geometry.Offset
+ import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNotSame
+ import org.junit.Assert.assertTrue
+ import org.junit.Test
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
++import studio.media.video.api.ClipPlayback
+ import studio.surfaces.film.FilmPage
+ import studio.surfaces.film.FilmPlaces
+ import studio.surfaces.film.rememberFilmPage
+ import studio.ui.kit.StudioTheme
+-import kotlin.math.abs
+ 
+ /** How the strip feels: it is under the finger from the first pixel on and stands when it is touched. */
+ @RunWith(RobolectricTestRunner::class)
+@@ -38,10 +41,6 @@ internal class StripFingerTest : FilmHands() {
+ 
+     private fun Bitmap.strip(places: IntRange) = places.map { getPixel(it, STRIP.toInt()) }
+ 
+-    /** A still that was made smaller for another pixel differs by a shade that nobody sees. */
+-    private infix fun Int.looksLike(other: Int) =
+-        listOf(Color::red, Color::green, Color::blue).all { shade -> abs(shade(this) - shade(other)) <= 2 }
+-
+     /** Less than what tells a drag from a tap. */
+     @Test
+     fun sevenPixelsAreADragAlready() =
+@@ -78,6 +77,42 @@ internal class StripFingerTest : FilmHands() {
+             touch(MotionEvent.ACTION_CANCEL, 200f, STRIP)
+         }
+ 
++    /** He has found the picture, rests on it and lets go. */
++    @Test
++    fun whatAFingerRestedOnIsStillThereWhenItLetsGo() =
++        page {
++            touch(MotionEvent.ACTION_DOWN, 300f, STRIP)
++            for (x in listOf(260f, 200f, 140f)) {
++                turn()
++                touch(MotionEvent.ACTION_MOVE, x, STRIP)
++            }
++            turn(10)
++            touch(MotionEvent.ACTION_UP, 140f, STRIP)
++            val found = state.frame
++            assertTrue("$found", found > 20)
++            turn(60)
++            assertEquals(found, state.frame)
++        }
++
++    /** The file of a film could not be read, and its stills go on in its place. */
++    @Test
++    fun anotherPlayerOfTheFilmIsMovedLikeTheOneBefore() {
++        var player: ClipPlayback by mutableStateOf(open())
++        val places = FilmPlaces()
++        filmPhone(content = { FilmPage(rememberFilmPage(player, Yard.film, places).also { state = it }) }) {
++            drag(150f)
++            touch(MotionEvent.ACTION_CANCEL, 150f, STRIP)
++            val (before, left) = state to state.frame
++            player = open(0)
++            turn(3)
++            assertNotSame(before, state)
++            assertEquals(left, state.frame)
++            drag(100f)
++            assertTrue("$left, ${state.frame}", state.frame in left + 14..left + 17)
++            touch(MotionEvent.ACTION_CANCEL, 100f, STRIP)
++        }
++    }
++
+     @Test
+     fun whoWantsLessMotionHasAStripThatNeitherRollsNorGlides() {
+         val playback = open()
