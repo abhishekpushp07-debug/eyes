@@ -64,6 +64,23 @@ internal class MissedLaterTest {
         assertEquals(List(3) { Way.Missed to 1 }, log(between))
     }
 
+    /** He refuses Ravi, and somebody else calls. What he misses of Ravi after that is not the ring he refused. */
+    @Test
+    fun aRefusedRingIsOverWithTheNextCall() {
+        val hers = listOf(event("incoming", maa), ended(maa))
+        assertEquals(
+            listOf(Way.Declined to 1, Way.Answered to 1, Way.Missed to 1),
+            log(refused + hers + missed()),
+        )
+        assertEquals(
+            listOf(Way.Declined to 1, Way.Answered to 1, Way.Missed to 1),
+            log(refused + ended(maa) + missed()),
+        )
+        assertEquals(listOf(Way.Declined to 1, Way.Missed to 2), log(refused + event("incoming") + missed(2)))
+        // That his phone also tells him of somebody else is no call. The ring that he refused is still the last one.
+        assertEquals(listOf(Way.Declined to 1, Way.Missed to 1), log(refused + event("missed", maa) + missed()))
+    }
+
     private val refused = listOf(event("incoming"), Op.Ask(0))
 
     private fun missed(times: Int = 1) = event("missed", more = arrayOf("n" to "$times"))

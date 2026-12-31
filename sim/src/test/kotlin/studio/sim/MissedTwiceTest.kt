@@ -28,6 +28,20 @@ internal class MissedTwiceTest {
         )
     }
 
+    /** He refuses Ravi, he talks with Maya, and two hours later he misses Ravi. The list and the badge know that. */
+    @Test
+    fun whoeverHeRefusedCanStillBeMissedLater() {
+        val (calls, unseen) = log(REFUSED + TALK + "@ Ravi\n* 23:00 · Missed voice call · Ravi · 23:00")
+        assertEquals(
+            listOf(Way.Declined to 1, Way.Missed to 1),
+            calls.filter { it.first == RAVI }.map {
+                it.second to
+                    it.third
+            },
+        )
+        assertEquals(1, unseen)
+    }
+
     private fun log(rows: String): Pair<List<Triple<String?, Way, Int>>, Int> {
         val night = title.compile(BEGINS + rows + ENDS, CAST, RINGS.takeIf { REFUSED in rows }.orEmpty())
         return StoredPhone(night.title, night.episodes, mapOf(0 to Input.Choose(0, 1))).use { phone ->

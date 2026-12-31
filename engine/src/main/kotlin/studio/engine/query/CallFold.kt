@@ -26,7 +26,10 @@ internal class CallFold(
     /** He was asked and did not take the open ring. Then its end changes nothing: only a voice on the line does. */
     private var letGo = false
 
-    /** Rings that he did not take and that no line has told of yet. Somebody else may have rung since. */
+    /**
+     * Rings that he did not take and that no line has told of yet. Somebody else may have rung since. One that he
+     * refused is over with the next call: a line behind that one tells of another ring.
+     */
     private val untold = mutableListOf<Int>()
     private val ops = view.pack?.ops.orEmpty()
     private val scripts by lazy { view.pack?.let { CallScript.of(view.raw.cast, it) }.orEmpty() }
@@ -105,6 +108,7 @@ internal class CallFold(
         way: CallLog.Way,
         contact: ContactId? = contact(event),
     ): Int {
+        if (event.kind != CALL_MISSED) untold.removeAll { calls[it].way == CallLog.Way.Declined }
         val rows = item.seq..item.seq
         val video = event.fields["kind"] == "video"
         val (episode, who, times) = Triple(view.raw.episode.episode, who(event), times(event))
