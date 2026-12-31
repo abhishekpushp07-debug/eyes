@@ -118,6 +118,23 @@ Step.deliveries carries the successful return at emit count four into
 the queue test. No completion is published on a failed final op or a
 private replay. A later fault retains an earlier successful return.
 
-This is a fresh-step draft. The test drains a supplied action queue.
-Do not infer a wake from the saved emit count. Persisting wake progress
-and connecting the actual director remain open.
+## Restoring an outcome
+
+Run bash vm.sh LIB TECH with the same pinned sources and the coroutines
+runtime on the classpath. RestoreTest uses the real DirectorSnapshot with
+Snapshot.patch applied. Save at count four with both card items visible.
+Restore before a wake and the suffix must wait for fresh darkness and a
+new press. Save after a successful wake at the same count and the suffix
+must run exactly once. An already visible card at count three still needs
+the barrier. Never count elapsedHoldMs toward darkness.
+
+OutcomePlayback is a per-step queue adapter. Supply a validated snapshot,
+the journal position of the replayed input and its matching step. Visit
+skipped events for context, enqueue actions for unplayed events, then add
+input last. Drain only while canReveal. Capture on the same event loop.
+Discard both queue and adapter on replacement. A receipt is needed only
+at the boundary. Null receipts keep the prior JSON shape. Older strict
+readers require a version migration before consuming an active receipt.
+
+Production Playback wiring, save migration, animation, audio and mounted
+notification behavior remain open. These tests use a FIFO harness.

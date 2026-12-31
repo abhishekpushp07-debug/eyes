@@ -110,3 +110,6 @@ ba04a43e4e34675f004039a2d24ad4d6d1b80bbe  script/model/src/main/kotlin/studio/sc
 ab297b6a126be6e27b6cb28b9e1e02d5dfc67d1a  script/model/src/main/kotlin/studio/script/model/pack/PackHeader.kt
 9b31e6e8ef56ef292c057032176a5847e64c1fdb  script/model/src/main/kotlin/studio/script/model/pack/StructureHash.kt
 98d07834cae454458e196be74467bc9d8aeb3b6e  script/model/src/main/kotlin/studio/script/model/pack/TitlePack.kt
+cecbcbd8e082b7188a46aff3220823d42422be6d  engine/src/main/kotlin/studio/engine/director/Director.kt
+08ff9f80f02eb395785bfb6eb362e724d0a0408a  engine/src/main/kotlin/studio/engine/director/DirectorSnapshot.kt
+a2ab09216954900b8d5223f11cb685caceaffe6a  engine/src/main/kotlin/studio/engine/director/Signals.kt

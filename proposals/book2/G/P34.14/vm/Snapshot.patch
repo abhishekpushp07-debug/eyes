@@ -1,0 +1,20 @@
+--- a/DirectorSnapshot.kt
++++ b/DirectorSnapshot.kt
+@@ -15,6 +15,7 @@
+ import studio.engine.world.Ctx
+ 
+ /** The journal reconstructs story facts. Only presentation facts survive here. */
++@OptIn(ExperimentalVersionOverloading::class, kotlinx.serialization.ExperimentalSerializationApi::class)
+ @Suppress("LongParameterList")
+ @Serializable
+ public data class DirectorSnapshot(
+@@ -36,6 +37,9 @@
+     val tension: Tension? = null,
+     val ambient: Ambient? = null,
+     val ended: Boolean = false,
++    @IntroducedAt("1.1")
++    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
++    val outcomeWake: OutcomeWake? = null,
+ )
+ 
+ private object SavedNotices : KSerializer<PersistentList<Notice>> {
