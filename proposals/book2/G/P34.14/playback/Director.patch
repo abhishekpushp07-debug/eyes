@@ -1,0 +1,127 @@
+--- a/Playback.kt
++++ b/Playback.kt
+@@ -75,7 +75,29 @@
+     private var started = ZERO_MS
+     var waitMs = ZERO_MS
+ 
+-    fun enqueue(step: Step) {
++    var outcome: OutcomePlayback? = null
++    var opening: StageSleep.Opening? = null
++        private set
++
++    fun stageLock(token: StageSleep.Opening) {
++        opening = token
++        current = current.copy(locked = true, focus = null, mode = DirectorMode.IDLE)
++    }
++
++    fun stageDark(token: StageSleep.Opening): Boolean =
++        paused == null && outcome?.dark(token, clock.monotonicMs()) == true
++
++    fun stageWake(token: StageSleep.Opening, pressedAt: Long = clock.monotonicMs()): Boolean {
++        if (paused != null || outcome?.wake(token, pressedAt) != true) return false
++        opening = null
++        current = current.copy(locked = false)
++        changeFocus(null)
++        return true
++    }
++
++    fun enqueue(step: Step, stage: OutcomeStage? = null) {
++        if (stage?.trailingBookmark == true && step.emits.isEmpty() && progress.restored == null) return
++        if (opening != null) return
+         // A bookmark advances the journal, but has no playback of its own.
+         if (composer.active != null && step.block == Block.NeedsSend && step.emits.isEmpty()) {
+             progress.completed = step.emits.size
+@@ -85,7 +107,7 @@
+         resetComposer()
+         holds.reset()
+         unreadMs = ZERO_MS
+-        scheduleEmits(step)
++        scheduleEmits(step, stage)
+         enqueueInput(step)
+         queue.add { current = current.copy(mode = DirectorMode.IDLE) }
+     }
+@@ -211,7 +233,8 @@
+         // Instant can be reversed while paused. Only Fast changes the saved duration of a completed hold.
+         val paid = if (current.pace == Pace.FAST) pacing.scale(paidHoldMs, Pace.FAST) else paidHoldMs
+         // A restored recap can be saved again before fixedWait consumes the offset.
+-        return current.snapshot(maxOf(progress.offset, spent, paid), progress.completed)
++        val state = current.snapshot(maxOf(progress.offset, spent, paid), progress.completed)
++        return outcome?.capture(state) ?: state.copy(outcomeWake = progress.restored?.outcomeWake)
+     }
+ 
+     fun cancelWait() {
+@@ -244,7 +267,7 @@
+ 
+     private fun drain() {
+         while (queue.isNotEmpty() && waitMs == ZERO_MS) {
+-            if (midLock || current.mode == DirectorMode.ENDED || current.mode == DirectorMode.WAITING_FOCUS) break
++            if (opening != null || midLock || current.mode == DirectorMode.ENDED || current.mode == DirectorMode.WAITING_FOCUS) break
+             queue.removeFirst().invoke(this)
+             if (skipping && !fixed) waitMs = ZERO_MS
+         }
+--- a/RestorePlayback.kt
++++ b/RestorePlayback.kt
+@@ -40,7 +40,7 @@
+     current = current.copy(typing = dots.active, presence = presence.states)
+ }
+ 
+-internal fun Playback.scheduleEmits(step: Step) {
++internal fun Playback.scheduleEmits(step: Step, stage: OutcomeStage?) {
+     val point = progress.restored
+     progress.restored = null
+     val lockIndex = point?.displayedLockIndex(step.emits)
+@@ -52,6 +52,21 @@
+     val skip = point?.completedEmits ?: START
+     progress.completed = skip
+     var context = current.focus ?: step.world.context
++    outcome = stage?.let {
++        OutcomePlayback(step, it.position, it.schedule, point ?: current.snapshot(),
++            title.contentHash, pack.header.contentHash)
++    }
++    outcome?.let { active ->
++        active.schedule(
++            visit = { index, event, played ->
++                context = event.contextOr(context)
++                if (!alreadyPlayed(event, played)) scheduleEvent(event, context, reply, index == lockIndex)
++            },
++            enqueue = { mark -> queue.add { mark() } },
++            lock = ::stageLock,
++        )
++        return
++    }
+     for ((index, event) in step.emits.withIndex()) {
+         context = event.contextOr(context)
+         if (alreadyPlayed(event, index < skip)) continue
+--- a/RevealLoop.kt
++++ b/RevealLoop.kt
+@@ -58,6 +58,21 @@
+             }
+         }
+ 
++    internal val opening: StageSleep.Opening? get() = synchronized(playback) { playback.opening }
++
++    internal fun stagedStep(step: Step, stage: OutcomeStage) {
++        mailbox.trySend { enqueue(step, stage) }
++    }
++
++    internal fun stageDark(token: StageSleep.Opening) {
++        mailbox.trySend { this.stageDark(token) }
++    }
++
++    internal fun stageWake(token: StageSleep.Opening) {
++        val pressedAt = playback.clock.monotonicMs()
++        mailbox.trySend { this.stageWake(token, pressedAt) }
++    }
++
+     override fun onStep(step: Step) {
+         mailbox.trySend { enqueue(step) }
+     }
+@@ -89,7 +104,7 @@
+ 
+     public fun unlock(notice: Notice? = null) {
+         mailbox.trySend {
+-            if (current.ending != null || paused != null) return@trySend
++            if (opening != null || current.ending != null || paused != null) return@trySend
+             midLock = false
+             current = current.copy(locked = false, lockText = null)
+             changeFocus(notice?.context)

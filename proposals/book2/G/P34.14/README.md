@@ -150,3 +150,19 @@ the new barrier. RestoreTest now requires fresh darkness and a new wake.
 Missing revision on a prior draft receipt also re-locks. The caller must
 still validate the replay and its visible prefix before constructing the
 adapter. This draft does not upgrade saves or change the save format.
+
+### Isolated director replay
+Run `bash playback.sh LIB BASE` with the same arguments as vm.sh. The
+runner pins additional director sources and omits unused day-break,
+interaction and incoming-message projections in the temporary copy.
+At completed emit 4 with two visible items, ordinary playback drained
+straight into the suffix. With stagedStep, pump must stay at 4 through
+124 ms of a 125 ms lock, then accept one fresh wake. Save immediately
+and replay the source with trailing bookmarks before draining again.
+
+Use the validated replay source step and its journal together. Pass
+OutcomeStage for each staged step, including initial restore. SessionActor
+already omits live bookmark callbacks. Report actual darkness with the
+opening token, then submit stageWake on a fresh press. Use a new loop on
+replacement. This patch exercises Playback and RevealLoop in scratch.
+SessionActor wiring, mounted callbacks, migration and product gates remain open.
