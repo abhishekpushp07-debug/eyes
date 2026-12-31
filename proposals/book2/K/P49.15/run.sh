@@ -9,8 +9,9 @@ pace=$here/../P49.12/script/compiler/src/main/kotlin/studio/script/compiler/repo
 parent=$here/../P49.14
 sha256sum -c - <<CHECK
 0f19eb042b03b2c3ee3fdad526372dabf6211a91af9de863b3bfa3ab44978638  $pace
-3e47e5e1e74b66c84e6fc688873b069102095aa693ab6b26b4a5e72f69e40858  $parent/run.sh
-6c000fde06bb8041c967d7f9615d82b2ad2649bc909235d5213f45668736f0fb  $parent/script/cli/src/main/kotlin/studio/script/cli/DiffSince.kt
+5f493a7c17ae450d95221cf478948acac10d620616c3424b6a935cd871fb62dc  $parent/run.sh
+1724fa8678616b212d6c65ebb1b23c594165a755f63434027b4d09ff7cf71f80  $parent/script/cli/src/main/kotlin/studio/script/cli/DiffSince.kt
+d0ce669ed45e5ce544e3b5202b909331322e5889e54ea39fb2d68c006ec3f015  $parent/script/cli/src/test/kotlin/studio/script/cli/DiffSinceTest.kt
 CHECK
 # Use P49.14's verified classifier, synthetic model and separately compiled CLI.
 bash "$parent/run.sh" "$lib" "$out/diff" "$ref"

@@ -202,9 +202,9 @@ class CheckTest {
 
     private val before = revision(true).copy(tag = "r1", occurrence = baseline)
     private val after = revision(false).copy(occurrence = current)
-    private fun preflight(): Int {
+    private fun preflight(compared: (DiffSince.Projection<Token>) -> Unit = {}): Int {
         lines.clear()
-        val command = revisionCheck("r1", baseline, current) {
+        val command = revisionCheck("r1", baseline, current, compared) {
             object : RevisionInputs, CheckDraft.Inputs by input {
                 override val occurrence get() = enrolled
                 override fun resolve(tag: String): Pair<DiffSince.Revision, DiffSince.Revision>? {
@@ -228,6 +228,29 @@ class CheckTest {
         assertEquals("Doctor | warn | Season break, writer signature required", lines[1])
         assertEquals(1, reads)
         assertEquals(9, lines.size)
+        assertFalse(lines.any { "private-pin" in it })
+    }
+
+    @Test fun doctorRetainsOneTypedProjectionAndRejectsChangingNestedOperations() {
+        val projections = mutableListOf<DiffSince.Projection<Token>>()
+        assertEquals(0, preflight(projections::add))
+        assertTrue(projections.single().seasonBreak)
+        assertTrue(projections.single().lines.any { "removed pin private-pin" in it })
+        assertEquals("Doctor | warn | Season break, writer signature required", lines[1])
+        val changing = object : AbstractList<Op>() {
+            var accesses = 0
+            override val size = 1
+            override fun get(index: Int): Op = if (accesses++ == 0) Op.Grant(PinId("private-pin")) else Op.Enter
+        }
+        val row = after.episodes.first()
+        val edited = row.copy(pack = row.pack.copy(ops = changing))
+        resolve = { before to after.copy(episodes = listOf(edited, after.episodes.last())) }
+        projections.clear()
+        assertEquals(1, preflight(projections::add))
+        assertTrue(projections.isEmpty())
+        assertEquals(2, reads)
+        assertEquals("Doctor | fail | Check unavailable", lines[1])
+        assertTrue(lines[7].startsWith("Skills | pass"))
         assertFalse(lines.any { "private-pin" in it })
     }
 

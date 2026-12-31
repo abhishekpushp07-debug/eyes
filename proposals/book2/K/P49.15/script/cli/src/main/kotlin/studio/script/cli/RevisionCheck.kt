@@ -14,6 +14,15 @@ internal fun revisionCheck(
     baseline: Any,
     current: Any,
     enroll: (String) -> RevisionInputs?,
+): CheckDraft = revisionCheck(tag, baseline, current, {}, enroll)
+
+/** The local observer receives the exact candidate used by Doctor. Discard it if preflight fails. */
+internal fun <T : Any> revisionCheck(
+    tag: String,
+    baseline: T,
+    current: T,
+    compared: (DiffSince.Projection<T>) -> Unit,
+    enroll: (String) -> RevisionInputs?,
 ): CheckDraft = CheckDraft(enroll = { title ->
     val input = requireNotNull(enroll(title))
     var active = true
@@ -50,7 +59,9 @@ internal fun revisionCheck(
             }
             val result = diff.project(tag, baseline, current)
             if (!live() || result == null || !unchanged()) return null
-            if (findings.isNullOrEmpty() || !result.seasonBreak) return findings
+            if (findings.isNullOrEmpty()) return findings
+            compared(result)
+            if (!result.seasonBreak) return findings
             return listOf(Finding(Level.WARN, "Season break, writer signature required")) + findings
         }
 

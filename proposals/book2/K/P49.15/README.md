@@ -23,6 +23,9 @@ on a monotonic clock.
   both pins. The owner must retire them on change, including edits later undone. Supply
   complete immutable P49.14 snapshots with script IDs and versions in one resolve call.
   Compare the current title and exact season/episode inventory even when counts match.
+  The builder overload takes a local compared callback before enroll. Retain the typed
+  result only for this check. Doctor uses the same seasonBreak value. Discard a candidate
+  on any failure, including loss of the final current witness.
   P49.14 checks the tag, both identities and the compiled save effects. A failed comparison
   fails Doctor and later checks continue. A lost enrollment suppresses all findings.
 - Use the Doctor row for the comparison. As a draft policy, a season break warns that
@@ -42,7 +45,7 @@ on a monotonic clock.
   milliseconds. This draft compares P49.12's upper median to the inclusive range. A miss
   warns, missing evidence fails. One pace row summarizes all episodes in inventory order.
 
-Twenty synthetic CheckTest methods plus the separate P49.14 tests. Real strict compile, doctor, coverage, skill warnings, P49.02
+Twenty-one synthetic CheckTest methods plus the separate P49.14 tests. Real strict compile, doctor, coverage, skill warnings, P49.02
 enrollment, P49.12 director traces, authorized revision selection, P36.22 art, P38.12 sound,
 P42.05 text, CLI wiring, mini, the builder's one-minute budget and release checks remain
 open. No dispatch or recovery authority. Preserve F0 enrollment, H3 split recovery,
