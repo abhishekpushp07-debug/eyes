@@ -1,4 +1,4 @@
-base 30e80ab62 · s01-c as it lay at 02:19 UTC: P51.16 with its breaks, P51.14, 15, 19, 20, 21 half
+base 30e80ab62 · P51.16 whole, P51.14, 15, 19, 20, 21 half, saved 02:20 UTC · FIRST STEP: :sim:test whole for P51.16 (quick runner 416 of 423, the other 7 need what Gradle prepares), then the breaks 35 to 143 that did not run
 diff --git a/desk/src/main/kotlin/studio/desk/DeskPen.kt b/desk/src/main/kotlin/studio/desk/DeskPen.kt
 index 9e87e3f71..57775df20 100644
 --- a/desk/src/main/kotlin/studio/desk/DeskPen.kt

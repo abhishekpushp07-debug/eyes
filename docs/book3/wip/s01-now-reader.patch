@@ -1,4 +1,4 @@
-base 3af8e10df · s01-a as it lay on 31 December 02:19 UTC: the mend of the three reds of P51.06 if it is there, P51.13 begun; not run whole
+base 3af8e10df · P51.06 and P51.13, saved 02:20 UTC · FIRST STEP: :script:compiler:test whole (RealtimeBindingTest and ShortWordsTest were the three reds, their expectations are changed here and must be judged: is the line of the key the better place, and what does a shorter text mean), then :script:cli:test for P51.13 · not run since the change
 diff --git a/docs/book3/hand/s01/P51.06.md b/docs/book3/hand/s01/P51.06.md
 index b59e1e8f7..31384df97 100644
 --- a/docs/book3/hand/s01/P51.06.md

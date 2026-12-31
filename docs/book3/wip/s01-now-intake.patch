@@ -1,4 +1,4 @@
-base 45e7e21ae · s01-b as it lay at 02:19 UTC: P55.01 name mend, P55.14, P55.07 begun, the examiner's P55.06, 01, 02 if begun; not run whole
+base 9a09eb6a7 · P55.06, P55.01, P55.14, block of P55.07, saved 02:20 UTC · FIRST STEP: :script:cli:test whole; the examiner's test for P55.06 was red before by the helper's word, his two for P55.01 (vanished chapter) and P55.02 (Bound.kt:19, :72) are not begun · not run whole
 diff --git a/docs/book3/hand/s01/P55.07.md b/docs/book3/hand/s01/P55.07.md
 new file mode 100644
 index 000000000..6fda36628

@@ -1,4 +1,4 @@
-base 8a9a29c9b · decision 178, SEMANTIC_MEDIA_TAG_UNKNOWN holds a release, # MEANT lets it through · not compiled yet
+base 8a9a29c9b · decision 178 · FIRST STEP: qc.sh with MediaTagsTest RoundEndTest; then a release of the real titles, print only code, file and line · a tag that is none holds a release, # MEANT lets it through; NOT compiled, aTagThatIsNoneStandsInADraftAndStopsARelease never ran
 diff --git a/docs/dsl-diagnostics.md b/docs/dsl-diagnostics.md
 index 7e0c57677..cc75ad616 100644
 --- a/docs/dsl-diagnostics.md

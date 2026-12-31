@@ -1,4 +1,69 @@
-base 8a9a29c9b · P51.22: the tests of the CTO's examiner and of S09, red on the old rule; the mend is in lead words: FairPlay.message compares target.fragment.asItStands() in op.body.words().asItStands() with the words() of script.model, and FairPlay's own Body.words() goes · not run yet
+base 9a09eb6a7 · P51.22 · FIRST STEP: qc.sh with FairPlayTest FairPlayFilesTest QuoteBindingTest, once with FairPlay.kt of the base (aMessageThatThePhoneWouldNotTakeIsNoAnswer and aVoiceNoteIsAnAnswer must be red), once with this one · tests of the CTO's examiner and of S09, and the mend; NOTHING of it has been compiled or run
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt
+index 7b43fb9ed..ded2a736a 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt
+@@ -1,6 +1,5 @@
+ package studio.script.compiler.check
+ 
+-import studio.kernel.Fold
+ import studio.kernel.PinId
+ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
+@@ -13,7 +12,6 @@ import studio.script.compiler.bind.paper
+ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.lower.player
+ import studio.script.compiler.resolve.Context
+-import studio.script.model.ir.Body
+ import studio.script.model.ir.ChoiceResult
+ import studio.script.model.ir.GrantMode
+ import studio.script.model.ir.InteractionDef
+@@ -23,7 +21,9 @@ import studio.script.model.ir.OptionDef
+ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
+ import studio.script.model.ir.Target
++import studio.script.model.ir.asItStands
+ import studio.script.model.ir.parts
++import studio.script.model.ir.words
+ 
+ /**
+  * On every road that reaches a question, one right answer to it was on the phone before: its message, its paper, its
+@@ -154,16 +154,16 @@ private class Things(
+             else -> target.paper()?.let { picture(it.value) }
+         }
+ 
+-    /** A conversation shows the messages of its own episode. */
++    /** A conversation shows the messages of its own episode. They are compared as the phone does it, sign by sign. */
+     private fun message(
+         episode: Int,
+         target: Target.Message,
+     ): Thing {
+-        val words = Fold.normalize(target.fragment)
++        val words = target.fragment.asItStands()
+         val lowered = input.episodes[episode]
+         val from =
+             lowered.spots(episode) { pc, op ->
+-                op is Op.Say && lowered.thread(pc) == target.thread && words in Fold.normalize(op.body.words())
++                op is Op.Say && lowered.thread(pc) == target.thread && words in op.body.words().asItStands()
+             }
+         return Thing("the message" + lowered.lines(from), from)
+     }
+@@ -254,15 +254,6 @@ private class Things(
+ 
+     private fun LoweredEpisode.line(spot: Spot) = sources.refs[spot.pc].line
+ 
+-    /** What the engine searches in a message. */
+-    private fun Body.words(): String =
+-        when (this) {
+-            is Body.Text -> text
+-            is Body.Doc -> name
+-            is Body.Forward -> what
+-            is Body.Media -> listOfNotNull(kind, caption, transcript).joinToString(" ")
+-        }
+-
+     private companion object {
+         const val COMPARE = "compare"
+     }
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayFilesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayFilesTest.kt
 index eeb732fab..95b772903 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayFilesTest.kt
