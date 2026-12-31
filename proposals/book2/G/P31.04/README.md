@@ -35,3 +35,19 @@ For example, a decomposed accent immediately before a possessive apostrophe used
 the missing quote in `cafe\u0301's 'blue gate'` into `s 'blue gate`. The report must retain
 `blue gate` when the document says only `blue`. A decoded line break in a second document's
 field must instead stop comparison at the offending source line in both build modes.
+
+## Single file sources
+
+A pin with source `file(box)` can point at a document without a reverse pin field.
+Previously this could produce an empty, successful table even if the quotation was wrong.
+The forwardSourceAlone test uses “North gate” against “North road”. Expect one row,
+a missing quotation and the added word “road”, with a release error.
+
+Pass the validated directory as the final argument to transcription when one exists.
+Keys are file IDs, values are document IDs, and a null value is a known non-document.
+Only omit the directory for direct document IDs. An empty directory permits no files.
+Supply Pin.file as the file ID for prelinked papers and legacy documents keyed by document ID.
+A reverse document link must agree with the resolved target. The report retains the file ID.
+Use P34.11 for multiple sources. Grant validation, directory construction and reachability
+remain the caller's responsibility. The positioned table tests use the existing TOML fixture.
+A cached document still requires its declaration in the current binding.

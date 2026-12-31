@@ -95,4 +95,84 @@ class BoundTranscriptionTest {
             assertEquals(9, issue.ref?.line)
         }
     }
+    private fun scalar(source: String, reverse: String? = null, extra: Boolean = false): BindingFile {
+        val old = JsonObject(buildMap {
+            put("id", text("old"))
+            put("template", text("base"))
+            put("pages", JsonArray(listOf(text("North road"))))
+            if (reverse != null) put("pin", text(reverse))
+        })
+        val pin = JsonObject(mapOf("id" to text("p"), "source" to text(source)))
+        val docs = if (extra) listOf(old, JsonObject(old.minus("pin") + ("id" to text("other")))) else listOf(old)
+        val data = JsonObject(mapOf("doc" to JsonArray(docs), "pin" to JsonArray(listOf(pin))))
+        TomlSource.input = TomlSource(data, mapOf("doc[0]" to 2, "pin[0]" to 11))
+        return BindingFile.read(Path.of("paper.toml")).getOrNull()!!
+    }
+
+    private val legacy = mapOf(
+        "old" to Document("old", "base", listOf(Page(listOf(Para(listOf("North road"))))), DocMeta()),
+    )
+
+    @Test fun forwardSourceAloneChecksLegacyPaperAndMatchingBacklinkDoesNotDuplicateIt() {
+        for (reverse in listOf(null, "p")) {
+            val file = scalar("file( old )", reverse)
+            for (release in listOf(false, true)) {
+                val table = file.transcription(episode, layouts, legacy, release).getOrNull()!!
+                assertEquals(1, table.rows.size)
+                val row = table.rows.single()
+                assertEquals(listOf("North gate"), row.missing)
+                assertEquals(listOf("North road"), row.actualLines)
+                assertEquals(listOf("road"), row.additions)
+                assertEquals(release, table.failed)
+            }
+        }
+    }
+
+    @Test fun conflictingBacklinkAndInvalidReferencesPointToForwardDeclaration() {
+        val linked = episode.copy(pins = listOf(Pin("p", "blue", "old")))
+        for (source in listOf("file(other)", " file(old)", "file(old) ", "file(x/y)", "file(")) {
+            val issue = scalar(source, "p").transcription(linked, layouts, legacy, false).problemsOrEmpty().single()
+            assertEquals("BIND_DOC_SOURCE", issue.message)
+            assertEquals(11, issue.ref?.line)
+        }
+    }
+
+    @Test fun absentFileIsRejectedAndSceneSourceDoesNotCreatePaper() {
+        for (release in listOf(false, true)) {
+            val result = scalar("file(absent)").transcription(episode, layouts, legacy, release)
+            assertEquals(11, result.problemsOrEmpty().single().ref?.line)
+        }
+        assertTrue(scalar("scene").transcription(episode, layouts, legacy, true).getOrNull()!!.rows.isEmpty())
+    }
+
+    @Test fun directoryDoesNotFallBackToDocumentId() {
+        val file = scalar("file(old)")
+        for (directory in listOf(emptyMap(), mapOf("old" to "gone"))) {
+            val error = file.transcription(episode, layouts, legacy, false, directory).problemsOrEmpty().single()
+            assertEquals(11, error.ref?.line)
+        }
+        val mapped = scalar("file(box)", "p")
+        val input = episode.copy(pins = listOf(Pin("p", "“North road”", "box")))
+        val table = mapped.transcription(input, layouts, legacy, true, mapOf("box" to "old")).getOrNull()!!
+        assertEquals("box", table.rows.single().file)
+        assertFalse(table.failed)
+    }
+
+    @Test fun reverseLinkMustNameTheActualTargetEvenWithoutAPrelinkedPin() {
+        val file = scalar("file(box)", "p", extra = true)
+        val both = legacy + ("other" to legacy.getValue("old").copy(id = "other"))
+        val result = file.transcription(episode, layouts, both, true, mapOf("box" to "other"))
+        assertEquals(11, result.problemsOrEmpty().single().ref?.line)
+    }
+
+    @Test fun cachedPaperCannotReplaceMissingDeclaration() {
+        val stale = legacy + ("other" to legacy.getValue("old").copy(id = "other"))
+        val linked = episode.copy(pins = listOf(Pin("p", "“North road”", "other")))
+        for (release in listOf(false, true)) {
+            for (file in listOf(scalar("file(other)"), read())) {
+                val result = file.transcription(linked, layouts, stale, release)
+                assertEquals("BIND_DOC_SOURCE", result.problemsOrEmpty().single().message)
+            }
+        }
+    }
 }
