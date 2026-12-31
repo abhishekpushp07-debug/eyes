@@ -16,6 +16,8 @@ internal object DocBindingV2 {
         "created", "modified", "author", "pageSize", "margins", "typeface", "numbering", "sender", "received",
     )
 
+    fun unknownFact(meta: Map<String, String>): String? = meta.keys.firstOrNull { it !in keys }
+
     fun bind(
         id: String,
         template: String,
@@ -27,7 +29,7 @@ internal object DocBindingV2 {
         if (id.isBlank()) return Error("BIND_DOC_ID")
         val layout = templates[template]?.takeIf { template.isNotBlank() } ?: return Error("BIND_DOC_TEMPLATE")
         if (pages.isEmpty() || stub !in 0..(Int.MAX_VALUE - pages.size)) return Error("BIND_DOC_PAGES")
-        if (!keys.containsAll(meta.keys)) return Error("BIND_DOC_META_KEY")
+        if (unknownFact(meta) != null) return Error("BIND_DOC_META_KEY")
         val facts = DocMeta(
             meta["created"], meta["modified"], meta["author"], meta["pageSize"], meta["margins"],
             meta["typeface"], meta["numbering"], meta["sender"], meta["received"],
@@ -47,7 +49,7 @@ internal object DocBindingV2 {
                             return error("BIND_DOC_ANNOTATION")
                         }
                         if (block !is Rule && block !is Row && block !is Field &&
-                            (block.lines.isEmpty() || block.lines.any { it.isBlank() })
+                            (block.lines.isEmpty() || block.lines.any { it.isBlank() || lineBreak.containsMatchIn(it) })
                         ) return error("BIND_DOC_WORDS")
                         add(freeze(block))
                     }

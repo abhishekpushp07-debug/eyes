@@ -18,13 +18,15 @@ internal class PaperInput(
     private val stub: Int,
     private val locations: List<List<SourceRef>>,
     private val ref: SourceRef,
+    private val unknownFactRef: SourceRef?,
 ) {
     fun bind(templates: Map<String, DocBindingV2.Template>): Outcome<Document> =
         when (val result = DocBindingV2.bind(id, template, templates, pages, meta, stub)) {
             is DocBindingV2.Bound -> Outcome.Ok(result.document)
             is DocBindingV2.Error -> {
                 val at = locations.getOrNull((result.page ?: 0) - 1)?.getOrNull((result.block ?: 0) - 1)
-                Outcome.Err(listOf(invalid(at ?: ref, result.code)))
+                val source = if (result.code == "BIND_DOC_META_KEY") unknownFactRef else at
+                Outcome.Err(listOf(invalid(source ?: ref, result.code)))
             }
         }
 }
@@ -42,9 +44,13 @@ internal fun readPaper(data: JsonObject, ref: SourceRef, line: (String) -> Int):
     val template = data["template"].text()?.takeIf { it.isNotBlank() } ?: return fail("BIND_DOC_TEMPLATE")
     if ("pin" in data && data["pin"].text().isNullOrBlank()) return fail("BIND_DOC_PIN")
     val stub = if ("stub" in data) data["stub"].integer() ?: return fail("BIND_DOC_PAGES") else 0
+    fun factRef(key: String): SourceRef {
+        val at = line("meta.$key")
+        return if (at >= ref.line) ref.copy(line = at) else ref
+    }
     val meta = if ("meta" in data) {
         val facts = data["meta"] as? JsonObject ?: return fail("BIND_DOC_META_KEY")
-        facts.mapValues { it.value.text() ?: return fail("BIND_DOC_META_KEY") }
+        facts.mapValues { it.value.text() ?: return fail("BIND_DOC_META_KEY", factRef(it.key)) }
     } else emptyMap()
 
     val entries = sortedMapOf<Int, Pair<Boolean, JsonObject>>()
@@ -117,5 +123,6 @@ internal fun readPaper(data: JsonObject, ref: SourceRef, line: (String) -> Int):
         pages.last().add(block)
         locations.last().add(here)
     }
-    return Outcome.Ok(PaperInput(id, template, pages, meta, stub, locations, ref))
+    val unknown = DocBindingV2.unknownFact(meta)?.let(::factRef)
+    return Outcome.Ok(PaperInput(id, template, pages, meta, stub, locations, ref, unknown))
 }
