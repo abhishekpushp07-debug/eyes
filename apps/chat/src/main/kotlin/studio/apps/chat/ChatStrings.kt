@@ -5,6 +5,7 @@ import studio.apps.chat.list.RowOption
 import studio.apps.chat.list.ThreadKinds
 import studio.apps.chat.list.ThreadRowData
 import studio.apps.chat.thread.HeaderWords
+import studio.apps.chat.thread.SignWords
 import studio.kernel.Lexicon
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
@@ -30,7 +31,6 @@ internal class ChatStrings(
     val header =
         HeaderWords(
             online = lexicon.text(LexKeys.CHAT_ONLINE),
-            again = lexicon.text(P53Words.ONLINE_AGAIN),
             seen = { lexicon.text(LexKeys.CHAT_LAST_SEEN, "when" to it) },
             members = ::joinNames,
             heading = { title, subtitle ->
@@ -44,6 +44,11 @@ internal class ChatStrings(
                     )
                 }
             },
+            sign =
+                SignWords(
+                    lexicon.text(P53Words.ONLINE_ELSEWHERE, "online" to lexicon.text(LexKeys.CHAT_ONLINE)),
+                    lexicon.text(P53Words.ONLINE_AGAIN),
+                ),
         )
     val kinds =
         ThreadKinds(

@@ -2,6 +2,7 @@ package studio.apps.chat.thread
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
@@ -128,7 +129,8 @@ private fun face(
     val said = words.header.heading(data.label.title, under.spoken)
     spoken(words.header.heading(said, last)) {
         headerFace(data.label, style, { wholeName(it, style) }) {
-            if (under.shown.isNotEmpty()) presenceText(under, style.palette.detail, rim = false)
+            if (under.shown.isNotEmpty()) excerpt(under.shown, style.palette.detail)
+            under.sign?.let { BasicText(it, style = style.palette.detail) }
             excerpt(last, style.palette.detail)
         }
     }

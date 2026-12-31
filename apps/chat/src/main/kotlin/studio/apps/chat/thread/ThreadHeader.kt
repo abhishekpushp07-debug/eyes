@@ -70,8 +70,7 @@ internal class HeaderWords(
     val seen: (String) -> String,
     val members: (List<String>) -> String,
     val heading: (String, String) -> String,
-    /** Two of [online], for the ear. */
-    val again: String = online,
+    val sign: SignWords = SignWords(online, online),
 )
 
 internal class HeaderActions(
@@ -129,7 +128,7 @@ internal fun HeaderActions.threadHeader(
         Row(area, verticalAlignment = Alignment.CenterVertically) {
             headerFace(data.label, style) {
                 if (keepsPresenceLine || under.shown.isNotEmpty()) {
-                    presenceText(under, style.palette.detail, rim = pips == null)
+                    excerpt(under.shown, style.palette.detail)
                 }
             }
             PatienceIndicator(pips)
