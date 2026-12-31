@@ -51,3 +51,14 @@ A reverse document link must agree with the resolved target. The report retains 
 Use P34.11 for multiple sources. Grant validation, directory construction and reachability
 remain the caller's responsibility. The positioned table tests use the existing TOML fixture.
 A cached document still requires its declaration in the current binding.
+
+## Use the compiler directory
+
+Pass the same result of `fileDeclarations()` used for pin resolution to `transcribeFiles`.
+An absent manifest declares zero files. A failed manifest returns its original problems.
+Document links resolve by target, while image, thread and log links never supply paper text.
+The binding runner above compiles the pinned FilesReader with test-only directory model and
+title source types. Input is a positioned tree. Parsing TOML bytes, grants, the full compiler
+and release checks remain separate. To reproduce the silent collision, run
+`imageLinkWithMatchingDocumentNameIsNotPaper` with an image ID equal to a document ID.
+Direct lookup would compare the unrelated document. Expect an empty table.

@@ -6,6 +6,10 @@ import org.junit.Assert.*
 import org.junit.Test
 import studio.script.compiler.bind.BindingFile
 import studio.script.compiler.bind.DocBindingV2
+import studio.script.compiler.bind.fileDeclarations
+import studio.script.compiler.check.transcribeFiles
+import studio.script.compiler.read.TitleSource
+import studio.kernel.Outcome
 import studio.script.compiler.check.Transcription.Episode
 import studio.script.compiler.check.Transcription.Level
 import studio.script.compiler.check.Transcription.Pin
@@ -173,6 +177,53 @@ class BoundTranscriptionTest {
                 val result = file.transcription(linked, layouts, stale, release)
                 assertEquals("BIND_DOC_SOURCE", result.problemsOrEmpty().single().message)
             }
+        }
+    }
+
+    private fun manifest(vararg files: JsonObject) = TitleSource(Outcome.Ok(TomlSource(
+        JsonObject(mapOf(
+            "folder" to JsonArray(listOf(JsonObject(mapOf("id" to text("a"), "name" to text("A"))))),
+            "file" to JsonArray(files.toList()),
+        )),
+        mapOf("file[0].folder" to 6, "file[1].id" to 10, "file[0].doc" to 8),
+    ))).fileDeclarations()
+
+    private fun entry(id: String = "box", key: String = "doc", folder: String = "a") = JsonObject(mapOf(
+        "id" to text(id), "folder" to text(folder), "name" to text("Sheet"), "date" to text("1 Jan 2028"),
+        "kind" to text(if (key == "doc") "document" else "image"), key to text("old"),
+        "visibleFrom" to text("always"),
+    ))
+
+    @Test fun parsedDirectorySelectsTheDocumentWithoutLosingTheFileId() {
+        val directory = manifest(entry())
+        val table = scalar("file(box)").transcribeFiles(episode, layouts, legacy, true, directory).getOrNull()!!
+        assertTrue(table.failed)
+        assertEquals("box", table.rows.single().file)
+        assertEquals(listOf("North road"), table.rows.single().actualLines)
+    }
+
+    @Test fun imageLinkWithMatchingDocumentNameIsNotPaper() {
+        val directory = manifest(entry("old", "image"))
+        val table = scalar("file(old)").transcribeFiles(episode, layouts, legacy, true, directory).getOrNull()!!
+        assertTrue(table.rows.isEmpty())
+    }
+
+    @Test fun missingManifestDoesNotEnableDirectLookup() {
+        val result = scalar("file(old)").transcribeFiles(episode, layouts, legacy, false, Outcome.Ok(null))
+        assertEquals(11, result.problemsOrEmpty().single().ref?.line)
+    }
+
+    @Test fun malformedDirectoryPreservesReaderPositionsBeforeCheckingText() {
+        val file = scalar("file(old)")
+        for ((line, directory) in listOf(
+            6 to manifest(entry(folder = "missing")),
+            10 to manifest(entry(), entry()),
+            8 to manifest(JsonObject(entry() + ("doc" to text("")))),
+        )) {
+            val result = file.transcribeFiles(episode, layouts, legacy, true, directory)
+            assertNull(result.getOrNull())
+            assertEquals(line, result.problemsOrEmpty().single().ref?.line)
+            assertEquals(directory.problemsOrEmpty(), result.problemsOrEmpty())
         }
     }
 }
