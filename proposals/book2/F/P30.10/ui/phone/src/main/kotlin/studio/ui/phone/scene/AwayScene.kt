@@ -2,6 +2,7 @@ package studio.ui.phone.scene
 
 import studio.ui.phone.scene.SpokenLine.Part
 import studio.ui.phone.scene.SpokenLine.Role
+import studio.ui.phone.scene.SpokenLine.Surface
 
 /** Retain on the UI thread for one playback. Capture the frame at gesture start. */
 internal class AwayScene {
@@ -13,10 +14,10 @@ internal class AwayScene {
         fun nodes(available: Set<Node>) = if (phoneVisible) available else emptySet()
     }
 
-    class Beat private constructor(val parts: List<Part>) {
+    class Beat private constructor(val parts: List<Part>, val surface: Surface = Surface.SCENE) {
         companion object {
             fun narration(text: String) = Beat(listOf(Part(Role.SERIF_ITALIC, text)))
-            fun speech(line: SpokenLine) = Beat(line.parts)
+            fun speech(line: SpokenLine) = Beat(line.parts, line.surface)
         }
     }
 
@@ -60,7 +61,7 @@ internal class AwayScene {
     /** Position is the zero-based offset within the director's already revealed away beats. */
     fun reveal(departure: Long, position: Int, beat: Beat): Boolean {
         val current = memory ?: return false
-        if (departure != latest || position != current.beats.size) return false
+        if (departure != latest || position != current.beats.size || beat.surface != Surface.SCENE) return false
         memory = Memory(current.smallTopMark, buildList {
             addAll(current.beats)
             add(beat)

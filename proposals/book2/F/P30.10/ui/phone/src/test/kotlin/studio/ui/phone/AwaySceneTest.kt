@@ -7,6 +7,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import studio.kernel.AssetId
+import studio.kernel.ContactId
 import studio.kernel.PlaceId
 import studio.script.model.PlaceDef
 import studio.ui.phone.scene.AwayScene
@@ -19,7 +20,9 @@ import studio.ui.phone.scene.PlaceCanvas
 import studio.ui.phone.scene.PlaceSceneLayer
 import studio.ui.phone.scene.SceneTransitions
 import studio.ui.phone.scene.SpokenLine
+import studio.ui.phone.scene.SpokenLine.Part
 import studio.ui.phone.scene.SpokenLine.Role
+import studio.ui.phone.scene.SpokenLine.Surface
 
 internal class AwaySceneTest {
     private val layer = PlaceSceneLayer(PlaceBackdrop(PlaceDef(PlaceId("hall"), "Hall")))
@@ -95,6 +98,30 @@ internal class AwaySceneTest {
         assertEquals(listOf("hi aside", "hi  aside"), next.searchNarration)
         assertFalse(shell.resume(exit))
         assertTrue(shell.resume(next))
+    }
+
+    @Test fun threadCardCannotClaimTheAwayOffsetWhenTheSpeakerIsMissing() {
+        fun heard(surface: Surface, words: String) = Beat.speech(
+            SpokenLine.heardFromCast(
+                surface, ContactId("guest"), words, " aside", listOf(ContactId("self")), { it },
+            ) { error("Absent speaker") },
+        )
+
+        visit.stage(true, null, null)
+        assertTrue(assertNotNull(visit.handle).press())
+        val card = heard(Surface.NARRATION_CARD, "thread")
+        assertEquals(Haptic.SET_DOWN, shell.enter(7, visit, "mark"))
+        assertTrue(visit.showPlace)
+        assertNull(visit.handle)
+        assertFalse(shell.reveal(7, 0, card))
+        assertTrue(shell.reveal(7, 0, heard(Surface.SCENE, "scene")))
+        assertEquals(
+            listOf(Part(Role.UPRIGHT_BODY, "scene"), Part(Role.SERIF_ITALIC, " aside")),
+            assertNotNull(shell.memory).beats.single().parts,
+        )
+        val exit = assertNotNull(shell.leave(7, true))
+        assertEquals(listOf("scene aside"), exit.searchNarration)
+        assertTrue(shell.resume(exit))
     }
 
     @Test fun staticFallbackGetsOneExtraDarkWash() {
