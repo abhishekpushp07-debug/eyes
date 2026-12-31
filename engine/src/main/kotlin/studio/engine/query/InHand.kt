@@ -40,7 +40,6 @@ import studio.script.model.story.LockDef.Door
 import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
 import studio.script.model.story.SocialTable
-import studio.script.model.story.names
 
 /**
  * What the player has in hand when everything up to here has come to him. A robot has no screen, so it asks here and hears
@@ -49,7 +48,7 @@ import studio.script.model.story.names
 @Suppress("LongParameterList") // One moment of one evening, made in two places of this file.
 internal class InHand private constructor(
     private val title: TitlePack,
-    private val packs: List<EpisodePack>,
+    private val pack: EpisodePack,
     private val timeline: FileTimeline,
     private val story: StoryRows,
     private val world: World,
@@ -64,16 +63,12 @@ internal class InHand private constructor(
         before: InHand? = null,
     ) : this(
         title,
-        before?.packs.orEmpty() + pack,
+        pack,
         FileTimeline(title).keeping(kept(start, before)),
         StoryRows.EMPTY,
         start,
         past(start, before),
     )
-
-    /** The evenings of the season so far. The last one is tonight's. */
-    private val pack = packs.last()
-    private val earlier by lazy { packs.dropLast(TONIGHT) }
 
     private val view by lazy { RevealedWorld(world, world.seq, pack, story) }
     private val shut by lazy { world.shutDoors(pack) }
@@ -83,7 +78,7 @@ internal class InHand private constructor(
         // Only a changed message, a photo and a post ask which line of the script brought a row.
         val asked = listOf(EditTable.TABLE, PhotoTable.TABLE, SocialTable.TABLE).any { it.of(pack) != null }
         val rows = if (asked) StoryRows.Builder(story).record(step).build() else story
-        return InHand(title, packs, timeline.record(step), rows, step.world, past)
+        return InHand(title, pack, timeline.record(step), rows, step.world, past)
     }
 
     override fun sequence(message: Target.Message): Int? = readable(message).firstOrNull()?.seq
@@ -114,7 +109,7 @@ internal class InHand private constructor(
             is Target.File -> opens(target.id, offered)
             is Target.Line -> opens(target.file, offered)
             is LogRowTarget -> opens(target.file, offered)
-            is Target.Hotspot -> shows(target.asset)
+            is Target.Hotspot -> shows(target.asset) || !brings(target.asset)
             is DetailTarget -> shows(target.asset)
             else -> null
         }
@@ -146,17 +141,16 @@ internal class InHand private constructor(
     }
 
     /**
-     * A picture that no message, no file and no gallery brings belongs to a room, to a film or to the question itself.
-     * One that an earlier evening brought does so only where this evening names it: its gallery is another one.
+     * Whether it lies open on a page of its own: in a file, in a chat of tonight or in the gallery. Only there can he hand in
+     * what stands about it. The still of a film and the thing in a room have no such page.
      */
-    private fun shows(picture: AssetId): Boolean {
-        val papers = papersWith(picture)
-        val shown =
-            papers.any { files.has(it.id) } || picture in view.broughtFiles() || lies(picture) ||
-                view.chatPictures(world.threads.keys).any { it.asset == picture }
-        val brought = papers.isNotEmpty() || pack.hangs(picture) || pack.sends(picture)
-        return shown || (!brought && (pack.names(picture) || earlier.none { it.hangs(picture) || it.shows(picture) }))
-    }
+    private fun shows(picture: AssetId): Boolean =
+        papersWith(picture).any { files.has(it.id) } || picture in view.broughtFiles() || lies(picture) ||
+            view.chatPictures(world.threads.keys).any { it.asset == picture }
+
+    /** Tonight's own file declares each place he can point at. What nobody brings belongs to a room or the question itself. */
+    private fun brings(picture: AssetId): Boolean =
+        papersWith(picture).isNotEmpty() || pack.hangs(picture) || pack.sends(picture)
 
     private fun papersWith(picture: AssetId) =
         title.files
@@ -177,9 +171,6 @@ internal class InHand private constructor(
             .orEmpty()
             .any { it.asset == picture }
 
-    private fun EpisodePack.shows(picture: AssetId): Boolean =
-        pictures().values.any { art -> art.any { it.id == picture.value } }
-
     private fun EpisodePack.sends(picture: AssetId): Boolean {
         val named = header.assetRefs.filter { it.id == picture.value }.mapNotNull { it.op }
         return ops.withIndex().any { (pc, op) ->
@@ -189,8 +180,6 @@ internal class InHand private constructor(
     }
 
     private companion object {
-        const val TONIGHT = 1
-
         fun past(
             start: World,
             before: InHand?,

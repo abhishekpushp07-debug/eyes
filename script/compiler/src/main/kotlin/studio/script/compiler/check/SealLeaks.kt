@@ -1,6 +1,5 @@
 package studio.script.compiler.check
 
-import studio.kernel.FlagExpr
 import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.kernel.Problem
@@ -14,7 +13,6 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.script.model.story.CaseTable
-import studio.script.model.story.ThreadBook
 
 /** What tells him too early what the seal keeps quiet about. */
 internal class SealLeaks(
@@ -86,31 +84,24 @@ internal class SealLeaks(
     fun read(): List<Problem> {
         val same = def.options.map { it.flags.toSet() }.reduce(Set<FlagId>::intersect)
         val own = def.options.flatMap { it.flags }.toSet() - same
-        val phone = shown().flatMap { it.flags }.firstOrNull(own::contains)
-        if (phone != null) return listOf(seal.fault("$phone, $SOME, changes the phone in title.toml at once."))
-        val promise = promises().flatMap { it.flags }.firstOrNull(own::contains)
-        if (promise != null) return listOf(seal.fault("$promise, $SOME, opens or keeps a promise at once."))
-        return listOfNotNull(readings(own).firstNotNullOfOrNull { (place, flag) -> read(place, flag) })
+        val beside = seal.input.flagReaders().firstNotNullOfOrNull { beside(it, own) }
+        val told = beside ?: readings(own).firstNotNullOfOrNull { (place, flag) -> read(place, flag, "is read") }
+        return listOfNotNull(told)
     }
 
-    /** What stands on his phone all the time under a condition. */
-    private fun shown(): List<FlagExpr> {
-        val phone = seal.input.source.manifest.phone
-        val conditions = phone.indicators.map { it.condition } + phone.widgets.map { it.condition }
-        return conditions.mapNotNull { FlagExpr.parse(it).getOrNull() }
+    private fun beside(
+        reader: FlagReader,
+        own: Set<FlagId>,
+    ): Problem? {
+        val flag = reader.flags.firstOrNull(own::contains)
+        val asked = reader.answers.any { Fact.Passed(it.episode, seal.asks(it)) == question }
+        if (flag == null && !asked) return null
+        val from = reader.from
+        if (from?.isBehind(question) == true) return read(from, flag, reader.does).takeIf { from !in seal.openings }
+        return seal.fault("${name(flag)} ${reader.does} at once.").takeUnless { reader.once }
     }
 
-    /** What stands in his case file under a condition. A promise without words is for the writer alone. */
-    private fun promises(): List<FlagExpr> {
-        val book =
-            seal.input.books
-                .of(ThreadBook.TABLE)
-                ?.value ?: return emptyList()
-        return book.thread
-            .filter { it.words != null }
-            .flatMap { it.kept + it.made }
-            .mapNotNull { it.flags }
-    }
+    private fun name(flag: FlagId?) = if (flag == null) "His answer" else "$flag, $SOME,"
 
     private fun readings(own: Set<FlagId>): List<Pair<Fact.Passed, FlagId>> =
         seal.packs.flatMap { pack ->
@@ -139,15 +130,18 @@ internal class SealLeaks(
     private fun EpisodePack.waits(op: Op): Boolean =
         op is Op.Ask && interactions[op.interaction].tool == CaseTable.ENVELOPE
 
+    /** On some road he comes to [place] with the envelope still closed. Without a [flag] the answer itself is read. */
     private fun read(
         place: Fact.Passed,
-        flag: FlagId,
+        flag: FlagId?,
+        does: String,
     ): Problem? {
-        val roads = seal.roads(listOf(place, Fact.Flagged(flag))).getOrNull() ?: return null
+        val fact = flag?.let(Fact::Flagged)
+        val roads = seal.roads(listOfNotNull(place, fact)).getOrNull() ?: return null
         val before = roads.at(place).filter(seal::isClosed)
         val road =
-            before.minWithOrNull(compareBy({ Fact.Flagged(flag) !in it.facts }, { it.turns.size })) ?: return null
-        val text = "$flag, $SOME, is read at ${seal.words.place(place)}, before it opens."
+            before.minWithOrNull(compareBy({ fact != null && fact !in it.facts }, { it.turns.size })) ?: return null
+        val text = "${name(flag)} $does at ${seal.words.place(place)}, before it opens."
         return seal.fault("$text What stands there tells him.${seal.words.example(road)}")
     }
 

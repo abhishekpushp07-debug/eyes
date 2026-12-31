@@ -1,0 +1,446 @@
+[
+ [
+  "19.1 a question that opens is not looked at",
+  "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+  "state.view.revealed, state.interaction?.index)",
+  "state.view.revealed)"
+ ],
+ [
+  "19.2 the newest line of the first chat, not of all chats",
+  "panel/src/main/kotlin/studio/panel/PlayedLine.kt",
+  "                .maxByOrNull(Item::seq)\n                ?.let { places",
+  "                .firstOrNull()\n                ?.let { places"
+ ],
+ [
+  "19.3 what the narrator says is no line",
+  "panel/src/main/kotlin/studio/panel/PlayedLine.kt",
+  ".distinct() + OpContext.InScene",
+  ".distinct()"
+ ],
+ [
+  "19.4 the tap leaves the disk before the page has it",
+  "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+  "        held?.let(::write)\n        held = null\n        attempt(::writeTap)\n",
+  "        val tap = held\n        held = null\n        attempt(::writeTap)\n        tap?.let(::write)\n"
+ ],
+ [
+  "19.5 only the open tap is looked at, not what is on the page",
+  "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+  "(listOfNotNull(held) + records.filterIsInstance<PanelRecord.Lost>())",
+  "listOfNotNull(held)"
+ ],
+ [
+  "19.6 the next start waits with the tap",
+  "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+  "        held = tapped.read(PanelRecord.Lost.serializer())\n        settle()\n",
+  "        held = tapped.read(PanelRecord.Lost.serializer())\n"
+ ],
+ [
+  "19.7 a tap of somebody without his yes",
+  "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+  "if (!counts || gone) return\n        val before",
+  "if (gone) return\n        val before"
+ ],
+ [
+  "19.8 a line of another evening with the same number is taken for this one",
+  "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+  ".firstOrNull { it.at == at }",
+  ".firstOrNull { it.at.line == at?.line }"
+ ],
+ [
+  "19.9 one open tap for both testers of a phone",
+  "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+  "File(drawer, \"tapped.json\")",
+  "File(folder, \"tapped.json\")"
+ ],
+ [
+  "19.10 what he erased comes back at the next start",
+  "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+  "listOf(pause, fallen, tapped)",
+  "listOf(pause, fallen)"
+ ],
+ [
+  "19.11 a full disk stays full for good",
+  "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+  "                work()\n                true\n",
+  "                work()\n                onDisk.value\n"
+ ],
+ [
+  "19.12 only the tap waits for room, the page he sees does not",
+  "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+  "listOf(::writePage, ::writeWords, ::writeTap)",
+  "listOf(::writeWords, ::writeTap)"
+ ],
+ [
+  "19.13 a tap in the seconds of an answer names the question before",
+  "panel/src/main/kotlin/studio/panel/PlayedLine.kt",
+  "(listOf(op) + replies(op))",
+  "listOf(op)"
+ ],
+ [
+  "09.1 a place hides a picture of its name",
+  "panel/src/main/kotlin/studio/panel/round/StandIns.kt",
+  "it.kind to it.asset",
+  "it.asset"
+ ],
+ [
+  "09.2 the evening of season two before season one",
+  "panel/src/main/kotlin/studio/panel/round/StandIns.kt",
+  "compareBy({ it.season }, { it.episode })",
+  "compareBy { it.episode }"
+ ],
+ [
+  "09.3 only the last yes to a thing counts",
+  "panel/src/main/kotlin/studio/panel/round/StandIns.kt",
+  "said.any { it.digest == standIn.digest }",
+  "said.lastOrNull()?.digest == standIn.digest"
+ ],
+ [
+  "09.4 accepted ones are read out of the other list",
+  "panel/src/main/kotlin/studio/panel/round/Round.kt",
+  "yeses(story, ACCEPTED) else null",
+  "placeholders else null"
+ ],
+ [
+  "09.5 a yes lets a picture without a licence through",
+  "script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt",
+  "if (seen) setOf(Lack.LIMIT, Lack.STAND_IN)",
+  "if (seen) setOf(Lack.LIMIT, Lack.STAND_IN, Lack.RECORD, Lack.LICENCE)"
+ ],
+ [
+  "09.6 a room called hall takes the views of the hallway",
+  "script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetFile.kt",
+  "id.startsWith(\"$name-\")",
+  "id.startsWith(name)"
+ ],
+ [
+  "09.7 a yes to one season is asked in the wrong one",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt",
+  "numberOf(shows?.season ?: need.season?.value)",
+  "numberOf(null)"
+ ],
+ [
+  "09.8 what he accepted passes as a stand-in too",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+  "placeholders.mapTo(mutableSetOf())",
+  "(placeholders + accepted.orEmpty()).mapTo(mutableSetOf())"
+ ],
+ [
+  "09.9 the release does not look at the yeses to real ones",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+  "if (open > NONE) refuse(",
+  "if (open < NONE) refuse("
+ ],
+ [
+  "11.1 the build he holds and the new one are changed over",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+  "compare(earlier, title.released.folder)",
+  "compare(title.released.folder, earlier)"
+ ],
+ [
+  "11.2 for season two he is told to play one evening",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+  "--through ${title.released.episodes.size}",
+  "--through ${story.through}"
+ ],
+ [
+  "11.3 what the writer expects is not in the digest",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt",
+  "Hash.sha256(released.folder.index() + rules)",
+  "Hash.sha256(released.folder.index())"
+ ],
+ [
+  "11.4 as soon as the title compiles nothing is said of files",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+  "said = open.isNotEmpty())",
+  "said = true)"
+ ],
+ [
+  "11.5 a report of the robots with findings is fine",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+  "RoundAnswer.Ran(RoundPart.ROBOTS, report.findings)",
+  "RoundAnswer.Ran(RoundPart.ROBOTS, emptyList())"
+ ],
+ [
+  "11.6 the days are looked at from the first one",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+  "round.days.last < today",
+  "round.days.first > today"
+ ],
+ [
+  "11.7 only the first gap of the owner is told",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt",
+  "StandIns(story, met.standIns()).open.map",
+  "StandIns(story, met.standIns()).open.take(FIRST).map"
+ ],
+ [
+  "11.8 the count says how many parts and not how many things",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+  "\"In the way: ${lines.size}\"",
+  "\"In the way: ${answers.size}\""
+ ],
+ [
+  "11.9 the report beside the round is not read",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+  "RoundThings(folder.robots, folder.book, earlier",
+  "RoundThings(null, folder.book, earlier"
+ ],
+ [
+  "11.10 one refused rule is told, the others wait",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+  "said = open.isNotEmpty()).map(::refused)",
+  "said = open.isNotEmpty()).take(1).map(::refused)"
+ ],
+ [
+  "17.1 a build without a door is the same for all 0 of them",
+  "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt",
+  "        doors.isEmpty() -> Trail.Cold(\"There is no door in this build, so it was not sealed for anybody\")\n",
+  ""
+ ],
+ [
+  "17.2 one door is named although another seal is damaged",
+  "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt",
+  "        null in read -> Trail.Cold(\"The seal of this build is damaged\")\n        only != null -> Trail.Sign(only.shown, ONE_DOOR)\n",
+  "        only != null -> Trail.Sign(only.shown, ONE_DOOR)\n        null in read -> Trail.Cold(\"The seal of this build is damaged\")\n"
+ ],
+ [
+  "17.3 the seal is read to a kilobyte",
+  "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt",
+  "LONGEST_SEAL = 1 shl 20",
+  "LONGEST_SEAL = 1 shl 12"
+ ],
+ [
+  "17.4 the same build twice is two doors",
+  "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt",
+  ".distinctBy { it.mark }",
+  ""
+ ],
+ [
+  "17.5 only a seal at the top of the archive is one",
+  "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt",
+  "it.name.substringAfterLast('/') == SealStatement.FILE",
+  "it.name == SealStatement.FILE"
+ ],
+ [
+  "17.6 whoever is asked about is named with todays date",
+  "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt",
+  "invited ${guest.door.day}",
+  "invited ${java.time.LocalDate.now()}"
+ ],
+ [
+  "17.7 a long chat is read at its beginning only",
+  "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt",
+  "LONGEST_TEXT = 1 shl 24",
+  "LONGEST_TEXT = 1 shl 10"
+ ],
+ [
+  "17.8 a damaged picture is read as text",
+  "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt",
+  "        } catch (_: IOException) {\n            return Trail.Cold(DAMAGED)",
+  "        } catch (_: IOException) {\n            return null"
+ ],
+ [
+  "17.9 a mark that stands with words around it is a code",
+  "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt",
+  "Trail.Sign(it.shown, IN_CLEAR) }\n    return",
+  "Trail.Sign(it.shown, WHOLE_CODE) }\n    return"
+ ],
+ [
+  "17.10 the answer does not say that no hand is named",
+  "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt",
+  "    call.output.appendLine(NOT_WHOSE_HAND)\n",
+  ""
+ ],
+ [
+  "19.a a phone that is set to more time gets six seconds all the same",
+  "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt",
+  "state.settleAfter(stay)",
+  "state.settleAfter(LOST_STAY_MS)"
+ ],
+ [
+  "19.b a finger beside a reason presses the story behind it",
+  "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt",
+  "            .pointerInput(Unit) {}\n",
+  ""
+ ],
+ [
+  "19.c every reason says who is this",
+  "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt",
+  "{ state.because(why) }\n        }\n    }\n}",
+  "{ state.because(LostWhy.WHO) }\n        }\n    }\n}"
+ ],
+ [
+  "19.d the way back on the card writes it down",
+  "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt",
+  "QuietButton(words.text(P57Words.LOST_UNDO), state::undo)",
+  "QuietButton(words.text(P57Words.LOST_UNDO), state::settle)"
+ ],
+ [
+  "19.e a screen reader gets the first reason whatever it chose",
+  "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt",
+  "reasonAction(words.text(PanelKeys.of(it)), it, state)",
+  "reasonAction(words.text(PanelKeys.of(it)), LostWhy.WHO, state)"
+ ],
+ [
+  "19.f the card stays after he gave a reason",
+  "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt",
+  "report != null && report.why == null",
+  "report != null"
+ ],
+ [
+  "19.g no tick",
+  "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt",
+  "            player?.invoke(tick)\n",
+  ""
+ ],
+ [
+  "19.h the card is not read out when it comes",
+  "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt",
+  "Modifier.weight(FILL).liveRegion(polite = true)",
+  "Modifier.weight(FILL)"
+ ],
+ [
+  "19.i the six seconds begin only once",
+  "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt",
+  "LaunchedEffect(report) {",
+  "LaunchedEffect(state) {"
+ ],
+ [
+  "19.j a reason puts the six seconds off",
+  "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt",
+  "LaunchedEffect(report) {",
+  "LaunchedEffect(report, report?.why) {"
+ ],
+ [
+  "19.k on a full disk the reasons are not there",
+  "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt",
+  "report != null && report.why == null,",
+  "report != null && report.why == null && kept,"
+ ],
+ [
+  "19.l the ring is there for somebody who said no",
+  "app/src/main/kotlin/studio/app/book3/P57Wiring.kt",
+  "    if (page.yes.counts == null) return\n",
+  ""
+ ],
+ [
+  "19.m the ring lies under the hole of the camera",
+  "app/src/main/kotlin/studio/app/book3/P57Wiring.kt",
+  "LostMe(state, Modifier.safeTop(), lost, kept)",
+  "LostMe(state, Modifier, lost, kept)"
+ ],
+ [
+  "19.n the ring lies under the story",
+  "app/src/main/kotlin/studio/app/book3/P57Wiring.kt",
+  "            content()\n            val panel = LocalPanel.current ?: return@Box\n            val desk by panel.desk.collectAsState()\n            desk?.let { Ring(panel, at.title.manifest.id, it) }\n",
+  "            val panel = LocalPanel.current\n            val desk = panel?.desk?.collectAsState()?.value\n            if (panel != null && desk != null) Ring(panel, at.title.manifest.id, desk)\n            content()\n"
+ ],
+ [
+  "19.o the desk that is asked is a new one and not the one that is open",
+  "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
+  "current.value?.takeIf { title == id } ?: opened",
+  "opened"
+ ],
+ [
+  "19.p he comes back to the title and the desk is not told",
+  "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
+  "            desk.back()\n",
+  ""
+ ],
+ [
+  "02.1 dead only",
+  "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+  ".run { dead + rare }",
+  ".run { dead }"
+ ],
+ [
+  "02.2 endless called nothing left",
+  "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+  "Stop.BUDGET -> \"it never comes to an end\"",
+  "Stop.BUDGET -> \"there is nothing left to do\""
+ ],
+ [
+  "02.3 engine fault called nothing left",
+  "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+  "else -> \"the engine gave up\"",
+  "else -> \"there is nothing left to do\""
+ ],
+ [
+  "02.4 first line of a passage",
+  "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+  ".flatMap { it.lines }",
+  ".map { it.lines.first }"
+ ],
+ [
+  "02.5 later seasons by the first season",
+  "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+  "season.episodes.map { \"${season.id}.e${it.number}\" }",
+  "season.episodes.map { \"s1.e${it.number}\" }"
+ ],
+ [
+  "02.6 torn not in seasons",
+  "sim/src/main/kotlin/studio/sim/SimStudio.kt",
+  "stage(request)?.run { RobotRound(inputs.title, episodes, playtest).play(request, closed, torn(request.seed)) }",
+  "stage(request)?.run { RobotRound(inputs.title, episodes, playtest).play(request, closed) }"
+ ],
+ [
+  "02.7 torn not in round",
+  "sim/src/main/kotlin/studio/sim/SimStudio.kt",
+  "                RobotRound(inputs.title, episodes, playtest).play(request, closed, torn(request.seed)),",
+  "                RobotRound(inputs.title, episodes, playtest).play(request, closed),"
+ ],
+ [
+  "02.8 engine rules lost",
+  "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+  "result.failures.copy(rules = result.failures.rules + torn)",
+  "SimulationFailures(rules = result.failures.rules + torn)"
+ ],
+ [
+  "02.9 changed evening skipped",
+  "sim/src/main/kotlin/studio/sim/SimStudio.kt",
+  "written.take(end).map { it ?: return null }",
+  "written.take(end).filterNotNull()"
+ ],
+ [
+  "02.10 endings of the title not looked at",
+  "sim/src/main/kotlin/studio/sim/SimStudio.kt",
+  "Playtest(inputs.title, selected, EndingRules.from(rules.endings), rules.season)",
+  "Playtest(inputs.title, selected, emptyList(), rules.season)"
+ ],
+ [
+  "02.11 season rules not looked at",
+  "sim/src/main/kotlin/studio/sim/SimStudio.kt",
+  "Playtest(inputs.title, selected, EndingRules.from(rules.endings), rules.season)",
+  "Playtest(inputs.title, selected, EndingRules.from(rules.endings))"
+ ],
+ [
+  "02.12 closed by number only",
+  "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+  "own.filter { \"$name:$it\" in closed }",
+  "own.filter { line -> closed.any { it.endsWith(\":$line\") } }"
+ ],
+ [
+  "02.13 unseen of the first evening",
+  "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+  "            content[index]\n",
+  "            content[index.coerceAtMost(NONE)]\n"
+ ],
+ [
+  "02.14 answers of the first evening",
+  "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+  "episodes[index].coverage.options",
+  "episodes[index.coerceAtMost(NONE)].coverage.options"
+ ],
+ [
+  "02.15 asked in the first evening",
+  "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+  "report.ops[index][pc]",
+  "report.ops[index.coerceAtMost(NONE)][pc]"
+ ],
+ [
+  "02.16 the last evening is not played",
+  "sim/src/main/kotlin/studio/sim/SimStudio.kt",
+  "written.take(end).map { it ?: return null }",
+  "written.take(end.dec().coerceAtLeast(FIRST)).map { it ?: return null }"
+ ]
+]

@@ -1,4 +1,335 @@
-base 05370fa6d02d6705e527532aa7f540ea72ead564 : P72.21 You said so on day N, and SameWordsTest. What ran and what did not: resume/s15.md. tail -n +2 it | git apply
+base 11f3f5b2c (P72.21, You said so on day N, with the small faces beside the days; head of the side branch 496afd2ac)
+diff --git a/apps/casefile/src/main/kotlin/studio/apps/casefile/CaseFileState.kt b/apps/casefile/src/main/kotlin/studio/apps/casefile/CaseFileState.kt
+index 82a52073d..a8917a05b 100644
+--- a/apps/casefile/src/main/kotlin/studio/apps/casefile/CaseFileState.kt
++++ b/apps/casefile/src/main/kotlin/studio/apps/casefile/CaseFileState.kt
+@@ -12,12 +12,13 @@ import studio.engine.query.CaseFile.MomentKind
+ import studio.kernel.ContactId
+ import studio.kernel.StoryDate
+ 
+-/** One day as a folded sheet. Folded it shows only the [line] that weighs most. */
++/** One day as a folded sheet. Folded it shows only the [line] that weighs most. [night] is whom he suspected when it closed. */
+ @Immutable
+ internal data class Sheet(
+     val day: CaseFile.Day,
+     val today: Boolean,
+     val unfolded: Boolean,
++    val night: CaseFile.Suspicion? = null,
+ ) {
+     val key: String get() = day.date.format()
+     val line: CaseFile.Moment? get() = day.moments.maxByOrNull { weight.indexOf(it.kind) }
+@@ -132,6 +133,7 @@ internal class CaseFileState {
+     private fun lay() {
+         val file = whole.value
+         val days = file.days.filter { face == null || face in it.people }
++        val nights = file.suspected.associateBy { it.date }
+         shown.value =
+             Tonight(
+                 open
+@@ -140,7 +142,7 @@ internal class CaseFileState {
+                     .orEmpty()
+                     .toPersistentList(),
+                 days
+-                    .map { Sheet(it, it.date == today, unfolded[it.date] == true) }
++                    .map { Sheet(it, it.date == today, unfolded[it.date] == true, nights[it.date]) }
+                     .asReversed()
+                     .toPersistentList(),
+                 file.people,
+diff --git a/apps/casefile/src/main/kotlin/studio/apps/casefile/Tonight.kt b/apps/casefile/src/main/kotlin/studio/apps/casefile/Tonight.kt
+index 005cc94fa..0c33c607a 100644
+--- a/apps/casefile/src/main/kotlin/studio/apps/casefile/Tonight.kt
++++ b/apps/casefile/src/main/kotlin/studio/apps/casefile/Tonight.kt
+@@ -41,6 +41,8 @@ import androidx.compose.ui.geometry.Size
+ import androidx.compose.ui.graphics.Brush
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.clearAndSetSemantics
++import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.heading
+ import androidx.compose.ui.semantics.selected
+ import androidx.compose.ui.semantics.semantics
+@@ -89,7 +91,7 @@ internal fun TonightPage(
+             verticalArrangement = Arrangement.spacedBy(Studio.dimens.space16),
+         ) {
+             item(HEAD, HEAD) { Head(page.open, hands.search) }
+-            items(page.sheets, Sheet::key, { Sheet::class }) { DaySheet(it, hands) }
++            items(page.sheets, Sheet::key, { Sheet::class }) { DaySheet(it, hands, pictures) }
+         }
+         if (page.people.size > SINGLE) Faces(page, hands, pictures)
+     }
+@@ -133,6 +135,7 @@ private fun Owed(words: String) {
+ private fun DaySheet(
+     sheet: Sheet,
+     hands: PageHands,
++    pictures: TitlePictures,
+ ) {
+     val lex = Studio.lexicon
+     val grows = if (Studio.reduceMotion) Modifier else Modifier.animateContentSize(MotionTokens.timed(UNFOLD_MS))
+@@ -152,11 +155,15 @@ private fun DaySheet(
+         ) {
+             val day = sheet.day.number?.let { lex.text(P72Words.DAY, "number" to it.toString()) }
+             val names = listOfNotNull(lex.text(P72Words.TODAY).takeIf { sheet.today }, day, sheet.day.date.format())
+-            Text(
+-                names.joinToString(lex.text(LexKeys.MEDIA_SEPARATOR)),
+-                style = Studio.type.bodySmall,
+-                color = ink(SOFT),
+-            )
++            Row(verticalAlignment = Alignment.CenterVertically) {
++                Text(
++                    names.joinToString(lex.text(LexKeys.MEDIA_SEPARATOR)),
++                    Modifier.weight(FILL),
++                    style = Studio.type.bodySmall,
++                    color = ink(SOFT),
++                )
++                sheet.night?.let { Night(it, pictures) }
++            }
+             sheet.line?.takeUnless { sheet.unfolded }?.let { MomentLine(it, FOLDED_LINES) }
+         }
+         if (!sheet.unfolded) return@Column
+@@ -166,6 +173,18 @@ private fun DaySheet(
+     }
+ }
+ 
++/** Whom he suspected when this day ended. The small face says only what he believed. */
++@Composable
++private fun Night(
++    named: CaseFile.Suspicion,
++    pictures: TitlePictures,
++) {
++    val said = Studio.lexicon.text(P72Words.SUSPECTED, "name" to named.name)
++    Box(Modifier.padding(start = Studio.dimens.space8).semantics { contentDescription = said }) {
++        pictures.Face(pictures.named(named.name), NIGHT.dp, Modifier.clearAndSetSemantics {})
++    }
++}
++
+ /** A line with a page behind it opens at a touch. What he only said is read here. */
+ @Composable
+ private fun Moment(
+@@ -260,3 +279,4 @@ private const val FLAT = 0.05f
+ private const val FOLD = 14
+ private const val NONE = 0f
+ private const val FACE = 40
++private const val NIGHT = 24
+diff --git a/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFilePluginTest.kt b/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFilePluginTest.kt
+index 8795da3e5..845119317 100644
+--- a/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFilePluginTest.kt
++++ b/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFilePluginTest.kt
+@@ -19,21 +19,14 @@ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+ import studio.engine.casefile.caseFile
+ import studio.engine.query.CaseFile
+-import studio.engine.query.Selectors
+-import studio.engine.query.selectors
+-import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.kernel.AppId
+ import studio.script.model.LexKeys
+ import studio.script.model.Words
+-import studio.script.model.pack.TitlePack
+ import studio.script.model.words.P72Words
+ import studio.ui.kit.StudioTheme
+ import studio.ui.phone.plugin.AppRoute
+-import studio.ui.phone.plugin.PhoneHost
+-import studio.ui.phone.plugin.SurfaceRequest
+-import studio.ui.phone.shell.PhoneNavigator
+ import studio.ui.testkit.ShotConfig
+ import studio.ui.testkit.ViewFrames
+ import studio.ui.testkit.audit.readAloud
+@@ -135,6 +128,16 @@ internal class CaseFilePluginTest {
+         }
+     }
+ 
++    /** The small face beside a day is heard with it, under the word that he tapped. */
++    @Test
++    fun whomHeSuspectedIsHeardWithTheDay() =
++        page({ EveningSample.suspected(EveningSample.file(open = EveningSample.NONE)) }) {
++            scrollTo(LOW)
++            val day = lexicon.text(P72Words.DAY, "number" to "${EveningSample.EIGHTH}")
++            val said = lexicon.text(P72Words.SUSPECTED, "name" to "••••")
++            assertTrue(aloud().any { day in it && said in it }, "${aloud()}")
++        }
++
+     /** The marks of a day are drawn, so whoever hears the page needs a word for each. */
+     @Test
+     fun everyMarkIsHeard() =
+@@ -155,7 +158,7 @@ internal class CaseFilePluginTest {
+             CaseFilePlugin(season.session, season.title, EveningSample.pictures) { season.session.read(it) }
+         val frames = ViewFrames()
+         val open = mutableStateOf(true)
+-        val host = Host(season)
++        val host = StandingHost(season, lexicon)
+         frames.mount { view ->
+             view.setContent {
+                 StudioTheme(
+@@ -248,37 +251,6 @@ internal class CaseFilePluginTest {
+         private fun exactly(size: Int) = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY)
+     }
+ 
+-    private class Host(
+-        season: PlayedSeason,
+-    ) : PhoneHost<Selectors, TitlePack, Intent, AppRoute, SurfaceRequest, Unit>,
+-        PhoneNavigator<AppRoute, SurfaceRequest> {
+-        override val session = season.session.selectors
+-        override val title = season.title
+-        override val lex = lexicon
+-        override val nav = this
+-        override val services = Unit
+-        val ways = mutableListOf<AppRoute>()
+-
+-        override fun intent(intent: Intent): Unit = error("Nothing in here is an answer")
+-
+-        override fun cue(id: String) = Unit
+-
+-        override fun open(
+-            app: AppId,
+-            route: AppRoute,
+-        ): Unit = error("He stays")
+-
+-        override fun push(route: AppRoute) {
+-            ways.add(route)
+-        }
+-
+-        override fun back(): Unit = error("He stays")
+-
+-        override fun home(): Unit = error("He stays")
+-
+-        override fun showSurface(request: SurfaceRequest): Unit = error("He stays")
+-    }
+-
+     private companion object {
+         val lexicon = Words.of("en")
+         const val FEW = 9
+diff --git a/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFileStateTest.kt b/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFileStateTest.kt
+index dc3f3465a..a11ed0c52 100644
+--- a/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFileStateTest.kt
++++ b/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFileStateTest.kt
+@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.persistentListOf
+ import kotlinx.collections.immutable.toPersistentList
+ import org.junit.Test
+ import studio.engine.query.CaseFile
++import studio.kernel.ContactId
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNull
+ import kotlin.test.assertTrue
+@@ -25,6 +26,22 @@ internal class CaseFileStateTest {
+         assertTrue(page.sheets.first().today && page.sheets.drop(ONE).none { it.today })
+     }
+ 
++    /** Beside its day, folded or not, and beside no other. */
++    @Test
++    fun `whom he suspected at night stands beside that day`() {
++        state.show(EveningSample.suspected())
++        val nights = page.sheets.filter { it.night != null }.associate { it.day.number to it.night?.contact }
++        assertEquals(
++            mapOf<Int?, ContactId?>(
++                EveningSample.EIGHTH to ContactId("wick"),
++                EveningSample.FOURTH to EveningSample.tarn,
++            ),
++            nights,
++        )
++        state.choose(EveningSample.tarn)
++        assertTrue(page.sheets.none { it.night != null }, "both evenings were with Olm alone")
++    }
++
+     @Test
+     fun `unfolding and choosing a face and coming back keep the place`() {
+         state.show(EveningSample.file())
+diff --git a/apps/casefile/src/test/kotlin/studio/apps/casefile/EveningSample.kt b/apps/casefile/src/test/kotlin/studio/apps/casefile/EveningSample.kt
+index ed8ce43ac..2644512af 100644
+--- a/apps/casefile/src/test/kotlin/studio/apps/casefile/EveningSample.kt
++++ b/apps/casefile/src/test/kotlin/studio/apps/casefile/EveningSample.kt
+@@ -29,6 +29,8 @@ internal object EveningSample {
+     const val NONE = 0
+     const val ONE = 1
+     const val SOME = 5
++    const val FOURTH = 4
++    const val EIGHTH = 8
+     private const val PAIR = 2
+     private const val NORMAL = 1f
+     private const val YEAR = 2028
+@@ -94,6 +96,16 @@ internal object EveningSample {
+         return TitlePack(manifest, Cast(contacts, emptyList()), emptyMap(), entry, emptyMap(), emptyMap(), false)
+     }
+ 
++    /** On the fourth and the eighth day he suspected somebody when the evening closed. */
++    fun suspected(file: CaseFile = file()): CaseFile {
++        val nights = listOf(FOURTH to tarn, EIGHTH to nobody)
++        val named =
++            nights.map { (day, who) ->
++                CaseFile.Suspicion(day, day, date(day), who, names.toMap().getValue(who))
++            }
++        return file.copy(suspected = named.toPersistentList())
++    }
++
+     /** On a small phone, in both lights, once with ordinary and once with large Hindi letters. */
+     fun look(
+         name: String,
+diff --git a/apps/casefile/src/test/kotlin/studio/apps/casefile/StandingHost.kt b/apps/casefile/src/test/kotlin/studio/apps/casefile/StandingHost.kt
+new file mode 100644
+index 000000000..6e3ca5aee
+--- /dev/null
++++ b/apps/casefile/src/test/kotlin/studio/apps/casefile/StandingHost.kt
+@@ -0,0 +1,44 @@
++package studio.apps.casefile
++
++import studio.engine.query.Selectors
++import studio.engine.query.selectors
++import studio.engine.session.Intent
++import studio.kernel.AppId
++import studio.kernel.Lexicon
++import studio.script.model.pack.TitlePack
++import studio.ui.phone.plugin.AppRoute
++import studio.ui.phone.plugin.PhoneHost
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.PhoneNavigator
++
++/** The phone around the app. Nothing in the case file is an answer, and nothing but its way to a paper leads out of it. */
++internal class StandingHost(
++    season: PlayedSeason,
++    override val lex: Lexicon,
++) : PhoneHost<Selectors, TitlePack, Intent, AppRoute, SurfaceRequest, Unit>,
++    PhoneNavigator<AppRoute, SurfaceRequest> {
++    override val session = season.session.selectors
++    override val title = season.title
++    override val nav = this
++    override val services = Unit
++    val ways = mutableListOf<AppRoute>()
++
++    override fun intent(intent: Intent): Unit = error("Nothing in here is an answer")
++
++    override fun cue(id: String) = Unit
++
++    override fun open(
++        app: AppId,
++        route: AppRoute,
++    ): Unit = error("He stays")
++
++    override fun push(route: AppRoute) {
++        ways.add(route)
++    }
++
++    override fun back(): Unit = error("He stays")
++
++    override fun home(): Unit = error("He stays")
++
++    override fun showSurface(request: SurfaceRequest): Unit = error("He stays")
++}
+diff --git a/apps/casefile/src/test/kotlin/studio/apps/casefile/TonightShotsTest.kt b/apps/casefile/src/test/kotlin/studio/apps/casefile/TonightShotsTest.kt
+index 965d0026d..26cad3263 100644
+--- a/apps/casefile/src/test/kotlin/studio/apps/casefile/TonightShotsTest.kt
++++ b/apps/casefile/src/test/kotlin/studio/apps/casefile/TonightShotsTest.kt
+@@ -21,6 +21,10 @@ internal class TonightShotsTest {
+     @Test
+     fun nothingOpen() = look("tonight-quiet", EveningSample.file(EveningSample.SOME, EveningSample.NONE))
+ 
++    /** A small face beside a day is the one he suspected then. One of them has no picture and no name. */
++    @Test
++    fun nightsBesideTheirDays() = look("tonight-nights", EveningSample.suspected())
++
+     private fun look(
+         name: String,
+         file: CaseFile,
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AnnounceArrivals.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AnnounceArrivals.kt
 index 30f6d4023..7b6504ceb 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AnnounceArrivals.kt
@@ -30,7 +361,7 @@ index 30f6d4023..7b6504ceb 100644
  
      private fun description(item: Item.Bubble): String? {
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
-index c3e9a5248..a2a2377e0 100644
+index c3e9a5248..e1ebbd6a5 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
 +++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
 @@ -27,7 +27,6 @@ import studio.apps.chat.live.typingSpeaker
@@ -50,7 +381,28 @@ index c3e9a5248..a2a2377e0 100644
      val swap =
          shared?.let { presence ->
              playback?.let { rememberTypingSwap(it, thread, presence, Studio.reduceMotion) }
-@@ -223,6 +222,7 @@ private class Display(
+@@ -195,10 +194,8 @@ private class Display(
+             return
+         }
+         val outgoing = row.outgoing(graphics.cast.player)
+-        val first = row.first
+-        val last = row.last
+         val gap = row.gap(thread.id)
+-        val joined = if (first) null else Studio.dimens.space8
++        val joined = if (row.first) null else Studio.dimens.space8
+         Column(
+             width.growFromDots(swap, key, gap, joined).padding(bottom = gap),
+             horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start,
+@@ -214,7 +211,7 @@ private class Display(
+             }
+             visibleReplacement(item, outgoing) { shown ->
+                 if (shown is Item.Bubble) {
+-                    graphics.groupRow(shown, first, last) {
++                    graphics.groupRow(shown, row.first, row.last) {
+                         withMessageActions({ visit.shows(host, key) }) {
+                             gestures.bubble(shown, outgoing) { enter(shown, row, batch) }
+                         }
+@@ -223,6 +220,7 @@ private class Display(
                      quoted.event(shown, previous, next, events)
                  }
              }
@@ -58,7 +410,7 @@ index c3e9a5248..a2a2377e0 100644
              quoted.submittedRow(item.seq)
          }
      }
-@@ -243,6 +243,7 @@ private class Display(
+@@ -243,6 +241,7 @@ private class Display(
                  graphics.drawMessage(shown, input, row.last, body, selection)
              }
          }
@@ -242,10 +594,10 @@ index e2b4d0bc6..afebed245 100644
      val last get() = differentSender(next)
 diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/SaidSoTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/SaidSoTest.kt
 new file mode 100644
-index 000000000..33666b063
+index 000000000..549d1603d
 --- /dev/null
 +++ b/apps/chat/src/test/kotlin/studio/apps/chat/SaidSoTest.kt
-@@ -0,0 +1,269 @@
+@@ -0,0 +1,283 @@
 +package studio.apps.chat
 +
 +import android.graphics.Bitmap
@@ -354,8 +706,17 @@ index 000000000..33666b063
 +            assertEquals(listOf(DAY_ONE), view.lines())
 +            val message = view.chatNodes().single { it.chatLabel()?.contains(TOLD) == true }
 +            assertTrue(message.boundsInRoot.bottom <= view.line().boundsInRoot.top, "under the words themselves")
-+            time.next(THREE, view)
-+            assertEquals(listOf(DAY_ONE), view.lines(), "and there it stays")
++        }
++    }
++
++    /** On the next evening he scrolls back, and it stands under the same message. */
++    @Test
++    fun thereItStays() {
++        for ((name, lines) in listOf(NAMED to listOf(DAY_ONE), NOBODY to emptyList())) {
++            shown(name, evening = THREE) { view, _ ->
++                assertTrue(view.chatNodes().any { it.chatLabel()?.contains(TOLD) == true }, "his message of yesterday")
++                assertEquals(lines, view.lines())
++            }
 +        }
 +    }
 +
@@ -364,8 +725,6 @@ index 000000000..33666b063
 +        shown(NOBODY) { view, time ->
 +            time.send(view)
 +            assertTrue(view.chatNodes().any { it.chatLabel()?.contains(TOLD) == true })
-+            assertEquals(emptyList(), view.lines())
-+            time.next(THREE, view)
 +            assertEquals(emptyList(), view.lines())
 +        }
 +    }
@@ -376,8 +735,8 @@ index 000000000..33666b063
 +        shown(NAMED, SMALL) { view, time ->
 +            time.send(view)
 +            val line = view.line().boundsInRoot
-+            assertTrue(line.left >= 0f && line.right <= SMALL.width, "$line")
-+            assertTrue(line.top >= 0f && line.bottom <= SMALL.height, "$line")
++            assertTrue(line.left >= EDGE && line.right <= SMALL.width, "$line")
++            assertTrue(line.top >= EDGE && line.bottom <= SMALL.height, "$line")
 +            assertTrue(line.width > line.height, "it stands in a row and not in a column: $line")
 +            view.keep("said-so-small")
 +        }
@@ -394,9 +753,12 @@ index 000000000..33666b063
 +            val queue = IncomingAnnouncements(words, spoken::add)
 +            var echoes = emptyMap<Int, String>()
 +            val speakers = SpeakerWords(fixture.cast, words)
-+            val feed = SpokenRows(assertNotNull(graph.host.chatPlayback()), thread.id, speakers, player.id) { echoes[it] }
++            val feed =
++                SpokenRows(assertNotNull(graph.host.chatPlayback()), thread.id, speakers, player.id) { echoes[it] }
 +
-+            fun rows() = session.state.value.view.items(fixture.context)
++            fun rows() =
++                session.state.value.view
++                    .items(fixture.context)
 +            feed.display(rows(), queue, NOW)
 +            time.send()
 +            time.scope.launch {
@@ -413,10 +775,11 @@ index 000000000..33666b063
 +    private fun shown(
 +        name: Int,
 +        viewport: ChatViewport = ChatViewport(),
++        evening: Int = TWO,
 +        check: (ComposeView, MediaSession) -> Unit,
 +    ) = session(name).use { time ->
-+        time.next(TWO)
-+        val graph = InstalledChat(time.director, fixture.title, evenings[ONE])
++        for (number in TWO..evening) time.next(number)
++        val graph = InstalledChat(time.director, fixture.title, evenings[evening.dec()])
 +        val plugin = ChatPlugins.forTitle(fixture.title).single { it.kind == "chat" }
 +        graph.host.use {
 +            withConversation(viewport, content = {
@@ -432,7 +795,10 @@ index 000000000..33666b063
 +
 +    private fun ComposeView.line() =
 +        chatNodes().single { node ->
-+            node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == DAY_ONE }
++            node.config
++                .getOrNull(SemanticsProperties.Text)
++                .orEmpty()
++                .any { it.text == DAY_ONE }
 +        }
 +
 +    /** For the eye, in the reports of the build. */
@@ -453,16 +819,12 @@ index 000000000..33666b063
 +        view?.refresh(this)
 +    }
 +
-+    private fun MediaSession.next(
-+        evening: Int,
-+        view: ComposeView? = null,
-+    ) {
-+        if (evening == THREE) send(view)
++    private fun MediaSession.next(evening: Int) {
++        if (evening == THREE) send()
 +        director.intent(Intent.StartEpisode(evening))
 +        advanceUntilIdle()
 +        open()
 +        assertEquals(evening, director.state.value.episode.episode)
-+        view?.refresh(this)
 +    }
 +
 +    private fun MediaSession.open() {
@@ -494,7 +856,11 @@ index 000000000..33666b063
 +        }
 +
 +    private companion object {
-+        val SMALL = ChatViewport(360, 568, 2f)
++        const val WIDTH = 360
++        const val HEIGHT = 568
++        const val LARGE = 2f
++        val SMALL = ChatViewport(WIDTH, HEIGHT, LARGE)
++        const val EDGE = 0f
 +        const val BEST = 100
 +        const val NOON = 720
 +        const val DAY = 1_440L
@@ -516,7 +882,7 @@ index 000000000..33666b063
 +    }
 +}
 diff --git a/docs/bindings/suspects.md b/docs/bindings/suspects.md
-index bd186bf4b..a9919f842 100644
+index bd186bf4b..82b73aa63 100644
 --- a/docs/bindings/suspects.md
 +++ b/docs/bindings/suspects.md
 @@ -16,6 +16,7 @@ contact = "sedge"
@@ -527,7 +893,7 @@ index bd186bf4b..a9919f842 100644
  ```
  
  | table | key | meaning |
-@@ -27,6 +28,11 @@ flag = "NAMED_SEDGE"
+@@ -27,6 +28,12 @@ flag = "NAMED_SEDGE"
  | `suspect` | `until` | The moment from which he can no longer be named. |
  | `suspect` | `name` | How he is called there. Without it a stranger is his number and everybody else his name in the cast. |
  | `suspect` | `flag` | Set when he is named. The script can ask for it from the next evening on, and it stays. |
@@ -535,12 +901,13 @@ index bd186bf4b..a9919f842 100644
 +
 +`told` is where the season answers. Under that message stands "You said so on day 2", a beat after the words, for a player who said so,
 +and nothing at all for anybody else: nobody is told that he was wrong, and no pack before that evening holds a word of it. Take a message
-+that somebody else writes to him in a chat, on an evening after one that asked about this person; the compiler names any other line.
++that somebody else writes to him in a chat, on an evening after one that asked about this person, and another one for each person; the
++compiler names any other line.
  
  The question holds only those whom this player has met on his own road. Where two roads know different people, there are two questions, and
  he comes by one. With fewer than two names it is not asked. Whom he knows has to hang on a flag or on a line that everybody passes, or the
 diff --git a/engine/src/main/kotlin/studio/engine/casefile/Chapters.kt b/engine/src/main/kotlin/studio/engine/casefile/Chapters.kt
-index a386b36ea..e2d47c0aa 100644
+index 4aab71a32..7224b8100 100644
 --- a/engine/src/main/kotlin/studio/engine/casefile/Chapters.kt
 +++ b/engine/src/main/kotlin/studio/engine/casefile/Chapters.kt
 @@ -9,6 +9,7 @@ import studio.engine.world.Ctx
@@ -660,10 +1027,10 @@ index 0f63330e8..819b67ec7 100644
       * what [from] wrote to him first, always as it stood there. [answer] is his own, and it is missing while it lies in an
 diff --git a/engine/src/test/kotlin/studio/engine/casefile/EchoesTest.kt b/engine/src/test/kotlin/studio/engine/casefile/EchoesTest.kt
 new file mode 100644
-index 000000000..8008e4893
+index 000000000..1b26ee240
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/casefile/EchoesTest.kt
-@@ -0,0 +1,109 @@
+@@ -0,0 +1,115 @@
 +package studio.engine.casefile
 +
 +import studio.engine.query.CaseFile
@@ -704,7 +1071,9 @@ index 000000000..8008e4893
 +
 +    private fun Season.tonight(): Map<String, Int?> {
 +        val view = evenings.last().frame().view
-+        val rows = view.raw.threads.values.flatMap { it.items }
++        val rows =
++            view.raw.threads.values
++                .flatMap { it.items }
 +        return echoes(FourDays.LAST).tonight(view).entries.associate { (row, said) ->
 +            val bubble = rows.single { it.seq == row } as Item.Bubble
 +            (bubble.body as Body.Text).text to said.day
@@ -713,7 +1082,11 @@ index 000000000..8008e4893
 +
 +    @Test
 +    fun onlyWhoeverNamedHimReadsThatHeSaidSo() {
-+        assertEquals(mapOf<String, Int?>(LINE to FourDays.SECOND), season(SEDGE, SEDGE).tonight(), "the first of two days")
++        assertEquals(
++            mapOf<String, Int?>(LINE to FourDays.SECOND),
++            season(SEDGE, SEDGE).tonight(),
++            "the first of two days",
++        )
 +        assertEquals(mapOf<String, Int?>(LINE to FourDays.THIRD), season(WICK, SEDGE).tonight())
 +        assertEquals(mapOf<String, Int?>(LINE to FourDays.SECOND), season(SEDGE, WICK).tonight(), "he said it once")
 +        assertEquals(emptyMap(), season(WICK, WICK).tonight(), "another one")
@@ -775,10 +1148,10 @@ index 000000000..8008e4893
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/casefile/SameWordsTest.kt b/engine/src/test/kotlin/studio/engine/casefile/SameWordsTest.kt
 new file mode 100644
-index 000000000..f8a99dc26
+index 000000000..bcbe7c093
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/casefile/SameWordsTest.kt
-@@ -0,0 +1,105 @@
+@@ -0,0 +1,117 @@
 +package studio.engine.casefile
 +
 +import kotlinx.coroutines.runBlocking
@@ -815,9 +1188,16 @@ index 000000000..f8a99dc26
 +            mapOf(
 +                "only words" to (NEW to History(title) { corrected[it.episode.dec()] }),
 +                "another script, and his own is carried" to
-+                    (OLD to History(title, { key, _ -> FourDays.packs[key.episode.dec()] }) { rebuilt[it.episode.dec()] }),
++                    (
++                        OLD to
++                            History(
++                                title,
++                                { key, _ -> FourDays.packs[key.episode.dec()] },
++                            ) { rebuilt[it.episode.dec()] }
++                    ),
 +                "another script, and his own is gone" to (NEW to History(title) { rebuilt[it.episode.dec()] }),
-+                "another script that he never played" to (emptyList<String>() to History(title) { turned[it.episode.dec()] }),
++                "another script that he never played" to
++                    (emptyList<String>() to History(title) { turned[it.episode.dec()] }),
 +            )
 +        for ((update, found) in updates) {
 +            val (expected, history) = found
@@ -825,7 +1205,9 @@ index 000000000..f8a99dc26
 +            val chat = history.chat()
 +            assertEquals(expected, file.sentences(), "$update: the case file")
 +            assertEquals(expected, chat.sentences(), "$update: the conversation")
-+            assertTrue(chat.containsAll(file), "$update: ${file - chat.toSet()} stands in no conversation")
++            // He says a case with the sentence he laid on the table. The four days make it longer than what his chat keeps of it.
++            val short = file.map { it.removeSuffix(FourDays.sentence("")) }
++            assertTrue(chat.containsAll(short), "$update: ${short - chat.toSet()} stands in no conversation")
 +        }
 +    }
 +
@@ -841,7 +1223,10 @@ index 000000000..f8a99dc26
 +    /** What stands in his own conversations on his side. */
 +    private fun History.chat(): List<String> {
 +        val view = frame().view
-+        val me = title.cast.contacts.single { it.kind == ContactKind.ME }.id
++        val me =
++            title.cast.contacts
++                .single { it.kind == ContactKind.ME }
++                .id
 +        val rows = title.cast.threads.flatMap { runBlocking { thread(it.id, season.file.season, view) } }
 +        return rows.mapNotNull { row ->
 +            when (val item = row.item) {
@@ -885,7 +1270,7 @@ index 000000000..f8a99dc26
 +    }
 +}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/SuspectsReader.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/SuspectsReader.kt
-index a9aad5912..079c11a24 100644
+index a9aad5912..354047e40 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/SuspectsReader.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/SuspectsReader.kt
 @@ -4,15 +4,19 @@ import kotlinx.serialization.json.JsonArray
@@ -908,7 +1293,7 @@ index a9aad5912..079c11a24 100644
  import studio.script.model.story.SuspectBook
  import studio.script.model.story.SuspectTable
  
-@@ -27,15 +31,57 @@ internal fun makeSuspects(
+@@ -27,15 +31,66 @@ internal fun makeSuspects(
              ?.value
              ?.suspect ?: return
      val people = rows.associate { input.source.known(it) to it.contact }
@@ -921,7 +1306,11 @@ index a9aad5912..079c11a24 100644
                  SuspectTable.Night(index, pack.interactions[index].options.mapNotNull { people[it.label] })
              }
 -        if (nights.isNotEmpty()) into.put(pack.header.episode, SuspectTable.TABLE, SuspectTable(nights))
-+        if (nights.isNotEmpty() || says.isNotEmpty()) into.put(pack.header.episode, SuspectTable.TABLE, SuspectTable(nights, says))
++        if (nights.isNotEmpty() ||
++            says.isNotEmpty()
++        ) {
++            into.put(pack.header.episode, SuspectTable.TABLE, SuspectTable(nights, says))
++        }
      }
  }
  
@@ -932,10 +1321,15 @@ index a9aad5912..079c11a24 100644
 +    return book.value.suspect.mapIndexedNotNull { index, row ->
 +        val told = row.told?.takeIf { it.season == input.tree.season.id } ?: return@mapIndexedNotNull null
 +        val name = input.source.known(row)
++        val other =
++            book.value.suspect
++                .take(index)
++                .firstOrNull { it.told == told }
 +        val before = packs.takeWhile { it.header.episode < told.episode }
 +        val text =
 +            when {
 +                !input.isMessage(packs.first { it.header.episode == told.episode }, told.pc) -> NO_MESSAGE
++                other != null -> TAKEN.format(input.source.known(other), name)
 +                before.none { pack -> pack.nights().any { pack.asks(it, name) } } -> TOO_EARLY.format(name)
 +                else -> return@mapIndexedNotNull null
 +            }
@@ -967,7 +1361,7 @@ index a9aad5912..079c11a24 100644
  private fun EpisodePack.nights() = interactions.indices.filter { interactions[it].tool == SuspectTable.NIGHT }
  
  /** As the player knows him: a stranger who writes from a number is that number, whatever the cast calls him. */
-@@ -65,5 +111,9 @@ internal fun TitleSource.flagsOfTheNight(): Map<FlagId, Appearance> {
+@@ -65,5 +120,10 @@ internal fun TitleSource.flagsOfTheNight(): Map<FlagId, Appearance> {
  private fun JsonObject?.text(key: String): String? = (this?.get(key) as? JsonPrimitive)?.content
  
  private const val FILE = "book/suspects.toml"
@@ -975,6 +1369,7 @@ index a9aad5912..079c11a24 100644
 +    "Under this line nobody reads that he said so. Take a message that somebody else writes to him."
 +private const val TOO_EARLY =
 +    "Nobody can have said so yet: no night before this message asks about \"%s\". Take a later message."
++private const val TAKEN = "This message says already that it was \"%s\". Take another one for \"%s\"."
  private const val FIRST = 1
  private val FIRST_LINE_OF = Regex("""^(?:[a-z0-9-]+\s+)?e(\d+)\s""")
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
@@ -997,37 +1392,26 @@ index e0231475e..0adb58c52 100644
                  // 73
                  SeasonCheck(::endingProblems),
                  // 74
-diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/bind/SuspectsReaderTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/bind/SuspectsReaderTest.kt
-index a30f46ae5..67ddb66d9 100644
---- a/script/compiler/src/test/kotlin/studio/script/compiler/bind/SuspectsReaderTest.kt
-+++ b/script/compiler/src/test/kotlin/studio/script/compiler/bind/SuspectsReaderTest.kt
-@@ -5,10 +5,13 @@ import studio.kernel.ContactId
- import studio.kernel.FlagId
- import studio.script.compiler.CheckedSeason
- import studio.script.compiler.checkSeason
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/bind/SuspectToldTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/bind/SuspectToldTest.kt
+new file mode 100644
+index 000000000..344590f32
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/bind/SuspectToldTest.kt
+@@ -0,0 +1,60 @@
++package studio.script.compiler.bind
++
++import org.junit.Test
++import studio.kernel.ContactId
 +import studio.script.model.ir.Body
 +import studio.script.model.ir.Op
- import studio.script.model.ir.Presentation
- import studio.script.model.ir.Resolution
- import studio.script.model.story.SuspectTable
- import kotlin.test.assertEquals
++import studio.script.model.story.SuspectTable
++import kotlin.test.assertEquals
 +import kotlin.test.assertNotNull
- import kotlin.test.assertNull
- import kotlin.test.assertTrue
- 
-@@ -101,7 +104,7 @@ internal class SuspectsReaderTest {
- 
-     @Test
-     fun everyPackKnowsWhoStandsBehindItsOwnNames() {
--        val packs = WrittenTitle().season().episodes.map { it.pack }
-+        val packs = suspects(TOLD to "").season().episodes.map { it.pack }
-         val people =
-             packs.map {
-                 SuspectTable.TABLE
-@@ -122,10 +125,22 @@ internal class SuspectsReaderTest {
-         assertTrue("sedge" !in "${packs.first().direction["suspects"]}")
-     }
- 
++
++/** Under one message of a later evening whoever had named this person reads that he said so. */
++internal class SuspectToldTest {
++    private fun suspects(vararg changes: Pair<String, String>) = WrittenTitle().change(SUSPECTS, *changes)
++
 +    /** The line is in the pack of its own evening and in no other, so an early pack does not say who it was. */
 +    @Test
 +    fun onlyThePackOfTheLineKnowsWhomItNames() {
@@ -1040,6 +1424,54 @@ index a30f46ae5..67ddb66d9 100644
 +        assertEquals("I took the folder. It has my own letters in it.", (said.body as Body.Text).text)
 +    }
 +
++    @Test
++    fun aLineUnderWhichNobodyReadsItIsRefused() {
++        assertEquals(expected, bad.mapValues { (_, title) -> title.faults().joinToString() })
++    }
++
++    private val bad =
++        mapOf(
++            "told before any night" to suspects(TOLD to "told = $FIRST_DAY\n"),
++            "told by a paper" to suspects(TOLD to "told = 'e4 pin(P11)'\n"),
++            "one message for two" to suspects(WICK_SAID to "$WICK_SAID\n${TOLD.trim()}"),
++            "told by himself" to
++                suspects(TOLD to "told = 'e4 message(olm, 08:41, \"Here is what\")'\n")
++                    .change("seasons/s1/e4.story", "08:41 Olm: Here is" to "08:41 Ash: Here is"),
++        )
++
++    private val unread =
++        "Under this line nobody reads that he said so. Take a message that somebody else writes to him."
++    private val expected =
++        mapOf(
++            "told before any night" to
++                "suspects.toml:16 Nobody can have said so yet: no night before this message asks about \"+44 072\". " +
++                "Take a later message.",
++            "told by a paper" to "suspects.toml:16 $unread",
++            "one message for two" to
++                "suspects.toml:17 This message says already that it was \"Wick\". Take another one for \"+44 072\".",
++            "told by himself" to "suspects.toml:16 $unread",
++        )
++
++    private companion object {
++        const val ONE = 1
++        const val FIRST_DAY = "'e1 message(floor, 08:42, \"Not me\")'"
++        const val WICK_SAID = "'e1 message(floor, 08:43, \"Nor me\")'"
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/bind/SuspectsReaderTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/bind/SuspectsReaderTest.kt
+index a30f46ae5..ca32816fa 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/bind/SuspectsReaderTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/bind/SuspectsReaderTest.kt
+@@ -101,7 +101,7 @@ internal class SuspectsReaderTest {
+ 
+     @Test
+     fun everyPackKnowsWhoStandsBehindItsOwnNames() {
+-        val packs = WrittenTitle().season().episodes.map { it.pack }
++        val packs = suspects(TOLD to "").season().episodes.map { it.pack }
+         val people =
+             packs.map {
+                 SuspectTable.TABLE
+@@ -125,7 +125,7 @@ internal class SuspectsReaderTest {
      /** The question is all that the file adds. Without it the packs are what they were before there was such a file. */
      @Test
      fun withoutTheFileNothingChanges() {
@@ -1048,44 +1480,22 @@ index a30f46ae5..67ddb66d9 100644
          val without =
              WrittenTitle()
                  .remove(SUSPECTS)
-@@ -225,8 +240,16 @@ internal class SuspectsReaderTest {
-                     .change(THIRD_STORY, "{SHOP}" to "{SHOP} {WICK}"),
-             "no words" to suspects("Whom do you suspect tonight?" to " "),
-             "no such line" to suspects("Nor me" to "Nor you"),
-+            "told before any night" to suspects(TOLD to "told = $TARN_SAID\n"),
-+            "told by a paper" to suspects(TOLD to "told = 'e4 pin(P11)'\n"),
-+            "one message for two" to suspects(WICK_SAID to "$WICK_SAID\n${TOLD.trim()}"),
-+            "told by himself" to
-+                suspects(TOLD to "told = 'e4 message(olm, 08:41, \"Here is what\")'\n")
-+                    .change("seasons/s1/e4.story", "08:41 Olm: Here is" to "08:41 Ash: Here is"),
-         )
- 
-+    private val unread =
-+        "Under this line nobody reads that he said so. Take a message that somebody else writes to him."
-     private val nowhere =
-         "stands in no question: the last evening asks nothing, " +
-             "and on the others he is not there yet, no longer there, or the only one."
-@@ -248,10 +271,18 @@ internal class SuspectsReaderTest {
-             "no words" to "suspects.toml:1 The question and the last thing he can say to it need words",
-             "no such line" to
-                 "suspects.toml:10 Anchor not found. Nearest candidates line 8\nNor me. I will bring the copy, if I can find it.",
-+            "told before any night" to
-+                "suspects.toml:16 Nobody can have said so yet: no night before this message asks about \"+44 072\". " +
-+                "Take a later message.",
-+            "told by a paper" to "suspects.toml:16 $unread",
-+            "one message for two" to
-+                "suspects.toml:17 This message says already that it was \"Wick\". Take another one for \"+44 072\".",
-+            "told by himself" to "suspects.toml:16 $unread",
-         )
- 
-     private companion object {
-         const val FORMER = "episode.former"
-+        const val TOLD = "told = 'e4 message(unknown, 08:32, \"I took the folder\")'\n"
-         const val SECOND = 1
-         const val TWO = 2
-         const val THIRD_NIGHT = 2
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/bind/WrittenCases.kt b/script/compiler/src/test/kotlin/studio/script/compiler/bind/WrittenCases.kt
+index dfd077146..4922f095d 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/bind/WrittenCases.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/bind/WrittenCases.kt
+@@ -7,6 +7,9 @@ internal const val THIRD_STORY = "seasons/s1/e3.story"
+ internal const val SEALS = "book/case.toml"
+ internal const val THREADS = "book/threads.toml"
+ internal const val SUSPECTS = "book/suspects.toml"
++
++/** The message that answers the season, in the file of the suspects. */
++internal const val TOLD = "told = 'e4 message(unknown, 08:32, \"I took the folder\")'\n"
+ internal const val QUIET_FOR_EXAMPLE =
+     "For example: e1 line 12 > Say: \"I will tell nobody that you asked.\", then e1 line 26 > Wick, with the second key"
+ internal const val SECOND_GROUND = "pin(P02) | pin(P03)"
 diff --git a/script/model/src/main/kotlin/studio/script/model/story/SuspectTable.kt b/script/model/src/main/kotlin/studio/script/model/story/SuspectTable.kt
-index 77e11ec7d..e03213bfd 100644
+index 77e11ec7d..6214283ae 100644
 --- a/script/model/src/main/kotlin/studio/script/model/story/SuspectTable.kt
 +++ b/script/model/src/main/kotlin/studio/script/model/story/SuspectTable.kt
 @@ -2,6 +2,8 @@
@@ -1097,7 +1507,7 @@ index 77e11ec7d..e03213bfd 100644
  import kotlinx.serialization.Serializable
  import kotlinx.serialization.UseSerializers
  import studio.kernel.ContactId
-@@ -27,7 +29,8 @@ public data class SuspectBook(
+@@ -27,15 +29,18 @@ public data class SuspectBook(
  
      /**
       * Somebody who can be named once [from] has come, and no longer once [until] has. He stands there as [name], or as the
@@ -1106,8 +1516,10 @@ index 77e11ec7d..e03213bfd 100644
 +     * had named him by then reads there that he said so.
       */
      @Serializable
++    @Suppress("LongParameterList") // The six keys of a row.
      public data class Row(
-@@ -36,6 +39,7 @@ public data class SuspectBook(
+         val contact: ContactId,
+         val from: Moment,
          val until: Moment? = null,
          @Words val name: String? = null,
          val flag: FlagId? = null,
@@ -1115,7 +1527,7 @@ index 77e11ec7d..e03213bfd 100644
      )
  
      public companion object {
-@@ -45,10 +49,19 @@ public data class SuspectBook(
+@@ -45,10 +50,19 @@ public data class SuspectBook(
  }
  
  /** The questions of one night in an episode pack. Of several a player comes by one: they differ in whom he knows. */
@@ -1136,22 +1548,25 @@ index 77e11ec7d..e03213bfd 100644
      @Serializable
      public data class Night(
 diff --git a/script/model/src/main/kotlin/studio/script/model/words/P72Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P72Words.kt
-index 0c635fb38..74f6e7281 100644
+index 0c635fb38..611382657 100644
 --- a/script/model/src/main/kotlin/studio/script/model/words/P72Words.kt
 +++ b/script/model/src/main/kotlin/studio/script/model/words/P72Words.kt
-@@ -32,6 +32,8 @@ public object P72Words {
+@@ -32,6 +32,9 @@ public object P72Words {
      public const val FINGER: String = "case.finger"
      public const val PREVIOUSLY: String = "case.previously"
      public const val ON: String = "case.on"
++    public const val SUSPECTED: String = "case.suspected"
 +    public const val SAID_SO: String = "case.saidso"
 +    public const val SAID_THEN: String = "case.saidthen"
  
      internal val words =
          PhaseWords(
-@@ -76,5 +78,12 @@ public object P72Words {
+@@ -76,5 +79,14 @@ public object P72Words {
              FINGER to Line("Kholo", "खोलो", "Open it"),
              PREVIOUSLY to Line("Pichhli baar", "पिछली बार", "Previously"),
              ON to Line("Aage", "आगे", "Next"),
++            SUSPECTED to
++                Line("Tumhe {name} par shak tha", "तुम्हें {name} पर शक था", "You suspected {name}"),
 +            SAID_SO to
 +                Line(
 +                    "Tumne din {number} ko yahi kaha tha",

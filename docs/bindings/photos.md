@@ -4,7 +4,8 @@ In `eNN.bind.toml`. A picture that arrives in a conversation is in the gallery a
 itself, when it lies in an album, or when nobody ever sent it.
 
 A row counts only for its own episode, and so does a picture that somebody sends: the next evening its conversation keeps the words and not the
-picture. If a later episode asks about it, write its row there again.
+picture. If a later episode asks about it, write its row there again. The same holds for a picture that only a film, a post or a room shows:
+what stands about it, `detail(gate, made)`, the player hands in from its page in the gallery or in a chat, and without a row it has none.
 
 The player opens them in the gallery, and the phone has one only when `title.toml` lists it. A list of apps that you write takes the place of the six that every phone has (chats, messages, files, ledger, evidence, recorder),
 so write them all, in one line above the first `[` of `title.toml`. A draft warns of rows without a gallery and prints this line, a release stops:

@@ -16,6 +16,7 @@ import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.story.EndingTable
 import studio.script.model.story.SealBook
 import studio.script.model.story.StoryLine
 
@@ -68,6 +69,10 @@ internal class SealedQuestion(
 
     /** Asked, and not opened yet. */
     fun isClosed(road: Road): Boolean = place in road.facts && openings.none { it in road.facts }
+
+    /** Where a question stands in its evening. */
+    fun asks(answer: EndingTable.Settled): Int =
+        episode(answer.episode).pack.ops.indexOfFirst { (it as? Op.Ask)?.interaction == answer.interaction }
 
     fun roads(more: List<Fact> = emptyList()): Outcome<Roads> {
         val guards = (openings + place).mapNotNull { episode(it.episode).pack.guard(it.op) }

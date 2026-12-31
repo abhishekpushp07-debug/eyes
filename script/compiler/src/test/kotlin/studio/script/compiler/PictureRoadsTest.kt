@@ -1,0 +1,85 @@
+package studio.script.compiler
+
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Two evenings by a tester who tries to lose a picture, and to find one that is not there. */
+@Suppress("MagicNumber") // The evenings are counted.
+class PictureRoadsTest {
+    /** The gallery has forgotten it, but he sent it himself on this evening, and what lies in his chat is in his hand. */
+    @Test
+    fun aPictureThatHeSendsTonightMakesUpForTheOneThatIsGone() {
+        val art = "[[art]]\nat = 'message(tove, \"This is the gate\")'\nassets = [\"gate\"]\n"
+        val before = "23:50 ME: This is the gate. [photo]\n00:10 Tove: And now?\n$ASK"
+        assertEquals(emptyList(), find(before to art + DYING))
+        val after = "23:50 Tove: Hello.\n00:10 Tove: And now?\n$ASK\n@ Tove\n00:12 ME: This is the gate. [photo]"
+        val late = find(after to art + DYING).single()
+        assertTrue("comes later or not at all" in late, late)
+    }
+
+    /** No minute passes while the question waits, so the midnight behind it takes nothing away. */
+    @Test
+    fun theMidnightBehindTheQuestionTakesNothingAway() {
+        val night = "23:50 Tove: Look at the gate.\n$ASK\n@ Tove\n00:10 Tove: Good."
+        assertEquals(emptyList(), find(night to DYING))
+    }
+
+    /** A film stays in the chat of the evening that sent it. */
+    @Test
+    fun aFilmOfTheEveningBeforeStaysInItsChat() {
+        val sent =
+            "06:09 Tove: [video, 0.12]" to "[[art]]\nat = 'message(tove, \"[video, 0.12]\")'\nassets = [\"gate\"]\n"
+        assertEquals(emptyList(), find(sent, ASK to QUESTION))
+    }
+
+    /**
+     * What stands about a picture he hands in on its own page, in a chat or in the gallery. The still of a film has no such
+     * page, so the film of tonight does not make up for the message of yesterday, and a picture of the film alone has none.
+     */
+    @Test
+    fun aStillOfTonightsFilmHasNoPageOfItsOwn() {
+        val art = "[[art]]\nat = 'message(tove, \"The gate\")'\nassets = [\"gate\"]\n"
+        val sent = find("06:09 Tove: The gate. [photo]" to art, ASK to QUESTION + FILM).single()
+        assertTrue("the picture gate comes only in another episode, write its [[photo]] in this one too" in sent, sent)
+        val never = find(ASK to QUESTION + FILM).single()
+        assertTrue("the picture gate comes on no page that he can open, write its [[photo]]" in never, never)
+        assertEquals(emptyList(), find(ASK to ROW + QUESTION + FILM))
+    }
+
+    private fun find(vararg evenings: Pair<String, String>): List<String> {
+        val title = SmallTitle(*evenings.map { "@ Tove\n${it.first}" }.toTypedArray())
+        evenings.forEachIndexed { index, (_, rows) -> title.bind(index.inc(), rows) }
+        val found = title.with().problems
+        assertEquals(emptyList(), found.filter { it.severity == Severity.ERROR })
+        return found.filter { it.code == ProblemCode.STORY_ANSWER_ABSENT }.map { "${it.ref?.line} ${it.message}" }
+    }
+
+    private companion object {
+        const val ASK = "? What came?\n- [ok] The van => Yes.\n- [x] A bus => No."
+        const val QUESTION =
+            "[[choice]]\nat = \"What came\"\npresent = \"tool\"\ntool = \"search\"\n" +
+                "[[choice.option]]\nat = \"The van\"\ntargets = ['detail(gate, made)']\n" +
+                "[[choice.option]]\nat = \"A bus\"\ntargets = ['text(\"bus\")']\n"
+
+        // Its thirtieth midnight is the first one of this evening.
+        const val DYING =
+            "[[photo]]\nasset = \"gate\"\ndeleted = \"30 Jan 2031, 05.02\"\nmade = \"29 Jan 2031, 05.02\"\n$QUESTION"
+        const val ROW = "[[photo]]\nasset = \"gate\"\nmade = \"1 Mar 2031, 05.02\"\n"
+        const val FILM = """
+[[film]]
+id = "yard"
+size = { frames = 105, fps = 15 }
+poster = "yard-poster"
+strip = { sheet = "yard-strip", columns = 4, rows = 6, count = 24 }
+opening = true
+[[film.seen]]
+from = 2.0
+to = 5.5
+text = "The gate stands open."
+still = "gate"
+"""
+    }
+}

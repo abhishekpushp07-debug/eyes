@@ -3,6 +3,8 @@ package studio.engine.casefile
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import studio.engine.query.Cases
+import studio.kernel.ContactId
+import studio.kernel.FlagExpr
 import studio.kernel.PinId
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
@@ -10,6 +12,15 @@ import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.story.DeviceName
+import studio.script.model.story.DeviceNames
+import studio.script.model.story.Sitting
+import studio.script.model.story.Sittings
+import studio.script.model.story.StoryLine
+import studio.script.model.story.StoryTable
+import studio.script.model.story.WatchRule
+import studio.script.model.story.WatchTable
+import studio.script.model.story.WatchWay
 
 /**
  * The four days again, in which the story waits for his finger before each envelope opens. [marks] says which answer of a
@@ -30,6 +41,40 @@ internal fun drawer(
             else -> pack
         }
     }
+
+/** On the third day a device lies in his account, and a hearing closes before any envelope opens. Both ask for [flag]. */
+internal fun List<EpisodePack>.withRoom(flag: String? = null): List<EpisodePack> {
+    val asks = flag?.let { checkNotNull(FlagExpr.parse(it).getOrNull()) }
+    return map { if (it.header.episode == FourDays.THIRD) it.withRoom(asks) else it }
+}
+
+private fun EpisodePack.withRoom(asks: FlagExpr?): EpisodePack {
+    val olm = ContactId("olm")
+
+    fun line(words: String) = StoryLine(header.season, FourDays.THIRD, FourDays.op(FourDays.THIRD, words).op)
+    val degrees = listOf(Sitting.Degree("yes", "Yes", asks), Sitting.Degree("no", "No"))
+    val seats = listOf(Sitting.Seat(olm, "Chair", Sitting.Side.BENCH))
+    val room =
+        Sitting(
+            "The room",
+            Sitting.Kind.HEARING,
+            line("Give me the whole"),
+            line("Tomorrow, then"),
+            seats,
+            emptyList(),
+            degrees,
+        )
+    val device = WatchRule("tablet", olm, ContactId("ash"), emptyList(), WatchWay.LINKED, given = asks)
+    val tables =
+        mapOf(
+            WatchTable.TABLE.written(WatchTable(listOf(device))),
+            DeviceNames.TABLE.written(DeviceNames(mapOf("tablet" to DeviceName("SM-T510")))),
+            Sittings.TABLE.written(mapOf("room" to room)),
+        )
+    return with(interactions, direction + tables)
+}
+
+private fun <T : Any> StoryTable<T>.written(value: T) = name to Json.encodeToJsonElement(format, value).jsonObject
 
 /** What he takes of a sealed question: the first thing that he can say or show, or the second. */
 internal const val THIS = 0

@@ -1,0 +1,240 @@
+[
+ {
+  "pure": true,
+  "tests": {
+   ":engine": [
+    "KeptTableTest",
+    "LaidThingsTest",
+    "UpdatedTableTest"
+   ],
+   ":script:compiler": [
+    "FairPlayPicturesTest",
+    "PictureRoadsTest",
+    "PhotoBindingTest"
+   ]
+  },
+  "faults": [
+   [
+    "T2 the number is taken once and never again",
+    "engine/src/main/kotlin/studio/engine/session/LaidThings.kt",
+    "words(intent.things)",
+    "(wordsOf(intent.question) ?: words(intent.things))"
+   ],
+   [
+    "W2 gone, although it also comes tonight",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
+    "spots.isNotEmpty() -> Shown.At(spots.toSet())",
+    "over.isNotEmpty() -> Shown.Missing(OVER)\n\n            spots.isNotEmpty() -> Shown.At(spots.toSet())"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":engine": [
+    "KeptTableTest",
+    "LaidThingsTest",
+    "UpdatedTableTest"
+   ],
+   ":script:compiler": [
+    "FairPlayPicturesTest",
+    "PictureRoadsTest",
+    "PhotoBindingTest"
+   ]
+  },
+  "faults": [
+   [
+    "T3 the number of whichever table",
+    "engine/src/main/kotlin/studio/engine/session/LaidThings.kt",
+    ".lastOrNull { it.index == question }",
+    ".lastOrNull()"
+   ],
+   [
+    "W3 the shelf has the clock of the end of the evening",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
+    ".take(question.pc)",
+    ".take(Int.MAX_VALUE)"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":engine": [
+    "KeptTableTest",
+    "LaidThingsTest",
+    "UpdatedTableTest"
+   ],
+   ":script:compiler": [
+    "FairPlayPicturesTest",
+    "PictureRoadsTest",
+    "PhotoBindingTest"
+   ]
+  },
+  "faults": [
+   [
+    "honest-4 the table reads the words of now",
+    "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+    "laid(thread, seq) ?: owner.visibleArgumentMessage(frame, thread, seq)\n            }",
+    "owner.visibleArgumentMessage(frame, thread, seq)\n            }"
+   ],
+   [
+    "honest-3 the line of a photo row is not read",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
+    "near + rows.mapNotNull { row -> row.after?.let { Spot(episode, it) } }",
+    "near.toList()"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":engine": [
+    "KeptTableTest",
+    "LaidThingsTest",
+    "UpdatedTableTest"
+   ],
+   ":script:compiler": [
+    "FairPlayPicturesTest",
+    "PictureRoadsTest",
+    "PhotoBindingTest"
+   ]
+  },
+  "faults": [
+   [
+    "T4 even the right answer stays unheard",
+    "engine/src/main/kotlin/studio/engine/query/CaseBoard.kt",
+    "!holds && case.isReworded",
+    "case.isReworded"
+   ],
+   [
+    "writer-3 every evening counts",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
+    "it.episode == episode || !isPicture(it)",
+    "true"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":engine": [
+    "KeptTableTest",
+    "LaidThingsTest",
+    "UpdatedTableTest"
+   ],
+   ":script:compiler": [
+    "FairPlayPicturesTest",
+    "PictureRoadsTest",
+    "PhotoBindingTest"
+   ]
+  },
+  "faults": [
+   [
+    "T5 only the first message is counted",
+    "engine/src/main/kotlin/studio/engine/session/LaidThings.kt",
+    ".map { it.fragment }",
+    ".map { it.fragment }.take(1)"
+   ],
+   [
+    "W4 what tonight's film shows is missing",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
+    "input.episodes[episode].pack.names(asset) -> null",
+    "false -> null"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":engine": [
+    "KeptTableTest",
+    "LaidThingsTest",
+    "UpdatedTableTest"
+   ],
+   ":script:compiler": [
+    "FairPlayPicturesTest",
+    "PictureRoadsTest",
+    "PhotoBindingTest"
+   ]
+  },
+  "faults": [
+   [
+    "T6 a message that is gone is his fault",
+    "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+    "?.let { it != words(laid) }",
+    "?.let { was -> words(laid)?.let { it != was } }"
+   ],
+   [
+    "W5 a film leaves its chat too",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
+    "body == null || body.kind in STILLS",
+    "true || body?.kind in STILLS"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":sim": [
+    "ProofInHandTest"
+   ]
+  },
+  "faults": [
+   [
+    "honest-1 the robot never asks the shelf",
+    "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+    ".any { it.shelf != PhotoTable.Shelf.Gone }",
+    ".any()"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":sim": [
+    "ProofInHandTest"
+   ]
+  },
+  "faults": [
+   [
+    "writer-3 a row of the evening before is in hand",
+    "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+    "earlier.none { it.hangs(picture) || it.shows(picture) }",
+    "earlier.none { it.shows(picture) }"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":sim": [
+    "ProofInHandTest"
+   ]
+  },
+  "faults": [
+   [
+    "writer-3 a picture sent the evening before is in hand",
+    "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+    "earlier.none { it.hangs(picture) || it.shows(picture) }",
+    "earlier.none { it.hangs(picture) }"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":sim": [
+    "ProofInHandTest"
+   ]
+  },
+  "faults": [
+   [
+    "R1 what tonight's film shows is not in hand",
+    "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+    "(pack.names(picture) || earlier",
+    "(earlier"
+   ]
+  ]
+ }
+]
