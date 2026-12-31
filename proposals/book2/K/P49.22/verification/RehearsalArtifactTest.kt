@@ -75,10 +75,13 @@ class RehearsalArtifactTest {
         assertTrue("""val rehearsalSources = layout.buildDirectory.dir("generated/rehearsal/$name")""" in script)
         val stage = script.substringAfter("""tasks.register("$task") {""").substringBefore("\n}")
         assertTrue("""val input = layout.projectDirectory.file("$path/$name.kt").asFile""" in stage)
+        assertTrue("val buildRoot = layout.buildDirectory.get().asFile" in stage)
         assertTrue("val output = rehearsalSources.get().asFile" in stage)
         val inputs = stage.lines().map { it.trim() }.filter { it.startsWith("inputs.") }
         assertEquals(listOf("inputs.files(input)"), inputs)
-        assertTrue("outputs.dir(output)" in stage && "doLast {" in stage)
+        val outputs = stage.lines().map { it.trim() }.filter { it.startsWith("outputs.") }
+        assertEquals(listOf("outputs.dir(output)", "outputs.upToDateWhen { false }"), outputs)
+        assertTrue("doLast {" in stage)
         val trigger = """name == "preRehearsalBuild" || name == "compileRehearsalKotlin""""
         assertTrue("if ($trigger) dependsOn($task)" in script)
     }

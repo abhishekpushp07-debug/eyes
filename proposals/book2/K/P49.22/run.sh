@@ -17,6 +17,8 @@ done
     for pair in 'app JumpLink' 'ui/hub RehearsalStrip'; do
         read -r module name <<< "$pair"
         echo "fun stage$name(input: File, output: File) {"
+        # Fixtures use the patched build/generated/rehearsal/<name> layout.
+        echo "    val buildRoot = output.parentFile.parentFile.parentFile"
         sed -n "/^val stage$name = tasks.register(/,/^}/p" "$out/$module/build.gradle.kts" |
             sed -n '/^    doLast {$/,/^    }$/ { /^        /p; }'
         echo '}'

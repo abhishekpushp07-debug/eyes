@@ -1,6 +1,7 @@
 package verification
 
 import java.io.File
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -14,6 +15,49 @@ class RehearsalStageTest {
 
     @Test fun removeDeletedLinkBeforeFailingRehearsal() =
         checkStage("app", "src/dev/kotlin/studio/app/dev", "JumpLink", ::stageJumpLink)
+
+    @Test fun keepUnexpectedDirectoryAtStripDestination() =
+        checkDirectory("RehearsalStrip", ::stageRehearsalStrip)
+
+    @Test fun keepUnexpectedDirectoryAtLinkDestination() =
+        checkDirectory("JumpLink", ::stageJumpLink)
+
+    @Test fun keepStripWhenOutputPointsBackToDebug() =
+        checkRedirect("RehearsalStrip", ::stageRehearsalStrip)
+
+    @Test fun keepLinkWhenOutputPointsBackToDev() =
+        checkRedirect("JumpLink", ::stageJumpLink)
+
+    private fun checkDirectory(name: String, stage: (File, File) -> Unit) {
+        val root = File(System.getProperty("rehearsal.work"), "directory/$name")
+        val input = root.resolve("src/$name.kt")
+        val output = root.resolve("build/generated/rehearsal/$name")
+        val staged = output.resolve(input.name)
+        check(input.parentFile.mkdirs() && staged.mkdirs())
+        input.writeText("class $name")
+        assertFailsWith<IllegalStateException> { stage(input, output) }
+        assertTrue(staged.isDirectory)
+        assertEquals("class $name", input.readText())
+        assertTrue(staged.delete())
+        stage(input, output)
+        assertEquals(input.readText(), staged.readText())
+    }
+
+    private fun checkRedirect(name: String, stage: (File, File) -> Unit) {
+        val root = File(System.getProperty("rehearsal.work"), "redirect/$name")
+        val input = root.resolve("src/$name.kt")
+        val output = root.resolve("build/generated/rehearsal/$name")
+        check(input.parentFile.mkdirs() && output.parentFile.mkdirs())
+        input.writeText("class $name")
+        Files.createSymbolicLink(output.toPath(), input.parentFile.toPath())
+        assertFailsWith<IllegalStateException> { stage(input, output) }
+        assertTrue(input.isFile, "Lost original source $name.kt")
+        assertEquals("class $name", input.readText())
+        assertTrue(Files.isSymbolicLink(output.toPath()))
+        Files.delete(output.toPath())
+        stage(input, output)
+        assertEquals(input.readText(), output.resolve(input.name).readText())
+    }
 
     private fun checkStage(module: String, path: String, name: String, stage: (File, File) -> Unit) {
         val root = File(System.getProperty("rehearsal.work"), "incremental/$module")
@@ -29,6 +73,23 @@ class RehearsalStageTest {
         stage(input, output)
         assertEquals(input.readText(), staged.readText())
         assertEquals(listOf(staged), output.listFiles()?.toList())
+        stage(input, output)
+        assertEquals(input.readText(), staged.readText())
+        for (extra in listOf(output.resolve("Other.kt"), output.resolve("nested/Other.kt"))) {
+            extra.parentFile.mkdirs()
+            extra.writeText("class Extra")
+            repeat(2) {
+                assertFailsWith<IllegalStateException> { stage(input, output) }
+                assertFalse(staged.exists())
+                assertEquals("class Extra", extra.readText())
+                assertEquals("class $name", input.readText())
+            }
+            assertTrue(extra.delete())
+            if (extra.parentFile != output) assertTrue(extra.parentFile.delete())
+            stage(input, output)
+            assertEquals(listOf(staged), output.listFiles()?.toList())
+            assertEquals(input.readText(), staged.readText())
+        }
         assertTrue(input.delete())
         repeat(2) {
             val failure = assertFailsWith<IllegalStateException> { stage(input, output) }
