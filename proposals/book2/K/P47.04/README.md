@@ -29,14 +29,19 @@ binding reports one broken image, while excess bytes alone give a silent miss.
 A subsequent valid read succeeds. This synthetic binding uses synchronous executors.
 
 Use sha256sum, JDK 17+, existing Kotlin 2.5.0 and JUnit 4.13.2 jars, a fresh output path and
-H at d7566321778688d18d7cf0bba297dddbd97d9bb8. Only the P47.02 enum is projected.
-The runner requires SizedDecode.kt SHA-256
-`b7b9545ee1f7cddd527e738eceeb42e8a1dd11269967947a3fc5ab58f01c6cdb`.
+H at cdd34c245d5236d78b344febdc224b06f05a77ca. Pass the kernel Hash.kt from technical
+reference 5318a2bce38e7d2a08aaed51390d89613e977155 as the fourth argument. Both sources
+are checked before compilation. Only the P47.02 enum is projected.
 
 ```bash
 bash K/P47.04/run.sh lib build-buckets \
-  "$H/proposals/book2/H/P36.17/src/main/kotlin/studio/media/image/SizedDecode.kt"
+  "$H/proposals/book2/H/P36.17/src/main/kotlin/studio/media/image/SizedDecode.kt" "$KERNEL_HASH"
 ```
+
+The H94 simultaneous raster and backing failure above remains a regression case. The
+admitted charge is no proof of the physical allocation peak. These synthetic non-pack
+identifiers exercise the two-argument constructor. A packed picture needs the full
+content hash and its revision-qualified ID for visibility. Actual bytes remain unverified.
 
 The replacement tests reserve 320 bytes for an 8 × 8 bubble or clipped tile and
 retain 288. A 33-byte request from another pool can evict the retired result.
