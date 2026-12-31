@@ -21,6 +21,26 @@ internal class SpokenLine private constructor(
     }
 
     companion object {
+        /** Match the current cast by ID before resolving the label. Only an absent contact skips resolution. */
+        fun <T : Any> heardFromCast(
+            surface: Surface,
+            speaker: ContactId,
+            words: String,
+            tail: String,
+            contacts: List<T>,
+            idOf: (T) -> ContactId,
+            displayName: (T) -> String?,
+        ): SpokenLine {
+            var match: T? = null
+            for (contact in contacts) {
+                if (idOf(contact) != speaker) continue
+                require(match == null) { "Duplicate speaker in cast" }
+                match = contact
+            }
+            return SpokenLine(surface, match?.let(displayName), words, tail)
+        }
+
+        /** Legacy strict callbacks treat every NoSuchElementException as a miss. Prefer heardFromCast. */
         fun heard(
             surface: Surface,
             speaker: ContactId,
