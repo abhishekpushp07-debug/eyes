@@ -12,6 +12,7 @@ import studio.apps.chat.ChannelFixture.Companion.NEXT
 import studio.apps.chat.ChannelFixture.Companion.ONA_TEXTS
 import studio.apps.chat.ChannelFixture.Companion.TOVE
 import studio.apps.chat.ChannelFixture.Companion.TOVE_CHAT
+import studio.apps.chat.ChannelFixture.Companion.WAIT
 import studio.apps.chat.ChannelFixture.Companion.WORDS
 import studio.apps.chat.composer.liveConversation
 import studio.engine.director.Pace
@@ -44,6 +45,8 @@ internal class ChannelComposerTest {
 
     private fun ChannelFixture.play(
         pace: Pace = Pace.INSTANT,
+        still: Boolean = false,
+        settle: Boolean = true,
         check: ComposeView.(MediaSession) -> Unit,
     ) = asked(pace).use { time ->
         val owner = time.director
@@ -56,9 +59,9 @@ internal class ChannelComposerTest {
             }
         val host = SessionPhoneHost(owner, title, routes, graph.services) {}
         withConversation(content = {
-            StudioTheme { key(shown.value) { liveConversation(host, shown.value) {} } }
+            StudioTheme(reduceMotion = still) { key(shown.value) { liveConversation(host, shown.value) {} } }
         }) { view ->
-            view.run(time)
+            if (settle) view.run(time)
             view.check(time)
         }
     }
@@ -172,6 +175,87 @@ internal class ChannelComposerTest {
         ChannelFixture(ways = listOf(Target.Thread(TOVE_CHAT))).play {
             assertTrue(HERE in labels())
             assertFalse(labels().any { it.startsWith("Send another") })
+        }
+    }
+
+    @Test
+    fun whileTheSignStandsTheWordsStopAtAThirdAndNothingIsSent() {
+        ChannelFixture(watched = true).play(Pace.NORMAL, settle = false) { time ->
+            val first = written(WORDS)
+            val seen = mutableListOf<String>()
+            val spoken = mutableSetOf<String>()
+            repeat(SETTLE) {
+                time.advance(FRAME_MS)
+                settleChat(1)
+                val now = written(WORDS)
+                assertEquals(first.size, now.size, "the words take their whole room at once")
+                assertEquals(WORDS, now.layoutInput.text.text)
+                seen += now.black()
+                spoken += labels().filter { WORDS in it }
+            }
+            assertEquals(seen.sortedBy { it.length }, seen, "nothing that was typed is taken back")
+            assertTrue(seen.distinct().size > 5, "it does not type: $seen")
+            assertEquals("The spare key", seen.last())
+            time.advance(LONG_MS)
+            run(time)
+            assertEquals("The spare key", written(WORDS).black())
+            assertEquals(listOf(WAIT), time.said(TOVE_CHAT))
+            assertEquals(1, spoken.size, "one sentence, and not once for each letter: $spoken")
+            assertTrue(WORDS in spoken.single() && "not sent" in spoken.single(), "$spoken")
+        }
+    }
+
+    @Test
+    fun withLessMotionTheWordsStandAtTheThirdFromTheFirstFrame() {
+        ChannelFixture(watched = true).play(Pace.NORMAL, still = true, settle = false) { time ->
+            repeat(SETTLE) {
+                assertEquals("The spare key", written(WORDS).black())
+                time.advance(FRAME_MS)
+                settleChat(1)
+            }
+        }
+    }
+
+    /** The button is as good as ever, it only does not call. */
+    @Test
+    fun sendIsCalmWhileTheSignStandsAndSendsWithOneTapAllTheSame() {
+        var loud = 0
+        ChannelFixture().play(Pace.NORMAL) { loud = disc(HERE) }
+        for (still in listOf(false, true)) {
+            for (early in listOf(false, true)) {
+                ChannelFixture(watched = true).play(Pace.NORMAL, still, settle = !early) { time ->
+                    assertFalse(near(loud, disc(HERE)), "Send is the one loud button")
+                    assertTrue(ELSEWHERE in labels())
+                    assertTrue(click(HERE)())
+                    run(time)
+                    assertEquals(listOf(WAIT, WORDS), time.said(TOVE_CHAT))
+                    assertTrue(sheets.isEmpty())
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theOtherWaysStandOpenWhileTheSignStands() {
+        ChannelFixture(watched = true).play(Pace.NORMAL) { time ->
+            val before = written(WORDS).black()
+            assertTrue(click(ELSEWHERE)())
+            assertEquals("channel", sheets.single().kind)
+            time.focus(null)
+            run(time)
+            time.focus(TOVE_CHAT)
+            run(time)
+            assertEquals(before, written(WORDS).black(), "back from the sheet it is the same picture")
+            assertTrue(HERE in labels() && ELSEWHERE in labels())
+            assertEquals(listOf(WAIT), time.said(TOVE_CHAT))
+        }
+    }
+
+    @Test
+    fun withoutASignAllTheWordsStandThereAtOnce() {
+        ChannelFixture().play(Pace.NORMAL, settle = false) {
+            assertEquals(WORDS, written(WORDS).black())
+            assertTrue("Your message, $WORDS" in labels(), "${labels()}")
         }
     }
 }
