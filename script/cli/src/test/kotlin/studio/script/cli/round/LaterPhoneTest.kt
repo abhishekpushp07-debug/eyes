@@ -63,6 +63,14 @@ class LaterPhoneTest {
         assertEquals(traces, found("s1/e2"))
     }
 
+    /** She may write anything on the first evening, also what is by chance the id of a chat on her phone. */
+    @Test
+    fun aWordInAMessageBringsNothingOfHerPhone() {
+        change("seasons/s1/e1.story", "Good morning.", "Look at ivy-kit")
+        assertEquals(emptyList(), found("s1/e1").map { it.take(traces.last().length) })
+        assertEquals(traces, found("s1/e2"))
+    }
+
     /**
      * The line of the photo may say the first evening. It lies on a phone that he holds in the second, so nobody sees it sooner,
      * and until then neither the picture nor a word of it is in a build.
@@ -97,10 +105,6 @@ class LaterPhoneTest {
     /** The words of her map stand in the pack of the first evening, and the writer reads where they belong. */
     @Test
     fun theWordsOfHerPaperBelongIntoTheEveningOfHerPhone() {
-        fun told() =
-            Emitter.draft(assertNotNull(ManifestReader.read(title).getOrNull())).problemsOrEmpty().filter {
-                it.ref?.file == "files.toml"
-            }
         val (line, message) = told().single().let { it.ref?.line to it.message }
         assertEquals(DOC, line)
         assertContains(message, "Move its block into e2.bind.toml")
@@ -108,6 +112,22 @@ class LaterPhoneTest {
         title.resolve("seasons/s1/e2.bind.toml").writeText(MAP)
         assertEquals(emptyList(), told())
     }
+
+    /** In this season he never holds her phone. The words still belong to the evening whose line opens them. */
+    @Test
+    fun theWordsOfAPaperThatNobodyGetsAreNotReadSoonerForThat() {
+        val gate = "{ episode = 2, anchor = 'message(ash-joe, \"I left my lamp\")' }"
+        title.resolve("files.toml").writeText(PAPERS.replace("\"always\"", gate))
+        secondSeason()
+        change("seasons/s2/e2.story", "I left my lamp", "I lost my lamp")
+        assertContains(told().single().message, "Move its block into e2.bind.toml")
+    }
+
+    /** What the writer reads of files.toml. */
+    private fun told() =
+        Emitter.draft(assertNotNull(ManifestReader.read(title).getOrNull())).problemsOrEmpty().filter {
+            it.ref?.file == "files.toml"
+        }
 
     /** Every season counts its evenings from one. What lay on a phone that he held in the first one is there in all of the next. */
     @Test
@@ -118,6 +138,33 @@ class LaterPhoneTest {
         val always = "\nvisibleFrom = \"always\"\n"
         title.resolve("files.toml").writeText("$shelf$PAPERS\n$PHOTO$always$pond$always")
         change("book/phones.toml", "owner = \"kit\"", "owner = \"kit\"\nfolders = [\"shelf\"]")
+        secondSeason()
+        val seen = named().mapValues { (_, all) -> all.filter { it == "pond-night" || it == "reeds-shot" }.sorted() }
+        val old = listOf("pond-night")
+        assertEquals(seen.keys.associateWith { old } + ("s2/e02" to listOf("pond-night", "reeds-shot")), seen)
+    }
+
+    /** A pin and a line open a file for their own season alone. He holds her phone only in the next one, so he never sees it. */
+    @Test
+    fun aPhotoThatOpensInASeasonWithoutItsPhoneIsInNoBuildOfThatSeason() {
+        Files.copy(fixtures.resolve("box/box-back.webp"), title.resolve("assets/img/e2/reeds-shot.webp"))
+        secondSeason()
+        change("seasons/s2/e1.story", "P01", "P02")
+        change("seasons/s2/e1.story", "Did you lock", "Did you shut")
+        for (gate in listOf("\"P01\"", "{ episode = 1, anchor = 'message(ash-kit, \"Did you lock\")' }")) {
+            title.resolve("files.toml").writeText("$PAPERS\n$PHOTO\nvisibleFrom = $gate\n")
+            assertEquals(emptyList(), named().filterValues { "reeds-shot" in it }.keys.toList(), gate)
+            val build =
+                RoundTitle
+                    .of(title, "s1/e2")
+                    .released.folder
+                    .everything()
+            assertEquals(emptyList(), listOf("reeds-shot", "Reeds at dawn").filter { it in build }, gate)
+        }
+    }
+
+    /** The same evenings once more. In the first season he does not hold her phone. */
+    private fun secondSeason() {
         check(title.resolve("seasons/s1").toFile().copyRecursively(title.resolve("seasons/s2").toFile()))
         change("seasons/s1/e2.story", TURN, "")
         change("seasons/s2/e1.bind.toml", MAP, "")
@@ -129,18 +176,16 @@ class LaterPhoneTest {
                 .substringBefore("[vocab]")
         val second = first.replace("\"s1\"", "\"s2\"").replace("{id=\"", "{id=\"late-")
         change("title.toml", first, "$first[[seasons]]$second")
+    }
+
+    /** The pictures that the pack of each evening names. */
+    private fun named(): Map<String, List<String>> {
         val drafted = Emitter.draft(assertNotNull(ManifestReader.read(title).getOrNull()))
         val files = assertNotNull(drafted.getOrNull(), "${drafted.problemsOrEmpty()}").files
-        val named =
-            listOf("s1/e01", "s1/e02", "s2/e01", "s2/e02").associateWith { evening ->
-                val pack = assertNotNull(PackCodec.V1.decode(files.getValue("$evening.pack")).getOrNull())
-                pack.header.assetRefs.map { it.id }
-            }
-        val seen = named.mapValues { (_, all) -> all.filter { it == "pond-night" || it == "reeds-shot" }.sorted() }
-        assertEquals(
-            named.keys.associateWith { listOf("pond-night") } + ("s2/e02" to listOf("pond-night", "reeds-shot")),
-            seen,
-        )
+        return listOf("s1/e01", "s1/e02", "s2/e01", "s2/e02").associateWith { evening ->
+            val pack = assertNotNull(PackCodec.V1.decode(files.getValue("$evening.pack")).getOrNull())
+            pack.header.assetRefs.map { it.id }
+        }
     }
 
     private fun change(
