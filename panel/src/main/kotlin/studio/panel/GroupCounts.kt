@@ -27,7 +27,7 @@ public class GroupCounts<K : Any> private constructor(
         public fun <K : Any> over(players: Collection<Set<K>>): GroupCounts<K>? =
             over(players.size, players.flatten().groupingBy { it }.eachCount())
 
-        /** [counts] that were made before, over so many [players], each of whom stands once under an answer. */
+        /** [counts] that were made before, over so many [players], each of whom is in every one of them at most once. */
         internal fun <K : Any> over(
             players: Int,
             counts: Map<K, Int>,

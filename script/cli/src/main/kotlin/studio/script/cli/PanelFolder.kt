@@ -22,7 +22,7 @@ import kotlin.streams.asSequence
 internal class Forgotten(
     val files: Int,
     val pages: Int,
-    /** What only the owner can judge: why, and where it lies. */
+    /** What only the owner can decide about: why, and where it lies. */
     val open: List<String>,
 )
 

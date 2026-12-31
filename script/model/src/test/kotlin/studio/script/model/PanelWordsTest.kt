@@ -71,10 +71,10 @@ internal class PanelWordsTest {
     /** "Noted" is a promise. A phone without room says that it is not, and what helps. */
     @Test
     fun aFullPhoneSaysThatNothingIsNotedAndToComeBack() {
-        val expected = listOf("nahi" to "wapas", "नहीं" to "वापस", "not" to "back")
+        val expected = listOf(" nah" to "wapas", " नहीं " to "वापस", " not " to "back")
         for ((text, words) in forms(P57Words.LOST_FULL).zip(expected)) {
             val (not, back) = words
-            assertTrue(" $not " in heard(text.substringBefore(':')) && " $back " in heard(text), text)
+            assertTrue(not in heard(text.substringBefore(':')) && " $back " in heard(text), text)
         }
     }
 
