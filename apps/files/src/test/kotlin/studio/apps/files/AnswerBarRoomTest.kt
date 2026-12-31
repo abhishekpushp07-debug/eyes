@@ -1,5 +1,8 @@
 package studio.apps.files
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.view.View.MeasureSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
@@ -17,6 +20,8 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
@@ -91,6 +96,34 @@ internal class AnswerBarRoomTest {
             val paper = remember { FoldedPaper(savedCalls).apply { hold(2) } }
             callRows(paper, persistentSetOf(), CallActions(answer = take))
         }
+
+    /** What he took is plain to see on the page: both lines are bold, and the bracket comes out of his finger. */
+    @Test
+    fun theSpaceHeTookIsSeenOnTheBook() =
+        show(large = false, { nightBook(BOOK, rows, heads, LogAnswers(gap = {})) }) {
+            val finger = nodes().first { it.spoken().startsWith("Between 23:00") }.boundsInRoot.center
+            assertEquals(emptySet(), bold())
+            ViewHand(this).tap(finger)
+            nodes()
+            assertEquals(setOf("23:00", "00:00"), bold())
+            val page = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888).also { draw(Canvas(it)) }
+            val stroke = (0 until finger.y.toInt() + 60).filter { Color.luminance(page.getPixel(BRACKET, it)) < 0.5f }
+            assertTrue(finger.y.toInt() in stroke.first()..stroke.last(), "$finger, and the bracket at $stroke")
+        }
+
+    private fun ComposeView.bold(): Set<String> {
+        val all = (getChildAt(0) as RootForTest).semanticsOwner.getAllSemanticsNodes(false)
+        val hours = all.filter { it.spoken().length == "23:00".length }
+        return hours.filter { it.weight() == FontWeight.Bold }.map { it.spoken() }.toSet()
+    }
+
+    private fun SemanticsNode.weight(): FontWeight? {
+        val laid = mutableListOf<TextLayoutResult>()
+        assertTrue(checkNotNull(config[SemanticsActions.GetTextLayoutResult].action).invoke(laid))
+        return laid
+            .single()
+            .layoutInput.style.fontWeight
+    }
 
     private fun handsIn(
         thing: Target,
@@ -173,6 +206,9 @@ internal class AnswerBarRoomTest {
     private companion object {
         val BOOK = AssetId("gate-book")
         const val PHONE = "phone"
+
+        /** Where the bracket stands in the margin. */
+        const val BRACKET = 12
         const val WIDTH = 360
         const val HEIGHT = 568
         const val TOUCH = 48f
