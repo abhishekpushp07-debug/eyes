@@ -1,5 +1,6 @@
 package studio.media.image
 
+import java.nio.ByteBuffer
 import java.util.LinkedHashMap
 
 /** One cache per pack revision. Bind, deliver and draw on the same serial host. */
@@ -23,6 +24,46 @@ public class PreviewFirst<I : Any>(
     private class Entry(val bytes: ByteArray, val raster: Raster)
 
     private val cache = LinkedHashMap<String, Entry>(16, 0.75f, true)
+
+    /** A resolved physical file from the verified parent index, independent of preview bytes. */
+    public data class Asset(
+        val path: String,
+        val id: String,
+        val kind: String,
+        val width: Int,
+        val height: Int,
+        val sha256: String,
+    )
+
+    /** Snapshot the verified pack's final file order and authenticated preview block once per revision. */
+    public class Index(files: List<Asset>, pack: ByteArray, offset: Int, length: Int) {
+        private companion object {
+            const val RECORD = 32
+        }
+
+        private val colours: List<Asset>
+        private val column: ByteArray?
+
+        init {
+            val rows = files.toList()
+            colours = rows.filter { it.kind == "image" }
+            column = if (length.toLong() == colours.size.toLong() * RECORD &&
+                offset >= 0 && offset <= pack.size - length &&
+                (1 until rows.size).all { rows[it - 1].path < rows[it].path }
+            ) {
+                pack.copyOfRange(offset, offset + length)
+            } else null
+        }
+
+        internal fun preview(selected: Asset): ByteArray? {
+            val bytes = column ?: return null
+            val ordinal = colours.binarySearchBy(selected.path) { it.path }
+            if (ordinal < 0 || colours[ordinal] != selected) return null
+            val row = ByteBuffer.wrap(bytes, ordinal * RECORD, RECORD)
+            if (row.short.toInt() != selected.width || row.short.toInt() != selected.height) return null
+            return ByteArray(28).also { row.get(it) }
+        }
+    }
 
     /** One drawing destination. The host uses its normal placeholder and unavailable treatments. */
     public class Frame<I : Any> internal constructor(
@@ -69,7 +110,13 @@ public class PreviewFirst<I : Any>(
         }
     }
 
-    /** Bind before queuing the full decode. Index dimensions reserve the aspect even on a cache miss. */
+    /** Bind by independent asset identity. A missing or inconsistent preview never supplies layout dimensions. */
+    public fun bindIndexed(selected: Asset, index: Index, placeholder: Boolean = false): Slot<I> {
+        val bytes = if (placeholder) null else index.preview(selected)
+        return bind(selected.id, selected.width, selected.height, bytes, placeholder)
+    }
+
+    /** For already paired bytes only. Pack readers use bindIndexed before queuing the full decode. */
     public fun bind(
         assetId: String,
         width: Int,

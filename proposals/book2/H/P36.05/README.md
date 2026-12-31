@@ -1,11 +1,22 @@
 # Preview before full decode
 
 P36.05 is an isolated JVM draft of the frame data behind the ordinary image slot. Scope one
-`PreviewFirst` to a single pack revision. On the serial host call `bind` with the asset id,
-indexed dimensions and the 28 preview bytes. The decoder must leave its input unchanged and
-transfer ownership of a fresh output array. Fit the index dimensions into the reserved layout
-bounds once. The slot has its first frame when bind returns. Request the displayed size from
-the existing full decoder.
+`PreviewFirst` and one `PreviewFirst.Index` to a single pack revision. The parent reader
+must authenticate the complete ordered manifest and preview block together, including its
+offset, length and version. A 32-byte record has no identity of its own. Swapping two
+equal-size records before verification can show the wrong picture.
+
+Construct the index once with the same final path-ordered files used by P36.04, before
+collapsing repeated IDs. Map each file to `Asset(path, id, kind, width, height, sha256)`
+from its parent header. The index keeps only colour rows (`kind == "image"`) and a copy
+of the preview column. Resolve the requested physical file independently and pass its
+header to `bindIndexed(selected, index)` on the serial host. A raw file ordinal counts
+depth companions and can point at another picture. The original `bind` remains for
+callers that already have correctly paired bytes.
+
+The decoder must leave its input unchanged and transfer ownership of a fresh output array.
+Fit the selected header dimensions into the reserved layout bounds once. The slot has its
+first frame when binding returns. Request the displayed size from the existing full decoder.
 
 Keep each bind's slot with its own completion. Drop it and its frames when recycling the view.
 Deliver the image or null to `complete` once. On an accepted failure, use the host's existing
@@ -20,7 +31,7 @@ The default access-ordered cache holds 64 previews of at most 16 × 16 pixels, u
 of cached pixel arrays. Active slots can still reference evicted previews.
 
 The tests inject P36.04's pure decoder, a delayed full-image result and a controlled clock.
-Android ImageSlot wiring, real scheduling, cache accounting with P36.17 and actual preview,
+Pack writer and reader wiring, Android ImageSlot, real scheduling, cache accounting with P36.17 and actual preview,
 mid-fade and decoded SHOT captures remain open. The frame assertions are JVM checks only.
 
 ## Reproduce

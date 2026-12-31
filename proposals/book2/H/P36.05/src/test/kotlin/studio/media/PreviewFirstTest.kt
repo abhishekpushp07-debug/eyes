@@ -8,6 +8,31 @@ class PreviewFirstTest {
     private val bytes = MicroPreview.encode(intArrayOf(-1), 1, 1)
     private val loader = PreviewFirst<IntArray>(MicroPreview::decode)
 
+    @Test fun indexedBindingKeepsPhysicalPathsAcrossAliasesAndSnapshotsTheVerifiedColumn() {
+        val a = PreviewFirst.Asset("img/e1/a.webp", "a", "image", 2, 2, "a".repeat(64))
+        val alias = a.copy(path = "img/e2/a.webp")
+        val depth = PreviewFirst.Asset("img/e2/a.depth.webp", "a.depth", "depth", 1, 1, "d".repeat(64))
+        val b = PreviewFirst.Asset("img/e2/b.webp", "b", "image", 2, 2, "b".repeat(64))
+        val files = mutableListOf(a, depth, alias, b)
+        val header = byteArrayOf(0, 2, 0, 2)
+        val white = header + bytes
+        val column = white + white + header + ByteArray(28)
+        val index = PreviewFirst.Index(files, column, 0, column.size)
+        val unordered = PreviewFirst.Index(files.reversed(), column, 0, column.size)
+        val duplicate = PreviewFirst.Index(listOf(a, a, b), column, 0, column.size)
+        files.clear()
+        column.fill(0)
+
+        check(loader.bindIndexed(alias, index).frame(0).preview?.get(0) == -1)
+        check(loader.bindIndexed(b, index).frame(0).preview?.get(0) == 255)
+        for (bad in listOf(alias.copy(id = b.id), alias.copy(sha256 = b.sha256), depth)) {
+            check(loader.bindIndexed(bad, index).frame(0).preview == null)
+        }
+        for (bad in listOf(unordered, duplicate)) {
+            check(loader.bindIndexed(b, bad).frame(0).preview == null)
+        }
+    }
+
     @Test fun previewAvailableBeforeWorkerRunsAndSlotNeverResizes() {
         val slot = loader.bind("a", 2048, 1152, bytes)
         val decode = Runnable { check(slot.complete(IntArray(32 * 18), 500)) }
