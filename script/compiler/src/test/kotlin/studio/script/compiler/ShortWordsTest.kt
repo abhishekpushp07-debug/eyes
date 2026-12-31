@@ -44,22 +44,28 @@ class ShortWordsTest {
                     val words = hand.words(item.ref).getOrNull()
                     if (words == null) {
                         val chat = item !is Item.Message || tree.resolved.contexts[item.ref] is Context.InThread
-                        val twin = lines.any { it != item && it.words().startsWith(item.words()) }
-                        assertTrue(!chat || twin, "$place stands in a chat and has no twin and none that says more")
+                        val twin = lines.any { it != item && it.words() == item.words() }
+                        assertTrue(!chat || twin, "$place stands in a chat and has no twin")
                     } else {
                         assertTrue(anchors.at(words, item.ref).getOrNull() == item, place)
-                        val less = words.removeSuffix("\")").substringBeforeLast(' ')
-                        val shorter = if (item is Item.Message) "$less\")" else less
-                        assertTrue(
-                            ' ' !in words.substringAfter('"', words) ||
-                                anchors.at(shorter, item.ref).getOrNull() == null,
-                            place,
-                        )
+                        assertTrue(anchors.needEveryWord(words, item), place)
                     }
                     words != null
                 }
             }
         assertTrue(found > MANY, "$found lines")
+    }
+
+    /** One word less is nobody's, unless it is the whole of another line. Then that one is meant, and never this one. */
+    private fun Anchors.needEveryWord(
+        words: String,
+        item: Item,
+    ): Boolean {
+        if (' ' !in words.substringAfter('"', words)) return true
+        val less = words.removeSuffix("\")").substringBeforeLast(' ')
+        val message = item is Item.Message
+        val other = at(if (message) "$less\")" else less, item.ref).getOrNull() ?: return true
+        return other != item && other.words() == if (message) less.substringAfter('"') else less
     }
 
     private fun Item.words(): String =
