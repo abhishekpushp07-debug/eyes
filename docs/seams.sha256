@@ -1,5 +1,5 @@
-app-plugin ui/phone/src/main/kotlin/studio/ui/phone/plugin/AppPlugin.kt 8e4ba29e4352ab817dea953cbd75579779abbd41c3f3ea9baaede8dc6dc78001
-bindings script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt 30b994ad997b1eae912bbd46e891db7de8af4aa8ff9f515c901db4a7b3357569
+app-plugin ui/phone/src/main/kotlin/studio/ui/phone/plugin/AppPlugin.kt 15c5296b72fdbd8009374671b63e7930802f848e846ed47c1f039ee9735ec848
+bindings script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt 5bb940fa35a21ffe5f3faed1be11a36cad79060c9ecc67f45a20238937d57e32
 body-renderer apps/chat/src/main/kotlin/studio/apps/chat/media/BodyRenderers.kt 70b056f027aaab2bed71002d40e5d5b79fd0218d95a00b84be5e848bbd58702b
 cast script/model/src/main/kotlin/studio/script/model/Cast.kt 8437240196c64ee70b74e4bed0ed2f576e892a3cf90486528daea27871bdaeb2
 cue-ids engine/src/main/kotlin/studio/engine/director/Cues.kt ddd111641cb01502d679eb0dc888520fa4d8bbe463a81aca80d148eaf2a4f11e

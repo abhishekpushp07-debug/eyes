@@ -52,7 +52,7 @@ internal class P67BoardTest {
                 }
             settle(LONG)
             val still = photograph()
-            val (mine, other) = listOf(LAMPS, "Front desk pe hoon").map { words -> row(words) }
+            val (mine, other) = listOf(LAMPS, "Front desk pe").map { words -> row(words) }
             val lit = pages.any { !it.same(still, mine) && it.same(still, other) }
             assertTrue(lit, "Nothing says which message he came for")
         }

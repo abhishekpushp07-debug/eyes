@@ -138,13 +138,11 @@ internal class SealLeaks(
         does: String,
     ): Problem? {
         val fact = flag?.let(Fact::Flagged)
+        val told = flag ?: "his answer"
         val roads =
             when (val all = seal.roads(listOfNotNull(place, fact))) {
                 is Outcome.Ok -> all.value
-                is Outcome.Err -> {
-                    val ask = "Does nothing speak of ${flag ?: "his answer"} before it opens?"
-                    return all.unproven(seal.at, ask).first()
-                }
+                is Outcome.Err -> return all.unproven(seal.at, "Does nothing speak of $told before it opens?").first()
             }
         val before = roads.at(place).filter(seal::isClosed)
         val road =

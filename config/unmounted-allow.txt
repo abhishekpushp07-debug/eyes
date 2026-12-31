@@ -14,3 +14,4 @@ engine/src/main/kotlin/studio/engine/paper/WrittenPapers.kt S14's papers, read f
 script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt S05's letters of a round, written by the build of P60.12; S05 takes the line out with that use.
 ui/kit/src/main/kotlin/studio/ui/kit/components/CreditRoll.kt S15's credits, mounted with P73.14.
 apps/social/src/main/kotlin/studio/apps/social/live/LiveRoom.kt The room of S09 (streamApp) lays it into its stage with the next join; S10 takes the line out with that use.
+script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonEnd.kt S12's ends of a season, read by RoadsAndEngineTest of :sim, which asks the engine whether the walk misses one (P74.01).

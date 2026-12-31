@@ -74,7 +74,7 @@ internal class LampGripTest {
             assertEquals("The one that stayed", LEFT, stop())
         }
 
-    /** The ring around a mark is for the eye. A reader has to be told which of the marks is the answer. */
+    /** The ring around a mark is for the eye. A reader has to be told which of the marks answers the question. */
     @Test
     fun theChosenMarkIsToldAsChosen() =
         play {

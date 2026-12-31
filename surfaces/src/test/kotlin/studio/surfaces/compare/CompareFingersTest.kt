@@ -35,7 +35,7 @@ import studio.ui.phone.plugin.SurfaceRequest
 internal class CompareFingersTest {
     private lateinit var view: View
 
-    /** A red speck lies in the middle of the right place. It has to stay between the fingers, go with a push, and be the answer. */
+    /** A red speck lies in the middle of the right place. It has to stay between the fingers, go with a push, and be what he answers. */
     @Test
     fun whatTheFingersBringCloserIsWhatTheyTouch() =
         ToolSession(::comparisonFixture).use { phone ->
