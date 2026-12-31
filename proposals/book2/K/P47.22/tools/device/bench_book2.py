@@ -168,36 +168,64 @@ def check_inventory(reference):
         raise ValueError('Book 1 host checks disagree with plan')
 
     root = Path(__file__).resolve().parents[3]
-    planned = {driver for driver, _ in DRIVERS if '/' in driver}
-    required = {name for name in planned if name.startswith(('P47.', 'P48.', 'P49.'))}
-    classes = {'P47.07/BaselineProfileBook2': 'P47.07/profiles.sh',
-               'P47.16/StressBenchmark': 'P47.16/bench-stress.sh', 'P48.24/ClipBenchmark': CLIP_DRIVER}
+    planned = {driver.split('/')[0]: driver for driver, _ in DRIVERS if '/' in driver}
+    classes = {
+        'P27.24': 'RecorderBenchmark', 'P28.24': 'CallsBenchmark', 'P31.24': 'PapersBenchmark',
+        'P32.23': 'ForensicsBenchmark', 'P33.24': 'StreamBenchmark', 'P34.23': 'CaseBenchmark',
+        'P35.24': 'SeasonBootBenchmark', 'P36.24': 'ArtBenchmark', 'P37.24': 'ObjectsBenchmark',
+        'P38.24': 'AudioBenchmark', 'P40.24': 'GuidanceBenchmark', 'P42.24': 'LanguageBenchmark',
+        'P43.24': 'DeliveryBenchmark', 'P45.24': 'ServicesStartupBenchmark', 'P47.07': 'BaselineProfileBook2',
+        'P47.16': 'StressBenchmark', 'P47.19': None, 'P48.24': 'ClipBenchmark',
+    }
+    if planned.keys() != classes.keys() or len(planned) != len(DRIVERS) - len(inherited):
+        raise ValueError('Need one source declaration per Book 2 route')
     scripts = {f'{p.parents[2].name}/{p.name}' for p in root.glob('P??.??/tools/device/*.sh')
                if p.is_file() and (p.name.startswith('bench-') or p.name in ('profiles.sh', 'battery.sh'))
                and p.name != 'bench-all.sh'}
     entries = [f'{p.relative_to(root).parts[0]}/{p.stem}'
-               for p in root.glob('P??.??/benchmark/src/androidTest/kotlin/**/*.kt')
+               for prefix in ('benchmark/', '')
+               for p in root.glob(f'P??.??/{prefix}src/androidTest/kotlin/**/*.kt')
                if p.is_file() and (p.stem.endswith('Benchmark') or p.stem == 'BaselineProfileBook2')]
     sources = set(entries)
     if len(sources) != len(entries):
         raise ValueError('Duplicate Book 2 benchmark name within a pocket')
-    missing = (required - scripts) | (classes.keys() - sources)
-    unknown = (scripts - planned) | (sources - classes.keys() - planned)
-    if missing or unknown or not set(classes.values()) <= scripts:
+    unknown = (scripts - set(planned.values())) | (sources - {f'{p}/{c}' for p, c in classes.items() if c})
+    missing = set()
+    coverage = {}
+    for pocket, driver in planned.items():
+        required = pocket.startswith(('P47.', 'P48.', 'P49.'))
+        if required and driver not in scripts:
+            missing.add(driver)
+        script = 'script present' if driver in scripts else 'script unstaged'
+        if not driver.endswith('.sh'):
+            script = 'no script specified'
+        name = classes[pocket]
+        source = 'no Kotlin source specified'
+        if name:
+            path = f'{pocket}/{name}'
+            if path not in sources and (required or driver in scripts):
+                missing.add(path)
+            source = f"{name}.kt {'present' if path in sources else 'unstaged'}"
+        coverage[driver] = f'{source} · {script}'
+    if missing or unknown:
         raise ValueError(f'Book 2 missing {sorted(missing)}, unclaimed {sorted(unknown)}')
-    return f'Book 1 declarations checked · {len(scripts)} Book 2 scripts and {len(sources)} Kotlin names only'
+    return f'Book 1 declarations checked · {len(scripts)} Book 2 scripts and {len(sources)} Kotlin names only', coverage
 
 
 def plan():
     claims()
     reference = os.environ.get('BOOK1_REF')
-    inventory = check_inventory(reference) if reference is not None else 'Preview only · inventories unchecked'
+    inventory, coverage = 'Preview only · inventories unchecked', {}
+    if reference is not None:
+        inventory, coverage = check_inventory(reference)
     yield 'DRY RUN ONLY · no collection · target order ' + ' / '.join(TIERS)
     yield inventory
     for index, (driver, keys) in enumerate(DRIVERS):
         if index:
             yield f'cool down {COOLDOWN_SECONDS} s or longer until baseline'
         yield f'{index + 1:02} {driver}'
+        if '/' in driver:
+            yield '  Device route unverified · ' + coverage.get(driver, 'names unchecked')
         for key in keys.split():
             yield '  ' + key + '  ' + ' / '.join(limit or '—' for limit in BUDGETS[key])
     yield 'Separate evidence required'

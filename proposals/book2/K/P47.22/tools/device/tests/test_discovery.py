@@ -72,3 +72,36 @@ class DiscoveryTest(unittest.TestCase):
             duplicate.write_text('exit 99\n')
             with self.subTest(duplicate=path.name):
                 reject()
+
+            # Only filenames are inspected. No peer script or benchmark is invoked.
+            duplicate.unlink()
+            peer = root / 'P36.24'
+            source_file = peer / 'src/androidTest/kotlin/studio/benchmark/ArtBenchmark.kt'
+            source_file.parent.mkdir(parents=True)
+            source_file.touch()
+            canonical = peer / 'benchmark' / source_file.relative_to(peer)
+            canonical.parent.mkdir(parents=True)
+            script = peer / 'tools/device/bench-art.sh'
+            script.parent.mkdir(parents=True)
+            with self.subTest(change='reducer without script'):
+                result = dry()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn('Device route unverified · ArtBenchmark.kt present · script unstaged', result.stdout)
+                self.assertIn('GuidanceBenchmark.kt unstaged · no script specified', result.stdout)
+                self.assertEqual(18, result.stdout.count('Device route unverified'))
+            with self.subTest(change='duplicate across source roots'):
+                canonical.touch()
+                reject()
+            with self.subTest(change='script missing matching source'):
+                canonical.unlink()
+                source_file.unlink()
+                script.touch()
+                reject()
+            with self.subTest(change='matching names provide no device evidence'):
+                canonical.touch()
+                result = dry()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn('Device route unverified · ArtBenchmark.kt present · script present', result.stdout)
+            with self.subTest(change='wrong pocket'):
+                canonical.rename(canonical.with_name('AudioBenchmark.kt'))
+                reject()

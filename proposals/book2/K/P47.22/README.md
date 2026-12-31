@@ -18,12 +18,18 @@ budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry 
 the blank report against `--template`. This projection never invokes the inherited collector.
 Keep that collector, its observations, regression baselines and reports intact at integration.
 
-The checked preview expects four K scripts and three Android test source names among
-sibling drafts. It rejects unplanned bench-*.sh, profiles.sh, battery.sh and *Benchmark.kt
-names, duplicate benchmark names in one pocket, missing K entries and malformed inherited
-declarations before printing any stage.
-These are filename checks. They cannot verify implementations, the other 14 Book 2 routes,
-or the completeness of the final budget table. Every adapter and physical run stays open.
+The checked preview requires four scripts and three Kotlin names in the K drafts.
+For the other 14 routes, stage any available proposal directories beside P47.22 by pocket ID.
+It checks both `benchmark/src/androidTest/kotlin` and module-relative `src/androidTest/kotlin`.
+Each Book 2 stage shows which names are present. Unstaged means absent from this local set.
+A source without its script remains visible. Guidance specifies only a source and battery only a script.
+A script missing its specified source, duplicate names across packages or layouts, unexpected
+benchmark names and malformed Book 1 declarations stop the preview before the first stage.
+
+At H revision `e2ab372c3bac8671455362cf26032137367ab6b0`, P36.24, P37.24 and P38.24 contain
+`ArtBenchmark`, `ObjectsBenchmark` and `AudioBenchmark`. These reduce supplied traces.
+None captures a run or supplies the planned script. Even matching filenames cannot verify an
+implementation. All device routes and the final inventory remain open.
 
 ## How to read the plan
 
