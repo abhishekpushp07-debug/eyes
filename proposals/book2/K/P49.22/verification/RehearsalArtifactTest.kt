@@ -107,10 +107,59 @@ class RehearsalArtifactTest {
         }
     }
 
-    private val jumpTypes = work.resolve("jump").run {
+    private fun emitted(folder: String) = work.resolve(folder).run {
         walkTopDown().filter { it.extension == "class" }.map {
             it.relativeTo(this).invariantSeparatorsPath.removeSuffix(".class").replace('/', '.')
         }.sorted().toList()
+    }
+
+    private val jumpTypes = emitted("jump")
+
+    @Test fun refuseEveryEmittedStripLinkAndPolicyClass() {
+        val types = emitted("hub")
+        assertTrue("studio.ui.hub.dev.RehearsalStrip" in types)
+        assertTrue("studio.app.dev.JumpLink" in types)
+        assertTrue("studio.ui.hub.dev.RehearsalBuild" in types)
+        for (name in types) {
+            fixture(source = name)
+            assertFailsWith<IllegalStateException>(name) { RehearsalScan.inspect(manifest, mapping, apk) }
+            fixture("""<service a:name="$name"/>""")
+            assertFailsWith<IllegalStateException>(name) { RehearsalScan.inspect(manifest, null, apk) }
+            val marker = "L${name.replace('.', '/')};"
+            fixture(secondary = marker)
+            assertFailsWith<IllegalStateException>(name) { RehearsalScan.inspect(manifest, null, apk) }
+            archive(bundle, base + ("feature/dex/classes.dex" to marker))
+            assertFailsWith<IllegalStateException>(name) { RehearsalScan.inspectBundle(bundle) }
+        }
+    }
+
+    @Test fun refuseQualifiedOwnersAfterInliningIntoOrdinaryClasses() {
+        fixture()
+        val clean = mapping.readText() +
+            "    # studio.app.dev.JumpLink.open() -> a\n" +
+            "    1:1:void studio.script.cli.JumpTable.retire():2:2 -> a\n" +
+            "    1:1:void studio.ui.hub.device.RehearsalStrip.hide():3 -> a\n" +
+            "    1:1:void ordinary():1:1 -> a\n"
+        mapping.writeText(clean)
+        RehearsalScan.inspect(manifest, mapping, apk)
+        val missed = mutableListOf<String>()
+        for ((owner, method) in listOf(
+            "studio.app.dev.JumpLink" to "open",
+            "studio.ui.hub.dev.RehearsalStrip" to "hurry",
+            "studio.script.cli.JumpSelection" to "retire",
+        )) {
+            val member = Class.forName(owner).declaredMethods.single { it.name == method }
+            val args = member.parameterTypes.joinToString(",") { it.typeName }
+            mapping.writeText(clean + "    2:2:${member.returnType.typeName} $owner.$method($args):4 -> b\n" +
+                "    2:2:void ordinary():5:5 -> b\n")
+            try {
+                RehearsalScan.inspect(manifest, mapping, apk)
+                missed += owner
+            } catch (_: IllegalStateException) {
+                // This qualified owner must be excluded even without a surviving class header.
+            }
+        }
+        assertTrue(missed.isEmpty(), "Accepted rehearsal owners $missed")
     }
 
     @Test fun exclusionsMatchExactlyWhatJumpEmits() {

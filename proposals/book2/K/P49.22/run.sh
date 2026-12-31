@@ -18,7 +18,9 @@ jvm=(java -XX:-UsePerfData -Djava.io.tmpdir="$out" -XX:ActiveProcessorCount=2
 compile=("${jvm[@]}" -cp "${jars%:}" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
     -Werror -no-reflect -no-stdlib -jvm-target 17)
 "${compile[@]}" -Xexplicit-api=strict -classpath "$lib/kotlin-stdlib-2.5.0.jar" -d "$out/hub" \
-    "$here/ui/hub/src/rehearsal"
+    "$here/ui/hub/src/rehearsal" \
+    "$here/../P49.06/app/src/dev/kotlin/studio/app/dev/JumpLink.kt" \
+    "$here/../P49.10/ui/hub/src/debug/kotlin/studio/ui/hub/dev/RehearsalStrip.kt"
 # Attribute every emitted class to Jump.kt without guessing from file or class name prefixes.
 "${compile[@]}" -classpath "$lib/kotlin-stdlib-2.5.0.jar" -d "$out/deps" \
     "$here/../P49.04/script/cli/src/main/kotlin/studio/script/cli/Play.kt" \
@@ -27,5 +29,5 @@ compile=("${jvm[@]}" -cp "${jars%:}" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
     "$here/../P49.06/script/cli/src/main/kotlin/studio/script/cli/Jump.kt"
 "${compile[@]}" -classpath "$out/hub:${jars%:}" -d "$out/test" \
     "$here/app/src/test" "$here/ui/hub/src/testRehearsal" "$here/verification"
-"${jvm[@]}" -Drehearsal.work="$out" -cp "$out/test:$out/hub:${jars%:}" org.junit.runner.JUnitCore \
+"${jvm[@]}" -Drehearsal.work="$out" -cp "$out/test:$out/hub:$out/jump:$out/deps:${jars%:}" org.junit.runner.JUnitCore \
     studio.ui.hub.RehearsalBuildTest verification.RehearsalArtifactTest

@@ -68,10 +68,16 @@ internal object RehearsalScan {
         mapping?.useLines { lines ->
             var count = 0
             for (line in lines) {
-                if (line.startsWith('#') || line.firstOrNull()?.isWhitespace() != false || " -> " !in line) continue
+                if (" -> " !in line || line.trimStart().startsWith('#')) continue
                 val original = line.substringBefore(" -> ")
-                checkClass(original)
-                count++
+                if (line.first().isWhitespace()) {
+                    // A moved or inlined member can retain its original owner under a different class.
+                    val member = original.substringBefore('(').substringAfterLast(' ')
+                    checkClass(member.substringBeforeLast('.', ""))
+                } else {
+                    checkClass(original)
+                    count++
+                }
             }
             check(count > 0)
         }

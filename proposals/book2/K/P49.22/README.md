@@ -6,8 +6,9 @@ technical reference 5318a2bce38e7d2a08aaed51390d89613e977155. The three patch pa
 name the required originals. Use Bash, GNU patch, JDK 17+, existing Kotlin 2.5.0
 and JUnit 4.13.2 jars with supporting jars and a fresh output directory.
 The runner applies the diffs only to private copies. It compiles the hub policy
-with explicit API and standard library only, then runs seventeen isolated JVM checks.
-Keep P49.04, P49.05 and P49.06 beside this pocket. The runner compiles Play.kt
+alongside JumpLink and RehearsalStrip with explicit API and standard library only,
+then runs nineteen isolated JVM checks.
+Keep P49.04, P49.05, P49.06 and P49.10 beside this pocket. The runner compiles Play.kt
 and RouteFinder.kt first so that Jump.kt has its own class output directory.
 
 The proposal adds a rehearsal build type with its own suffix, name and platform
@@ -19,8 +20,12 @@ local policy only. Construct no service adapters or queues. The policy has no
 transport or storage ports. Keep JumpLink explicit to the launcher. Add no public
 filter. Use local app-private storage belonging to the suffixed application ID.
 
-The release audit patch checks merged XML, surviving original names in the R8
-mapping and DEX markers in both the APK and the app bundle. Require a nonempty
+The release audit patch checks merged XML, original class names and qualified
+member owners in the R8 mapping and DEX markers in both the APK and the app bundle.
+A method inlined into an ordinary class can retain its original owner only
+on an indented member line. Check the owner before the method name, ignoring
+comments and unqualified members. This assumes standard space-separated mapping
+rows and cannot recover origins omitted from the mapping. Require a nonempty
 primary DEX and manifest in the APK root and in the bundle's base module. Check
 every DEX entry, including secondary files in additional modules. The packaged
 manifests are checked only for presence and size. Resolve short and dot-prefixed component
@@ -29,7 +34,7 @@ package segment `rehearsal` (case insensitive) for the variant in the app ID,
 component names, original class names and DEX descriptors. A component such as
 `.RehearsalBuild` is allowed in `studio.ui.hub.device` and blocked in
 `studio.ui.hub.dev`. Keep conservative substring checks for permissions,
-links and other non-class attributes. The runner checks the six
+links and other non-class attributes. The runner checks emitted link, strip and policy classes as well as the six
 excluded outer names against Jump.kt output and probes every emitted class,
 including nested and compiler-generated names. Update the exclusions when
 declarations change. The pinned release audit selects the release build type.
