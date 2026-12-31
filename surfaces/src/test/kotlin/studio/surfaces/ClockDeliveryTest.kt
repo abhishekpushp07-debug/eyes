@@ -88,9 +88,16 @@ internal class ClockDeliveryTest {
                 assertTrue(plugin.kind in current.viewState.coached)
                 assertSame(first.view, current.view)
                 val end = action(TO.format(), "Select as end")
-                assertFalse(previousEnd())
                 assertTrue(run.inputs.isEmpty())
-                assertTrue(end())
+                assertTrue(previousEnd(), "The coach has taken the touch of a finger that was already down")
+                assertFalse(end())
+                run.assertOnly(Input.Submit(ZERO, answer))
+                for (kept in listOf(
+                    previousEnd,
+                    end,
+                )) {
+                    assertFalse(kept(), "The story has gone on since that press began")
+                }
                 run.assertOnly(Input.Submit(ZERO, answer))
             }
         }

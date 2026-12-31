@@ -55,16 +55,18 @@ private class SessionCard(
         val extra = if (prompt.options.isEmpty()) options?.invoke(frame) else null
         val visible = if (extra.isNullOrEmpty()) request else request.copy(interaction = prompt.copy(options = extra))
         val info = remember(frame.view, prompt) { frame.decisionInfo(prompt) }
-        val sheet =
-            remember(owner, frame.view, origin, prompt) { HintSheet(info?.remaining ?: NO_HINTS, info?.revealed) }
+        val remaining = info?.remaining ?: NO_HINTS
+        val sheet = remember(owner, origin, prompt, remaining) { HintSheet(remaining, info?.revealed) }
+        val heavy = info?.heavy == true
+        // The same card as long as the question is the same: with a new one goes what he was about to confirm.
         val card =
-            remember(info, visible, owner, keywords, frame) {
+            remember(owner, visible, keywords, heavy, sheet) {
                 val hint: ((SurfaceRequest) -> Unit)? =
-                    if (sheet.remaining > NO_HINTS) {
+                    if (remaining > NO_HINTS) {
                         { shown ->
                             if (shown == visible) {
                                 sheet.request {
-                                    owner.playFrom(frame, Input.Hint(prompt.index)) { accepted, _ ->
+                                    owner.playFrom(owner.state.value, Input.Hint(prompt.index)) { accepted, _ ->
                                         if (!accepted) sheet.rejected()
                                     }
                                 }
@@ -73,21 +75,24 @@ private class SessionCard(
                     } else {
                         null
                     }
-                cardSurface(keywords, heavy = { info?.heavy == true }, hint = hint)
+                cardSurface(keywords, heavy = { heavy }, hint = hint)
             }
         Column {
-            sheet.text?.let { message ->
-                val words = Studio.lexicon
-                Text(words.text(LexKeys.HINT_TITLE), style = Studio.type.header)
-                Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                Text(
-                    words.text(LexKeys.HINT_REMAINING, "count" to sheet.remaining.toString()),
-                    style = Studio.type.label,
-                )
-            }
+            sheet.text?.let { hint(it, sheet.remaining) }
             card.Surface(visible, host)
         }
     }
+}
+
+@Composable
+private fun hint(
+    message: String,
+    remaining: Int,
+) {
+    val words = Studio.lexicon
+    Text(words.text(LexKeys.HINT_TITLE), style = Studio.type.header)
+    Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    Text(words.text(LexKeys.HINT_REMAINING, "count" to remaining.toString()), style = Studio.type.label)
 }
 
 private const val NO_HINTS = 0

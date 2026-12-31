@@ -8,7 +8,10 @@ public object P53Words {
     public const val ROW_OPENED_ONE: String = "watch.row.opened.one"
     public const val ROW_PARTLY_OPENED: String = "watch.row.opened.some"
 
-    /** The word under a name that stands there twice, spoken. */
+    /** The line below the one that says how she is: her account is in use, and where. {online} is the word of the title. */
+    public const val ONLINE_ELSEWHERE: String = "watch.online.elsewhere"
+
+    /** Both lines while she is there herself, spoken. */
     public const val ONLINE_AGAIN: String = "watch.online.again"
 
     /** The two buttons beside words that can go more than one way, spoken. */
@@ -84,8 +87,14 @@ public object P53Words {
                     "{title}, {preview}, आपका इंतज़ार है",
                     "{title}, {preview}, waiting for you",
                 ),
+            ONLINE_ELSEWHERE to
+                Line("{online}, doosre device par", "{online}, दूसरे डिवाइस पर", "{online}, on another device"),
             ONLINE_AGAIN to
-                Line("online, aur phir se online", "ऑनलाइन, और फिर से ऑनलाइन", "online, and online again"),
+                Line(
+                    "online, aur doosre device par bhi online",
+                    "ऑनलाइन, और दूसरे डिवाइस पर भी ऑनलाइन",
+                    "online, and online on another device",
+                ),
             SEND_HERE to Line("{name} ko yahin bhejein", "{name} को यहीं भेजें", "Send here to {name}"),
             SEND_ANOTHER to
                 Line(

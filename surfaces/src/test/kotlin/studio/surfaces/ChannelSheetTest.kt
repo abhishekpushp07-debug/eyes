@@ -1,5 +1,6 @@
 package studio.surfaces
 
+import android.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -32,13 +33,18 @@ import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private const val WORDS = "The spare key is under the third pot on the jetty. The dead lemon tree."
 private const val PROMPT = "Tell Tove where the spare key is."
-private const val HERE = "Tove, online, and online again, Talk"
+
+/** Right of the picture stand only words. */
+private const val BESIDE_THE_FACE = 62
+private const val FAINT = 0.02f
+private const val HERE = "Tove, online, and online on another device, Talk"
 
 /** The evening of the fixture up to the question about the key. Tove is there, and so is the laptop that is not hers. */
 internal class KeyEvening : AutoCloseable {
@@ -142,6 +148,32 @@ internal class ChannelSheetTest {
     fun whoIsThereStandsInTheFirstFrame() =
         KeyEvening().use { evening ->
             evening.show { assertEquals(HERE, initialNodes().first { it.clickable }.description) }
+        }
+
+    /** It says what it says, and nothing points at it. */
+    @Test
+    fun theSignIsNoBrighterThanTheLinesAroundIt() =
+        KeyEvening().use { evening ->
+            evening.show {
+                val row = nodes().first { it.clickable }.boundsInRoot
+                val seen = drawn()
+                val paper = Color.luminance(seen.getPixel(row.right.toInt() - 1, row.top.toInt()))
+                val ink =
+                    (row.top.toInt()..<row.bottom.toInt()).map { y ->
+                        (BESIDE_THE_FACE..<row.right.toInt()).maxOf {
+                            abs(
+                                Color.luminance(seen.getPixel(it, y)) - paper,
+                            )
+                        }
+                    }
+                val lines = mutableListOf<Float>()
+                ink.forEachIndexed { y, strong ->
+                    if (strong < FAINT) return@forEachIndexed
+                    if (y > 0 && ink[y - 1] >= FAINT) lines += maxOf(lines.removeLast(), strong) else lines += strong
+                }
+                assertEquals(4, lines.size, "her name, how she is, the sign, the app: $lines")
+                assertEquals(1, lines.drop(1).distinct().size, "$lines")
+            }
         }
 
     @Test

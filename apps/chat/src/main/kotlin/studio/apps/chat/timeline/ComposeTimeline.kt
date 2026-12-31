@@ -12,6 +12,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -30,8 +31,11 @@ import kotlinx.coroutines.launch
 import studio.apps.chat.ChatStrings
 import studio.apps.chat.gesture.LocalSwipeRows
 import studio.apps.chat.gesture.SwipeRows
+import studio.apps.chat.thread.LocalSign
+import studio.apps.chat.thread.belowTheHeader
 import studio.engine.world.Item
 import studio.kernel.ContactId
+import studio.script.model.ThreadKind
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pill
 import studio.ui.kit.components.StudioLazyColumn
@@ -134,7 +138,9 @@ internal fun rememberFollowLatest(
     val density = LocalDensity.current.density
     val scope = rememberCoroutineScope()
     val reduced = Studio.reduceMotion
-    val noticeInset = threadNoticeInset()
+    val notice = threadNoticeInset()
+    val sign = LocalSign.current
+    val noticeInset = remember(notice, sign) { derivedStateOf { (notice?.value ?: BOTTOM) + (sign?.height ?: BOTTOM) } }
     val follow =
         remember(state, density, reduced, unread, noticeInset) {
             FollowLatest(state, scope, density, reduced, FollowLatest.Opening(rows, unread, noticeInset))
@@ -243,12 +249,17 @@ internal class HistoryArea(
     fun history(
         follow: FollowLatest,
         words: ChatStrings,
+        kind: ThreadKind,
         viewport: Modifier,
         rows: @Composable () -> Unit,
     ) {
         Layout({
-            Box(space.then(viewport)) {
-                CompositionLocalProvider(LocalSwipeRows provides remember { SwipeRows() }, content = rows)
+            Box(space, propagateMinConstraints = true) {
+                belowTheHeader(words.header.sign.where, kind) {
+                    Box(viewport) {
+                        CompositionLocalProvider(LocalSwipeRows provides remember { SwipeRows() }, content = rows)
+                    }
+                }
             }
             if (!covered) follow.chip(words, Modifier)
         }, content) { parts, room ->

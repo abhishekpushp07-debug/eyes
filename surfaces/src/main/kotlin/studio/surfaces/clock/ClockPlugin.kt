@@ -70,11 +70,13 @@ private class ClockPlugin(
             remember(session, frame.playback, frame.view, frame.director.focus, frame.decisionContext, prompt) {
                 IntervalStart()
             }
-        key(frame, host, you, miss) {
+        // A banner that goes makes a new frame as well. The page is built anew only when the story stands elsewhere, or a
+        // finger that is already down would lose its touch.
+        key(frame.playback, frame.status, frame.view, frame.director, host, you, miss) {
             val page by produceState<ClockAction?>(null) {
                 val allowed = session.clockInputs(frame) ?: return@produceState
                 val answers = ClockAnswers(allowed.rows, allowed.intervals)
-                val receiver = ClockDelivery(session, frame, host, miss)
+                val receiver = ClockDelivery(session, prompt.index, host, miss)
                 val clock = ClockQuestion.open(ClockRequest(session, receiver, source(prompt.index, you), answers))
                 mark.restore(clock)
                 value = clock?.let(::ClockAction)
@@ -142,13 +144,12 @@ private class ClockPlugin(
 /** Keep the mounted host alive on a local miss so the same clock can accept a corrected interval. */
 private class ClockDelivery(
     private val session: TitleSession,
-    private val frame: SessionState,
+    private val question: Int,
     private val host: SurfaceHost<Target>,
     private val miss: (SessionState) -> Unit,
 ) : SurfaceHost<Target> by host {
     override fun submit(target: Target) {
-        val index = frame.interaction?.index ?: return
-        session.routeAnswer(frame, Input.Submit(index, target), miss) { host.submit(it.target) }
+        session.routeAnswer(session.state.value, Input.Submit(question, target), miss) { host.submit(it.target) }
     }
 }
 

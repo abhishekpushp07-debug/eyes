@@ -43,7 +43,9 @@ import studio.apps.chat.live.rememberDirectorTyping
 import studio.apps.chat.live.typingSpeaker
 import studio.apps.chat.media.ViewerCoverage
 import studio.apps.chat.thread.HEADER_AVATAR_DP
+import studio.apps.chat.thread.LocalSign
 import studio.apps.chat.thread.sessionHeader
+import studio.apps.chat.thread.shownSign
 import studio.apps.chat.timeline.EarlierAccess
 import studio.apps.chat.timeline.HeaderDate
 import studio.apps.chat.timeline.LocalEarlierAccess
@@ -187,9 +189,11 @@ private fun ChatPlugin.messengerThread(
     searchablePage(host, local, route.threadId) { entry, searching ->
         chatControls(host, route, playback) {
             watcherPages(host) { watching ->
-                Column(Modifier.fillMaxSize()) {
-                    sessionHeader(local, route.threadId, style, shared, entry)
-                    messengerTimeline(host, route, covered || searching || watching, shared)
+                CompositionLocalProvider(LocalSign provides local.shownSign(route.threadId)) {
+                    Column(Modifier.fillMaxSize()) {
+                        sessionHeader(local, route.threadId, style, shared, entry)
+                        messengerTimeline(host, route, covered || searching || watching, shared)
+                    }
                 }
             }
         }
