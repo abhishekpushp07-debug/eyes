@@ -1,0 +1,72 @@
+[
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "Seal*",
+    "BranchMapTest"
+   ]
+  },
+  "faults": [
+   [
+    "09-1 a hearing wholly inside one branch counts as over for everybody",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/HearingReaders.kt",
+    "val inside = behind > last && sitting.from.pc < jump",
+    "val inside = behind > last"
+   ],
+   [
+    "09-3 a strike after every option alike is refused",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/HearingReaders.kt",
+    ".takeIf { marks.distinct().size > ALIKE }",
+    ".takeIf { marks.any { (struck, papers) -> struck || papers.isNotEmpty() } }"
+   ],
+   [
+    "09-5 only the first outcome of a hearing is asked",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/HearingReaders.kt",
+    "sitting.degrees.flatMap {",
+    "sitting.degrees.take(ALIKE).flatMap {"
+   ],
+   [
+    "09-6 onTimeout without a deadline is no clock",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/SealRules.kt",
+    "setOf(\"deadline\", \"onTimeout\")",
+    "setOf(\"deadline\")"
+   ],
+   [
+    "09-7 a fault hides behind a doubt",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/SealLeaks.kt",
+    "return listOfNotNull(sure ?: open.firstOrNull()",
+    "return listOfNotNull(open.firstOrNull()"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "Seal*",
+    "BranchMapTest"
+   ]
+  },
+  "faults": [
+   [
+    "09-2 the outcome is asked behind the branch only, not in it",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/HearingReaders.kt",
+    "return if (inside) listOf(last, behind) else listOf(last)",
+    "return if (inside) listOf(behind) else listOf(last)"
+   ],
+   [
+    "09-4 who puts the paper in is forgotten",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/HearingReaders.kt",
+    ".map { it.by to it.item }",
+    ".map { it.item }"
+   ],
+   [
+    "09-8 a doubt stops the build",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/SealLeaks.kt",
+    "seal.fault(\"$text. $UNPROVEN\").copy(severity = Severity.WARNING)",
+    "seal.fault(\"$text. $UNPROVEN\")"
+   ]
+  ]
+ }
+]

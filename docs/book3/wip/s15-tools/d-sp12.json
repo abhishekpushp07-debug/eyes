@@ -1,0 +1,596 @@
+[
+ [
+  "12a what he brought along counts as done there",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/FlagsNow.kt",
+    "flags - held)\n\n    /** What",
+    "flags)\n\n    /** What"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "12b nobody has to have lost a name",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/FlagsNow.kt",
+    "(lost && (before + this)",
+    "((before + this)"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "12c this evening itself may not leave the flag",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/FlagsNow.kt",
+    "(before + this).none",
+    "before.none"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "12d answers that do not fit say nothing at all",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/FlagsNow.kt",
+    "left ?: offered.takeIf { renamed }.orEmpty()",
+    "left.orEmpty()"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "12e a flag that is gone makes him forget",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/FlagsNow.kt",
+    "old.flags.filter { it in known }",
+    "old.flags"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "12f another number of hints makes him forget",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/FlagsNow.kt",
+    "attempts.map { it.copy(hints = NO_HINTS) }",
+    "attempts.toList()"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "12g his own edition is doubted too",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/History.kt",
+    "val lost = !his && ",
+    "val lost = "
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R1 what came before the first evening is his",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    ".filter { it.seq > NONE }",
+    ""
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R2 the rows stand chat by chat and not as they came",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    "            .sortedBy { it.item.seq }\n",
+    ""
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R3 exhibits are numbered by their names inside an evening",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    ".sortedBy { it.value.grantedSeq }",
+    ".sortedBy { it.key.value }"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R4 a paper of a later evening gets a number of its own when it came before",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    "        }.distinct()\n            .withIndex()",
+    "        }\n            .withIndex()"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R5 tonight's papers have no number",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    "            carries.map { it.inventory } +\n                listOfNotNull(",
+    "            carries.map { it.inventory } +\n                listOfNotNull(null,"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R6 of several flags the first counts",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    "wanted.map(::since).maxOrNull()",
+    "wanted.map(::since).minOrNull()"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R7 a line behind the screen is reached",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    "evening?.view?.playedAt(mark.op)?.let(evening::place)",
+    "evening?.view?.pcOf(0).let { evening?.place(evening.view.raw.seq) }"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R8 an evening in the save is over although he still reads it",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    "season.results.size >= key.episode && (frame.view.ended || frame.director.gate != null)",
+    "season.results.size >= key.episode"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R9 at the gate tonight is still tonight",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    "(frame.view.ended || frame.director.gate != null)",
+    "frame.view.ended"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R10 the first day of a season that lost its first pack is today",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    "if (next.episode == FIRST) frame.view.episodeDate else firstDay()",
+    "firstDay() ?: frame.view.episodeDate"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R11 a flag is reached with the row before the answer",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    "evening.place(row.inc())",
+    "evening.place(row)"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R12 an answer is told before its reaction is read",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
+    "val told = view.isTold(answer)",
+    "val told = view.isTold(answer) || ownRows[answer].orEmpty().isNotEmpty()"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R13 a result with a flag missing still fits",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/FlagsNow.kt",
+    "answers() == old.answers() && flags.containsAll(old.flags.filter { it in known })",
+    "answers() == old.answers()"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R14 an answer that changed still fits",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/FlagsNow.kt",
+    "answers() == old.answers() && flags",
+    "flags"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R15 an update that nobody asked about: his own edition is not looked for",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/History.kt",
+    "if (his || edition.isEmpty()) null else earlier(key, edition)?.takeIf { it.isEpisode(key) }",
+    "null"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R16 another evening's pack passes for this one",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/History.kt",
+    "?.takeIf { it.isEpisode(key) }",
+    ""
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R17 a saved season that changed keeps the old evenings",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/History.kt",
+    "if (cached.results.indices.any { results.getOrNull(it) != cached.results[it] }) {",
+    "if (results.size < cached.results.size) {"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R18 the season has the day of the update and not of his edition",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/History.kt",
+    "date = (played ?: installed)?.header?.date",
+    "date = (installed ?: played)?.header?.date"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R19 what only the update says counts as passed",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/History.kt",
+    "places = today?.end",
+    "places = told.end"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ],
+ [
+  "R20 a paper has no row when he pinned it himself (drops)",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    "val pin = (row.item as? Item.PinDrop)?.pin",
+    "val pin = (row.item as? Item.PinDrop)?.takeIf { row.context is OpContext.InThread }?.pin"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*",
+    ".engine.History*",
+    ".engine.Season*",
+    ".engine.Earlier*",
+    ".engine.*Update*Test",
+    ".engine.NotebookHistory*",
+    ".engine.LivedRows*",
+    ".engine.edit.*"
+   ]
+  }
+ ]
+]

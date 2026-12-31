@@ -1,0 +1,420 @@
+[
+ [
+  "Q1 a line of another season marks this one",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/ThreadsReader.kt",
+    ".takeIf { line.season == tree.season.id }",
+    ""
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q2 a flag that must not hold is waited for too",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/ThreadsReader.kt",
+    "flags.terms.filterNot { it.negated }.map { it.flag }",
+    "flags.terms.map { it.flag }"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q3 a pack hears of a promise only where it is made",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/ThreadsReader.kt",
+    "if (opens.isEmpty() && closes.isEmpty()) return null",
+    "if (opens.isEmpty()) return null"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q4 only the first answer of a question can set a flag",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/ThreadsReader.kt",
+    "ask.options.any { flag in it.flags }",
+    "ask.options.take(1).any { flag in it.flags }"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q5 a title without promises gets an empty table",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/ThreadsReader.kt",
+    "        if (here.isNotEmpty()) into.put(",
+    "        into.put("
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q6 one season gets a heading too",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/report/OpenThreads.kt",
+    "if (seasons.size >= TWO)",
+    "if (seasons.isNotEmpty())"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q7 a promise that nobody can make is open everywhere",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/report/OpenThreads.kt",
+    "if (promised.isEmpty()) return \"never made on any road\"\n",
+    "if (promised.isEmpty()) return \"open on every road\"\n"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q8 the longest road is the example",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/report/OpenThreads.kt",
+    "minByOrNull { it.turns.size }",
+    "maxByOrNull { it.turns.size }"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q9 kept twice names every line that keeps it, also those not on this road",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/report/OpenThreads.kt",
+    "\"kept twice, ${kept.filter { it.on(road) }.joinToString",
+    "\"kept twice, ${kept.joinToString"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q10 a flag that keeps it too early is not told",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/report/OpenThreads.kt",
+    "filter { road -> early.any { it.on(road) } }",
+    "filter { road -> early.all { false } && road.turns.isEmpty() && early.any { it.on(road) } }"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q11 of two ways to keep it only the first counts for the open roads",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/report/OpenThreads.kt",
+    "promised.filter { road -> kept.none { it.on(road) } }",
+    "promised.filter { road -> kept.take(1).none { it.on(road) } }"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q12 one open road says what is missing for one way only",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/report/OpenThreads.kt",
+    "kept.map { it.missing(road) }.distinct().joinToString(\" or \")",
+    "kept.take(1).map { it.missing(road) }.distinct().joinToString(\" or \")"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q13 the branch of the line that makes it is not looked at",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/report/OpenThreads.kt",
+    "val watched = (kept + made).flatMap { it.watched() }.distinct()",
+    "val watched = kept.flatMap { it.watched() }.plus(listOfNotNull(made.place()) + made.condition()?.flags.orEmpty().map(Fact::Flagged).take(1)).distinct()"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q14 the line that makes the promise may not be quoted",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/PromisedWords.kt",
+    "        if (line in spoken) return Outcome.Ok(null)\n",
+    ""
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q15 what is said behind the answer counts",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/PromisedWords.kt",
+    "val early = spoken.filter { answer == null || !it.place().isBehind(answer) }",
+    "val early = spoken.filter { answer == null || !it.place().isBehind(answer) || true }"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q16 what comes back to his answer cannot be quoted",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/PromisedWords.kt",
+    "label.includesQuote(words) || outcome.any { it.says(words) }",
+    "label.includesQuote(words)"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q17 his own answer cannot be quoted",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/PromisedWords.kt",
+    "label.includesQuote(words) || outcome.any { it.says(words) }",
+    "outcome.any { it.says(words) }"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q18 one road on which he has read it is enough",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/PromisedWords.kt",
+    "filter { road -> spoken.none { it in road.facts } }.minByOrNull",
+    "filter { road -> spoken.none { it in road.facts } }.takeIf { it.size == size }.orEmpty().minByOrNull"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q19 a promise on flags hangs on the first answer, not the last",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/PromisedWords.kt",
+    "last.flatMap { it.asking(flags) }.lastOrNull()",
+    "last.flatMap { it.asking(flags) }.firstOrNull()"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q20 only the evening itself is asked for the answers (is the rest needed?)",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/PromisedWords.kt",
+    "packs.takeWhile { it !== evening } + evening",
+    "listOf(evening)"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q21 too many roads is an error and stops the title",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/PromisedWords.kt",
+    "severity = Severity.WARNING",
+    "severity = Severity.ERROR"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ],
+ [
+  "Q22 empty words are the writer's own",
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/PromisedWords.kt",
+    "if (words.isBlank()) emptyList() else evening.says(words)",
+    "evening.says(words)"
+   ]
+  ],
+  {
+   ":script:compiler": [
+    "ThreadsReaderTest",
+    "PromisedWordsTest",
+    "OpenThreadsTest",
+    "*Thread*Test",
+    "StoryTable*Test"
+   ]
+  }
+ ]
+]

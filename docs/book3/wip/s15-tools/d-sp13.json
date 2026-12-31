@@ -1,0 +1,662 @@
+[
+ [
+  "13a a paper stands there twice",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "        .distinctBy { it.paper.id }\n",
+    ""
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "13b the script says on which evening it came",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "        .sortedBy { received(it.paper.id) != it.evening.number }\n",
+    ""
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "13c a paper he never had is his",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "        .filter { !isOver(it.evening) || received(it.paper.id) != null }\n",
+    ""
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "13d the last evening that holds a paper is its first",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    "carries.indexOfFirst { pin in it",
+    "carries.indexOfLast { pin in it"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P1 a person stands there once for every message",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "        .distinctBy { it.contact }\n",
+    ""
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P2 the private name of an unknown number",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "title.cast.shownName(it.contact).orEmpty()",
+    "title.cast.contacts.first { one -> one.id == it.contact }.name"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P3 the private name on a paper from that number",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "return shownName(item.from).takeIf {",
+    "return contacts.firstOrNull { it.id == item.from }?.name.takeIf {"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P4 the private name on a paper that a pill brought",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "?.let { shownName(it.id) } ?: who",
+    "?.name ?: who"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P5 a pill by a nickname is by somebody else",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "it.name == who || who in it.aliases",
+    "it.name == who"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P6 a paper from himself bears his own name",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    ".takeIf { contacts.none { it.id == item.from && it.kind == ContactKind.ME } }",
+    ""
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P7 the system is a person",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "it.kind == ContactKind.ME || it.kind == ContactKind.SYSTEM",
+    "it.kind == ContactKind.ME"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P8 whoever he only wrote to is nobody he met",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "if (bubble.from == view.raw.player) spoken.singleOrNull() else bubble.from",
+    "bubble.from.takeIf { spoken.isNotEmpty() }"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P9 the exhibits stand in the order of the evenings, not of the numbers",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "        .sortedBy { it.number }\n",
+    ""
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P10 the message that holds a paper is not asked, only the last one",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "return message ?: before.lastOrNull { view.raw.cast.writer(it) != null }",
+    "return before.lastOrNull { view.raw.cast.writer(it) != null } ?: message"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P11 what he finds in a room comes from whoever spoke there last",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    " && it.context != OpContext.InScene",
+    ""
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P12 a paper found in an app does not say so",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "(found.context as? OpContext.InApp)?.id",
+    "null"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P13 a proof stands there before the listener has said so",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
+    "proves && told && seal == null",
+    "proves && seal == null"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P14 a sealed answer is proved",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
+    "proves && told && seal == null",
+    "proves && told"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P15 a proof without the numbers of its exhibits",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "CaseFile.Fact(it.answer, numbers(it))",
+    "CaseFile.Fact(it.answer, numbers(it).take(1).toPersistentList())"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P16 a full day keeps the first six, whatever they are",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "    sortedWith(compareBy({ -weight.indexOf(it.moment.kind) }, { it.place }))\n        .take(MOST)",
+    "    sortedBy { it.place }\n        .take(MOST)"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P17 a day shows seven moments",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "private const val MOST = 6",
+    "private const val MOST = 7"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P18 of equal things the last stay",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "compareBy({ -weight.indexOf(it.moment.kind) }, { it.place })",
+    "compareBy<Happened> { -weight.indexOf(it.moment.kind) }.thenByDescending { it.place }"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P19 a full day drops what he proved before what he decided",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "listOf(MomentKind.FOUND, MomentKind.PROVED, MomentKind.DECIDED,",
+    "listOf(MomentKind.FOUND, MomentKind.DECIDED, MomentKind.PROVED,"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P20 a wrong proof is a decision (a trace of it)",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "            it.holds -> happened(MomentKind.PROVED, it.answer.said, place(it.from))\n            else -> null",
+    "            it.holds -> happened(MomentKind.PROVED, it.answer.said, place(it.from))\n            else -> happened(MomentKind.DECIDED, it.answer.said, place(it.from))"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P21 an envelope is opened on the evening that closed it",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "chapters.firstOrNull { it.number == envelope.opened?.episode }",
+    "chapters.firstOrNull { it.number == envelope.given.answer.episode }"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P22 a day on which he only talked is no day",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "return (byDay.keys + company.keys)",
+    "return byDay.keys"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P23 a day has a person twice",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "company[date].orEmpty().distinct()",
+    "company[date].orEmpty()"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P24 what the clock said for him he has said",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
+    "settled.takeUnless { answers.lastOrNull()?.late == true }",
+    "settled"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P25 to say that he has nothing proves something",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
+    "(tool !in ROOM || targets.isNotEmpty())",
+    "true"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P26 a paper in a hearing proves nothing",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
+    "setOf(\"case\", \"cross\") + ROOM",
+    "setOf(\"case\", \"cross\")"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P27 the only thing that he could do is a decision",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
+    "options.size > ALONE &&",
+    "options.isNotEmpty() &&"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P28 to pick something up is a decision",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
+    " &&\n                (present != Presentation.ACTION || resolve != Resolution.OPTIONAL)",
+    ""
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P29 the pick of a tool is a decision",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
+    "(tool == null || tool in SIDES)",
+    "(tool == null || tool != null)"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P30 a proof stands on the papers it would have taken",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
+    "        if (pack.interactions[index].present == Presentation.PROOF) {",
+    "        if (pack.interactions[index].present == Presentation.PROOF && index < 0) {"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P31 a proof stands on the first paper he held up",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
+    "                    .pins\n                    .lastOrNull(),",
+    "                    .pins\n                    .firstOrNull(),"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P32 a reply is to his own last words",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
+    "it is Item.Bubble && it.from != world.player && (",
+    "it is Item.Bubble && ("
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P33 a reply is to what came after it",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
+    " && (before == null || it.seq < before)",
+    ""
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P34 the word that opens a tool stands in the question",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
+    "if (def.tool == null) def.prompt else world.withoutKeyword(def.prompt)",
+    "def.prompt"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P35 a proof bears the label the writer sees and not his words",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
+    "val label = option.say ?: option.label.takeIf { def.present != Presentation.PROOF && def.tool !in PROVING }",
+    "val label = option.say ?: option.label"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P36 a flag of the last answer counts before his words stand there",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    "?.let { it < view.revealed } == true",
+    "?.let { it <= view.revealed } == true"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P37 a paper has the minute after it",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    "let { if (it < NONE) it.inv() else it.inc() }",
+    "let { if (it < NONE) it.inv().inc() else it.inc() }"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P38 a day before the first has the number nought",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    ".takeIf { days -> days >= NONE }?.inc()",
+    ".inc()"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P39 an evening after midnight is still yesterday",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
+    "place.at?.date ?: date",
+    "date"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ],
+ [
+  "P40 a person has the minute of whoever came last",
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
+    "        .flatMap { it.company() }\n        .distinctBy { it.contact }",
+    "        .flatMap { it.company().asReversed() }\n        .distinctBy { it.contact }"
+   ]
+  ],
+  {
+   ":engine": [
+    ".engine.casefile.*"
+   ]
+  }
+ ]
+]

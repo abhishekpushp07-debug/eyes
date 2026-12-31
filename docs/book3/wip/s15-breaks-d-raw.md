@@ -1,0 +1,222 @@
+# D's breaks, 31 December, 01:43 to 02:17 UTC, as the machine wrote them
+
+On eb76569e8 with D's tests of that minute (base of a run: 0 = no break). NOBODY = no near test noticed it.
+Read this before breaking P72.07, .13 or .14 again. Specs: `s15-tools/d-*.json`.
+
+## Run own07
+
+## Run own07b
+- 0 no break | 150 tests | 15 s | NOBODY
+- O19 a place in a picture that somebody sends later is in hand at once | 65 tests | 34 s | 2 red
+  - red: InHandPicturesTest.aPlaceInAPictureIsThereWhenItHasComeAndOnThatPhone
+  - red: HisPicturesTest.aPlaceInAPictureComesWithTheMessageThatSendsIt
+- M13 robot: a place in a picture of her chat is in his hand | 65 tests | 34 s | 1 red
+  - red: InHandPicturesTest.aPlaceInAPictureIsThereWhenItHasComeAndOnThatPhone
+- O1 the same message lies on the table twice | 65 tests | 34 s | 1 red
+  - red: HisTableTest.aMessageThatIsLaidTwiceLiesThereOnce
+- O12 the picture on the card of a clue comes from nowhere | 96 tests | 51 s | NOBODY
+- S07a a picture that a line names only by its reference is not counted as brought | 65 tests | 32 s | 1 red
+  - red: InHandPicturesTest.aPlaceInAPictureIsThereWhenItHasComeAndOnThatPhone
+- O5 after a restart the refused table lies there, not what he changed since | 65 tests | 34 s | 1 red
+  - red: HisTableTest.whatHeTookAwayAfterARefusalStaysAwayAfterARestart
+- O3 the second Yes. is taken for the first, which is an exhibit | 65 tests | 34 s | 1 red
+  - red: HisTableTest.theSecondYesIsNotTheFirst
+- O7 the message that the case names is turned into the exhibit he pinned | 65 tests | 32 s | 1 red
+  - red: HisTableTest.theMessageHoldsWhereTheCaseNamesItAndNotItsExhibit
+- O8 the question itself counts as showing the film | 96 tests | 48 s | 1 red
+  - red: PictureRoadsTest.aFilmOfYesterdaysGalleryHasToBeRepeated
+- O15 only the first message that brings a picture is compared with its row | 96 tests | 47 s | 1 red
+  - red: PhotoBindingTest.a picture that is sent twice is there from its first message on and says one thing
+- O10 a photo of tonight stands for a film of the same name | 96 tests | 48 s | 1 red
+  - red: PictureRoadsTest.aFilmOfYesterdaysGalleryHasToBeRepeated
+- O17 the robot looks into a gallery on a phone that is locked | 65 tests | 34 s | 1 red
+  - red: InHandPicturesTest.aLockedPhoneShowsNoPicture
+- T2 the number is taken once and never again | 65 tests | 29 s | 1 red
+  - red: KeptTableTest.wordsThatTheWriterChangedCostHimNoTry
+- O18 the robot looks into an album that is locked | 65 tests | 32 s | 1 red
+  - red: HisPicturesTest.aPictureInAnAlbumThatStayedShutIsNotInHisHand
+- O20 the page of an open file is no picture in his hand | 65 tests | 31 s | 1 red
+  - red: HisPicturesTest.thePageOfAnOpenFileShowsItsPicture
+- O21 a film in a chat has a page again (turned round) | 65 tests | 33 s | NOBODY
+- T3 the number of whichever table | 65 tests | 29 s | NOBODY
+- T5 only the first message is counted | 65 tests | 29 s | NOBODY
+- T4 even the right answer stays unheard | 65 tests | 31 s | 1 red
+  - red: HisTableTest.aMessageThatIsLaidTwiceLiesThereOnce
+- T6 a message that is gone is his fault | 65 tests | 30 s | NOBODY
+
+## Run own07d
+- 0 no break | 153 tests | 16 s | NOBODY
+- T5 only the first message is counted | 67 tests | 20 s | 1 red
+  - red: HisTableTest.theSecondMessageOnTheTableIsReadToo
+- T3 the number of whichever table | 67 tests | 20 s | 1 red
+  - red: LaidThingsTest.twoOpenQuestionsKeepTheirTablesApartAndAHoleStaysAHole
+- O21 a film in a chat has a page again (turned round) | 67 tests | 28 s | 1 red
+  - red: HisPicturesTest.aFilmOfTonightHasNoPageInItsChat
+- T6 a message that is gone is his fault | 67 tests | 19 s | NOBODY
+- H4 the table reads the words of now | 67 tests | 23 s | 2 red
+  - red: EditedAnswerTest.aCaseTakesEveryPaperThatItShows
+  - red: KeptTableTest.aKeptMessageComesBackWithTheWordsThatHeLaid
+- O12 the picture on the card of a clue comes from nowhere | 98 tests | 47 s | 1 red
+  - red: PictureRoadsTest.thePictureOnTheCardOfAClueHasComeWithTheClue
+- W2 gone, although it also comes tonight | 98 tests | 30 s | 1 red
+  - red: PictureRoadsTest.aPictureThatHeSendsTonightMakesUpForTheOneThatIsGone
+- W3 the shelf has the clock of the end of the evening | 98 tests | 23 s | 1 red
+  - red: PictureRoadsTest.theMidnightBehindTheQuestionTakesNothingAway
+- H3 the line of a photo row is not read | 98 tests | 29 s | 14 red
+  - red: FairPlayPicturesTest.aPictureThatALineAddsToTheGalleryIsNotThereBeforeIt
+  - red: FairPlayPicturesTest.aPictureWhoseDaysEndBeforeItsQuestionIsTold
+  - red: FairPlayPicturesTest.aPictureOfTheEveningBeforeHasToBeRepeated
+  - red: PhoneReachTest.aPictureOnTheOtherPhoneIsRefusedWithBothPlaces
+  - red: PictureRoadsTest.aStillOfTonightsFilmHasNoPageOfItsOwn
+  - red: PictureRoadsTest.aFilmOfYesterdaysGalleryHasToBeRepeated
+  - red: PictureRoadsTest.theMidnightBehindTheQuestionTakesNothingAway
+  - red: PictureRoadsTest.aFilmOfTheEveningBeforeStaysInItsChat
+- W6 every evening counts | 98 tests | 28 s | 5 red
+  - red: FairPlayPicturesTest.aPictureOfTheEveningBeforeHasToBeRepeated
+  - red: PictureRoadsTest.aStillOfTonightsFilmHasNoPageOfItsOwn
+  - red: PictureRoadsTest.aScanOfTheEveningBeforeHasToBeRepeatedToo
+  - red: PictureInHandTest.writerRobotAndPhoneAgreeOnEveryPicture
+  - red: PictureInHandTest.aWordOrAStillOfTonightIsNoPictureInHisHand
+- H1r the robot never asks the shelf | 67 tests | 10 s | 2 red
+  - red: PictureInHandTest.writerRobotAndPhoneAgreeOnEveryPicture
+  - red: PictureInHandTest.aPictureWhoseDaysEndAtMidnightIsNotInHandAfterIt
+- W5 a film leaves its chat too | 98 tests | 28 s | 2 red
+  - red: PictureRoadsTest.aFilmOfTheEveningBeforeStaysInItsChat
+  - red: HisPicturesTest.aFilmOfTonightHasNoPageInItsChat
+- W4 what tonight's film shows is missing (adapted) | 98 tests | 34 s | NOBODY
+- R1 the still of tonight's film is in hand (turned round) | 67 tests | 12 s | 5 red
+  - red: HisPicturesTest.writerAndRobotSayTheSameOfAFilmOfTheEveningBefore
+  - red: PictureInHandTest.writerRobotAndPhoneAgreeOnEveryPicture
+  - red: PictureInHandTest.aWordOrAStillOfTonightIsNoPictureInHisHand
+  - red: PictureInHandTest.aPictureOnACardHasNoPageThatSaysWhenItWasMade
+  - red: PictureInHandTest.aPictureOfTheEveningBeforeIsNotInHandTonight
+- H1 the writer hears nothing of days that are over | 98 tests | 31 s | 1 red
+  - red: PhotoBindingTest.a picture whose days are over before the evening begins is told
+- M1 writer: a photo in her gallery lies on every phone | 98 tests | 23 s | 4 red
+  - red: PhoneReachTest.aPictureOnTheOtherPhoneIsRefusedWithBothPlaces
+  - red: PicturesOnPhonesTest.hersDoesNotCountWhereHisComesLater
+  - red: PicturesOnPhonesTest.whatLiesOnTheOtherPhoneIsToldOnce
+  - red: HisPicturesTest.aPictureOnTheOtherPhoneIsNotInHisHand
+- M2 writer: what comes in her chat lies on every phone | 98 tests | 24 s | 3 red
+  - red: PhoneReachTest.aPictureOnTheOtherPhoneIsRefusedWithBothPlaces
+  - red: PicturesOnPhonesTest.aPlaceIsBoundToItsPhoneAndAComparisonIsNot
+  - red: HisPicturesTest.aPictureOnTheOtherPhoneIsNotInHisHand
+- M11 robot: every gallery is in his hand | 67 tests | 10 s | 1 red
+  - red: InHandPicturesTest.eachQuestionSeesOnlyThePhoneInHisHand
+- M3 writer: he holds all evening the phone of the first line | 98 tests | 32 s | 5 red
+  - red: PhoneReachTest.aPictureOnTheOtherPhoneIsRefusedWithBothPlaces
+  - red: PicturesOnPhonesTest.hersDoesNotCountWhereHisComesLater
+  - red: PicturesOnPhonesTest.whatLiesOnTheOtherPhoneIsToldOnce
+  - red: PicturesOnPhonesTest.aPlaceIsBoundToItsPhoneAndAComparisonIsNot
+  - red: HisPicturesTest.aPictureOnTheOtherPhoneIsNotInHisHand
+- M4 writer: a picture on both phones, his comes later, and hers counts for it | 98 tests | 30 s | NOBODY
+- M12 robot: every chat is in his hand | 67 tests | 12 s | 2 red
+  - red: InHandPicturesTest.eachQuestionSeesOnlyThePhoneInHisHand
+  - red: InHandPicturesTest.aPlaceInAPictureIsThereWhenItHasComeAndOnThatPhone
+- M14 robot: a chat on no phone is on none, not on every one | 67 tests | 13 s | NOBODY
+- M15 the mend taken back: a changed message comes in the words of then | 67 tests | 13 s | 2 red
+  - red: HisTableTest.whatNellChangesWhileItLiesThereCanStillBeSaid
+  - red: HisTableTest.theSecondMessageOnTheTableIsReadToo
+- M7 writer: a place in a deleted photo whose days are over is not told | 98 tests | 35 s | NOBODY
+- M16 a message that was taken down is gone from the save too | 67 tests | 14 s | NOBODY
+- S07b the gallery does not count as a page | 67 tests | 13 s | 9 red
+  - red: InHandPicturesTest.aLockedPhoneShowsNoPicture
+  - red: InHandPicturesTest.eachQuestionSeesOnlyThePhoneInHisHand
+  - red: HisPicturesTest.aPictureOnTheOtherPhoneIsNotInHisHand
+  - red: HisPicturesTest.aPictureInAnAlbumThatStayedShutIsNotInHisHand
+  - red: PictureInHandTest.writerRobotAndPhoneAgreeOnEveryPicture
+  - red: PictureInHandTest.aPictureWhoseDaysEndAtMidnightIsNotInHandAfterIt
+  - red: PictureInHandTest.aWordOrAStillOfTonightIsNoPictureInHisHand
+  - red: PictureInHandTest.aPictureOnACardHasNoPageThatSaysWhenItWasMade
+- S07e other papers are free too | 67 tests | 14 s | 1 red
+  - red: UpdatedTableTest.otherPapersThanThoseThatLayThereCostATry
+- S07f every message on the table is free | 67 tests | 12 s | 4 red
+  - red: KeptTableTest.aTableThatOnlyLayThereOverNightCostsATry
+  - red: UpdatedTableTest.wordsThatTheWriterChangesTwiceCostHimNoTryEither
+  - red: UpdatedTableTest.inTheEditionOfThatEveningTheMessageStillLiesThere
+  - red: UpdatedTableTest.onlyTheTableWithTheChangedWordsIsFree
+- S07g the last table shows a message he may not see | 67 tests | 11 s | 3 red
+  - red: EditedAnswerTest.aPaperThatHeGaveBackHasTheWordsOfNow
+  - red: HisTableTest.whatNellChangesWhileItLiesThereCanStillBeSaid
+  - red: HisTableTest.theSecondMessageOnTheTableIsReadToo
+- S07h a thing of an older save falls off the table | 67 tests | 10 s | NOBODY
+
+## Run own2
+- 0 no break | 252 tests | 11 s | NOBODY
+- Q3 a pack hears of a promise only where it is made | 50 tests | 12 s | 3 red
+  - red: ThreadsReaderTest.noPackHoldsAWordOfALaterEvening
+  - red: ThreadsReaderTest.eachEveningHasThePromisesItMakesAndKeeps
+  - red: ThreadsReaderTest.aFlagStandsInTheFirstEveningOnWhichItCanHold
+- Q1 a line of another season marks this one | 50 tests | 13 s | 1 red
+  - red: ThreadsReaderTest.aPromiseStaysInItsSeason
+- Q2 a flag that must not hold is waited for too | 50 tests | 20 s | 1 red
+  - red: ThreadsReaderTest.aFlagStandsInTheFirstEveningOnWhichItCanHold
+- Q4 only the first answer of a question can set a flag | 50 tests | 20 s | 1 red
+  - red: ThreadsReaderTest.theReportNamesTheRoad
+- Q6 one season gets a heading too | 50 tests | 14 s | 1 red
+  - red: ThreadsReaderTest.theReportWordForWord
+- Q5 a title without promises gets an empty table | 50 tests | 16 s | 1 red
+  - red: ThreadsReaderTest.withoutTheFileThePacksAreAsBefore
+- Q7 a promise that nobody can make is open everywhere | 50 tests | 13 s | 1 red
+  - red: ThreadsReaderTest.theReportNamesTheRoad
+- Q8 the longest road is the example | 50 tests | 14 s | NOBODY
+- Q9 kept twice names every line that keeps it, also those not on this road | 50 tests | 18 s | NOBODY
+- Q10 a flag that keeps it too early is not told | 50 tests | 21 s | 1 red
+  - red: ThreadsReaderTest.theReportNamesTheRoad
+- Q11 of two ways to keep it only the first counts for the open roads | 50 tests | 21 s | NOBODY
+- Q12 one open road says what is missing for one way only | 50 tests | 22 s | NOBODY
+- Q13 the branch of the line that makes it is not looked at | 50 tests | 15 s | NOBODY
+- Q14 the line that makes the promise may not be quoted | 50 tests | 13 s | 8 red
+  - red: PromisedWordsTest.aPromiseQuotesNothingThatHeMayNotHaveRead
+  - red: PromisedWordsTest.whatHeHasReadMayBeQuoted
+  - red: ThreadsReaderTest.aPromiseMayBeAReply
+  - red: ThreadsReaderTest.noPackHoldsAWordOfALaterEvening
+  - red: ThreadsReaderTest.aPromiseStaysInItsSeason
+  - red: ThreadsReaderTest.everyBadThreadHasItsOneProblemAtItsLine
+  - red: ThreadsReaderTest.eachEveningHasThePromisesItMakesAndKeeps
+  - red: ThreadsReaderTest.aThreadWithoutWordsIsTheWritersAlone
+- Q15 what is said behind the answer counts | 50 tests | 11 s | 1 red
+  - red: PromisedWordsTest.aPromiseQuotesNothingThatHeMayNotHaveRead
+- Q16 what comes back to his answer cannot be quoted | 50 tests | 11 s | 4 red
+  - red: PromisedWordsTest.theSameWordsMayStandOnTwoRoads
+  - red: PromisedWordsTest.aPromiseQuotesNothingThatHeMayNotHaveRead
+  - red: PromisedWordsTest.whatHeHasReadMayBeQuoted
+  - red: ThreadsReaderTest.aPromiseMayBeAReply
+- Q17 his own answer cannot be quoted | 50 tests | 11 s | NOBODY
+- Q18 one road on which he has read it is enough | 50 tests | 12 s | 1 red
+  - red: PromisedWordsTest.aPromiseQuotesNothingThatHeMayNotHaveRead
+- Q19 a promise on flags hangs on the first answer, not the last | 50 tests | 12 s | NOBODY
+- Q20 only the evening itself is asked for the answers (is the rest needed?) | 50 tests | 11 s | NOBODY
+- Q21 too many roads is an error and stops the title | 50 tests | 15 s | NOBODY
+- Q22 empty words are the writer's own | 50 tests | 15 s | NOBODY
+- 13b the script says on which evening it came | 71 tests | 18 s | 1 red
+  - red: CaseUpdatesTest.aPaperThatNowComesEarlierIsHeldOnce
+- 13a a paper stands there twice | 71 tests | 20 s | 1 red
+  - red: CaseUpdatesTest.aPaperThatNowComesEarlierIsHeldOnce
+- 13c a paper he never had is his | 71 tests | 21 s | 1 red
+  - red: CaseUpdatesTest.aPaperThatHeNeverReceivedIsNotHis
+- 13d the last evening that holds a paper is its first | 71 tests | 19 s | 1 red
+  - red: CaseUpdatesTest.aPaperThatNowComesEarlierIsHeldOnce
+- P1 a person stands there once for every message | 71 tests | 22 s | 3 red
+  - red: CaseFilesTest.fourDaysAreInTheFileAsHeLivedThem
+  - red: CaseFilesTest.aWordToAGroupIsAWordToNobodyInParticular
+  - red: CaseProofsTest.aProofThatWearsThePatienceOutLeavesNoTrace
+- P2 the private name of an unknown number | 71 tests | 22 s | 3 red
+  - red: CaseFilesTest.fourDaysAreInTheFileAsHeLivedThem
+  - red: CaseFilesTest.nothingInTheFileIsOlderThanTheRowsHeHasRead
+  - red: CaseFilesTest.aNumberStaysANumberUntilTheEnd
+- P3 the private name on a paper from that number | 71 tests | 22 s | 3 red
+  - red: CaseFilesTest.fourDaysAreInTheFileAsHeLivedThem
+  - red: CaseFilesTest.nothingInTheFileIsOlderThanTheRowsHeHasRead
+  - red: CaseFilesTest.aNumberStaysANumberUntilTheEnd
+- P4 the private name on a paper that a pill brought | 71 tests | 22 s | NOBODY
+- P5 a pill by a nickname is by somebody else | 71 tests | 21 s | NOBODY
+- P6 a paper from himself bears his own name | 71 tests | 21 s | 1 red
+  - red: CaseProofsTest.aPaperComesFromTheOneWhoWroteLastAndNotFromHimself
+- P7 the system is a person | 71 tests | 22 s | NOBODY
+- P8 whoever he only wrote to is nobody he met | 71 tests | 22 s | NOBODY
+- P9 the exhibits stand in the order of the evenings, not of the numbers | 71 tests | 22 s | NOBODY
+- P10 the message that holds a paper is not asked, only the last one | 71 tests | 22 s | NOBODY
+- P11 what he finds in a room comes from whoever spoke there last | 71 tests | 23 s | NOBODY
+- P12 a paper found in an app does not say so | 71 tests | 23 s | 1 red
+  - red: CaseFilesTest.everyPaperLeadsBackToItsMessage

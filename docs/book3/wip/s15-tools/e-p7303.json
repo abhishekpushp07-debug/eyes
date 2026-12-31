@@ -1,0 +1,101 @@
+[
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "EndingProofTest",
+    "OneForgottenRoadTest",
+    "check.RoadsTest",
+    "FourEndsTest",
+    "LastScenesTest",
+    "LastSceneTrapsTest",
+    "EndingsReaderTest"
+   ]
+  },
+  "faults": [
+   [
+    "03-1 what he answers on the last evening itself is not looked at",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/EndingProof.kt",
+    "filter { it.header.episode <= table.after }",
+    "filter { it.header.episode < table.after }"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "EndingProofTest",
+    "OneForgottenRoadTest",
+    "check.RoadsTest",
+    "FourEndsTest",
+    "LastScenesTest",
+    "LastSceneTrapsTest",
+    "EndingsReaderTest"
+   ]
+  },
+  "faults": [
+   [
+    "03-2 a single road without an end passes",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/EndingProof.kt",
+    "if (open.isEmpty()) return null",
+    "if (open.size <= ONE) return null"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "EndingProofTest",
+    "OneForgottenRoadTest",
+    "check.RoadsTest",
+    "FourEndsTest",
+    "LastScenesTest",
+    "LastSceneTrapsTest",
+    "EndingsReaderTest"
+   ],
+   ":script:cli": [
+    "EndingsCommandTest"
+   ]
+  },
+  "faults": [
+   [
+    "03-3 two ends on a single road pass",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/EndingProof.kt",
+    ".map { (pair, roads) ->",
+    ".filter { (_, roads) -> roads.size > ONE }\n            .map { (pair, roads) ->"
+   ],
+   [
+    "03-4 the proof gave up and the build goes on without a word",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/EndingProof.kt",
+    "return faults.map {",
+    "return faults.filterNot { unproven }.map {"
+   ],
+   [
+    "03-5 what the clock took for him is not his answer",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/EpisodeWalk.kt",
+    "listOfNotNull(late).map { end(question, it) }",
+    "listOfNotNull(late).map { End(it, pack.interactions[question].options[it].gain()) }"
+   ],
+   [
+    "03-6 the proof takes somebody else for the player",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/EndingProof.kt",
+    "input.source.player, limit",
+    "input.source.cast.contacts.last().id, limit"
+   ],
+   [
+    "03-7 the command keeps the faults to itself",
+    "script/cli/src/main/kotlin/studio/script/cli/Commands.kt",
+    "return seasons.flatMap { it.problems }.distinct()",
+    "return seasons.flatMap { it.problems }.take(0)"
+   ],
+   [
+    "03-8 only the first season of a title is looked at",
+    "script/cli/src/main/kotlin/studio/script/cli/Commands.kt",
+    "val seasons = source.manifest.seasons.map { checkSeason(source, it) }\n        val report = EndingReport",
+    "val seasons = source.manifest.seasons.take(1).map { checkSeason(source, it) }\n        val report = EndingReport"
+   ]
+  ]
+ }
+]

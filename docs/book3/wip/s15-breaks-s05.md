@@ -43,6 +43,41 @@ there too (PanelTwoAnswersTest.onItsSideTheWayOutIsThereToo).
 | P57.20 | 20.13 he is asked about the evening before the last one | AfterState.kt:27 | AfterEpisodeTest.neverWhileTheEndingIsInSight | - |
 | P57.20 | 20.14 he puts the first answer away, and all of them count as read | PanelHost.kt:111 | nobody | yes: PanelTwoAnswersTest.oneBackPutsAwayOneAnswerAndTheOtherIsThereTomorrow |
 
+## P60.02, 31 December 2026, base `1cbb6ef8b82f0889f80eebd7f5589f6011fac83f`
+
+**The named checks, unbroken** (log 012404-31356): ThroughEpisodeTest 12 tests, 0 failed, among them the 10,000 seasons of `p75` through its second episode of three. With PutDownTest 4 and
+CarriedOverTest 13: 29 old tests of `:sim`, 0 failed; `cli.round` and SimCommandTest 62, 0 failed. My ThroughSeasonsTest now compiles: 8 tests, 1 red on purpose (fault 1).
+
+**Faults in the code itself:**
+
+1. **An answer that nobody gave inside a book is told with the line of the book, as if it were a line of the script** (`s1.e1:5` for a question that is opened at line 30). ThroughEpisode.kt:153 takes the
+   line as it stands; `LoweredEpisode.line` in the same file does it right. `ThroughSeasonsTest.anAnswerInABookIsNamedByTheLineItIsOpenedFor`, red on the untouched code.
+2. Read, its test has not run yet: the same for a season that stops inside a book (ThroughEpisode.kt:102).
+3. Read, its test has not run yet: the page names a seed, and nobody can use it. `Playtest.replay` has no caller outside the tests, and `--seed` with that number begins another season.
+4. Read: which passages only a later episode can open is not said. The pocket promises it; S05's row says so too.
+
+**The tap of last night** (19.8 of P57.19: tonight's tap takes away last night's tap with the same line number): the code is right, `it.at == at` in PanelDesk.kt:151. Only the test was missing.
+It stands in `s15-breaks-s05-p57.19.patch`: TapNamesItsLineTest.aTapTonightLeavesTheSameNumberOfLastNightAlone.
+
+**Who calls it:** `studioc sim <title> --through`: SimCommand.kt:31, RobotSeasons.kt:34 (`studio::round`), SimStudio.kt:85. SimStudio.seasons (line 75) is called by tests only. Nothing in the app calls it.
+**When it finds nothing** the page says "Nothing stands in the way" (ThroughReport.kt:48). It has no screen on the phone, so there is nothing to see at 360 x 568.
+
+| pocket | break in plain words | file and line | noticed by | the new test (ThroughSeasonsTest), red with it |
+|---|---|---|---|---|
+| P60.02 | 02.1 a passage that some robots only just miss is not named | ThroughEpisode.kt:86 | ThroughEpisodeTest.everythingThatIsNotFinishedStandsInOneReport | - |
+| P60.02 | 02.2 a season that never ends is called "nothing left to do" | ThroughEpisode.kt:99 | nobody | yes: aSeasonThatStoodStillSaysWhy |
+| P60.02 | 02.3 a fault of the engine is called the same | ThroughEpisode.kt:100 | nobody | yes: aSeasonThatStoodStillSaysWhy |
+| P60.02 | 02.4 of a passage of several lines only the first is named | ThroughEpisode.kt:88 | nobody | yes: aPassageOfSeveralLinesIsNamedLineByLine |
+| P60.02 | 02.5 closed places of season two are taken for season one | ThroughEpisode.kt:73 | nobody | yes: aClosedPlaceOfALaterSeasonWaitsForItsTurn |
+| P60.02 | 02.6 a torn order of the phone is not counted (seasons) | SimStudio.kt:75 | nobody | no: I found no title that compiles and in which it happens |
+| P60.02 | 02.8 rules of the engine that broke are lost | ThroughEpisode.kt:76 | nobody | yes: aRuleOfTheEngineThatBrokeIsCounted |
+| P60.02 | 02.9 an evening that was changed and not compiled is left out in silence | SimStudio.kt:110 | nobody | yes: aScriptThatWasChangedAndNotCompiledIsNotPlayedShorter |
+| P60.02 | 02.10 the title's rules for endings are not looked at | SimStudio.kt:111 | nobody | yes: theRulesOfTheTitleAreCountedInItsSeasons |
+| P60.02 | 02.11 the title's rules for the season are not looked at | SimStudio.kt:111 | nobody | yes: theRulesOfTheTitleAreCountedInItsSeasons |
+| P60.02 | 02.12 a line closed in one evening is closed in all of them | ThroughEpisode.kt:136 | ThroughEpisodeTest.aFinishedTitleHasNothingToSayAndAnEpisodeInItCanBeTheEnd | yes as well |
+
+"Nobody" means: no test of ThroughEpisodeTest, PutDownTest, CarriedOverTest, `cli.round` and SimCommandTest. The whole of `:sim` and `:script:cli` comes once at the end.
+
 ## Before it, 30 December 2026
 
 Base `5302255369c7bc657ed39c42a23359a188471108`. State at the stop line of 30 December 2026, 20:35 UTC. Every "yes" and "nobody" below was seen in a run;

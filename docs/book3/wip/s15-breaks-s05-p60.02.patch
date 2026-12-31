@@ -1,10 +1,10 @@
-base 5302255369c7bc657ed39c42a23359a188471108 · for S05 · UNFINISHED: eight tests for whole seasons · does not compile yet (line 125, the copy of a manifest is private), so none has run
+base 1cbb6ef8b82f0889f80eebd7f5589f6011fac83f (book3/s05) · for S05 · tests for breaks nobody noticed. ONE is red on the untouched code on purpose (a fault of the code): anAnswerInABookIsNamedByTheLineItIsOpenedFor
 diff --git a/sim/src/test/kotlin/studio/sim/ThroughSeasonsTest.kt b/sim/src/test/kotlin/studio/sim/ThroughSeasonsTest.kt
 new file mode 100644
-index 000000000..c12a7ea6f
+index 000000000..e0e3286d5
 --- /dev/null
 +++ b/sim/src/test/kotlin/studio/sim/ThroughSeasonsTest.kt
-@@ -0,0 +1,189 @@
+@@ -0,0 +1,193 @@
 +package studio.sim
 +
 +import org.junit.Rule
@@ -21,6 +21,7 @@ index 000000000..c12a7ea6f
 +import studio.script.compiler.lower.OpSourceMap
 +import studio.script.model.EpisodeRef
 +import studio.script.model.SeasonDef
++import studio.script.model.TitleManifest
 +import studio.script.model.ir.Body
 +import studio.script.model.ir.EpisodePack
 +import studio.script.model.ir.InteractionDef
@@ -37,7 +38,7 @@ index 000000000..c12a7ea6f
 +import kotlin.test.assertNull
 +import kotlin.test.assertTrue
 +
-+/** What a round reads in the report of the robots. Broken by S15: each of these holds a fault that no other test noticed. */
++/** What a round reads in the report of the robots. Broken by S15: each of these holds a fault that nobody noticed. */
 +@Suppress("MagicNumber") // Lines and seasons of made-up evenings.
 +internal class ThroughSeasonsTest {
 +    @get:Rule
@@ -126,12 +127,14 @@ index 000000000..c12a7ea6f
 +    /** The list of closed places is one for the whole title. What comes in another season is not a mistake in it. */
 +    @Test
 +    fun aClosedPlaceOfALaterSeasonWaitsForItsTurn() {
-+        val first = title.manifest.seasons.single()
++        val old = title.manifest
 +        val again = EpisodeRef(EpisodeId("s2-1"), 1, "s2e1.txt")
-+        val seasons = listOf(first, SeasonDef(SeasonId("s2"), "Two", listOf(again)))
-+        val longer = title.copy(manifest = title.manifest.copy(seasons = seasons))
++        val seasons = old.seasons + SeasonDef(SeasonId("s2"), "Two", listOf(again))
++        val manifest = TitleManifest(old.id, old.name, old.version, old.engineApi, seasons = seasons, vocab = old.vocab)
++        val longer = title.copy(manifest = manifest)
 +        val closed = setOf("s2.e1:30", "s2.e2:30", "s1.e1:30")
-+        val round = RobotRound(longer, listOf(evening(listOf(Op.Ask(0), say, end)), evening(listOf(say, end), number = 2)))
++        val played = listOf(evening(listOf(Op.Ask(0), say, end)), evening(listOf(say, end), number = 2))
++        val round = RobotRound(longer, played)
 +        assertEquals(
 +            listOf(
 +                "s2.e2:30 is said to be closed, and it is no line of an episode that was played",
@@ -151,7 +154,8 @@ index 000000000..c12a7ea6f
 +    @Test
 +    fun anAnswerInABookIsNamedByTheLineItIsOpenedFor() {
 +        val ops = listOf(say, Op.Ask(0), say, end)
-+        val laid = evening(ops, never, lines = listOf(10, 5, 30, 40)) { if (it == 1) "book/suspects.toml" else "e1.txt" }
++        val lines = listOf(10, 5, 30, 40)
++        val laid = evening(ops, never, lines = lines) { if (it == 1) "book/suspects.toml" else "e1.txt" }
 +        assertEquals(listOf("s1.e1:30, option 2 is never given"), play(laid).unfinished)
 +    }
 +
