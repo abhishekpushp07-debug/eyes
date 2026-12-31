@@ -99,5 +99,25 @@ Repro in lateOutcomeEndsBeforeAnotherPreviewOrComposer. A late reply at PC 9
 emits Hold and narration before a preview in the same step. Gating at step
 end exposes the preview. The barrier at count 2 blocks it and the composer
 until a new wake 125 ms after dark. The fixture supplies dispatch cursors
-and queue actions. Actual VM capture, Step transport, restored progress,
+and queue actions. Restored progress,
 live director wiring and timeline analysis are still open.
+
+### Executing the VM boundary
+
+Run `bash vm.sh LIB BASE` with the same Kotlin 2.5.0 and serialization
+plugin, immutable JVM 0.5.2, JUnit 4.13.2 and the technical checkout at
+5318a2bce38e7d2a08aaed51390d89613e977155. The runner checks each input
+blob and patches a temporary copy. Only the seed preview formatter and
+session-only answer check are trimmed from the selected files. No mock VM.
+
+Reproduce with cardCompletesAfterBothItemsBeforeSuffixAndSend. Choose
+the reply. Closed, Hold, Pill and CardEarned precede a main-program Hold
+and a waiting Send. Recording the first item puts the lock before the
+card. Recording at the end of the step lets the next Hold through.
+Step.deliveries carries the successful return at emit count four into
+the queue test. No completion is published on a failed final op or a
+private replay. A later fault retains an earlier successful return.
+
+This is a fresh-step draft. The test drains a supplied action queue.
+Do not infer a wake from the saved emit count. Persisting wake progress
+and connecting the actual director remain open.
