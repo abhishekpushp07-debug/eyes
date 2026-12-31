@@ -282,3 +282,29 @@ ROWS TO REWORD
 SMALL
 - P52.03: "nothing else in the engine names a kind": casefile/Given.kt:222 names case and cross in a set of its own, 101 and 139 use it. By the order of P72.13 right; so a right paper laid down in a hearing (exhibit, chain) is in no case file. A question for S15, not a fault of P52.03.
 HOLD: all others, see draw.txt.
+
+### Lap 10 (the last 39 pockets), joined 25d7bfdae, by reading, nothing run. ALL 221 ARE READ.
+FALLS: none. P58.20 is pending-device since decision 152, its ledger row still says done.
+TO MEND, SMALL
+- P58.14 (S06): PictureSheet.kt, `prompt.Show()` is the last row of the scrolled sheet and nothing brings it into sight (AnswerPrompt.kt has no BringIntoViewRequester; CustodyLabel.kt:110 does it for itself).
+  360 x 568, letters 2.0: the first two lines take two rows of digits, five lines are about 600 dp. He touches "Made", the line gets its frame, "Confirm" stands below the edge and nothing tells him so.
+  He can scroll, so he is not stuck. Best mended once, in AnswerPrompt.Show: then every page that uses it is right. Patch P58.14-the-word-that-confirms-comes-into-sight (applies to joined, not compiled, not run).
+- P57.18 (S05, only testers see it): DoorScreen.kt, without the promise the reason stands under the promise, above the code; at 360 x 568 and 2.0 that is more than a screen above the button he has just pressed (by adding up lines, not measured).
+  A screen reader says it, the eye does not see it. DoorShotsTest shows 1.0 and 1.5 on a canvas of 1,400.
+- P61.19 (S09): AlsoTold.kt:55 names the conversation by the written cast (ChannelComposer.kt nameOf): one more place for P52.19.
+ROWS OR ORDERS TO REWORD
+- P71.07: the row names QuotesTest, which left the tree with b289a6f3d; its tests stand in QuotedTest (read: all 24 pages, the line not yet seen, tonight's paper). Nobody in the app calls `quoted` before P71.20, which has no row; say so.
+- P62.11: the order wants the far side later by half a millisecond, LayerMix.kt delays nothing, on purpose and with a good reason (a late copy cuts a hole into the voice on one loudspeaker). Neither order nor row says so.
+- P63.33: the order names StatedFindTest, there is none; ExcerptsTest, PaperFindTest and FindViewTest hold it.
+- P70.14: the wall clock hangs only with P70.20, which has no row; the order of P70.20 says it openly. The row may stay.
+- P60.01: the row still names RoundCommandTest, which is in no folder (AUDIT-5:59). By script (py/rowtests.py) P60.01 and P71.07 are the only two done rows that name a test nobody has.
+READ BY A STRANGER NOW: P68.07, f526c9760 and 8cc36551a, which "nobody else has read yet": right by reading. place.sh has still not run again as a whole.
+HOLD ONLY AS A NUMBER: P58.03 (50 ms only warm). THIN: P59.10 (one rule broken).
+HOLD: all others, see draw.txt.
+NEXT: nothing to read. AUDIT-DONE.md is the page over all ten laps. Runs only when the CTO says so.
+
+## The proof in the pause (30 December, from 20:35 UTC)
+- `proof/proof.py` with its list `proof/plan.py`; table `proof.tsv`, logs `proof-logs/`, what did not run by 00:30 in `proof-did-not-run.tsv`. It first tries P75.14 as soon as nobody else builds, then waits for `/tmp/round17-android.done`, then goes through the list. Not tried before the stop line: the emulator walk ran until then.
+- Go on after an end: `cd /home/user/examiner-out/proof && python3 proof.py`. It goes on where the table ends, on the heads in `proof/heads.json`. A new night: remove `heads.json`.
+- How to read it: a patch that is green shows no fault, so my verdict on that pocket is wrong and is taken back. A red one counts only when the red test is the new one of the patch and CLEAN of its module is green. A break that stays green is a hole in the tests.
+- After 00:41: look at 9942ba597 (decision 168) and 5db436715 (decision 161) too.
