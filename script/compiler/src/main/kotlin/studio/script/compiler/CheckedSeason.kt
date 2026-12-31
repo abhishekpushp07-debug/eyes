@@ -85,13 +85,12 @@ internal fun finishSeasons(
 private fun List<CheckedSeason>.before(
     season: CheckedSeason,
     source: TitleSource,
-): List<LoweredEpisode>? {
+): List<CheckedSeason>? {
     val ids =
         source.manifest.seasons
             .map { it.id }
             .takeWhile { it != season.tree.season.id }
-    val there = filter { it.tree.season.id in ids }
-    return there.flatMap { it.episodes }.takeIf { there.size == ids.size }
+    return filter { it.tree.season.id in ids }.takeIf { it.size == ids.size }
 }
 
 private fun CheckedSeason.with(more: List<Problem>) = copy(problems = (problems + more).distinct())

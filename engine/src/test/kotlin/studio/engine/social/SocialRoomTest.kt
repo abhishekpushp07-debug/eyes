@@ -106,9 +106,11 @@ internal class SocialRoomTest {
     private fun room(
         revealed: Int,
         vararg beat: String,
+        kept: PlayerPin? = null,
     ): Social.RoomView {
         val scene = SceneStarts(PlaceId("yard"), partialBeats = persistentListOf(*beat)).takeIf { beat.isNotEmpty() }
-        val view = RevealedWorld(step.world, revealed, pack, rows)
+        val bag = Inventory(playerPins = persistentSetOf<PlayerPin>().addingAll(listOfNotNull(kept)))
+        val view = RevealedWorld(step.world.copy(inventory = bag), revealed, pack, rows)
         return Social.room(
             SessionState(view, DirectorState(revealed = revealed, scene = scene), SessionStatus.PLAYING),
             square,
@@ -128,6 +130,13 @@ internal class SocialRoomTest {
         assertEquals("Ann", told.name)
         assertEquals(beats, assertIs<StreamState.Live>(told.state).caption.toList())
         assertNull(told.endedAt)
+    }
+
+    @Test
+    fun whatHeKeepsInTheRoomIsMarkedThere() {
+        val (whose, mine) = room(5).said
+        assertEquals(listOf(true, false), room(5, kept = whose.keep).said.map { it.kept })
+        assertEquals(listOf(false, true), room(6, kept = mine.keep).said.map { it.kept }, "also when it is over")
     }
 
     @Test

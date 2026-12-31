@@ -14,6 +14,7 @@ import studio.script.compiler.checkSeason
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.emit.RoundEnd
 import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.TitleSource
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -88,31 +89,44 @@ internal class StandStillTest {
         assertEquals(emptyList(), told(early, ACTION, first = kit, release = true))
     }
 
-    /** Whoever wrote to him in the first season stands in his list from the first evening of the second. */
+    /** Whoever wrote to him in the first season stands in his list from the first evening of the second, and not the other way round. */
     @Test
     fun aChatOfTheSeasonBeforeIsThere() {
         val row = "@ SMS · Kit\n10:01 Kit: Not yet.\n@ Nell\n"
-        for ((first, told) in listOf(row to emptyList(), "" to listOf(ERROR to STORY_ANSWER_WAITS))) {
-            val folder = temp.newFolder().toPath()
-            SmallTitle(folder, listOf(HEAD + HELLO + first + END))
-            val evening = "{id=\"n1\", number=1, file=\"n1.story\"}"
-            val more = "[[seasons]]\nid = \"s2\"\nname = \"Later\"\nepisodes = [$evening]"
-            val manifest = folder.resolve("title.toml")
-            Files.writeString(manifest, Files.readString(manifest).replace("[vocab]", "$more\n\n[vocab]"))
-            Files.createDirectories(folder.resolve("seasons/s2"))
-            Files.writeString(folder.resolve("seasons/s2/n1.story"), "$EARLY\n")
-            Files.writeString(
-                folder.resolve("seasons/s2/n1.bind.toml"),
-                "$ACTION\n[[choice.option]]\nat = \"The gate\"\ntargets = ['thread(sms-kit)']\n" +
-                    "[[choice.option]]\nat = \"The lamp\"\n$LAMP",
+        val waits = listOf(ERROR to STORY_ANSWER_WAITS)
+        val asked = LATE.replace(COMES, row)
+        val ways =
+            listOf(
+                Triple(HEAD + HELLO + row + END, asked, emptyList()),
+                Triple(HEAD + HELLO + END, asked, waits),
+                Triple(asked, HEAD + HELLO + row + END, waits),
             )
-            val source = checkNotNull(ManifestReader.read(folder).getOrNull())
+        for ((first, second, told) in ways) {
+            val source = seasons(first, second)
             val all = Emitter.emit(source, temp.newFolder().toPath(), CompileOptions(release = true)).problemsOrEmpty()
+            assertEquals(emptyList(), all.filter { it.code.name.startsWith("BIND") })
             assertEquals(told, all.about().map { it.severity to it.code }, first)
             // Whoever checks the second season alone does not see the first, so nobody is accused of it.
-            val alone = checkSeason(source, source.manifest.seasons.last())
-            assertEquals(emptyList(), alone.problems.about())
+            assertEquals(emptyList(), checkSeason(source, source.manifest.seasons.last()).problems.about())
         }
+    }
+
+    /** One evening in each of two seasons. Where he is asked, the right answer is Kit's chat. */
+    private fun seasons(vararg evenings: String): TitleSource {
+        val folder = temp.newFolder().toPath()
+        SmallTitle(folder, listOf(evenings.first()))
+        val evening = "{id=\"n1\", number=1, file=\"e1.story\"}"
+        val more = "[[seasons]]\nid = \"s2\"\nname = \"Later\"\nepisodes = [$evening]"
+        val manifest = folder.resolve("title.toml")
+        Files.writeString(manifest, Files.readString(manifest).replace("[vocab]", "$more\n\n[vocab]"))
+        evenings.forEachIndexed { index, story ->
+            val season = Files.createDirectories(folder.resolve("seasons/s${index.inc()}"))
+            Files.writeString(season.resolve("e1.story"), story + "\n")
+            val bound = "[[choice.option]]\nat = \"The gate\"\ntargets = ['thread(sms-kit)']\n"
+            val other = "[[choice.option]]\nat = \"The lamp\"\n$LAMP"
+            if (FIND in story) Files.writeString(season.resolve("e1.bind.toml"), "$ACTION\n$bound$other")
+        }
+        return checkNotNull(ManifestReader.read(folder).getOrNull())
     }
 
     /** A chapter that was out before the rule goes free with what was found in it then, and never with this. */

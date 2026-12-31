@@ -86,6 +86,8 @@ internal class SocialSearchTest {
         assertEquals(gate, search(7).said("gate"))
         assertEquals(gate, search(7, day(1, 21, 9)).said("gate"))
         assertEquals(emptyList(), search(7, day(1, 21, 10)).said("gate"), "its ring is still there, its words are not")
+        assertEquals(listOf("No comment", "Home by ten"), search(7, day(1, 21, 10)).said("ann"), "nor by who wrote it")
+        assertEquals(listOf("Which gate?"), search(7).said("bo"), "a comment that came down has no writer to find")
     }
 
     @Test

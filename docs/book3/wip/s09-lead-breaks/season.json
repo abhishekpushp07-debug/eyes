@@ -1,0 +1,42 @@
+{
+ "where": {
+  "StandStillTest": ":script:compiler:test"
+ },
+ "breaks": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt",
+   "if (old || input.earlier?.all { it.episodes.rows(it.tree).isEmpty() } != true) return null",
+   "if (old) return null",
+   "a chat of an earlier season is refused",
+   "StandStillTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt",
+   "if (old || input.earlier?.all { it.episodes.rows(it.tree).isEmpty() } != true) return null",
+   "if (old || input.earlier?.isEmpty() != true) return null",
+   "a later season is never judged",
+   "StandStillTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt",
+   "if (old || input.earlier?.all { it.episodes.rows(it.tree).isEmpty() } != true) return null",
+   "if (old || input.earlier?.any { it.episodes.rows(it.tree).isNotEmpty() } == true) return null",
+   "one season checked alone accuses",
+   "StandStillTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt",
+   ".takeWhile { it != season.tree.season.id }",
+   ".filter { it != season.tree.season.id }",
+   "a later season counts as an earlier one",
+   "StandStillTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt",
+   "pc: Int,\n        tree: SeasonTree = input.tree,\n    ) = (tree.resolved",
+   "pc: Int,\n        tree: SeasonTree = input.tree,\n    ) = (input.tree.resolved",
+   "an earlier season is read with the names of this one",
+   "StandStillTest"
+  ]
+ ]
+}

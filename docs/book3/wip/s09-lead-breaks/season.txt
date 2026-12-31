@@ -1,0 +1,6 @@
+unbroken: StandStillTest 6 tests
+RED | a chat of an earlier season is refused | aChatOfTheSeasonBeforeIsThere: java.lang.AssertionError: = EP 1 | Night | 3 Mar 2031 | The desk is closed and the lamp is on.
+RED | a later season is never judged | aChatOfTheSeasonBeforeIsThere: java.lang.AssertionError: = EP 1 | Night | 3 Mar 2031 | The desk is closed and the lamp is on.
+RED | one season checked alone accuses | aChatOfTheSeasonBeforeIsThere: java.lang.AssertionError: expected:<[]> but was:<[Problem(code=STORY_ANSWER_WAITS, severity=WARNING, message=On every road nobody gets past this quest
+RED | a later season counts as an earlier one | aChatOfTheSeasonBeforeIsThere: java.lang.AssertionError: = EP 1 | Night | 3 Mar 2031 | The desk is closed and the lamp is on.
+RED | an earlier season is read with the names of this one | aChatOfTheSeasonBeforeIsThere: java.lang.AssertionError: = EP 1 | Night | 3 Mar 2031 | The desk is closed and the lamp is on.

@@ -4,6 +4,7 @@ import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.script.compiler.CheckedSeason
 import studio.script.compiler.bind.SoundMaker
 import studio.script.compiler.bind.WriterTable
 import studio.script.compiler.bind.makeCredits
@@ -36,8 +37,8 @@ public class SeasonInput internal constructor(
     public val episodes: List<LoweredEpisode>,
     public val books: StoryData = StoryData(),
     internal val times: TimelineBook? = null,
-    /** The evenings of the seasons before this one. Null when somebody checks one season alone and they are not at hand. */
-    internal val earlier: List<LoweredEpisode>? = null,
+    /** The seasons before this one. Null when somebody checks one season alone and they are not at hand. */
+    internal val earlier: List<CheckedSeason>? = null,
 ) {
     internal fun with(episodes: List<LoweredEpisode>) = SeasonInput(source, tree, episodes, books, times, earlier)
 }

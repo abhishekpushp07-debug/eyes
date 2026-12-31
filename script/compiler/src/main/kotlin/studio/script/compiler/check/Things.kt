@@ -10,6 +10,7 @@ import studio.script.compiler.bind.paper
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.player
 import studio.script.compiler.resolve.Context
+import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.GrantMode
@@ -91,17 +92,17 @@ internal class Things(
 
     /** Null when he knew it before the story began, or has it from an earlier season (SeasonFacts.kt of the engine). */
     private fun conversation(id: ThreadId): Thing? {
-        fun List<LoweredEpisode>.rows() =
+        fun List<LoweredEpisode>.rows(tree: SeasonTree) =
             flatMapIndexed { index, episode ->
                 episode.spots(index) { pc, op ->
-                    op.leavesARow && episode.thread(pc) == id && (op as? Op.Sys)?.event?.kind !in ALERTS
+                    op.leavesARow && episode.thread(pc, tree) == id && (op as? Op.Sys)?.event?.kind !in ALERTS
                 }
             }
         val old =
             input.tree.cast.threads
                 .any { it.id == id && it.preexisting }
-        if (old || input.earlier?.rows()?.isEmpty() != true) return null
-        return Thing("the chat $id", input.episodes.rows().toSet())
+        if (old || input.earlier?.all { it.episodes.rows(it.tree).isEmpty() } != true) return null
+        return Thing("the chat $id", input.episodes.rows(input.tree).toSet())
     }
 
     private fun Target.leaves(): List<Target> = parts().ifEmpty { return listOf(this) }.flatMap { it.leaves() }
@@ -138,8 +139,10 @@ internal class Things(
         return Thing("the message" + lowered.lines(from), from)
     }
 
-    private fun LoweredEpisode.thread(pc: Int) =
-        (input.tree.resolved.contexts[sources.refs[pc]] as? Context.InThread)?.id
+    private fun LoweredEpisode.thread(
+        pc: Int,
+        tree: SeasonTree = input.tree,
+    ) = (tree.resolved.contexts[sources.refs[pc]] as? Context.InThread)?.id
 
     private fun pin(id: PinId): Thing {
         val from =
