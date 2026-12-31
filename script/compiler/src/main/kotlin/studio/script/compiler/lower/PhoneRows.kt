@@ -1,6 +1,7 @@
 package studio.script.compiler.lower
 
 import studio.kernel.SourceRef
+import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.script.compiler.ast.Item
 import studio.script.compiler.resolve.PhoneCast
@@ -24,6 +25,15 @@ internal class PhoneRows(
 
     /** It came before the player took the phone up, so its minute is not the one at which the episode begins. */
     fun cameAway(item: Item): Boolean = away.any { item.ref.line in it }
+
+    /** The hour on the first glass. A first message from behind midnight comes later than the phone is taken up. */
+    fun opening(
+        item: Item,
+        clock: StoryClock?,
+    ): StoryClock? {
+        val taken = notes.firstOrNull()?.let(times::get) ?: return clock
+        return if (clock != null && times.getValue(item.ref).date != taken.date) taken.clock else clock
+    }
 
     /** What has to stand before [item], when its line belongs to another turn than the line before. */
     fun before(item: Item): Op? {

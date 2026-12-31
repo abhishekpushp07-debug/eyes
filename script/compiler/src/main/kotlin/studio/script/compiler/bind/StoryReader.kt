@@ -78,7 +78,7 @@ internal class StoryReader(
             value is JsonPrimitive -> scalar(path, value, type)
             value is JsonArray && type.kind == StructureKind.LIST -> list(path, value, type.getElementDescriptor(FIRST))
             value is JsonObject && type.kind in tables -> table(path, value, type)
-            else -> value.also { reject(path, "Expected ${type.words()}") }
+            else -> value.also { reject(path, "Expected ${type.words()}${type.listed(path)}") }
         }
 
     private fun table(
@@ -127,7 +127,14 @@ internal class StoryReader(
     ): JsonObject {
         val known = type.elementNames.toList()
         for (key in value.keys - known.toSet()) {
-            reject(path.key(key), "Unknown key '$key'. Did you mean '${nearestKey(key, known)}'?")
+            val home = known.find { name -> type.getElementDescriptor(type.getElementIndex(name)).holds(key) }
+            val way =
+                if (home == null) {
+                    "Did you mean '${nearestKey(key, known)}'?"
+                } else {
+                    "It belongs further down, under '[${path.key(home).replace(row, "")}]'."
+                }
+            reject(path.key(key), "Unknown key '$key'. $way")
         }
         known.forEachIndexed { index, key ->
             if (type.isElementOptional(index)) return@forEachIndexed
@@ -156,6 +163,7 @@ internal class StoryReader(
             when {
                 name == INSTANT -> StoryForms.MOMENT
                 value.fits(type) -> StoryForms.fault(name, value.content) ?: names.unknown(name, value.content)
+                type.kind == StructureKind.LIST -> "Expected ${type.words()}: [$value]"
                 else -> "Expected ${type.words()}"
             }
         if (fault != null) reject(path, fault)
@@ -238,6 +246,23 @@ private fun String.asKey(type: SerialDescriptor): JsonPrimitive =
 
 /** The path of a key as `TomlSource` numbers its lines. A file of the whole title starts with an empty one. */
 internal fun String.key(name: String) = if (isEmpty()) name else "$this.$name"
+
+private val row = Regex("""\[\d+]""")
+
+/** Whether a table of this form has such a key itself. */
+@OptIn(ExperimentalSerializationApi::class)
+private fun SerialDescriptor.holds(key: String): Boolean = kind == StructureKind.CLASS && key in elementNames
+
+/** Whoever has only one row forgets the second pair of brackets. */
+@OptIn(ExperimentalSerializationApi::class)
+private fun SerialDescriptor.listed(path: String): String =
+    if (kind == StructureKind.LIST &&
+        path.isNotEmpty()
+    ) {
+        ". Above each row of it stands '[[${path.replace(row, "")}]]'"
+    } else {
+        ""
+    }
 
 /** What the writer should have typed. */
 @OptIn(ExperimentalSerializationApi::class)

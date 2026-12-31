@@ -46,7 +46,7 @@ internal class PhoneScript(
             }
 
             is Item.Event -> {
-                item.copy(text = event(device, item.text))
+                item.copy(text = event(device, item.text.replace(dots, "$1…")))
             }
 
             is Item.Choice -> {
@@ -101,6 +101,9 @@ internal class PhoneScript(
         const val YOU = "You"
         const val TYPING = " is typing…"
         const val YOU_TYPE = "$YOU are typing…"
+
+        /** A keyboard has no key for the one sign. */
+        val dots = Regex("( (?:is|are) typing)\\.\\.\\.$")
         const val QUOTED = "[$DOUBLE][^$DOUBLE]*[$DOUBLE]"
 
         /** Where a line within an answer begins, as [studio.script.compiler.sem.Beats] reads it. */
