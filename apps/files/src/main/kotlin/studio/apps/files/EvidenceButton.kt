@@ -1,7 +1,14 @@
 package studio.apps.files
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.RememberObserver
@@ -25,6 +32,7 @@ import kotlinx.coroutines.launch
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
+import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.rememberAnswerPrompt
 import studio.ui.phone.shell.rememberPageAccess
 
@@ -110,6 +118,23 @@ internal fun <T> rememberAnswer(
     send: ((T) -> Unit)?,
 ): (() -> Unit)? = remember(thing, send) { send?.let { { it(thing) } } }
 
+/**
+ * What he holds, and the way on beside it. Where large letters or the phone's question leave no room there, the way on stands
+ * below, and it keeps its place: words that are still too long scroll.
+ */
+@Composable
+internal fun answerBar(
+    held: String,
+    wayOn: @Composable () -> Unit,
+) {
+    val touch = Studio.dimens.minTouchTarget
+    FlowRow(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
+        val words = Modifier.weight(ALL).sizeIn(minWidth = touch * NARROW, maxHeight = touch * HIGH)
+        Text(held, words.verticalScroll(rememberScrollState()), Studio.type.mono)
+        wayOn()
+    }
+}
+
 /** An expired board offer must never fall through to a regular story submission. */
 @Composable
 internal fun evidenceButton(
@@ -173,3 +198,7 @@ internal fun fileActionButton(
         )
     }
 }
+
+private const val NARROW = 2
+private const val HIGH = 3
+private const val ALL = 1f

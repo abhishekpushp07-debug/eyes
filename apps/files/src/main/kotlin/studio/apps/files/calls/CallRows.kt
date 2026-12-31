@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.PersistentList
+import studio.apps.files.answerBar
 import studio.apps.files.evidenceButton
 import studio.apps.files.fileActionButton
 import studio.apps.files.readerColumn
@@ -155,8 +156,7 @@ private fun inHand(
     val row = paper.left.firstOrNull { it.number == paper.held } ?: return
     val target = paper.record.target(row.number)
     val line = row.printed
-    Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
-        Text(line, Modifier.weight(FILL), Studio.type.mono)
+    answerBar(line) {
         val answer = rememberAnswer(target, actions.answer)
         evidenceButton(LocalArgumentLinks.current?.offer(target), answer, line) { paper.held == row.number }
     }
