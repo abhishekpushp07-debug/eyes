@@ -1,22 +1,22 @@
 package studio.apps.chat.thread
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -30,8 +30,8 @@ import studio.apps.chat.ChatHost
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.PlayedHost
 import studio.apps.chat.Skin
+import studio.apps.chat.composer.CHAT_TARGET_DP
 import studio.apps.chat.composer.announcement
-import studio.apps.chat.list.excerpt
 import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.timeline.DisplayClock
 import studio.engine.query.Watch
@@ -40,14 +40,15 @@ import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
+import studio.ui.kit.Studio
 
 private const val SPOKEN_DP = 1
 private const val SINGLE = 1
-private const val PAIR = 2
+private const val SECOND = 1
 private const val NOTHING = 0
 
-/** The empty rim beside the next icon. Two words may reach into it, so the header does not grow when the second comes. */
-private const val RIM_DP = 20
+/** Where the name begins in the header, seen from the rows below it: behind the way back, the picture and their gap. */
+private const val NAME_DP = 86
 
 /** Read in the header only, so a frame of the story never composes the conversation again. */
 internal val LocalSign = compositionLocalOf<ShownSign?> { null }
@@ -61,6 +62,9 @@ internal class ShownSign(
         private set
     var voice: Boolean by mutableStateOf(voice)
         private set
+
+    /** What its line takes from the history, in pixels. */
+    var height: Int by mutableIntStateOf(NOTHING)
 
     suspend fun follow(signs: Flow<SignNow>) =
         coroutineScope {
@@ -108,15 +112,14 @@ private fun ChatPlayback.signNow(
 }
 
 /** A skin or a conversation that never says who is online has no second word either. */
+internal fun Skin.tellsOnline(kind: ThreadKind): Boolean = online && kind == ThreadKind.CHAT
+
 @Composable
 internal fun HeaderState.under(
     line: String,
     skin: Skin,
     words: HeaderWords,
-): PresenceLine {
-    val told = LocalSign.current?.word == true && skin.online && label.kind == ThreadKind.CHAT
-    return presenceLine(line, words.online, words.again, online || typing, told)
-}
+): PresenceLine = presenceLine(line, words, LocalSign.current?.word == true && skin.tellsOnline(label.kind))
 
 /**
  * What is said without being asked for: nothing for most of the time, and null where a second word can never stand. It
@@ -124,42 +127,41 @@ internal fun HeaderState.under(
  */
 @Composable
 internal fun HeaderState.aloud(words: HeaderWords): String? {
-    val sign =
-        LocalSign.current?.takeIf { LocalChatSkin.current.online && label.kind == ThreadKind.CHAT } ?: return null
-    val text = if (online || typing) words.again else words.online
+    val sign = LocalSign.current?.takeIf { LocalChatSkin.current.tellsOnline(label.kind) } ?: return null
+    val text = if (online || typing) words.sign.both else words.sign.where
     return remember(sign.voice) { if (sign.voice) text else "" }
 }
 
-/** The second word is never the part that is left out. [rim] says whether the space behind the text is free. */
+/**
+ * The line of the sign right below the header, in the size and colour of the one above it. Its room comes from the top of
+ * the [history] alone: the header, the newest message and the controls stay where they are, and so does every finger. The
+ * heading speaks it.
+ */
 @Composable
-internal fun presenceText(
-    line: PresenceLine,
-    style: TextStyle,
-    rim: Boolean,
+internal fun belowTheHeader(
+    line: String,
+    kind: ThreadKind,
+    history: @Composable () -> Unit,
 ) {
-    if (line.short == null) return excerpt(line.shown, style)
-    val measurer = rememberTextMeasurer(NOTHING)
-    val spare = if (rim) with(LocalDensity.current) { RIM_DP.dp.roundToPx() } else NOTHING
-    BoxWithConstraints {
-        val room = constraints.maxWidth + spare
-        val beside =
-            remember(line, style, room, measurer) {
-                line.beside(room) { measurer.measure(it, style, softWrap = false).size.width }
-            }
-        if (beside == null) {
-            BasicText(line.shown, style = style, maxLines = PAIR)
-        } else {
-            BasicText(beside, Modifier.reaching(spare), style, maxLines = SINGLE)
+    val sign = LocalSign.current?.takeIf { LocalChatSkin.current.tellsOnline(kind) } ?: return history()
+    val style = Studio.type.bodySmall.copy(color = Studio.colors.onSurfaceMedium)
+    Layout({
+        Box(propagateMinConstraints = true) { history() }
+        if (sign.word) {
+            Box(Modifier.background(Studio.colors.surface0).clearAndSetSemantics {}) { BasicText(line, style = style) }
+        }
+    }) { parts, room ->
+        val word = parts.getOrNull(SECOND)?.measure(room.copy(minWidth = NOTHING, minHeight = NOTHING))
+        // Where hardly a row would be left it lies over the first one.
+        val taken = word?.height?.takeIf { room.maxHeight - it >= CHAT_TARGET_DP.dp.roundToPx() } ?: NOTHING
+        sign.height = taken
+        val rows = parts.first().measure(room.offset(vertical = -taken))
+        layout(room.maxWidth, room.maxHeight) {
+            rows.place(NOTHING, taken)
+            word?.run { place(NAME_DP.dp.roundToPx().coerceIn(NOTHING, room.maxWidth - width), NOTHING) }
         }
     }
 }
-
-/** Draw past the end by [spare] without taking the space from anybody. */
-private fun Modifier.reaching(spare: Int): Modifier =
-    layout { measurable, constraints ->
-        val text = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + spare))
-        layout(text.width.coerceAtMost(constraints.maxWidth), text.height) { text.placeRelative(NOTHING, NOTHING) }
-    }
 
 /** Polite, so it waits until her message has been read out. Nothing is said when the word goes. */
 @Composable

@@ -12,66 +12,44 @@ import studio.apps.chat.composer.ANNOUNCEMENT_WINDOW_MS
 /** The time between the player's message leaving the field and the word under the name. */
 internal const val SIGN_AFTER_MS = 240L
 
-private const val APART = "  "
-private const val CLOSER = " "
-
 /** So long it stands at least, once it is there: long enough to look up from the keyboard and to look twice. */
 internal const val SIGN_STAYS_MS = 4_000L
 
 /** An answer is read out this long after it came, and the sign after it. */
 private const val ANSWER_READ_MS = ANNOUNCEMENT_WINDOW_MS + SIGN_AFTER_MS
 
-/**
- * What stands under the name. [shown] is one text for both words, so neither can be larger or brighter than the other.
- * [short] is there while two words stand: they may be said shorter, but not cut. [spoken] belongs to the heading.
- */
+/** [shown] is how she is, as always. [sign] is the line below it, only while somebody else is there on her account. */
 internal data class PresenceLine(
     val shown: String,
+    val sign: String? = null,
+    /** Both of them, for the heading. */
     val spoken: String = shown,
-    val short: String? = null,
-) {
-    /** The wording that fits beside each other, closer together before the header grows. Else each word has its own line. */
-    fun beside(
-        room: Int,
-        widthOf: (String) -> Int,
-    ): String? = listOfNotNull(shown, short, short?.replace(APART, CLOSER)).firstOrNull { widthOf(it) <= room }
-}
+)
 
-/**
- * [line] is what the header says about the person, [hers] whether that is that she is here, writing or not. While the
- * account is [signed] in and used it reads "online" once more, or for the first time, and never why. [again] is that
- * second word for the ear, which could take the same word twice for a stutter.
- */
+/** [where] is the line of the sign: online, and on which phone. [both] is that line together with her own "online". */
+internal class SignWords(
+    val where: String,
+    val both: String,
+)
+
+/** The line of the sign says where. It takes nothing from [line], which stays true: she is here, writing, or away. */
 internal fun presenceLine(
     line: String,
-    online: String,
-    again: String,
-    hers: Boolean,
+    words: HeaderWords,
     signed: Boolean,
-): PresenceLine =
-    when {
-        !signed -> {
-            PresenceLine(line)
+): PresenceLine {
+    if (!signed) return PresenceLine(line)
+    val where = words.sign.where
+    val spoken =
+        if (line ==
+            words.online
+        ) {
+            words.sign.both
+        } else {
+            listOf(line, where).filter(String::isNotEmpty).joinToString()
         }
-
-        !hers -> {
-            PresenceLine(online)
-        }
-
-        else -> {
-            PresenceLine(
-                "$line$APART$online",
-                if (line ==
-                    online
-                ) {
-                    again
-                } else {
-                    "$line, $online"
-                },
-                "$online$APART$online",
-            )
-        }
-    }
+    return PresenceLine(line, where, spoken)
+}
 
 /** The sign of a message stands, or something stands after the message, or nobody has it open any more. */
 internal enum class SignPhase { STANDS, PASSED, SHUT }

@@ -8,11 +8,13 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import studio.apps.chat.thread.HeaderWords
 import studio.apps.chat.thread.PresenceLine
 import studio.apps.chat.thread.SIGN_AFTER_MS
 import studio.apps.chat.thread.SIGN_STAYS_MS
 import studio.apps.chat.thread.SignNow
 import studio.apps.chat.thread.SignPhase
+import studio.apps.chat.thread.SignWords
 import studio.apps.chat.thread.afterTheAnswer
 import studio.apps.chat.thread.afterTheMessage
 import studio.apps.chat.thread.presenceLine
@@ -20,49 +22,32 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-// Widths are counted in letters here.
-@Suppress("MagicNumber")
+private const val THERE = "online, on another device"
+private const val AGAIN = "online, and online on another device"
+
+@Suppress("MagicNumber") // Moments in milliseconds.
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class SignLabelTest {
-    private fun line(
-        text: String,
-        hers: Boolean,
-        signed: Boolean = true,
-    ): PresenceLine = presenceLine(text, "online", "online, and online again", hers, signed)
+    private val words = HeaderWords("online", { it }, { "" }, { a, b -> "$a $b" }, SignWords(THERE, AGAIN))
 
     @Test
     fun withoutASignTheHeaderSaysWhatItAlwaysSaid() {
-        for ((text, hers) in listOf("online" to true, "typing…" to true, "last seen 18.24" to false, "" to false)) {
-            assertEquals(PresenceLine(text), line(text, hers, signed = false))
+        for (text in listOf("online", "typing…", "last seen 18.24", "")) {
+            assertEquals(PresenceLine(text), presenceLine(text, words, signed = false))
         }
     }
 
     @Test
-    fun theWordStandsTwiceWhileSheIsHereHerself() {
-        val twice = PresenceLine("online  online", "online, and online again", "online  online")
-        assertEquals(twice, line("online", hers = true))
-    }
-
-    @Test
-    fun herTypingHidesOnlyHerOwnWord() {
-        val typing = line("typing…", hers = true)
-        assertEquals("typing…  online", typing.shown)
-        assertEquals("typing…, online", typing.spoken)
-    }
-
-    @Test
-    fun aNarrowHeaderShortensHerWordButNeverDropsTheSecond() {
-        val typing = line("typing…", hers = true)
-        assertEquals("typing…  online", typing.beside(15, String::length))
-        assertEquals("online  online", typing.beside(14, String::length))
-        assertEquals("online online", typing.beside(13, String::length))
-        assertEquals(null, typing.beside(12, String::length))
-    }
-
-    @Test
-    fun whileSheIsAwayTheAccountIsOnlineOnce() {
-        for (text in listOf("last seen 18.24", "")) {
-            assertEquals(PresenceLine("online"), line(text, hers = false))
+    fun theSignSaysWhereAndLeavesHerOwnLineAsItIs() {
+        val spoken =
+            mapOf(
+                "online" to AGAIN,
+                "typing…" to "typing…, $THERE",
+                "last seen 18.24" to "last seen 18.24, $THERE",
+                "" to THERE,
+            )
+        for ((text, said) in spoken) {
+            assertEquals(PresenceLine(text, THERE, said), presenceLine(text, words, signed = true))
         }
     }
 

@@ -342,6 +342,7 @@ Under the name stands "online". While `sign` is `AGAIN` a second "online" comes 
 without a dot that blinks. While it is `ALONE` the last-seen line turns into "online" and nobody answers. Once it has come in it stays at least four
 seconds, also when her answer comes sooner, and goes at once only when the window shuts; the screen reader says "online, and online again" after her answer has been read. An answer
 that is faster than the 240 ms does not swallow the word: it comes and has its four seconds. Reduced motion: it stands there. It is never larger, brighter or explained.
+Decision 155: the second word has a line of its own below the header and says where, "online, on another device"; the first line stays as she is, online, writing or last seen, and the reader says both.
 
 Done when:
 - [JVM] SignLabelTest: text and semantics for each state; [SHOT] header in the three states, narrow phone, font 1.5; nothing is cut

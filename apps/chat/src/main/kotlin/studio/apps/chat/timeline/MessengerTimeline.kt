@@ -133,7 +133,7 @@ private class Display(
         val edges = follow.edges
         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = host.session.currentClock)
         val day = clock?.date
-        area.history(follow, words, edges.modifier) {
+        area.history(follow, words, thread.kind, edges.modifier) {
             val watch = visit.viewport.then(follow.watch())
             val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
             wordedRows(rows, state, placement, follow.rowAlignment(area.covered)) { index ->
