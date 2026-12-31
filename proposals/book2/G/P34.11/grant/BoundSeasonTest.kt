@@ -72,6 +72,18 @@ class BoundSeasonTest {
         assertNull(reviewBoundPapers(listOf(episode), listOf(binding), files, false))
     }
 
+    @Test fun malformedScalarCannotConcealSharingWithAStack() {
+        for (source in listOf("file (b)", "FILE(b)", " file  (b)")) {
+            val (episode, binding) = accepted(2, false, source)
+            for (release in listOf(false, true)) {
+                val tables = reviewBoundPapers(
+                    listOf(stack.first, episode), listOf(binding, stack.second), files, release,
+                )
+                assertNull(source, tables)
+            }
+        }
+    }
+
     private fun catalog(second: FileLink) = FileDeclarations(mapOf(
         AssetId("a") to FileEntry(FileGate.Always, FileLink("doc", "first")),
         AssetId("b") to FileEntry(FileGate.Always, second),

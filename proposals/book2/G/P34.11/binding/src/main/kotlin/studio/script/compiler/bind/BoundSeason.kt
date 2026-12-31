@@ -40,7 +40,8 @@ internal fun reviewBoundPapers(
                         if (!value.isString) return null
                         value.content
                     } else null
-                    if (stack || source?.trimStart()?.startsWith("file(") == true) {
+                    val fileCall = source?.substringBefore('(')?.trim().equals("file", ignoreCase = true)
+                    if (stack || fileCall) {
                         // PinBinding checks scalar grants only when the prefix starts at index zero.
                         if (source != null && !source.startsWith("file(")) return null
                         val entries = if (stack) {

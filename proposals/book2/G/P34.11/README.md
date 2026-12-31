@@ -86,3 +86,9 @@ The binding runner needs the adjacent P31.04 messageWords helper. Pair a voice
 note with the transcript extra, then bind a pin to papers one and two extra.
 Both should pass. Adding voice to the first paper should fail only that paper.
 The raw message used to lose extra and approve the tag word instead.
+
+In the binding suite, pair a stack using a and b with an automatic scalar
+source written as `file (b)`. Previously the second source disappeared from
+the season and concealed the shared file. Reject this malformed selector
+before counting uses, including when sharing is allowed. A valid `file(b)`
+still participates in the sharing check.
