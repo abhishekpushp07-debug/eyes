@@ -40,6 +40,25 @@ seek planning checks only the report. See `submission()` and `OutputObservationT
 The tests use synthetic records. The caller supplies all four fields. Agreement cannot
 authenticate a tool lock, establish which tools ran, measure files or prove an actual mux.
 
+### Checking a synthetic handoff
+
+Retain the SHA-256 of the exact successful CLI stdout bytes, including the final
+newline, independently at acceptance. Keep that digest with the expected title,
+asset and kind. Pass the saved bytes and digest, lock text and complete set of
+synthetic output bytes to the reader boundary.
+
+```python
+checked = consume_outputs(metadata, pin, lock, outputs, title="test", asset_id="demo", kind="clip")
+```
+
+Use only the returned read-only mapping of immutable bytes for all later reads.
+A missing, extra, replaced or mutable output fails the entire set. This includes
+both movie sizes, the strip and poster for a clip, or the movie and poster for a film.
+A header digest alone cannot detect changes beyond the header. See `DeliveryTest`.
+The pin must come from the trusted acceptance call, never from the incoming bundle.
+The function cannot authenticate that call, prove the observations, verify a real tool
+lock or ensure a downstream reader actually uses the result. No compiler wiring here.
+
 ### Report limits
 
 - P48.05 frame numbers are zero based. At integer rates of 1–1,000 fps, count the final

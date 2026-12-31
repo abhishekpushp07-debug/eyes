@@ -298,3 +298,65 @@ class OutputObservationTest(unittest.TestCase):
             intake.verify_outputs(data, "film", [], rows)
         rows[0]["voice"] = None
         intake.verify_outputs(data, "film", [], rows)
+
+
+class DeliveryTest(unittest.TestCase):
+    def setUp(self):
+        self.request = submission()
+        self.outputs = {}
+        for row in self.request["observations"]:
+            name = row["name"]
+            payload = name.encode() + b":synthetic:0"
+            self.outputs[name] = payload
+            row.update(bytes=len(payload), sha256=sha256(payload).hexdigest())
+            self.request["report"]["files"][name].update(bytes=row["bytes"], sha256=row["sha256"])
+        accepted = run(json.dumps(self.request).encode())
+        self.assertEqual(accepted.returncode, 0, accepted.stderr)
+        self.accepted = accepted.stdout
+        self.pin = sha256(self.accepted).hexdigest()
+
+    def consume(self, **overrides):
+        args = dict(metadata=self.accepted, pin=self.pin, lock=LOCK, outputs=self.outputs,
+                    title="test", asset_id="demo", kind="clip")
+        return intake.consume_outputs(**(args | overrides))
+
+    def test_full_bytes_even_when_headers_and_lengths_match(self):
+        checked = self.consume()
+        for name, payload in self.outputs.items():
+            self.assertIs(checked[name], payload)
+            for changed in (payload[:-1] + b"1", payload[:-1], bytearray(payload)):
+                with self.subTest(name=name), self.assertRaisesRegex(ValueError, "output bytes"):
+                    self.consume(outputs=self.outputs | {name: changed})
+        self.outputs.clear()
+        self.assertEqual(checked["360"], b"360:synthetic:0")
+        with self.assertRaises(TypeError):
+            checked["360"] = b"other"
+
+    def test_accepted_identity_lock_and_exact_set(self):
+        for patch in (dict(title="other"), dict(kind="film"), dict(asset_id="other"),
+                      dict(metadata=self.accepted.rstrip()), dict(lock=LOCK.rstrip()),
+                      dict(outputs=self.outputs | {"extra": b"!"}), dict(outputs={"540": self.outputs["540"]})):
+            with self.subTest(fields=list(patch)), self.assertRaises(ValueError):
+                self.consume(**patch)
+        changed = self.outputs["360"][:-1] + b"1"
+        digest = sha256(changed).hexdigest()
+        self.request["report"]["files"]["360"]["sha256"] = digest
+        self.request["observations"][0]["sha256"] = digest
+        other = run(json.dumps(self.request).encode())
+        self.assertEqual(other.returncode, 0, other.stderr)
+        with self.assertRaisesRegex(ValueError, "metadata pin"):
+            self.consume(metadata=other.stdout, outputs=self.outputs | {"360": changed})
+
+    def test_film_and_raw_report(self):
+        raw = json.dumps(self.request["report"]).encode()
+        with self.assertRaisesRegex(ValueError, "output identity"):
+            self.consume(metadata=raw, pin=sha256(raw).hexdigest())
+        del self.request["report"]["files"]["360"], self.request["report"]["files"]["strip"]
+        self.request["observations"] = self.request["observations"][1::2]
+        command = COMMAND.copy()
+        command[command.index("clip")] = "film"
+        film = run(json.dumps(self.request).encode(), command)
+        self.assertEqual(film.returncode, 0, film.stderr)
+        outputs = {key: self.outputs[key] for key in ("540", "poster")}
+        checked = self.consume(metadata=film.stdout, pin=sha256(film.stdout).hexdigest(), kind="film", outputs=outputs)
+        self.assertEqual(checked, outputs)

@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import sys
 import tomllib
+from types import MappingProxyType
 
 TARGETS = tomllib.loads(Path(__file__).with_name("targets.toml").read_text("utf-8"))
 VIDEO = TARGETS["video"]
@@ -147,6 +148,34 @@ def unique(pairs):
     return obj
 
 
+def check_lock(lock, data):
+    require(type(lock) is str and lock.strip() and sha256(lock.encode("utf-8")).hexdigest() == data["lock_sha256"],
+            "tool lock")
+
+
+def consume_outputs(metadata, pin, lock, outputs, *, title, asset_id, kind):
+    """Use the exact stdout digest retained at acceptance, separately from the supplied synthetic bytes."""
+    require(type(metadata) is bytes and sha256(metadata).hexdigest() == pin, "metadata pin")
+    accepted = json.loads(metadata, object_pairs_hook=unique, parse_float=Decimal)
+    require(type(accepted) is dict and accepted.get("status") == "SYNTHETIC_METADATA_ONLY"
+            and (accepted.get("title"), accepted.get("asset_id"), accepted.get("kind")) == (title, asset_id, kind),
+            "output identity")
+    for key in ("status", "title", "file", "asset_id", "kind", "source", "by", "licence"):
+        require(key in accepted, "metadata fields")
+        del accepted[key]
+    validate(accepted, kind)
+    check_lock(lock, accepted)
+    files = accepted["files"]
+    require(type(outputs) is dict, "output set")
+    snapshot = outputs.copy()
+    require(snapshot.keys() == files.keys(), "output set")
+    for name, row in files.items():
+        payload = snapshot[name]
+        require(type(payload) is bytes and len(payload) == row["bytes"]
+                and sha256(payload).hexdigest() == row["sha256"], "output bytes")
+    return MappingProxyType(snapshot)
+
+
 def canonical(value):
     # Keep a valid peak strictly below the limit in the printed report as well.
     if isinstance(value, Decimal):
@@ -176,9 +205,7 @@ def main():
         fields(submission, {"report", "checked_sources", "observations", "lock"}, "submission")
         data = submission["report"]
         verify_outputs(data, args["kind"], submission["checked_sources"], submission["observations"])
-        lock = submission["lock"]
-        require(type(lock) is str and lock.strip() and sha256(lock.encode("utf-8")).hexdigest() == data["lock_sha256"],
-                "tool lock")
+        check_lock(submission["lock"], data)
         report = {"status": "SYNTHETIC_METADATA_ONLY", **args, **data}
         print(canonical(report))
     except InvalidOperation:
