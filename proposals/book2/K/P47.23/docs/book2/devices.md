@@ -78,7 +78,9 @@ full seed on each phone separately because different seeds can produce identical
 Keep the requested number, printed number or unreadable result, and elapsed time together for
 each seek. Never sort the trace or rebuild the plan from a phone's results. If an input differs,
 keep the raw run separate and leave the comparison open. A wrong or unreadable print counts as
-a miss. Report the miss count and withhold the seek time unless all 50 match on that phone in
-that run. Withhold the step time if it did not land on the printed key frame. Keep Lite and Mid
+a miss. Check every reported miss against the same attempt in the original run. A print of
+zero is a readable frame. A missing attempt leaves the run incomplete. Report the miss count
+and withhold the seek time unless all 50 match on that phone in that run.
+Withhold the step time if it did not land on the printed key frame. Keep Lite and Mid
 timings unscored. Confirm the physical phones, detected tiers, build, clip and displayed frames
 at collection. Matching records alone cannot establish those facts.

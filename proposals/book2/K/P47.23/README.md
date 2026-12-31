@@ -18,6 +18,10 @@ and each reported miss count before calling P47.22. It cannot establish whether 
 physical phones, fixture mapping or observations are genuine. The P48.24 fixture and key frame
 checks remain separate.
 
+For per-attempt miss details, attach the P47.22 `seek_trace` to the failed accuracy row.
+The 50 requests and prints must agree by position with the checked pairs, even when the
+total number of misses is identical. Use `collect_clips` for complete pinned captures.
+
 Use the Markdown returned by `check_clip_inputs(plan, entry, everyday)` for an accuracy-only
 report. For a wider report pass `readings=rows, playback_traces=traces` in the same call.
 Supply each phone's original accuracy Reading object exactly once, in either order, alongside

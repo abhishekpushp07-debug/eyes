@@ -76,6 +76,27 @@ class ClipInputsTest(unittest.TestCase):
                 invalid = ((ORDER[0], bad),) + SEEKS[1:]
                 check_clip_inputs(PLAN, (replace(ENTRY[0], value='1'), 48, invalid), EVERYDAY)
 
+    def test_same_count_cannot_substitute_a_different_missed_frame_or_print(self):
+        for record, other in ((ENTRY, EVERYDAY), (EVERYDAY, ENTRY)):
+            row, key, _ = record
+            pairs = ((13, 0),) + SEEKS[1:]
+            events = tuple((r, p, 1) for r, p in pairs)
+            trace = bench['SeekTrace'](row.phone, row.run, 1, 50, -1, key, events)
+            miss = replace(row, value='1', seek_trace=trace)
+            report = check_clip_inputs(PLAN, (miss, key, pairs), other)
+            self.assertIn(f'Seek 1 of 50 in run {row.run} requested 13, printed 0.', report)
+            numbers = Mock(wraps=bench['numbers'])
+            with patch.dict(bench, numbers=numbers):
+                for bad in (((13, None),) + SEEKS[1:], ((13, 1),) + SEEKS[1:], SEEKS[:-1] + ((46, 0),)):
+                    with self.assertRaisesRegex(ValueError, 'disagrees with the checked pair'):
+                        check_clip_inputs(PLAN, other, (miss, key, bad))
+                for raw in (None, events[:-1], (None,) + events[1:], ((13, 0),) + events[1:],
+                            ((13, False, 1),) + events[1:], ((13.0, 0, 1),) + events[1:]):
+                    invalid = replace(miss, seek_trace=replace(trace, seeks=raw))
+                    with self.assertRaises(ValueError):
+                        check_clip_inputs(PLAN, (invalid, key, pairs), other)
+                numbers.assert_not_called()
+
     def test_hidden_or_malformed_miss_count_never_reaches_scoring(self):
         unreadable = ((ORDER[0], None),) + SEEKS[1:]
         numbers = Mock(wraps=bench['numbers'])

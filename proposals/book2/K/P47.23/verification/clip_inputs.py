@@ -44,8 +44,12 @@ def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(
         reported = re.fullmatch(r'(-?0|[1-9][0-9]?)(?:\.0{1,18})?', count)
         if not reported or int(reported[1]) > 50:
             raise ValueError('Need a whole miss count from 0 to 50')
+        trace = row.seek_trace
+        if trace is not None and (not isinstance(trace, bench['SeekTrace'])
+                                  or not isinstance(trace.seeks, (list, tuple)) or len(trace.seeks) != 50):
+            raise ValueError('Need the 50 original seek triples for miss details')
         wrong = 0
-        for target, pair in zip(order, seeks, strict=True):
+        for index, (target, pair) in enumerate(zip(order, seeks, strict=True)):
             if not isinstance(pair, (list, tuple)) or len(pair) != 2:
                 raise ValueError('Need requested and printed frame numbers')
             requested, printed = pair
@@ -53,6 +57,12 @@ def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(
                 raise ValueError('Request out of order or different from plan')
             if printed is not None and (type(printed) is not int or not -(1 << 31) <= printed < 1 << 31):
                 raise ValueError('Need a printed Int frame number or None')
+            if trace is not None:
+                event = trace.seeks[index]
+                if (not isinstance(event, (list, tuple)) or len(event) != 3
+                        or type(event[0]) is not int or type(event[1]) is not type(printed)
+                        or (event[0], event[1]) != (requested, printed)):
+                    raise ValueError('Seek detail disagrees with the checked pair')
             wrong += requested != printed
         if int(reported[1]) != wrong:
             raise ValueError('Raw misses disagree with the reported count')
