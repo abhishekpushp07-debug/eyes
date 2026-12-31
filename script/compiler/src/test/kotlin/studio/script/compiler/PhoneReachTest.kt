@@ -51,19 +51,28 @@ internal class PhoneReachTest {
     @Test
     fun aPaperLiesOnThePhoneOfItsFolder() {
         for (here in listOf("file(note)", "line(note, 1)", "set(1 of file(list), line(note, 1))")) {
-            assertEquals(emptyList(), asked(here, papers = true), here)
+            assertEquals(emptyList(), asked(here, papers = PAPERS), here)
         }
         for (away in listOf("file(list)", "line(list, 1)", "details(file(list))", "sequence(file(note), file(list))")) {
-            assertEquals(listOf(ProblemCode.STORY_PHONE_NOT_HELD to "$SCRIPT:17"), asked(away, papers = true), away)
+            assertEquals(listOf(ProblemCode.STORY_PHONE_NOT_HELD to "$SCRIPT:17"), asked(away, papers = PAPERS), away)
         }
+    }
+
+    /** Files is the one place where a chat of last year is read, so it lies on the phone of its folder. */
+    @Test
+    fun anOldChatLiesWhereItsFileLies() {
+        fun found(folder: String) =
+            asked("message(kit-archive-old, \"The ladder\")", papers = PAPERS + YEAR.replace("bag", folder))
+        assertEquals(emptyList(), found("bag"))
+        assertEquals(listOf(ProblemCode.STORY_PHONE_NOT_HELD to "$SCRIPT:19"), found("desk"))
     }
 
     /** He could wait for ever: her paper comes into his hand with her phone, and the story goes there only after the answer. */
     @Test
     fun aPaperOnAPhoneThatComesLaterIsNoAnswer() {
-        assertEquals(emptyList(), asked("file(list)", papers = true, after = "09:01 Kit: Where?"))
+        assertEquals(emptyList(), asked("file(list)", papers = PAPERS, after = "09:01 Kit: Where?"))
         for (away in listOf("file(note)", "line(note, 1)")) {
-            val faults = asked(away, papers = true, after = "09:01 Kit: Where?")
+            val faults = asked(away, papers = PAPERS, after = "09:01 Kit: Where?")
             assertEquals(listOf(ProblemCode.STORY_PHONE_NOT_HELD to "$SCRIPT:7"), faults, away)
         }
     }
@@ -72,15 +81,17 @@ internal class PhoneReachTest {
         vararg targets: String,
         wrong: String = "message(kit-crew, 09:22, \"Good\")",
         same: Boolean = false,
-        papers: Boolean = false,
+        papers: String? = null,
         after: String = "09:22 Nana: Good.",
     ): List<Pair<ProblemCode, String>> {
         val question = "+ P01 | Rain | It rains.\n? Which one?\n- [ok] This => You look.\n- [x] That => You wait."
         val mark = if (same) "# SAME: M0104\n" else ""
+        val old = if (YEAR_OPENS in papers.orEmpty()) "@ ARCHIVE · Old\n1 Jan 2029 Ash: The ladder is blue.\n" else ""
         val hour =
             PhoneRig.HOUR
                 .replace(after, "$after\n$question")
                 .replace("09:04 ", "${mark}09:04 ")
+                .replace(CREW, "$old$CREW")
         val bind =
             """
             [[info]]
@@ -104,10 +115,9 @@ internal class PhoneReachTest {
             at = "That"
             targets = ['$wrong']
             """
-        val folders = PAPERS.takeIf { papers }
-        val docs = if (papers) listOf("list", "note").joinToString("") { doc(it) } else ""
+        val docs = if (papers != null) listOf("list", "note").joinToString("") { doc(it) } else ""
         return rig
-            .errors(hour, PHONES.takeIf { papers }, bind.trimIndent() + docs, papers = folders)
+            .errors(hour, PHONES.takeIf { papers != null }, bind.trimIndent() + docs, papers = papers)
             .map { it.code to "${it.ref?.file}:${it.ref?.line}" }
     }
 
@@ -115,6 +125,11 @@ internal class PhoneReachTest {
 
     private companion object {
         const val SCRIPT = "seasons/s1/e1.story"
+        const val CREW = "@ GROUP · Crew\n09:21"
+        const val YEAR_OPENS = "kind = \"old-chat\""
+        const val YEAR =
+            "\n[[file]]\nid = \"year\"\nfolder = \"bag\"\nname = \"Last year\"\n$YEAR_OPENS\n" +
+                "date = \"1 Jan 2029\"\nthread = \"kit-archive-old\"\nvisibleFrom = \"always\"\n"
         val PHONES =
             listOf("ash", "kit", "nana").joinToString("\n") { "[[phone]]\nid = \"$it\"\nowner = \"$it\"" }.replace(
                 "owner = \"kit\"",
