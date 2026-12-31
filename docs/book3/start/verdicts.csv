@@ -98,3 +98,6 @@ P52.11,accept,f995135c4,2026-12-31,"PhoneClock.kt and PhoneDate.kt read by the C
 P52.12,accept,,2026-12-31,"Was accepted and waited for P52.11, which is done now (175)."
 P52.13,accept,,2026-12-31,"Was accepted and waited for P52.12, which is done now (175)."
 P52.15,accept,,2026-12-31,"Was accepted and waited for P52.13, which is done now (175)."
+P61.14,accept,0f08908a2,2026-12-31,"GapAnswer.kt read by the CTO: one rule for the hours of a register, neighbours only, over midnight, and on a book of several nights only the lines the writer named. S02's three faults are mended, red first. 36 breaks by two who built none of it; three of the new half lived and have their tests. Owed with the next commit: the early save's break alone, and the one rewritten test red once in its last shape. The way on under the printed page at 360 x 568 and 2.0 is measured with P61.20."
+P61.15,accept,,2026-12-31,"Was accepted and waited for P61.14, which is done now (175)."
+P61.21,accept,,2026-12-31,"Was accepted and waited for P61.14, which is done now (175)."
