@@ -171,14 +171,15 @@ internal class StoryAssetsTest {
         assertEquals(1, assertIs<Outcome.Err>(resolve(root, true)).problems.count { it.message.endsWith(" attic") })
     }
 
-    /** Each answer stands on a line of its own, and he is sent to the one whose film is missing. */
+    /** Each answer stands on a line of its own, and he is sent to the one whose film is missing. So is a paper that is taken from a film. */
     @Test
     fun aFilmThatOnlyAnAnswerNamesIsMissedAtTheLineOfThatAnswer() {
         val rows = "targets = [\n  'moment(gate, 3)',\n  'moment(yard, 3)',\n]\n"
-        val answer = "[[choice]]\nat = \"What\"\n[[choice.option]]\nat = \"A step\"\n$rows"
+        val pin = "[[pin]]\nid = \"P01\"\nsource = 'moment(porch, 288, 4)'\n"
+        val answer = "[[choice]]\nat = \"What\"\n[[choice.option]]\nat = \"A step\"\n$rows$pin"
         val named =
             StoryToml("e1.bind.toml", assertNotNull(TomlSource.parse("e1.bind.toml", answer).getOrNull()), tables)
-        assertEquals(listOf("gate" to 6, "yard" to 7), named.assets().map { it.id to it.ref.line })
+        assertEquals(listOf("gate" to 6, "yard" to 7, "porch" to 11), named.assets().map { it.id to it.ref.line })
     }
 
     /** "Which thing(s)" is a hint in plain words. The file that somebody would look for is called s. */
