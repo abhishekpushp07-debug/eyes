@@ -169,3 +169,9 @@ In matchingDigestCannotValidateStaleDimensions the measured record says
 supply a 3 × 4 ledger row. A digest-only projection loses this mismatch.
 The adapter rejects it, duplicate paths and a companion of the wrong kind.
 These are synthetic record checks. They supply no decoder or release evidence.
+
+Run walkerNamesOutsideIntakeFailWithoutThrowing with the manifest suite above.
+TitleWalker accepts e02/sample.webp and e2/Sample.webp under assets/img.
+Neither is an intake path. With matching measured facts, release must return
+false before reading pack fields or writing the CSV. Do not normalize either
+name to a credited picture. The original e2/sample.webp still passes.

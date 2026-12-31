@@ -70,8 +70,10 @@ internal object Provenance {
 
     private val asset = Regex("""assets/(img/e[1-9][0-9]*/[a-z0-9]+(?:[-_][a-z0-9]+)*+)\.webp""")
 
+    fun isImagePath(path: String): Boolean = asset.matches(path)
+
     fun measure(stage: Path, image: String): Pair<Long, String> {
-        require(asset.matches(image)) { "Invalid image path: $image" }
+        require(isImagePath(image)) { "Invalid image path: $image" }
         return measureFile(stage.resolve(image))
     }
 

@@ -44,12 +44,22 @@ class ManifestReleaseTest {
             input_sha256 = "${image.sha256}"
             output_sha256 = "${image.sha256}"
         """.trimIndent())
-        val row = AssetsLedger.Image(path, "test", image.size, width, 4, image.sha256, true, false, depth)
+        val row = AssetsLedger.Image(image.path, "test", image.size, width, 4, image.sha256, true, false, depth)
         return AssetsLedger.verifyManifestRelease(
             root.resolve("build"), root, listOf(row), AssetManifest(files, emptySet(), problems),
             files.associate { it.id to it.sha256 },
-            sequenceOf(mapOf("path" to path)).constrainOnce(),
+            sequenceOf(mapOf("path" to image.path)).constrainOnce(),
         )
+    }
+
+    @Test fun walkerNamesOutsideIntakeFailWithoutThrowing() {
+        for (name in listOf("assets/img/e02/sample.webp", "assets/img/e2/Sample.webp")) {
+            val image = file(name, "image", 4)
+            check(!verify(listOf(image), image))
+            check(!Files.exists(temp.root.toPath().resolve("build/assets-ledger.csv")))
+        }
+        val valid = file(path, "image", 4)
+        check(verify(listOf(valid), valid))
     }
 
     @Test fun rejectedSiblingMustNotDisappearFromTheReleaseDecision() {
