@@ -20,3 +20,5 @@ c=collections.Counter(st.values()); print(c,'no row',625-len(st))
 per=collections.defaultdict(collections.Counter)
 for k,x in st.items(): per[int(k[1:3])][x]+=1
 print(' '.join(f"{p}:{per[p]['done']}" for p in sorted(per)))
+own=sum(v=='done' for k,v in st.items() if int(k[4:6])<=25); more=sum(v=='done' for k,v in st.items() if int(k[4:6])>25)
+print(f'Of the 625: {own} done. Beside them {more} of the message forms above 25 in Phase 63, which are no part of the 625.')
