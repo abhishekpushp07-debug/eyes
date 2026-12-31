@@ -86,6 +86,8 @@ internal class NeedsTableTest {
         val needs = needs(storySource())
         assertEquals(emptyList(), needs.filter { it.state == NeedState.New }.map { it.kind to it.name }.distinct())
         val both = (needs + needs(storySource("_fixtures/big"))).groupBy({ it.kind }, { it.name })
+        // A table that waits for its phase stands in no fixture. It has a test of its own below.
+        assertEquals(NeedKind.entries.toSet() - NeedKind.TABLE, both.keys)
         assertTrue(both.getValue(NeedKind.PROMPT).distinct().size >= PROMPTS)
         assertTrue(both.getValue(NeedKind.SCREEN).distinct().size >= SCREENS)
     }

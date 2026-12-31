@@ -82,7 +82,6 @@ internal class NoteNeedsTest : WaitsForSample() {
         assertContains(says, "e1.story:4: Nothing says yet how this plays")
         val sent = "${bare}source = 'message(tove, 06:05, \"[photo]\")'\n"
         assertEquals(emptyList(), told(null, false, SmallTitle(story).bind(FIRST, sent)))
-        assertEquals(emptyList(), told(null, false, SmallTitle(story).bind(FIRST, "${bare}model = \"box\"\n")))
     }
 
     @Test

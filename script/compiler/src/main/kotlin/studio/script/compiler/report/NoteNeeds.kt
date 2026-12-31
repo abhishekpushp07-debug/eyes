@@ -176,6 +176,6 @@ internal fun Overrides.picture(item: SourceRef): SourceRef? =
 
 /** The block that brings a picture to [item]. A `[[pin]]` shows the one of the message it comes from, and its `card` nobody. */
 private fun Overrides.shown(item: SourceRef): SourceRef? {
-    val pin = pins[item]?.takeIf { it.source != null || it.model != null }
+    val pin = pins[item]?.takeIf { it.source != null }
     return (pin?.block ?: art[item]?.block ?: models[item]?.block)?.ref
 }
