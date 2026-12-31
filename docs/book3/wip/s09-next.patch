@@ -1,0 +1,1320 @@
+# base book3/s09 0e33c6fa8 + s09-stop-b.patch + s09-stop-a.patch (local branch s09-next). COMPILES. Ran 21:26 UTC, 30 December: GreenLightTest 7, BurnedWordsTest 12, SocialFairPlayTest 17, StandStillTest 5, PhotoAnswerTest 5, ActionCheckTest 2, AbilitiesTest 4, LastNightsPageTest 2, all green; AnswerRowsTest 11 of 13, the two red ones gave app(..) to a cross and are mended here, not run again. NOT run: compiler whole, compileTitles, simTitles, sim whole, Android. (1) P63.09, decision 173: S03 patches s03-s09-lived and s03-s09-one-road, and on top the answers he did not give (SaidWords.kt). (2) to (6) P63.29, the five false green lights: a list that comes after a while and the list of a search for a message are no hand; each tool takes its own answers and no others (abilities.tsv); a chat that has not begun and a photo that the bin has thrown out are nothing to touch (Things.kt). Later: compiler whole 1617, the same two red ones; compileTitles green.
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt b/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt
+index 213b3670c..6ca616b69 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt
+@@ -163,6 +163,17 @@ internal class PageFacesTest {
+         assertEquals("Ben, 08:05 · Today. Alone?", words.spoken(face.comments.first()))
+     }
+ 
++    /** Under a post of last night the minute alone would be read as one of that night. */
++    @Test
++    fun aCommentOfTheNextMorningNamesItsDay() {
++        val morning = at(490) + 1_440
++        val late = Social.CommentView("c", line(2, "Alone?").copy(at = morning + -5))
++        val host = post(line(1, "Home."), late, Social.CommentView("d", line(3, "Good night")))
++        val feed = Social.Feed(morning, persistentListOf(host), persistentListOf(), persistentListOf())
++        val comments = assertNotNull(PageFaces(faces, feed) { true }.post("home")).comments
++        assertEquals(listOf("08:05" to "Today", "23:47" to ""), comments.map { it.by.minute to it.by.day })
++    }
++
+     @Test
+     fun aReelThatWasTakenDownOpensWhatPeopleWroteAndNoEmptyStage() {
+         val clip = Reel("home", StoryLine(SeasonId("s"), 1, 1), AssetId("room"), AssetId("poster"), "A room")
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/comments/SmallPrintTest.kt b/apps/social/src/test/kotlin/studio/apps/social/comments/SmallPrintTest.kt
+index 1fe535f44..6a0724df3 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/comments/SmallPrintTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/comments/SmallPrintTest.kt
+@@ -120,6 +120,17 @@ internal class SmallPrintTest {
+             assertFalse(PostSamples.BEFORE in said())
+         }
+ 
++    /** The words of a comment are one label for the ear. For the eye the day has a line of its own. */
++    @Test
++    fun aCommentOfAnotherDayShowsItsDay() {
++        val dated = PostSamples.plain.run { copy(id = "dated", by = by.copy(day = "Today")) }
++        opened(persistentListOf(PostSamples.plain, dated)) {
++            val (plain, day) =
++                listOf("Ben, 23:49", "Ben, 23:49 · Today").map { node("$it. ${PostSamples.WORDS}").boundsInRoot.height }
++            assertTrue(day > plain, "$day is not higher than $plain")
++        }
++    }
++
+     /** What does nothing does not look as if it did. Where words were changed the sign stands beside the change, and there is only one. */
+     @Test
+     fun whatAnswersATouchShowsIt() {
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/feed/MomentsTest.kt b/apps/social/src/test/kotlin/studio/apps/social/feed/MomentsTest.kt
+index 90dc746b4..f34e789f8 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/feed/MomentsTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/feed/MomentsTest.kt
+@@ -51,6 +51,25 @@ internal class MomentsTest {
+         assertEquals("last night, 23:40", said(at(14, 23, 40), at(15, 23, 50)))
+     }
+ 
++    /** At noon the morning is over, and at six the evening has begun. */
++    @Test
++    fun everyPartOfTheDayBeginsOnItsMinute() {
++        val told = listOf(at(15, 3, 59), at(15, 4), at(15, 11, 59), at(15, 12), at(14, 17, 59), at(14, 18))
++        val names = listOf("last night, 03:59", "this morning, 04:00", "this morning, 11:59", "12:00")
++        assertEquals(names + "yesterday, 17:59" + "last night, 18:00", told.map { said(it, at(15, 12, 30)) })
++    }
++
++    /** A night ends at four and a morning at twelve, and an evening begins at six. */
++    @Test
++    fun eachPartOfTheDayHasItsOwnHours() {
++        val evening = at(15, 20)
++        val today = listOf(at(15, 3, 59), at(15, 4), at(15, 11, 59), at(15, 12), at(15, 17, 59), at(15, 18))
++        val told = listOf("last night, 03:59", "this morning, 04:00", "this morning, 11:59", "12:00", "17:59", "18:00")
++        assertEquals(told, today.map { said(it, evening) })
++        val later = listOf("yesterday, 03:59", "yesterday, 17:59", "last night, 18:00")
++        assertEquals(later, listOf(at(15, 3, 59), at(15, 17, 59), at(15, 18)).map { said(it, at(16, 8)) })
++    }
++
+     @Test
+     fun whatIsLongerAgoHasItsDate() {
+         assertEquals("13 Mar 2030, 23:40", said(at(13, 23, 40), at(15, 8)))
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt b/apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt
+index 7e92f394b..0ace2f93c 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt
+@@ -30,6 +30,7 @@ import studio.apps.social.story.StorySamples.WORDS
+ import studio.apps.social.story.StorySamples.card
+ import studio.apps.social.story.StorySamples.gone
+ import studio.apps.social.story.StorySamples.over
++import studio.apps.social.tree
+ import studio.ui.kit.StudioTheme
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+@@ -144,6 +145,7 @@ internal class StoryScreenTest {
+             press("2 people watched")
+             settle()
+             assertTrue(listOf("23:50", "Kabir").all { it in said() })
++            assertTrue("Today" in tree(), "Ben came after midnight: ${tree()}")
+         }
+ 
+     @Test
+diff --git a/docs/bindings/targets.md b/docs/bindings/targets.md
+index 5aeb5d3c9..048e5e1cd 100644
+--- a/docs/bindings/targets.md
++++ b/docs/bindings/targets.md
+@@ -56,10 +56,14 @@ answers lies open. Otherwise somebody has to give it with a hand:
+ | with another tool | All but `details` and what waits. The page of the tool says which of them it looks at. |
+ 
+ An action takes `details(file(x))` and `file(x)` only of a photo: `x` is the name of a picture that a message of this evening brings or that lies in the
+-gallery, and it has to be there before the question. He opens its panel, and both are heard. In a title without an app of kind `photos` only `file(x)` is,
++gallery, and it has to be there before the question. What was thrown away counts until the bin is emptied, and a `thread(..)` from its first line on. He opens its panel, and both are heard. In a title without an app of kind `photos` only `file(x)` is,
+ until P66.04. `file(..)` of anything else and `pin(..)` come to a search and an action with P66.04, and so does `hotspot(..)`
+ to a search: today a picture in a chat takes a finger only for an action. An action never shows its answers as a list, whatever `optionPolicy` says.
+ 
++Some tools take only their own answers: `cross`, `chain`, `exhibit` and `case` papers, messages and pins, `film` what lies in a film or on a wall, `bench` what
++lies in a recording, `place` what lies in a room, `leak` a person or a message, `channel` a chat or a person, `unlock` a text. `clock` and `compare` are not
++judged beyond this table. A list that comes after a while names only what he could hand in without it, so it opens no way of its own.
++
+ Any other pair is told in a draft at the line of the answer, with what to write instead, and a release stops there: `STORY_ANSWER_WAITS`.
+ 
+ **What is checked.** A message, a word in it, a pin, a file, a chat, an app, a person, a line, a row and a place in a picture
+diff --git a/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt b/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt
+index ab51961f7..7c3b190c4 100644
+--- a/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt
++++ b/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt
+@@ -212,6 +212,15 @@ internal class StreamSelectorTest {
+         assertEquals(over, road.at(road.rest.world, last, SessionStatus.EPISODE_ENDED))
+     }
+ 
++    /** The evening begins in the yard before anybody told a minute, and comes back to it: he has not been elsewhere. */
++    @Test
++    fun aPlaceFromBeforeTheFirstMinuteIsAPlaceToo() {
++        val early = listOf(ops.first(), Op.Scene(PlaceId("yard"), emptyList(), null))
++        val again = listOf(Op.Enter(OpContext.InScene), Op.Scene(PlaceId("yard"), listOf("Still here"), nine + 9))
++        val road = Road(episode(early + ops.subList(2, 9) + again + ops.last()), persistentSetOf(noEnd))
++        assertEquals(listOf(dark, dark, dark), road.states().takeLast(3))
++    }
++
+     @Test
+     fun theCaptionNeverHasMoreBeatsThanTheDirectorHasShown() {
+         val road = Road(episode())
+diff --git a/engine/src/test/kotlin/studio/engine/edit/StandingTest.kt b/engine/src/test/kotlin/studio/engine/edit/StandingTest.kt
+index b4e640f49..8922c4280 100644
+--- a/engine/src/test/kotlin/studio/engine/edit/StandingTest.kt
++++ b/engine/src/test/kotlin/studio/engine/edit/StandingTest.kt
+@@ -14,6 +14,7 @@ import studio.engine.session.Intent
+ import studio.engine.session.TitleSession
+ import studio.engine.sessionClock
+ import studio.engine.vm.Input
++import studio.engine.vm.Vm
+ import studio.engine.world.Item
+ import studio.engine.world.World
+ import studio.kernel.AppId
+@@ -182,4 +183,17 @@ internal class StandingTest {
+             }
+         assertTrue(Target.Pin(note) in ((taken.last() as Input.Submit).target as SetOf).items)
+     }
++
++    /** Whoever keeps no line asks the world. Two lines read alike, and only the one that the writer named was changed. */
++    @Test
++    fun ofTwoLinesThatReadAlikeOnlyTheOneThatWasNamedHasChanged() {
++        val lamp = "Bring the lamp"
++        val ops = listOf(Op.Enter(open), said(lamp, 0), said(lamp, 1), edited(ann, "Bring the rope", 2))
++        val standing =
++            (1..2).map { named ->
++                val pack = episode(1, ops, Edit(line(3), line(named)))
++                Vm.run(pack, World.start(title, pack)).world.standingSequence(pack, Target.Message(well, lamp))
++            }
++        assertEquals(listOf<Int?>(2, 1), standing)
++    }
+ }
+diff --git a/engine/src/test/kotlin/studio/engine/social/NextMorningAnswerTest.kt b/engine/src/test/kotlin/studio/engine/social/NextMorningAnswerTest.kt
+index 94c8961a3..ab4f33127 100644
+--- a/engine/src/test/kotlin/studio/engine/social/NextMorningAnswerTest.kt
++++ b/engine/src/test/kotlin/studio/engine/social/NextMorningAnswerTest.kt
+@@ -13,6 +13,7 @@ import studio.engine.vm.Input
+ import studio.engine.vm.Vm
+ import studio.engine.world.Carry
+ import studio.engine.world.World
++import studio.kernel.SeasonId
+ import studio.script.model.ir.ChoiceResult
+ import studio.script.model.ir.CommentTarget
+ import studio.script.model.ir.EpisodePack
+@@ -31,6 +32,7 @@ import studio.script.model.story.EditTable
+ import studio.script.model.story.Post
+ import studio.script.model.story.SocialTable
+ import studio.script.model.story.Story
++import studio.script.model.story.StoryLine
+ import studio.script.model.story.Tally
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+@@ -192,4 +194,24 @@ internal class NextMorningAnswerTest {
+             assertEquals(all, handed(PostTarget(id), kept = line, again = true), "$id after a killed app")
+         }
+     }
++
++    /** The pages of a season begin empty. What people wrote under a post of the last one is on none of them. */
++    @Test
++    fun whatStoodOnThePagesOfAnotherSeasonTheRobotHasNoMore() {
++        val asks = CommentTarget("asks")
++        val same = morning(asks, liked = false)
++        val summer = SeasonId("summer")
++        val table = SocialTable(comment = listOf(Comment(StoryLine(summer, 2, 1), "home", "asks")))
++        val other =
++            EpisodePack(same.header.copy(season = summer), same.ops, same.interactions)
++                .withTables(emptyMap(), mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(table)))
++        assertEquals(
++            true to false,
++            robotHas(listOf(night, same), QUIET, asks) to robotHas(listOf(night, other), QUIET, asks),
++        )
++    }
++
++    private companion object {
++        val QUIET = listOf(Input.Choose(0, 0))
++    }
+ }
+diff --git a/engine/src/test/kotlin/studio/engine/social/SocialMorningTest.kt b/engine/src/test/kotlin/studio/engine/social/SocialMorningTest.kt
+index a32bc5e94..18e21b5b1 100644
+--- a/engine/src/test/kotlin/studio/engine/social/SocialMorningTest.kt
++++ b/engine/src/test/kotlin/studio/engine/social/SocialMorningTest.kt
+@@ -135,6 +135,19 @@ internal class SocialMorningTest {
+             rig.time.scope.launch { read += session.pastEpisodes(over).size }
+             rig.time.advance(0)
+             assertEquals(listOf(1, 0), read, "a run that is over")
++            // Whoever still asks for that run takes last night from nobody: an answer on the page would be refused for good.
++            assertEquals(
++                1,
++                session.past
++                    .read(session.state.value)
++                    .episodes.size,
++            )
++            assertEquals(
++                0,
++                session.past
++                    .read(over)
++                    .episodes.size,
++            )
+         }
+ 
+     private fun assertOver(
+diff --git a/engine/src/test/kotlin/studio/engine/social/SocialRoomTest.kt b/engine/src/test/kotlin/studio/engine/social/SocialRoomTest.kt
+index 8535e0639..b93a81ba6 100644
+--- a/engine/src/test/kotlin/studio/engine/social/SocialRoomTest.kt
++++ b/engine/src/test/kotlin/studio/engine/social/SocialRoomTest.kt
+@@ -226,4 +226,29 @@ internal class SocialRoomTest {
+             Social.room(SessionState(view, DirectorState(revealed = revealed), SessionStatus.PLAYING), square)
+         }
+     }
++
++    /** People go on writing on the page of somebody else while it runs. The name over the room is that of now. */
++    @Test
++    fun theRoomIsCalledAsThePageThatWasWrittenOnLast() {
++        val ops =
++            listOf(
++                Op.Enter(OpContext.InThread(pond)),
++                Op.Sys(SysEvent("app.notice", mapOf("text" to "Ann is live")), day(1, 22)),
++                say("Whose is it?", day(1, 22, 1), bo),
++                Op.Enter(OpContext.InThread(lake)),
++                say("Come over here", day(1, 22, 2), bo),
++                Op.Lock("Night", true),
++            )
++        val told = pack(1, ops)
++        val table = StreamTable(listOf(StreamDef(square, pc(1))))
++        val live = told.withTables(told.tables, mapOf(StreamTable.TABLE.name to StreamTable.TABLE.encode(table)))
++        val step = CheckedVm.run(live, World.start(villageTitle, live))
++        val lines = StoryRows.Builder().record(step).build()
++        val names =
++            (1..3).map { revealed ->
++                val view = RevealedWorld(step.world, revealed, live, lines)
++                Social.room(SessionState(view, DirectorState(revealed = revealed), SessionStatus.PLAYING), square).name
++            }
++        assertEquals(listOf("", "Ann", "Bo"), names)
++    }
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt
+index fcc553f99..d23f5191b 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt
+@@ -8,6 +8,7 @@ import studio.script.compiler.bind.InteractionBinding
+ import studio.script.compiler.report.Abilities
+ import studio.script.compiler.report.Asking
+ import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.Resolution
+ 
+ /**
+@@ -44,7 +45,7 @@ internal object AnswerHands : SeasonCheck {
+             options.values.flatMap { option ->
+                 val lacks = option.targets.map { way.lacks(it, asked) }
+                 val none = if (null in lacks) emptyList() else lacks.filterNotNull().distinct()
+-                none.filterNot { met && !it.waits(way) }.map { way.fault(it, option.ref ?: block.ref) }
++                none.filterNot { met && !it.waits }.map { it.fault(option.ref ?: block.ref) }
+             }
+         if (way != Asking.ACTION || met || told.isNotEmpty()) return told
+         return listOf(Problem(ProblemCode.STORY_ANSWER_WAITS, Severity.WARNING, UNBOUND, block.ref))
+@@ -72,23 +73,36 @@ internal object AnswerHands : SeasonCheck {
+         forms(raw).none { (head, thing) -> head == THREAD && thing in unopened } &&
+             Asking.ACTION.lacks(raw, asked) == null
+ 
+-    /** The row of the first form in [raw] that has no hand, from the outside in. */
++    /** What no hand gives here, and whether somebody will bring one. */
++    private data class Lack(
++        val words: String,
++        val waits: Boolean = false,
++    )
++
++    /** The first form in [raw] that has no hand, from the outside in. */
+     private fun Asking.lacks(
+         raw: String,
+         asked: AskedAt,
+-    ): Abilities.Row? = forms(raw).firstNotNullOfOrNull { (head, thing) -> lacks(head, asked.panel(thing)) }
++    ): Lack? =
++        forms(raw).firstNotNullOfOrNull { (head, thing) ->
++            lacks(head, asked.panel(thing))?.let { lack(it) } ?: asked.question.refuses(head)
++        }
++
++    /** A camera has its hand in a film, and nobody can lay it on the table of another tool. */
++    private fun InteractionDef.refuses(head: String): Lack? {
++        if (Abilities.takes(tool, head)) return null
++        val taken = Abilities.takes(tool).joinToString { "$it(..)" }
++        return Lack("No hand can give $head(..) to the tool $tool, so write what it takes: $taken")
++    }
+ 
+     private fun forms(raw: String): Sequence<Pair<String, String>> =
+         form.findAll(raw.replace(quoted, "")).map { it.destructured.run { component1() to component2().trim() } }
+ 
+-    private fun Abilities.Row.waits(way: Asking) = hands.getValue(way).word == "waits"
+-
+-    private fun Asking.fault(
+-        row: Abilities.Row,
+-        ref: SourceRef,
+-    ): Problem {
+-        val yet = if (row.waits(this)) " yet" else ""
+-        val message = "No hand can give ${row.form} to $told$yet, so ${row.instead}"
+-        return Problem(ProblemCode.STORY_ANSWER_WAITS, Severity.WARNING, message, ref)
++    private fun Asking.lack(row: Abilities.Row): Lack {
++        val waits = row.hands.getValue(this).word == "waits"
++        val yet = if (waits) " yet" else ""
++        return Lack("No hand can give ${row.form} to $told$yet, so ${row.instead}", waits)
+     }
++
++    private fun Lack.fault(ref: SourceRef) = Problem(ProblemCode.STORY_ANSWER_WAITS, Severity.WARNING, words, ref)
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/ChannelReading.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/ChannelReading.kt
+index 079b1a032..5e08d7bb3 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/ChannelReading.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/ChannelReading.kt
+@@ -161,8 +161,6 @@ internal class ChannelReading(
+                 blocks[at] in setOf(null, block)
+         }
+ 
+-    private val Op.leavesARow get() = this is Op.Say || this is Op.Sys || this is Op.Narrate
+-
+     private fun thread(id: ThreadId): ThreadDef? =
+         input.source.cast.threads
+             .find { it.id == id }
+@@ -191,3 +189,6 @@ internal class ChannelReading(
+         val open = found + ThreadKind.CHAT + ThreadKind.SMS
+     }
+ }
++
++/** With the first of them a conversation has a place among the chats. */
++internal val Op.leavesARow: Boolean get() = this is Op.Say || this is Op.Sys || this is Op.Narrate
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt
+index 9c2ac2e0b..1b7c56e87 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt
+@@ -89,7 +89,7 @@ internal class FeedThings(
+         input.tree.episodes
+             .flatMap { it.ast?.items.orEmpty() }
+             .filterNot { it is Item.Pin && it.id in pins }
+-            .map { it.ref to Fold.normalize(it.said()).split(' ').toSet() }
++            .flatMap { it.saidWords() }
+     }
+     private val shown: List<Pair<PinBinding, FeedThing>> =
+         input.tree.episodes.flatMap { tree ->
+@@ -135,20 +135,28 @@ internal class FeedThings(
+         }.takeIf { things -> things.any { it.isFleeting || holds(it) } }.orEmpty()
+ 
+     /**
+-     * What in a feed says these [words], in any order, when nothing else before the question [asked] does: then they go with
+-     * it. Words that everybody uses are no knowledge.
++     * What in a feed says these [words], in any order, and all from which he can have them elsewhere before the question
++     * [asked], each on some road only: a line, or an answer that he gave. Nothing when no feed says them, or when everybody
++     * hears them elsewhere. Words that everybody uses are no knowledge.
+      */
+     fun saying(
+         words: String,
+         asked: SourceRef?,
+-    ): List<FeedThing> {
++    ): Pair<List<FeedThing>, List<Fact>> {
+         val told = Fold.normalize(words).split(' ').filterNot { it in EverydayWords }
+-        if (told.isEmpty()) return emptyList()
+-        val from = said.takeWhile { (ref) -> ref != asked }.filter { (_, all) -> all.containsAll(told) }
+-        val feeds = from.map { (ref) -> episode(ref)?.place(ref)?.let(lines::line)?.takeIf(lines::inFeed) }
+-        return if (null in feeds) emptyList() else feeds.filterNotNull().map(::thing)
++        val from = said.takeWhile { it.ref != asked }.filter { it.words.containsAll(told) }
++        val (answers, spoken) = from.partition { it.option != null }
++        val places = spoken.map { episode(it.ref)?.place(it.ref)?.let(lines::line) }
++        // What was taken down or changed in a chat can be missing there as it can in a feed.
++        val (things, others) = places.filterNotNull().partition { lines.inFeed(it) || it in changes }
++        val known = told.isEmpty() || null in places || things.none(lines::inFeed) || others.any(::isForAll)
++        if (known) return emptyList<FeedThing>() to emptyList()
++        return things.map(::thing) to others.map(StoryLine::passed) + answers.mapNotNull { episode(it.ref)?.chosen(it) }
+     }
+ 
++    private fun isForAll(line: StoryLine) =
++        input.episodes.any { it.pack.header.episode == line.episode && it.pack.guard(line.pc) == null }
++
+     private fun episode(ref: SourceRef) = input.episodes.find { ref in it.sources.refs }
+ 
+     /** Every line that brings an [answer] of another kind. None when he has it from the start, or never. */
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SaidWords.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SaidWords.kt
+new file mode 100644
+index 000000000..5cfbf98c4
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SaidWords.kt
+@@ -0,0 +1,40 @@
++package studio.script.compiler.check
++
++import studio.kernel.Fold
++import studio.kernel.SourceRef
++import studio.script.compiler.ast.Item
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.model.ir.Op
++import studio.script.model.story.EndingTable.Settled
++
++/** What is told at [ref]: to everybody who comes by, or only to whoever gives the answer [option]. */
++internal class SaidWords(
++    val ref: SourceRef,
++    text: String,
++    val option: Int? = null,
++) {
++    val words: Set<String> = Fold.normalize(text).split(' ').toSet()
++}
++
++/**
++ * An answer on a card is an offer. Whoever takes it says it, and hears what comes of it. All others have only read it among
++ * answers that can be wrong, and that is no knowledge.
++ */
++internal fun Item.saidWords(): List<SaidWords> =
++    if (this is Item.Choice) {
++        options.mapIndexed { index, it -> SaidWords(ref, "${it.label}\n${it.outcome}", index) } + SaidWords(ref, prompt)
++    } else {
++        listOf(SaidWords(ref, said()))
++    }
++
++/** That he gave the answer after which this is told. Null when it is told to everybody. */
++internal fun LoweredEpisode.chosen(said: SaidWords): Fact? {
++    val asked =
++        pack.ops
++            .zip(sources.refs)
++            .find { (op, ref) -> op is Op.Ask && ref == said.ref }
++            ?.first as? Op.Ask
++    return said.option?.let { option ->
++        asked?.let { Fact.Chose(Settled(pack.header.episode, it.interaction, option)) }
++    }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt
+index 562ee9dd8..02297953e 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt
+@@ -174,23 +174,25 @@ private class FeedQuestion(
+      * everybody while he is still asked is in time.
+      */
+     private fun need(leaf: Target): Pair<Target, Need>? {
+-        val words = words(leaf)
+-        val things =
+-            when {
+-                words != null -> feed.saying(words, episode.sources.refs[pc])
+-                leaf is Target.Pin -> feed.shownBy(leaf.id)
+-                else -> feed.things(leaf, place)
+-            }
+-        if (things.isNotEmpty()) {
+-            val pins = if (leaf is Target.Pin) setOf(leaf.id) else feed.pins(things)
+-            return leaf to Need(things, pins.map(Fact::Held))
+-        }
++        val (things, ways) = shown(leaf)
++        if (things.isNotEmpty()) return leaf to Need(things, ways)
+         val from = feed.brought(leaf, place)
+         val sure = from.filter { it.guard == null || it.guard == pack.guard(pc) }
+         val waits = sure.any { it.place.episode == place.episode && it.place.op in open }
+         return if (from.isEmpty() || waits) null else leaf to Need(emptyList(), from.map { it.fact })
+     }
+ 
++    /** What shows it and can be gone by now, and what gives it to him all the same. */
++    private fun shown(leaf: Target): Pair<List<FeedThing>, List<Fact>> {
++        val (things, ways) =
++            words(leaf)?.let { feed.saying(it, episode.sources.refs[pc]) }
++                ?: (feed.things(leaf) to emptyList())
++        val pins = if (leaf is Target.Pin) setOf(leaf.id) else feed.pins(things)
++        return things to pins.map(Fact::Held) + ways
++    }
++
++    private fun FeedThings.things(leaf: Target) = if (leaf is Target.Pin) shownBy(leaf.id) else things(leaf, place)
++
+     /** What he has to know for an answer that he types or takes from a list. Null when he hands something in. */
+     private fun words(leaf: Target): String? =
+         when (leaf) {
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt
+index c25e09f9c..572b701f5 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt
+@@ -2,6 +2,7 @@ package studio.script.compiler.check
+ 
+ import studio.kernel.Fold
+ import studio.kernel.PinId
++import studio.kernel.ThreadId
+ import studio.script.compiler.bind.Anchors
+ import studio.script.compiler.bind.FileGate
+ import studio.script.compiler.bind.fileDeclarations
+@@ -72,13 +73,36 @@ internal class Things(
+     /** A comparison shows its own two pictures. */
+     private fun InteractionDef.brings(target: Target) = tool == COMPARE && target is Target.Hotspot
+ 
+-    /** An action hears of a file only when he reads the panel of its picture, and that has to lie somewhere by then. */
++    /**
++     * An action hears of a file only when he reads the panel of its picture, and of a chat when he presses its row. Both have to
++     * lie somewhere by then.
++     */
+     private fun InteractionDef.wanted(
+         at: Spot,
+         target: Target,
+     ): Thing? {
+-        val panel = present == Presentation.ACTION && target is Target.File
+-        return if (panel) picture(at, target.id.value) else thing(at, target)
++        val touched = target.takeIf { present == Presentation.ACTION }
++        return when (touched) {
++            is Target.File -> picture(at, touched.id.value)
++            is Target.Thread -> conversation(touched.id)
++            else -> thing(at, target)
++        }
++    }
++
++    /** Null when he knew it before the story began. */
++    private fun conversation(id: ThreadId): Thing? {
++        if (input.tree.cast.threads
++                .any { it.id == id && it.preexisting }
++        ) {
++            return null
++        }
++        val from =
++            input.episodes.flatMapIndexed { index, episode ->
++                episode.spots(index) { pc, op ->
++                    op.leavesARow && episode.thread(pc) == id && (op as? Op.Sys)?.event?.kind !in ALERTS
++                }
++            }
++        return Thing("the chat $id", from.toSet())
+     }
+ 
+     private fun Target.leaves(): List<Target> = parts().ifEmpty { return listOf(this) }.flatMap { it.leaves() }
+@@ -140,13 +164,25 @@ internal class Things(
+             .map { Spot(grant.episode, grant.pc.dec(), it) }
+     }
+ 
+-    /** Null when no line shows it: then it belongs to the tool itself, or it lay in his gallery before the evening began. */
++    /**
++     * Null when no line shows it: then it belongs to the tool itself, or it lay in his gallery before the evening began. What was
++     * thrown away lies in the bin for some days, and then nowhere, unless a message still shows it.
++     */
+     private fun picture(
+         at: Spot,
+         asset: String,
+     ): Thing? {
+-        val table = PhotoTable.TABLE.of(input.episodes[at.episode].pack)
+-        val photos = table?.photos.orEmpty().filter { it.asset.value == asset }
++        val pack = input.episodes[at.episode].pack
++        val now =
++            pack.ops
++                .take(at.pc)
++                .mapNotNull { it.clock }
++                .lastOrNull() ?: pack.firstAuthoredTime
++        val table = PhotoTable.TABLE.of(pack)
++        val (gone, photos) =
++            table?.photos.orEmpty().filter { it.asset.value == asset }.partition {
++                table?.shelf(it, now) == PhotoTable.Shelf.Gone
++            }
+         if (photos.any { it.at == null && it.phone == PhotoTable.ONLY_PHONE }) return null
+         val sent =
+             input.episodes.flatMapIndexed { index, episode ->
+@@ -160,7 +196,12 @@ internal class Things(
+                 }
+             }
+         val from = sent + photos.mapNotNull { it.after }.map { Spot(at.episode, it) }
+-        return if (from.isEmpty()) opening.film(asset) ?: file(asset) else Thing("the picture $asset", from.toSet())
++        val name = "the picture $asset"
++        return when {
++            from.isNotEmpty() -> Thing(name, from.toSet())
++            gone.isNotEmpty() -> Thing(name, emptySet(), FORGOTTEN)
++            else -> opening.film(asset) ?: file(asset)
++        }
+     }
+ 
+     /** Null for a file that is always there, or that another season has opened. */
+@@ -219,5 +260,9 @@ internal class Things(
+ 
+     private companion object {
+         const val COMPARE = "compare"
++        const val FORGOTTEN = "back to nobody, because the phone has thrown it out of its bin by then"
++
++        /** Alerts of the phone itself. They are no life in a chat, see Attention.kt of the engine. */
++        val ALERTS = setOf("reminder", "app.notice", "banners")
+     }
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/lower/LoweringPack.kt b/script/compiler/src/main/kotlin/studio/script/compiler/lower/LoweringPack.kt
+index faf581b14..f3261a911 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/lower/LoweringPack.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/lower/LoweringPack.kt
+@@ -106,7 +106,8 @@ internal fun PackTimeline.missDefaults(defaults: ToolMisses): Map<String, JsonOb
+ 
+ /**
+  * A tool whose phase is still to come can be bound already, and a word can be misspelt or missing in the list. No hand can use
+- * such a tool, so nobody can miss with it either: whatever its binding says of misses, its list of answers is open at once.
++ * such a tool, so nobody can miss with it either: whatever its binding says of misses or of a while, its list of answers is
++ * open at once. A list that comes after a while would name only what this tool takes, and that is nothing.
+  */
+ private fun Map<String, JsonObject>.openLists(timeline: PackTimeline): Map<String, JsonObject> {
+     val result = toMutableMap()
+@@ -114,7 +115,7 @@ private fun Map<String, JsonObject>.openLists(timeline: PackTimeline): Map<Strin
+         val fields = result["choice.$pc"] ?: continue
+         val tool = (op as? Op.Ask)?.let { timeline.interactions[it.interaction].tool } ?: continue
+         val waits = Abilities.state(NeedKind.PROMPT, tool) != NeedState.Ready
+-        if (waits && "optionDelayMs" !in fields) {
++        if (waits) {
+             result["choice.$pc"] = JsonObject(fields + ("optionPolicy" to JsonPrimitive("always")))
+         }
+     }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt
+index 953be49d6..e41514a8f 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt
+@@ -42,7 +42,7 @@ public enum class Asking(
+             question: Int,
+         ): Asking? {
+             val asked = pack.interactions[question]
+-            val tool = if (asked.tool == "search") SEARCH else TOOL
++            val tool = if (asked.tool == LOOKS_UP) SEARCH else TOOL
+             return when (asked.present) {
+                 Presentation.ACTION -> ACTION
+                 Presentation.TOOL -> tool.takeUnless { pack.liesOpen(question) }
+@@ -58,26 +58,33 @@ public enum class Asking(
+             target: Target,
+             pack: EpisodePack,
+             question: Int,
+-        ): Boolean = of(pack, question)?.gives(target, pack) != false
++        ): Boolean = of(pack, question)?.gives(target, pack, pack.interactions[question].tool) != false
+ 
+         private fun Asking.gives(
+             target: Target,
+             pack: EpisodePack,
++            tool: String?,
+         ): Boolean {
+             val panel = if (target.photo()?.let(pack::shows) == true) Panel.GALLERY else Panel.NONE
+-            return lacks(target.head, panel) == null && target.parts().all { gives(it, pack) }
++            val taken = lacks(target.head, panel) == null && Abilities.takes(tool, target.head)
++            return taken && target.parts().all { gives(it, pack, tool) }
+         }
+ 
+         /**
+-         * The same rule as the phone's: from the start for a tool that waits and where one option has nothing to touch, or after
+-         * a while. A list that comes only after wrong answers helps nobody who can give none.
++         * The same rule as the phone's: where one option has nothing to touch, or where the list is always open, as it is for a
++         * tool that waits. A list that comes after a while names only what he could hand in without it, and so does the list of a
++         * search for a message. One that comes only after wrong answers helps nobody who can give none.
+          */
+         private fun EpisodePack.liesOpen(question: Int): Boolean {
++            val asked = interactions[question]
++            val targets = asked.options.map { option -> option.targets.filterNot { it is Target.Pick } }
++            if (targets.any { it.isEmpty() }) return true
+             val asks = ops.indexOfFirst { it is Op.Ask && it.interaction == question }
+-            val rules = direction["choice.$asks"].orEmpty()
+-            val bound = interactions[question].options.all { option -> option.targets.any { it !is Target.Pick } }
+-            return !bound || "optionDelayMs" in rules || rules["optionPolicy"] == JsonPrimitive("always")
++            val always = direction["choice.$asks"].orEmpty()["optionPolicy"] == JsonPrimitive("always")
++            return always && !(asked.tool == LOOKS_UP && targets.flatten().any { it is Target.Message })
+         }
++
++        private const val LOOKS_UP = "search"
+     }
+ }
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt
+index df29f5b38..2a59dc964 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt
+@@ -71,6 +71,8 @@ internal object Abilities {
+     private const val READY = "ready"
+     private const val SEARCH = 4
+     private const val INSTEAD = 6
++    private const val TAKES = 4
++    private const val SILENCE = "nothing"
+     private const val PHOTO = "(photo)"
+     private const val CHAT = "(chat photo)"
+ 
+@@ -105,6 +107,8 @@ internal object Abilities {
+         val hands: Map<Asking, Hand>,
+         /** Of an answer: what a writer does where no hand gives it. */
+         val instead: String?,
++        /** Of a tool: the only answers that it takes. Empty where nobody has said so. */
++        val takes: List<String>,
+     ) {
+         /** Of an answer, as a writer reads it. */
+         val form: String
+@@ -134,11 +138,24 @@ internal object Abilities {
+         panel: Panel = Panel.NONE,
+     ): Row? = panel.rows.firstNotNullOfOrNull { table[NeedKind.ANSWER to name + it] }
+ 
++    /** All that this [tool] takes, or nothing when nobody has said so. */
++    fun takes(tool: String?): List<String> = tool?.let { table[NeedKind.PROMPT to it] }?.takes.orEmpty()
++
++    /**
++     * Whether the page of this [tool] takes [answer]. What is no answer of a writer it need not know, and silence has a button
++     * beside every tool.
++     */
++    fun takes(
++        tool: String?,
++        answer: String,
++    ): Boolean = takes(tool).let { it.isEmpty() || answer in it } || answer == SILENCE || answer(answer) == null
++
+     private fun row(line: String): Row {
+         val cells = line.split('\t')
+         val (kind, name, state, words) = cells
+         val ways = if (kind == NeedKind.ANSWER.name) listOf(state) + cells.subList(SEARCH, INSTEAD) else emptyList()
+         val hands = ways.map { Hand(it.substringBefore(' '), it.substringAfter(' ', "")) }
++        val takes = if (kind == NeedKind.PROMPT.name) cells.getOrNull(TAKES)?.split(' ').orEmpty() else emptyList()
+         val phase = state.toIntOrNull()?.let(NeedState::Planned)
+         val plays = if (state.startsWith(READY)) NeedState.Ready else phase ?: NeedState.New
+         return Row(
+@@ -148,6 +165,7 @@ internal object Abilities {
+             words,
+             Asking.entries.zip(hands).toMap(),
+             cells.getOrNull(INSTEAD),
++            takes,
+         )
+     }
+ }
+diff --git a/script/compiler/src/main/resources/abilities.tsv b/script/compiler/src/main/resources/abilities.tsv
+index 7eaabd6bc..f85607e92 100644
+--- a/script/compiler/src/main/resources/abilities.tsv
++++ b/script/compiler/src/main/resources/abilities.tsv
+@@ -2,35 +2,36 @@
+ # ANSWER is a form of docs/bindings/targets.md. It has a word for each way of asking: first for a tool, then behind the plain words for
+ # a search and for an action. "ready" and the test in which a hand gives it so on a screen, "waits" and the pocket or phase that brings
+ # the hand, or "no" where nobody plans one. The last column is what a writer does instead. On a card he touches the option itself.
++# A tool of PROMPT that takes only some of the answers names them in one more column, as VisibleToolOptions.kt of the engine does.
+ # A row with (photo) speaks of a picture that a chat or the gallery shows. The row without it then speaks of every other thing.
+ # (chat photo) is one that a message brings to a phone without a gallery. Its row goes, and with it the word, when
+ # ui/phone/src/main/kotlin/studio/ui/phone/media/PictureReading.kt of S06 is in: from then on the chat tells the story of the panel.
+ PROMPT	action	ready	a button on the thing itself
+-PROMPT	bench	ready	the sound bench
++PROMPT	bench	ready	the sound bench	file heard hotspot moment recording side time
+ PROMPT	card	ready	a question on a card
+-PROMPT	case	ready	a sentence and the papers that carry it
+-PROMPT	chain	ready	papers laid in their order
+-PROMPT	channel	ready	choose the way a word is told
++PROMPT	case	ready	a sentence and the papers that carry it	against file info line message phrase pin row set
++PROMPT	chain	ready	papers laid in their order	against file line message phrase pin row sequence set thread
++PROMPT	channel	ready	choose the way a word is told	contact thread
+ PROMPT	clock	ready	set the clock
+ PROMPT	compare	ready	two things side by side
+-PROMPT	cross	ready	a statement against a paper
++PROMPT	cross	ready	a statement against a paper	against file line message phrase pin row sequence set thread
+ PROMPT	devices	ready	the page of open devices
+ PROMPT	dialog	ready	a window that asks
+ PROMPT	envelope	ready	a sealed envelope
+-PROMPT	exhibit	ready	a paper laid on the table of a hearing
++PROMPT	exhibit	ready	a paper laid on the table of a hearing	against file line message phrase pin row sequence set thread
+ PROMPT	field	65	orders on the plan
+-PROMPT	film	ready	a place or a moment in a film
+-PROMPT	leak	ready	who passed it on
++PROMPT	film	ready	a place or a moment in a film	camera hotspot moment sequence span stretch thing
++PROMPT	leak	ready	who passed it on	contact message
+ PROMPT	night	ready	a thought kept for the night
+ PROMPT	objection	ready	an objection in a hearing
+-PROMPT	place	ready	a question that is answered in a room
++PROMPT	place	ready	a question that is answered in a room	hotspot length set spot
+ PROMPT	plea	70	a paper to sign or to refuse
+ PROMPT	proof	ready	show a paper
+ PROMPT	reply	ready	an answer in a chat
+ PROMPT	search	ready	search the phone
+ PROMPT	statement	71	a statement to put together and sign
+ PROMPT	timeline	67	the board of a night
+-PROMPT	unlock	ready	a lock to open
++PROMPT	unlock	ready	a lock to open	text
+ PROMPT	words	71	a written answer to put together
+ SCREEN	calls	64	the call app
+ SCREEN	casefile	ready	the case file
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt
+index 893519397..625bda21b 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt
+@@ -100,19 +100,21 @@ internal class AbilitiesTest {
+ 
+     /**
+      * Nobody can use a tool that waits, that has no row or that is misspelt, and so nobody misses with it. Whatever the writer
+-     * says of misses, all answers lie open. A tool that is there keeps them to itself.
++     * says of misses or of a while, all answers lie open: the phone lists after a while only what the tool takes, and this one
++     * takes nothing. A tool that is there keeps them to itself.
+      */
+     @Test
+     fun aToolThatIsNotThereNeverHidesItsAnswers() {
+         val limit = "missLimit = 3\n"
+         val never = "optionPolicy = \"never\"\n"
++        val later = "optionDelayMs = 900\n"
+         for (tool in listOf("timeline", "radar", "serach")) {
+-            for (rule in listOf("", limit, never)) assertEquals("always", policy(tool, rule), "$tool $rule")
++            for (rule in listOf("", limit, never, later)) assertEquals("always", policy(tool, rule), "$tool $rule")
+         }
+         assertEquals(null, policy("search", limit))
+         assertEquals("never", policy("search", never))
+         assertEquals(null, policy("leak", ""))
+-        assertEquals(null, policy("radar", "optionDelayMs = 900\n"), "This list opens by itself")
++        assertEquals(null, policy("search", later), "Its list opens by itself")
+     }
+ 
+     /** The studio opens the list of the field, and does not then blame the writer for an open list. */
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt
+index 8a835d273..f556794eb 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt
+@@ -95,7 +95,7 @@ internal class AnswerRowsTest {
+     private fun title(
+         targets: String?,
+         asked: String = SEARCH,
+-        cup: String = "targets = ['app(messages)']",
++        cup: String = if (asked.startsWith(TOOL)) LINE else "targets = ['app(messages)']",
+         cups: String = "ok",
+     ): SmallTitle {
+         val question = "? What is gone?\n- [ok] The key => Yes.\n- [$cups] A cup => No."
+@@ -141,6 +141,51 @@ internal class AnswerRowsTest {
+         assertEquals(emptyList(), told(STOP, CARD))
+     }
+ 
++    /** A camera has its hand in a film. On the table of a cross nobody can lay it, and the writer reads what goes there. */
++    @Test
++    fun eachToolTakesItsOwnAnswersAndNoOthers() {
++        val taken =
++            mapOf(
++                "cross" to "message(tove, \"The key\")",
++                "channel" to "thread(tove)",
++                "leak" to "contact(tove)",
++                "unlock" to "text(\"key\")",
++            )
++        for ((tool, own) in taken) {
++            for (answer in taken.values + "app(messages)") {
++                val told =
++                    title(
++                        "['$answer']",
++                        "present = \"tool\"\ntool = \"$tool\"",
++                        "targets = ['$own']",
++                    ).told(release = true)
++                val takes = answer.substringBefore('(') in Abilities.takes(tool)
++                assertEquals(if (takes) 0 else 1, told.size, "$answer to $tool")
++                if (!takes) assertContains(told.single().message, "to the tool $tool, so write what it takes: ")
++            }
++        }
++        assertEquals(
++            "No hand can give app(..) to the tool leak, so write what it takes: contact(..), message(..)",
++            title(
++                "['app(messages)']",
++                "present = \"tool\"\ntool = \"leak\"",
++                "targets = ['contact(tove)']",
++            ).told().single().message,
++        )
++    }
++
++    /** What a tool takes is an answer of a writer, for which a tool has a hand. */
++    @Test
++    fun aToolNamesOnlyAnswersThatAreThere() {
++        val tools = Abilities.rows.filter { it.takes.isNotEmpty() }
++        assertEquals(listOf(NeedKind.PROMPT), tools.map { it.kind }.distinct())
++        for (tool in tools) assertEquals(emptyList(), tool.takes - rows.map { it.name }.toSet(), tool.name)
++        assertTrue(
++            "cross" in tools.map { it.name } && Abilities.takes("clock").isEmpty(),
++            "a clock takes more than its page",
++        )
++    }
++
+     private fun action(
+         key: String,
+         cup: String,
+@@ -172,7 +217,15 @@ internal class AnswerRowsTest {
+         val stop = "['$STOP']"
+         assertEquals(1, title(stop, "$SEARCH\noptionPolicy = \"never\"").told(release = true).size)
+         assertEquals(emptyList(), title(stop, "$SEARCH\noptionPolicy = \"always\"").told(release = true))
+-        assertEquals(emptyList(), title(stop, "$SEARCH\noptionDelayMs = 900").told(release = true))
++        assertEquals(
++            1,
++            title(stop, "$SEARCH\noptionPolicy = \"always\"", LINE).told(release = true).size,
++            "looked up first",
++        )
++        for (tool in listOf(SEARCH, TOOL)) {
++            val later = title(stop, "$tool\noptionDelayMs = 900", LINE).told(release = true)
++            assertEquals(1, later.size, "it names only what he could hand in without it")
++        }
+         assertEquals(emptyList(), title(stop, cup = "").told(release = true), "one option with nothing to touch")
+         val waits = Abilities.rows.first { it.kind == NeedKind.PROMPT && it.name == "plea" }
+         assertEquals("70", "${waits.state}".filter(Char::isDigit), "take another tool that nobody has built")
+@@ -221,6 +274,7 @@ internal class AnswerRowsTest {
+ 
+     private companion object {
+         const val SEARCH = "present = \"tool\"\ntool = \"search\""
++        const val LINE = "targets = ['message(tove, \"The key\")']"
+         const val TOOL = "present = \"tool\"\ntool = \"cross\""
+         const val STOP = "control(recorder-stop)"
+         const val CARD = "present = \"card\""
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt
+index 92595222a..2e5772f9a 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt
+@@ -1,8 +1,10 @@
+ package studio.script.compiler
+ 
+ import studio.kernel.ProblemCode
++import studio.script.compiler.FairEvenings.FORK
+ import studio.script.compiler.FairEvenings.POSTED
+ import studio.script.compiler.FairEvenings.STORY
++import studio.script.compiler.FairEvenings.onlyIf
+ import kotlin.test.Test
+ import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+@@ -11,6 +13,7 @@ import kotlin.test.assertEquals
+  * Last night he put the phone away before he had seen the story, and in the morning it is gone. A question that asks for what
+  * stood in it leaves him nothing but a guess, and the ring tells him only that he is too late.
+  */
++@Suppress("MagicNumber")
+ internal class BurnedWordsTest {
+     private val night = Evening(POSTED, STORY)
+ 
+@@ -71,4 +74,91 @@ internal class BurnedWordsTest {
+         val meant = Evening(late.script.replace("? How", "# MEANT: he may only guess\n? How"))
+         assertEquals(emptyList(), told(night, meant))
+     }
++
++    /** Half of it, a word that only looks like it, and what is said when he has already answered are no help. */
++    @Test
++    fun whatIsNotSaidInTimeOrNotInFullIsNotKnown() {
++        val ferry = Evening(POSTED.replace("night bus", "harbour ferry"), STORY.replace("night bus", "harbour ferry"))
++
++        fun after(line: String) = told(ferry, card("08:05", "The harbour ferry", "08:06 Bruno: $line\n")).size
++        assertEquals(0, after("A ferry from the harbour."))
++        for (line in listOf("The ferry was late.", "I like the harbour.", "The harbourmaster knows the ferryman.")) {
++            assertEquals(1, after(line), line)
++        }
++        val late = Evening("${card("08:05").script}\n08:07 Bruno: The night bus, you say.")
++        assertEquals(1, told(night, late).size, "said after the question")
++    }
++
++    /** The writer may put the right answer anywhere. */
++    @Test
++    fun itIsTheRightAnswerThatHeHasToKnow() {
++        val first = card("08:05").script
++        val (right, wrong) = first.lines().filter { it.startsWith("- ") }
++        val last = Evening(first.replace("$right\n$wrong", "$wrong\n$right"))
++        assertEquals(1, told(night, last).size)
++        val boat = "08:06 Bruno: She came by boat.\n"
++        assertEquals(
++            1,
++            told(night, Evening(last.script.replace("? How", "$boat? How"))).size,
++            "only the wrong one was said",
++        )
++    }
++
++    /** The second story says it as well, and it is still up. */
++    @Test
++    fun oneOfTwoStoriesIsEnough() {
++        val again =
++            STORY
++                .replace(
++                    "night-bus",
++                    "still-up",
++                ).replace("On the night bus", "Night bus again")
++                .replace("600", "900")
++        val both = Evening("$POSTED\n22:30 Ines: Night bus again.", STORY + again)
++        assertEquals(emptyList(), told(both, card("08:05")))
++        assertEquals(1, told(both, card("13:30")).size)
++    }
++
++    /** Whoever left before Bruno talked of it has heard it from nobody, and what Bruno took back nobody reads any more. */
++    @Test
++    fun whatIsSaidAgainOnOneRoadAloneIsNotKnownOnTheOther() {
++        val again = onlyIf("STAY", "08:06 Bruno: She talks about a night bus.")
++        val fork = FORK.substringAfter('\n')
++        val some = told(night, card("08:05", before = "$fork\n$again\n")).singleOrNull()
++        assertContains(some.orEmpty(), "cannot be answered on every road: the story 'night-bus' (e1 line 3) is gone")
++        val both = "$again\n${onlyIf("GO", "08:07 Bruno: By night bus, she says.")}"
++        assertEquals(emptyList(), told(night, card("08:05", before = "$fork\n$both\n")))
++    }
++
++    @Test
++    fun whatWasTakenBackIsSaidByNobody() {
++        val said = "08:06 Bruno: She talks about a night bus.\n* This message was deleted\n"
++        val rows = "[[edit]]\nat = 'event(\"This message was deleted\")'\nof = 'message(bruno, \"She talks\")'\n"
++        val taken = Evening(card("08:05", before = said).script, rows)
++        assertEquals(1, told(night, taken).size)
++        assertEquals(emptyList(), told(Evening("@ Bruno\n22:05 Bruno: Good night."), taken), "no story ever said it")
++    }
++
++    /** What he read among the answers, or what somebody would have said to another one, has told him nothing. */
++    @Test
++    fun whatAnotherAnswerWouldHaveSaidIsNotKnown() {
++        val label = "? Is she well?\n- [ok] Yes. => He nods.\n- [ok] She took a night bus. => He nods.\n"
++        val words = "? Is she well?\n- [ok] Yes. => He nods.\n- [ok] No. => Bruno: \"She took a night bus.\"\n"
++        for (other in listOf(label, words)) {
++            assertContains(told(night, card("08:05", before = other)).single(), "cannot be answered on every road")
++        }
++        val both = words.replace("Yes. => He nods.", "Yes. => Bruno: \"By night bus, she says.\"")
++        assertEquals(emptyList(), told(night, card("08:05", before = both)), "whatever he answers, he hears it")
++    }
++
++    /** The question itself says it to everybody. */
++    @Test
++    fun whatAQuestionSaysIsKnown() {
++        val before = "? Did you see the night bus?\n- [ok] Yes. => He nods.\n- [ok] No. => He nods.\n"
++        assertEquals(emptyList(), told(night, card("08:05", before = before)))
++    }
++
++    /** Words that everybody uses are no knowledge, whoever has said them. */
++    @Test
++    fun everydayWordsAreNoKnowledge() = assertEquals(emptyList(), told(night, card("08:05", right = "On the")))
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/PhotoAnswerTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/PhotoAnswerTest.kt
+index 1e226e20b..b58f8f4c1 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/check/PhotoAnswerTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/PhotoAnswerTest.kt
+@@ -73,6 +73,18 @@ internal class PhotoAnswerTest {
+         }
+     }
+ 
++    /** What always lay in his own gallery is there, also when he sends it to her only after he has been asked. */
++    @Test
++    fun aPhotoOfHisOwnIsThereBeforeHeSendsIt() {
++        val sent =
++            THINGS + THINGS.substring(THINGS.indexOf("[[art]]")).replace("Look at", "Take this").replace("gate", "lamp")
++        val story = STORY.replace("! Done", "10:05 ME: Take this. [photo]\n            ! Done")
++        for (right in listOf("file(lamp)", "details(file(lamp))")) {
++            val told = told(ACTION, right, release = true, story, sent.replace("[[art]]", "\n[[art]]"))
++            assertEquals(emptyList(), told.late() + told.hands(), right)
++        }
++    }
++
+     /** The chat alone opens the panel and does not tell the story of it yet. The gallery does, and it has every photo of a chat. */
+     @Test
+     fun withoutAGalleryAPanelWaits() {
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/StandStillTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/StandStillTest.kt
+index 9f590e00e..d58a50032 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/check/StandStillTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/StandStillTest.kt
+@@ -66,6 +66,19 @@ internal class StandStillTest {
+         assertEquals(emptyList(), told(LATE, ACTION.replace("retry", "optional"), release = true))
+     }
+ 
++    /** In the list of chats somebody has a row from his first line on, on every road that leads here. */
++    @Test
++    fun aChatThatHasNotBegunIsNothingToTouch() {
++        val kit = "targets = ['thread(sms-kit)']"
++        val line = "@ SMS · Kit\n10:01 Kit: Not yet.\n@ Nell\n"
++        val some = SOMETIMES.replace(COMES, line)
++        for (story in listOf(LATE.replace(COMES, line), some)) {
++            assertEquals(listOf(ERROR to STORY_ANSWER_WAITS), told(story, ACTION, first = kit, release = true))
++        }
++        val early = EARLY.replace(COMES, line)
++        assertEquals(emptyList(), told(early, ACTION, first = kit, release = true))
++    }
++
+     /** A chapter that was out before the rule goes free with what was found in it then, and never with this. */
+     @Test
+     fun noListOfOldFindingsOpensIt() {
+diff --git a/sim/src/test/kotlin/studio/sim/GreenLightTest.kt b/sim/src/test/kotlin/studio/sim/GreenLightTest.kt
+index 8e550a1c8..08f01f4f9 100644
+--- a/sim/src/test/kotlin/studio/sim/GreenLightTest.kt
++++ b/sim/src/test/kotlin/studio/sim/GreenLightTest.kt
+@@ -7,6 +7,8 @@ import org.junit.Rule
+ import org.junit.rules.TemporaryFolder
+ import studio.engine.director.Pace
+ import studio.engine.query.gallery
++import studio.engine.query.localToolOptions
++import studio.engine.query.searchOptions
+ import studio.engine.query.selectors
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+@@ -36,12 +38,53 @@ import kotlin.test.assertEquals
+ 
+ /**
+  * What a release lets through, a player can answer. Each small season asks one question until it is answered right, and
+- * the phone says whether the right answer is anywhere on it: as a row of the chats or as a picture.
++ * the phone says whether the right answer is anywhere on it: as a label of the list, as a row of the chats or as a picture.
+  */
+ @Suppress("MagicNumber")
+ internal class GreenLightTest {
+     @get:Rule val folder = TemporaryFolder()
+ 
++    /** After a while the phone lists what he can hand in there, and no other label. */
++    @Test
++    fun aListThatComesAfterAWhileIsNoHand() {
++        val asks = listOf("search", "cross").map { Ask(tool(it, LATER), STOP, LINE) }
++        assertEquals(listOf(REFUSED, REFUSED, PLAYS), (asks + Ask(tool("cross", LATER), PAPER, LINE)).map(::verdict))
++    }
++
++    /** A search that wants a message looks each label up first, also when its list lies open from the start. */
++    @Test
++    fun theListOfASearchForAMessageIsNoHand() =
++        assertEquals(
++            listOf(REFUSED, PLAYS),
++            listOf(LINE, FILES_APP).map { verdict(Ask(tool("search", OPEN), STOP, it)) },
++        )
++
++    /** A camera has its hand in a film. Nobody can lay it on the table of another tool. */
++    @Test
++    fun eachToolTakesItsOwnAnswersAndNoOthers() {
++        for (name in listOf("cross", "chain", "exhibit")) {
++            assertEquals(PLAYS, verdict(Ask(tool(name), LINE, PAPER)), name)
++            for (right in listOf(FILES_APP, "contact(nell)", "text(\"key\")", "time(10:00, 10:05)")) {
++                assertEquals(REFUSED, verdict(Ask(tool(name), right, PAPER)), "$name $right")
++            }
++        }
++        for (name in listOf("film", "leak", "place", "channel")) {
++            assertEquals(REFUSED, verdict(Ask(tool(name), FILES_APP, PAPER)), name)
++        }
++    }
++
++    /** Kit has not written yet, so there is no row of his to touch, unless they knew each other before. */
++    @Test
++    fun aChatThatHasNotBegunIsNoThingToTouch() {
++        val later = "@ Kit\n10:20 Kit: Not yet.\n"
++        val asks =
++            listOf(
++                CHAT,
++                "$CHAT, preexisting = true",
++            ).map { Ask(ACTION, "thread(kit)", FILES_APP, START to later, it) }
++        assertEquals(listOf(REFUSED, PLAYS), asks.map(::verdict))
++    }
++
+     /** A call, the feed of an app and an old conversation have no row that opens. */
+     @Test
+     fun aConversationThatNobodyOpensIsNoThingToTouch() {
+@@ -71,7 +114,21 @@ internal class GreenLightTest {
+         assertEquals(listOf(PLAYS, REFUSED, REFUSED, PLAYS, REFUSED, REFUSED), asks.map(::verdict))
+     }
+ 
++    /** What was thrown away lies in the bin until its days are over, and then nowhere. */
++    @Test
++    fun aPhotoThatThePhoneHasForgottenIsNoThingToTouch() {
++        val asks =
++            listOf("", "deleted = \"1 Mar 2031, 9.00\"", "deleted = \"1 Jan 2031, 9.00\"").flatMap { row ->
++                listOf(
++                    "file(gate)",
++                    "details(file(gate))",
++                ).map { Ask(ACTION, it, FILES_APP, photo = "asset = \"gate\"\n$row") }
++            }
++        assertEquals(listOf(PLAYS, PLAYS, PLAYS, PLAYS, REFUSED, REFUSED), asks.map(::verdict))
++    }
++
+     /** One question, and the [way] in which it is asked. */
++    @Suppress("LongParameterList") // All but the first three have a default.
+     private data class Ask(
+         val way: String,
+         val right: String,
+@@ -80,6 +137,8 @@ internal class GreenLightTest {
+         val around: Pair<String, String> = START to "",
+         /** How Kit stands in the cast. */
+         val kit: String = CHAT,
++        /** The row of his gallery. */
++        val photo: String? = null,
+     )
+ 
+     /** STUCK: a release lets it through, and the player looks for the right answer in vain. */
+@@ -106,11 +165,12 @@ internal class GreenLightTest {
+         for ((label, target) in listOf(RIGHT to ask.right, WRONG to ask.wrong)) {
+             rows += "[[choice.option]]\nat = \"$label\"\ntargets = ['$target']\n"
+         }
+-        if (PHOTO in before + after) {
++        val sent = ask.around.toList().any { PHOTO in it }
++        if (sent || ask.photo != null) {
+             root.resolve("files.toml").writeText(FILES)
+             val image = root.resolve("assets/img/e1").createDirectories().resolve("gate.webp")
+             Fixtures.repoRoot().resolve("titles/_fixtures/p59/assets/img/e1/pad.webp").copyTo(image)
+-            rows += ART
++            rows += ask.photo?.let { "[[photo]]\n$it\n" } ?: ART
+         }
+         season.resolve("e1.bind.toml").writeText(rows)
+         return root
+@@ -145,7 +205,7 @@ internal class GreenLightTest {
+         }
+     }
+ 
+-    /** Whether the right answer is anywhere on it. */
++    /** Whether the right answer is anywhere, however often he has tried and however long he has waited. */
+     private fun holds(
+         session: TitleSession,
+         made: EmittedTitle,
+@@ -158,7 +218,9 @@ internal class GreenLightTest {
+                 .interactions[asked.index]
+         val right = question.options.first()
+         assertEquals(RIGHT, right.label)
+-        return right.targets.single() in things(session, frame, made)
++        val local = session.localToolOptions(frame, PATIENCE, LONG)
++        val labels = asked.options + local + session.searchOptions(frame, PATIENCE, LONG)
++        return labels.any { it.label == RIGHT } || right.targets.single() in things(session, frame, made)
+     }
+ 
+     /** What an action can touch here: a row of the chats, or a picture that lies in the gallery. */
+@@ -180,8 +242,15 @@ internal class GreenLightTest {
+         const val START = "@ Nell\n10:00 Nell: Where is the key?\n+ P01 | The slip | A slip.\n"
+         const val RIGHT = "Right one"
+         const val WRONG = "Wrong one"
++        const val PATIENCE = 99
++        const val LONG = 999_999L
+         const val ACTION = "present = \"action\""
++        const val LATER = "optionDelayMs = 900"
++        const val OPEN = "optionPolicy = \"always\""
++        const val STOP = "control(recorder-stop)"
++        const val PAPER = "pin(P01)"
+         const val FILES_APP = "app(files)"
++        const val LINE = "message(nell, \"Where is\")"
+         const val PHOTO = "10:02 Nell: Look at my gate. [photo]\n"
+         const val KIT = "id = \"kit\", written = \"Kit\""
+         const val CHAT = "kind = \"CHAT\""
+@@ -226,5 +295,10 @@ assets = ["gate"]
+ aspect = "4:3"
+ alt = "A gate."
+ """
++
++        fun tool(
++            name: String,
++            rule: String = "",
++        ) = "present = \"tool\"\ntool = \"$name\"\n$rule"
+     }
+ }
+diff --git a/sim/src/test/kotlin/studio/sim/LastNightsPageTest.kt b/sim/src/test/kotlin/studio/sim/LastNightsPageTest.kt
+index 7cf46dc33..4140f6c7d 100644
+--- a/sim/src/test/kotlin/studio/sim/LastNightsPageTest.kt
++++ b/sim/src/test/kotlin/studio/sim/LastNightsPageTest.kt
+@@ -12,22 +12,26 @@ import kotlin.test.assertEquals
+ internal class LastNightsPageTest {
+     @get:Rule val folder = TemporaryFolder()
+ 
+-    /** A night with one post, and a morning in which Kit writes under it and then asks for [answer]. */
++    /** A night with one post, [between] days on which nobody writes, and a morning in which Kit writes under it and then asks for [answer]. */
+     private fun play(
+         answer: String,
+         likes: String,
++        between: Int = 0,
+     ): PlaytestResult {
+         val root = folder.newFolder().toPath().resolve("page")
+         val season = root.resolve("seasons/s1").createDirectories()
+-        root.resolve("title.toml").writeText(TITLE)
++        val quiet = List(between) { "@ Kit\n08:00 Kit: Nothing new.\n" }
++        val evenings = listOf("@ Board · Nell\n20:00 Nell: Home by nine.\n") + quiet + "$MORNING\n"
++        val list = List(evenings.size) { "{ id = \"e${it + 1}\", number = ${it + 1}, file = \"e${it + 1}.story\" }" }
++        root.resolve("title.toml").writeText(TITLE.replace("EPISODES", list.joinToString()))
+         root.resolve("cast.toml").writeText(CAST)
+-        season
+-            .resolve(
+-                "e1.story",
+-            ).writeText("= EP 1 | One | 3 Mar 2031 | One\n@ Board · Nell\n20:00 Nell: Home by nine.\n! End\n")
++        for ((day, lines) in evenings.withIndex()) {
++            val name = "Day ${day + 1}"
++            val script = "= EP ${day + 1} | $name | ${day + 3} Mar 2031 | $name\n$lines! End\n"
++            season.resolve("e${day + 1}.story").writeText(script)
++        }
+         season.resolve("e1.bind.toml").writeText("$POST\nlikes = [{ at = \"3 Mar 2031, 20.00\", count = 3 }$likes]\n")
+-        season.resolve("e2.story").writeText("= EP 2 | Two | 4 Mar 2031 | Two\n$MORNING\n! End\n")
+-        season.resolve("e2.bind.toml").writeText(COMMENT + ASK.replace("ANSWER", answer))
++        season.resolve("e${evenings.size}.bind.toml").writeText(COMMENT + ASK.replace("ANSWER", answer))
+         val made = EmittedTitle(root, folder.newFolder().toPath())
+         return Playtest(made.inputs.title, made.episodes, emptyList()).run(20, 1)
+     }
+@@ -36,18 +40,25 @@ internal class LastNightsPageTest {
+     fun whatTheCompilerLetsAWriterAskOfItIsInHisHand() {
+         val overNight = ", { at = \"4 Mar 2031, 07.00\", count = 12 }"
+         for (answer in listOf("post(home)", "comment(whom)")) {
+-            for (likes in listOf("", overNight)) {
+-                val season = play(answer, likes)
+-                assertEquals(List(2) { mapOf(Stop.ENDED to 20) }, season.report.stops, "$answer$likes")
+-                assertEquals(
+-                    AskedProof("s1.e2:6", 20, listOf(1), 0, null),
+-                    season.proofs.flatten().single(),
+-                    "$answer$likes",
+-                )
+-            }
++            for (likes in listOf("", overNight)) assertAnswered(play(answer, likes), 2, "$answer$likes")
+         }
+     }
+ 
++    /** The page still has it, whatever the evenings between them brought. */
++    @Test
++    fun whatIsTwoNightsOldIsInHisHandToo() {
++        for (answer in listOf("post(home)", "comment(whom)")) assertAnswered(play(answer, "", between = 1), 3, answer)
++    }
++
++    private fun assertAnswered(
++        season: PlaytestResult,
++        evenings: Int,
++        what: String,
++    ) {
++        assertEquals(List(evenings) { mapOf(Stop.ENDED to 20) }, season.report.stops, what)
++        assertEquals(AskedProof("s1.e$evenings:6", 20, listOf(1), 0, null), season.proofs.flatten().single(), what)
++    }
++
+     private companion object {
+         const val POST = "[[post]]\nid = \"home\"\nat = 'message(page, \"Home by nine\")'"
+         const val COMMENT = "[[comment]]\nid = \"whom\"\non = \"home\"\nat = 'message(page, \"With whom\")'\n"
+@@ -74,18 +85,19 @@ id = "page"
+ name = "Page"
+ version = 1
+ engineApi = 1
+-apps = [{ id = "chat", kind = "chat", label = "Chats" }, { id = "board", kind = "social", label = "Board" }]
++apps = [{ id = "chat", kind = "chat", label = "Chats" }, { id = "wall", kind = "social", label = "Wall" }, { id = "board", kind = "social", label = "Board" }]
+ [[seasons]]
+ id = "s1"
+ name = "One"
+-episodes = [{ id = "e1", number = 1, file = "e1.story" }, { id = "e2", number = 2, file = "e2.story" }]
++episodes = [EPISODES]
+ [vocab]
+ tools = { FIND = "search" }
+-appNames = ["Board"]
++appNames = ["Wall", "Board"]
+ """
+         const val CAST = """
+ contacts = [{ id = "me", name = "ME", kind = "ME" }, { id = "nell", name = "Nell" }, { id = "kit", name = "Kit" }]
+ threads = [
++  { id = "wall", written = "Wall · Kit", title = "Kit", kind = "APP", host = "wall", members = ["me", "kit"] },
+   { id = "page", written = "Board · Nell", title = "Nell", kind = "APP", host = "board", members = ["me", "nell", "kit"] },
+   { id = "kit", written = "Kit", title = "Kit", kind = "CHAT", host = "chat", members = ["me", "kit"] },
+ ]
