@@ -29,7 +29,7 @@ internal fun Execution.submit(input: Input.Submit): String? {
     if (input.saved && !holdsMessage(input)) return "Message is not saved"
     if (target is Target.Pick) return pickNumbered(def, target, index)
     val selected = availableSelection(target, input.seq)
-    val option = selected?.let { def.answering(it, world.pending.attempt(index).tried) } ?: return miss(input)
+    val option = selected?.let { def.answering(it, world.pending.attempt(index).tried, recorded) } ?: return miss(input)
     return pick(Input.Choose(index, option), world.given(def, option, selected))
 }
 
@@ -140,9 +140,15 @@ private fun EpisodePack.comparisonUnavailable(fields: JsonObject): Boolean {
     }
 }
 
-/** Hours fit each other nearly on two nights, so the very hours that a writer named go before those that only fit. */
-internal fun InteractionDef.matchingOption(target: Target): Int? {
-    val named = options.indexOfFirst { target is Target.Time && target in it.targets }
+/**
+ * Hours fit each other nearly on two nights, so the very hours that a writer named go before those that only fit. [early]: a
+ * journal without the option knew only what fits, and his evening stands on that.
+ */
+internal fun InteractionDef.matchingOption(
+    target: Target,
+    early: Boolean = false,
+): Int? {
+    val named = options.indexOfFirst { target is Target.Time && !early && target in it.targets }
     if (named in options.indices) return named
     return options.indexOfFirst { option -> option.targets.any { it.matches(target) } }.takeIf { it in options.indices }
 }

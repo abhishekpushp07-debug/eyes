@@ -152,7 +152,7 @@ internal class ClockAction(
     fun tap(dot: ClockDot) {
         val start = clock.start
         if (!clock.tap(dot)) return
-        if (start != null && dot != start) select(start, dot) else select(clock.start)
+        if (start != null && dot != start && clock.start == null) select(start, dot) else select(clock.start)
     }
 
     fun drag(

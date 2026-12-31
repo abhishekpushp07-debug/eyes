@@ -57,15 +57,18 @@ internal fun EpisodePack.register(file: FileDef): FileContent.Log.Table? {
 internal fun List<StoryClock>.stretches(): List<Target.Time> =
     zipWithNext { above, below -> Target.Time(above, below) }.filter { it.from != it.to }
 
-/** The day comes from the file, and an hour that goes backwards is the next day. */
-internal fun List<StoryClock>.from(date: StoryDate): List<StoryInstant> {
-    var last = StoryInstant(date, StoryClock(MIDNIGHT))
-    return map { hour ->
-        val here = StoryInstant(last.date, hour)
-        last = if (here < last) here + DAY else here
-        last
+/** How many midnights lie before each line. An hour that goes backwards is the next day. */
+internal fun List<StoryClock>.nights(): List<Int> {
+    var night = FIRST
+    return mapIndexed { line, hour ->
+        if (line > FIRST && hour.minuteOfDay < get(line.dec()).minuteOfDay) night++
+        night
     }
 }
 
-private const val MIDNIGHT = 0
+/** The day comes from the file. */
+internal fun List<StoryClock>.from(date: StoryDate): List<StoryInstant> =
+    zip(nights()) { hour, night -> StoryInstant(date, hour) + night * DAY }
+
+private const val FIRST = 0
 private const val DAY = 1_440L

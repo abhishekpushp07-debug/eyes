@@ -62,7 +62,7 @@ internal class ClockQuestion private constructor(
     private val points = artifact?.statements.orEmpty().points()
     private val model = ClockModel(points.associateWith { it.at.epochMinute })
     private var selection = ClockSurface(model)
-    private val representable = points.fitsClock()
+    private val representable = points.fitsClock(artifact?.register == true)
     val dots: PersistentList<ClockDot> get() = if (live()) points else persistentListOf()
     val statements: PersistentList<ClockStatement>
         get() = artifact?.statements?.takeIf { live() } ?: persistentListOf()
@@ -96,8 +96,11 @@ internal class ClockQuestion private constructor(
 
     fun tap(dot: ClockDot): Boolean {
         if (!intervals) return false
-        if (dot != selection.start) return selection.tap(dot, ::submit)
+        val first = selection.start
+        if (dot != first && (first == null || model.interval(first, dot) != null)) return selection.tap(dot, ::submit)
         selection = ClockSurface(model)
+        // Farther than a day from the first one: this one is the first now.
+        if (dot != first) selection.begin(dot)
         return true
     }
 
@@ -138,8 +141,12 @@ private fun List<ClockStatement>.points(): PersistentList<ClockDot> =
         listOfNotNull(row.at, row.until).distinct().map { ClockDot(index, it) }
     }.toPersistentList()
 
-/** Target.Time has no date. Never fold a day or a longer span into a shorter interval. */
-private fun List<ClockDot>.fitsClock(): Boolean = size >= PAIR && maxOf { it.at } - minOf { it.at } < DAY
+/**
+ * Target.Time has no date. Never fold a day or a longer span into a shorter interval. A register may be longer, and there
+ * the model asks it of each stretch.
+ */
+private fun List<ClockDot>.fitsClock(register: Boolean): Boolean =
+    size >= PAIR && (register || maxOf { it.at } - minOf { it.at } < DAY)
 
 private fun SessionState.ready() =
     status == SessionStatus.PLAYING && director.mode == DirectorMode.IDLE &&
