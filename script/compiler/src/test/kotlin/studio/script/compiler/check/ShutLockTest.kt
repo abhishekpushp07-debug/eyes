@@ -187,7 +187,7 @@ class ShutLockTest {
                 (others.toList() + "garage").joinToString("") { lock(it, "What opens the $it") } +
                     ASKED.replace(CAR, ways) + PAPERS + papers,
             files =
-                ExamTitle().files.mapValues { (name, text) ->
+                stuck.files.mapValues { (name, text) ->
                     if (name ==
                         "files.toml"
                     ) {
