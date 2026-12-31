@@ -172,6 +172,10 @@ public class RevealLoop(
         mailbox.trySend { cover(on) }
     }
 
+    internal fun readOn(slowly: Boolean) {
+        mailbox.trySend { this.readOn(slowly) }
+    }
+
     internal fun setTimePolicy(policy: TimePolicy) {
         mailbox.trySend { changeTimePolicy(policy) }
     }

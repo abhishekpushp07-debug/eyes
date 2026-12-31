@@ -72,6 +72,10 @@ internal class Playback(
     var typingMs = ZERO_MS
     var midLock = false
 
+    /** How long the last words of the evening stay, while they do. And how much longer, because he still reads. */
+    var lastWordsMs = ZERO_MS
+    var readOnMs = ZERO_MS
+
     /** The next in the queue belongs to a scene. */
     var sceneNext = false
 

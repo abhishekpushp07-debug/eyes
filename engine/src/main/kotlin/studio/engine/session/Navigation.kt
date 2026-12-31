@@ -81,6 +81,7 @@ internal fun RevealLoop.navigate(intent: Intent) {
         is Intent.Unlock -> unlock(intent.notice)
         is Intent.SetPace -> setPace(intent.pace)
         is Intent.Covered -> covered(intent.on)
+        is Intent.ReadOn -> readOn(intent.slowly)
         Intent.Hurry -> hurry()
         Intent.Resume -> resume()
         Intent.Pause -> pause()

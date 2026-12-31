@@ -52,7 +52,7 @@ private fun Playback.enqueueHandOver(
     queue.add { layDown(step, change) }
 }
 
-private fun Playback.reading(row: Item): Long {
+internal fun Playback.reading(row: Item): Long {
     val text = ((row as? Item.Bubble)?.body as? Body.Text)?.text
     return text?.let(pacing::readingFor) ?: readingAfter(row)
 }

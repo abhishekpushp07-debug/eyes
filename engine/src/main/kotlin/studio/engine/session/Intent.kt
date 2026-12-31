@@ -41,6 +41,14 @@ public sealed interface Intent {
         val target: Target,
     ) : Intent
 
+    /**
+     * His finger lies on the last lines of an evening, or a voice still says them: their time begins anew, and [slowly] it is
+     * twice as long. At any other moment it changes nothing.
+     */
+    public data class ReadOn(
+        val slowly: Boolean,
+    ) : Intent
+
     /** One post, story or reel was opened. It only looks different from then on, never a story action. */
     public data class Watch(
         val playback: Long,
