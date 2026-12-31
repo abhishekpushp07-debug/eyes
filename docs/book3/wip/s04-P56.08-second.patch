@@ -1,4 +1,4 @@
-P56.08, second half. Base 30fe43adf. Compiler, command line and simulator run on it now; its breaks have not.
+P56.08, second half, base 30fe43adf. The four test classes ran 28 / 1, that one (aFilmAndAPictureInTheWordsOfAnAnswer) is mended since, NOT RUN. First step: STUDIO_PURE=1 g.sh :script:compiler:test :script:cli:test :sim:test, then breaks.py with s04-breaks/p5608-holes.py (34).
 diff --git a/docs/book3/wip/s04-breaks/p5608-holes.py b/docs/book3/wip/s04-breaks/p5608-holes.py
 index 105f6d0e6..fab50eb93 100644
 --- a/docs/book3/wip/s04-breaks/p5608-holes.py

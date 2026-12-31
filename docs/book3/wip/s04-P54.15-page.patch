@@ -1,12 +1,13 @@
-P54.15 (helper A). Red before; not run after.
+P54.15, base 9a3c58adc. Red before the mend; NOT RUN after it. First step: merge book3/s04, the FilmPage classes, then breaks.py surfaces s04-tools/a/page.py.
 diff --git a/docs/book3/wip/s04-tools/a/page.py b/docs/book3/wip/s04-tools/a/page.py
 new file mode 100644
-index 000000000..72e5eefd7
+index 000000000..c47584b3b
 --- /dev/null
 +++ b/docs/book3/wip/s04-tools/a/page.py
-@@ -0,0 +1,62 @@
+@@ -0,0 +1,66 @@
 +"""Every break of the film page, its answers and its lists in one compile: the 43 of three.py that belong to the page, x16, x22, then PAGE, which nobody had
-+thought of before. OLD=1 leaves out the tests that were written for PAGE, so that one sees which of them no older test noticed."""
++thought of before. OLD=1 leaves out the tests that were written for PAGE, so that one sees which of them no older test noticed. QUICK=1 leaves out the three
++classes that take 50 of 80 seconds: run all with it, and then ONLY what stood without it."""
 +import os
 +from pathlib import Path
 +TOOLS = Path("docs/book3/wip/s04-tools").resolve()
@@ -67,8 +68,11 @@ index 000000000..72e5eefd7
 +for cut in PAGE:
 +    take(cut, f"{HOME}/{cut[1]}.kt", FILM)
 +WHERE["end"] = len(CUTS)
++if os.environ.get("QUICK"):
++    slow = {P + x for x in ("FilmStripTest", "FilmAgainTest", "FilmAnswerTest")}
++    TESTS = {key: [t for t in tests if t not in slow] for key, tests in TESTS.items()}
 diff --git a/docs/book3/wip/s04-tools/a/x16.py b/docs/book3/wip/s04-tools/a/x16.py
-index 91cd855c8..9fee0b501 100644
+index 91cd855c8..a225d8ff1 100644
 --- a/docs/book3/wip/s04-tools/a/x16.py
 +++ b/docs/book3/wip/s04-tools/a/x16.py
 @@ -1,14 +1,14 @@
@@ -94,7 +98,7 @@ index 91cd855c8..9fee0b501 100644
   ("no fingertip, a picture runs", "p", "val down = at ?: return false", "val down = at ?: return {on}"),
   ("the page stays while it is on its way", "g", "?: last", "?: last.takeIf { {off} }"),
 - ("closed when he leaves", "g", "onDispose(playback::close)", "onDispose { if ({off}) playback.close() }"),
-+ ("closed when he leaves", "q", "onDispose(opened::close)", "onDispose { if ({off}) opened.close() }"),
++ ("closed when he leaves", "q", "onDispose(opened::close)", "opened.let { was -> onDispose { if ({off}) was.close() } }"),
   ("both films together", "g", "if (films.size > ONE)", "if (films.size > ONE && {off})"),
 - ("broken asks with the list", "g", "if (state is PlaybackState.Failed)", "if (state is PlaybackState.Failed && {off})"),
 + ("a broken film goes on in its stills", "q", "if (gone) open(stillVideo())", "if (gone && {off}) open(stillVideo())"),

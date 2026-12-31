@@ -1,4 +1,4 @@
-P54.23 (helper C, commit aca8ae460). Its breaks run now.
+P54.23, base 6a4b77aeb. 19 tests, 2 RED: P54WiringTest.aFilmIsOpenOnlyWhileItsPageLetsItMove and aPictureHeHasSeenIsThereAtOnceOnTheNextPage, in the test itself; both edited since, NOT RUN. First step: run P54WiringTest, then the 17 breaks of s04-tools/wired.py.
 diff --git a/app/src/test/kotlin/studio/app/book3/FilmLifeTest.kt b/app/src/test/kotlin/studio/app/book3/FilmLifeTest.kt
 index 4a42371f7..b5b300d38 100644
 --- a/app/src/test/kotlin/studio/app/book3/FilmLifeTest.kt
@@ -25,15 +25,13 @@ index 4a42371f7..b5b300d38 100644
  
      private fun film(name: String): ClipPlayback =
 diff --git a/app/src/test/kotlin/studio/app/book3/P54WiringTest.kt b/app/src/test/kotlin/studio/app/book3/P54WiringTest.kt
-index 1d37268a5..4c5027d21 100644
+index 1d37268a5..c6c90be68 100644
 --- a/app/src/test/kotlin/studio/app/book3/P54WiringTest.kt
 +++ b/app/src/test/kotlin/studio/app/book3/P54WiringTest.kt
-@@ -1,32 +1,55 @@
+@@ -1,32 +1,54 @@
  package studio.app.book3
  
 +import android.view.TextureView
-+import android.view.View
-+import android.view.ViewGroup
  import androidx.activity.ComponentActivity
  import androidx.activity.compose.setContent
  import androidx.compose.foundation.layout.Box
@@ -46,6 +44,7 @@ index 1d37268a5..4c5027d21 100644
  import androidx.compose.ui.Modifier
  import androidx.compose.ui.unit.IntSize
  import androidx.compose.ui.unit.dp
++import androidx.core.view.allViews
 +import kotlinx.coroutines.CoroutineDispatcher
 +import kotlinx.coroutines.Dispatchers
  import org.junit.Rule
@@ -84,39 +83,24 @@ index 1d37268a5..4c5027d21 100644
  import kotlin.test.assertNull
  
  @RunWith(RobolectricTestRunner::class)
-@@ -55,9 +78,24 @@ internal class P54WiringTest {
+@@ -55,9 +77,12 @@ internal class P54WiringTest {
              running = true
              frames.step()
              assertEquals(PlaybackState.Playing, engine.at(ClipRole.MAIN)?.state?.value)
-+            assertEquals(
-+                1,
-+                owner
-+                    .get()
-+                    .window.decorView
-+                    .windows(),
-+            )
++            frames.step()
++            assertEquals(1, owner.get().windows())
              running = false
              frames.step()
              assertNull(engine.at(ClipRole.MAIN))
-+            assertEquals(
-+                0,
-+                owner
-+                    .get()
-+                    .window.decorView
-+                    .windows(),
-+                "a poster needs no window of a film",
-+            )
++            assertEquals(0, owner.get().windows(), "a poster needs no window of a film")
              running = true
              frames.step()
              here = false
-@@ -66,6 +104,68 @@ internal class P54WiringTest {
+@@ -66,6 +91,69 @@ internal class P54WiringTest {
          }
      }
  
-+    private fun View.windows(): Int {
-+        val inside = this as? ViewGroup ?: return if (this is TextureView) 1 else 0
-+        return (0 until inside.childCount).sumOf { inside.getChildAt(it).windows() }
-+    }
++    private fun ComponentActivity.windows() = window.decorView.allViews.count { it is TextureView }
 +
 +    /** Without the title's sound there is no player. A film that nobody could show is asked by the card. */
 +    @Test
@@ -134,14 +118,18 @@ index 1d37268a5..4c5027d21 100644
 +    /** He touches the poster in the conversation, and the page of the film opens on it without an empty moment. */
 +    @Test
 +    fun aPictureHeHasSeenIsThereAtOnceOnTheNextPage() {
-+        val stills = FilmStills(BenchFiles(title, app.graph.packs, Dispatchers.Unconfined), Dispatchers.Unconfined)
++        val stills = FilmStills(BenchFiles(title, app.graph.packs, Dispatchers.IO), Dispatchers.IO)
 +        var page by mutableStateOf("the conversation")
 +        val seen = mutableMapOf<String, List<Boolean>>()
 +        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
 +            owner.get().setContent {
 +                key(page) { seen[page] = seen[page].orEmpty() + (stills.picture("street-poster") != null) }
 +            }
-+            repeat(5) { frames.step() }
++            repeat(4_000) {
++                if (seen[page]?.last() == true) return@repeat
++                frames.step()
++                Thread.sleep(1)
++            }
 +            assertEquals(true, seen[page]?.last())
 +            page = "the film"
 +            repeat(5) { frames.step() }

@@ -1,4 +1,4 @@
-P54.17 and P54.18 (helper B, commit 72d6d09cb). The wall classes ran, the last run is not through; not broken by a stranger yet.
+P54.17 and P54.18, commit 72d6d09cb on 38b780b9e. GREEN: 270 named tests of :surfaces and :script:model, 0 failed, checkGenericity and checkPurity. On the old code 35 of 48 are red. First step: somebody who did not build it breaks it, then :surfaces whole in two halves.
 diff --git a/docs/book3/wip/s04-tools/a/reach.py b/docs/book3/wip/s04-tools/a/reach.py
 new file mode 100644
 index 000000000..d10e16f23
