@@ -21,8 +21,9 @@ fun PrefetchPolicy.videoDecision(
     active: Transfer? = null,
 ): Decision = with(facts) {
     if (active != null) {
-        if (active.current || !active.file.isVideoUnit()) return Decision.Idle
-        if (active.file != companion?.key) return Decision.CancelPartial(active.file)
+        if (!active.file.isVideoUnit()) return Decision.Idle
+        // The reserved companion namespace stays optional even if a coordinator marks it current.
+        if (active.current || active.file != companion?.key) return Decision.CancelPartial(active.file)
     }
     val key = companion?.key ?: return Decision.Idle
     if (!key.isVideoUnit()) return Decision.Idle

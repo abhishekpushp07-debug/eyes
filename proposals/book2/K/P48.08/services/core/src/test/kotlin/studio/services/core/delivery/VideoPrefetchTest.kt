@@ -68,6 +68,29 @@ class VideoPrefetchTest {
         }
     }
 
+    @Test fun aCurrentFlagCannotKeepARetiredCompanionAlive() {
+        val next = optional.copy(key = optional.key.copy(version = "v2"))
+        val replacement = base.copy(key = base.key.copy(version = "v2"))
+        val upgraded = facts.copy(catalogue = mapOf(2 to listOf(replacement)))
+        val old = Transfer(optional.key, current = true)
+        for (offer in listOf(next, null, optional)) {
+            assertEquals(Decision.CancelPartial(old.file), policy.videoDecision(upgraded, offer, true, false, old))
+            val required = Transfer(base.key, current = true)
+            assertEquals(Decision.Idle, policy.videoDecision(upgraded, offer, true, false, required))
+        }
+        assertEquals(Decision.Idle, policy.videoDecision(upgraded, optional, true, false))
+        assertEquals(Decision.Fetch(next.key, false), policy.videoDecision(upgraded, next, true, false))
+    }
+
+    @Test fun aCompanionCannotUseCurrentTransferPrivileges() {
+        val promoted = Transfer(optional.key, current = true)
+        for (network in Network.entries) {
+            val now = facts.copy(network = network, allowMetered = true)
+            assertEquals(Decision.CancelPartial(promoted.file), policy.videoDecision(now, optional, true, false, promoted))
+        }
+        assertEquals(Decision.Idle, policy.videoDecision(facts, optional, true, false, promoted.copy(current = false)))
+    }
+
     @Test fun activeVideoStopsOnLostWifiLiteOrPressureAndEvictsBeforeBase() {
         val active = Transfer(optional.key, false)
         val cancel = Decision.CancelPartial(optional.key)
