@@ -1,6 +1,7 @@
 package studio.script.compiler.check
 
 import org.junit.Test
+import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.compiler.bind.WrittenTitle
 import studio.script.compiler.bind.shown
@@ -69,16 +70,16 @@ internal class LastSceneTrapsTest {
         )
     }
 
-    /** One end has more last scenes than anybody can count roads for. Then nobody can vouch for it. */
+    /** One end has more last scenes than anybody can count roads for. A draft says so, and a release waits (NotCheckedTest). */
     @Test
     fun whatIsTooMuchToWalkIsSaidAloud() {
         val title =
             remembering {
                 "% IF WROTE-KEPT+N$it | Number $it\n@ Lodd\n23:33 Lodd: I still think of number $it.\n% END\n"
             }.change(EVENING, MUSEUM to "")
-        val found = title.season().problems.single { "Not proven" in it.message }
-        assertEquals(Severity.ERROR, found.severity)
-        assertContains(found.message, "Nobody can say whether every ending has a last scene")
+        val found = title.season().problems.single { it.code == ProblemCode.STORY_NOT_CHECKED }
+        assertEquals(Severity.WARNING, found.severity)
+        assertContains(found.message, "Does each ending show a scene of its own")
     }
 
     private fun remembering(rows: (Int) -> String): WrittenTitle {
