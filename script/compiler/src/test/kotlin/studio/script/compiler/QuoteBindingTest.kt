@@ -225,12 +225,8 @@ internal class QuoteBindingTest {
         val all = (ONE..MANY).joinToString("+") { "F$it" }
         val problems = season(second = behind(all).replace("% IF", "$asks% IF")).problems
         problems
-            .single { it.code == ProblemCode.BIND_CLAUSE_INVALID }
-            .isWarning(
-                ProblemCode.BIND_CLAUSE_INVALID,
-                "Too many roads lead here",
-                "See that this line makes sense alone",
-            )
+            .single { it.code == ProblemCode.STORY_NOT_CHECKED }
+            .isWarning(ProblemCode.STORY_NOT_CHECKED, "more roads lead here", "Does his paper always say \"knew\"")
     }
 
     @Test

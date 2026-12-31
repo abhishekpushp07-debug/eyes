@@ -122,22 +122,22 @@ class StoppedHalfWayTest {
 
     private fun steps(run: (Path, Disk) -> Unit): Int = everyStop { run(title(), it) }
 
+    private val drafts by lazy { temporary.newFolder().toPath() }
+
+    private fun draft(
+        number: Int,
+        text: String,
+    ) = ChapterFile(number, drafts.resolve("$text.txt").also { it.writeText(text) })
+
+    private fun season(): Path =
+        temporary.newFolder().toPath().resolve("s1").also {
+            Seal.take(listOf(draft(1, "one"), draft(2, "two")), it)
+            it.resolve("e1.bind.toml").writeText("mine")
+        }
+
     /** Two chapters come in, one of them anew. The seal always fits what lies there. */
     @Test
     fun chaptersAndTheirSealStopTogether() {
-        val drafts = temporary.newFolder().toPath()
-
-        fun draft(
-            number: Int,
-            text: String,
-        ) = ChapterFile(number, drafts.resolve("$text.txt").also { it.writeText(text) })
-
-        fun season() =
-            temporary.newFolder().toPath().resolve("s1").also {
-                Seal.take(listOf(draft(1, "one"), draft(2, "two")), it)
-                it.resolve("e1.bind.toml").writeText("mine")
-            }
-
         fun Path.anew(disk: Disk) = Seal.take(listOf(draft(2, "two again"), draft(3, "three")), this, setOf(2), disk)
         val old = season().state()
         val new = season().also { it.anew(Disk()) }.state()

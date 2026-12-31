@@ -79,6 +79,7 @@ internal class RoadThingsTest {
     private val here = FileVisibility.AtAnchor(FileOrigin(base.header.season, base.header.episode), THING)
 
     /** [thing] stands behind the flag that the second answer sets, or [told] comes with that answer. Then only [target] will do. */
+    @Suppress("LongParameterList") // One for each way a thing can come.
     private class Way(
         val target: Target,
         val thing: List<Op> = emptyList(),
