@@ -1,6 +1,8 @@
 package studio.surfaces.search
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.saveable.SaverScope
@@ -12,12 +14,23 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.kernel.PhoneId
+import studio.kernel.SeasonId
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.surfaces.SpokenScreen
 import studio.surfaces.activate
@@ -68,6 +81,31 @@ internal class SearchAgainTest : ConversationFixture() {
             }
         }
 
+    /** Nothing of the first search is an answer to the second, or to the same question of a story that is begun again. */
+    @Test
+    fun theNextQuestionAndANewBeginningAreAnotherSearch() =
+        playing(title(), twoSearches()).use { run ->
+            fun asked() =
+                run.director.state.value.interaction
+                    ?.index
+            search(run, SaveableStateRegistry(null) { true }) {
+                type("hatch")
+                assertEquals(ASKED to listOf("hatch"), asked() to standing())
+                run.director.intent(Intent.Play(Input.Submit(ASKED, Target.Message(chat.id, TERM))))
+                run.advanceUntilIdle()
+                advance(SETTLED)
+                assertEquals(NEXT to listOf(""), asked() to standing())
+                run.director.intent(Intent.StartEpisode(EVENING))
+                focus(run)
+                advance(SETTLED)
+                type("hatch")
+                run.director.intent(Intent.StartEpisode(EVENING))
+                focus(run)
+                advance(SETTLED)
+                assertEquals(ASKED to listOf(""), asked() to standing())
+            }
+        }
+
     @Test
     fun anotherPhoneInHisHandIsAnotherSearch() {
         val left = saved(PhoneId("ash"))
@@ -92,6 +130,15 @@ internal class SearchAgainTest : ConversationFixture() {
         assertNull(restored(saved(null), null)?.time)
     }
 
+    private fun twoSearches(): EpisodePack {
+        val header = PackHeader(title().manifest.id, SeasonId("s"), EVENING, "", date, "")
+        val line = Op.Say(sender.id, Body.Text(TERM), at)
+        val ops = listOf(Op.Enter(context), line, Op.Ask(ASKED), Op.Ask(NEXT), Op.Lock("", true))
+        val right = OptionDef("B", targets = listOf(Target.Message(chat.id, TERM)))
+        val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "A", null, listOf(right))
+        return EpisodePack(header, ops, listOf(ask, ask))
+    }
+
     private fun saved(
         phone: PhoneId?,
         set: SearchMemory.() -> Unit = {},
@@ -114,9 +161,11 @@ internal class SearchAgainTest : ConversationFixture() {
     ) {
         val feedback = SearchFeedback(run.director)
         val plugin = searchSurface(run.director, title(), EmptyCoroutineContext, { _, _ -> error("No jump") }, feedback)
-        val request = SurfaceRequest(plugin.kind, checkNotNull(run.director.state.value.interaction))
         spokenScreen({
-            CompositionLocalProvider(LocalSaveableStateRegistry provides table) { plugin.Surface(request, NoAnswer) }
+            val frame by run.director.state.collectAsState()
+            CompositionLocalProvider(LocalSaveableStateRegistry provides table) {
+                frame.interaction?.let { plugin.Surface(SurfaceRequest(plugin.kind, it), NoAnswer) }
+            }
         }, play)
     }
 
@@ -151,6 +200,8 @@ internal class SearchAgainTest : ConversationFixture() {
     private companion object {
         const val SETTLED = 500L
         const val ASKED = 0
+        const val NEXT = 1
+        const val EVENING = 1
         const val LATER = "+10"
         val CLOCK = Regex("[0-9]{2}:[0-9]{2}")
     }
