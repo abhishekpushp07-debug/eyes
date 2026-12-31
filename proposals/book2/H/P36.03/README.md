@@ -136,3 +136,33 @@ With matching digests, change the 2 × 2 picture to 3 × 2 or 2 × 4 and retain
 the 1 × 1 depth header. Both fail. A 1 × 2 header fits the latter. Missing,
 misplaced and stale headers fail too. This tests the join with synthetic
 facts. Header parsing, decoded sample checks and pack integration are separate.
+
+## Measured manifest boundary
+
+Use the optional manifest/main adapter in the compiler module with src/main.
+Call verifyManifestRelease with the complete AssetManifest.files from one
+successful collection, before reducing paths to IDs. Preserve upstream
+diagnostics. It checks the ledger dimensions against each measured AssetFile
+and takes depth facts directly from that same inventory. The caller still
+owns pack decoding, staging stability and final release wiring.
+
+For a focused JVM check, set COMPILER_CP to the existing compiler classes
+and their runtime classpath from technical revision 5318a2bc. Use the same
+LIB and Kotlin installation as above, from the repository root.
+
+```bash
+set -eu
+p=proposals/book2/H/P36.03
+out=$(mktemp -d)
+trap 'rm -rf -- "$out"' EXIT
+cp="$COMPILER_CP:$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
+java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 \
+  -classpath "$cp" -d "$out" "$p/src/main" "$p/manifest"
+java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.report.ManifestReleaseTest
+```
+
+In matchingDigestCannotValidateStaleDimensions the measured record says
+4 × 4. Keep the staged byte, credit, digest and packed ID unchanged and
+supply a 3 × 4 ledger row. A digest-only projection loses this mismatch.
+The adapter rejects it, duplicate paths and a companion of the wrong kind.
+These are synthetic record checks. They supply no decoder or release evidence.

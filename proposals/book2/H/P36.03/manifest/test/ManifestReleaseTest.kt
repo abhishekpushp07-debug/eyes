@@ -1,0 +1,65 @@
+package studio.script.compiler.report
+
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.script.compiler.emit.AssetFacts
+import studio.script.compiler.emit.AssetFile
+import java.nio.file.Files
+import java.security.MessageDigest
+import java.util.HexFormat
+
+class ManifestReleaseTest {
+    @get:Rule val temp = TemporaryFolder()
+    private val path = "assets/img/e2/sample.webp"
+
+    private fun file(name: String, kind: String, side: Int): AssetFile {
+        val bytes = byteArrayOf(side.toByte())
+        val target = temp.root.toPath().resolve(name)
+        Files.createDirectories(target.parent)
+        Files.write(target, bytes)
+        val hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+        return AssetFile(name, kind, bytes.size.toLong(), hash, AssetFacts(side, side))
+    }
+
+    private fun verify(files: List<AssetFile>, image: AssetFile, width: Int = 4, depth: Boolean = false): Boolean {
+        val root = temp.root.toPath()
+        val sidecar = root.resolve("provenance/img/e2/sample.asset.toml")
+        Files.createDirectories(sidecar.parent)
+        Files.writeString(sidecar, """
+            source = "stock"
+            maker = "fixture"
+            licence = "test"
+            date = "2026-01-01"
+            input_sha256 = "${image.sha256}"
+            output_sha256 = "${image.sha256}"
+        """.trimIndent())
+        val row = AssetsLedger.Image(path, "test", image.size, width, 4, image.sha256, true, false, depth)
+        return AssetsLedger.verifyManifestRelease(
+            root.resolve("build"), root, listOf(row), files, files.associate { it.id to it.sha256 },
+            sequenceOf(mapOf("path" to path)).constrainOnce(),
+        )
+    }
+
+    @Test fun matchingDigestCannotValidateStaleDimensions() {
+        val image = file(path, "image", 4)
+        check(verify(listOf(image), image))
+        check(!verify(listOf(image), image, width = 3))
+    }
+
+    @Test fun duplicatePathsMustNotCollapseBeforeVerification() {
+        val image = file(path, "image", 4)
+        check(!verify(listOf(image, image), image))
+    }
+
+    @Test fun companionFactsComeFromTheSameManifest() {
+        val image = file(path, "image", 4)
+        val depth = file("assets/img/e2/sample.depth.webp", "depth", 2)
+        fun accepts(other: AssetFile) = verify(listOf(other, image), image, depth = true)
+        check(accepts(depth))
+        check(!accepts(depth.copy(kind = "image")))
+        check(!accepts(depth.copy(facts = AssetFacts(2, 1))))
+        check(!accepts(depth.copy(path = "assets/img/e3/sample.depth.webp")))
+        check(!verify(listOf(image, depth), image))
+    }
+}
