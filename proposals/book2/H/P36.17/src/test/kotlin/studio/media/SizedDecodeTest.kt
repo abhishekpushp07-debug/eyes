@@ -15,6 +15,7 @@ import studio.media.image.SizedDecode.Picture
 import studio.media.image.SizedDecode.Raster
 import studio.media.image.SizedDecode.Request
 import studio.media.image.SizedDecode.Size
+import studio.media.image.SizedDecode.Source
 import studio.media.image.SizedDecode.Tile
 import java.awt.Rectangle
 import java.awt.image.BufferedImage
@@ -262,6 +263,110 @@ internal class SizedDecodeTest {
         view.clear()
         assertTrue(cache.tryOtherBytes(256))
         assertEquals(0L, cache.accountedBytes)
+    }
+
+    @Test
+    fun encodedReservationCannotPayForAnUnapprovedBacking() {
+        val original = ByteArray(32) { it.toByte() }
+        val current = picture("pack://mini/swatch", Size(8, 8), original)
+        var reads = 0
+        var releases = 0
+        var discarded = 0
+        var shown: ByteArray? = null
+        val source = Source(current, 32L) {
+            reads++
+            object : ByteArrayInputStream(original) {
+                override fun close() { releases++ }
+            }
+        }
+        lateinit var cache: SizedDecode<ByteArray>
+        cache = SizedDecode(
+            288, false, ::arrayBytes, aggregateLimit = 320, discard = { discarded++ },
+            inspectRaster = { Raster(8, 8, false) },
+            decode = SizedDecode.streamDecode({ source }) { bytes, _, _ ->
+                assertEquals(reads, releases)
+                assertEquals(320L, cache.aggregateBytes)
+                assertFalse(cache.tryOtherBytes(33))
+                assertTrue(bytes !== original && bytes.contentEquals(original))
+                ByteArray(if (reads == 1) 288 else 256)
+            },
+        )
+        val view = cache.Binding({ it.run() }, { it.run() }, onBroken = { error("retryable") }) { shown = it }
+        cache.viewport(mapOf(current.id to 0))
+        assertTrue(cache.tryOtherBytes(33))
+        view.bind(current, current.source)
+        assertEquals(0, reads)
+        assertTrue(cache.tryOtherBytes(32))
+        view.bind(current, current.source)
+        assertNull(shown)
+        assertEquals(1, discarded)
+        assertEquals(32L, cache.aggregateBytes)
+        cache.duringTyping(current, current.source)
+        view.bind(current, current.source)
+        assertEquals(256, checkNotNull(shown).size)
+        assertEquals(2, reads)
+        assertEquals(2, releases)
+        assertEquals(288L, cache.peakBytes)
+        assertEquals(288L, cache.aggregateBytes)
+        assertFalse(cache.tryOtherBytes(65))
+        view.clear()
+        assertTrue(cache.tryOtherBytes(320))
+    }
+
+    @Test
+    fun onlyAnExactParentAndExactStreamReachTheCodec() {
+        val original = byteArrayOf(1, 2, 3)
+        val current = picture("pack://mini/swatch", Size(8, 8), original)
+        var payload = original
+        var opened = 0
+        var closed = 0
+        val parent = Source(current, 3L) {
+            opened++
+            object : ByteArrayInputStream(payload) {
+                override fun read(buffer: ByteArray, offset: Int, length: Int) = super.read(buffer, offset, 1)
+                override fun close() { closed++ }
+            }
+        }
+        var selected: Source? = null
+        var broken = 0
+        var decodes = 0
+        val cache = SizedDecode(500_000, false, ::arrayBytes, decode = SizedDecode.streamDecode({ uri ->
+            assertEquals(current.uri, uri)
+            selected
+        }) { bytes, _, _ ->
+            decodes++
+            assertTrue(bytes.contentEquals(original))
+            ByteArray(256)
+        })
+        val view = cache.Binding({ it.run() }, { it.run() }, onBroken = { broken++ }) {}
+        cache.viewport(mapOf(current.id to 0))
+        val invalid = listOf(
+            null, parent.copy(length = 0), parent.copy(length = 450_001), parent.copy(length = Long.MAX_VALUE),
+            parent.copy(picture = current.copy(uri = "pack://other/swatch")),
+            parent.copy(picture = current.copy(source = Size(8, 9))),
+            parent.copy(picture = current.copy(hash = Hash.sha256(byteArrayOf(1, 2, 4)))),
+        )
+        for (row in invalid) {
+            selected = row
+            view.bind(current, current.source)
+        }
+        assertEquals(0, opened)
+        assertEquals(256L, cache.peakBytes)
+        assertEquals(invalid.size, broken)
+        selected = parent
+        for (bad in listOf(original.copyOf(2), original.copyOf(4), byteArrayOf(1, 2, 4))) {
+            payload = bad
+            view.bind(current, current.source)
+            assertEquals(0L, cache.accountedBytes)
+            assertEquals(opened, closed)
+            assertEquals(0, decodes)
+        }
+        payload = original
+        view.bind(current, current.source)
+        assertEquals(1, decodes)
+        assertEquals(4, closed)
+        assertEquals(invalid.size + 3, broken)
+        assertEquals(256L, cache.accountedBytes)
     }
 
     @Test

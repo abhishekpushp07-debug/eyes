@@ -3,6 +3,7 @@ package studio.media.image
 import studio.kernel.ContentHash
 import studio.kernel.Hash
 import java.io.IOException
+import java.io.InputStream
 import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
 
@@ -26,8 +27,42 @@ internal class SizedDecode<I : Any>(
         require(limit > 0 && aggregateLimit > 0)
     }
 
+    /** One verified parent row. Resolve metadata without opening the source. */
+    data class Source(val picture: Picture, val length: Long, val open: () -> InputStream?)
+
+    private class Growth(val reserve: (Long, Boolean) -> Boolean) : (Long) -> Boolean {
+        override fun invoke(bytes: Long) = reserve(bytes, false)
+    }
+
     companion object {
-        /** Supply as the decoder for packed images. Never reopen a URI after checking the bytes. */
+        /** Pass directly to SizedDecode. The transient source must never enlarge the bitmap allowance. */
+        fun <I : Any> streamDecode(
+            resolve: (String) -> Source?,
+            decode: (ByteArray, Request, (Long) -> Boolean) -> I?,
+        ): (Request, (Long) -> Boolean) -> I? = checked@{ request, grow ->
+            val picture = request.picture
+            val expected = picture.hash ?: return@checked null
+            val source = resolve(picture.uri) ?: return@checked null
+            val length = source.length
+            if (source.picture != picture || length !in 1L..450_000L) return@checked null
+            if (grow !is Growth || !grow.reserve(length, true)) return@checked null
+            val bytes = source.open()?.use { input ->
+                val buffer = ByteArray(length.toInt())
+                var offset = 0
+                while (offset < buffer.size) {
+                    val remaining = buffer.size - offset
+                    val count = input.read(buffer, offset, remaining)
+                    if (count !in 1..remaining) return@checked null
+                    offset += count
+                }
+                if (input.read() != -1) return@checked null
+                buffer
+            } ?: return@checked null
+            if (Hash.sha256(bytes) != expected) return@checked null
+            decode(bytes, request, grow)
+        }
+
+        /** For callers already accounting for both the supplied array and its verification copy. */
         fun <I : Any> verifiedDecode(
             read: (Picture) -> ByteArray?,
             decode: (ByteArray, Request, (Long) -> Boolean) -> I?,
@@ -300,25 +335,30 @@ internal class SizedDecode<I : Any>(
 
         // Decoding can block or start other work. Only the accounting transitions share a lock.
         var charged = pixels * 4L
+        var temporary = 0L
         var decoding = true
         var refused = false
         var committed = false
         var unreadable = false
         try {
             val image = try {
-                decode(request) { extra ->
+                decode(request, Growth { extra, transient ->
                     synchronized(lock) {
                         if (!decoding || refused) return@synchronized false
                         refused = extra <= 0 || !reserve(extra)
-                        if (!refused) charged += extra
-                        !refused
+                        if (refused) return@synchronized false
+                        if (transient) temporary += extra else charged += extra
+                        true
                     }
-                }
+                })
             } catch (_: IOException) {
                 null
             } finally {
                 // Measurement and discard must see the final reservation, even on re-entry.
-                synchronized(lock) { decoding = false }
+                synchronized(lock) {
+                    decoding = false
+                    used -= temporary
+                }
             }
             if (image == null) {
                 unreadable = true

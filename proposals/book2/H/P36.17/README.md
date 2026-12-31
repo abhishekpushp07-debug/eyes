@@ -4,13 +4,28 @@ P36.17 is an isolated JVM proposal. Supply physical pixel bounds and viewport di
 visible picture. The viewer requests one source region above 2× zoom. Call `duringTyping` for the next
 picture on the decode worker.
 
-Use the resolved `PackedImage.uri` and its full `ContentHash` for each `Picture`. Pass
-`SizedDecode.verifiedDecode(read) { bytes, request, grow -> … }` as the decoder for packed sources.
-Read the encoded file once. The adapter copies the returned array, checks the full digest and
-passes that same copy to the codec. Decode only those bytes. The source owner must keep the
-array stable during the copy. A missing hash, missing bytes or mismatched digest returns null
-before the codec runs. The existing failure path refunds the reservation and notifies active views.
-The raw decoder callback remains available for trusted or opaque inputs and performs no source check.
+Pass `SizedDecode.streamDecode(resolve) { bytes, request, grow -> … }` directly as the
+decoder of either `SizedDecode` or K68's `TierBuckets`. Forward the original growth callback
+unchanged. Build each `Picture` from the selected pack's URI, dimensions and full `ContentHash`.
+Resolve by URI against the same verified parent revision without reading the payload.
+Return `SizedDecode.Source(picture, length) { openStream() }` from that independent row.
+Use its exact encoded byte count. A missing row, wrong URI, dimensions or digest, or a length
+outside 1 through 450,000 bytes fails before source reservation and opening. This is the
+P36.02 intake limit enforced at release by P36.03, independent of free memory.
+
+The adapter reserves one array before opening. A refusal stays retryable. Return a fresh stream
+for that row only. The reader must never retain or mutate the destination after read. The adapter
+reads at most length plus one byte, closes before calling the codec and checks the full SHA-256.
+Decode only the verified array and release it before returning. Missing, short, long or corrupt
+data and I/O failures refund the charge and notify active bindings. Encoded bytes stay charged
+through the codec and cannot pay for extra bitmap backing. Use grow for that backing separately.
+Charge independent originals, reader buffers and scratch to their own pools while live.
+
+For hosts already charging both original and copy, `SizedDecode.verifiedDecode` still copies
+and checks supplied bytes. Keep the original stable during the copy. K68's array adapter uses
+ordinary growth for its copy, which can also cover an undeclared backing overrun. The stream
+path separates those charges. A raw decoder performs no source checks.
+
 Key viewport distances by `Picture.id`, including the hash,
 so a new edition at the same URI and dimensions can replace old pixels at capacity. Retained and
 in-flight requests for different editions are distinct. A repeated bind with identical content still
@@ -68,7 +83,7 @@ when the decoder returns. Measurement and discard cannot extend or invalidate th
 Supply a reader for the backing allocation and discard rejected results. A late overrun can be
 refused for retention, but its transient peak has already occurred.
 
-Thirty-six tests use synthetic sources, JVM array lengths and controlled queues. They include
+Thirty-eight tests use synthetic sources, JVM array lengths and controlled queues. They include
 a twelve-picture scroll, the 122,880-byte exact fit and excesses of 1, 2,304 and 6,400 bytes. The host
 tests reject a 321-byte backing on a 320-byte reservation and refund 32 bytes for a 288-byte backing.
 Even with a spare byte available, a late growth request during measurement cannot cover the
@@ -99,9 +114,15 @@ For an 8 × 8 request, 9 × 7 and 7 × 9 buffers each fit in 256 bytes but excee
 are refused, along with a 7 × 7 result for an 8 × 8 tile. A hardware-state double exercises
 platform and shader refusals, the retained charge during discard and the software retry.
 
-Only the decoded pixel buffers count here. The fixture, compressed source, its snapshot and codec scratch space are
-outside this measurement. The JDK reader is test-only. Android bitmap allocationByteCount, hardware
-residency, device scheduling and production pool integration remain unverified.
+The stream tests charge a 32-byte original, a 32-byte snapshot and 256 decoded bytes against
+320 aggregate bytes. One additional peer byte prevents opening. The codec's unapproved
+288-byte backing is discarded. A typing retry shares one 256-byte result with a view.
+Seven invalid parent selections include 450,001 bytes with spare budget. Short reads, an extra
+byte and same-length corruption precede a successful one-byte-at-a-time read.
+
+The JDK reader is test-only. The earlier PNG tests measure decoded pixel buffers only.
+A real authenticated resolver, Android bitmap allocationByteCount, hardware residency,
+device scheduling, physical transient peaks and production pool integration remain unverified.
 
 ## Reproduce the isolated JVM check
 
@@ -117,6 +138,7 @@ out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
 java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect \
-  -jvm-target 17 -classpath "$cp" -d "$out" "$base/P36.17/src" "$base/P36.05/src/main" kernel/src/main/kotlin/studio/kernel/Hash.kt
+  -jvm-target 17 -classpath "$cp" -d "$out" "$base/P36.17/src" "$base/P36.05/src/main" \
+  kernel/src/main/kotlin/studio/kernel/Hash.kt
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.media.SizedDecodeTest
 ```
