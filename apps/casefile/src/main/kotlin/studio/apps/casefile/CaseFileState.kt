@@ -12,12 +12,13 @@ import studio.engine.query.CaseFile.MomentKind
 import studio.kernel.ContactId
 import studio.kernel.StoryDate
 
-/** One day as a folded sheet. Folded it shows only the [line] that weighs most. */
+/** One day as a folded sheet. Folded it shows only the [line] that weighs most. [night] is whom he suspected when it closed. */
 @Immutable
 internal data class Sheet(
     val day: CaseFile.Day,
     val today: Boolean,
     val unfolded: Boolean,
+    val night: CaseFile.Suspicion? = null,
 ) {
     val key: String get() = day.date.format()
     val line: CaseFile.Moment? get() = day.moments.maxByOrNull { weight.indexOf(it.kind) }
@@ -132,6 +133,7 @@ internal class CaseFileState {
     private fun lay() {
         val file = whole.value
         val days = file.days.filter { face == null || face in it.people }
+        val nights = file.suspected.associateBy { it.date }
         shown.value =
             Tonight(
                 open
@@ -140,7 +142,7 @@ internal class CaseFileState {
                     .orEmpty()
                     .toPersistentList(),
                 days
-                    .map { Sheet(it, it.date == today, unfolded[it.date] == true) }
+                    .map { Sheet(it, it.date == today, unfolded[it.date] == true, nights[it.date]) }
                     .asReversed()
                     .toPersistentList(),
                 file.people,

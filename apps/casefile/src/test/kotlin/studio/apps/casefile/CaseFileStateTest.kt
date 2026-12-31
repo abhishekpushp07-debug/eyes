@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
 import studio.engine.query.CaseFile
+import studio.kernel.ContactId
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -23,6 +24,22 @@ internal class CaseFileStateTest {
         assertEquals(listOf(EveningSample.LAST), unfolded())
         assertEquals(EveningSample.file().open.take(SOME), page.open)
         assertTrue(page.sheets.first().today && page.sheets.drop(ONE).none { it.today })
+    }
+
+    /** Beside its day, folded or not, and beside no other. */
+    @Test
+    fun `whom he suspected at night stands beside that day`() {
+        state.show(EveningSample.suspected())
+        val nights = page.sheets.filter { it.night != null }.associate { it.day.number to it.night?.contact }
+        assertEquals(
+            mapOf<Int?, ContactId?>(
+                EveningSample.EIGHTH to ContactId("wick"),
+                EveningSample.FOURTH to EveningSample.tarn,
+            ),
+            nights,
+        )
+        state.choose(EveningSample.tarn)
+        assertTrue(page.sheets.none { it.night != null }, "both evenings were with Olm alone")
     }
 
     @Test

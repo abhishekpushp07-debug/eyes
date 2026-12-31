@@ -41,6 +41,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -89,7 +91,7 @@ internal fun TonightPage(
             verticalArrangement = Arrangement.spacedBy(Studio.dimens.space16),
         ) {
             item(HEAD, HEAD) { Head(page.open, hands.search) }
-            items(page.sheets, Sheet::key, { Sheet::class }) { DaySheet(it, hands) }
+            items(page.sheets, Sheet::key, { Sheet::class }) { DaySheet(it, hands, pictures) }
         }
         if (page.people.size > SINGLE) Faces(page, hands, pictures)
     }
@@ -133,6 +135,7 @@ private fun Owed(words: String) {
 private fun DaySheet(
     sheet: Sheet,
     hands: PageHands,
+    pictures: TitlePictures,
 ) {
     val lex = Studio.lexicon
     val grows = if (Studio.reduceMotion) Modifier else Modifier.animateContentSize(MotionTokens.timed(UNFOLD_MS))
@@ -152,17 +155,33 @@ private fun DaySheet(
         ) {
             val day = sheet.day.number?.let { lex.text(P72Words.DAY, "number" to it.toString()) }
             val names = listOfNotNull(lex.text(P72Words.TODAY).takeIf { sheet.today }, day, sheet.day.date.format())
-            Text(
-                names.joinToString(lex.text(LexKeys.MEDIA_SEPARATOR)),
-                style = Studio.type.bodySmall,
-                color = ink(SOFT),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    names.joinToString(lex.text(LexKeys.MEDIA_SEPARATOR)),
+                    Modifier.weight(FILL),
+                    style = Studio.type.bodySmall,
+                    color = ink(SOFT),
+                )
+                sheet.night?.let { Night(it, pictures) }
+            }
             sheet.line?.takeUnless { sheet.unfolded }?.let { MomentLine(it, FOLDED_LINES) }
         }
         if (!sheet.unfolded) return@Column
         Column(Modifier.padding(bottom = Studio.dimens.space8)) {
             sheet.day.moments.forEach { Moment(it, hands) }
         }
+    }
+}
+
+/** Whom he suspected when this day ended. The small face says only what he believed. */
+@Composable
+private fun Night(
+    named: CaseFile.Suspicion,
+    pictures: TitlePictures,
+) {
+    val said = Studio.lexicon.text(P72Words.SUSPECTED, "name" to named.name)
+    Box(Modifier.padding(start = Studio.dimens.space8).semantics { contentDescription = said }) {
+        pictures.Face(pictures.named(named.name), NIGHT.dp, Modifier.clearAndSetSemantics {})
     }
 }
 
@@ -260,3 +279,4 @@ private const val FLAT = 0.05f
 private const val FOLD = 14
 private const val NONE = 0f
 private const val FACE = 40
+private const val NIGHT = 24

@@ -1,7 +1,12 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toPersistentMap
+import studio.engine.casefile.told
+import studio.engine.director.RevealedWorld
 import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -117,6 +122,36 @@ public data class CaseFile(
         val contact: ContactId,
         val name: String,
     )
+
+    /**
+     * "You said so on day four", under the message that says who it was, for whoever had named that very one on an evening
+     * before. He reads the first of them. Whom he never named has none, and nothing tells him that he was wrong.
+     */
+    public class Echoes internal constructor(
+        private val said: List<Suspicion>,
+        private val told: Map<Pair<Int, Int>, ContactId>,
+    ) {
+        /** Under row [seq] of the finished evening [episode]. */
+        public fun before(
+            episode: Int,
+            seq: Int,
+        ): Suspicion? = told[episode to seq]?.let { said(it, episode) }
+
+        /** The rows of this evening, as far as it has come. */
+        public fun tonight(view: RevealedWorld): PersistentMap<Int, Suspicion> {
+            val pack = view.pack ?: return persistentMapOf()
+            return view
+                .told(pack)
+                .mapNotNull { (row, who) -> said(who, pack.header.episode)?.let { row to it } }
+                .toMap()
+                .toPersistentMap()
+        }
+
+        private fun said(
+            who: ContactId,
+            until: Int,
+        ) = said.firstOrNull { it.contact == who && it.episode < until }
+    }
 
     /**
      * One thing that he saw on a day, to remind him of it. [words] are the question he was asked, what is owed to him, or

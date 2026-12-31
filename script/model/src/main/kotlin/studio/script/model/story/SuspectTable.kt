@@ -2,6 +2,8 @@
 
 package studio.script.model.story
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.kernel.ContactId
@@ -27,15 +29,18 @@ public data class SuspectBook(
 
     /**
      * Somebody who can be named once [from] has come, and no longer once [until] has. He stands there as [name], or as the
-     * player knows him. Naming him sets [flag].
+     * player knows him. Naming him sets [flag]. With the message [told] the story says that it was this one, and whoever
+     * had named him by then reads there that he said so.
      */
     @Serializable
+    @Suppress("LongParameterList") // The six keys of a row.
     public data class Row(
         val contact: ContactId,
         val from: Moment,
         val until: Moment? = null,
         @Words val name: String? = null,
         val flag: FlagId? = null,
+        val told: StoryLine? = null,
     )
 
     public companion object {
@@ -45,10 +50,19 @@ public data class SuspectBook(
 }
 
 /** The questions of one night in an episode pack. Of several a player comes by one: they differ in whom he knows. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 public data class SuspectTable(
     val nights: List<Night>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val told: List<Told> = emptyList(),
 ) {
+    /** The message at [pc] says that it was [contact]. */
+    @Serializable
+    public data class Told(
+        val contact: ContactId,
+        val pc: Int,
+    )
+
     /** The [people] behind the options of a question, in their order. The option after them is nobody. */
     @Serializable
     public data class Night(

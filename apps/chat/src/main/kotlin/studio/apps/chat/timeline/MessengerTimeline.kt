@@ -27,7 +27,6 @@ import studio.apps.chat.live.typingSpeaker
 import studio.apps.chat.media.LocalViewerCoverage
 import studio.apps.chat.media.liveAttachment
 import studio.apps.chat.messageBounds
-import studio.apps.chat.rememberEarlierEpisodes
 import studio.apps.chat.thread.unreadDivider
 import studio.apps.chat.withMessageActions
 import studio.engine.director.Typing
@@ -65,7 +64,7 @@ internal fun messengerTimeline(
     val state = rememberLazyListState()
     reportHistory(remember(state) { state::canScrollBackward })
     val playback = host.chatPlayback()
-    val earlier = rememberEarlierEpisodes(playback, thread) ?: return
+    val earlier = rememberBefore(playback, thread) ?: return
     val swap =
         shared?.let { presence ->
             playback?.let { rememberTypingSwap(it, thread, presence, Studio.reduceMotion) }
@@ -195,10 +194,8 @@ private class Display(
             return
         }
         val outgoing = row.outgoing(graphics.cast.player)
-        val first = row.first
-        val last = row.last
         val gap = row.gap(thread.id)
-        val joined = if (first) null else Studio.dimens.space8
+        val joined = if (row.first) null else Studio.dimens.space8
         Column(
             width.growFromDots(swap, key, gap, joined).padding(bottom = gap),
             horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start,
@@ -214,7 +211,7 @@ private class Display(
             }
             visibleReplacement(item, outgoing) { shown ->
                 if (shown is Item.Bubble) {
-                    graphics.groupRow(shown, first, last) {
+                    graphics.groupRow(shown, row.first, row.last) {
                         withMessageActions({ visit.shows(host, key) }) {
                             gestures.bubble(shown, outgoing) { enter(shown, row, batch) }
                         }
@@ -223,6 +220,7 @@ private class Display(
                     quoted.event(shown, previous, next, events)
                 }
             }
+            row.echo(host.lex, thread, batch[key])
             quoted.submittedRow(item.seq)
         }
     }
@@ -243,6 +241,7 @@ private class Display(
                 graphics.drawMessage(shown, input, row.last, body, selection)
             }
         }
+        row.echo(host.lex, thread)
     }
 
     @Composable

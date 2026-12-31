@@ -5,6 +5,7 @@ import androidx.compose.runtime.Stable
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.Typing
+import studio.engine.query.CaseFile
 import studio.engine.session.HistoryItem
 import studio.engine.world.Item
 import studio.kernel.ContactId
@@ -26,6 +27,8 @@ internal class RevealedRows(
     frame: Frame,
     val earlier: List<HistoryItem> = emptyList(),
     private val edits: Map<Int, StoryInstant?> = emptyMap(),
+    private val said: Map<Int, CaseFile.Suspicion> = emptyMap(),
+    private val echoes: CaseFile.Echoes? = null,
 ) {
     val items = frame.items
 
@@ -33,6 +36,9 @@ internal class RevealedRows(
     val edited: Set<Int> get() = edits.keys
 
     fun edit(item: Item): Reworded? = if (item.seq in edits) Reworded(edits[item.seq]) else null
+
+    /** What he had said before of the one whom this message of tonight names. */
+    fun said(seq: Int): CaseFile.Suspicion? = said[seq]
 
     // Keep the one title seed prefix before the completed episodes and the active reveal.
     private val seeds = if (earlier.isEmpty()) START else items.binarySearchBy(START) { it.seq }.inv()
@@ -61,7 +67,8 @@ internal class RevealedRows(
         val next = neighbour(index.inc(), episode)
         val neighbour = if (item is Item.Bubble && (next as? Item.Bubble)?.from != item.from) null else next
         val edit = if (episode == null) edit(item) else null
-        return MessageRow(index, item, previous, neighbour, dateAt(index), edit)
+        val said = if (episode == null) said(item.seq) else echoes?.before(episode, item.seq)
+        return MessageRow(index, item, previous, neighbour, dateAt(index), edit, said)
     }
 
     private fun neighbour(
@@ -91,6 +98,7 @@ internal data class MessageRow(
     val next: Item?,
     val date: StoryDate?,
     val edit: Reworded? = null,
+    val said: CaseFile.Suspicion? = null,
 ) {
     val first get() = differentSender(previous)
     val last get() = differentSender(next)

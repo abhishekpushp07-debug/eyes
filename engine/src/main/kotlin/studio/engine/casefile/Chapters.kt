@@ -9,6 +9,7 @@ import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.engine.world.SeasonState
 import studio.engine.world.storyTime
+import studio.kernel.ContactId
 import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.kernel.StoryDate
@@ -75,6 +76,9 @@ internal class Chapter(
 
     /** Whom he suspected when it closed. */
     val named: Named? = asked.named()
+
+    /** The messages that said tonight who it was, by their rows. */
+    val told: Map<Int, ContactId> = view.told(pack)
 
     /** The part of the promises that belongs to this evening. */
     val promises: List<Threads.Promise> =

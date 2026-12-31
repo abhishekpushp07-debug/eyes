@@ -19,21 +19,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.casefile.caseFile
 import studio.engine.query.CaseFile
-import studio.engine.query.Selectors
-import studio.engine.query.selectors
-import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.AppId
 import studio.script.model.LexKeys
 import studio.script.model.Words
-import studio.script.model.pack.TitlePack
 import studio.script.model.words.P72Words
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
-import studio.ui.phone.plugin.PhoneHost
-import studio.ui.phone.plugin.SurfaceRequest
-import studio.ui.phone.shell.PhoneNavigator
 import studio.ui.testkit.ShotConfig
 import studio.ui.testkit.ViewFrames
 import studio.ui.testkit.audit.readAloud
@@ -135,6 +128,16 @@ internal class CaseFilePluginTest {
         }
     }
 
+    /** The small face beside a day is heard with it, under the word that he tapped. */
+    @Test
+    fun whomHeSuspectedIsHeardWithTheDay() =
+        page({ EveningSample.suspected(EveningSample.file(open = EveningSample.NONE)) }) {
+            scrollTo(LOW)
+            val day = lexicon.text(P72Words.DAY, "number" to "${EveningSample.EIGHTH}")
+            val said = lexicon.text(P72Words.SUSPECTED, "name" to "••••")
+            assertTrue(breaths().any { day in it && said in it }, "${breaths()}")
+        }
+
     /** The marks of a day are drawn, so whoever hears the page needs a word for each. */
     @Test
     fun everyMarkIsHeard() =
@@ -155,7 +158,7 @@ internal class CaseFilePluginTest {
             CaseFilePlugin(season.session, season.title, EveningSample.pictures) { season.session.read(it) }
         val frames = ViewFrames()
         val open = mutableStateOf(true)
-        val host = Host(season)
+        val host = StandingHost(season, lexicon)
         frames.mount { view ->
             view.setContent {
                 StudioTheme(
@@ -193,6 +196,13 @@ internal class CaseFilePluginTest {
 
         /** What the phone's own reader finds. */
         fun aloud(): List<String> = nodes().let { view.readAloud() }
+
+        /** What stands together and is therefore read in one breath: what is drawn, and then the words. */
+        fun breaths(): List<String> =
+            merged().map { node ->
+                val drawn = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                (drawn + node.config.getOrNull(SemanticsProperties.Text).orEmpty()).joinToString()
+            }
 
         /** What stands on the page and no blind player ever hears of. */
         fun unheard(): List<String> {
@@ -246,37 +256,6 @@ internal class CaseFilePluginTest {
         }
 
         private fun exactly(size: Int) = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY)
-    }
-
-    private class Host(
-        season: PlayedSeason,
-    ) : PhoneHost<Selectors, TitlePack, Intent, AppRoute, SurfaceRequest, Unit>,
-        PhoneNavigator<AppRoute, SurfaceRequest> {
-        override val session = season.session.selectors
-        override val title = season.title
-        override val lex = lexicon
-        override val nav = this
-        override val services = Unit
-        val ways = mutableListOf<AppRoute>()
-
-        override fun intent(intent: Intent): Unit = error("Nothing in here is an answer")
-
-        override fun cue(id: String) = Unit
-
-        override fun open(
-            app: AppId,
-            route: AppRoute,
-        ): Unit = error("He stays")
-
-        override fun push(route: AppRoute) {
-            ways.add(route)
-        }
-
-        override fun back(): Unit = error("He stays")
-
-        override fun home(): Unit = error("He stays")
-
-        override fun showSurface(request: SurfaceRequest): Unit = error("He stays")
     }
 
     private companion object {

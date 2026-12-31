@@ -29,6 +29,8 @@ internal object EveningSample {
     const val NONE = 0
     const val ONE = 1
     const val SOME = 5
+    const val FOURTH = 4
+    const val EIGHTH = 8
     private const val PAIR = 2
     private const val NORMAL = 1f
     private const val YEAR = 2028
@@ -92,6 +94,16 @@ internal object EveningSample {
         val manifest = TitleManifest(TitleId("sample"), "A", ONE, ONE, seasons = emptyList())
         val entry = CatalogEntry.from(manifest)
         return TitlePack(manifest, Cast(contacts, emptyList()), emptyMap(), entry, emptyMap(), emptyMap(), false)
+    }
+
+    /** On the fourth and the eighth day he suspected somebody when the evening closed. */
+    fun suspected(file: CaseFile = file()): CaseFile {
+        val nights = listOf(FOURTH to tarn, EIGHTH to nobody)
+        val named =
+            nights.map { (day, who) ->
+                CaseFile.Suspicion(day, day, date(day), who, names.toMap().getValue(who))
+            }
+        return file.copy(suspected = named.toPersistentList())
     }
 
     /** On a small phone, in both lights, once with ordinary and once with large Hindi letters. */

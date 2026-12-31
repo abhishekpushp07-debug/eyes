@@ -33,6 +33,8 @@ The reduced-motion column is the playback target. Thread entrances, badge change
 | `Rewording.REWORD_MS` | 180 ms | Turn old words into new ones and let the bubble grow down | New words at once |
 | `DateChip.HOLD_MS` | 800 ms | Leave the floating date visible after a scroll | Keep reading time |
 | `DateChip.FADE_MS` | 150 ms | Clear the date without shifting rows | Hide at end of hold |
+| `SaidSo.BEAT_MS` | 700 ms | First who it was, and then that he knew | Show it with the message |
+| `SaidSo.FADE_MS` | 420 ms | Let the line come up under the message | Show it with the message |
 | `JumpMotion.animateScrollToItem` | viewport dependent | Centre a quoted row within three screens | Jump directly |
 | `JumpMotion.REVEAL_MS` | 150 ms | Reveal a long jump without showing intervening history | Jump directly |
 | `JumpTo.FLASH_MS` | 450 ms | Brighten then clear a located message | Steady highlight |
