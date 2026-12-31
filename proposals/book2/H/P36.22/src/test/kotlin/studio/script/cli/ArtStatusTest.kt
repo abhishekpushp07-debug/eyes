@@ -8,6 +8,7 @@ import studio.script.cli.ArtStatus.Member
 import studio.script.cli.ArtStatus.PairResult
 import studio.script.cli.ArtStatus.PairUse
 import studio.script.cli.ArtStatus.Picture
+import studio.script.cli.ArtStatus.Script
 import studio.script.cli.ArtStatus.Source
 import studio.script.cli.ArtStatus.State
 import studio.script.cli.ArtStatus.Use
@@ -33,7 +34,8 @@ class ArtStatusTest {
 
     private fun clear(pictures: Map<Int, List<Picture>>): AltInventory {
         val uses = pictures.flatMap { (n, images) -> images.map { Use(n, it.id, 0, it.source) } }.toSet()
-        return AltInventory(setOf("en"), uses, uses.map { AltCheck(it, "en", emptyList()) })
+        val script = Script(setOf("en"), pictures.mapValues { (_, images) -> images.map { it.id } })
+        return AltInventory(setOf("en"), uses, uses.map { AltCheck(it, "en", emptyList()) }, script)
     }
 
     private fun run(
@@ -44,10 +46,11 @@ class ArtStatusTest {
             .mapNotNull { it.source }.associateWith { null },
         pairResults: Map<Pair<Int, String>, PairResult> = emptyMap(),
         alt: AltInventory? = clear(pictures),
+        script: Script? = alt?.script,
     ): Result {
         val text = StringBuilder()
         val json = StringBuilder()
-        val code = ArtStatus.run(args, inventory, pictures, text, json, provenance, pairResults, alt)
+        val code = ArtStatus.run(args, inventory, pictures, text, json, provenance, pairResults, alt, script)
         return Result(code, text.toString(), json.toString())
     }
 
@@ -136,7 +139,52 @@ class ArtStatusTest {
     private val chat = avatar.copy(ordinal = 1)
     private val uses = setOf(avatar, chat)
     private val tags = setOf("en", "fr")
-    private val complete = AltInventory(tags, uses, uses.flatMap { use -> tags.map { AltCheck(use, it, emptyList()) } })
+    private val script = Script(tags, mapOf(1 to listOf("photo", "photo"), 2 to emptyList()))
+    private val complete = AltInventory(tags, uses, uses.flatMap { use ->
+        tags.map { AltCheck(use, it, emptyList()) }
+    }, script)
+
+    @Test fun approvedPlaceholderRequiresEvidenceEvenOutsideTheFilter() {
+        val placeholder = photo.copy(state = State.APPROVED_PLACEHOLDER, source = null)
+        val pictures = mapOf(1 to listOf(placeholder), 2 to emptyList())
+        val current = Script(setOf("en"), mapOf(1 to listOf("photo"), 2 to emptyList()))
+        val checked = clear(pictures).copy(script = current)
+        for (args in listOf(release, devArgs)) {
+            val hidden = args + arrayOf("--episode", "2")
+            for (result in listOf(
+                run(pictures, args = hidden, alt = null),
+                run(pictures, args = hidden, alt = null, script = current),
+                run(pictures, args = hidden, alt = checked, script = null),
+                run(pictures, args = hidden, alt = checked.copy(script = null), script = current),
+                run(pictures, args = hidden, alt = clear(pictures), script = current),
+            )) check(result.code == 1 && result.json.isEmpty())
+            check(run(pictures, args = hidden, alt = checked, script = current).code == 0)
+        }
+        val empty = mapOf(1 to emptyList<Picture>())
+        check(run(empty, alt = null).code == 1)
+        check(run(empty).code == 0)
+    }
+
+    @Test fun capturedScriptRejectsOmittedUsesLanguagesAndEpisodes() {
+        val locales = tags.toMutableSet()
+        val ids = mutableListOf("photo", "photo")
+        val episodes = mutableMapOf(1 to ids, 2 to emptyList())
+        val captured = Script(locales, episodes)
+        val all = complete.copy(script = captured)
+        locales.remove("fr")
+        ids.removeAt(1)
+        episodes.remove(2)
+        check(run(shared, alt = all, script = captured).code == 0)
+        val oneUse = all.copy(uses = setOf(avatar), checks = all.checks.filter { it.use == avatar })
+        val oneLanguage = all.copy(languages = locales, checks = all.checks.filter { it.language in locales })
+        for (partial in listOf(oneUse, oneLanguage)) {
+            val result = run(shared, args = devArgs + arrayOf("--episode", "2"), alt = partial, script = captured)
+            check(result.code == 1 && result.json.isEmpty())
+        }
+        check(run(shared - 2, alt = all, script = captured).code == 1)
+        val noUses = all.copy(uses = emptySet(), checks = emptyList())
+        check(run(mapOf(1 to emptyList(), 2 to emptyList()), alt = noUses, script = captured).code == 1)
+    }
 
     @Test fun oneUntranslatedUseCountsOncePerPictureAndBlocksTheWholeRelease() {
         val missing = AltCheck(chat, "fr", listOf("ASSET_ALT_MISSING"))
@@ -310,8 +358,10 @@ class ArtStatusTest {
         val images = mapOf(1 to listOf(photo))
         val source = mapOf(a to null)
         val alt = clear(images)
-        check(ArtStatus.run(release, files(images), images, StringBuilder(), sink, source, emptyMap(), alt) == 1)
-        check(ArtStatus.run(release, files(images), images, sink, StringBuilder(), source, emptyMap(), alt) == 1)
+        check(ArtStatus.run(release, files(images), images, StringBuilder(), sink, source, emptyMap(),
+            alt, alt.script) == 1)
+        check(ArtStatus.run(release, files(images), images, sink, StringBuilder(), source, emptyMap(),
+            alt, alt.script) == 1)
         check(ArtStatus.run(emptyArray(), files(images), images, sink, StringBuilder(), source, emptyMap()) == 1)
         check(ArtStatus.run(release, files(images), emptyMap(), sink, StringBuilder(), emptyMap(), emptyMap()) == 1)
     }

@@ -26,7 +26,33 @@ internal object ArtStatus {
         val errors: List<String>,
         val missing: Boolean = "ASSET_ALT_MISSING" in errors,
     )
-    data class AltInventory(val languages: Set<String>, val uses: Set<Use>, val checks: List<AltCheck>)
+    // Capture once per resolution, before checking translations. Identity separates otherwise identical editions.
+    class Script(languages: Set<String>, visibleIds: Map<Int, List<String>>) {
+        private val declared = languages.toSet()
+        private val episodes = visibleIds.mapValues { (_, ids) -> ids.groupingBy { it }.eachCount() }
+
+        fun matches(pictures: Map<Int, List<Picture>>, alt: AltInventory): Boolean {
+            if (alt.script !== this || declared != alt.languages || episodes.keys != pictures.keys) return false
+            var remaining = alt.uses.size.toLong()
+            for ((n, images) in pictures) {
+                val counts = episodes.getValue(n)
+                if (images.size != counts.size) return false
+                for (image in images) {
+                    val size = counts[image.id] ?: return false
+                    for (ordinal in 0 until size) if (Use(n, image.id, ordinal, image.source) !in alt.uses) return false
+                    remaining -= size
+                }
+            }
+            return remaining == 0L
+        }
+    }
+
+    data class AltInventory(
+        val languages: Set<String>,
+        val uses: Set<Use>,
+        val checks: List<AltCheck>,
+        val script: Script? = null,
+    )
 
     data class PairUse(val earlier: Boolean, val blockSha256: String)
     data class Member(val id: String, val source: Source) {
@@ -49,10 +75,7 @@ internal object ArtStatus {
     private val digest = Regex("[0-9a-f]{64}")
 
     // Join before grouping by picture. One optional use cannot clear another use or language.
-    private fun altIssues(
-        pictures: Map<Int, List<Picture>>,
-        alt: AltInventory,
-    ): Map<Pair<Int, String>, Set<Issue>>? {
+    private fun altIssues(alt: AltInventory): Map<Pair<Int, String>, Set<Issue>>? {
         val locales = try {
             alt.languages.map { Locale.Builder().setLanguageTag(it).build() }
         } catch (_: IllformedLocaleException) {
@@ -61,12 +84,7 @@ internal object ArtStatus {
         if (locales.isEmpty() || locales.any { it.language.isEmpty() } || locales.distinct().size != locales.size) {
             return null
         }
-        val counts = alt.uses.groupingBy { it.episode to it.id }.eachCount().toMutableMap()
-        for ((n, images) in pictures) for (image in images) {
-            val size = counts.remove(n to image.id) ?: return null
-            for (ordinal in 0 until size) if (Use(n, image.id, ordinal, image.source) !in alt.uses) return null
-        }
-        if (counts.isNotEmpty() || alt.checks.size.toLong() != alt.uses.size.toLong() * locales.size) return null
+        if (alt.checks.size.toLong() != alt.uses.size.toLong() * locales.size) return null
         val seen = mutableSetOf<Pair<Use, String>>()
         val issues = mutableMapOf<Pair<Int, String>, MutableSet<Issue>>()
         for (check in alt.checks) {
@@ -102,6 +120,7 @@ internal object ArtStatus {
         provenance: Map<Source, String?>,
         pairResults: Map<Pair<Int, String>, PairResult>,
         alt: AltInventory? = null,
+        script: Script? = null,
     ): Int {
         fun reject(message: String, code: Int): Int = try {
             output.appendLine(message)
@@ -144,11 +163,8 @@ internal object ArtStatus {
             sources += measured
         }
         if (sources != provenance.keys) return invalid()
-        val findings = when {
-            alt != null -> altIssues(pictures, alt) ?: return invalid()
-            sources.isEmpty() -> emptyMap() // Legacy owed-list comparison with fileless placeholders.
-            else -> return invalid()
-        }
+        if (script == null || alt == null || !script.matches(pictures, alt)) return invalid()
+        val findings = altIssues(alt) ?: return invalid()
         val budget = try {
             MediaBudget(files)
         } catch (_: IllegalArgumentException) {

@@ -10,9 +10,18 @@ targets and owner approvals only for the named placeholder. Missing depth is
 informational. Budget fixes identify the largest asset. The episode filter limits
 details while the exit code and problem total cover the whole season.
 
-For the final argument supply `AltInventory(languages, uses, checks)`.
+Pass `AltInventory(languages, uses, checks, script)` and the current `script`
+as the last two arguments. Missing evidence fails in both modes, including
+when every picture is fileless or approved.
 
-- Declare all title languages as BCP 47 tags with a language subtag.
+- Before obtaining results, capture a fresh `Script(languages, visibleIds)`
+  from the current title and script. Include all title languages as BCP 47
+  tags with a language subtag. Map every episode to its visible picture IDs
+  in order, retaining repetitions and empty lists. This snapshots the language
+  set, episodes and occurrence counts independently of the checked rows.
+- Keep the original instance for the call. Never take it from the result or
+  reconstruct it from the checked pictures. For verified zero uses, supply
+  the languages and empty per-episode lists, empty uses and empty checks.
 - Enumerate visible uses from the current script and bindings before checking
   translations. Give each picture a separate `Use(episode, id, ordinal, source)`
   per occurrence in script order, starting at zero within that episode and ID.
@@ -26,12 +35,13 @@ For the final argument supply `AltInventory(languages, uses, checks)`.
 - The CLI rejects incomplete, duplicate, stale-source or unknown evidence in
   either mode. It merges missing alt and malformed bindings once per issue per
   picture with existing findings. Only missing text alone can wait in development.
-  Every file-backed season requires this argument. The old fileless owed-list
-  comparison can still omit it. Supply it even for visible fileless placeholders.
+  The synthetic P36.19 owed-list comparison also supplies complete evidence.
 
-Use fresh, independent script and locale inventories. Evidence alone cannot
-detect a use or language omitted from both the expected list and its checks,
-or a changed translation reused under the same key. Regenerate on every run.
+The identity check rejects a previous inventory even if its keys still match.
+It cannot authenticate old checks repackaged under the current script or
+detect omissions already present in the original enumeration. Rerun P36.13
+every time, including after a translation changes or two occurrences exchange
+decorative and required roles. Keep all inputs stable during the call.
 
 Pass measured `MediaBudget.Asset` lists as `files` before P36.16 deduplicates
 identical blobs. Each episode's image paths and lowercase SHA-256 digests must
