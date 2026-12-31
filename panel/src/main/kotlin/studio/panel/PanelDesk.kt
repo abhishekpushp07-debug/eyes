@@ -230,6 +230,9 @@ public class PanelDesk(
         attempt(::writePage)
     }
 
+    /** His page for the writer: what he can read himself, without the words he has not ticked, and the day of today. */
+    public fun handOver(): String = current.value.text(handed = now().day)
+
     private fun writePage() = file.replace(current.value.copy(words = emptyList()).text())
 
     /** He leaves the panel. Nothing can be written any more. True when nothing of it is left on this phone. */

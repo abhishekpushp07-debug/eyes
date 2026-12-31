@@ -202,17 +202,13 @@ internal class PanelHost private constructor(
         opened.value = null
     }
 
-    /** Hands over his page exactly as he can read it, without the words that he has not ticked. */
+    /** Hands over his page exactly as he can read it, without the words that he has not ticked, and with today's day. */
     suspend fun save(
         id: TitleId,
         write: (String) -> Boolean,
     ): Boolean =
         withContext(writer) {
-            deskOf(id)
-                ?.page
-                ?.value
-                ?.text()
-                ?.let(write) == true
+            deskOf(id)?.handOver()?.let(write) == true
         }
 
     /** What the writer answers in this build to somebody who was lost at that place. */

@@ -13,12 +13,15 @@ import studio.app.RootState
 import studio.app.StudioActivity
 import studio.app.shows
 import studio.app.tap
+import studio.panel.PanelDay
 import studio.panel.PanelFile
+import studio.panel.PanelPaper
 import studio.panel.PanelRecord
 import studio.script.model.words.P57PageWords
 import studio.script.model.words.P57Words
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -42,7 +45,12 @@ internal class PanelPageTest : PanelScreens() {
             opensHisPage(activity)
             val known = assertNotNull(PanelFile.read(pages))
             assertTrue(known.records.any { it is PanelRecord.Lost })
-            assertEquals(known, PanelFile.read(saved(activity)))
+            val today = PanelPaper(handed = PanelDay(LocalDate.now().toEpochDay().toInt()))
+            assertEquals(
+                known.copy(paper = today),
+                PanelFile.read(saved(activity)),
+                "without its day it calls nobody silent",
+            )
 
             activity.tap(inTitle.text(P57PageWords.LEAVE_NAME))
             await { activity.shows(inTitle.text(P57PageWords.LEAVE_ASK)) }
