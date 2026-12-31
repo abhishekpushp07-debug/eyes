@@ -54,7 +54,7 @@ internal class ClockRestoreTest {
     fun aQuestionHeHasSeenRunsOnWhereverHeLooks() {
         val saved = ClockedLoop(pack).asked().dies { rest(FUSE - LEFT) }
         ClockedLoop(pack, saved.copy(focus = otherChat), focus = otherChat).use { v ->
-            assertEquals(DirectorMode.WAITING_FOCUS to LEFT, v.screen.mode to v.screen.deadline?.remainingMs)
+            assertEquals(DirectorMode.IDLE to LEFT, v.screen.mode to v.screen.deadline?.remainingMs)
             v.rest(LEFT)
             assertEquals(ONCE, v.expiries.size)
         }

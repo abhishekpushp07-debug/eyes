@@ -4,6 +4,7 @@ import studio.engine.phone.standsIn
 import studio.engine.vm.Block
 import studio.engine.vm.Step
 import studio.engine.vm.ToolKinds
+import studio.engine.world.Ctx
 import studio.engine.world.World
 import studio.engine.world.current
 import studio.script.model.ir.Op
@@ -59,13 +60,18 @@ private fun Playback.enqueueDecision(
 ) {
     val ctx = world.standsIn(context, pack)
     if (ctx != OpContext.InScene) {
-        queue.add { if (!asksAboutTheRing(interaction, ctx)) requireFocus(ctx, title.inputNotice(ctx)) }
+        val calls = { !asksAboutTheRing(interaction, ctx) && !findsOpen(ctx) }
+        queue.add { if (calls()) requireFocus(ctx, title.inputNotice(ctx)) }
         return
     }
     queue.add { readScene() }
     // The phone hosts tools and notebook pages. A restored editor may already own focus.
     if (onPhone) queue.add { if (current.scene != null) current = current.copy(scene = null, focus = null) }
 }
+
+/** Only a restore asks what he has stood before. It is open where he left it, unless the story was calling him back. */
+private fun Playback.findsOpen(ctx: Ctx): Boolean =
+    clocks.met && current.notices.none { it.context == ctx && it.seq == null }
 
 private fun Playback.enqueueComposer(step: Step) {
     val op = step.world.cursor.current(pack) as? Op.Say ?: return

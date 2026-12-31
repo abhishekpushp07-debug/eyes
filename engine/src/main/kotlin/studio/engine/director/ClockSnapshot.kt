@@ -1,16 +1,16 @@
 package studio.engine.director
 
-import studio.engine.vm.closesAt
 import studio.kernel.StoryInstant
 
 /** [ms] more have passed since the clocks were last asked. Null when nothing runs. */
 internal fun ClockTrack.snapshot(ms: Long): DirectorSnapshot.Clocks? {
     val open = left(ms)
     val run = span
-    if (open == null && run == null) return null
+    val question = open?.first ?: metQuestion
+    if (question == null && run == null) return null
     val rest = run?.clock?.let { if (live) it.spend(ms, policy) else it }
     return DirectorSnapshot.Clocks(
-        question = open?.first,
+        question = question,
         questionMs = open?.second.savedMs,
         questionTotalMs = open?.second.savedTotalMs,
         stretch = run?.from?.epochMinute,
@@ -20,12 +20,12 @@ internal fun ClockTrack.snapshot(ms: Long): DirectorSnapshot.Clocks? {
     )
 }
 
-/** Runs once, when the rows he has read are back. A question that an update took the time from waits like any other. */
+/** Runs once, when the rows he has read are back. A question whose time an update took or gave waits like any other. */
 internal fun Playback.restoreClocks(saved: DirectorSnapshot.Clocks) {
     clocks.span = saved.run()
-    saved.question?.takeIf { secondsFor(it) != null }?.let {
-        val left = savedCountdown(saved.questionTotalMs, saved.questionMs)
-        clocks.resume(it, left, pack.closesAt(it), rings = lastsAsTheRing(it))
+    saved.question?.let(clocks::returnsTo)
+    saved.question?.takeIf { secondsFor(it) != null && saved.questionTotalMs != NOTHING }?.let {
+        clocks.resume(it, savedCountdown(saved.questionTotalMs, saved.questionMs), rings = lastsAsTheRing(it))
     }
     // At rest until the queue does: a recap may lie over it.
     clocks.run(live = false, asked = false)
