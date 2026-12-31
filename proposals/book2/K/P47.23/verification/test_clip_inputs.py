@@ -2,6 +2,7 @@
 from dataclasses import replace
 from pathlib import Path
 import re
+import sys
 import unittest
 from unittest.mock import Mock, patch
 
@@ -47,6 +48,35 @@ def stress(record, run_id):
 
 
 class ClipInputsTest(unittest.TestCase):
+    def test_pinned_report_uses_the_collectors_own_types(self):
+        root = Path(__file__).resolve().parents[1]
+        device = root.parent / 'P47.22/tools/device'
+        with patch.object(sys, 'path', [str(device), str(device / 'tests'), *sys.path]):
+            import collect_clips as pinned
+            import test_collect_clips as sample
+
+        phone = sample.STRICT
+        pair = sample.battery(phone)
+        evidence = dict(strict_phone=phone, battery_readings=pair, stress_summaries=sample.stress(phone, 'S'))
+
+        def report(**changes):
+            return pinned.collect_clips(PLAN, 3, sample.FIXTURE, sample.ONE, sample.TWO, **(evidence | changes))
+
+        text = report()
+        self.assertIn('| firstFrameMs | 600 | 601 | 11 | fail |', text)
+        self.assertIn('| standardDrain | unsettled | 24.000000 | A | unscored |', text)
+        self.assertIn('| stressChatP95Ms | 16.6 | 16.600001 | S | fail |', text)
+        for mixed in (dict(strict_phone=bench['Phone'](**vars(phone))), dict(battery_readings=battery(phone=phone)),
+                      dict(stress_summaries=stress(pair, 'S'))):
+            with self.assertRaises(ValueError):
+                report(**mixed)
+
+        for guide in (root / 'README.md', root / 'docs/book2/devices.md'):
+            content = guide.read_text()
+            for name in ('collect_clips.bench', 'clip_inputs.bench', 'battery_readings', 'stress_summaries'):
+                self.assertTrue(name in content, f'Missing {name} in {guide.name}')
+            self.assertNotIn('still covers clips only', content)
+
     def test_one_report_keeps_the_floor_pair_and_stress_on_strict_only(self):
         pair = battery()
         rows = [pair[1], EVERYDAY[0], pair[0], ENTRY[0]]

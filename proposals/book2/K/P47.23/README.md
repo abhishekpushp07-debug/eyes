@@ -9,6 +9,36 @@ From this pocket run `python3 -B -m unittest discover -s verification -v` with P
 and siblings P47.22, P48.24 and P48.06 available. It compares all 26 names against the dry plan and
 checks the three equipment descriptions, their purposes and the emulator restriction.
 
+## One report from complete captures
+
+For steps 24 through 26, import the P47.22 collector once. Use its `Binding` and `Opening`
+for the two original clip captures. Construct all phone, battery and stress records from
+`collect_clips.bench`, including the two samples shared by the battery readings and the
+run shared by each group of six stress summaries. Keep the plan and digests independent.
+
+```python
+import collect_clips
+
+report = collect_clips.collect_clips(plan, build_id, fixture_sha256, entry_capture, everyday_capture,
+                                     strict_phone=strict, battery_readings=[standard, lighter],
+                                     stress_summaries=summaries)
+```
+
+Each capture is a pair of its saved binding and original bytes. Supply the actual Floor
+phone's battery pair or omit both readings. Only Entry and Everyday can contribute clips.
+Use the returned report directly so one check covers all run IDs.
+
+The collector and the staged checker load the same definitions separately. Their classes
+have different identities. Mixing a `clip_inputs.bench` phone, reading or summary into the
+collector fails even when every field matches. Build each report's records together.
+From this pocket, run the example with the P47.22 synthetic fixtures and no device.
+
+```bash
+python3 -B -m unittest discover -s verification -k test_pinned_report -v
+```
+
+## Check staged records
+
 For step 26, `verification/clip_inputs.py` checks two synthetic records against a saved plan.
 Pass `check_clip_inputs(plan, entry, everyday)` the six named inputs in the guide as a dictionary.
 Each phone supplies a tuple of its P47.22 `wrongSeeksOf50` Reading, key frame and 50 ordered
@@ -28,13 +58,13 @@ Include step 24 with `stress_summaries=summaries` for any participating phone. B
 six P47.22 summaries per run using `StressRun`, `StressEnd` and `StressSummary` from
 `clip_inputs.bench`. Keep the same run object throughout those six rows. A partial set
 or a run ID shared with a clip invalidates the entire report. Omitting the argument
-leaves stress open. The separate pinned clip collector still covers clips only.
+leaves stress open.
 Supply each clip phone's original accuracy Reading object exactly once, in either order, alongside
 any other readings for those phones. The check consumes the iterables once and renders that
 batch with the saved plan. Keep a failed count and omit its seek time. Use the returned report
 directly. A separate call to the P47.22 renderer cannot verify the raw accuracy records.
 
-## Include the third phone
+### Include the third phone in a staged report
 
 Pass the saved third `Phone` from `clip_inputs.bench` as `strict_phone`. Use a distinct
 label, the same build and the actual detected tier. Strict can supply stress and other

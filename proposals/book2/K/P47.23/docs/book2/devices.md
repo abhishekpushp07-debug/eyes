@@ -1,6 +1,6 @@
 # Three phones for the performance checks
 
-This is a planning guide. The only command ready here is the offline preview.
+This is a planning guide. The benchmark command currently provides an offline preview.
 The times below reserve time for a session. They are estimates, with no phone measurements yet.
 
 ## Which phones to set aside
@@ -110,3 +110,16 @@ and withhold the seek time unless all 50 match on that phone in that run.
 Withhold the step time if it did not land on the printed key frame. Keep Lite and Mid
 timings unscored. Confirm the physical phones, detected tiers, build, clip and displayed frames
 at collection. Matching records alone cannot establish those facts.
+
+## How to check a combined report offline
+
+With both complete clip captures, use the P47.22 collector once. Keep each phone's original
+bytes with its independently saved binding. Use the same saved plan and fixture digest for
+both. Supply the third phone as `strict_phone`, the Floor pair as `battery_readings` when
+available and all six routes for each stress run as `stress_summaries`.
+
+Use `collect_clips.Binding` for each clip and `collect_clips.bench` for the phone, battery and
+stress records. The separate staged checker uses `clip_inputs.bench`. The two load their
+own record types. Mixing them rejects even phones with identical details. The P47.23 README
+gives an offline example using synthetic records. Leave every physical measurement open
+until the approved phone runs.
