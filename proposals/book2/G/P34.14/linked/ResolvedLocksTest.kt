@@ -4,6 +4,13 @@ import java.nio.file.Files
 import org.junit.Assert.*
 import org.junit.Test
 import studio.engine.director.StageSleep
+import studio.engine.director.schedule
+import studio.engine.vm.OutcomeDelivery
+import studio.engine.world.Cursor
+import studio.engine.world.OutcomeFrame
+import studio.script.compiler.bind.ProgramLocks
+import studio.script.compiler.bind.programLocks
+import studio.script.model.ir.OutcomePoint
 import studio.kernel.SourceRef
 import studio.script.compiler.ast.Item
 import studio.script.compiler.ast.Option
@@ -162,6 +169,15 @@ class ResolvedLocksTest {
         mode: Resolution = Resolution.OPTIONAL,
         result: OptionResult = OptionResult.RIGHT,
     ): LockStageBinding.Result<SourceRef> {
+        return lowered(returns, program, mode, result).source
+    }
+
+    private fun lowered(
+        returns: Map<OutcomeExit, LockBoundary>,
+        program: List<Op> = ops,
+        mode: Resolution = Resolution.OPTIONAL,
+        result: OptionResult = OptionResult.RIGHT,
+    ): ProgramLocks {
         val prompt = choice.copy(options = choice.options.map { it.copy(result = result) })
         val options = prompt.options.map { OptionDef(it.label, result = ChoiceResult.valueOf(result.name), outcome = body) }
         val end = if (mode == Resolution.OPTIONAL) 10 else null
@@ -175,9 +191,10 @@ class ResolvedLocksTest {
                 [[stage]]
                 at = 'outcome("right")'
                 lock = true
+                settle = 0.125
             """.trimIndent())
             val file = requireNotNull(BindingFile.readWithStageLocks(path).getOrNull())
-            return LockStageBinding.resolveLowered(listOf(event, prompt, items.last()), file,
+            return LockStageBinding.programLocks(listOf(event, prompt, items.last()), file,
                 clear, program, listOf(def), returns) { "narration" }
         } finally {
             Files.deleteIfExists(path)
@@ -211,5 +228,57 @@ class ResolvedLocksTest {
         val both = (3..4).associate { OutcomeExit(choice.ref, 1, 1, it) to LockBoundary.CLEAR }
         assertEquals(2, retry(both).locks.size)
         for (key in both.keys) assertEquals("BIND_LOCK_BOUNDARY", retry(both - key).error)
+    }
+    @Test fun lateOutcomeEndsBeforeAnotherPreviewOrComposer() {
+        val delays = lowered(optionalFacts).outcomes
+        assertEquals((4..9).associate { OutcomePoint(0, 1, 1, it) to 125L }, delays)
+        val sleep = StageSleep(delays)
+        val first = Cursor(9, OutcomeFrame(0, 1))
+        val last = Cursor(9, OutcomeFrame(0, 1, 1))
+        assertNull(OutcomeDelivery.completed(first, last, 1))
+        val end = requireNotNull(OutcomeDelivery.completed(last, Cursor(9), 2))
+        val visible = mutableListOf<String>()
+        val queue = ArrayDeque<() -> Unit>()
+        lateinit var opening: StageSleep.Opening
+        sleep.schedule(
+            listOf("hold", "answer", "preview"), listOf(end),
+            event = { name -> queue.add { visible.add(name) } },
+            barrier = { begin -> queue.add { opening = begin() } },
+            input = { queue.add { visible.add("composer") } },
+        )
+        fun drain() {
+            while (sleep.canReveal && queue.isNotEmpty()) queue.removeFirst()()
+        }
+        drain()
+        assertEquals(listOf("hold", "answer"), visible)
+        assertFalse(sleep.wake(opening, 500))
+        assertTrue(sleep.dark(opening, 600))
+        assertFalse(sleep.wake(opening, 724))
+        drain()
+        assertEquals(2, visible.size)
+        assertTrue(sleep.wake(opening, 725))
+        drain()
+        assertEquals(listOf("hold", "answer", "preview", "composer"), visible)
+    }
+
+    @Test fun refusedTimelineHasNoExecutablePoints() {
+        assertTrue(lowered(optionalFacts.filterKeys { it.resumePc != 9 }).outcomes.isEmpty())
+        assertNull(OutcomeDelivery.completed(Cursor(9), Cursor(10), 1))
+        assertNull(OutcomeDelivery.completed(Cursor(9, OutcomeFrame(0, 1, 1)), Cursor(10), 1))
+    }
+
+    @Test fun validateAllCountsBeforeEnqueuingAnything() {
+        val end = OutcomeDelivery(1, OutcomePoint(0, 1, 1, 9))
+        val sleep = StageSleep(lowered(optionalFacts).outcomes)
+        assertThrows(IllegalArgumentException::class.java) {
+            sleep.schedule(listOf("answer"), listOf(end.copy(emittedCount = 0)),
+                { fail() }, { fail() }, { fail() })
+        }
+        for (bad in listOf(-1, 0, 1, 2)) {
+            assertThrows(IllegalArgumentException::class.java) {
+                sleep.schedule(listOf("answer"), listOf(end, end.copy(emittedCount = bad)),
+                    { fail() }, { fail() }, { fail() })
+            }
+        }
     }
 }

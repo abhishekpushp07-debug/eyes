@@ -79,3 +79,25 @@ both retry and advance since timeout or proof exhaustion may advance.
 Missing proof can therefore reject a safe program. Never invent CLEAR
 facts to fill gaps. Verified program structure, actual path analysis,
 timeline generation and dispatch after the final op remain separate.
+
+Fresh live steps can use programLocks().outcomes. Keep OutcomePoint in
+script model, OutcomeDelivery in the VM and QueueOutcomes in the director.
+Pass the same episode's validated addresses to StageSleep. In executeNext
+save the cursor immediately before execute(op). After a successful live
+dispatch append any OutcomeDelivery.completed(before, world.cursor, emits.size)
+to this step's ordered list. History grouping excludes active frames. No
+frame or option identity can be recovered from the final world alone.
+
+Use schedule on a fresh step. The event callback queues playback and its
+completion marker. The barrier callback queues an action that invokes begin
+once and starts sleep. The input callback queues the composer. Never invoke
+these actions while building the queue. Stop draining whenever canReveal
+is false, including Instant. Run linked.sh with the reference World.kt at
+the same pin. The suite extracts its unmodified cursor declarations.
+
+Repro in lateOutcomeEndsBeforeAnotherPreviewOrComposer. A late reply at PC 9
+emits Hold and narration before a preview in the same step. Gating at step
+end exposes the preview. The barrier at count 2 blocks it and the composer
+until a new wake 125 ms after dark. The fixture supplies dispatch cursors
+and queue actions. Actual VM capture, Step transport, restored progress,
+live director wiring and timeline analysis are still open.

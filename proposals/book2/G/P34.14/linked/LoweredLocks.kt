@@ -5,6 +5,7 @@ import studio.script.compiler.ast.Item
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.OutcomePoint
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 
@@ -17,7 +18,23 @@ internal fun LockStageBinding.resolveLowered(
     interactions: List<InteractionDef>,
     returns: Map<OutcomeExit, LockBoundary>,
     eventKind: (String) -> String?,
-): LockStageBinding.Result<SourceRef> {
+): LockStageBinding.Result<SourceRef> =
+    programLocks(items, file, boundaries, ops, interactions, returns, eventKind).source
+
+internal data class ProgramLocks(
+    val source: LockStageBinding.Result<SourceRef>,
+    val outcomes: Map<OutcomePoint, Long>,
+)
+
+internal fun LockStageBinding.programLocks(
+    items: List<Item>,
+    file: BindingFile,
+    boundaries: Map<SourceRef, LockBoundary>,
+    ops: List<Op>,
+    interactions: List<InteractionDef>,
+    returns: Map<OutcomeExit, LockBoundary>,
+    eventKind: (String) -> String?,
+): ProgramLocks {
     val choices = items.filterIsInstance<Item.Choice>()
     val asks = ops.indices.filter { ops[it] is Op.Ask }
     val exits = mutableMapOf<SourceRef, Set<OutcomeExit>>()
@@ -40,7 +57,17 @@ internal fun LockStageBinding.resolveLowered(
             }
         }
     }
-    return resolve(items, file, boundaries, exits, returns, eventKind)
+    val source = resolve(items, file, boundaries, exits, returns, eventKind)
+    val points = mutableMapOf<OutcomePoint, Long>()
+    for ((index, choice) in choices.withIndex()) {
+        for (option in choice.options) {
+            val delay = source.locks[option.ref] ?: continue
+            for (exit in exits[option.ref].orEmpty()) {
+                points[OutcomePoint(index, exit.option, exit.lastIndex, exit.resumePc)] = delay
+            }
+        }
+    }
+    return ProgramLocks(source, points.toMap())
 }
 
 private fun InteractionDef.resumeRange(pc: Int, size: Int, result: ChoiceResult): IntRange {

@@ -10,6 +10,8 @@ internal class StageSleep<T : Any>(schedule: Map<T, Long>) {
 
     val canReveal: Boolean get() = active == null
 
+    fun scheduled(anchor: T): Boolean = anchor in delays
+
     /** Call after revealing an item and before dispatching notices or scheduling another item. */
     fun afterItem(anchor: T): Opening? {
         if (!canReveal) return null
