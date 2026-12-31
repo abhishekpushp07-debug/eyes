@@ -28,6 +28,10 @@ internal class DeskHandTest {
             assertEquals(desk.line("- [ok] The list"), desk.lacking(desk.line(words)), words)
         }
         assertEquals(DeskRoad.THERE, desk.to(desk.line("10:10 Nell")))
+        // From behind the question the desk looks again from the first line on, with what he had there.
+        val stood = desk.frame.journal
+        assertEquals(DeskRoad.NONE, desk.to(desk.line("10:05 Nell")))
+        assertEquals(stood, desk.frame.journal)
     }
 
     @Test
@@ -42,11 +46,15 @@ internal class DeskHandTest {
         assertTrue(early.frame.moves.any { it.label == "The list" })
     }
 
+    /** With the very first line, or behind his first answer. Between that and the question he sends a message. */
     @Test
     fun theSameRoadIsThereWhenTheListCameBefore() {
-        val desk = desk(FIRST, opens = "Nell sent a photo")
-        for (words in listOf("- [ok] The list", "10:05 Nell")) {
-            assertEquals(DeskRoad.THERE, desk.to(desk.line(words)), words)
+        for (opens in listOf("Nell sent a sketch", "Nell sent a photo")) {
+            val desk = desk(FIRST, opens)
+            for (words in listOf("- [ok] The list", "10:05 Nell")) {
+                assertNull(desk.lacking(desk.line(words)), "$opens, $words")
+                assertEquals(DeskRoad.THERE, desk.to(desk.line(words)), "$opens, $words")
+            }
         }
     }
 
@@ -56,6 +64,13 @@ internal class DeskHandTest {
         val desk = desk(FIRST.inc(), opens = "Nell sent a document")
         assertEquals(DeskRoad.THERE, desk.to(desk.line("11:05 Nell")))
         assertNull(desk.lacking(desk.line("11:05 Nell")))
+    }
+
+    /** On the second evening he shows what came on the first, and the third knows that he did. */
+    @Test
+    fun whatHeHadOnTheFirstEveningCountsOnTheThird() {
+        val desk = desk(FIRST.inc().inc(), opens = "Nell sent a document")
+        assertTrue(FlagId("READ") in desk.frame.step.world.flags)
     }
 
     /** The second evening begins with what somebody can have done on the first, and nobody can have shown the list there. */
@@ -136,6 +151,7 @@ internal class DeskHandTest {
         "seasons/s1/e2.story" to TWO,
         "seasons/s1/e2.bind.toml" to
             shown("SHOW · What does he show her now?", "The same list", "Nothing at all", "commit"),
+        "seasons/s1/e3.story" to THREE,
     )
 
     private fun shown(
@@ -166,7 +182,8 @@ internal class DeskHandTest {
             engineApi = 1
             vocab = { me = "ME", tools = { SHOW = "cross" } }
             seasons = [{ id = "s1", name = "One", episodes = [
-              { id = "e1", number = 1, file = "e1.story" }, { id = "e2", number = 2, file = "e2.story" } ] }]
+              { id = "e1", number = 1, file = "e1.story" }, { id = "e2", number = 2, file = "e2.story" },
+              { id = "e3", number = 3, file = "e3.story" } ] }]
             apps = [{ id = "chat", kind = "chat", label = "Chats" }, { id = "files", kind = "files", label = "Files" }]
         """
         const val CAST = """
@@ -208,6 +225,7 @@ pages = ["Rake, spade, lamp"]
         const val ONE = """
             = EP 1 | One | 3 Mar 2031 | He is asked for a list.
             @ Nell
+            * Nell sent a sketch · the shed
             10:00 Nell: You said there is a list.
             ? Reply
             - [ok] Which one? => Nell: "The one from the shed." {ASKED}
@@ -216,6 +234,7 @@ pages = ["Rake, spade, lamp"]
             * Nell sent a drawing · a lamp
             % END
             * Nell sent a photo · an empty shed
+            10:02 ME: Let me look.
             ? SHOW · What does he show her?
             - [ok] The list => Nell: "That is the one." {SEEN}
             - [x] Nothing => Nell: "Come back with it."
@@ -238,6 +257,15 @@ pages = ["Rake, spade, lamp"]
             % END
             11:10 Nell: Good night.
             ! 11:20 · Chats · Nell has gone.
+        """
+        const val THREE = """
+            = EP 3 | Three | 5 Mar 2031 | She tells him.
+            @ Nell
+            % IF READ | She has read it
+            12:00 Nell: It was his lamp.
+            % END
+            12:10 Nell: That is all.
+            ! 12:20 · Chats · Nell is typing.
         """
     }
 }

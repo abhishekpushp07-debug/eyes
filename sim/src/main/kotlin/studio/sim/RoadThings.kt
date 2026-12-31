@@ -100,13 +100,11 @@ internal class RoadThings(
         files(thing).map { Door.Folder(it.details.folder) } +
             photos(thing).flatMap { photo -> listOfNotNull(Door.Phone(photo.phone), photo.album?.let(Door::Album)) }
 
+    /** The file itself, the one that is this picture, or the one that holds this old conversation. */
     private fun files(thing: Target): List<FileDef> {
-        val thread = (thing as? Target.Message)?.thread
-        val asset = thing.asset() ?: if (thread == null) return emptyList() else null
-        return files.filter {
-            it.id == asset || (it.source as? FileContent.Image)?.id == asset ||
-                (thread != null && (it.source as? FileContent.OldChat)?.id == thread)
-        }
+        if (thing is Target.Message) return files.filter { it.source == FileContent.OldChat(thing.thread) }
+        val asset = thing.asset() ?: return emptyList()
+        return files.filter { it.id == asset || it.source == FileContent.Image(asset) }
     }
 
     private fun photos(thing: Target) = thing.asset()?.let { asset -> photos.filter { it.asset == asset } }.orEmpty()

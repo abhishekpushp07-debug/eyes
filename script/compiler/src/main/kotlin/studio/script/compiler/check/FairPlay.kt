@@ -67,10 +67,6 @@ internal object FairPlay : SeasonCheck {
     }
 }
 
-/** A release waits for a question that nobody can answer on some road. */
-internal fun List<Problem>.heldFor(known: KnownFindings): List<Problem> =
-    map { if (it.code == ProblemCode.STORY_ANSWER_ABSENT) known.held(it) else it }
-
 /** An instruction of an episode of the season, or one answer of the question that stands there. */
 internal data class Spot(
     val episode: Int,

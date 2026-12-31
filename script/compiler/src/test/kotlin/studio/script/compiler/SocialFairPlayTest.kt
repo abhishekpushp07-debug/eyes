@@ -142,7 +142,7 @@ internal class SocialFairPlayTest {
         val asked = Evening(morning("22:09").script.replace("? Show", "$many\n? Show"))
         val title = FeedTitle(Evening("$POSTED\n$PIN\n$FORK", STORY + FOUND), asked)
         assertEquals(emptyList(), title.faults)
-        val (told) = title.season.problems.filter { "Not proven" in it.message }
+        val (told) = title.season.problems.filter { it.code.name == "STORY_NOT_CHECKED" }
         assertEquals("seasons/s1/e2.story" to 56, told.ref?.file to told.ref?.line)
     }
 

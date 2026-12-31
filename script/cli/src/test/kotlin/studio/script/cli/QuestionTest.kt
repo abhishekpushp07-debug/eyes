@@ -43,6 +43,7 @@ class QuestionTest {
                     "STORY_NAME_CLASH",
                     "STORY_ANSWER_ABSENT",
                     "STORY_ANSWER_UNCHECKED",
+                    "STORY_NOT_CHECKED",
                     "STORY_PROOF_SAME_SOURCE",
                     "STORY_ANSWER_CHANGED",
                     "STORY_ROAD_CLOCK",

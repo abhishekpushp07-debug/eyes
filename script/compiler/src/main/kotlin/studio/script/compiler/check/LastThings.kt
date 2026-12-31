@@ -87,7 +87,7 @@ internal class LastThings(
             }
 
             is Outcome.Err -> {
-                roads.problems.first().copy(severity = Severity.WARNING, ref = ref)
+                roads.unproven(ref, "Has he always found this before the last scene?").first()
             }
         }
     }

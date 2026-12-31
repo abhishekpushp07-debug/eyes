@@ -22,7 +22,6 @@ import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
-import kotlin.io.path.readLines
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import studio.script.compiler.report.Need as Beat
@@ -42,6 +41,8 @@ internal class Found(
     /** Null while something in the folder is not clear. */
     val chapters: List<Int>? = null,
     val aside: Aside = Aside(NONE, NONE),
+    /** The numbers of the chapters that the title has, by the names of their files. A name of her own is on no page. */
+    val called: Map<String, Int> = emptyMap(),
 ) {
     /** By the number of the chapter that comes anew. */
     val versions = sortedMapOf<Int, NewVersion>()
@@ -66,6 +67,7 @@ internal class MoveIn(
     enum class Step { READ, SEAL, SKELETON, COMPILE, TAKE }
 
     private val exchange = Exchange(move.place)
+    private val places = Places(exchange.folder)
     private var found = Found()
 
     fun run(): Moved =
@@ -87,7 +89,8 @@ internal class MoveIn(
         if (gone) return ask(listOf(Doubt(Skeleton.GONE, SourceRef(TITLE, FIRST))))
         val files = ChapterFiles.find(move.folder, title.rows().keys - move.replace, move.replace)
         val chapters = files.getOrNull() ?: return refused(files.problemsOrEmpty())
-        found = Found(chapters.map { it.number }, ChapterFiles.aside(move.folder, chapters))
+        val called = title.rows().entries.associate { (number, name) -> name to number }
+        found = Found(chapters.map { it.number }, ChapterFiles.aside(move.folder, chapters), called)
         if (chapters.isEmpty() && title == null) return refused(listOf(nothing()))
         val unlike = Seal.unlike(move.folder, chapters)
         return if (unlike.isEmpty()) seal(title, chapters) else ask(unlike)
@@ -98,13 +101,15 @@ internal class MoveIn(
         chapters: List<ChapterFile>,
     ): Moved {
         before(Step.SEAL)
-        val into = exchange.open().resolve("seasons/${title.season()?.id?.value ?: "s1"}")
+        title.season()?.let { places.season = it.id.value }
+        val into = exchange.open().resolve("seasons/${places.season}")
         into.parent.createDirectories()
         val held = Seal.held(into, title.rows())
         val twice = held.values.filter { it.singleOrNull() == null }
         if (twice.isNotEmpty()) return ask(twice.map { (played, other) -> twice(other, played) })
-        // A chapter that the title has under another name keeps that name.
-        val named = chapters.map { it.copy(name = held[it.number]?.single() ?: it.name) }
+        // A chapter that the title has under another name keeps that name, and a new one never gets it.
+        val taken = held.values.flatten()
+        val named = chapters.map { it.copy(name = held[it.number]?.single() ?: it.nameBeside(taken)) }
         for (chapter in named) chapter.version(into)?.let { found.versions[chapter.number] = it }
         val sealed = Seal.take(named, into, move.replace, played = title.rows().values)
         val names = sealed.getOrNull()?.sums?.keys ?: return refused(sealed.problemsOrEmpty())
@@ -178,9 +183,14 @@ internal class MoveIn(
                 .filter { it.severity == Severity.WARNING && it.code !in shown }
                 .mapNotNull { problem -> problem.ref?.let { Doubt(problem.code.name, it) } }
         val (open, noticed) = warned.partition { it.code in Questions.rows }
-        val own = open + found.versions.flatMap { (number, version) -> version.slipped(bindings(number)) }
+        val own =
+            open +
+                found.versions.flatMap { (number, version) ->
+                    val own = SourceRef("e$number$BINDING", FIRST)
+                    version.slipped(places.rows(own).orEmpty(), places.elsewhere(number, own))
+                }
         val doubts = loose + own + Skeleton.renamed(source, season) + Skeleton.open(Skeleton.files(exchange.folder))
-        val questions = Questions(::line).of(doubts, Questions.answered(move.place))
+        val questions = Questions(places::line).of(doubts, answered(), answered(Moved.MEANT))
         val look = Emitter.look(source).getOrNull()
         val toMake = look?.needs.orEmpty().filter { need -> need.lacks.any { it in made } }
         val fits = Fits(intake, toMake, noticed.distinct(), look?.unbound.orEmpty())
@@ -205,8 +215,10 @@ internal class MoveIn(
     /** Nothing moves in for these. An answer in words does not take one of them away, only the cure does. */
     private fun ask(doubts: List<Doubt>): Moved {
         val (asked, faults) = doubts.partition { it.code in Questions.rows }
-        return Moved(refused = true, Questions(::line).of(asked), faults, found)
+        return Moved(refused = true, Questions(places::line).of(asked), faults, found)
     }
+
+    private fun ChapterFile.nameBeside(taken: List<String>): String = if (name in taken) "e$number.$STORY" else name
 
     /** The version of a chapter that replaces the one [season] has, if it is another one. */
     private fun ChapterFile.version(season: Path): NewVersion? {
@@ -220,7 +232,7 @@ internal class MoveIn(
      * first. A file, a row of the book and the bindings of another evening can hang on that line as well.
      */
     private fun lost(ref: SourceRef?): Doubt? {
-        val binding = ref?.takeIf { it.file.endsWith(TOML) }?.let(::place)?.readLines() ?: return null
+        val binding = ref?.takeIf { it.file.endsWith(".toml") }?.let(places::rows) ?: return null
         val own = ref.file.substringAfterLast('/').removeSuffix(BINDING)
         val versions = found.versions.entries.sortedByDescending { (number) -> "e$number" == own }
         // A row that names a line speaks first, in whichever chapter: any other word may stand in a line that is gone by chance.
@@ -229,22 +241,7 @@ internal class MoveIn(
         }
     }
 
-    private fun bindings(number: Int) = place(SourceRef("e$number$BINDING", FIRST))?.readLines().orEmpty()
-
-    /** The text a question stands on, wherever its file is by now. */
-    private fun line(ref: SourceRef): String? = place(ref)?.readText()?.lines()?.getOrNull(ref.line.dec())
-
-    private fun place(ref: SourceRef): Path? {
-        val folder = exchange.folder
-        val seasons =
-            folder
-                .resolve("seasons")
-                .toFile()
-                .listFiles()
-                .orEmpty()
-                .map { it.toPath() }
-        return (listOf(folder) + seasons).map { it.resolve(ref.file) }.firstOrNull { it.exists() }
-    }
+    private fun answered(word: String = "") = Questions.answered(move.place, word)
 
     private fun nothing() =
         Problem(ProblemCode.STORY_CHAPTER_UNNAMED, Severity.ERROR, "", SourceRef("the folder", FIRST))
@@ -264,7 +261,7 @@ internal class MoveIn(
     private companion object {
         const val TITLE = "title.toml"
         const val BINDING = ".bind.toml"
-        const val TOML = ".toml"
+        const val STORY = "story"
         const val FIRST = 1
         val made = setOf(Lack.FILE, Lack.STAND_IN)
 

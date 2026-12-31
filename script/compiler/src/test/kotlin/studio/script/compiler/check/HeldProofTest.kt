@@ -16,7 +16,7 @@ internal class HeldProofTest {
         val given = "given = '${List(FLAGS) { "A$it" }.joinToString("+")}'\n"
         val title = SmallTitle("@ Tove\n" + asks.joinToString("") + "09:59 Tove: Bye")
         val found = title.with("ledger" to held("tove") + held("rask") + given).problems
-        assertContains(found.single { it.severity == Severity.ERROR }.message, "Not proven")
+        assertContains(found.single { it.severity == Severity.ERROR }.message, "Not checked")
     }
 
     private fun held(by: String) =

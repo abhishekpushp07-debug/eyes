@@ -1,0 +1,33 @@
+package studio.sim
+
+import org.junit.Test
+import studio.testkit.Fixtures
+import java.nio.file.Files
+import kotlin.streams.toList
+
+/** Throwaway: every line of every practice title, asked for at the desk. */
+internal class DeskEverywhere {
+    @Test
+    fun all() {
+        val studio = SimStudio(Fixtures.repoRoot())
+        val titles = Files.list(Fixtures.repoRoot().resolve("titles/_fixtures")).toList().map { "${it.fileName}" }.sorted()
+        for (title in titles) {
+            for (episode in 1..3) {
+                val book = studio.desk(title, episode).getOrNull() ?: break
+                val run = book.run
+                val file = run.frame.lines.now
+                val tally = mutableMapOf<DeskRoad, MutableList<Int>>()
+                var slow = 0L to 0
+                for (line in 1..run.script.size) {
+                    val at = System.nanoTime()
+                    val end = runCatching { run.to(file.copy(line = line)) }
+                    val took = (System.nanoTime() - at) / 1_000_000
+                    if (took > slow.first) slow = took to line
+                    end.onSuccess { tally.getOrPut(it) { mutableListOf() } += line }
+                    end.onFailure { println("$title $episode line $line THROWS $it") }
+                }
+                println("EVERY $title $episode lines ${run.script.size} there ${tally[DeskRoad.THERE]?.size} none ${tally[DeskRoad.NONE]} gaveUp ${tally[DeskRoad.GAVE_UP]} refused ${run.refused} slowest $slow")
+            }
+        }
+    }
+}

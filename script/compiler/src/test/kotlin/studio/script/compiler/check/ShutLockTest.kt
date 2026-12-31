@@ -11,8 +11,6 @@ import kotlin.test.assertTrue
 
 /** He may leave a folder shut. Which questions he can still get past then, and which he cannot. */
 class ShutLockTest {
-    private val stuck = ExamTitle(script = LEFT_SHUT, bind = lock("garage", "What opens the garage") + ASKED + PAPERS)
-
     private fun assertStuck(
         title: ExamTitle,
         road: String = "",
@@ -233,7 +231,9 @@ class ShutLockTest {
         )
     }
 
-    private companion object {
+    internal companion object {
+        /** One folder with a lock that can stay shut, and a question that wants what lies in it. */
+        val stuck = ExamTitle(script = LEFT_SHUT, bind = lock("garage", "What opens the garage") + ASKED + PAPERS)
         const val QUESTION = "? FIND · What stands in front of the gate?"
         const val RETRY = "resolve = \"retry\""
         const val CAR = "'file(cars)'"

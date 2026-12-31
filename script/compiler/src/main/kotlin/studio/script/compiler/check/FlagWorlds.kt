@@ -31,10 +31,10 @@ internal class FlagWorlds(
 internal fun Set<FlagId>.named(flags: Set<FlagId>): FlagExpr =
     FlagExpr(flags.sortedBy { it.value }.map { FlagExpr.Term(it, negated = it !in this) })
 
-/** Where it is missing, for the end of a sentence. Null when it is there in every world. */
+/** Where it is missing, for the end of a sentence. Null when it is there in every world, or when nobody can say. */
 internal fun Reach.lack(): String? =
     when (this) {
-        Reach.Yes -> {
+        Reach.Yes, Reach.Unknown -> {
             null
         }
 

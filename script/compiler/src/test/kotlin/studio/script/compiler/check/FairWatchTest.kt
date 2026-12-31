@@ -1,8 +1,10 @@
 package studio.script.compiler.check
 
 import studio.kernel.Severity
+import studio.script.compiler.CompileOptions
 import studio.script.compiler.SmallTitle
 import studio.script.compiler.checkSeason
+import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
@@ -151,6 +153,16 @@ internal class FairWatchTest {
         assertEquals(null, unfair("s2", "s1 e1 message(tove, \"He reads"))
         assertContains(unfair("s2", "s2 e1 message(tove, \"He reads").orEmpty(), "cannot know it.")
         assertContains(unfair("s1", "s2 e1 message(tove, \"Hello").orEmpty(), "cannot know it.")
+    }
+
+    /** Tonight it is a warning, and a release waits for it: the player pays for a reader he could not have noticed. */
+    @Test
+    fun aReleaseWaitsForAFairChance() {
+        val small = title("09:01 Tove: Hello.\n09:02 Tove: Where is the key?")
+        val tonight = small.with("watch" to "$laptop\nreader = 'rask'").problems.single { it.code == WatchCodes.UNFAIR }
+        assertEquals(Severity.WARNING, tonight.severity)
+        val release = Emitter.prepare(small.source, CompileOptions(release = true)).compilation.problems
+        assertEquals(tonight.copy(severity = Severity.ERROR), release.single { it.code == WatchCodes.UNFAIR })
     }
 
     private fun watch(

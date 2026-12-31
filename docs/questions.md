@@ -11,6 +11,7 @@ say = "two people"
 ```
 
 It is not asked again, unless the line it stands on is written anew. Nobody has to answer: the fourth column says what happens then.
+Where the player can only guess, a promise is no answer yet: the question goes when you have mended it, or when you say that it is meant.
 A question that stops the evening is on top of the page. Words do not take it away, only what stands in its third column does.
 Until then the title stays as it was.
 
@@ -27,7 +28,7 @@ Until then the title stays as it was.
 | `STORY_TITLE_GONE` | The title has chapters or bindings, and its title.toml, which says what belongs together, is not there. Where is it? | I put it back / the title is to begin anew, I take its folder away | No chapter moves in. | yes |
 | `STORY_CHAPTER_RENAMED` | The first line of this chapter gives it another name than title.toml. Which one shall the player read? | the first line, I write it into title.toml / title.toml, it stays as it is | The player reads the name in title.toml. | no |
 | `STORY_BINDING_LOST` | Something is bound to a line that is gone in the new version, see its old place. This is the nearest line there is now. Is it the same one? | yes, I put the new words into the binding / no, the binding can go | The title keeps the chapter it has. | yes |
-| `STORY_BINDING_SLIPPED` | A line is gone, see its old place, and this new one begins with the same words. So what was bound to the old line is bound to this one now. Does it belong here? | yes, it belongs here / no, I put the first words of the right line into the binding, or take it out | It stays bound to the new line. | no |
+| `STORY_BINDING_SLIPPED` | A line is gone or has moved, see its old place, and this one begins like it. What was bound to that line is bound to this one now. Does it belong here? | yes, it belongs here / no, I put the words or the `nth` of the right line into the binding, or take it out | It stays bound to the new line. | no |
 | `STORY_NAME_ALIKE` | Two names look almost the same. Are they one person? | two people / one person, I write the second name under `aliases` in cast.toml | They are two people. | no |
 | `STORY_PHONE_OWNER` | Nobody of this name writes or gets a message. Is the name of the phone spelled right? | yes, a new person / no, I mend the line | A new person owns this phone. | no |
 | `STORY_TITLE_OPEN` | Only you know what belongs here. It stands behind `# ?` on this line. | I write it there and delete the mark / it is right as it stands | What the studio wrote stays. | no |
@@ -44,7 +45,8 @@ Until then the title stays as it was.
 | `STORY_DATE_CLASH` | A day or a time in this line does not agree with what another line says. Which one is right? | I mend the wrong one / it is meant, I write `# MEANT: why` above it | It plays as it stands. | no |
 | `STORY_NAME_CLASH` | A word in this line is one letter away from a name. Is it a slip? | I mend it / it is meant, I write `# MEANT: why` above it | It plays as it stands. | no |
 | `STORY_ANSWER_ABSENT` | The player can come to this question before he has seen what it asks for. Where does he find it? | I show it to him earlier / it is meant, I write `# MEANT: why` above it | He can only guess. A release waits until it is settled. | no |
-| `STORY_ANSWER_UNCHECKED` | This question hangs on more flags than the studio can follow. Has the player always seen the answer by then? | I show it earlier, outside every `% IF` / yes, I write `# MEANT: why` above it | It plays, and nobody has proved that it is fair. | no |
+| `STORY_ANSWER_UNCHECKED` | This question hangs on more flags than the studio can follow. Has the player always seen the answer by then? | I show it earlier, outside every `% IF` / yes, I write `# MEANT: why` above it | It plays, and nobody has proved that it is fair. A release waits until you have answered. | no |
+| `STORY_NOT_CHECKED` | So many roads lead here that the studio stopped counting them. Have you walked them yourself, and does it hold on every one? | I let fewer flags meet here / yes, I write `# MEANT: why` above it | It plays, and nobody has proved it. A release waits until you have answered. | no |
 | `STORY_PROOF_SAME_SOURCE` | Two proofs count as two voices here, and both come from the same person. Is that the secret? | yes, it stays / no, I take another proof | It plays as it stands. | no |
 | `STORY_ANSWER_CHANGED` | This question wants words that were changed or deleted before it. What does somebody show who did not keep them? | I ask before the change / I add a second right answer / it is meant, I write `# MEANT: why` above it | He can only guess. A release waits until it is settled. | no |
 | `SEMANTIC_CLOCK_BACK` | The clock goes back at this line, on the same day. Which time is right? | I mend the time / I move the line up to where it belongs | No chapter moves in. | yes |

@@ -1,7 +1,7 @@
 id,status,commit,date,checks,notes
 P51.01,done,65baed50c,2026-12-29,"JVM StoryTablesTest, StoryTablesOddTest 12, StoryTablesBreakTest 14, 0 failed","a second agent (A) broke it in 14 places; all mended, his tests stay"
 P51.02,done,04a02ad0a,2026-12-30,"JVM BookRoadsTest 11, TitleWalkerTest 3; BUILD FileDirectoryInputsTest 2 (S15): a new or changed book, clip, place or bench file compiles the title anew","built by A; seven breaks by second agents, each red (a link instead of a file in TitleWalkerTest), three more by S15 in the build task"
-P51.03,done,65baed50c,2026-12-29,"JVM SeasonRulesTest and the maker cases of StoryTablesBreakTest, 0 failed","broken by A, mended"
+P51.03,done,65baed50c,2026-12-29,"JVM SeasonRulesTest and the maker cases of StoryTablesBreakTest, 0 failed","broken by A, mended. DOC, tried by hand on 358ecd2a4: two branches add a row under 52 and 53 in SeasonCheck.kt and StoryTables.kt and git merges them without a conflict"
 P51.04,done,69c03f32a,2026-12-29,"JVM 336 tests; 75 hostile targets by a second agent: 54 refused with the same words, 21 with the same bytes","built by B, checked by C"
 P51.05,done,e7a7c03aa,2026-12-29,JVM MoveSourcesTest on s01-b,"built by B; C broke the sources in 5 places, each turned a test red; a refused move counts as a failed run but the journal does not name it; AUDIT-4: an independent reader broke it at 3c1c7cdef and it held"
 P51.06,built,65271c0f5,2026-12-29,"JVM TargetHeadsTest 4, TargetBindingTest, 0 failed",a head is refused in 19 near misses; A checks

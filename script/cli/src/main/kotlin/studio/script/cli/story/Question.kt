@@ -41,9 +41,14 @@ internal data class Ask(
 internal class Questions(
     private val line: (SourceRef) -> String?,
 ) {
+    /**
+     * Without those whose mark is among the [answered]. Where he can only guess, "I show it to him earlier" is a promise and
+     * not yet a cure: there the mark has to be among the [meant].
+     */
     fun of(
         doubts: List<Doubt>,
         answered: Set<String> = emptySet(),
+        meant: Set<String> = answered,
     ): List<Question> {
         val seen = mutableMapOf<String, Int>()
         return doubts
@@ -61,7 +66,7 @@ internal class Questions(
                 val times = seen.merge(mark, ONE, Int::plus)
                 val id = Hash.sha256("$mark\n$times".encodeToByteArray()).hex.take(MARK)
                 Question(id, doubt, row)
-            }.filterNot { it.id in answered && !it.ask.stops }
+            }.filterNot { !it.ask.stops && it.id in (if (it.doubt.code in Moved.guesses) meant else answered) }
             .sortedByDescending { it.ask.stops }
     }
 
@@ -87,14 +92,22 @@ internal class Questions(
                 }
         }
 
-        /** The marks that book/answers.toml of a title names. A row without words is no answer yet. */
-        fun answered(title: Path): Set<String> {
+        /** The marks that book/answers.toml of a title names, with an answer that holds [word]. A row without words is none yet. */
+        fun answered(
+            title: Path,
+            word: String = "",
+        ): Set<String> {
             val file = title.resolve("book/answers.toml").takeIf { it.exists() } ?: return emptySet()
             val rows = Toml.parse(file.readText()).get("answer") as? TomlArray ?: return emptySet()
             return List(rows.size(), rows::get)
                 .filterIsInstance<TomlTable>()
-                .filter { !it.get("say")?.toString().isNullOrBlank() }
-                .mapNotNull { it.get("id")?.toString() }
+                .filter { row ->
+                    row
+                        .get("say")
+                        ?.toString()
+                        .orEmpty()
+                        .let { it.isNotBlank() && it.contains(word, ignoreCase = true) }
+                }.mapNotNull { it.get("id")?.toString() }
                 .toSet()
         }
     }

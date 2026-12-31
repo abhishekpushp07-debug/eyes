@@ -1,0 +1,59 @@
+base 017023249375d4a3e41e31259ae6d4a9cba0c92e half step of the intake's breaker (P55.14 next), layout only and one test begun, stopped 20:47 UTC, 30 December; never compiled
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/Places.kt b/script/cli/src/main/kotlin/studio/script/cli/story/Places.kt
+index 7c5e9d829..5fa72e2b0 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/Places.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/Places.kt
+@@ -34,11 +34,7 @@ internal class Places(
+                 .listFiles()
+                 .orEmpty()
+                 .map { it.toPath() }
+-        return (
+-            listOf(
+-                folder,
+-                seasons.resolve(season),
+-            ) + others
+-        ).map { it.resolve(ref.file) }.firstOrNull { it.exists() }
++        val folders = listOf(folder, seasons.resolve(season)) + others
++        return folders.map { it.resolve(ref.file) }.firstOrNull { it.exists() }
+     }
+ }
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/StoppedHalfWayTest.kt b/script/cli/src/test/kotlin/studio/script/cli/StoppedHalfWayTest.kt
+index a889a2768..a69d12eef 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/StoppedHalfWayTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/StoppedHalfWayTest.kt
+@@ -122,22 +122,22 @@ class StoppedHalfWayTest {
+ 
+     private fun steps(run: (Path, Disk) -> Unit): Int = everyStop { run(title(), it) }
+ 
+-    /** Two chapters come in, one of them anew. The seal always fits what lies there. */
+-    @Test
+-    fun chaptersAndTheirSealStopTogether() {
+-        val drafts = temporary.newFolder().toPath()
++    private val drafts by lazy { temporary.newFolder().toPath() }
+ 
+-        fun draft(
+-            number: Int,
+-            text: String,
+-        ) = ChapterFile(number, drafts.resolve("$text.txt").also { it.writeText(text) })
++    private fun draft(
++        number: Int,
++        text: String,
++    ) = ChapterFile(number, drafts.resolve("$text.txt").also { it.writeText(text) })
+ 
+-        fun season() =
+-            temporary.newFolder().toPath().resolve("s1").also {
+-                Seal.take(listOf(draft(1, "one"), draft(2, "two")), it)
+-                it.resolve("e1.bind.toml").writeText("mine")
+-            }
++    private fun season(): Path =
++        temporary.newFolder().toPath().resolve("s1").also {
++            Seal.take(listOf(draft(1, "one"), draft(2, "two")), it)
++            it.resolve("e1.bind.toml").writeText("mine")
++        }
+ 
++    /** Two chapters come in, one of them anew. The seal always fits what lies there. */
++    @Test
++    fun chaptersAndTheirSealStopTogether() {
+         fun Path.anew(disk: Disk) = Seal.take(listOf(draft(2, "two again"), draft(3, "three")), this, setOf(2), disk)
+         val old = season().state()
+         val new = season().also { it.anew(Disk()) }.state()
