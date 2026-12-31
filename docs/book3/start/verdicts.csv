@@ -73,3 +73,7 @@ P62.07,built,2ae39afe0,2026-12-31,"Was done; S10 found two good stories that its
 P63.02,accept,a89e25170,2026-12-31,"SocialFold.kt read whole by the CTO: the fold sees revealed lines, tables, the minute and his pins, and nothing else can reach the feed; a tally counts from its own minute; what was taken down has no number left. The stranger who broke it found two checks that asked less than the order and mended them. 19 breaks, 19 noticed."
 P63.04,accept,a89e25170,2026-12-31,"Accounts.kt read; the test for the eleventh break has run (SocialReaderTest.whatStandsUnderANameIsOfTheLastEvening). 11 breaks, 11 noticed."
 P63.05,accept,58e48d8c7,2026-12-31,"Was accepted and waited for P63.02, which is done now (175). 16 breaks, 16 noticed."
+P53.18,accept,30e0abb55,2026-12-31,"WatchedRoadTest read by the CTO: the tick turns under his eyes, the row says 2 new, already opened, and both are heard on the pages that the phone itself opens. 29 tests on that commit, 8 breaks by one who built none of it, 8 noticed. Not run: a phone, TalkBack."
+P58.12,pending-device,eba669bb8,2026-12-31,"Accepted; broken by S06 (42, 41 noticed) and by the examiner (2 of 2: a row that is gone, an open picture that is taken away). Open: 2,000 pictures scrolling on a real phone. A phone's check does not hold up what stands on it (marks.csv)."
+P58.13,accept,,2026-12-31,"Was accepted and waited for P58.12, which stands now (175)."
+P58.15,accept,,2026-12-31,"Was accepted and waited for P58.12, which stands now (175)."
