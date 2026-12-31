@@ -75,6 +75,7 @@ private fun Ring(
     val line = desk.line.collectAsState()
     val lost by remember(desk) { derivedStateOf { page.records.any { it is PanelRecord.Lost && it.at == line.value } } }
     val kept by desk.kept.collectAsState()
+    val held by desk.noted.collectAsState()
     LifecycleStartEffect(state) { onStopOrDispose { state.settle() } }
-    LostMe(state, Modifier.safeTop(), lost, kept)
+    LostMe(state, Modifier.safeTop(), lost, kept, held)
 }

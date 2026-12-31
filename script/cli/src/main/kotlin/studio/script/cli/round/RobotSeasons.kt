@@ -22,6 +22,8 @@ internal data class RobotsCall(
     val closed: Set<String> = emptySet(),
     /** The folder of the round, or nothing for the folder of the reports. */
     val out: String? = null,
+    /** Only the one season that a report names. The seed of [request] is its own. */
+    val again: Boolean = false,
 )
 
 /**
@@ -39,10 +41,11 @@ internal class RobotSeasons(
         output: (String) -> Unit,
     ): Int =
         try {
+            if (call.again) return again(call, output)
             val into = call.out?.let(root::resolve)
             if (into != null && !Files.isDirectory(into)) refuse("There is no folder for the report")
             val report = play(call)
-            val folder = into ?: Files.createDirectories(root.resolve("build/reports/sim/${call.request.title}"))
+            val folder = into ?: reports(call.request)
             folder.resolve(RobotsReport.FILE).writeText(report.json())
             report.page().forEach(output)
             if (report.findings.isEmpty()) SUCCESS else CONTENT_ERROR
@@ -51,22 +54,39 @@ internal class RobotSeasons(
             CONTENT_ERROR
         }
 
-    private fun play(call: RobotsCall): ThroughReport {
-        val folder = root.resolve("build/titles/${call.request.title}")
+    /** It leaves the report of the many as it is. */
+    private fun again(
+        call: RobotsCall,
+        output: (String) -> Unit,
+    ): Int {
+        compiled(call.request)
+        val journal = reports(call.request).resolve("again.journal")
+        val season = studio.again(call.request, journal) ?: refuse(NOTHING)
+        season.page(call.request, "${root.relativize(journal)}").forEach(output)
+        return if (season.stuck == null && season.apart == null) SUCCESS else CONTENT_ERROR
+    }
+
+    private fun reports(request: SimRequest) =
+        Files.createDirectories(root.resolve("build/reports/sim/${request.title}"))
+
+    /** What is compiled, if it comes from the script of today, and what a round of it is made of. */
+    private fun compiled(request: SimRequest): Pair<TitleFolder, RoundTitle> {
+        val folder = root.resolve("build/titles/${request.title}")
         if (!Files.isRegularFile(folder.resolve(INDEX))) refuse(NOTHING)
         val compiled = TitleFolder.read(folder)
-        val end = call.request.episode?.let { EpisodeFile.all(compiled).getOrNull(it.dec()) } ?: refuse(NOTHING)
+        val end = request.episode?.let { EpisodeFile.all(compiled).getOrNull(it.dec()) } ?: refuse(NOTHING)
         val round = RoundTitle.of(studio.script(compiled.pack.manifest.id.value), end.slot)
         if (!compiled.releasedThrough(end.slot).folder.isSame(round.released.folder)) {
             refuse("The script was changed since it was compiled. Compile it and let them play again")
         }
+        return compiled to round
+    }
+
+    private fun play(call: RobotsCall): ThroughReport {
+        val (compiled, round) = compiled(call.request)
         val played = seasons(call.request, call.closed) ?: refuse(NOTHING)
         // They play for minutes. A title that was compiled meanwhile is another one than the digest says.
-        if (!TitleFolder
-                .read(
-                    folder,
-                ).isSame(compiled)
-        ) {
+        if (!TitleFolder.read(root.resolve("build/titles/${call.request.title}")).isSame(compiled)) {
             refuse("The title was compiled again while they played. Let them play it")
         }
         return ThroughReport(played, round.digest, call.closed)

@@ -57,6 +57,7 @@ private fun runCompiler(
         output.appendLine(
             "Usage: studioc sim <title> --through E [--runs N] [--seed S] [--closed <s1.e4:120,...>] [--out <round folder>]",
         )
+        output.appendLine("Usage: studioc sim <title> --through E --again <the seed of one season>")
         output.appendLine("Usage: studioc step <title> <episode> [--journal file]")
         output.appendLine("Usage: studioc first <title>")
         return USAGE
