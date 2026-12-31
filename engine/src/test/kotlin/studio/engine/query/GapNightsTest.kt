@@ -97,6 +97,14 @@ internal class GapNightsTest {
             )
         }
 
+    /** Two who sign in one minute sign on one night, and each midnight that a book runs past counts. */
+    @Test
+    fun onlyAnHourThatGoesBackIsAnotherNight() {
+        val hours = listOf("22:00", "22:00", "23:00", "23:00", "00:00", "00:00", "22:00", "04:00", "03:00")
+        assertEquals(listOf(0, 0, 0, 0, 1, 1, 1, 2, 3), Ledgers.nights(hours.map(::clock)))
+        assertEquals(emptyList(), Ledgers.nights(emptyList()))
+    }
+
     /** Both books are called the same. The one of the evening before has two nights, and today's has one. */
     @Test
     fun aRegisterOfTheSameNameOfAnotherEveningIsAnotherPaper() {

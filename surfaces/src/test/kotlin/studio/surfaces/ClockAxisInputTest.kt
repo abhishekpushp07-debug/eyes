@@ -16,6 +16,8 @@ import androidx.compose.ui.text.TextStyle
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.vm.Input
+import studio.kernel.StoryClock
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.Target
 import studio.surfaces.clock.AxisViewport
@@ -83,6 +85,23 @@ internal class ClockAxisInputTest {
             }
             run.drain()
             assertTrue(run.inputs.isEmpty())
+        }
+    }
+
+    /** A day from the first one the finger begins anew, and only the line that counts now is marked. */
+    @Test
+    fun aLineADayAwayIsTheFirstOneAndIsMarkedAlone() {
+        val hours = listOf("22:00", "23:00", "22:00").map { checkNotNull(StoryClock.parse(it).getOrNull()) }
+        val answer = Target.Time(hours[ONE], hours[TWO])
+        ClockFixture(answer, policy = ClockPolicy(hours = hours)).use { run ->
+            run.uncover()
+            val action = ClockAction(checkNotNull(run.open(run.file(LOG), ClockAnswers(intervals = true))))
+            action.tap(action.points.first())
+            action.tap(action.points.last())
+            assertEquals(listOf(action.points.last(), null), listOf(action.first, action.last))
+            assertTrue(run.inputs.isEmpty())
+            action.tap(action.points[ONE])
+            run.assertOnly(Input.Submit(ZERO, answer))
         }
     }
 
