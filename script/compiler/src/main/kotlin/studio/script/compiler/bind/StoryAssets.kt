@@ -32,7 +32,7 @@ internal fun StoryToml.named(): List<NamedAsset> =
         table.written(source.data)?.let { (data, path) -> table.named(file, source, data, path) }.orEmpty()
     } +
         source.data.filterKeys { it !in tables.keys }.flatMap { (key, value) ->
-            value.answers(key).map { (id, kind, at) ->
+            value.answers(key, false).map { (id, kind, at) ->
                 NamedAsset(id, kind, SourceRef(file, source.line(at)), key, answer = true)
             }
         }
@@ -67,12 +67,31 @@ private const val CLIP = "clip"
 private val SPOKEN = Regex("\"[^\"]*\"")
 private val ANSWER = Regex("""\b(moment|stretch|thing|detail)\(\s*(?:clip\(\s*)?([\w-]+)""")
 
-/** An older block says nowhere which of its words are answers, so every one that looks like an answer counts. */
-private fun JsonElement.answers(path: String): List<Triple<String, String, String>> =
+/** The keys of the older blocks under which an answer stands. "Which thing(s) did he move?" is a hint and names no file. */
+private val ANSWERING = setOf("targets", "source")
+
+private fun JsonElement.answers(
+    path: String,
+    answering: Boolean,
+): List<Triple<String, String, String>> =
     when (this) {
-        is JsonPrimitive -> if (isString) content.answer().map { (id, kind) -> Triple(id, kind, path) } else emptyList()
-        is JsonArray -> flatMapIndexed { index, child -> child.answers("$path[$index]") }
-        is JsonObject -> flatMap { (key, child) -> child.answers(path.key(key)) }
+        is JsonPrimitive -> {
+            if (answering) {
+                content.answer().map { (id, kind) ->
+                    Triple(id, kind, path)
+                }
+            } else {
+                emptyList()
+            }
+        }
+
+        is JsonArray -> {
+            flatMapIndexed { index, child -> child.answers("$path[$index]", answering) }
+        }
+
+        is JsonObject -> {
+            flatMap { (key, child) -> child.answers(path.key(key), key in ANSWERING) }
+        }
     }
 
 /** Follows what is written along its type. What does not fit the type is reported by [StoryReader] and passed over here. */

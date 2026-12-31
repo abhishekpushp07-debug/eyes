@@ -113,7 +113,7 @@ internal fun validValue(
             raw is JsonPrimitive && raw.isString
         }
 
-        "onTimeout", "lockKeeps", "idleTurn", "kept", "loop" -> {
+        in switches -> {
             boolean(raw)
         }
 
@@ -121,7 +121,7 @@ internal fun validValue(
             raw is JsonArray && raw.all(::number)
         }
 
-        "hints", "targets", "assets", "pages", "pinned", "bank", "compare", "kinds", "columns", "cells" -> {
+        in lists -> {
             raw is JsonArray &&
                 raw.all(::text)
         }
@@ -129,6 +129,28 @@ internal fun validValue(
         else -> {
             scalar(key, raw)
         }
+    }
+
+private val switches = setOf("onTimeout", "lockKeeps", "idleTurn", "kept", "loop")
+private val lists =
+    setOf("hints", "targets", "assets", "pages", "pinned", "bank", "compare", "kinds", "columns", "cells")
+private val numbers =
+    setOf("yaw", "pitch", "distance", "nearest", "farthest", "bottom", "top", "radiusMm", "hold", "pause", "tension")
+private val counts = setOf("missLimit", "deadline", "seconds", "ring", "nth", "forwardedCount")
+
+/** How a value of this key looks, for a writer who has forgotten a bracket or a quote. */
+internal fun example(key: String): String =
+    when (key) {
+        in switches -> "$key = true"
+        "coords" -> "$key = [0.1, 0.2, 0.3, 0.4]"
+        in lists -> "$key = [\"...\"], nothing in it empty"
+        in numbers -> "$key = 1.5"
+        in counts, "optionDelayMs" -> "$key = 12, a whole number without quotes"
+        "missCost", "index", "visibleFrom" -> "$key = 1, a whole number without quotes"
+        "typing" -> "$key = 1.5 or $key = \"none\""
+        "optionPolicy" -> "$key = \"always\" or $key = \"never\""
+        "say" -> "$key = true or $key = \"...\""
+        else -> "$key = \"...\", in quotes and not empty"
     }
 
 private fun scalar(
@@ -140,9 +162,7 @@ private fun scalar(
             text(raw) || boolean(raw)
         }
 
-        "yaw", "pitch", "distance", "nearest", "farthest", "bottom", "top", "radiusMm",
-        "hold", "pause", "tension",
-        -> {
+        in numbers -> {
             number(raw)
         }
 
@@ -154,7 +174,7 @@ private fun scalar(
             choiceRule(key, raw)
         }
 
-        "missLimit", "deadline", "seconds", "ring", "nth", "forwardedCount" -> {
+        in counts -> {
             positiveInteger(raw)
         }
 

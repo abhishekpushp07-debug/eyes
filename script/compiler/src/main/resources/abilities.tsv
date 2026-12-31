@@ -83,7 +83,7 @@ PICTURE	screenshot	ready	a picture of a screen
 PICTURE	video.loop	ready	a picture that moves
 SOUND	stage	ready	a sound for a moment
 SOUND	voice	ready	a voice note
-FILM	answer	ready	an answer inside a film	tool = "film" in its [[choice]], with targets
+FILM	answer	ready	an answer inside a film	tool = "film" and artifact = "film(yard)" in its [[choice]], with targets
 FILM	video	ready	a film with its length
 PHONE	away	ready	what came while a phone lay away
 PHONE	change	ready	the phone goes to another hand
@@ -93,18 +93,18 @@ PAPER	info	ready	the page about a contact or group
 PAPER	ledger	ready	a line on the day page
 PAPER	pin	ready	a paper to keep
 NOTE	draft	52	a draft kept on one phone
-NOTE	fuse	ready	a question that runs out	deadline = 12 in its [[choice]]
-NOTE	hint	ready	a hint	hints = ["..."] in its [[choice]]
+NOTE	fuse	ready	a question that runs out	deadline = 12 in its [[choice]], and onTimeout = true in the [[choice.option]] that comes then
+NOTE	hint	ready	a hint	hints = ["..."] in its [[choice]], one for each HINT note
 NOTE	how.call	64	the player places the call
 NOTE	how.channel	ready	by phone or face to face	tool = "channel" in its [[choice]], with targets
 NOTE	how.object	ready	an answer on an object	targets = ['hotspot(...)'] in its [[choice.option]]
 NOTE	how.search	ready	an answer by searching	tool = "search" in its [[choice]], with targets
 NOTE	how.search.exact	ready	a search in one paper, or with a stated number	tool = "search" in its [[choice]], with targets
-NOTE	locked	ready	a lock that opens in this chapter	a [[lock]]
+NOTE	locked	ready	a lock that opens in this chapter	a [[lock]] for each of them
 NOTE	locked.later	58	a folder that opens later
-NOTE	media	ready	the file for a picture, sound or film	an [[art]] for a message, a [[pin]] or [[model]] for a paper
+NOTE	media	ready	the file for a picture, sound or film	an [[art]] for a message, a [[model]] for a paper, or a [[pin]] whose source is the message with the picture
 NOTE	realtime	ready	a stretch in real time	realtime = { until = "21:15" } in a [[stage]] at its first line
 NOTE	seen	29	when a message was read
-NOTE	silence	ready	what silence means	onTimeout = true in the [[choice.option]] that silence is
+NOTE	silence	ready	what silence means	onTimeout = true in the [[choice.option]] that silence is, with a deadline in its [[choice]]
 NOTE	ticks	29	the ticks beside a message
 TABLE	log	ready	a paper with rows of times

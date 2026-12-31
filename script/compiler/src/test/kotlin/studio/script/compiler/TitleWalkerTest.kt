@@ -57,6 +57,20 @@ class TitleWalkerTest {
         assertEquals((allowed + roads).sorted(), inventory(allowed + excluded + roads + strays))
     }
 
+    /** Windows, a Mac and Word leave these in a folder. Nobody has put them there, and nobody knows them. */
+    @Test
+    fun whatAComputerLeavesInAFolderIsNoFileOfTheTitle() {
+        val folder = temporary.newFolder().toPath()
+        val left = listOf("Thumbs.db", "ehthumbs.db", "desktop.ini", "Desktop.ini", ".DS_Store", "~\$plan.docx")
+        val places = listOf("assets/img/e1", "assets", "book", "seasons/s1")
+        for (place in places) {
+            val home = Files.createDirectories(folder.resolve(place))
+            for (name in left + "door.xyz") Files.createFile(home.resolve(name))
+        }
+        val told = TitleWalker.strays(folder).mapTo(mutableSetOf()) { it.fileName.toString() }
+        assertEquals(setOf("door.xyz"), told)
+    }
+
     @Test
     fun ignoresLinksToFilesAndDirectoriesOutsideTheTitle() {
         val title = temporary.newFolder().toPath()

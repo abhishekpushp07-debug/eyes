@@ -201,7 +201,7 @@ private class AnswerRow(
 
     private fun chosen(option: BindingBlock): Int? {
         val start = option["at"].orEmpty()
-        return question.options.indices.singleOrNull { question.options[it].label.startsWith(start) }
+        return question.option(start)
     }
 
     /** What the other options of this question already take. */

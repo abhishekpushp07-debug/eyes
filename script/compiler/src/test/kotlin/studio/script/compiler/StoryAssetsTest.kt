@@ -18,10 +18,14 @@ import studio.kernel.Severity
 import studio.script.compiler.bind.Binder
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.StoryTables
+import studio.script.compiler.bind.StoryToml
 import studio.script.compiler.bind.WriterTable
+import studio.script.compiler.bind.assets
 import studio.script.compiler.emit.AssetManifest
+import studio.script.compiler.emit.Emitter
 import studio.script.compiler.emit.Placeholders
 import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.TomlSource
 import studio.script.compiler.resolve.SeasonAssembler
 import studio.script.model.ir.AssetRef
 import studio.script.model.story.Shows
@@ -165,6 +169,26 @@ internal class StoryAssetsTest {
         val asked = assertNotNull(resolve(root, false).getOrNull())
         assertEquals(listOf("attic" to "voice"), asked.map { it.id to it.kind })
         assertEquals(1, assertIs<Outcome.Err>(resolve(root, true)).problems.count { it.message.endsWith(" attic") })
+    }
+
+    /** Each answer stands on a line of its own, and he is sent to the one whose film is missing. */
+    @Test
+    fun aFilmThatOnlyAnAnswerNamesIsMissedAtTheLineOfThatAnswer() {
+        val rows = "targets = [\n  'moment(gate, 3)',\n  'moment(yard, 3)',\n]\n"
+        val answer = "[[choice]]\nat = \"What\"\n[[choice.option]]\nat = \"A step\"\n$rows"
+        val named =
+            StoryToml("e1.bind.toml", assertNotNull(TomlSource.parse("e1.bind.toml", answer).getOrNull()), tables)
+        assertEquals(listOf("gate" to 6, "yard" to 7), named.assets().map { it.id to it.ref.line })
+    }
+
+    /** "Which thing(s)" is a hint in plain words. The file that somebody would look for is called s. */
+    @Test
+    fun aHintThatLooksLikeAnAnswerAsksForNoFile() {
+        val hints = "hints = [\"Which thing(s) did he move?\", \"The detail(s) matter\"]\nmissLine = \"Not thing(1)\"\n"
+        val story = "@ Tove\n06:05 Tove: A step\n? What is heard?\n- [ok] A step => Yes."
+        val source = SmallTitle(story).bind(1, "[[choice]]\nat = \"What\"\n$hints").source
+        assertEquals(emptyList(), Emitter.prepare(source, CompileOptions()).compilation.problems)
+        assertEquals(emptyList(), assertNotNull(resolve(source.titleDir, false).getOrNull()))
     }
 
     @Test

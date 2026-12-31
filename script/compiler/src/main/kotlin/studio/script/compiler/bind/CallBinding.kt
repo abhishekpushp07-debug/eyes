@@ -48,8 +48,8 @@ internal fun InteractionBinding.onThePhone(problems: MutableList<Problem>): Inte
     val rings = block[RING]?.toInt()
     if (marks.isEmpty() && rings == null) return this
     val roles =
-        item.options.map { option ->
-            val mark = marks.firstOrNull { option.label.startsWith(it["at"].orEmpty()) }
+        item.options.indices.map { index ->
+            val mark = marks.firstOrNull { item.option(it["at"].orEmpty()) == index }
             CallRole.entries.firstOrNull { it.written == mark?.get(ROLE) }
         }
     val issue = issue(roles, rings)

@@ -56,17 +56,22 @@ public object MediaTags {
     private const val SUPPORTED =
         "[photo], [3 photos], [screenshot], [scan], [video, 1.24], [video loop], [location pin], [voice note, 0.38] " +
             "and [forwarded]"
-    private val bracketed = Regex("""\[([^\[\]]+)]""")
+
+    /** The last bracket of a line may have lost its end. It is no tag then, and is named like one that is misspelt. */
+    private val bracketed = Regex("""\[([^\[\]]+)(]|$)""")
     private val counted = Regex("""(?:([0-9]+) )?(photos?|screenshots?|scans?)""")
     private val duration = Regex("""(voice note|video), ([0-9]+)\.([0-5][0-9])""")
 
     /** Begins with the word of a tag, however the rest is written. */
     private val nearTag =
         Regex(
-            """[0-9 ]*(?:(?:photo|screenshot|scan|video)s?|location|voice|forwarded|audio|document|file|gif|""" +
-                """image|jpeg|mp3|pdf|png|sticker)(?![\p{L}\p{M}]).*""",
-            RegexOption.IGNORE_CASE,
+            """(?:[\p{Nd} ]*|(?:an?|one|two|three|four|five|six) )""" +
+                """(?:(?:photo|screenshot|scan|video|picture|selfie)s?|location|voice|forwarded|audio|document|""" +
+                """file|gif|image|jpeg|mp3|pdf|png|sticker)(?![\p{L}\p{M}]).*""",
+            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
         )
+    private val comma = Regex(""" *, *""")
+    private val clock = Regex("""([0-9]):([0-9])""")
 
     public fun extract(episode: EpisodeAst): Checked<Map<SourceRef, MediaMessage>> {
         val warnings = mutableListOf<Problem>()
@@ -84,15 +89,15 @@ public object MediaTags {
         val warnings = mutableListOf<Problem>()
         val caption =
             bracketed.replace(message.text) { match ->
-                val (tag) = match.destructured
-                val value = parse(tag)
+                val (tag, end) = match.destructured
+                val value = if (end.isEmpty()) null else parse(tag)
                 if (value == null) {
                     if (nearTag.matches(tag)) {
                         warnings.add(
                             Problem(
                                 ProblemCode.SEMANTIC_MEDIA_TAG_UNKNOWN,
                                 Severity.WARNING,
-                                "Unsupported media tag '${match.value}'. Supported tags are $SUPPORTED.",
+                                "Unsupported media tag '${match.value}'.${near(tag)} Supported tags are $SUPPORTED.",
                                 message.ref,
                             ),
                         )
@@ -105,6 +110,17 @@ public object MediaTags {
                 }
             }
         return Checked(MediaMessage(if (media.isEmpty()) caption else caption.trim(), media.toList()), warnings)
+    }
+
+    /** The tag that differs only in a capital, a blank or the mark between minutes and seconds. */
+    private fun near(tag: String): String {
+        val tidy =
+            tag
+                .trim()
+                .lowercase()
+                .replace(comma, ", ")
+                .replace(clock, "$1.$2")
+        return if (parse(tidy) == null) "" else " Did you mean '[$tidy]'?"
     }
 
     /** A film comes out of `tools/video/intake.py`, which lets none in that is longer. A draft may promise one. */
@@ -146,7 +162,7 @@ public object MediaTags {
         val (kind, minutesText, secondsText) = duration.matchEntire(tag)?.destructured ?: return null
         val minutes = minutesText.toIntOrNull() ?: return null
         val seconds = minutes.toLong() * SECONDS_PER_MINUTE + secondsText.toInt()
-        if (seconds > Int.MAX_VALUE) return null
+        if (seconds !in MIN_COUNT..Int.MAX_VALUE) return null
         return if (kind == "video") Media.Video(seconds.toInt()) else Media.Voice(seconds.toInt())
     }
 

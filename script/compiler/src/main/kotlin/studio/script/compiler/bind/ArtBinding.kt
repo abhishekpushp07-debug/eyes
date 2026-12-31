@@ -1,8 +1,10 @@
 package studio.script.compiler.bind
 
+import studio.kernel.AssetId
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.Slug
 import studio.script.compiler.ast.Item
 import studio.script.model.ir.Target
 
@@ -46,6 +48,15 @@ public data class ArtBinding(
             val art = ArtBinding(item, block, regions)
             if (art.assets.isEmpty() || art.aspect?.matches(ASPECT) == false) {
                 return Outcome.Err(listOf(invalid(block.ref, "Expected assets and a positive aspect ratio")))
+            }
+            // The pack holds a name in this one form. With any other the whole chapter could not be read back.
+            val strange = art.assets.firstOrNull { AssetId.of(it).getOrNull() == null }
+            if (strange != null) {
+                val name = Slug.of(strange.substringAfterLast('/').removeSuffix(".webp"))
+                val form = "\"$strange\" cannot be the name of a picture. Small letters, digits and single dashes can"
+                return Outcome.Err(
+                    listOf(invalid(block.at("assets"), "$form, without a folder or an ending: \"$name\"")),
+                )
             }
             val issue = Geometry.validate(regions)
             if (issue != null) return Outcome.Err(listOf(invalid(block.ref, "Check region bounds and overlap", issue)))

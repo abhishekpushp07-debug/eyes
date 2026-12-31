@@ -124,7 +124,13 @@ class MediaTagsTest {
     /** The first two would send an empty message. The last two only begin like a tag, and nobody wants to read a warning there. */
     @Test
     fun aNumberNobodyMeansIsNamedAndAnOrdinaryWordIsNot() {
-        for (tag in listOf("[voice note, 99999999.00]", "[0 photos]")) {
+        for (tag in listOf(
+            "[voice note, 99999999.00]",
+            "[0 photos]",
+            "[voice note, 0.00]",
+            "[video, 0.00]",
+            "[forwarded: ]",
+        )) {
             val result = read("$tag Look.")
             assertEquals("$tag Look." to emptyList<Media>(), result.value.run { caption to media })
             assertEquals(listOf(ProblemCode.SEMANTIC_MEDIA_TAG_UNKNOWN), result.warnings.map { it.code }, tag)
@@ -134,6 +140,37 @@ class MediaTagsTest {
             assertEquals(words to emptyList<Media>(), result.value.run { caption to media })
             assertEquals(emptyList(), result.warnings, words)
         }
+    }
+
+    /** Somebody who writes stories puts a colon into a time and a capital at the start. */
+    @Test
+    fun aTagThatIsNearlyRightIsShownAsItShouldBe() {
+        val near =
+            mapOf(
+                "[video, 1:24]" to "[video, 1.24]",
+                "[Voice note,0.38]" to "[voice note, 0.38]",
+                "[ Photo ]" to "[photo]",
+                "[2 PHOTOS]" to "[2 photos]",
+            )
+        for ((typed, right) in near) {
+            val says = read("$typed Look.").warnings.single().message
+            assertContains(says, "Unsupported media tag '$typed'. Did you mean '$right'? Supported tags are [photo]")
+        }
+        for (typed in listOf("[two photos]", "[a photo]", "[selfie]", "[picture of the gate]", "[२ photos]")) {
+            assertEquals("$typed Look.", read("$typed Look.").value.caption)
+            assertContains(read("$typed Look.").warnings.single().message, "tag '$typed'. Supported tags are")
+        }
+    }
+
+    /** The bracket that closes a tag is lost easily, and the player would read the rest of it. */
+    @Test
+    fun aTagWithoutItsEndIsNamed() {
+        val result = read("See [photo of the gate")
+        assertEquals("See [photo of the gate" to emptyList<Media>(), result.value.run { caption to media })
+        assertContains(result.warnings.single().message, "Unsupported media tag '[photo of the gate'.")
+        assertContains(read("[photo").warnings.single().message, "Did you mean '[photo]'?")
+        assertEquals(emptyList(), read("See [the gate").warnings)
+        assertEquals("See [the gate", read("See [the gate").value.caption)
     }
 
     private fun read(text: String) = MediaTags.extract(message(text))

@@ -49,6 +49,31 @@ internal class QuotedSpeechTest {
         }
     }
 
+    /** In a title without the switch a quote behind a colon is what he says, however the keyboard bends it. */
+    @Test
+    fun aBentQuoteBehindAColonIsSaidToo() {
+        for (quote in listOf("\"Good day.\"", "“Good day.”", "„Good day.“", "‟Good day.”")) {
+            val story = STORY.replace("Put the phone away", "Answer: $quote")
+            assertEquals(listOf(null, "Good day."), compile("", story).interactions[1].options.map { it.say }, quote)
+        }
+    }
+
+    /** One quote is lost in typing, and nobody knows where the speech ends. */
+    @Test
+    fun aQuoteThatNeverEndsIsNobodysSpeech() {
+        for (half in listOf("\"Good day.", "Good day.\"", "\"")) {
+            val said = compile("quotedSpeech = true", STORY.replace("\"Good day.\"", half)).interactions.last()
+            assertEquals(listOf(null, null), said.options.map { it.say }, half)
+        }
+    }
+
+    /** Two quotes with a blank between them would send an empty bubble. */
+    @Test
+    fun blankWordsInQuotesAreNobodysSpeech() {
+        val said = compile("quotedSpeech = true", STORY.replace("\"Good day.\"", "\"  \"")).interactions.last()
+        assertEquals(listOf(null, null), said.options.map { it.say })
+    }
+
     private fun said(pack: EpisodePack) =
         pack.interactions.map { question ->
             question.present to question.options.map { it.say }

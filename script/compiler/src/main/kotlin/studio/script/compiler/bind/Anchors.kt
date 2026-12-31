@@ -136,7 +136,9 @@ public class Anchors internal constructor(
             val identical = matched.filter { it.second == start }.ifEmpty { matched }
             occurrence(identical, nth, ref)?.let { return it }
         }
-        matched.singleOrNull()?.let { return Outcome.Ok(it.first) }
+        // "What now" is one question and "What now, Ona?" another, and no more words could tell the first from the second.
+        val found = matched.singleOrNull() ?: matched.singleOrNull { it.second == start }
+        if (found != null) return Outcome.Ok(found.first)
         val miss = matched.isEmpty()
         val possible =
             if (miss) {

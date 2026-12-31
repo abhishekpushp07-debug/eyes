@@ -12,6 +12,7 @@ import studio.script.compiler.read.TitleSource
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -60,6 +61,21 @@ class ManifestRulesTest {
         assertEquals(Severity.WARNING, warning.severity)
         assertEquals(ProblemCode.SEMANTIC_SCRIPT_UNLISTED, warning.code)
         assertEquals(SourceRef("seasons/s1/e1.story", FIRST_LINE), warning.ref)
+    }
+
+    /** The editor of Windows saves `e1.bind.toml.txt` and shows `e1.bind.toml`. Then every binding of the chapter is lost. */
+    @Test
+    fun aBindingFileWithAHiddenEndIsNamedAsOne() {
+        val dir = checkFixture("valid.title").getOrNull()?.titleDir ?: error("a title without a fault")
+        Files.createFile(dir.resolve("seasons/s1/e1.bind.toml.txt"))
+        val told =
+            ManifestReader
+                .read(dir)
+                .flatMap(ManifestRules::validate)
+                .problemsOrEmpty()
+                .single()
+        assertEquals("seasons/s1/e1.bind.toml.txt", told.ref?.file)
+        assertContains(told.message, "nobody reads its bindings")
     }
 
     private fun checkFixture(fixture: String): Outcome<TitleSource> {

@@ -10,6 +10,7 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.writeText
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
@@ -33,6 +34,19 @@ internal class ContinuityTest {
         // Said as often as the other one, it is somebody else.
         val other = List(3) { "10:0${it + 7} ME: I saw Petre today." }
         assertEquals(emptyList(), find(often + other))
+    }
+
+    /** One spelling is one finding, however often he writes it. A short word is close to every short name. */
+    @Test
+    fun aSpellingIsNamedOnceAndAnAliasIsANameToo() {
+        assertEquals(
+            listOf(NAME to 5),
+            find(listOf("10:05 ME: Is Marlov in?", "10:06 ME: Ask Marlov.")),
+        )
+        assertEquals(listOf(NAME to 5), find(listOf("10:05 ME: Is Marli in?")))
+        assertEquals(emptyList(), find(listOf("10:05 ME: Is Marly in? Is it Ner?")))
+        val call = "* Missed voice call · Marlow · 10.14"
+        assertEquals(listOf(DATE to 6), find(listOf(call, "10:50 ME: Marly rang at 10:40.")))
     }
 
     /** Without its marks this name would be the same word twice, so nothing would be found. */
@@ -65,6 +79,20 @@ internal class ContinuityTest {
         for (words in right) assertEquals(emptyList(), find(listOf("10:05 Marlow: $words")), words)
     }
 
+    /** The player reads all of these, so a wrong day is wrong in each. */
+    @Test
+    fun aWeekdayIsReadWhereverThePlayerReads() {
+        val day = "Monday, 3 January 2030"
+        for (line in listOf("+ P01 | Slip | $day.", "+ P01 | $day | A slip.", "! 10:05 · Marlow · $day")) {
+            assertEquals(listOf(DATE to 5), find(listOf(line)), line)
+        }
+        assertEquals(listOf(DATE to 6), find(listOf("? Which day?", "- [ok] That one => $day.", "- [x] No => No.")))
+        assertEquals(listOf(DATE to 5), find(listOf("? Is it $day?", "- [ok] That one => Yes.", "- [x] No => No.")))
+        // Two wrong days in one line are two findings, and a number that is no day is none.
+        assertEquals(listOf(DATE to 5, DATE to 5), find(listOf("10:05 ME: Mon 3 Jan or Fri 5 Jan?")))
+        assertEquals(emptyList(), find(listOf("10:05 ME: Is Monday 30 February a day?")))
+    }
+
     @Test
     fun aTimeToldAboutACallThatItsOwnLineContradictsIsFound() {
         val call = "* Missed voice call · Marlow · 10.14"
@@ -83,6 +111,11 @@ internal class ContinuityTest {
         // Two of them ask nobody which one he means.
         val twice = listOf(call, "* Missed voice call · Marlow · 10.20", "10:50 Marlow: I called you at 10.40.")
         assertEquals(emptyList(), find(twice))
+        // Two in the same minute name one time.
+        assertEquals(listOf(DATE to 7), find(listOf(call, call, "10:50 Marlow: I called you at 10.40.")))
+        // Ten in the evening is ten by the clock on the wall, a minute more or less.
+        val early = "* Missed voice call · Marlow · 10.01"
+        assertEquals(emptyList(), find(listOf(early, "10:50 Marlow: I called you at 22.00.")))
         // What he wrote the day before speaks of a call of that day, and the one of today is no witness against him.
         assertEquals(emptyList(), find(listOf(call, "31 Dec 2029 Marlow: I called you at 10.40.")))
     }
@@ -92,6 +125,8 @@ internal class ContinuityTest {
         fun lent(vararg lines: String) =
             find(listOf("# PHONE: Marlow, from 10:04") + lines, first = NERA, phones = PHONES)
         assertEquals(listOf(HELD to 8), lent("@ Marlow", "10:05 Nera: I am on my way."))
+        // The minute in which he takes it is his.
+        assertEquals(listOf(HELD to 8), lent("@ Marlow", "10:04 Nera: I am on my way."))
         assertEquals(emptyList(), lent("@ Marlow", "10:05 ME: I have her phone."))
         assertEquals(emptyList(), lent("@ Marlow", "02 Jan 2029 Nera: I am on my way."))
         // What she sent before he took it is in the block of what happened meanwhile.
@@ -135,11 +170,13 @@ internal class ContinuityTest {
                 .substringAfterLast('(')
                 .substringBefore(')')
         assertEquals("seasons/s1/e1.story:7", other("10:05 ME: Is Marlew in?"))
-        assertEquals("cast.toml:9", other("10:05 ME: Is Neraa in?"))
+        assertEquals("cast.toml:10", other("10:05 ME: Is Neraa in?"))
         assertEquals("seasons/s1/e1.story:1", other("10:05 ME: Come on Mon 3 Jan."))
         val call = "* Missed voice call · Marlow · 10.14"
         assertEquals("seasons/s1/e1.story:6", other(call, "10:50 Marlow: I called you at 10.40."))
         assertEquals("seasons/s1/e1.story:6", other("# PHONE: Marlow, from 10:04", "@ Marlow", "10:05 Nera: Hello."))
+        val lower = problems(listOf(OPEN + "10:05 ME: Come on Mon 3 Jan."), null, listOf("", " "))
+        assertContains(lower.single { it.code in CODES }.message, "seasons/s1/e1.story:3")
     }
 
     /** [first] stands above the first line of each episode. */
@@ -158,6 +195,7 @@ internal class ContinuityTest {
     private fun problems(
         episodes: List<List<String>>,
         phones: String?,
+        above: List<String> = emptyList(),
     ): List<Problem> {
         val folder = Files.createTempDirectory("continuity")
         try {
@@ -175,7 +213,7 @@ internal class ContinuityTest {
             }
             for ((number, lines) in list.zip(episodes)) {
                 val all =
-                    listOf("= EP $number | Desk | $number Jan 2030 | A short day at the front desk, made up.") + lines +
+                    above + "= EP $number | Desk | $number Jan 2030 | A short day at the front desk, made up." + lines +
                         END
                 season.resolve("e$number.story").writeText(all.joinToString("\n", postfix = "\n"))
             }
@@ -218,6 +256,7 @@ kind = "ME"
 [[contacts]]
 id = "marlow"
 name = "Marlow"
+aliases = ["Marly"]
 kind = "PERSON"
 [[contacts]]
 id = "nera"
