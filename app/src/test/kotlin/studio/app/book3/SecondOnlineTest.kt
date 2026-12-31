@@ -30,6 +30,9 @@ private const val DOUBLE = 2f
 /** Nine seconds: she does not answer, and the word has long been said. */
 private const val A_WHILE = 14
 private const val BEFORE_THE_WORD = 4
+
+/** So many looks at the phone, less the one in which it comes and the one in which it goes. */
+private const val FOUR_SECONDS = 5
 private const val THE_KEY = 5
 private const val WRITTEN = "The spare key is under"
 
@@ -74,7 +77,7 @@ internal class SecondOnlineTest {
             assertEquals(ONCE, phone.timesOnline(), "it is no sign when the app comes back: ${phone.said()}")
             phone.toTheKey("No reason")
             phone.save("second-killed-between")
-            phone.standsAndStops("en")
+            phone.standsAndStops()
         }
     }
 
@@ -91,7 +94,7 @@ internal class SecondOnlineTest {
             EveningPhone(language, disk = disk).use { phone ->
                 phone.takeUp()
                 phone.save("second-killed-standing-$language")
-                phone.standsAndStops(language)
+                phone.standsAndStops()
             }
         }
     }
@@ -125,6 +128,20 @@ internal class SecondOnlineTest {
         }
     }
 
+    /** The fastest pace of the settings: at 18:20 her answers stand there in the same moment as his message. */
+    @Test
+    fun herAnswerInTheSameMomentDoesNotSwallowIt() =
+        EveningPhone("en").use { phone ->
+            phone.untilHeSays(SPARE_WORDS)
+            phone.show("chat", dark = false)
+            phone.untilNothingLiesOverIt(NOTICE)
+            assertEquals(ONCE, phone.timesOnline())
+            phone.press("Send")
+            val seen = List(A_WHILE) { phone.settle().let { _ -> phone.timesOnline() } }
+            assertTrue(seen.count { it == TWICE } >= FOUR_SECONDS, "$seen")
+            assertEquals(ONCE, seen.last(), "it goes again: $seen")
+        }
+
     /** She has thrown the laptop out. The same place says nothing, or the sign would lie. */
     @Test
     fun whereNobodyReadsAlongSheIsOnlineOnce() =
@@ -133,14 +150,14 @@ internal class SecondOnlineTest {
             phone.show("chat", dark = false)
             phone.toTheKey("Look where your account is open")
             assertEquals(ONCE, phone.timesOnline(), "${phone.said()}")
-            phone.wait(A_WHILE) { said -> assertTrue(said.none { ELSEWHERE.getValue("en") in it }, "$said") }
+            phone.wait(A_WHILE) { said -> assertTrue(said.none { phone.elsewhere in it }, "$said") }
         }
 
     /** Seen, heard, and nothing leaves the phone while he looks at it. */
-    private fun EveningPhone.standsAndStops(language: String) {
+    private fun EveningPhone.standsAndStops() {
         assertEquals(Watch.Sign.AGAIN, Watch.sign(state, CHAT), "the story shows no sign here")
         assertEquals(TWICE, timesOnline(), "the eye does not see it: ${said()}")
-        assertEquals("online, ${ELSEWHERE.getValue(language)}", underTheName().last(), "it does not say where")
+        assertEquals(elsewhere, underTheName().last(), "it does not say where")
         val spoken = words.text(P53Words.ONLINE_AGAIN)
         assertTrue(
             screen.readAloud().any { it.startsWith("Tove") && spoken in it },
@@ -180,6 +197,10 @@ internal class SecondOnlineTest {
     private fun EveningPhone.mine(): Int =
         state.view.items(OpContext.InThread(CHAT)).count { it is Item.Bubble && it.from == HERSELF }
 
+    /** The line of the sign in the language of the phone. */
+    private val EveningPhone.elsewhere
+        get() = words.text(P53Words.ONLINE_ELSEWHERE, "online" to words.text(LexKeys.CHAT_ONLINE))
+
     /** How often the word stands under her name. */
     private fun EveningPhone.timesOnline(): Int =
         underTheName().sumOf { Regex(Regex.escape(words.text(LexKeys.CHAT_ONLINE))).findAll(it).count() }
@@ -187,8 +208,5 @@ internal class SecondOnlineTest {
     private companion object {
         val CHAT = ThreadId("chat")
         val HERSELF = ContactId("ona")
-
-        val ELSEWHERE =
-            mapOf("en" to "on another device", "hi" to "दूसरे डिवाइस पर", "hi-Latn" to "doosre device par")
     }
 }
