@@ -7,12 +7,23 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.kernel.PinId
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
 import studio.script.cli.CheckDraft.Campaign
 import studio.script.cli.CheckDraft.Episode
 import studio.script.cli.CheckDraft.Finding
 import studio.script.cli.CheckDraft.Level
 import studio.script.cli.CheckDraft.Unreachable
 import studio.script.compiler.report.PaceReport.Route
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
 
 class CheckTest {
     private val calls = mutableListOf<String>()
@@ -164,5 +175,153 @@ class CheckTest {
         } finally {
             Thread.interrupted()
         }
+    }
+
+    private data class Token(val generation: Int)
+
+    private val baseline = Token(1)
+    private val current = Token(2)
+    private var enrolled = current
+    private var reads = 0
+    private var resolve: () -> Pair<DiffSince.Revision, DiffSince.Revision>? = { before to after }
+
+    private fun revision(pin: Boolean, title: String = "demo", second: Int = 2): DiffSince.Revision {
+        val key = PinId("private-pin")
+        val question = InteractionDef(
+            Presentation.CARD, null, Resolution.COMMIT, "Q", null, listOf(OptionDef("A", pins = listOf(key))),
+        )
+        fun episode(n: Int, op: Op, asks: List<InteractionDef>): DiffSince.Episode {
+            val header = PackHeader(TitleId(title), SeasonId("s1"), n, "", StoryDate(2026, 1, 1), "")
+            val pack = EpisodePack(header, listOf(op), asks)
+            return DiffSince.Episode(pack, emptyMap(), DiffSince.Script("e$n", "v1"))
+        }
+        val grant = episode(1, if (pin) Op.Grant(key) else Op.Enter, emptyList())
+        val reader = episode(second, Op.Ask(0), listOf(question))
+        return DiffSince.Revision(listOf(grant, reader), emptyMap(), emptyMap())
+    }
+
+    private val before = revision(true).copy(tag = "r1", occurrence = baseline)
+    private val after = revision(false).copy(occurrence = current)
+    private fun preflight(): Int {
+        lines.clear()
+        val command = revisionCheck("r1", baseline, current) {
+            object : RevisionInputs, CheckDraft.Inputs by input {
+                override val occurrence get() = enrolled
+                override fun resolve(tag: String): Pair<DiffSince.Revision, DiffSince.Revision>? {
+                    assertEquals("r1", tag)
+                    reads++
+                    return resolve.invoke()
+                }
+            }
+        }
+        return command.run(listOf("demo"), lines::add)
+    }
+
+    @Test fun removedPinWarnsEvenWhenDiffExitsZeroAndScriptsAreUnchanged() {
+        val report = mutableListOf<String>()
+        val diff = DiffSince { before to after }
+        assertEquals(0, diff.run(listOf("--since", "r1"), report::add))
+        assertTrue(report.any { "removed pin private-pin" in it })
+        val projection = requireNotNull(diff.project("r1", baseline, current))
+        assertTrue(projection.seasonBreak && projection.changedScripts.isEmpty())
+        assertEquals(0, preflight())
+        assertEquals("Doctor | warn | Season break, writer signature required", lines[1])
+        assertEquals(1, reads)
+        assertEquals(9, lines.size)
+        assertFalse(lines.any { "private-pin" in it })
+    }
+
+    @Test fun alignedComparisonKeepsEightPassesAndRunsOnce() {
+        resolve = { before to before.copy(occurrence = current, tag = null, episodes = before.episodes.reversed()) }
+        assertEquals(0, preflight())
+        assertEquals(8, lines.count { " | pass | " in it })
+        assertEquals(1, reads)
+    }
+
+    @Test fun matchingValueCannotSubstituteEitherOccurrenceOrTheTag() {
+        val aligned = before.copy(occurrence = current, tag = null)
+        for (pair in listOf(
+            before.copy(occurrence = baseline.copy()) to aligned,
+            before to aligned.copy(occurrence = current.copy()),
+            before.copy(tag = "r2") to aligned,
+        )) {
+            resolve = { pair }
+            assertEquals(1, preflight())
+            assertEquals("Doctor | fail | Check unavailable", lines[1])
+            assertTrue(lines[7].startsWith("Skills | pass"))
+        }
+    }
+
+    @Test fun sameSizedForeignInventoryOrTitleCannotAuthorizeAPass() {
+        for (other in listOf(revision(true, title = "other"), revision(true, second = 3))) {
+            resolve = { other.copy(tag = "r1", occurrence = baseline) to other.copy(occurrence = current) }
+            assertEquals(1, preflight())
+            assertEquals("Doctor | fail | Check unavailable", lines[1])
+        }
+    }
+
+    @Test fun retiredOrSubstitutedEnrollmentWithholdsEveryRow() {
+        enrolled = current.copy()
+        assertEquals(1, preflight())
+        assertEquals(0, reads)
+        assertTrue(calls.isEmpty())
+        enrolled = current
+        result = {
+            if (it == "skills") enrolled = current.copy()
+            ok
+        }
+        assertEquals(1, preflight())
+        assertEquals(8, lines.count { it.endsWith(" | fail | No current inputs") })
+    }
+
+    @Test fun sameSizeReplacementDuringComparisonCannotTurnABreakIntoAPass() {
+        val clean = before.copy(occurrence = current, tag = null)
+        val changing = object : AbstractList<DiffSince.Episode>() {
+            var traversals = 0
+            override val size = 2
+            override fun get(index: Int) = clean.episodes[index]
+            override fun iterator() = if (traversals++ == 0) clean.episodes.iterator() else after.episodes.iterator()
+        }
+        resolve = { before to clean.copy(episodes = changing) }
+        assertEquals(1, preflight())
+        assertEquals("Doctor | fail | Check unavailable", lines[1])
+    }
+
+    @Test fun changingInventoryOrLosingCurrentEvidenceWithholdsEveryRow() {
+        result = {
+            if (it == "sound") inventory[1] = inventory[1].copy(number = 3)
+            ok
+        }
+        assertEquals(1, preflight())
+        assertEquals(8, lines.count { it.endsWith(" | fail | No current inputs") })
+        live = false
+        calls.clear()
+        assertEquals(1, preflight())
+        assertEquals(listOf("current"), calls)
+    }
+
+    @Test fun warningPrecedesOtherDoctorWarningsButNeverARealFailure() {
+        result = { if (it == "doctor") listOf(Finding(Level.WARN, "Other warning")) else ok }
+        assertEquals(0, preflight())
+        assertEquals("Doctor | warn | Season break, writer signature required", lines[1])
+    }
+
+    @Test fun breakNeverRepairsMissingDoctorOrMasksARealFailure() {
+        for (evidence in listOf(null, emptyList(), listOf(Finding(Level.FAIL, "Broken")))) {
+            result = { if (it == "doctor") evidence else ok }
+            assertEquals(1, preflight())
+            assertEquals("Doctor | fail | " + if (evidence.isNullOrEmpty()) "Check unavailable" else "Broken", lines[1])
+        }
+    }
+
+    @Test fun unavailableComparisonFailsLocallyAndCancellationStillPropagates() {
+        resolve = { throw IOException("private path") }
+        assertEquals(1, preflight())
+        assertEquals("Doctor | fail | Check unavailable", lines[1])
+        assertFalse(lines.any { "private" in it })
+        assertTrue(lines[7].startsWith("Skills | pass"))
+        resolve = { throw CancellationException() }
+        assertThrows(CancellationException::class.java) { preflight() }
+        assertTrue(lines.isEmpty())
     }
 }
