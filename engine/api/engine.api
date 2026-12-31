@@ -3057,6 +3057,13 @@ public final class studio/engine/session/Intent$RetryStep : studio/engine/sessio
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/session/Intent$Return : studio/engine/session/Intent {
+	public static final field INSTANCE Lstudio/engine/session/Intent$Return;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class studio/engine/session/Intent$Route : studio/engine/session/Intent {
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
