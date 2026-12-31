@@ -1,27 +1,26 @@
-# The work, 31 December 2026, 02:21 UTC: everybody stands still for the limit
+# The work, 31 December 2026, 07:20 UTC: everybody rests until 5 January, 16:01 UTC
 
-The third window of the new team (01:10 to 02:21) is used. The window is new at 06:10 UTC (11:40 AM Indian time); of the week about four points are left until 5 January, 16:00 UTC, which is about sixteen points of a window. **All are woken at 06:11 UTC and use exactly these for hand-ins and mends that are nearly done; then everybody rests until 5 January, 16:01 UTC.** Decision 174 is the way. Each crew goes on from its own `resume/sNN.md` and its line below. A computer falls asleep some minutes after the last turn, so no run is left alone in the rest (175).
+The week of the account is used to 98 percent; at 99 the owner wants everybody still. It is new on **5 January 2027, 16:00 UTC (9:30 PM Indian time)**. A minute later the CTO's alarm goes and he wakes all fourteen crews. Then the hand-ins come first, and nothing new begins before round nineteen is joined.
 
 ## Where it stands
 
-- **235 of the 625 are done (37.6 percent), 173 are built and wait for a breaker or a small thing, 25 are back, 40 wait for their ground, a phone, the story or a build, 152 are not begun.** The count is made by `count.py` only. No phase is closed. Nothing has run on a real phone.
-- `book3/joined` holds **round seventeen** (0db6601ed; decision 176 has the proof).
-- **Round eighteen** is `book3/round18-trial` 112ce77dd: S09 c182496a7, S15 f39b5302c, S12 f5273a629, S01 358ecd2a4, S14 d54726e0a, S04 726c0ab63, S05 1cbb6ef8b, S02 ef2eb3d08, the builder's af3b1fd73 (161). **Its whole run is through and red, so it is not joined** (02:00 to 02:45 UTC): guards and APK green, StrandsTest 11 of 11 · Android, twenty modules, 5,070 tests, 6 failed · pure with titles 5,148, 10 failed · convention 135, 0 · `ktlintCheck` red in one file · of 320 missing results in `ledgerCheck` five are left. The table: `docs/book3/resume/keeper.md` on `book3/keeper-page`. **Each crew mends its own first, one line with the hash to the CTO:**
-  - S14: `CueRouterTest` and `KitShotsTest` (the new sound `ui.paper`), `AbilitiesTest`, `PhaseOfTest`, `SilenceTest` (the tool `statement` does not agree with the lists), `P70RoadsTest`, `TableTest` (picture `table-window`, night 1.5).
-  - S02: `TableWordsTest` (`phones.phone.folders` has no `@Words`), `StoryFormsTest` (the form of a date), `HandOverVoiceTest.kt` lines 97 and 183 for ktlint; with S04 `MoveInTest` (STORY_PHONE_UNSURE on a season that moves in).
-  - S03: `P61AuditTest.theStripAndTheFaces`.
-  - The keeper: `WordKeysTest`, `IntakePageTest`, and who owns `HostileChaptersTest`, `EngineApiTest`, `ToolsTwoShotsTest` (`cross-order`, night 1.0).
-  - Rows without a result: P19.05, P19.07, P23.08, P66.18 (S06), and the twelve forms of P63 until `pockets.py` goes above 25.
-  A crew whose mend is not there within an hour of the waking is taken out of the round and comes with nineteen.
-- **Round nineteen**, what waits for it: S10 f3df24d13 (whole green) or 2ff5aedc9 · S06 27e6076f8 (`:app` 464, 0 failed) · S05 75e52fafd · S14 c58f9cca6 (d419fbbd2 and b2dba3f14 in it) · S09 7d90801be when its Android modules have run · S07 57bb0a5d7 or newer · S01 with 3af8e10df or newer when its modules are whole on it (it brings the list of a release, 58761e07e) and after it S03 with 9ef7cac76 (e2fb20636 in it) · S08 with 7d50cb582 · S13 with the wall (170). Each needs its own JOIN line.
-- **Handed in at the stop, judged first after the waking:** S08 P62.07 (07b069ce3) · S12 P67.12, P67.13, P67.21 (4846f4cc7) · S05 P57.23 (a4eca319f; P60.16 waits for it) · S06 what its page says (c2c581051).
-- Handed in, judged when `ledgerCheck` is green whole: P65.04 with P75.20.
-- **Waiting for the owner's yes, typed in the session itself:** the whole run in "Eyes S02 · Phase 52" and in "Eyes S14 · Phases 70 and 71".
-- **detekt on joined, per module** (`:surfaces` and the modules not named were not looked at); each crew mends its own with its next commit: S06 `OpenedChatTest` 60, `GroupSavesTest` 65 69, `MessageAnswerTest` 178 193, `LockCheckTest` (length), `RightLockTest` 14 43 45 69 · S10 `CallErrandWalkTest` 193, `CallVoiceTest` 179, `CoveredGlassTest` 261 266, `RowMenu` (length) · S04 `LiveConversation` 54, `LiveFilm` 126, `MediaReservation` 49, `PhotoBubbleView` 54 · S01 `StoryAssets` 16, `BindingWriterRandomTest` (length) · S02 `StoryNotesTest` 31, `AbuseRunTest` 180 · S03 `ThreadRow` (length), `MessageActions` 118 · S13 `PlaceWalk` 166 · S15 `EndingReport` 75.
+- **246 of the 625 are done (39.4 percent).** The count is made by `count.py` only. No phase is closed. Nothing has run on a real phone.
+- `book3/joined` holds **round eighteen** (2b1fc4540; decision 180 has the proof: 7,897 tests, 0 failed, and `ledgerCheck` green whole for the first time).
+- **Round nineteen, what waits for it:**
+  - S01 **f90f64e0c**, a JOIN: every module whole, `:app` with it, ktlint, detekt, 0 failed.
+  - S06 c2c581051 (seven modules whole, two red, both known), S10 79b63f2c4 with its patch 6b0dd1eeb (no Android module has run on it), S12 4ec8ae836, S15 e8adf2bf0 (`:engine`, `:script:compiler`, `:surfaces`, `:sim`, `:apps:chat`, `:script:cli`, `:script:model` whole; not `:app`, not `:ui:phone`; never 12b42c1fc or ec33e8e69, they do not compile).
+  - S14 0125d9625 and S02's branch: their sessions may not start a whole run without the owner's word. The ordinary proof of the round brings what is missing (P70.22 with P71.04 and P71.07; P52.18 with P52.19).
+  - S02's `BIND_PHONE_ALIKE` is a patch on `book3/s02` (40f0970f2). S05 50f65b5cf when `:app` has run whole on it. S03 7fc958ce6, S08 07b069ce3.
+  - S07, S09 and S13 when their own whole run is there.
+  The keeper takes it in this order: S01, S06, S10, S12, S15, S08, S03, S14, S05, S02, then the rest. A crew whose red is not mended an hour after it was told is taken out and comes with twenty.
+- **Mends go to the keeper as a patch on the crew's own branch.** The crews may push nowhere else, and that is right so.
+- **detekt on joined, per module** was not run in round eighteen. Each crew runs it on the modules it touched before its JOIN. S02 `HandOverVoiceTest.kt` is longer than 300 lines.
 
 ## In what order
 
-1 Round eighteen is joined, if its run is through. 2 Hand-ins, the ground first: those which free others stand first in each line below. 3 Phase 59 closed, then 62. 4 Round nineteen. After 5 January: the strangers' round (`AUDIT-7.md`), then what is not begun.
+1 The hand-ins that lie there, the ground first. 2 Round nineteen. 3 Phase 59 closed: the wall of S13 (170), then S07's rest, then somebody of S08 plays `p59` from start to end; then 67 and 62. 4 The strangers' round (`AUDIT-7.md`). 5 What is not begun.
+
+**How a crew works since this morning (180):** the whole run starts first and everybody thinks while it runs; the turn ends while the computer works; a message is a hand-in, a fault or a question and nothing else; a helper gets one task, one hash, no history.
 
 ## Small things owed, by crew (rows and tests; with the next commit)
 
@@ -34,50 +33,31 @@ The third window of the new team (01:10 to 02:21) is used. The window is new at 
 - S14 P71.07: `QuotesTest` is `QuotedTest` now. S08 P62.11: the order wants half a millisecond of delay, the code has none on purpose: say so in the order. S09 P63.33: `StatedFindTest` does not exist, name the three that hold it.
 - S02 P52.19: `AlsoTold.kt:55` (P61.19) and `Timelines.named` (P67.03) name by the written cast, not by the names of the phone.
 - S13 P68.14: say that it proves the same names and the same world, and that the finger is proved by `PlaceAnswerTest` and `PlaceWalkTest`.
+- From the verdicts of 31 December: S08 P61.20, hours at letters of 2.0 break as "22:0 / 0". S03 P53.16 with P53.23, a sign that more ways lie below and no line cut in half. S01 P51.06, `SocialRules.kt:67` and `FieldCheck.kt:199` find an answer by how it begins. S05 P57.23, a test that the sounds reach the desk.
 
 ## The first line for each crew after the waking
 
-The rule of 171 holds for every hand-in: who calls it in the real app, what it says when it finds nothing, how it looks at 360 x 568 with letters of 2.0. One pocket, one block, one line to the CTO.
+The rule of 171 holds for every hand-in: who calls it in the real app, what it says when it finds nothing, how it looks at 360 x 568 with letters of 2.0. And 179: the whole module of every changed main file first. One pocket, one block, one line to the CTO.
 
 | Crew | Head at rest | First |
 |---|---|---|
-| S01 | 224e48a85 | the three reds of P51.06 in `:script:compiler` (nothing of S01 is joined before the module is whole; its head has to be 3af8e10df or newer, with `:script:compiler` and `:app` whole on it), then P51.22 (S09 breaks the mend 53d90cd07; the vowel signs of the examiner; with it P55.13, P55.17), P55.06 with the equal lines and then P55.08 (P55.09), P55.01 with the vanished chapter, P55.02; the desk P51.14 to .16, .19, .20; the numbers of the whole Gradle run of c8832a664 and the JOIN |
-| S02 | 9a2ecde17 | its reds of round eighteen (above); the two breaks of P52.22 (`hour`, `stays`), P52.14; P52.18 (P52.19) stands on cc89494ac and wants only `:ui:phone` whole: the owner types his yes there, or the proof of round nineteen runs it; `Device.folders` when S12 asks |
-| S03 | bf7fcddaf | on the trial of round eighteen: `P61AuditTest.theStripAndTheFaces` is red (two texts of the strip over each other at 1.5); P53.16 with its breaks, P53.23, P61.18 (it calls `pastCustody`), the question about the stopped composer; P53.24 with air under the second "online"; its JOIN comes after the one of S01 |
-| S04 | cd0b47a11 | P56.08 with .09 (breaks on the final text), P54.17 (P54.19) and P54.18, P54.15, then .16, .20, .22, the breaks of P54.23; a decoder that never brings its first picture gives its permit back; a JOIN with 3a45e35e4 |
-| S05 | a4eca319f | P57.23 (P60.16 waits for it), the page whose first line cannot be read, P57.13, P57.20 with the longer text; what the player is told when the phone could not keep his key: at once and not at the next start; then a JOIN of 75e52fafd or newer |
-| S06 | c2c581051 | the six faults of P58.12 (`wip/s14-breaks-P58.12.patch` on book3/s14; .13, .15, .16 wait for it); P58.08 with `# MEANT`; P58.11 with the order of the glass and P58.17 with the call (ca5f673c4, broken by nobody yet), both free P58.18 |
-| S07 | 3f97f7df9 | `:app` whole on 57bb0a5d7 or newer and the JOIN; P59.13 and P59.17 (five faults being mended), P59.20 (23 breaks), P59.11 with .12; the lists of what the tools of others lose (144) sent to S08, S14, S12; Phase 59 is closed only after the wall of S13 (170) is in and a helper of S08 has played p59 |
-| S08 | 22c354d8f | P62.07 again (yesterday's lock gone on the phone and in the compiler; "Not proven, too many roads"), then P62.14 to .20 with the breaks of S10, P62.22 to .24, P62.21 with its two patches; what the bench loses at a kill (S07's list, 144); then somebody of S08 plays p59 |
-| S09 | d4250b0ce | P63.13, P63.18 (P63.19, then P63.11); the Android modules on 7d90801be with the new practice title of S04 (3a81e3891), then its JOIN; the breaks of the mend of P51.22 (53d90cd07) |
-| S10 | e31d4d340 | the three breaks of the mended rule of P64.05 on 2ff5aedc9, then it has its yes; the API line of `Intent.Return` (P64.16) by `apiDump`; P64.04 broken by S08; P64.07 (P64.11 waits), P64.02 (P64.03), the road on which no phone rings; its JOIN is ready for round nineteen |
-| S11 | 12f8634ed | `FieldBindingTest` (P65.14: a sentence that contradicts itself, two false yes); P75.02 and P75.04 as commits of their own with their blocks (twelve breaks, all noticed); then P65.08, .09, .12, .13 with their breaks; `pockets.py` above 25 (b7f157648) goes in when S09's orders are mended |
-| S12 | 29dcb3b3a | S07 P59.11 and .12 broken; then P67.15, .21, .23, .12, .13 (long words at 360 x 568), then .18, .20, .17; each with `whole module` (179) |
-| S13 | 54572da29 | the wall of the last lines (170): `:app` and the breaks on 057564a40, then handed in and Phase 59 can be played to its end; P69.15 (56 breaks, 55 noticed); P69.03, then P69.13 with a test for each of the five breaks of S04; P68.19, .20, .22, .23 with their written breaks; P69.08 from the proof; a JOIN |
-| S14 | 6a72a1382 | its reds of round eighteen (above); on the trial of round eighteen: `P70RoadsTest.afterThreeMissesEveryWordCanBeReached` is red ("No matches found."), and `CueRouterTest` for the new sound `ui.paper`; P70.22 with `:engine:apiCheck` and the record at a plain question (then P71.04, P71.07 are free), P70.16 when its two mends are green, P70.21, P71.15, P71.16, P70.18; what chain and objection lose at a kill (S07, 144); its whole run waits for the yes of the owner |
-| S15 | 9b541e673 | P72.07 first, then P72.09 with S07's four faults, P73.03, .06, .07, P73.19 from the proof |
+| S01 | c40fd0bf4 | what the verdicts of P51.22 and P55.06 leave open (P55.13, P55.17, P55.08 stand on them); decision 178, written, not compiled; the examiner's P55.01 (a chapter that vanished) and P55.02 (`Bound.kt`); then P55.07, which holds P66.18 |
+| S02 | 40f0970f2 | the two breaks of P52.22 (`hour`, `stays`), P52.14; P52.18 and P52.19 from the proof of the round; `Device.folders` when S12 asks |
+| S03 | 30bb38c1d | P53.23 (a sign that more lies below, no line cut in half), P61.18 (it calls `pastCustody`), the question about the stopped composer, P53.24 with air under the second "online"; `ChannelSheetShotsTest.twoWaysAndFourOnANarrowPhone`: red in one run, green in the next, find out why |
+| S04 | cd0b47a11 | `FilmChatTest.aTouchOnItsPictureRunsTheFilmAndBackIsTheSameLine` ("frame 4") was red in the whole runs of S06 and S12 and green alone: it measures the computer and not the film, let it wait for the picture and not for the time; P56.08 with .09 (breaks on the final text), P54.17 (P54.19) and P54.18, P54.15, then .16, .20, .22, the breaks of P54.23; P54.21 with S13's four faults; a decoder that never brings its first picture gives its permit back; a JOIN |
+| S05 | a69da3b37 | `:app` whole on 50f65b5cf, then P57.20 (P57.23 waits for it) and P57.12, P57.13; what the player is told when the phone could not keep his key: at once and not at the next start; then a JOIN |
+| S06 | c5ac16e09 | P58.12 with the test for the minute (c5ac16e09, its run was still going), `:sim` whole for P58.09, which frees P58.11; P58.17: a conversation as the last page while she rings, is it the test or the phone; then P58.18, .13, .15, .16 |
+| S07 | 3a5b55f16 | P59.13, P59.17 and the JOIN: `:surfaces` and `:app` whole; P59.20, P59.11 with .12; P59.18, .19, .21 to .23 (`wip/s07-stop/b2-open.patch`: names under a black bar, an empty page that says nothing) |
+| S08 | 22c354d8f | P62.14 to .20 with the breaks of S10, P62.22 to .24, P62.21 with its two patches; what the bench loses at a kill (144); a helper plays `p59` when S13's wall is joined |
+| S09 | d4250b0ce or newer | P63.13, P63.18 (P63.19, then P63.11); the Android modules, then its JOIN |
+| S10 | 9aa56b2eb | P64.16 and P64.12 from their last run, both a patch; `:app`, `:apps:calls`, `:ui:phone` whole for a JOIN; P64.04 broken by S08; P64.07 (P64.11 waits), P64.02 (P64.03), the road on which no phone rings |
+| S11 | 12f8634ed | P65.14 (a sentence that contradicts itself, two false yes; a deadline before the first window; an order that ends with no option); P75.02 and P75.04 as commits of their own with their blocks; then P65.08, .09, .12, .13 with their breaks |
+| S12 | 870e60c3c | P67.15, then .18, .20, .17; S07's P59.11 and .12 broken; then the machinery of 74 |
+| S13 | d10dfe061 | the wall (170) handed in with three modules whole, a JOIN, S07 told; then P69.15 with the real screen, `TwoRoomsTest` (is it the game?), P68.23, .22, .20, .19, P69.05, P69.03 with P69.13 |
+| S14 | cb6cba4ce | P70.22 from the proof of the round, then P71.04, P71.07; P70.16; then what is not begun |
+| S15 | e8adf2bf0 | the three new red tests (`wip/s15-red-in-the-run.patch`): is a certain answer called a doubt (P72.09), does a picture in a chat of no phone lie on every one (P72.07), does a paper of an update keep its place (P72.13); then the breaks in `wip/s15-tools/`; P73.06, .07 |
 
-## The first work of each crew, as the last team left it
-
-The serious faults first; the numbers are lines of `../AUDIT-6.md` and decisions in `../DECISIONS.md`. The exact files and the three first tasks stand on each crew's own `resume/sNN.md`.
-
-| Wave | Crew | Phases | First work | Built, unchecked |
-|---|---|---|---|---|
-| 0 | session 1 | 65, 75 | keeper: the older save, then round sixteen · builder: P65.19 to .23 and Phase 75 from `wip/s11-bundle.patch` (finishing it is allowed, because the examiner works on the unchecked ones at the same time) · examiner: the 32 built pockets of S11 | 32 |
-| 1 | S01 | 51, 55 | writer-2 (serious), then writer-4, reach-4, then the 25 unchecked | 25 |
-| 1 | S06 | 58, 66 | its one red class, then reach-3 and reach-2 (serious; reach-2 with S09), then kill-2 | 22 |
-| 1 | S15 | 72, 73 | honest-1, honest-3, writer-3 (serious), honest-4: the mends are written, `wip/s15-audit6-mends.patch`, no test ran with them yet | 17 |
-| 1 | S02 | 52 | its four patches; `Device.folders` first, S06 waits for it; the nine red tests of P52.09 to .12 | 6 |
-| 2 | S07 | 59 | the test of the roads over all tools (144): written, `wip/s07-now-every.patch`, never run, needs S14's `eb96de240` | 12 |
-| 2 | S09 | 63 | `nothing()` proved whole, then `phrase(..)` (141), then the fault S03 found by reading: a comment under last night's post (`hand/s03-breaks-s09.md` on `book3/s03`) | 19 |
-| 2 | S14 | 70, 71 | the robot in the hearing, then its 8 unchecked, then Phase 71 into the app | 8 |
-| 2 | S13 | 68, 69 | senses-3 with the reading test over every question (143): red as it should be, the mend lies in `wip/s13-answers-in-reach.patch`, never run | 10 |
-| 3 | S05 | 57, 60 | the 20 unchecked, two open faults | 20 |
-| 3 | S10 | 64 | senses-4, senses-5, then the 21 unchecked | 21 |
-| 3 | S08 | 62 | the breaks of P62.13 to .24 | 16 |
-| 4 | S04 | 54, 56 | the film page after a kill: green as a patch (`wip/s04-film-page.patch`, 44 tests), it wants a breaker and the wider run; then the lost line, the wall | 8 |
-| 4 | S03 | 53, 61 | four patches, `ChannelSheetShotsTest` | 1 |
-| 4 | S12 | 67, 74 | P67.16 (compiles, 17 tests green, no Android test ran), .17, then its 8 unchecked, then Phase 74 | 8 |
+## Who breaks whom
 
 **Who breaks whom.** The old pockets are broken by the crew that holds them now, because nobody in it built them: a new crew begins as strangers to its own branch. For what a crew builds or mends from today on, and for the pockets named in `RESTART.md` under "These want a breaker", you send this order by message; the breaker pushes his tests as a patch on his own branch and names it to the owner of the code: S14 breaks S06 · S09 breaks S01 · S07 breaks S15 · S15 breaks S05 and S14 · S08 breaks S10 · S10 breaks S08 · S01 breaks S14's compiler rules · S13 breaks S04 · S04 breaks S13 · S03 breaks S09 · S12 breaks S07 · S05 breaks S12 · S02 breaks S03 · S06 breaks S02. The examiner breaks S11.
 
