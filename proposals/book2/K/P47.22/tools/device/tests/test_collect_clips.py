@@ -291,6 +291,33 @@ def stress(phone, run_id):
 
 
 class CombinedCaptureTest(unittest.TestCase):
+    def test_a_copied_stress_route_keeps_its_original_run_across_builds_and_days(self):
+        old = stress(ENTRY, 'F1')
+        chat = next(i for i, row in enumerate(old) if row.key == 'stressChatP95Ms')
+        old[chat] = replace(old[chat], p95_ns=16_599_999, within_budget=True, report_ms='16.599999')
+        previous = collect_clips(PLAN, 3, FIXTURE, ONE, capture(replace(ENTRY, label='Everyday'), 2, 22),
+                                 stress_summaries=old)
+        self.assertIn('| stressChatP95Ms | 16.6 | 16.599999 | F1 | pass |', previous)
+        for changes in (dict(build='c' * 40), dict(day='2026-12-30'), dict(build='c' * 40, day='2026-12-30')):
+            entry = replace(ENTRY, **changes)
+            everyday = replace(entry, label='Everyday')
+            current = stress(entry, 'F1') + stress(everyday, 'F2')
+
+            def report(rows):
+                return collect_clips(dict(PLAN, build=entry.build), 3, FIXTURE, capture(entry),
+                                     capture(everyday, 2, 22), stress_summaries=reversed(rows))
+
+            self.assertIn('| stressChatP95Ms | 16.6 | 16.600001 | F1 | fail |', report(current))
+            for i, stale in enumerate(old):
+                row = current[i]
+                end = replace(stale.end, run=row.run, charges=(1, 3, 2, 4))
+                other = replace(current[(i + 1) % len(old)].end, key=row.key)
+                cases = (stale, replace(stale, run=row.run, end=end), replace(stale, run=row.run, end=row.end),
+                         replace(row, end=end), replace(row, end=other))
+                for n, bad in enumerate(cases):
+                    with self.subTest(plan=changes, key=bad.key, case=n), self.assertRaises(ValueError):
+                        report(current[:i] + [bad] + current[i + 1:])
+
     def test_two_pinned_clips_with_floor_pair_and_three_stress_runs(self):
         lite, mid = replace(ENTRY, tier='Lite'), replace(EVERYDAY, tier='Mid')
         a = with_opening(capture(lite, stepPrinted=None))

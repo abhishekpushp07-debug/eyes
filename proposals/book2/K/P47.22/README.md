@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 63 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 64 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
 The checked plan reads literal driver names in order, scored row keys and host labels from
@@ -77,9 +77,14 @@ Only scored chat carries a boolean and the exact six-place millisecond string. K
 both fields None for Mid chat and all other routes. Their budget rows remain open.
 
 Individual stress readings, a missing route, a substituted end sample or a rounded
-chat result now reject the batch. The check trusts the host's mapping from the original
-run and trace to these records. It cannot authenticate replaced records or verify raw
-frames, milestones, workload, device or collector. Preserve those separately.
+chat result reject the batch. Each summary and end sample retains its original run and route through
+`dataclasses.replace`. Copying an earlier build's passing chat row and relabelling
+both its run and end sample could hide a failure by one nanosecond. The whole report
+now rejects that copy, including when only the day changes. An end sample from
+another run or route also fails even if the PSS matches. Use P47.16's
+`read_stress` on each original block with its saved run and digest before combining
+the six-row sets. This catches accidental reassignment. It cannot authenticate fresh
+records or verify the initial mapping, raw frames, milestones, workload or device.
 
 ## Keep the two P47.19 intervals separate
 

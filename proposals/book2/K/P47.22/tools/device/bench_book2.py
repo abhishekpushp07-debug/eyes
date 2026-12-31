@@ -1,7 +1,7 @@
 """P47.22 draft. Print a plan or render staged, synthetic observations in memory."""
 import ast
 from collections.abc import Iterable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
 import os
@@ -469,17 +469,25 @@ class StressRun:
 
 
 @dataclass(frozen=True)
-class StressEnd:
+class _StressRecord:
     run: StressRun
     key: str
+    _origin: tuple[StressRun, str] | None = field(default=None, kw_only=True, repr=False)
+
+    def __post_init__(self):
+        # dataclasses.replace retains the original run and route even when both records are relabelled.
+        if self._origin is None:
+            object.__setattr__(self, '_origin', (self.run, self.key))
+
+
+@dataclass(frozen=True)
+class StressEnd(_StressRecord):
     pss_bytes: int
     charges: tuple[int, int, int, int] | None = None
 
 
 @dataclass(frozen=True)
-class StressSummary:
-    run: StressRun
-    key: str
+class StressSummary(_StressRecord):
     frame_count: int
     p50_ns: int
     p95_ns: int
@@ -498,6 +506,8 @@ def check_stress(summaries, by_phone, owners, runs):
         if type(row) is not StressSummary or type(row.run) is not StressRun or row.key not in keys:
             raise ValueError('Need a P47.16 summary with a known route')
         run = row.run
+        if row._origin != (run, row.key):
+            raise ValueError('Stress summary copied from another run or route')
         phone = run.phone
         if (type(phone) is not Phone or phone not in by_phone or type(run.lighter) is not bool
                 or (phone.tier == 'Lite' and not run.lighter)):
@@ -509,7 +519,7 @@ def check_stress(summaries, by_phone, owners, runs):
         if runs.setdefault(run.run, context) != context or source is not run or row.key in rows:
             raise ValueError('Repeated or mixed stress run or route')
         end = row.end
-        if (type(end) is not StressEnd or end.run is not run or end.key != row.key
+        if (type(end) is not StressEnd or end.run is not run or end.key != row.key or end._origin != row._origin
                 or type(end.pss_bytes) is not int or end.pss_bytes != row.end_pss_bytes):
             raise ValueError('Stress end sample disagrees with run, route or PSS')
         if end.charges is not None:
