@@ -1,11 +1,13 @@
 package studio.engine.paper
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import studio.engine.world.EpisodeKey
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
+import studio.script.model.story.Sitting
 
 /** A paper that came out of play: rebuilt from the pack and the journal every time, never saved. */
 @Suppress("LongParameterList")
@@ -17,6 +19,8 @@ public class WrittenPaper internal constructor(
     public val lines: PersistentList<Line>,
     /** Absent while the paper is still being written. */
     public val signed: Signature? = null,
+    /** Only a record has one. */
+    public val room: Room? = null,
 ) {
     public enum class Kind { RECORD, STATEMENT, CHRONOLOGY, SPEECH }
 
@@ -40,5 +44,14 @@ public class WrittenPaper internal constructor(
     public class Signature internal constructor(
         public val by: ContactId,
         public val at: StoryInstant?,
+    )
+
+    /**
+     * Who sat there, and in [called] what stood under each seat. Whoever is missing there was a figure without a name when he
+     * saw the last of it, and no page that shows this paper may say who it was.
+     */
+    public class Room internal constructor(
+        public val seats: PersistentList<Sitting.Seat>,
+        public val called: PersistentMap<ContactId, String>,
     )
 }

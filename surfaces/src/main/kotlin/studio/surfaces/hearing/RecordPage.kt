@@ -23,6 +23,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -37,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.heading
@@ -47,29 +50,37 @@ import studio.ui.kit.components.Text
 import studio.ui.kit.components.rememberStableCallback
 import studio.ui.kit.icons.Icons
 
-/** The record as a sheet of paper: numbers in the margin, words as they fell. [held] is the line he answers. */
+/**
+ * The record as a sheet of paper: numbers in the margin, words as they fell. [held] is the line he answers. Without [take] he only
+ * reads it: then [held] is a line he has looked for, and the page opens there. A page that is not [open] any more begins with its
+ * first line, for nothing is written on it.
+ */
 @Suppress("LongParameterList")
 @Composable
 internal fun recordPage(
     sheet: RecordSheet,
     pen: RecordPen,
     held: Int?,
-    take: (Int) -> Unit,
+    take: ((Int) -> Unit)?,
     modifier: Modifier = Modifier,
     goOn: (() -> Unit)? = null,
+    open: Boolean = true,
 ) {
     val look = recordLook()
-    val stable = rememberStableCallback(take)
-    val next = rememberStableCallback<Unit> { goOn?.invoke() }
-    val hand =
-        remember(pen, look, goOn == null) { RecordHand(pen, look, stable, { next(Unit) }.takeIf { goOn != null }) }
+    val hand = rememberHand(pen, look, take, goOn)
     val rows = sheet.lines
     val end = sheet.page.size + ONE
-    val list = rememberLazyListState(end)
-    val reading = remember(list) { RecordReading(list) }
-    pageLife(sheet, pen) { still -> reading.follow(end, still) }
-    LaunchedEffect(reading) { reading.watch() }
-    LaunchedEffect(reading, end) { reading.stay(end) }
+    val found = held?.takeIf { take == null }?.let { sheet.page.indexOf(it - ONE) + ONE }
+    val list = rememberLazyListState(found ?: if (open) end else NONE)
+    val reading =
+        rememberSaveable(list, saver = RecordReading.saver(list)) { RecordReading(list, away = open && found != null) }
+    if (open) {
+        pageLife(sheet, pen) { still -> reading.follow(end, still) }
+        // Among his papers it lies still. What comes meanwhile is told by the phone.
+        if (take != null) newest(sheet)
+        LaunchedEffect(reading) { reading.watch() }
+        LaunchedEffect(reading, end) { reading.stay(end) }
+    }
     Box(modifier.background(look.ink.paper).border(HAIR.dp, look.ink.hair).ruled(look)) {
         list.StudioLazyColumn(reverseLayout = false, modifier = Modifier.fillMaxSize()) {
             item(HEAD, HEAD) { recordHead(sheet.title, look) }
@@ -89,6 +100,20 @@ internal fun recordPage(
     }
 }
 
+@Composable
+private fun rememberHand(
+    pen: RecordPen,
+    look: RecordLook,
+    take: ((Int) -> Unit)?,
+    goOn: (() -> Unit)?,
+): RecordHand {
+    val stable = rememberStableCallback<Int> { take?.invoke(it) }
+    val next = rememberStableCallback<Unit> { goOn?.invoke() }
+    return remember(pen, look, take == null, goOn == null) {
+        RecordHand(pen, look, stable.takeIf { take != null }, { next(Unit) }.takeIf { goOn != null })
+    }
+}
+
 /** A line keeps its number and a note its place among the notes, so nothing on the page is made again when it grows. */
 private fun RecordSheet.keyOf(place: Int): Any =
     when (val at = page[place]) {
@@ -96,7 +121,7 @@ private fun RecordSheet.keyOf(place: Int): Any =
         else -> "$ASIDE${asides.indexOfFirst { it === at }}"
     }
 
-/** What happens by itself on a page: the newest line is typed, kept in sight, read aloud, and the cursor waits. */
+/** What happens by itself on a page: the newest line is typed and kept in sight, and the cursor waits. */
 @Composable
 private fun pageLife(
     sheet: RecordSheet,
@@ -117,8 +142,12 @@ private fun pageLife(
     }
     LaunchedEffect(pen, sheet.asides.size) { if (sheet.asides.isNotEmpty()) follow(still) }
     LaunchedEffect(pen, still) { if (!still) pen.blink() }
+}
+
+@Composable
+private fun newest(sheet: RecordSheet) {
     val lexicon = Studio.lexicon
-    if (newest != null) said(remember(newest, lexicon) { newest.spoken(lexicon) })
+    sheet.rows.lastOrNull()?.let { said(remember(it, lexicon) { it.spoken(lexicon) }) }
     sheet.asides.lastOrNull()?.let { said(it.words) }
 }
 
@@ -190,12 +219,16 @@ private fun BoxScope.backToNewest(
     }
 }
 
-/** Follows the newest line until the reader goes back. Then it waits until he is at the end again. */
+/**
+ * Follows the newest line until the reader goes back. Then it waits until he is at the end again, also when the phone was turned
+ * meanwhile: whoever was [away] finds the line he was reading.
+ */
 @Stable
 internal class RecordReading(
     private val list: LazyListState,
+    away: Boolean = false,
 ) {
-    var away: Boolean by mutableStateOf(false)
+    var away: Boolean by mutableStateOf(away)
         private set
     private var ours by mutableStateOf(false)
 
@@ -226,9 +259,18 @@ internal class RecordReading(
             .collect { if (!away) list.requestScrollToItem(end) }
 
     suspend fun watch() {
+        if (away) {
+            // Where he was led, or on the phone as he holds it now, he may see the end.
+            val _ = snapshotFlow { list.layoutInfo.totalItemsCount }.first { it > NONE }
+            away = list.canScrollForward
+        }
         snapshotFlow { if (list.isScrollInProgress && !ours) list.canScrollForward else null }
             .filterNotNull()
             .collect { away = it }
+    }
+
+    companion object {
+        fun saver(list: LazyListState): Saver<RecordReading, Boolean> = Saver({ it.away }) { RecordReading(list, it) }
     }
 }
 

@@ -11,25 +11,28 @@ import studio.surfaces.clockLabel
 
 /** The page of a sitting. This file is the only one that knows the engine's view. */
 internal fun SittingView.sheet(cast: Cast): RecordSheet {
+    val notes = asides.map { RecordAside(it.after, it.words) }.toPersistentList()
+    return record.sheet(cast).copy(asked = asked?.plus(ONE), asides = notes)
+}
+
+/** The record alone, as the clerk has it, in the room and in his files. */
+internal fun WrittenPaper.sheet(cast: Cast): RecordSheet {
+    val seats = room?.seats.orEmpty()
     val rows =
-        record.lines.mapIndexed {
-            at,
-            line,
-            ->
+        lines.mapIndexed { at, line ->
             line.row(at + ONE, seats.firstOrNull { it.who == line.by }, nameOn(line, cast))
         }
-    val notes = asides.map { RecordAside(it.after, it.words) }.toPersistentList()
-    return RecordSheet(name, rows.toPersistentList(), asked?.plus(ONE), asides = notes)
+    return RecordSheet(title, rows.toPersistentList())
 }
 
 /** Whoever has a seat is called here what stands under it, or nothing: the page names nobody whom the room does not know. */
-private fun SittingView.nameOn(
+private fun WrittenPaper.nameOn(
     line: WrittenPaper.Line,
     cast: Cast,
 ): String {
     val who = line.by
-    val name = line.called ?: if (seats.any { it.who == who }) called[who] else who?.let(cast::nameOf)
-    return name.orEmpty()
+    val seated = room?.takeIf { room -> room.seats.any { it.who == who } }
+    return (line.called ?: if (seated == null) who?.let(cast::nameOf) else seated.called[who]).orEmpty()
 }
 
 /** The room of a sitting. In an interrogation nobody sits at a bench. */

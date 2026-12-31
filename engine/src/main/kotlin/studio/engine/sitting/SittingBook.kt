@@ -104,13 +104,24 @@ internal class SittingReading(
     private fun read(): SittingView {
         val outcome = if (proceedings.over) outcome() else null
         val lines = record.onPaper().addingAll(listOfNotNull(outcome?.let { WrittenPaper.Line(it) }))
+        val seats = sitting.seats.toPersistentList()
+        // Nobody rises from an empty room and names himself. Its page stays as it was when the last word was said.
+        val until =
+            proceedings.rows
+                .lastOrNull()
+                ?.item
+                ?.seq
+                ?.takeIf { proceedings.left } ?: Int.MAX_VALUE
+        val called = frame.seatNames(sitting, said, entry.veiled(frame.view.raw.cast), until)
+        val room = WrittenPaper.Room(seats, called)
+        val id = AssetId("record.${entry.id}")
         val paper =
-            WrittenPaper(AssetId("record.${entry.id}"), WrittenPaper.Kind.RECORD, sitting.name, frame.episode, lines)
+            WrittenPaper(id, WrittenPaper.Kind.RECORD, sitting.name, frame.episode, lines, room = room)
         return SittingView(
             id = entry.id,
             name = sitting.name,
             kind = sitting.kind,
-            seats = sitting.seats.toPersistentList(),
+            seats = seats,
             floor = floor(),
             speaker = said.lastOrNull()?.line?.by,
             record = paper,
@@ -118,7 +129,7 @@ internal class SittingReading(
             move = move(),
             custody = sitting.custody?.at(frame.view.storyClock),
             outcome = outcome,
-            called = frame.seatNames(sitting, said, entry.veiled(frame.view.raw.cast)),
+            called = called,
             asked = record.indexOfLast(marks::opposes).takeIf { it in record.indices },
             asides = taken.asides(record),
         )

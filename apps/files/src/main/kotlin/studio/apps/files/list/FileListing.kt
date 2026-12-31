@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -38,6 +39,9 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import studio.apps.files.evidenceButton
+import studio.apps.files.play.FoundPapers
+import studio.apps.files.play.foundPapers
+import studio.apps.files.play.paperRows
 import studio.apps.files.withFileVisit
 import studio.script.model.LexKeys
 import studio.script.model.ir.FileContent
@@ -67,12 +71,16 @@ internal class FileListingState(
 ) {
     val input = TextFieldState(initialQuery)
     private val all = directory.files.groupBy({ it.details.folder }, { FileHit(it) })
+    private val none = directory.folders.isEmpty()
     private val lookup = queries.forDirectory(directory)
     private var last by mutableStateOf("")
     private var matches by mutableStateOf<FileGroups>(all)
     private val blank: Boolean get() = input.text.isBlank()
     val ready: Boolean get() = blank || last == input.text.toString()
     val empty: Boolean get() = ready && !blank && matches.isEmpty()
+
+    /** He looks for nothing, and there is nothing. */
+    val bare: Boolean get() = none && blank
 
     /** A folder of the list without a file is a locked one. No search finds it. */
     operator fun get(folder: String): List<FileHit>? = if (blank) all[folder].orEmpty() else matches[folder]
@@ -113,6 +121,7 @@ internal fun catalogScreen(
     val scope = rememberCoroutineScope()
     var opening by remember(open) { mutableStateOf(false) }
     LaunchedEffect(state, state.input.text.toString()) { state.refresh() }
+    val written = foundPapers(state.input.text.toString())
     Column(
         Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space16),
         verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
@@ -136,14 +145,21 @@ internal fun catalogScreen(
                         }
                     }
                 }
-                if (state.empty) {
-                    item(contentType = "empty") {
-                        Text(Studio.lexicon.text(LexKeys.SEARCH_EMPTY), style = Studio.type.bodySmall)
-                    }
-                }
+                belowTheFiles(state, written, silent = catalog.narration.isEmpty())
             }
         }
     }
+}
+
+private fun LazyListScope.belowTheFiles(
+    state: FileListingState,
+    written: FoundPapers,
+    silent: Boolean,
+) {
+    paperRows(written)
+    if (!written.empty) return
+    val none = if (state.empty) LexKeys.SEARCH_EMPTY else LexKeys.FILES_EMPTY.takeIf { state.bare && silent }
+    if (none != null) item(contentType = "empty") { Text(Studio.lexicon.text(none), style = Studio.type.bodySmall) }
 }
 
 @Composable

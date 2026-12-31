@@ -46,18 +46,21 @@ import studio.ui.kit.tokens.MotionTokens
 internal class RecordHand(
     val pen: RecordPen,
     val look: RecordLook,
-    private val take: (Int) -> Unit,
+    /** Null on a page that he only reads. */
+    private val take: ((Int) -> Unit)?,
     /** While they speak, a touch lets them go on, as on every page of the story. */
     val goOn: (() -> Unit)? = null,
 ) {
+    val onlyReads: Boolean get() = take == null && goOn == null
+
     /** The first touch on a line that is being typed lets it be finished. */
     fun touch(number: Int) {
         if (pen.finish(number)) return
-        if (goOn == null) take(number) else goOn.invoke()
+        if (goOn == null) take?.invoke(number) else goOn.invoke()
     }
 }
 
-/** What was said can be taken up and answered. */
+/** What was said can be taken up and answered, but not on a page that he only reads. */
 @Composable
 private fun Modifier.taken(
     row: RecordRow,
@@ -66,6 +69,7 @@ private fun Modifier.taken(
 ): Modifier {
     val lexicon = Studio.lexicon
     val spoken = remember(row, lexicon) { row.spoken(lexicon) }
+    if (hand.onlyReads) return heldBy(held, hand.look).clearAndSetSemantics { contentDescription = spoken }
     val label =
         if (hand.goOn != null) {
             LexKeys.SCENE_ADVANCE
