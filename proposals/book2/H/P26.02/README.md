@@ -245,3 +245,12 @@ ID and apply no effect. Restore the dash and omit the other eleven sections.
 Even an explicit reference to a second ID in the guide leaves all eleven
 missing. The complete control applies one local effect. This checks structure
 only and supplies no owner evidence.
+
+For local JUnit 4 execution, enrol each unfiltered request with JUnitTasks.
+Call run with the registered task object only. The batch holds the exact
+runner used for discovery. Two tasks cannot share a runner in that batch.
+Run DiscoveryTest.executionUsesTheExactRunnerDiscoveredForThisInvocation.
+Switch the request between hub and solo after discovery while keeping the
+task path and leaf names identical. Only the enrolled body may run each time.
+The supervisor still has to select the right variant and supply fresh runners
+at enrolment. This fixture does not verify Gradle variant selection.

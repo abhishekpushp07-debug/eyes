@@ -200,14 +200,14 @@ class DiscoveryTest {
             var effects = 0
             check(CheckoutBuild.run(temp.root.toPath()) { owner, scratch ->
                 val requests = tasks.map { Request.classes(LivePlanTest::class.java, Label::class.java) }
-                enrollTests(
-                    owner, scratch, tasks, plan, { it }, Description::getClassName, Description::getMethodName,
-                ) { task ->
-                    discover(requests[tasks.indexOf(task)].runner.description).also { cases ->
-                        check(cases.count { it.first == tests.first() } == 5 && cases.size == 9)
-                    }
+                for (request in requests) {
+                    val cases = discover(request.runner.description)
+                    check(cases.count { it.first == tests.first() } == 5 && cases.size == 9)
+                }
+                JUnitTasks(owner, scratch, tasks, plan, { it }) { task ->
+                    requests[tasks.indexOf(task)]
                 }.use { events ->
-                    for ((task, request) in tasks.zip(requests).take(count)) check(runJUnitTask(task, events, request))
+                    for (task in tasks.take(count)) check(events.run(task))
                     val credited = events.completeBooks(true, docs, { index ->
                         val id = Files.readString(index).removeSurrounding("[\"", "\"]")
                         val second = id == ids.last()
@@ -232,23 +232,63 @@ class DiscoveryTest {
         for (type in listOf(Assumed::class.java, Ignored::class.java, Cases::class.java)) {
             val task = Any()
             val request = Request.aClass(type)
-            val root = request.runner.description
-            TestEvents(
-                ProducerSwitch(), temp.root.toPath(), listOf(task to discover(root)), { ":tools:test" },
-                Description::getClassName, Description::getMethodName,
-            ).use { events ->
-                val run = if (type == Cases::class.java) request.filterWith(root.children.first().children.single())
-                    else request
-                check(!runJUnitTask(task, events, run))
-                check(!events.complete(true, { error("inputs") }) { error("credit") })
+            val runner = request.runner
+            JUnitTasks(
+                ProducerSwitch(), temp.root.toPath(), listOf(task), emptyList(), { ":tools:test" },
+            ) { Request.runner(runner) }.use { batch ->
+                if (type == Cases::class.java) {
+                    val leaf = runner.description.children.first().children.single()
+                    org.junit.runner.manipulation.Filter.matchMethodDescription(leaf).apply(runner)
+                }
+                check(!batch.run(task))
+                check(!batch.completeBooks(true, temp.root.toPath(), { error("inputs") }) { error("credit") })
             }
         }
+    }
+
+    @Test fun executionUsesTheExactRunnerDiscoveredForThisInvocation() {
+        val task = Any()
+        val ran = mutableListOf<String>()
+        fun variant(label: String) = object : org.junit.runner.Runner() {
+            private val leaf = Description.createTestDescription("Common", "check")
+            override fun getDescription() = leaf
+            override fun run(notifier: org.junit.runner.notification.RunNotifier) {
+                notifier.fireTestStarted(leaf)
+                ran.add(label)
+                notifier.fireTestFinished(leaf)
+            }
+        }
+        val hub = variant("hub")
+        val solo = variant("solo")
+        var selected = hub
+        val request = object : Request() {
+            override fun getRunner() = selected
+        }
+        for (runner in listOf(hub, solo)) {
+            selected = runner
+            JUnitTasks(
+                ProducerSwitch(), temp.root.toPath(), listOf(task), emptyList(), { ":app:testDebugUnitTest" },
+            ) { request }.use { batch ->
+                selected = if (runner === hub) solo else hub
+                check(batch.run(task))
+            }
+        }
+        check(ran == listOf("hub", "solo"))
+    }
+
+    @Test fun twoTasksCannotClaimOneRunner() {
+        val runner = Request.aClass(Cases::class.java).runner
+        val result = runCatching {
+            JUnitTasks(
+                ProducerSwitch(), temp.root.toPath(), listOf(":tools:a", ":tools:b"), emptyList(), { it },
+            ) { Request.runner(runner) }.close()
+        }
+        check(result.exceptionOrNull()?.message == "Shared JUnit runner")
     }
 
     @Test fun localWriterMustRecognizeItsOwnOutputBeforeFirstDrain() {
         val task = Any()
         val request = Request.aClass(Cases::class.java)
-        val cases = discover(request.runner.description)
         for (mutation in listOf("append", "move", "recreate")) {
             val scratch = temp.newFolder().toPath()
             var changed = false
@@ -272,14 +312,13 @@ class DiscoveryTest {
                 }
                 return ":tools:test"
             }
-            TestEvents(
-                ProducerSwitch(), scratch, listOf(task to cases), { taskPath() },
-                Description::getClassName, Description::getMethodName,
-            ).use { events ->
-                val finished = runJUnitTask(task, events, request)
+            JUnitTasks(
+                ProducerSwitch(), scratch, listOf(task), emptyList(), { taskPath() },
+            ) { request }.use { batch ->
+                val finished = batch.run(task)
                 check(changed)
                 check(!finished) { "Accepted substituted output, mutation=$mutation" }
-                check(!events.complete(true, { error("read") }) { error("credit") })
+                check(!batch.completeBooks(true, scratch, { error("read") }) { error("credit") })
             }
         }
     }

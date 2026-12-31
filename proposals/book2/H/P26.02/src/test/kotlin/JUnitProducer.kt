@@ -1,3 +1,7 @@
+import java.nio.file.Path
+import java.util.IdentityHashMap
+import org.junit.runner.Request
+import org.junit.runner.Runner
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.transform.TransformerFactory
 import javax.xml.transform.dom.DOMSource
@@ -25,11 +29,50 @@ internal class JUnitProducer<T : Any>(
     override fun testFailure(failure: Failure) = events.close()
 }
 
-/** Local JUnit 4 worker. The supervisor registers the unfiltered inventory before calling this. */
-internal fun <T : Any> runJUnitTask(
+/** Resolve each request once. Discovery and execution must use the same runner. */
+internal class JUnitTasks<T : Any>(
+    owner: ProducerSwitch,
+    scratch: Path,
+    scheduled: List<T>,
+    plan: List<Pair<TestEvents.Requirement, List<T>>>,
+    path: (T) -> String,
+    request: (T) -> Request,
+) : AutoCloseable {
+    private val runners = IdentityHashMap<T, Runner>()
+    private val events = enrollTests(
+        owner, scratch, scheduled, plan, path, Description::getClassName, Description::getMethodName,
+    ) { task ->
+        val runner = request(task).runner
+        require(!runners.containsValue(runner)) { "Shared JUnit runner" }
+        runners[task] = runner
+        discoveredCases(
+            runner.description, Description::getChildren, Description::getClassName, Description::getMethodName,
+        )
+    }
+
+    fun run(task: T): Boolean {
+        val runner = runners[task]
+        if (runner == null) {
+            close()
+            return false
+        }
+        return runJUnitTask(task, events, runner)
+    }
+
+    fun completeBooks(
+        success: Boolean,
+        docs: Path,
+        parseIndex: (Path) -> Any?,
+        effect: (List<LedgerEligibility.Row>) -> Unit,
+    ) = events.completeBooks(success, docs, parseIndex, effect)
+
+    override fun close() = events.close()
+}
+
+private fun <T : Any> runJUnitTask(
     task: T,
     events: TestEvents<T, Description>,
-    request: org.junit.runner.Request,
+    runner: Runner,
 ): Boolean {
     if (events.start(task) == null) return false
     try {
@@ -41,7 +84,7 @@ internal fun <T : Any> runJUnitTask(
                 cases.add(test.className to test.methodName)
             }
         })
-        val result = junit.run(request)
+        val result = junit.run(runner)
         if (!result.wasSuccessful() || result.ignoreCount != 0 || result.assumptionFailureCount != 0 ||
             result.runCount == 0 || result.runCount != cases.size
         ) {
