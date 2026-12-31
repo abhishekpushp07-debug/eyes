@@ -141,19 +141,27 @@ internal class CaseTableState(
     /** A table that he comes back to waits for him, whatever became of the last sentence. */
     fun reopen() = shown.update { if (it.waits) it else it.copy(stage = Stage.Open) }
 
-    /** Keep what can be shown in this frame. A single sentence needs no choice. */
+    /**
+     * Keep what can be shown in this frame. A single sentence needs no choice. A message that somebody has changed while it
+     * lay there has other words in [kept], the table as the save reads it now, and with them it takes its old place.
+     */
     fun fit(
         sentences: List<ClaimId>,
         rows: List<EvidenceRow>,
+        kept: () -> List<Target> = { emptyList() },
     ) {
         val seen = rows.mapTo(mutableSetOf()) { it.target }
         // Papers are laid by his hand only, on this thread. The thread of the story moves nothing but the stage.
-        val (papers, away) = (shown.value.papers + absent).partition { it in seen }
+        val laid = shown.value.papers + absent
+        val changed = laid.filter { it is Target.Message && it !in seen }
+        val fresh = if (changed.isEmpty()) emptyList() else kept().filter { it in seen && it !in laid }
+        val now = changed.zip(fresh).toMap()
+        val (papers, away) = laid.map { now[it] ?: it }.partition { it in seen }
         absent = away
-        shown.update { now ->
-            now.copy(
-                sentence = now.sentence?.takeIf { it in sentences } ?: sentences.singleOrNull(),
-                papers = if (papers == now.papers) now.papers else papers.toPersistentList(),
+        shown.update { last ->
+            last.copy(
+                sentence = last.sentence?.takeIf { it in sentences } ?: sentences.singleOrNull(),
+                papers = if (papers == last.papers) last.papers else papers.toPersistentList(),
             )
         }
     }

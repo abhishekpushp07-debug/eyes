@@ -109,7 +109,9 @@ public class CasePlugin(
         frame: SessionState,
     ) {
         val table = remember(question) { tableAt(question) { kept() ?: Laid() } }
-        remember(table, seen) { table.fit(seen.board.sentences.map { it.id }, seen.rows) }
+        remember(table, seen) {
+            table.fit(seen.board.sentences.map { it.id }, seen.rows) { kept()?.papers.orEmpty() }
+        }
         val laid by table.table.collectAsState()
         val closing = remember(table) { Animatable(OPEN) }
         Conversation(question, table, laid, closing)

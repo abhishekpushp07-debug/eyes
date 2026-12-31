@@ -31,7 +31,7 @@ internal class PhoneReach(
             val here =
                 Here(
                     scene.phones.conversations(turn.device.id),
-                ) { if (question.brings(it)) null else pictures.away(at, it) }
+                ) { if (question.brings(it) || question.tool == BENCH) null else pictures.away(at, it) }
             val lines = (scene.items.find { it.ref == ref } as? Item.Choice)?.options.orEmpty().map { it.ref }
             question.options
                 .zip(lines)
@@ -85,3 +85,6 @@ internal class PhoneReach(
             }
     }
 }
+
+/** The bench opens with its question and holds every recording that came to any of his phones. */
+private const val BENCH = "bench"

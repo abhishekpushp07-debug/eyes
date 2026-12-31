@@ -110,7 +110,7 @@ class HisTableTest {
     @Test
     fun whatNellChangesWhileItLiesThereCanStillBeSaid() {
         val sold = option("He came back", Grounds(listOf(leg(KEY))))
-        CaseFixture(listOf(sold), resolve = Resolution.OPTIONAL, change = ::changesItLater).open().use { time ->
+        CaseFixture(listOf(sold), resolve = Resolution.OPTIONAL, change = { changesItLater(it) }).open().use { time ->
             val session = time.director
             session.keep(KEY, LINE)
             time.advanceUntilIdle()
@@ -120,6 +120,52 @@ class HisTableTest {
             val table = session.papers()
             assertEquals(listOf(KEY, NOON), table.map { (it as? Target.Message)?.fragment ?: it })
             assertTrue(session.say(table), "what lies there can be said")
+        }
+    }
+
+    /**
+     * Nell takes back the message that lies on his table. The table shows the paper that is left, he says it, and she does not
+     * understand him. Had she written other words it would have cost him nothing, and it costs him nothing now.
+     */
+    @Test
+    fun whatNellTakesBackFromHisTableCostsHimNoTry() {
+        for (kind in listOf(Edit.EDITED, Edit.DELETED)) {
+            val sold = option("He came back", Grounds(listOf(leg(KEY))))
+            CaseFixture(listOf(sold), resolve = Resolution.OPTIONAL, change = { changesItLater(it, kind) }).open().use {
+                val session = it.director
+                session.keep(PHOTO, LINE)
+                it.advanceUntilIdle()
+                session.intent(Intent.Play(Input.Send))
+                it.advanceUntilIdle()
+                val table = session.papers().filter { paper -> paper !is Target.Message || kind == Edit.EDITED }
+                assertTrue(session.say(table), kind)
+                it.advanceUntilIdle()
+                val tries =
+                    session.state.value.view.raw.pending
+                        .attempt(FIRST)
+                assertEquals(0, tries.misses, kind)
+            }
+        }
+    }
+
+    /** Two messages lie there, and Nell changes the second one. He reads that on his table, and it is no fault of his. */
+    @Test
+    fun theSecondMessageOnTheTableIsReadToo() {
+        val sold = option("He came back", Grounds(listOf(leg(KEY))))
+        CaseFixture(listOf(sold), resolve = Resolution.OPTIONAL, change = { changesItLater(it) }).open().use { time ->
+            val session = time.director
+            session.keep(CaseFixture.OTHER_LINE, LINE)
+            time.advanceUntilIdle()
+            session.intent(Intent.Play(Input.Send))
+            time.advanceUntilIdle()
+            val table = session.papers()
+            assertEquals(NOON, (table.last() as Target.Message).fragment)
+            assertTrue(session.say(table))
+            time.advanceUntilIdle()
+            val tries =
+                session.state.value.view.raw.pending
+                    .attempt(FIRST)
+            assertEquals(0, tries.misses)
         }
     }
 
@@ -134,9 +180,12 @@ class HisTableTest {
     private fun EpisodePack.minute(more: Int) = StoryInstant(header.date, StoryClock(TEN + more))
 
     /** Behind his first line the kiosk sold it at noon, and he has one more line to send. */
-    private fun changesItLater(pack: EpisodePack): EpisodePack {
+    private fun changesItLater(
+        pack: EpisodePack,
+        kind: String = Edit.EDITED,
+    ): EpisodePack {
         val his = pack.ops.indexOf(Op.Ask(FIRST)).inc()
-        val change = Op.Sys(SysEvent(Edit.EDITED, mapOf(Edit.WORDS to NOON)))
+        val change = Op.Sys(SysEvent(kind, if (kind == Edit.EDITED) mapOf(Edit.WORDS to NOON) else emptyMap()))
         val ops =
             pack.ops.take(his.inc()) + change + Op.Say(ContactId("ash"), Body.Text("And now?")) +
                 pack.ops.drop(his.inc())

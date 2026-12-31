@@ -109,7 +109,8 @@ internal class OpenCase private constructor(
      * is gone: the writer did that, not he. Other papers are his own doing.
      */
     fun isReworded(papers: List<Target>): Boolean {
-        val laid = kept()?.papers.orEmpty()
+        // What was taken back lies on no screen, so he cannot say it again.
+        val laid = kept()?.papers.orEmpty().filter { it !is Target.Message || shows(it) }
         return papers.toSet() == laid.toSet() && frame.wordsOf(index)?.let { it != words(laid) } == true
     }
 
