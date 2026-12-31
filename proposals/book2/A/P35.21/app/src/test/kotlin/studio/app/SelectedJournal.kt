@@ -16,6 +16,7 @@ internal class SelectedJournal<F : Any, S : Any, I : Any>(
     private val stream = checkNotNull(selected()) { "No selected session" }
     private val run = playback(opening)
     private var closed = false
+    private var busy = false
     private var latest: S? = null
 
     init {
@@ -42,7 +43,18 @@ internal class SelectedJournal<F : Any, S : Any, I : Any>(
         return checkNotNull(saved.getOrNull()) { "Invalid primary save" }
     }
 
-    fun observe(frame: F, committed: Int, checkSource: (S, S?) -> Unit) {
+    // An owner callback can call back into this journal even on a single thread.
+    private inline fun <T> exclusive(block: () -> T): T {
+        check(!busy) { "Reentrant journal access" }
+        busy = true
+        try {
+            return block()
+        } finally {
+            busy = false
+        }
+    }
+
+    fun observe(frame: F, committed: Int, checkSource: (S, S?) -> Unit) = exclusive {
         val saved = read(frame)
         checkSource(saved, latest)
         val values = inputs(saved)
@@ -60,7 +72,7 @@ internal class SelectedJournal<F : Any, S : Any, I : Any>(
         committed: Int,
         canonical: (S) -> ByteArray,
         terminalHash: (S) -> Long,
-    ): Map<KClass<out I>, Int> {
+    ): Map<KClass<out I>, Int> = exclusive {
         val terminal = read(frame)
         val saved = checkNotNull(latest) { "Missing journal evidence" }
         val values = inputs(saved)
@@ -69,6 +81,6 @@ internal class SelectedJournal<F : Any, S : Any, I : Any>(
         val delta = values.groupingBy { it::class }.eachCount()
         requireLive(frame)
         closed = true
-        return delta
+        delta
     }
 }

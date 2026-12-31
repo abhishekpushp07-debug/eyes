@@ -1,7 +1,7 @@
 # P35.21 · Committed journal checks
 
 This test helper counts one selected episode's observed journal only after its complete contents agree
-with the compacted result. The eight JVM tests use plain values, StateFlow and the pinned kernel types.
+with the compacted result. The eleven JVM tests use plain values, StateFlow and the pinned kernel types.
 They do not run a player, the save codec or SeasonUiTest.
 
 ## Smallest failure
@@ -14,6 +14,17 @@ another, the control returns exactly those counts once. Repeated observations ad
 A second failure keeps the count and playback fixed and switches the selected stream. A foreign first
 observation must fail before reading the primary. A stale callback on an unchanged live playback is
 rejected separately so a valid callback can still complete it.
+
+## Nested callbacks
+
+During the last playback check, call finish again once from the playback callback. The stream, frame,
+playback and one-entry primary stay unchanged. The original helper returned the same counts twice.
+An observation at this point could also accept a second kind and then overwrite it with the first.
+
+Only one observe or finish call can run per journal. Nested calls fail before the primary read.
+An owner may catch the error and complete the outer call. An uncaught error releases the guard so a
+valid owner can retry. Existing revocation and closure rules still apply. Keep a single serialized owner.
+The guard addresses synchronous callbacks only.
 
 ## Reproduce
 
@@ -52,11 +63,11 @@ jvm=(java -XX:-UsePerfData -XX:ActiveProcessorCount=1 -XX:TieredStopAtLevel=1 -X
      -Xmx248m -Djava.io.tmpdir="$out" -Duser.home="$out")
 "${jvm[@]}" -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
     -Werror -jvm-target 17 -no-stdlib -no-reflect -cp "$cp" -d "$out/classes" \
-    "$kernel"/{Ids,Hash,Outcome,Problem,SourceRef}.kt "$src"/SelectedJournal{,Test}.kt
-"${jvm[@]}" -cp "$out/classes:$cp" org.junit.runner.JUnitCore studio.app.SelectedJournalTest
+    "$kernel"/{Ids,Hash,Outcome,Problem,SourceRef}.kt "$src"/SelectedJournal{,Test,ReentryTest}.kt
+"${jvm[@]}" -cp "$out/classes:$cp" org.junit.runner.JUnitCore studio.app.SelectedJournal{Test,ReentryTest}
 ```
 
-Expect `OK (8 tests)`.
+Expect `OK (11 tests)`.
 
 ## What the caller must establish
 
