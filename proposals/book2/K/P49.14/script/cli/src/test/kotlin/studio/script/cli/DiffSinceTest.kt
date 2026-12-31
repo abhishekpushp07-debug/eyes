@@ -19,6 +19,7 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -376,5 +377,78 @@ class DiffSinceTest {
         val now = revision().copy(occurrence = current, episodes = rows, titleKeys = keys)
         assertNull(compare(old, now))
         assertEquals(a, rows.single())
+    }
+
+    private fun <T> changing(first: T, next: T) = object : AbstractList<T>() {
+        override val size = 1
+        private var reads = 0
+        override fun get(index: Int): T = if (reads++ == 0) first else next
+    }
+
+    @Test
+    fun sameSizeGrantLossCannotLookSafeToTheBuilderWhileDoctorWarns() {
+        val writer = episode(1, listOf(Op.Grant(pin))).source("a")
+        val reader = episode(2, answers = listOf(OptionDef("A", pins = listOf(pin)))).source("b")
+        val old = revision(writer, reader).copy(occurrence = tag.revision, tag = tag.id)
+        fun latest() = revision(episode(1, changing(Op.Grant(pin), Op.Enter)).source("a"), reader)
+            .copy(occurrence = current)
+        assertNull(compare(old, latest()))
+        val lines = mutableListOf<String>()
+        assertEquals(1, DiffSince { old to latest() }.run(args, lines::add))
+        assertTrue(lines.isEmpty())
+    }
+
+    @Test
+    fun nestedChangesInAReaderOrProducerWithholdTheComparisonAtEitherEnd() {
+        val term = FlagExpr.Term(flag, false)
+        val proof = Target.Pin(pin)
+        val cases = listOf<() -> Episode>(
+            { episode(1, answers = listOf(OptionDef("A", pins = changing(pin, PinId("q"))))) },
+            { episode(1, answers = listOf(OptionDef("A", flags = changing(flag, FlagId("B"))))) },
+            { episode(1, answers = changing(OptionDef("A"), OptionDef("B"))) },
+            { episode(1, listOf(Op.JumpUnless(FlagExpr(changing(term, FlagExpr.Term(flag, true))), 0))) },
+            { episode(1, answers = listOf(OptionDef("A", outcome = changing(line, Op.Enter)))) },
+            { episode(1, answers = listOf(OptionDef("A", targets = listOf(Target.Sequence(
+                changing(proof, Target.Pin(PinId("q"))),
+            ))))) },
+        )
+        val stable = episode(1).source("a")
+        fun before(e: Episode) = revision(e).copy(occurrence = tag.revision, tag = tag.id)
+        fun after(e: Episode) = revision(e).copy(occurrence = current)
+        for ((index, row) in cases.withIndex()) {
+            assertNull(compare(before(row().source("a")), after(stable)), "baseline case $index")
+            assertNull(compare(before(stable), after(row().source("a"))), "current case $index")
+        }
+    }
+
+    @Test
+    fun aPartialNestedListCannotHideTheRemovedPin() {
+        val broken = object : List<Op> by listOf(Op.Grant(pin)) {
+            override fun iterator(): Iterator<Op> = emptyList<Op>().iterator()
+        }
+        val reader = episode(2, answers = listOf(OptionDef("A", pins = listOf(pin)))).source("b")
+        val old = revision(episode(1, broken).source("a"), reader).copy(occurrence = tag.revision, tag = tag.id)
+        val now = revision(episode(1).source("a"), reader).copy(occurrence = current)
+        assertNull(compare(old, now))
+    }
+
+    @Test
+    fun changingLocalesAndAssetsCannotYieldPartialChangeNotes() {
+        val old = revision(episode(1).source("a")).copy(occurrence = tag.revision, tag = tag.id)
+        val currentRow = old.episodes.single()
+        val stale = mutableSetOf("fr")
+        val sizes = mutableMapOf("a" to 3L)
+        val keys = object : Map<String, Text> by mapOf("k" to Text()) {
+            override val keys: Set<String>
+                get() {
+                    stale.clear()
+                    sizes.clear()
+                    return setOf("k")
+                }
+        }
+        val before = old.copy(titleKeys = mapOf("k" to Text(staleIn = stale)), assetBytes = sizes)
+        val after = revision(currentRow).copy(titleKeys = keys, occurrence = current)
+        assertNull(compare(before, after))
+        assertTrue(stale.isEmpty() && sizes.isEmpty())
     }
 }

@@ -1,7 +1,11 @@
 package studio.script.cli
 
+import studio.kernel.FlagExpr
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Target
 import java.io.IOException
 
 /** Resolve two complete, enrolled snapshots together. No path access or build dispatch. */
@@ -28,15 +32,19 @@ internal class DiffSince(
         val tag: String,
         val baseline: T,
         val current: T,
-        val changedScripts: List<String>,
-        val removedScripts: List<String>,
+        changedScripts: List<String>,
+        removedScripts: List<String>,
         val seasonBreak: Boolean,
-        val lines: List<String>,
-    )
+        lines: List<String>,
+    ) {
+        val changedScripts: List<String> = java.util.List.copyOf(changedScripts)
+        val removedScripts: List<String> = java.util.List.copyOf(removedScripts)
+        val lines: List<String> = java.util.List.copyOf(lines)
+    }
 
     fun run(args: List<String>, write: (String) -> Unit): Int {
         if (args.size != 2 || args.first() != "--since" || !revision.matches(args.last())) return 2
-        val result = read(args.last(), ::report) ?: return 1
+        val result = read(args.last(), compare = ::report) ?: return 1
         result.lines.forEach(write)
         return 0
     }
@@ -44,16 +52,12 @@ internal class DiffSince(
     /** The serialized host checks liveness on both sides of this single read. */
     fun <T : Any> project(tag: String, baseline: T, current: T): Projection<T>? {
         if (!scriptId.matches(tag) || baseline === current) return null
-        return read(tag) { before, after ->
-            require(before.tag == tag && before.occurrence === baseline && after.occurrence === current)
-            val base = before.copy(episodes = before.rows())
-            val latest = after.copy(episodes = after.rows())
-            val old = base.scripts()
-            val now = latest.scripts()
+        return read(tag, baseline, current) { before, after ->
+            val old = before.scripts()
+            val now = after.scripts()
             val removed = (old.keys - now.keys).sorted()
             val changed = (old.keys + now.keys).filter { old[it] != now[it] }.sorted()
-            val result = report(base, latest)
-            require(base.episodes == before.rows() && latest.episodes == after.rows())
+            val result = report(before, after)
             Projection(tag, baseline, current, changed, removed, result.seasonBreak, result.lines)
         }
     }
@@ -65,20 +69,81 @@ internal class DiffSince(
         script.id to Triple(header.season.value, header.episode, script.version)
     }.also { require(it.size == episodes.size) }
 
-    // Never let script selection and pack comparison iterate different episode inventories.
-    private fun Revision.rows(): List<Episode> = buildList {
-        val count = episodes.size
-        for (row in episodes) {
+    // Retain the values, never provider-owned iterators, entries or collection views.
+    private fun <T> Collection<T>.rows(copy: (T) -> T = { it }): List<T> = buildList {
+        val count = this@rows.size
+        for (row in this@rows) {
             require(size < count)
-            add(row)
+            add(copy(row))
         }
-        require(size == count && episodes.size == count)
+        require(size == count && this@rows.size == count)
     }
 
-    private fun <T> read(name: String, compare: (Revision, Revision) -> T): T? {
+    private fun <K, V : Any> Map<K, V>.entriesCopy(copy: (V) -> V = { it }): Map<K, V> = buildMap {
+        val count = this@entriesCopy.size
+        val listed = this@entriesCopy.keys.rows()
+        for ((id, value) in this@entriesCopy) {
+            require(size < count && put(id, copy(value)) == null)
+        }
+        require(size == count && this@entriesCopy.size == count && listed.size == count && listed.toSet() == keys)
+    }
+
+    private fun snapshot(text: Text) = text.copy(
+        staleIn = text.staleIn.rows().toSet().also { require(it.size == text.staleIn.size) },
+    )
+
+    private fun snapshot(op: Op): Op = when (op) {
+        is Op.JumpUnless -> Op.JumpUnless(FlagExpr(op.expr.terms.rows()), op.to)
+        is Op.Narrate -> Op.Narrate(op.beats.rows(), op.at, op.forwardedCount)
+        else -> op
+    }
+
+    private fun snapshot(target: Target): Target = when (target) {
+        is Target.Sequence -> Target.Sequence(target.items.rows(::snapshot), target.openTail)
+        else -> target
+    }
+
+    // Use public IR constructors. The reference freezes its collections, unlike the synthetic inputs.
+    private fun EpisodePack.snapshot() = EpisodePack(
+        header = header.copy(assetRefs = header.assetRefs.rows()),
+        ops = ops.rows(::snapshot),
+        interactions = interactions.rows { ask ->
+            val answers = ask.options.rows { opt ->
+                OptionDef(
+                    label = opt.label, say = opt.say, result = opt.result, pins = opt.pins.rows(),
+                    targets = opt.targets.rows(::snapshot), flags = opt.flags.rows(), meters = opt.meters.rows(),
+                    outcome = opt.outcome.rows(::snapshot), glyph = opt.glyph,
+                )
+            }
+            InteractionDef(ask.present, ask.tool, ask.resolve, ask.prompt, ask.anchor, answers, ask.closesAt)
+        },
+        pages = pages.rows(), pins = pins.rows(), places = places.entriesCopy(), assets = assets.rows(),
+        direction = direction.entriesCopy(), infoPages = infoPages.rows(),
+    )
+
+    private fun Revision.snapshot() = copy(
+        episodes = episodes.rows { it.copy(pack = it.pack.snapshot(), keys = it.keys.entriesCopy(::snapshot)) },
+        titleKeys = titleKeys.entriesCopy(::snapshot),
+        assetBytes = assetBytes.entriesCopy(),
+    )
+
+    private fun <T> read(
+        name: String,
+        baseline: Any? = null,
+        current: Any? = null,
+        compare: (Revision, Revision) -> T,
+    ): T? {
         return try {
             val (before, after) = resolve(name) ?: return null
-            compare(before, after)
+            if (baseline != null) {
+                require(before.tag == name && before.occurrence === baseline && after.occurrence === current)
+            }
+            val base = before.snapshot()
+            val latest = after.snapshot()
+            val result = compare(base, latest)
+            // A second observation may veto the result. Never classify from it.
+            require(base == before.snapshot() && latest == after.snapshot())
+            result
         } catch (_: IllegalArgumentException) {
             null
         } catch (_: IOException) {

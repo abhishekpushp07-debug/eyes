@@ -5,7 +5,7 @@ Use proposals/book2/K in a checkout. Supply JDK 17+, existing Kotlin 2.5.0 and J
 jars and reference 5318a2bce38e7d2a08aaed51390d89613e977155. The runner checks both source
 hashes, keeps the P06.21 classifier without its file reader, and builds StructureHash over
 synthetic IR signatures. Its local envelope compares the complete shape string directly.
-It compiles the matching sibling P49.23 Handoff.kt only in the test module.
+It checks the P49.23 Handoff.kt hash and compiles that file only in the test module.
 
 Pass `--since <revision>` after the verb and a local line sink. The host must resolve an
 authorized revision name, enroll before reads and supply stable, verified baseline and
@@ -30,11 +30,17 @@ objects before enrollment. Set the baseline tag and each snapshot's occurrence t
 Keep both occurrences live throughout collection and discard on loss. The projection checks
 identities and tag on a single resolution. The host owns enrollment, liveness and retirement.
 
-- Keep each episode list repeatable in its own order. The projection captures each list
-  once for both the script mapping and report, then checks both lists again. A partial
-  iteration, changed count or changed row blocks the projection. This shallow snapshot
-  cannot detect changes inside shared rows or changes after the last check. Keep all
-  inputs immutable and retire on change, even when undone.
+- Keep each list repeatable in its own order. Capture the two endpoints once for all
+  comparisons, including operations, nested choices, proof targets, flag terms, stale
+  locales and asset sizes. Recheck the values and counts after classification. A
+  disagreement discards the whole report and projection. The second observation only
+  vetoes a result. Keep both sources immutable throughout. Retire on any change, even
+  when undone or after the last observation. Real pack validation remains upstream.
+- For a minimal reproduction, let episode one grant a pin used by episode two. Keep
+  script versions equal. On the current side supply a one-item operation list yielding
+  Grant on its first read and Enter on its next read. The projection must be null and
+  the command must return 1 with no lines. Stable Enter requires a signature.
+  The P49.15 Doctor and P49.23 builder use the same typed comparison.
 - Supply one Script per episode in both revisions. Give it a unique opaque ID and stable
   nonblank version for the exact source contents. The tag and script IDs use the builder's
   `[a-z0-9][a-z0-9-]{0,47}` format. No paths or source text.
@@ -51,7 +57,7 @@ identities and tag on a single resolution. The host owns enrollment, liveness an
   leave packs equal. A binding change can affect a pack while the script stays unchanged.
   Never infer changed script IDs or permission from the report or the exit code.
 
-Twenty synthetic JVM tests, including eight builder subsets within one test. The two
+Twenty-four synthetic JVM tests, including eight builder subsets within one test. The two
 re-add checks replace an episode between list traversals or during title reporting.
 An invalidated iterator stops both commands without emitting a partial report. P49.02
 capture, P06.21 real pack reads, P42.05 matching, trusted revision and source resolution,
