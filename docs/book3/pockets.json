@@ -2406,11 +2406,13 @@
    "media/video/src/main/kotlin/studio/media/video/host/rules/StudioVideo.kt",
    "media/video/src/main/kotlin/studio/media/video/host/rules/FilmPlayback.kt",
    "media/video/src/test/kotlin/studio/media/video/StudioVideoTest.kt",
+   "media/video/src/test/kotlin/studio/media/video/OneDecoderTest.kt",
    "media/video/src/test/kotlin/studio/media/video/StudioVideoOrdersTest.kt"
   ],
   "tests": [
    "StudioVideoOrdersTest",
-   "StudioVideoTest"
+   "StudioVideoTest",
+   "OneDecoderTest"
   ],
   "checks": [
    {
