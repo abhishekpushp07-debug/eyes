@@ -10561,7 +10561,9 @@
   "title": "Every beat has a home",
   "tier": "U",
   "module": ":script:compiler",
-  "deps": [],
+  "deps": [
+   "P55.07"
+  ],
   "files": [
    "script/compiler/src/test/kotlin/studio/script/compiler/WaitsForRowsTest.kt",
    "script/compiler/src/test/kotlin/studio/script/compiler/KnownFindingsTest.kt",
