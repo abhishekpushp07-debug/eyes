@@ -34,7 +34,7 @@ internal class MorningAfterTest(
     private val print: Float,
 ) {
     private val before = RuntimeEnvironment.getFontScale()
-    private val audit = JourneyAudit(setOf("feed", "kept"), print)
+    private val audit = JourneyAudit(setOf("feed", "kept", "reel"), print)
     private val film = ReelSamples.film()
     private val night =
         evening(
@@ -92,6 +92,10 @@ internal class MorningAfterTest(
             assertFalse(sees(NIGHT) || sees("Story by Ann"), "${screen.said()}")
             touch("Story by Ben")
             look("kept", "last night, 22:00", "Up until this morning, 08:00. Only you have it now.")
+            touch("Back")
+            lookDownTo(VISIT)
+            touch(VISIT)
+            look("reel", "last night, 23:00")
         }
         audit.verify(emptyMap())
     }

@@ -49,6 +49,7 @@ internal data class ReelFace(
     val film: FilmDef? = null,
     val take: Boolean = false,
     val kept: PersistentSet<Int> = persistentSetOf(),
+    val moment: String = post.stamp.minute,
 )
 
 /** [open] goes to what people wrote below it, from the frame he is at. [keep] takes the picture of one frame, or gives it back. */
@@ -87,9 +88,9 @@ internal fun ReelScreen(
     }
     DisposableEffect(deck) { onDispose(deck::leave) }
     PageBackHandler(acts.leave)
-    val post = (reels.at(order, pager.currentPage) ?: opened[pager.currentPage]).post
+    val shown = reels.at(order, pager.currentPage) ?: opened[pager.currentPage]
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0).turnedUpAndDown(rememberTurner(pager))) {
-        PageBar(words, acts.leave) { SignedLine(Signed(post.from, post.stamp.minute)) }
+        PageBar(words, acts.leave) { SignedLine(Signed(shown.post.from, shown.moment)) }
         VerticalPager(pager, Modifier.weight(FULL), key = order::get) { page ->
             val reel = reels.at(order, page)
             if (reel == null) {

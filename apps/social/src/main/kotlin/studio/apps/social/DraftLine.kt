@@ -6,10 +6,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.IntOffset
 import studio.engine.director.DirectorState
 import studio.kernel.Graphemes
 import studio.kernel.ThreadId
@@ -20,6 +24,7 @@ import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
 
 private const val FULL = 1f
+private const val HALF = 2
 
 /** Words of the player's own character on their way to a page. Without [open] they are deleted again. */
 @Immutable
@@ -58,12 +63,14 @@ internal fun DraftLine(
         Modifier
             .fillMaxWidth()
             .background(Studio.colors.surface1)
+            .atMostHalf()
             .padding(start = size.space16, end = size.space4, top = size.space8, bottom = size.space8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(FULL), Arrangement.spacedBy(size.space2)) {
             if (place.isNotEmpty()) Text(place, style = Studio.type.label, color = Studio.colors.onSurfaceMedium)
-            Text(draft.words, style = Studio.type.body)
+            // It stands at the last word, where he writes, and he can draw it down to the first one.
+            Text(draft.words, Modifier.verticalScroll(rememberScrollState(), reverseScrolling = true), Studio.type.body)
         }
         if (draft.open) {
             Pressable(put) {
@@ -77,3 +84,10 @@ internal fun DraftLine(
         }
     }
 }
+
+/** However long his words are, the page they go to keeps its place over them. */
+private fun Modifier.atMostHalf() =
+    layout { words, room ->
+        val line = words.measure(room.copy(maxHeight = room.maxHeight / HALF))
+        layout(line.width, line.height) { line.placeRelative(IntOffset.Zero) }
+    }

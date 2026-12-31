@@ -97,7 +97,7 @@ internal class Desk(
         val film = view.reel?.let { Social.film(frame, past, it.clip) }?.takeIf { art(it.stills.strip.sheet) != null }
         val room = film?.let { Social.keep(frame, view, it.size.frames) } != null
         val kept = Social.frames(frame, view.line).toPersistentSet()
-        return ReelFace(faces.post(view, feed.minute?.date), film, room, kept)
+        return ReelFace(faces.post(view, feed.minute?.date), film, room, kept, faces.moment(view.line.at, feed.minute))
     }
 
     fun keep(
