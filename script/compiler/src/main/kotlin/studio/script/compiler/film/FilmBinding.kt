@@ -95,12 +95,12 @@ internal class FilmBinding(
     }
 
     /**
-     * Words say what is to be seen. If they said what it proves, only somebody who cannot see it would be told. What is
-     * heard is written down as it is said, answer or not: whoever hears it hears the same.
+     * Words say what is to be seen, and a label names a thing. If they said what it proves, only somebody who cannot
+     * see it would be told. What is heard is written down as it is said, answer or not: all who hear it hear the same.
      */
     private fun giveaways(row: FilmRow): List<String> {
         val answers = answers(row.id).map { it to Fold.tokens(it) }.filter { it.second.isNotEmpty() }
-        return row.seen.map { it.text }.flatMap { text ->
+        return (row.seen.map { it.text } + row.things.map { it.label }).flatMap { text ->
             val words = Fold.tokens(text)
             answers.filter { words.containsAll(it.second) }.map { "\"$text\" gives away \"${it.first}\"" }
         }
