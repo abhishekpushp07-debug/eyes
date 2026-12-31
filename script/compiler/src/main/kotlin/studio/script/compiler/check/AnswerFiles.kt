@@ -8,7 +8,7 @@ import studio.script.compiler.bind.StoryTables
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.bind.invalid
 import studio.script.compiler.bind.named
-import studio.script.compiler.emit.unboundName
+import studio.script.compiler.emit.MediaNames
 import studio.script.compiler.read.TitleWalker
 import studio.script.compiler.read.TomlSource
 import studio.script.model.ir.Body
@@ -74,18 +74,11 @@ internal object AnswerFiles : SeasonCheck {
     /** The voice messages, whether their files are made or not. */
     private fun SeasonInput.recordings(): List<String> =
         episodes.flatMap { episode ->
-            val number = episode.pack.header.episode
-            val art =
-                tree.episodes
-                    .first { it.number == number }
-                    .bindings.overrides.art
+            val own = tree.episodes.first { it.number == episode.pack.header.episode }
+            val names = MediaNames(source, episode, own.bindings.overrides.art)
             episode.pack.ops.flatMapIndexed { pc, op ->
                 val voice = ((op as? Op.Say)?.body as? Body.Media)?.takeIf { it.kind == VOICE }
-                val ref = episode.sources.refs[pc]
-                voice
-                    ?.let { body ->
-                        List(body.count) { art[ref]?.assets?.getOrNull(it) ?: unboundName(VOICE, number, ref.line, it) }
-                    }.orEmpty()
+                voice?.let { body -> List(body.count) { names.of(pc, it) } }.orEmpty()
             }
         }
 

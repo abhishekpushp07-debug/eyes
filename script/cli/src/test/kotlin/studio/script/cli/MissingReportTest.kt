@@ -55,6 +55,24 @@ internal class MissingReportTest {
         )
     }
 
+    /** `season_reports.py` refuses the whole report when one name in it is no plain one. */
+    @Test
+    fun aFilmWithoutItsRowHasAPlainNameToo() {
+        prepare()
+        add("23:50 Nell: [video, 0.20] The slot.")
+        compile()
+        val faults =
+            Json
+                .parseToJsonElement(report())
+                .jsonObject
+                .getValue("faults")
+                .jsonArray
+                .map { it.jsonObject }
+        val film = faults.filter { it.word("kind") == "clip" }.map { it.word("what") }
+        assertTrue(film.size > 1, "$film")
+        assertEquals(emptyList(), film.filterNot(Regex("[A-Za-z0-9][A-Za-z0-9_.:/#-]*")::matches))
+    }
+
     @Test
     fun whatHasChangedSinceTheBuildWasNotSeen() {
         prepare()

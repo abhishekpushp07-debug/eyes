@@ -24,6 +24,8 @@ internal class ShownFilms(
 
     private fun FilmRow.files() = listOf(id, poster, strip.sheet) + seen.mapNotNull { it.still }
 
+    val names: Set<String> = rows.mapTo(mutableSetOf()) { it.id.value }
+
     operator fun contains(file: String): Boolean = file in byFile
 
     /** Whether the phone can play it: only a film with a row has its frames, its poster and its strip. */

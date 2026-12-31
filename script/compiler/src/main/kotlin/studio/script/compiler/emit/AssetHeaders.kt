@@ -56,7 +56,7 @@ internal object AssetHeaders {
         require(b.tag(0) == "RIFF" && b.tag(8) == "WEBP")
         return when (b.tag(12)) {
             "VP8X" -> {
-                AssetFacts(b.triple(24) + 1, b.triple(27) + 1, b.byte(20) and 16 != 0)
+                AssetFacts(b.triple(24) + 1, b.triple(27) + 1, b.byte(20) and 16 != 0, moves(b))
             }
 
             "VP8L" -> {
@@ -74,6 +74,23 @@ internal object AssetHeaders {
                 throw IllegalArgumentException("Unknown WebP chunk")
             }
         }.also { require(it.width > 0 && it.height > 0) }
+    }
+
+    /** How long its frames stand, all together, read as `LoopMetadata` of the chat does it. A photo lasts nothing. */
+    private fun moves(b: ByteBuffer): Long {
+        var total = 0L
+        var animated = false
+        var at = 12
+        while (at <= b.limit() - 8) {
+            val length = b.getInt(at + 4)
+            if (length !in 0..b.limit() - at - 8) return 0
+            when (b.tag(at)) {
+                "ANIM" -> animated = true
+                "ANMF" -> if (length >= 16) total += b.triple(at + 20)
+            }
+            at += 8 + length + (length and 1)
+        }
+        return if (animated && at == b.limit()) total else 0
     }
 
     private fun ogg(b: ByteBuffer): AssetFacts {

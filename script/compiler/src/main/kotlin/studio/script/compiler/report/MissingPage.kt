@@ -66,6 +66,7 @@ public object MissingPage {
         mapOf(
             Lack.FILE to GONE,
             Lack.ROW to "no [[film]]",
+            Lack.MOTION to "does not move",
             Lack.STAND_IN to "stand-in",
             Lack.LIMIT to "too big",
             Lack.RECORD to "no record",

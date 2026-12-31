@@ -79,6 +79,9 @@ public object MediaTags {
         return Checked(rows, warnings)
     }
 
+    /** Whether a line would show more than words. */
+    internal fun isIn(text: String): Boolean = bracketed.findAll(text).any { parse(it.groupValues.last()) != null }
+
     public fun extract(message: Item.Message): Checked<MediaMessage> {
         val media = mutableListOf<Media>()
         val warnings = mutableListOf<Problem>()
