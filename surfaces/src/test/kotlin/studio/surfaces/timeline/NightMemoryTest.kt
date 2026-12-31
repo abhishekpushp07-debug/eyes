@@ -91,21 +91,22 @@ internal class NightMemoryTest {
             assertTrue(near != times())
         }
 
-    /** The phone goes into his pocket with the line open and is ended there: nothing takes the tool down before. */
+    /**
+     * The night glides on when his finger has left it. The phone goes into his pocket then and is ended there: nothing takes
+     * the tool down before.
+     */
     @Test
-    fun whereHeLookedLastIsSavedWhenThePhoneIsPutAway() =
-        laid {
-            press(LIST)
-            press(THREADS)
-            story.settle()
-            val far = story.frame.viewState.player.night
+    fun whereTheNightCameToRestIsSavedWhenThePhoneIsPutAway() =
+        laid(still = false) {
             press(CLOSER)
+            story.settle()
+            val lifted = story.frame.viewState.player.night
             pocket.registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
             story.settle()
-            val near = story.frame.viewState.player.night
-            assertTrue(near != null && near != far, "$near")
+            val rests = story.frame.viewState.player.night
+            assertTrue(rests != null && rests != lifted, "$rests, and when his finger left it $lifted")
             rebuilt()
-            assertEquals(near, story.frame.viewState.player.night, "What a tool that is taken down leaves behind")
+            assertEquals(rests, story.frame.viewState.player.night, "What a tool that is taken down leaves behind")
         }
 
     /** The board of his evidence and the question are one night, also when the tool was built anew between them. */
@@ -188,9 +189,12 @@ internal class NightMemoryTest {
             assertTrue(says(RIGHT) && !says(FAST) && !says(SHOW))
         }
 
-    private fun laid(test: Glass.() -> Unit) {
+    private fun laid(
+        still: Boolean = true,
+        test: Glass.() -> Unit,
+    ) {
         tool = timelineSurface(story.session, story.pack)
-        Glass(still = true).show({
+        Glass(still).show({
             val now = tool
             CompositionLocalProvider(LocalLifecycleOwner provides pocket) {
                 key(now) {
