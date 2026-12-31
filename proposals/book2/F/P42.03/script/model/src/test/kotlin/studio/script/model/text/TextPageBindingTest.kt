@@ -33,6 +33,25 @@ class TextPageBindingTest {
         assertNotEquals(current, textPageBinding("en", slots, null))
     }
 
+    @Test fun oldTranslationWithIdenticalOriginalChangesEdition() {
+        fun member(value: String) = PackEnvelope.hash(PackEnvelope.encode(value.encodeToByteArray()))
+        val hashes = mapOf("en" to member("one"), "hi" to member("एक"), "fr" to member("un"))
+        val approved = textIndexHash("en", slots, hashes)
+        val old = hashes + ("hi" to member("एक बार"))
+        assertEquals(textPageBinding("en", slots, hashes["en"]), textPageBinding("en", slots, old["en"]))
+        assertNotEquals(approved, textIndexHash("en", slots, old))
+        assertEquals(approved, textIndexHash("en", slots, hashes.toList().reversed().toMap()))
+    }
+
+    @Test fun removingOrRelabellingMembersChangesEdition() {
+        val members = mapOf("en" to "a", "hi" to "b", "fr" to "c")
+        val approved = textIndexHash("en", slots, members)
+        assertNotEquals(approved, textIndexHash("en", slots, members - "hi"))
+        assertNotEquals(approved, textIndexHash("en", slots, members + mapOf("hi" to "c", "fr" to "b")))
+        assertNotEquals(approved, textIndexHash("fr", slots, members))
+        assertNotEquals(approved, textIndexHash("en", slots + ("row/1" to "c"), members))
+    }
+
     @Test fun legacyEpisodeNeedsNoTextSection() {
         val header = PackHeader(TitleId("sample"), SeasonId("s1"), 1, "One", StoryDate(2001, 1, 1), "Test")
         val codec = PackCodec.V1
