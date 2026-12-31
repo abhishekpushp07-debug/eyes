@@ -1,0 +1,8 @@
+P64.16 | tested on 34325dd02 (branch s10-br2) | NOT READY: a red test on the hold, a mend nobody else has broken, one group of breaks not run
+checks: CallToneTest 6, CallSoundTest 8 (one new), in `:apps:calls` 143 of 143; `:app` RealCallWalkTest, CallVoiceTest, CallVoiceRoadsTest green (14 ran with P64RingTest, its 3 red); device check pending-device
+RED: P64RingTest aRingLeavesHimFiveSecondsAlsoWhenTheGameWasEndedMeanwhile: 3648 ms left, at least 4000 wanted. 18 s less the waiting is just that, so after the app was ended on hold no five seconds seem to be given. Cause not found: start at `RealCall.kt` back() and `PlaybackControls.kt` giveBack() in a session just restored. With `remember` for `rememberSaveable` it is 3648 too.
+breaks: sound1 5 of 5, mends 0 noticed by whileSomebodyReallyCallsHimOursDoesNotRing, app1 3 of 4 (NOT noticed: the hold is not kept when the app is ended), app2 3 of 3. app3 (2 breaks: the room does not say "on hold", the story is not paused) DID NOT RUN, stopped in the queue.
+mended here, f2431b5e4: our ring went on sounding and shaking while somebody really called. Somebody else must break this.
+who calls it: rememberCallSound in `CallsPlugin.Call`; CallVoice `P64Wiring.kt:22`, RealCall `P64Wiring.kt:30` | finds nothing: no call, no sound; a silent phone stays silent | 360 x 568: no words of its own
+did not run: RealCallTest in `:engine`, `tones.py --check`, the whole gate, a phone
+next: `cd /home/user/s10-d && python3 /home/user/s10-t/batch.py docs/book3/wip/s10-d-breaks.json app3 bash tools/book3/g.sh :app:testDebugUnitTest --tests '*P64RingTest' --tests '*RealCallWalkTest' --tests '*CallVoice*' --continue`

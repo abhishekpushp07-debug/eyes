@@ -46,10 +46,14 @@ import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.PhoneNavigator
 import kotlin.coroutines.ContinuationInterceptor
 
-/** An episode with one call in it, on a real session behind the real plugin. [tool]: what the question is answered with. */
+/**
+ * An episode with one call in it, on a real session behind the real plugin. [tool]: what the question is answered with.
+ * [again]: she rings twice, and the second time nobody asks.
+ */
 internal class CallTale(
     private val tool: String? = null,
     private val choices: List<String> = listOf("Yes", "No"),
+    private val again: Boolean = false,
 ) {
     /** How often he has gone to look. */
     var gone = 0
@@ -168,6 +172,7 @@ internal class CallTale(
                 Op.Say(ravi.id, Body.Text("Pick up")).takeUnless { locked },
                 Op.Sys(ring),
                 Op.Ask(QUESTION).takeIf { asks && (sheet == null || sheet == Sheet.InTheChat) },
+                Op.Sys(ring).takeIf { again },
                 Op.Enter(OpContext.InThread(line.id)).takeIf { sheet == Sheet.OnTheLine },
                 Op.Ask(QUESTION).takeIf { asks && sheet == Sheet.OnTheLine },
                 *spoken.takeIf { words }.orEmpty().toTypedArray(),

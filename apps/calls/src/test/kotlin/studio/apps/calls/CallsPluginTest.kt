@@ -5,6 +5,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.director.TimePolicy
 import studio.engine.session.CallState
+import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.engine.session.call
 import studio.engine.world.Item
@@ -50,6 +51,33 @@ internal class CallsPluginTest {
             tap("Decline")
             assertEquals(listOf("No"), session.answers())
             assertEquals(before, session.state.value.director.focus)
+        }
+
+    /** The phone was just being put away. His tap decides nothing then, and the next one counts. */
+    @Test
+    fun aTapThatTheStoryDoesNotTakeLeavesTheRingInHisHand() =
+        story.ringing(asks = true) { session ->
+            session.intent(Intent.Pause)
+            pass(AWAKE_MS)
+            tap("Answer")
+            assertEquals(emptyList(), session.answers())
+            session.intent(Intent.Resume)
+            pass(AWAKE_MS)
+            tap("Answer")
+            assertEquals(listOf("Yes"), session.answers())
+        }
+
+    /** Nothing lies between the two rings. What he did with the first one must not hold the second. */
+    @Test
+    fun whomHeDeclinesMayRingAgainAtOnce() =
+        CallTale(again = true).ringing(asks = true) { session ->
+            tap("Decline")
+            until { session.answers().isNotEmpty() }
+            until { shows("Answer") }
+            pass(AWAKE_MS)
+            assertIs<CallState.Ringing>(session.state.value.call)
+            tap("Answer")
+            assertIs<CallState.Connected>(session.state.value.call)
         }
 
     /** The first word of the call is his. It is asked when he has taken it, and not by the ring. */

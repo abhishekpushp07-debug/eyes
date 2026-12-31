@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import studio.script.model.words.P64Words
@@ -46,6 +47,10 @@ import studio.ui.phone.plugin.ImageSlot
 
 private const val NAME = 1.5f
 private const val LARGEST_NAME = 48
+
+/** More than this would be missing at the other end of the smallest phone, where he answers. */
+private const val NAME_HIGH = 96
+private const val SMALLEST = 12f
 private const val NAME_LEADING = 1.2f
 private const val SHORTEST = 1
 private const val NAME_LINES = 2
@@ -190,7 +195,7 @@ private fun headingText(heading: CallHeading) {
     }
 }
 
-/** As large as the longest word allows. A name is never broken in the middle of a word. */
+/** As large as the longest word and two lines allow. A name is never broken in the middle of a word. */
 @Composable
 private fun nameStyle(
     name: String,
@@ -201,7 +206,7 @@ private fun nameStyle(
         with(LocalDensity.current) {
             title.copy(fontSize = minOf((title.fontSize * NAME).toDp(), LARGEST_NAME.dp).toSp())
         }
-    return large.fitting(name.split(' '), width)
+    return large.fitting(name.split(' '), width, name)
 }
 
 /** How much larger these letters stand on the glass than they were [drawn]. */
@@ -209,22 +214,35 @@ private fun nameStyle(
 internal fun TextStyle.grown(drawn: TextStyle): Float =
     with(LocalDensity.current) { fontSize.toDp().value } / drawn.fontSize.value
 
-/** The same hand, a little smaller when the longest of these [words] has no room. */
+/** The same hand, a little smaller when the longest of these [words] or the [whole] name has no room. */
 @Composable
 internal fun TextStyle.fitting(
     words: List<String>,
     width: Dp,
+    whole: String? = null,
 ): TextStyle {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
-    return remember(this, words, width, density) {
+    return remember(this, words, whole, width, density) {
         val room = with(density) { width.toPx() }
         val at = { part: Float ->
             copy(fontSize = fontSize * part, lineHeight = fontSize * part * NAME_LEADING, textAlign = TextAlign.Center)
         }
         val wide = { style: TextStyle -> words.maxOf { measurer.measure(it, style, softWrap = false).size.width } }
+        val high = with(density) { NAME_HIGH.dp.toPx() }
+        val low = { style: TextStyle ->
+            val most = Constraints(maxWidth = room.toInt())
+            // Smaller than this nobody reads it, and then its end may go.
+            whole == null || style.fontSize.value < SMALLEST ||
+                measurer
+                    .measure(
+                        whole,
+                        style,
+                        constraints = most,
+                    ).run { lineCount <= NAME_LINES && size.height <= high }
+        }
         val fits = room / wide(this).coerceAtLeast(SHORTEST)
         // Letters do not shrink evenly. One pixel too many, and the word breaks before its last letter.
-        generateSequence(fits.coerceAtMost(REST)) { it * LESS }.map(at).first { wide(it) <= room }
+        generateSequence(fits.coerceAtMost(REST)) { it * LESS }.map(at).first { wide(it) <= room && low(it) }
     }
 }

@@ -16,6 +16,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import studio.engine.session.CallState
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.tokens.HapticSpec
+import studio.ui.phone.call.LocalOnHold
 
 private const val NONE = 0
 
@@ -33,8 +34,10 @@ internal fun rememberCallSound(
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val phone = remember(context) { context.getSystemService(AudioManager::class.java) }
+    // Two phones that ring in one hand cannot be told apart: while somebody really calls him, ours is on hold.
+    val held = LocalOnHold.current
     // Another caller is another ring, even when nobody saw the first one end.
-    val ringing = call.takeIf { it.tone != null }
+    val ringing = call.takeIf { it.tone != null && !held }
     LaunchedEffect(ringing, lifecycle, phone) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             ringing?.tone.play({ phone.loudness }, out) { round.intValue = round.intValue.inc() }
