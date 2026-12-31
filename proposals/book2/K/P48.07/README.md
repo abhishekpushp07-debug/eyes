@@ -17,8 +17,16 @@ frame per sample with no reordering, integer rates 1–1000 fps and one-based sy
 The terminal gap ends on the final visible frame. The parser checks declared dimensions,
 duration, count, rate and gaps independently of the sidecar. Other layouts fail closed.
 
-Header length and SHA-256 cover only those synthetic bytes. They cannot establish file size,
-whole-file integrity, bitstream codec, actual sync frames or media validity. Provenance uses
+Header length and SHA-256 cover only those synthetic bytes. For a P48.06 rehearsal pass
+`accepted` to `checkClip` with one `IntakeMovie` per size. Supply the complete bytes returned by
+`consume_outputs` and the corresponding fields from its independently pinned metadata. Each
+file starts with the exact synthetic header and may have an inert suffix. Its full length and
+SHA-256 must match the movie row. Keep the separate header SHA-256 in `ClipProvenance`.
+The compiler compares both dimensions, codec, constant rate, exact frame count and fps before
+rounding duration, and every one-based sync sample against its zero-based intake index.
+
+Omitting `accepted` checks headers alone. Neither path authenticates a producer, reads JSON,
+verifies a real bitstream or proves real sync frames. Provenance uses
 provisional typed fixture declarations. Missing provenance warns in development and fails
 release. Invalid records fail both. The result carries facts and fixed codes only.
 

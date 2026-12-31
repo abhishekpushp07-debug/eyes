@@ -3,6 +3,7 @@ package studio.script.compiler.assets
 import java.nio.BufferUnderflowException
 import java.nio.ByteBuffer
 import java.security.MessageDigest
+import java.util.Arrays
 
 internal enum class ClipKind(val seconds: Int, val sides: Set<Int>) {
     CLIP(90, setOf(540, 360)),
@@ -27,6 +28,28 @@ internal data class ClipCheck(
     val warning: String? = null,
 )
 
+// From P48.06 consume_outputs and its pinned movie row. Only synthetic files starting with one moov.
+internal data class IntakeMovie(
+    val file: ByteArray,
+    val fileBytes: Long,
+    val fileSha256: String,
+    val width: Int,
+    val height: Int,
+    val codec: String,
+    val cfr: Boolean,
+    val frameCount: Int,
+    val fps: Int,
+    val keyframes: List<Int>,
+) {
+    fun matches(header: ByteArray): Boolean {
+        if (fileBytes != file.size.toLong() || header.size > file.size) return false
+        val snapshot = file.copyOf()
+        return Arrays.equals(snapshot, 0, header.size, header, 0, header.size) && snapshot.sha256() == fileSha256
+    }
+}
+
+private fun ByteArray.sha256() = MessageDigest.getInstance("SHA-256").digest(this).toHexString()
+
 // Restricted synthetic ISO BMFF hierarchy. Every child is bounded by its own parent.
 private fun ByteBuffer.children(vararg names: String): Map<String, ByteBuffer> {
     val boxes = mutableMapOf<String, ByteBuffer>()
@@ -43,7 +66,7 @@ private fun ByteBuffer.children(vararg names: String): Map<String, ByteBuffer> {
 
 private fun ByteBuffer.full(): ByteBuffer = apply { require(int == 0) }
 
-private fun readFacts(bytes: ByteArray, side: Int, seconds: Int): ClipFacts {
+private fun readFacts(bytes: ByteArray, side: Int, seconds: Int, accepted: IntakeMovie?): ClipFacts {
     val media = ByteBuffer.wrap(bytes).children("moov").getValue("moov")
         .children("trak").getValue("trak").children("mdia").getValue("mdia")
         .children("mdhd", "hdlr", "minf")
@@ -84,15 +107,23 @@ private fun readFacts(bytes: ByteArray, side: Int, seconds: Int): ClipFacts {
     require(frames == count.toLong() && frames * delta == duration && count <= seconds * fps) {
         "ASSET_CLIP_DURATION"
     }
+    if (accepted != null) {
+        require(accepted.width == width && accepted.height == height) { "ASSET_CLIP_SIZE" }
+        require(accepted.codec == "H.264") { "ASSET_CLIP_HEADER" }
+        require(accepted.cfr && accepted.fps == fps) { "ASSET_CLIP_RATE" }
+        require(accepted.frameCount == count) { "ASSET_CLIP_DURATION" }
+    }
 
     val sync = tables.getValue("stss").full()
     val keys = sync.int
     require(keys in 1..count && sync.remaining() == 4 * keys) { "ASSET_CLIP_KEYFRAMES" }
+    require(accepted == null || accepted.keyframes.size == keys) { "ASSET_CLIP_KEYFRAMES" }
     var previous = 0
     var gap = 0
     repeat(keys) {
         val sample = sync.int
         require(sample in previous + 1..count && (previous != 0 || sample == 1)) { "ASSET_CLIP_KEYFRAMES" }
+        require(accepted == null || accepted.keyframes[it] == sample - 1) { "ASSET_CLIP_KEYFRAMES" }
         if (previous != 0) gap = maxOf(gap, sample - previous)
         previous = sample
     }
@@ -107,22 +138,27 @@ internal fun checkClip(
     headers: Map<Int, ByteArray>,
     provenance: ClipProvenance?,
     release: Boolean,
+    accepted: Map<Int, IntakeMovie>? = null,
 ): ClipCheck {
-    if (headers.keys != kind.sides) return ClipCheck(error = "ASSET_CLIP_SIZES")
+    if (headers.keys != kind.sides || accepted != null && accepted.keys != kind.sides) {
+        return ClipCheck(error = "ASSET_CLIP_SIZES")
+    }
     val facts = mutableMapOf<Int, ClipFacts>()
     val digests = mutableMapOf<Int, String>()
     for (side in kind.sides) {
         val bytes = headers.getValue(side)
         if (bytes.size > 2_000_000) return ClipCheck(error = "ASSET_CLIP_HEADER")
         val snapshot = bytes.copyOf()
+        val movie = accepted?.getValue(side)
+        if (movie != null && !movie.matches(snapshot)) return ClipCheck(error = "ASSET_CHECKSUM_MISMATCH")
         facts[side] = try {
-            readFacts(snapshot, side, kind.seconds)
+            readFacts(snapshot, side, kind.seconds, movie)
         } catch (e: IllegalArgumentException) {
             return ClipCheck(error = e.message?.takeIf { it.startsWith("ASSET_") } ?: "ASSET_CLIP_HEADER")
         } catch (_: BufferUnderflowException) {
             return ClipCheck(error = "ASSET_CLIP_HEADER")
         }
-        digests[side] = MessageDigest.getInstance("SHA-256").digest(snapshot).toHexString()
+        digests[side] = snapshot.sha256()
     }
     if (facts.values.map { it.frameCount to it.fps }.distinct().size != 1) {
         return ClipCheck(error = "ASSET_CLIP_SIZES_DISAGREE")

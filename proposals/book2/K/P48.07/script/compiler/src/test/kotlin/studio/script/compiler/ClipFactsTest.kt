@@ -30,10 +30,11 @@ class ClipFactsTest {
         return box("moov", box("trak", media))
     }
 
+    private fun digest(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
     private val pair = mapOf(540 to header(540), 360 to header(360))
     private val sidecar = ClipProvenance(
         ClipSource.GENERATED, "fixture", "test-only",
-        pair.mapValues { MessageDigest.getInstance("SHA-256").digest(it.value).toHexString() },
+        pair.mapValues { digest(it.value) },
         recognisable = false, tool = "fixture", model = "dummy", nobodyReal = true,
     )
 
@@ -48,6 +49,52 @@ class ClipFactsTest {
             assertEquals(ClipFacts(960, side, bytes.size, "H.264", 60, 30, 15), facts)
             assertEquals(2000L, facts.durationMs)
         }
+    }
+
+    private fun intake(side: Int, bytes: ByteArray): IntakeMovie {
+        val file = bytes + byteArrayOf(1, 2, 3)
+        return IntakeMovie(file, file.size.toLong(), digest(file), 960, side, "H.264", true, 60, 30,
+            listOf(0, 15, 30, 45))
+    }
+
+    @Test fun acceptedFileAndHeaderHaveSeparatePins() {
+        val rows = pair.mapValues { (side, bytes) -> intake(side, bytes) }
+        val small = rows.getValue(360)
+        fun check(row: IntakeMovie) = checkClip(ClipKind.CLIP, pair, sidecar, true, rows + (360 to row))
+        assertEquals(clip(sidecar), check(small))
+        val tail = small.file.copyOf().apply { this[lastIndex] = 4 }
+        val other = intake(360, header(360, sync = listOf(1, 16, 31, 46, 56)))
+        for (bad in listOf(small.copy(file = tail), small.copy(fileBytes = small.fileBytes + 1),
+            small.copy(fileSha256 = sidecar.headerSha256.getValue(360)), other)) {
+            assertEquals(ClipCheck(error = "ASSET_CHECKSUM_MISMATCH"), check(bad))
+        }
+        val wrong = sidecar.copy(headerSha256 = rows.mapValues { it.value.fileSha256 })
+        assertEquals("ASSET_CHECKSUM_MISMATCH", checkClip(ClipKind.CLIP, pair, wrong, true, rows).error)
+        assertEquals("ASSET_CLIP_SIZES", checkClip(ClipKind.CLIP, pair, sidecar, true, rows - 360).error)
+    }
+
+    @Test fun acceptedSyncNeedsEveryZeroBasedIndexEvenWithEqualGap() {
+        val bytes = header(540, sync = listOf(1, 16, 31, 46, 56))
+        val row = intake(540, bytes).copy(keyframes = listOf(0, 15, 30, 45, 55))
+        fun check(keys: List<Int>) = checkClip(ClipKind.FILM, mapOf(540 to bytes), null, false,
+            mapOf(540 to row.copy(keyframes = keys)))
+        assertEquals(15, check(row.keyframes).facts.getValue(540).maxGapFrames)
+        for (wrong in listOf(listOf(0, 15, 30, 45, 54), row.keyframes.dropLast(1), row.keyframes.map { it + 1 })) {
+            assertEquals(ClipCheck(error = "ASSET_CLIP_KEYFRAMES"), check(wrong))
+        }
+    }
+
+    @Test fun acceptedRateAndCountAreExactBeforeRounding() {
+        val bytes = header(540, frames = 1, fps = 999)
+        val row = intake(540, bytes).copy(frameCount = 1, fps = 999, keyframes = listOf(0))
+        fun check(value: IntakeMovie) = checkClip(ClipKind.FILM, mapOf(540 to bytes), null, false,
+            mapOf(540 to value))
+        assertEquals(2L, check(row).facts.getValue(540).durationMs)
+        assertEquals("ASSET_CLIP_RATE", check(row.copy(fps = 998)).error)
+        assertEquals("ASSET_CLIP_DURATION", check(row.copy(frameCount = 2)).error)
+        assertEquals("ASSET_CLIP_RATE", check(row.copy(cfr = false)).error)
+        assertEquals("ASSET_CLIP_SIZE", check(row.copy(width = 961)).error)
+        assertEquals("ASSET_CLIP_HEADER", check(row.copy(codec = "other")).error)
     }
 
     @Test fun twoSecondGapOverridesStaleSidecar() {
