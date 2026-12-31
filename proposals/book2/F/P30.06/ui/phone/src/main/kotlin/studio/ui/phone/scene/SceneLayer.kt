@@ -18,7 +18,10 @@ internal class PlaceSceneLayer(val backdrop: PlaceBackdrop) {
     fun draw(canvas: PlaceCanvas, availableDepth: AssetId?, allowDepth: Boolean) {
         val palette = backdrop.palette
         val image = backdrop.image
-        val drawn = image != null && canvas.fillCrop(image, backdrop.depthMap(availableDepth, allowDepth))
+        val depth = backdrop.depthMap(availableDepth, allowDepth)
+        // The depth renderer may decline a frame after the map was selected.
+        val drawn = image != null &&
+            (canvas.fillCrop(image, depth) || (depth != null && canvas.fillCrop(image, null)))
         if (drawn) canvas.wash(palette.wash) else canvas.gradient(palette.top, palette.bottom, backdrop.name)
         canvas.vignette(clearFraction = 0.70f, edgeAlpha = 0.26f)
         canvas.narrationScrim(NARRATION_TOP, if (drawn) backdrop.imageScrim else backdrop.flatScrim)

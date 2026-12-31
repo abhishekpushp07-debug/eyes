@@ -54,6 +54,23 @@ internal class PlaceBackdropTest {
         assertNull(PlaceBackdrop(PlaceDef(hall.id, hall.name, art), art, intArrayOf(WHITE)).depthMap(depth, true))
     }
 
+    @Test fun depthRefusalRetriesTheSamePictureFlatBeforeUsingAPlaceholder() {
+        val layer = PlaceSceneLayer(PlaceBackdrop(hall, art, intArrayOf(WHITE)))
+        val flat = RecordingCanvas()
+        layer.draw(flat, depth, false)
+        assertEquals(listOf<Pair<AssetId, AssetId?>>(art to null), flat.attempts)
+        val refused = RecordingCanvas(acceptDepth = false)
+        layer.draw(refused, depth, true)
+        assertEquals(listOf(art to depth, art to null), refused.attempts)
+        assertEquals(flat.steps, refused.steps)
+        assertEquals(flat.effects, refused.effects)
+        val lost = RecordingCanvas(accept = false)
+        layer.draw(lost, depth, true)
+        assertEquals(refused.attempts, lost.attempts)
+        assertEquals(listOf("Hall", "vignette", "scrim"), lost.steps)
+        assertEquals(layer.backdrop.flatScrim, lost.effects.last())
+    }
+
     @Test fun lostOrMismatchedArtAlwaysDrawsTheNamedPlaceholder() {
         val grades = mutableSetOf<Pair<Int, Int>>()
         for (grade in Grade.entries) {
@@ -87,12 +104,18 @@ internal class PlaceBackdropTest {
         return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
     }
 
-    private class RecordingCanvas(private val accept: Boolean = true) : PlaceCanvas {
+    private class RecordingCanvas(
+        private val accept: Boolean = true,
+        private val acceptDepth: Boolean = true,
+    ) : PlaceCanvas {
+        val attempts = mutableListOf<Pair<AssetId, AssetId?>>()
         val steps = mutableListOf<String>()
         val effects = mutableListOf<Int>()
         override fun fillCrop(image: AssetId, depth: AssetId?): Boolean {
-            if (accept) steps += "$image/$depth"
-            return accept
+            attempts += image to depth
+            if (!accept || (depth != null && !acceptDepth)) return false
+            steps += "$image/$depth"
+            return true
         }
 
         override fun wash(argb: Int) {
