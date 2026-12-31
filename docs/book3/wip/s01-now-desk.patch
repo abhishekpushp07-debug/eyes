@@ -1,4 +1,4 @@
-base 30e80ab62 · s01-c, d7fab0bbe and what lay open: P51.16 with its breaks, P51.14, 15, 19, 20, 21 half
+base 30e80ab62 · s01-c as it lay at 02:19 UTC: P51.16 with its breaks, P51.14, 15, 19, 20, 21 half
 diff --git a/desk/src/main/kotlin/studio/desk/DeskPen.kt b/desk/src/main/kotlin/studio/desk/DeskPen.kt
 index 9e87e3f71..57775df20 100644
 --- a/desk/src/main/kotlin/studio/desk/DeskPen.kt

@@ -1,4 +1,4 @@
-base b23d8129b · s01-b, 294ee3a85 and what lay open: P55.01 name mend and its tests, P55.14, P55.07 begun
+base 45e7e21ae · s01-b as it lay at 02:19 UTC: P55.01 name mend, P55.14, P55.07 begun, the examiner's P55.06, 01, 02 if begun; not run whole
 diff --git a/docs/book3/hand/s01/P55.07.md b/docs/book3/hand/s01/P55.07.md
 new file mode 100644
 index 000000000..6fda36628
@@ -24,6 +24,19 @@ index 000000000..f539c287e
 +Breaks against the lead's code: 15 made, 13 noticed (green: a number of four digits read as three, a chapter in UTF-16 not known for one). Now BREAKS. Examples: `aNumberOfFourDigitsIsNoChapterOfThree` · `aChapterInAnotherCodingWithoutANumberIsAskedAbout` · all others the evening of that name in HostileChaptersTest.
 +Who calls it: the test, and by hand whoever wants to see the pages; ChapterFiles.kt behind it is called by `studioc story intake --into`, MoveIn.kt. Finds nothing: `clean` moves in without a question. No screen.
 +Did not run: Gradle's `:script:cli:test` on this head. Open, in the compiler (patch in my report): an answer in which Word made one sign of `=>` moves in without a word, and the player reads the arrow and the reply on the button.
+diff --git a/docs/questions.md b/docs/questions.md
+index ba5ddf4fb..0dd46cd25 100644
+--- a/docs/questions.md
++++ b/docs/questions.md
+@@ -10,7 +10,7 @@ id = "3fa9c1d2"
+ say = "two people"
+ ```
+ 
+-It is not asked again, unless the line it stands on is written anew. Nobody has to answer: the fourth column says what happens then.
++It is not asked again, unless the line it stands on is written anew, or one that reads the same comes or goes. Nobody has to answer: the fourth column says what happens then.
+ Where the player can only guess, a promise is no answer yet: the question goes when you have mended it, or when you say that it is meant.
+ A question that stops the evening is on top of the page. Words do not take it away, only what stands in its third column does.
+ Until then the title stays as it was.
 diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/ChapterFiles.kt b/script/cli/src/main/kotlin/studio/script/cli/story/ChapterFiles.kt
 index bdce1419e..f8eeaf4b3 100644
 --- a/script/cli/src/main/kotlin/studio/script/cli/story/ChapterFiles.kt
@@ -52,7 +65,7 @@ index bdce1419e..f8eeaf4b3 100644
      private const val NOTHING: Byte = 0
  
 diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt b/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
-index d6615c75b..537a92575 100644
+index d6615c75b..586dc3caf 100644
 --- a/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
 +++ b/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
 @@ -61,12 +61,13 @@ internal class Fits(
@@ -79,8 +92,21 @@ index d6615c75b..537a92575 100644
          val names = sealed.getOrNull()?.sums?.keys ?: return refused(sealed.problemsOrEmpty())
          val all = held.mapValues { it.value.single() } + named.associate { it.number to it.name }
          val there =
-@@ -218,7 +219,10 @@ internal class MoveIn(
-         return Moved(refused = true, Questions(places::line).of(asked), faults, found)
+@@ -190,7 +191,7 @@ internal class MoveIn(
+                     version.slipped(binding, places.elsewhere(number))
+                 }
+         val doubts = loose + own + Skeleton.renamed(source, season) + Skeleton.open(Skeleton.files(exchange.folder))
+-        val questions = Questions(places::line).of(doubts, answered(), answered(Moved.MEANT))
++        val questions = Questions(places::rows).of(doubts, answered(), answered(Moved.MEANT))
+         val look = Emitter.look(source).getOrNull()
+         val toMake = look?.needs.orEmpty().filter { need -> need.lacks.any { it in made } }
+         val fits = Fits(intake, toMake, noticed.distinct(), look?.unbound.orEmpty())
+@@ -215,10 +216,13 @@ internal class MoveIn(
+     /** Nothing moves in for these. An answer in words does not take one of them away, only the cure does. */
+     private fun ask(doubts: List<Doubt>): Moved {
+         val (asked, faults) = doubts.partition { it.code in Questions.rows }
+-        return Moved(refused = true, Questions(places::line).of(asked), faults, found)
++        return Moved(refused = true, Questions(places::rows).of(asked), faults, found)
      }
  
 -    private fun ChapterFile.nameBeside(taken: List<String>): String = if (name in taken) "e$number.$STORY" else name
@@ -99,43 +125,89 @@ index d6615c75b..537a92575 100644
          val made = setOf(Lack.FILE, Lack.STAND_IN)
  
          /** The page has a table of its own for what is to be made and for what waits for a phase. */
-diff --git a/script/cli/src/test/kotlin/studio/script/cli/BoundLineTest.kt b/script/cli/src/test/kotlin/studio/script/cli/BoundLineTest.kt
-index f4c5a8564..70dfeef2f 100644
---- a/script/cli/src/test/kotlin/studio/script/cli/BoundLineTest.kt
-+++ b/script/cli/src/test/kotlin/studio/script/cli/BoundLineTest.kt
-@@ -11,6 +11,7 @@ import studio.script.cli.story.Moved
- import studio.script.cli.story.NewVersion
- import kotlin.io.path.appendText
- import kotlin.io.path.createDirectories
-+import kotlin.io.path.deleteExisting
- import kotlin.io.path.moveTo
- import kotlin.io.path.readText
- import kotlin.io.path.writeText
-@@ -78,6 +79,24 @@ class BoundLineTest {
-         assertEquals(slipped(now = 9, was = 9), moveIn(first, *last).asked)
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/Places.kt b/script/cli/src/main/kotlin/studio/script/cli/story/Places.kt
+index 9fba7536b..059258257 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/Places.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/Places.kt
+@@ -13,9 +13,6 @@ internal class Places(
+     /** The rows of the file, or nothing where there is none. What an old program saved is read as well as it can be. */
+     fun rows(ref: SourceRef): List<String>? = of(ref)?.readText()?.lines()
+ 
+-    /** The text a question stands on, wherever its file is by now. */
+-    fun line(ref: SourceRef): String? = rows(ref)?.getOrNull(ref.line.dec())
+-
+     /** What any file of the title hangs on a line of chapter [number] by naming the chapter too. */
+     fun elsewhere(number: Int): List<Bound> {
+         val files = folder.toFile().walk().filter { it.name.endsWith(".toml") }
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/Question.kt b/script/cli/src/main/kotlin/studio/script/cli/story/Question.kt
+index c1aaf6ed9..cddee68e4 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/Question.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/Question.kt
+@@ -35,11 +35,11 @@ internal data class Ask(
+ )
+ 
+ /**
+- * Turns doubts into questions, those that stop the evening first. [line] gives the text a question stands on. Words take none of
++ * Turns doubts into questions, those that stop the evening first. [text] gives the file a question stands in. Words take none of
+  * those away, only the cure does.
+  */
+ internal class Questions(
+-    private val line: (SourceRef) -> String?,
++    private val text: (SourceRef) -> List<String>?,
+ ) {
+     /**
+      * Without those whose mark is among the [answered]. Where he can only guess, "I show it to him earlier" is a promise and
+@@ -50,26 +50,37 @@ internal class Questions(
+         answered: Set<String> = emptySet(),
+         meant: Set<String> = answered,
+     ): List<Question> {
+-        val seen = mutableMapOf<String, Int>()
+-        return doubts
+-            .distinct()
++        val open = doubts.distinct()
++        val beside = open.groupingBy { it.code to it.ref }.eachCount()
++        return open
+             .sortedWith(compareBy({ it.ref.file }, { it.ref.line }))
+             .mapNotNull { doubt -> rows[doubt.code]?.let { row -> doubt to row } }
+             .map { (doubt, row) ->
+-                // A line further down is the same question. The same words twice are two of them.
+-                val mark =
+-                    listOf(
+-                        doubt.code,
+-                        doubt.ref.file,
+-                        line(doubt.ref)?.trim() ?: doubt.ref.line,
+-                    ).joinToString("\n")
+-                val times = seen.merge(mark, ONE, Int::plus)
+-                val id = Hash.sha256("$mark\n$times".encodeToByteArray()).hex.take(MARK)
+-                Question(id, doubt, row)
++                // Of several on one line, each is known by its other line as well.
++                val alone = beside.getValue(doubt.code to doubt.ref) == ONE
++                val places = listOfNotNull(doubt.ref, doubt.also.takeUnless { alone }).map(::known)
++                val mark = (listOf(doubt.code) + places).joinToString("\n")
++                Question(Hash.sha256(mark.encodeToByteArray()).hex.take(MARK), doubt, row)
+             }.filterNot { !it.ask.stops && it.id in (if (it.doubt.code in Moved.guesses) meant else answered) }
+             .sortedByDescending { it.ask.stops }
      }
  
-+    /** Ten seconds, and then "No". Another question has a "No" too, and that one stayed. */
-+    @Test
-+    fun anAnswerIsLookedForInItsOwnQuestion() {
-+        val first = arrayOf(ask("Did you see him"), "10:05 Rue: And the shed?")
-+        bound(clock("Were you there"), *first, ask("Were you there"))
-+        val changed = ask("Were you there").replace("No =>", "Nobody believes you, so tell me the truth =>")
-+        assertEquals(slipped(now = 11, was = 11), moveIn(*first, changed).asked)
++    /**
++     * By what a line is known: its text, so one that moves is the same. Where others read the same it is known by the line behind
++     * it too, and by how many they are. So none of them takes over the answer to one that was mended or taken out.
++     */
++    private fun known(ref: SourceRef): String {
++        val lines = text(ref).orEmpty().map(String::trim)
++        val at = ref.line.dec()
++        val own = lines.getOrNull(at) ?: return "${ref.file}\n${ref.line}\n$ONE"
++        val alike = lines.indices.filter { lines[it] == own }
++        if (alike.size == ONE) return "${ref.file}\n$own\n$ONE"
++
++        fun behind(line: Int) = lines.drop(line.inc()).firstOrNull(String::isNotEmpty).orEmpty()
++        val these = alike.filter { behind(it) == behind(at) }
++        return listOf(ref.file, own, behind(at), these.indexOf(at), these.size).joinToString("\n")
 +    }
 +
-+    /** The chapter was gone from the title, so nobody can compare its lines. Then somebody has to say so. */
-+    @Test
-+    fun whatIsBoundToAChapterThatIsGoneDoesNotGoOverToItsNewVersionInSilence() {
-+        bound(clock("Which"), ask("Which door is open"))
-+        evening.season.resolve("e1.txt").deleteExisting()
-+        val moved = moveIn(ask("Which of them lied to you about the money"))
-+        assertTrue(moved.refused || moved.asked.isNotEmpty(), "ten seconds for a door are now ten for a confession")
-+    }
-+
-     /** The word stands in a message as well, and that one stayed. */
-     @Test
-     fun aMessageWithTheSameWordIsNoWitnessForAQuestion() {
+     companion object {
+         private const val MARK = 8
+         private const val ONE = 1
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/NothingLostTest.kt b/script/cli/src/test/kotlin/studio/script/cli/NothingLostTest.kt
 index 9577f9fc6..85cbbf0f4 100644
 --- a/script/cli/src/test/kotlin/studio/script/cli/NothingLostTest.kt
@@ -251,7 +323,7 @@ index 04f3d6e9a..fc6fec91d 100644
      }
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/PlacesTest.kt b/script/cli/src/test/kotlin/studio/script/cli/PlacesTest.kt
 new file mode 100644
-index 000000000..0443e1573
+index 000000000..3d1e55686
 --- /dev/null
 +++ b/script/cli/src/test/kotlin/studio/script/cli/PlacesTest.kt
 @@ -0,0 +1,35 @@
@@ -266,7 +338,8 @@ index 000000000..0443e1573
 +import kotlin.io.path.writeText
 +import kotlin.test.assertEquals
 +
-+/** A question knows its file by its name. From the words on that line comes its mark, and the mark is what she answered. */
++/** A question knows its file by its name. From the words in it comes its mark, and the mark is what she answered. */
++@Suppress("MagicNumber")
 +class PlacesTest {
 +    @get:Rule val temporary = TemporaryFolder()
 +
@@ -281,20 +354,41 @@ index 000000000..0443e1573
 +        }
 +        val places = Places(title, "s2")
 +
-+        fun line(file: String) = places.line(SourceRef(file, 2))
++        fun line(file: String) = places.rows(SourceRef(file, 2))?.get(1)
 +        assertEquals("s2 e1.txt", line("e1.txt"))
 +        assertEquals("s1 e2.txt", line("e2.txt"))
 +        assertEquals("s1 e1.txt", line("seasons/s1/e1.txt"))
-+        assertEquals("the list", places.line(SourceRef("title.toml", 1)))
-+        assertEquals(null, line("title.toml"))
++        assertEquals("the list", places.rows(SourceRef("title.toml", 1))?.single())
 +        assertEquals(null, line("e3.txt"))
 +    }
 +}
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/PlayTonightTest.kt b/script/cli/src/test/kotlin/studio/script/cli/PlayTonightTest.kt
+index 9cad3d745..6702eb42a 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/PlayTonightTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/PlayTonightTest.kt
+@@ -212,7 +212,7 @@ class PlayTonightTest {
+     fun aQuestionThatKeptTheChaptersOutStopsTheEvening() {
+         val doubt = Doubt("STORY_ANSWER_ABSENT", SourceRef("e1.txt", 1))
+         for (refused in listOf(true, false)) {
+-            val page = MovePage(Moved(refused, Questions { "" }.of(listOf(doubt))))
++            val page = MovePage(Moved(refused, Questions { null }.of(listOf(doubt))))
+             assertEquals(refused, "This stops the evening." in page.text())
+             assertEquals(!refused, "If nobody answers:" in page.text())
+             assertTrue("\"stops\": $refused" in page.json())
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt b/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
-index 04a65d1ed..d963041ca 100644
+index 04a65d1ed..7a4a5e485 100644
 --- a/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
 +++ b/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
-@@ -72,6 +72,13 @@ class QuestionTest {
+@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
+ class QuestionTest {
+     @get:Rule val temporary = TemporaryFolder()
+     private val text = mutableListOf("# HOW: she whistles", "Rue: Hello", "# HOW: she whistles", "# LOCKED: the shed")
+-    private val questions = Questions { text.getOrNull(it.line - 1) }
++    private val questions = Questions { text }
+ 
+     private fun how(line: Int) = Doubt(WAY_OPEN, SourceRef("e1.txt", line))
+ 
+@@ -72,6 +72,36 @@ class QuestionTest {
          assertEquals(open.drop(1), left)
      }
  
@@ -303,6 +397,29 @@ index 04a65d1ed..d963041ca 100644
 +    fun theAnswerToALineThatIsMendedIsNotTheAnswerToTheNextOneLikeIt() {
 +        val first = questions.of(listOf(how(1), how(3))).first()
 +        assertEquals(listOf(how(3)), questions.of(listOf(how(3)), setOf(first.id)).map { it.doubt })
++    }
++
++    /** She writes the first of them anew, or takes it out. Then the second one stands alone, and still nobody has said a word of it. */
++    @Test
++    fun theOneThatIsLeftDoesNotInheritTheAnswer() {
++        val first = questions.of(listOf(how(1), how(3))).first()
++        text[0] = "# HOW: she sings"
++        assertEquals(listOf(how(3)), questions.of(listOf(how(3)), setOf(first.id)).map { it.doubt })
++        text.removeAt(0)
++        assertEquals(listOf(how(2)), questions.of(listOf(how(2)), setOf(first.id)).map { it.doubt })
++        // One goes and another one comes, so there are two again.
++        text.addAll(listOf("Rue: Bye", "# HOW: she whistles"))
++        assertEquals(listOf(how(2)), questions.of(listOf(how(2)), setOf(first.id)).map { it.doubt })
++    }
++
++    /** Two names in one line are each a letter away from another one. She has answered the first, and mends it later. */
++    @Test
++    fun twoDoubtsOnOneLineAreTwoQuestions() {
++        val both = listOf(2, 4).map { how(1).copy(also = SourceRef("e1.txt", it)) }
++        val open = questions.of(both)
++        assertEquals(2, open.map { it.id }.toSet().size)
++        assertEquals(open.drop(1), questions.of(both, setOf(open.first().id)))
++        assertEquals(1, questions.of(both.drop(1), setOf(open.first().id)).size)
 +    }
 +
      @Test

@@ -1,13 +1,23 @@
-base 67c3016bd · s01-a as it lay on 31 December 02:16 UTC: P51.13 begun, not whole, not run
+base 3af8e10df · s01-a as it lay on 31 December 02:19 UTC: the mend of the three reds of P51.06 if it is there, P51.13 begun; not run whole
+diff --git a/docs/book3/hand/s01/P51.06.md b/docs/book3/hand/s01/P51.06.md
+index b59e1e8f7..31384df97 100644
+--- a/docs/book3/hand/s01/P51.06.md
++++ b/docs/book3/hand/s01/P51.06.md
+@@ -1,4 +1,4 @@
+-P51.06 | 1a3523fb6 and the commit this page came with | Whoever types an answer wrong is told at its own line which word is wrong and what was meant: "Nobody in the cast is called 'tov'. Did you mean 'tove'?" and no more the form he had already typed right. "This" can be bound beside "This one", and a word that no block knows is named with the block it belongs to.
++P51.06 | c7c0570b3 and the commit this page came with | Whoever types an answer wrong is told at its own line which word is wrong and what was meant: "Nobody in the cast is called 'tov'. Did you mean 'tove'?" and no more the form he had already typed right. "This" can be bound beside "This one", and a word that no block knows is named with the block it belongs to.
+ Checks: each head parses its example `TargetHeadsTest.everyExampleIsReadToTheLastWord` (every row of `docs/bindings/targets.md`), a near miss `aNearMissIsRefusedAndNeverBreaks`, at the right line `aNearMissStandsAtTheLineOfItsAnswer`: TargetHeadsTest 8. The target matches itself: `EveryAnswerTest.whatAnOptionNamesIsTakenWhenThePlayerGivesIt` 1 (`:sim`, more than 25 forms played). Around it WriterAdviceTest 10, TargetBindingTest 1 and 15 neighbours (HostileTargets, Anchors, InteractionBinding, PointedAt, places, films, chains, sittings): 102 tests in 18 classes and that one, 0 failed.
+ Breaks: 15 made, 15 noticed. Of the nine in the old code its tests noticed six; `set(..)` of the same answer twice, a paper of a later chapter, a conversation on two phones and the right edge of a word got a test. Examples: any words count as standing in a message: `wordsStandInTheirMessageAndASetSaysHowMany` · one paper too many in a `set` is taken: the same · two rows for one answer: `twoRowsForOneAnswerAreRefused` · the line of the block in place of the line of the word: `aWordThatNoBlockKnowsIsNamedAtItsOwnLine` · a paper of chapter 2 named in chapter 1: `aPaperOfALaterChapterIsNamedWithItsChapter` · the first of two questions that begin alike: `aQuestionThatBeginsLikeALongerOneCanBeMeant`.
+ Mended, red before (6 tests of WriterAdviceTest on the old code): the advice blamed the form when a name was wrong · an answer that begins like a longer one could not be bound at all · an unknown word stood at the line of its block · bent quotes and `e1.bind.toml.txt` were refused without a word on why.
 diff --git a/docs/book3/hand/s01/P51.13.md b/docs/book3/hand/s01/P51.13.md
 new file mode 100644
-index 000000000..178850f05
+index 000000000..8b782704d
 --- /dev/null
 +++ b/docs/book3/hand/s01/P51.13.md
 @@ -0,0 +1,5 @@
 +P51.13 | the commit this page came with | `studioc story intake <folder>` answers on one page that begins with what to do, and says now what it did not read: a chapter that Windows saved as `e02/e02.txt.txt` was left out before, and the page said "Everything plays".
-+Checks: a planted unread line, an unknown kind and a wrong phone name on page and JSON, and no word of the text: `IntakeTest.whatIsPlantedIsFoundAndNoWordOfTheTextIsSaid`, `sixPracticeChaptersLeaveNoWordOnThePage`; the loose fixtures: `theWritersExamplesHoldNothingThatCannotBeRead`. A path with `builders` is refused: `aPrivateFolderIsRefusedAndWrongWordsExplainTheCommand`. IntakeTest 10, IntakeRowsTest 5 (new) and nine neighbours (the page of `--into`, the move, the evening, the loose check, the leaks): TESTS_13, 0 failed.
-+Breaks: 20 made, 19 noticed; the tests as they were noticed 12, seven got a test or a reason. Examples: the name of an unknown thing on the page, or in the JSON: `noWordOfTheStoryStandsOnAnyPageWhateverLineItIsOn` and two more · the reason of a failure is printed: `aPrivateFolderIsRefusedAndWrongWordsExplainTheCommand` · rules that cannot be read pass in silence: `theOwnersOwnRulesAreAskedAndTheirWordsStayOut` · the same phone asked about in every chapter: `aPhoneThatNobodyKnowsIsAskedAboutInItsFirstChapterOnly` · a chapter in the folder of another: `aChapterInTheFolderOfAnotherIsNamed` · a tool asked for twice counts as two: `aThingIsCountedOnceAndNamedAtEachOfItsLines`. Still green: a line named twice in one row (`IntakeReport.kt`, `where()`); two findings of one kind on one line are made one before they get there.
++Checks: a planted unread line, an unknown kind and a wrong phone name on page and JSON, and no word of the text: `IntakeTest.whatIsPlantedIsFoundAndNoWordOfTheTextIsSaid`, `sixPracticeChaptersLeaveNoWordOnThePage`; the loose fixtures: `theWritersExamplesHoldNothingThatCannotBeRead`. A path with `builders` is refused: `aPrivateFolderIsRefusedAndWrongWordsExplainTheCommand`. IntakeTest 10, IntakeRowsTest 5 (new) and nine neighbours (the page of `--into`, the move, the evening, the loose check, the leaks): 87 tests in 11 classes, 0 failed.
++Breaks: 20 made, 19 noticed. Of the 19 in the old code its tests noticed twelve, six got a test, one changes nothing anybody can see (a line named twice in one row, `where()` in `IntakeReport.kt`: two findings of one kind on one line are made one before they get there). Examples: the name of an unknown thing on the page, or in the JSON: `noWordOfTheStoryStandsOnAnyPageWhateverLineItIsOn` and two more · the reason of a failure is printed: `aPrivateFolderIsRefusedAndWrongWordsExplainTheCommand` · rules that cannot be read pass in silence: `theOwnersOwnRulesAreAskedAndTheirWordsStayOut` · the same phone asked about in every chapter: `aPhoneThatNobodyKnowsIsAskedAboutInItsFirstChapterOnly` · a chapter in the folder of another: `aChapterInTheFolderOfAnotherIsNamed` · a tool asked for twice counts as two: `aThingIsCountedOnceAndNamedAtEachOfItsLines`.
 +Who calls it: `BookCommands.kt:19`, in every `studioc`. By hand with the real command: a missing chapter, two chapters with one number, UTF-16, broken rules files, a link. Finds nothing: "There is no chapter in this folder. The first one belongs in e01/e01.txt.", and now what lies there instead. No screen.
 +Did not run: Gradle's module on this head (quick compile of the same sources; ktlint and detekt 0). Not mended: a chapter that is a link says only "Check the folder and the place of the report" · a file nobody can read a line of still ends with "The rest plays."
 diff --git a/docs/handbook/writers-guide.md b/docs/handbook/writers-guide.md
@@ -364,23 +374,46 @@ index 76c63f034..8ebd02448 100644
          const val MINUTE_S = 33
          const val QUARTER_HOUR_S = 56
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/ShortWordsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/ShortWordsTest.kt
-index b768a10ae..f3383ecd1 100644
+index b768a10ae..139b01a7d 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/ShortWordsTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/ShortWordsTest.kt
-@@ -50,11 +50,11 @@ class ShortWordsTest {
+@@ -44,17 +44,11 @@ class ShortWordsTest {
+                     val words = hand.words(item.ref).getOrNull()
+                     if (words == null) {
+                         val chat = item !is Item.Message || tree.resolved.contexts[item.ref] is Context.InThread
+-                        val twin = lines.any { it != item && it.words().startsWith(item.words()) }
+-                        assertTrue(!chat || twin, "$place stands in a chat and has no twin and none that says more")
++                        val twin = lines.any { it != item && it.words() == item.words() }
++                        assertTrue(!chat || twin, "$place stands in a chat and has no twin")
+                     } else {
                          assertTrue(anchors.at(words, item.ref).getOrNull() == item, place)
-                         val less = words.removeSuffix("\")").substringBeforeLast(' ')
-                         val shorter = if (item is Item.Message) "$less\")" else less
+-                        val less = words.removeSuffix("\")").substringBeforeLast(' ')
+-                        val shorter = if (item is Item.Message) "$less\")" else less
 -                        assertTrue(
 -                            ' ' !in words.substringAfter('"', words) ||
 -                                anchors.at(shorter, item.ref).getOrNull() == null,
 -                            place,
 -                        )
-+                        // One word less is nobody's, unless it is the whole of another line. Then that one is meant.
-+                        val other = anchors.at(shorter, item.ref).getOrNull()?.words()
-+                        val bare = if (item is Item.Message) less.substringAfter('"') else less
-+                        val one = ' ' !in words.substringAfter('"', words)
-+                        assertTrue(one || other == null || (other == bare && bare != item.words()), place)
++                        assertTrue(anchors.needEveryWord(words, item), place)
                      }
                      words != null
                  }
+@@ -62,6 +56,18 @@ class ShortWordsTest {
+         assertTrue(found > MANY, "$found lines")
+     }
+ 
++    /** One word less is nobody's, unless it is the whole of another line. Then that one is meant, and never this one. */
++    private fun Anchors.needEveryWord(
++        words: String,
++        item: Item,
++    ): Boolean {
++        if (' ' !in words.substringAfter('"', words)) return true
++        val less = words.removeSuffix("\")").substringBeforeLast(' ')
++        val message = item is Item.Message
++        val other = at(if (message) "$less\")" else less, item.ref).getOrNull() ?: return true
++        return other != item && other.words() == if (message) less.substringAfter('"') else less
++    }
++
+     private fun Item.words(): String =
+         when (this) {
+             is Item.Message -> text
