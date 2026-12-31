@@ -112,7 +112,7 @@ public class Inspector<P : Any>(
 
         /** Copy only a binder-verified unique hit on this exact displayed occurrence. */
         public fun copy(panel: Panel): Boolean {
-            if (shown !== panel || !live()) return false
+            if (!live() || shown !== panel) return false
             for (anchor in panel.item.anchors) {
                 if (anchor.isBlank()) continue
                 val match = observe { resolve(pin, anchor).singleOrNull() }

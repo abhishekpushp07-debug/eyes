@@ -112,6 +112,37 @@ class InspectorTest {
         assertTrue(copied.isEmpty())
     }
 
+    @Test fun queuedCopyAcrossSwitchOffCannotHideWithdrawalAndReviveStoryTaps() {
+        val on = checkNotNull(inspector.bind(true))
+        val old = checkNotNull(on.tap("m1") { intents++ })
+        val off = checkNotNull(inspector.bind(false))
+        selected = null
+        assertFalse(off.copy(old))
+        selected = initial
+        assertNull(off.tap("m1") { intents++ })
+        assertEquals(0, intents)
+        assertEquals(2, reads)
+        assertTrue(copied.isEmpty())
+        checkNotNull(inspector.bind(false)).tap("m1") { intents++ }
+        assertEquals(1, intents)
+    }
+
+    @Test fun queuedCopyAcrossSwitchBackCannotHideReplacementAndReviveTheNewPanel() {
+        val first = checkNotNull(inspector.bind(true))
+        val old = checkNotNull(first.tap("m1") { intents++ })
+        inspector.bind(false)
+        val on = checkNotNull(inspector.bind(true))
+        val current = checkNotNull(on.tap("m1") { intents++ })
+        assertFalse(on.copy(old))
+        selected = initial.copy()
+        assertFalse(on.copy(old))
+        selected = initial
+        assertFalse(on.copy(current))
+        assertEquals(4, reads)
+        assertTrue(copied.isEmpty())
+        assertEquals(0, intents)
+    }
+
     @Test fun equalReplacementOrLossBeforeATapBlocksReadsStoryAndClipboard() {
         for (enabled in listOf(true, false)) {
             selected = initial

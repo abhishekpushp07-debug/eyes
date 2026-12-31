@@ -11,6 +11,12 @@ Select one immutable live occurrence before reading anything. Retire it permanen
 on loss or edit. Even identical bytes need a new identity. Keep calls and callbacks
 serialized and non-reentrant under the session owner.
 
+A queued copy can still carry an old panel after a mode switch. Check the live
+surface's selection even when that panel cannot match. The surface retires on loss
+or replacement before it can forward a later story tap or write a different panel.
+An already retired surface does no work. With an unchanged selection a mismatched
+panel has no effect on the current one.
+
 Check the selection before a tap or copy and after each callback, including a missing
 item, an unsuccessful resolution or a completed write. A changed or missing selection
 retires this surface even if the reader later returns. A callback or selector failure
