@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.CallStory.Companion.ended
 import studio.engine.CallStory.Companion.event
+import studio.engine.CallStory.Companion.maa
 import studio.engine.CallStory.Companion.onTheLine
 import studio.engine.CallStory.Companion.option
 import studio.engine.CallStory.Companion.ravi
@@ -48,6 +49,19 @@ internal class MissedLaterTest {
     fun theLineBelongsToTheLastOfTwoRings() {
         val rows = calls(listOf(event("incoming"), event("incoming"), missed())).map { it.rows }
         assertEquals(listOf(1..1, 2..3), rows)
+    }
+
+    /** One line may tell of several rings. The list then has those rings, and more only when the line knows of more. */
+    @Test
+    fun aLineThatCountsTellsOfAllTheRingsBeforeIt() {
+        val twice = listOf(event("incoming"), event("incoming"))
+        assertEquals(listOf(Way.Missed to 1, Way.Missed to 1), log(twice + missed(2)))
+        assertEquals(listOf(Way.Missed to 1, Way.Missed to 2), log(twice + missed(3)))
+        // What a line has told of is told. The next one speaks of another call.
+        assertEquals(listOf(1, 1, 2), log(twice + missed(2) + missed(2)).map { it.second })
+        assertEquals(listOf(1, 1, 1), log(twice + event("incoming") + missed() + missed(2)).map { it.second })
+        val between = listOf(event("incoming"), event("incoming", maa), event("incoming"), missed(2))
+        assertEquals(List(3) { Way.Missed to 1 }, log(between))
     }
 
     private val refused = listOf(event("incoming"), Op.Ask(0))
