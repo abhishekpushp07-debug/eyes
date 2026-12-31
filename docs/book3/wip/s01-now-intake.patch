@@ -1,0 +1,339 @@
+base b23d8129b · s01-b, 294ee3a85 and what lay open: P55.01 name mend and its tests, P55.14, P55.07 begun
+diff --git a/docs/book3/hand/s01/P55.07.md b/docs/book3/hand/s01/P55.07.md
+new file mode 100644
+index 000000000..6fda36628
+--- /dev/null
++++ b/docs/book3/hand/s01/P55.07.md
+@@ -0,0 +1,6 @@
++P55.07, the half in the command line | COMMIT (tests 017023249) | What waits for a later phase plays as plain text tonight, stands on her page with the number of its phase, and keeps a release from being built at its own line.
++Checks of the order: [SIM] PlainFormTest and [JVM] WaitsForTest, WaitsForRowsTest: GRADLE. In the command line: OpenNeedTest 2 of 2: `aThingOfALaterPhasePlaysTonightAndStopsTheReleaseByItsNumber` goes the whole way, folder, page, `compile`, `compile --release`; `aStandInIsStillToBeMade`. IntakePageTest 3 of 3 holds the lists of `big`.
++Breaks in the command line, code of the lead: 6 made, 5 noticed (green: a stand-in is no longer listed as still to be made). Now 6 made, 6 noticed: a thing told twice, as waiting and as "the studio wonders", 128 · stand-ins forgotten, 129: `aStandInIsStillToBeMade` · what no binding decides left out, 130, 133 · the phase without its number, 131: `aThingOfALaterPhasePlaysTonightAndStopsTheReleaseByItsNumber` · the same missing in the JSON, 132: `thePageOfALongChapterIsTheOneThatWasReadAndFoundGood`.
++Mended: nothing, it held.
++Who calls it: `studioc story intake <folder> --into <id>`, MoveIn.kt `settled` and MovePage.kt (`waits`, `unbound`). Finds nothing: the list is not on the page. No screen of its own.
++Not broken by me: `WaitsFor.kt` in the compiler and the plain form in the engine.
+diff --git a/docs/book3/hand/s01/P55.14.md b/docs/book3/hand/s01/P55.14.md
+new file mode 100644
+index 000000000..f539c287e
+--- /dev/null
++++ b/docs/book3/hand/s01/P55.14.md
+@@ -0,0 +1,7 @@
++P55.14 | COMMIT | 34 made-up evenings of a writer: a folder as it looks after a working night, and one for each thing that goes wrong. Each wrong thing gives its one question at its own line, and nobody else hears of it.
++Checks: HostileChaptersTest, `eachThingThatIsWrongGivesItsOneQuestionAndNothingElse`: 34 of 34 evenings answer as `cases.tsv` says, code, file, line and whether it stops. `python3 tools/book3/make_chapters.py <folder>` prints a sum for each file and makes the same bytes each time. The order names renamed files (`names-of-every-kind`, `two-numbers`), a letter from another alphabet (`other-alphabet`), tabs (`tab`), a chapter that ends in the middle (three of them), an unknown kind (`unknown-tool`, `unknown-way`). OwnNamesTest 7 of 7 on the same build.
++As a person I added seven evenings: a prologue numbered 0, two chapters in one file, a Word document in place of a chapter, figures of another script in the first line, one letter in an old coding, line ends of an old Mac, a soft hyphen that nobody sees. Six were answered well, one was not.
++Mended, red before: `= EP 0` gave a line to mend for each chapter there is, all in title.toml, which she never wrote and which is not even there yet. Now it is one line: number the chapters from 1.
++Breaks against the lead's code: 15 made, 13 noticed (green: a number of four digits read as three, a chapter in UTF-16 not known for one). Now BREAKS. Examples: `aNumberOfFourDigitsIsNoChapterOfThree` · `aChapterInAnotherCodingWithoutANumberIsAskedAbout` · all others the evening of that name in HostileChaptersTest.
++Who calls it: the test, and by hand whoever wants to see the pages; ChapterFiles.kt behind it is called by `studioc story intake --into`, MoveIn.kt. Finds nothing: `clean` moves in without a question. No screen.
++Did not run: Gradle's `:script:cli:test` on this head. Open, in the compiler (patch in my report): an answer in which Word made one sign of `=>` moves in without a word, and the player reads the arrow and the reply on the button.
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/ChapterFiles.kt b/script/cli/src/main/kotlin/studio/script/cli/story/ChapterFiles.kt
+index bdce1419e..f8eeaf4b3 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/ChapterFiles.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/ChapterFiles.kt
+@@ -105,6 +105,14 @@ internal object ChapterFiles {
+                 question(ProblemCode.STORY_CHAPTER_UNNAMED, paper.shown, message)
+             }
+ 
++            NONE -> {
++                question(
++                    ProblemCode.SEMANTIC_EPISODE_SEQUENCE,
++                    paper.shown,
++                    "Chapters are counted from 1, a prologue too",
++                )
++            }
++
+             paper.called ?: paper.said -> {
+                 null
+             }
+@@ -188,6 +196,7 @@ internal object ChapterFiles {
+ 
+     private fun MatchResult.number() = groupValues.last().toInt()
+ 
++    private const val NONE = 0
+     private const val ONE = 1
+     private const val NOTHING: Byte = 0
+ 
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt b/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
+index d6615c75b..537a92575 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
+@@ -61,12 +61,13 @@ internal class Fits(
+ /** One command from the writer's folder to a playable title: read, ask, seal, skeleton, compile, take. */
+ internal class MoveIn(
+     private val move: Move,
++    private val disk: Disk = Disk(),
+     /** Called before each step. A test lets it fail. */
+     private val before: (Step) -> Unit = {},
+ ) {
+     enum class Step { READ, SEAL, SKELETON, COMPILE, TAKE }
+ 
+-    private val exchange = Exchange(move.place)
++    private val exchange = Exchange(move.place, disk)
+     private val places = Places(exchange.folder)
+     private var found = Found()
+ 
+@@ -111,7 +112,7 @@ internal class MoveIn(
+         val taken = held.values.flatten()
+         val named = chapters.map { it.copy(name = held[it.number]?.single() ?: it.nameBeside(taken)) }
+         for (chapter in named) chapter.version(into)?.let { found.versions[chapter.number] = it }
+-        val sealed = Seal.take(named, into, move.replace, played = title.rows().values)
++        val sealed = Seal.take(named, into, move.replace, disk, title.rows().values)
+         val names = sealed.getOrNull()?.sums?.keys ?: return refused(sealed.problemsOrEmpty())
+         val all = held.mapValues { it.value.single() } + named.associate { it.number to it.name }
+         val there =
+@@ -218,7 +219,10 @@ internal class MoveIn(
+         return Moved(refused = true, Questions(places::line).of(asked), faults, found)
+     }
+ 
+-    private fun ChapterFile.nameBeside(taken: List<String>): String = if (name in taken) "e$number.$STORY" else name
++    /** The first name that no other chapter has. What she calls her files is up to her, also when she called two like this one. */
++    private fun ChapterFile.nameBeside(taken: List<String>): String =
++        (sequenceOf(name, "e$number.$STORY") + generateSequence(SECOND, Int::inc).map { "e$number-$it.$STORY" })
++            .first { it !in taken }
+ 
+     /** The version of a chapter that replaces the one [season] has, if it is another one. */
+     private fun ChapterFile.version(season: Path): NewVersion? {
+@@ -263,6 +267,7 @@ internal class MoveIn(
+         const val BINDING = ".bind.toml"
+         const val STORY = "story"
+         const val FIRST = 1
++        const val SECOND = 2
+         val made = setOf(Lack.FILE, Lack.STAND_IN)
+ 
+         /** The page has a table of its own for what is to be made and for what waits for a phase. */
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/BoundLineTest.kt b/script/cli/src/test/kotlin/studio/script/cli/BoundLineTest.kt
+index f4c5a8564..70dfeef2f 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/BoundLineTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/BoundLineTest.kt
+@@ -11,6 +11,7 @@ import studio.script.cli.story.Moved
+ import studio.script.cli.story.NewVersion
+ import kotlin.io.path.appendText
+ import kotlin.io.path.createDirectories
++import kotlin.io.path.deleteExisting
+ import kotlin.io.path.moveTo
+ import kotlin.io.path.readText
+ import kotlin.io.path.writeText
+@@ -78,6 +79,24 @@ class BoundLineTest {
+         assertEquals(slipped(now = 9, was = 9), moveIn(first, *last).asked)
+     }
+ 
++    /** Ten seconds, and then "No". Another question has a "No" too, and that one stayed. */
++    @Test
++    fun anAnswerIsLookedForInItsOwnQuestion() {
++        val first = arrayOf(ask("Did you see him"), "10:05 Rue: And the shed?")
++        bound(clock("Were you there"), *first, ask("Were you there"))
++        val changed = ask("Were you there").replace("No =>", "Nobody believes you, so tell me the truth =>")
++        assertEquals(slipped(now = 11, was = 11), moveIn(*first, changed).asked)
++    }
++
++    /** The chapter was gone from the title, so nobody can compare its lines. Then somebody has to say so. */
++    @Test
++    fun whatIsBoundToAChapterThatIsGoneDoesNotGoOverToItsNewVersionInSilence() {
++        bound(clock("Which"), ask("Which door is open"))
++        evening.season.resolve("e1.txt").deleteExisting()
++        val moved = moveIn(ask("Which of them lied to you about the money"))
++        assertTrue(moved.refused || moved.asked.isNotEmpty(), "ten seconds for a door are now ten for a confession")
++    }
++
+     /** The word stands in a message as well, and that one stayed. */
+     @Test
+     fun aMessageWithTheSameWordIsNoWitnessForAQuestion() {
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/NothingLostTest.kt b/script/cli/src/test/kotlin/studio/script/cli/NothingLostTest.kt
+index 9577f9fc6..85cbbf0f4 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/NothingLostTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/NothingLostTest.kt
+@@ -5,8 +5,13 @@ import org.junit.rules.TemporaryFolder
+ import studio.kernel.Hash
+ import studio.kernel.SourceRef
+ import studio.script.cli.IntakeEvening.Companion.chapter
++import studio.script.cli.story.Disk
+ import studio.script.cli.story.Doubt
++import studio.script.cli.story.Move
++import studio.script.cli.story.MoveIn
+ import studio.script.cli.story.Moved
++import java.io.IOException
++import java.nio.file.Path
+ import kotlin.io.path.createDirectories
+ import kotlin.io.path.deleteExisting
+ import kotlin.io.path.exists
+@@ -18,6 +23,7 @@ import kotlin.io.path.writeText
+ import kotlin.test.Test
+ import kotlin.test.assertContains
+ import kotlin.test.assertEquals
++import kotlin.test.assertFailsWith
+ import kotlin.test.assertFalse
+ import kotlin.test.assertTrue
+ 
+@@ -110,6 +116,25 @@ class NothingLostTest {
+             }
+         }
+ 
++    /** There is no room for her chapter. Nothing in it is wrong, so she is not sent to a line of it. */
++    @Test
++    fun aFullDiskIsNoFaultOfHerStory() =
++        with(evening) {
++            file("e1.txt", chapter(1))
++            move()
++            val before = state()
++            file("e2.txt", chapter(2))
++            val full =
++                object : Disk() {
++                    override fun write(
++                        file: Path,
++                        bytes: ByteArray,
++                    ) = throw IOException("No space left on device")
++                }
++            assertFailsWith<IOException> { MoveIn(Move(drafts, place), full).run() }
++            assertEquals(before, state())
++        }
++
+     @Test
+     fun aFolderWithOnlyTheNewChapterIsEnough() =
+         with(evening) {
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/OwnNamesTest.kt b/script/cli/src/test/kotlin/studio/script/cli/OwnNamesTest.kt
+index 04f3d6e9a..fc6fec91d 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/OwnNamesTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/OwnNamesTest.kt
+@@ -2,6 +2,7 @@ package studio.script.cli
+ 
+ import org.junit.Rule
+ import org.junit.rules.TemporaryFolder
++import studio.kernel.SourceRef
+ import studio.script.cli.IntakeEvening.Companion.chapter
+ import java.io.ByteArrayOutputStream
+ import java.io.PrintStream
+@@ -62,6 +63,34 @@ class OwnNamesTest {
+         assertEquals(emptyList(), asked(), "and a second time")
+     }
+ 
++    /** Both names that a third chapter could have are those of the first two. Nobody loses a chapter over it. */
++    @Test
++    fun aNewChapterFindsANameOfItsOwnWhenBothAreTaken() {
++        for (number in 1..2) evening.file("e$number.txt", chapter(number))
++        assertEquals(emptyList(), asked())
++        call("e2.txt", "e3.txt")
++        call("e1.txt", "e3.story")
++        assertEquals(emptyList(), asked(1, 2))
++        evening.file("e3.txt", chapter(3))
++        assertEquals(emptyList(), asked())
++        val texts = played().map { evening.season.resolve(it).readText() }
++        assertEquals((1..3).map { chapter(it) }, texts, "${played()}")
++        assertEquals(emptyList(), asked(), "and a second time")
++    }
++
++    /** Her first chapter is called e2 there and her second one two. A question about the second must not lead her to the first. */
++    @Test
++    fun aQuestionNamesTheChapterAsTheTitleCallsIt() {
++        for (number in 1..2) evening.file("e$number.txt", chapter(number))
++        assertEquals(emptyList(), asked())
++        call("e2.txt", "two.txt")
++        call("e1.txt", "e2.txt")
++        evening.file("e2.txt", chapter(2, "@ Rue\n\n10:00 Rue: Hello.\n10:01 rue: So.\n10:02 ME: Hi."))
++        evening.replace = setOf(1, 2)
++        val alike = evening.move().questions.single { it.doubt.code == "STORY_NAME_ALIKE" }
++        assertEquals(SourceRef("two.txt", 6), alike.doubt.ref)
++    }
++
+     /** A computer that knows no Hindi has no file with a Hindi name either. The letters inside are the same everywhere. */
+     private fun hindi(name: String) =
+         name.takeIf { Charset.forName(System.getProperty("sun.jnu.encoding")).newEncoder().canEncode(it) }
+@@ -118,11 +147,11 @@ class OwnNamesTest {
+         assertEquals(listOf("STORY_CHAPTER_GAP the folder"), asked())
+     }
+ 
+-    /** Half of a chapter's letters are zeros that nobody sees, and its name tells nothing either. */
++    /** Half of a chapter's letters are zeros that nobody sees, and neither its name nor its first line tells what it is. */
+     @Test
+     fun aChapterInAnotherCodingWithoutANumberIsAskedAbout() {
+         evening.file("e1.txt", chapter(1))
+-        val plain = chapter(2).replace("·", "")
++        val plain = "Here it is.\n\n" + chapter(2).replace("·", "")
+         evening.drafts.resolve("The end.txt").writeBytes(plain.toByteArray(Charsets.UTF_16LE))
+         assertEquals(listOf("STORY_CHAPTER_UNNAMED a file without a number in its name"), asked())
+     }
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/PlacesTest.kt b/script/cli/src/test/kotlin/studio/script/cli/PlacesTest.kt
+new file mode 100644
+index 000000000..0443e1573
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/PlacesTest.kt
+@@ -0,0 +1,35 @@
++package studio.script.cli
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import studio.kernel.SourceRef
++import studio.script.cli.story.Places
++import kotlin.io.path.createDirectories
++import kotlin.io.path.writeText
++import kotlin.test.assertEquals
++
++/** A question knows its file by its name. From the words on that line comes its mark, and the mark is what she answered. */
++class PlacesTest {
++    @get:Rule val temporary = TemporaryFolder()
++
++    /** When the second season begins, what she has said about the first one still holds. */
++    @Test
++    fun aNameAloneIsOfTheLastSeasonAndElseOfTheOneThatHasIt() {
++        val title = temporary.newFolder().toPath()
++        title.resolve("title.toml").writeText("the list")
++        for ((season, names) in mapOf("s1" to listOf("e1.txt", "e2.txt"), "s2" to listOf("e1.txt"))) {
++            val folder = title.resolve("seasons/$season").createDirectories()
++            for (name in names) folder.resolve(name).writeText("\n$season $name\r\n")
++        }
++        val places = Places(title, "s2")
++
++        fun line(file: String) = places.line(SourceRef(file, 2))
++        assertEquals("s2 e1.txt", line("e1.txt"))
++        assertEquals("s1 e2.txt", line("e2.txt"))
++        assertEquals("s1 e1.txt", line("seasons/s1/e1.txt"))
++        assertEquals("the list", places.line(SourceRef("title.toml", 1)))
++        assertEquals(null, line("title.toml"))
++        assertEquals(null, line("e3.txt"))
++    }
++}
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt b/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
+index 04a65d1ed..d963041ca 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
+@@ -72,6 +72,13 @@ class QuestionTest {
+         assertEquals(open.drop(1), left)
+     }
+ 
++    /** The first of two lines alike is mended, so nothing is asked about it. The second one was never answered. */
++    @Test
++    fun theAnswerToALineThatIsMendedIsNotTheAnswerToTheNextOneLikeIt() {
++        val first = questions.of(listOf(how(1), how(3))).first()
++        assertEquals(listOf(how(3)), questions.of(listOf(how(3)), setOf(first.id)).map { it.doubt })
++    }
++
+     @Test
+     fun aLineThatMovesKeepsItsAnswerAndOneThatIsWrittenAnewIsAskedAgain() {
+         val before = questions.of(listOf(how(1))).single()
+diff --git a/tools/book3/make_chapters.py b/tools/book3/make_chapters.py
+index 2a9f28fe8..e9b4e4279 100644
+--- a/tools/book3/make_chapters.py
++++ b/tools/book3/make_chapters.py
+@@ -89,14 +89,24 @@ def cases():
+     yield "windows-lines", {name: data.replace(b"\n", b"\r\n") for name, data in clean().items()}, "", False
+     yield "two-numbers", renamed("e2.txt", "e7.txt"), "STORY_CHAPTER_NUMBER 7:1", True
+     yield "twice", plus("e2 new.story", clean()["e2.txt"]), "STORY_CHAPTER_TWICE 2 and 2:1", True
++    yield "a-prologue", plus("e0.txt", clean()["e4.txt"].replace(b"= EP 4", b"= EP 0")), "SEMANTIC_EPISODE_SEQUENCE 0:1", True
++    joined = {**without("e4.txt"), "e3.txt": (E3 + "\n" + chapter(4)).encode()}
++    yield "two-in-one-file", joined, f"PARSE_HEADER_POSITION e3:{line_of(joined['e3.txt'].decode(), '= EP 4')}", True
++    yield "saved-by-word", plus("Chapter 5.docx", b"PK\3\4"), "STORY_CHAPTER_UNNAMED 5:1", True
+     yield "gap", without("e2.txt"), "STORY_CHAPTER_GAP the folder:1", True
+     yield "no-first-line", {**clean(), "e2.txt": clean()["e2.txt"].split(b"\n", 1)[1]}, "STORY_CHAPTER_UNNAMED 2:1", True
+     yield "empty", {**clean(), "e2.txt": b""}, "STORY_CHAPTER_UNNAMED 2:1", True
++    yield "figures-of-another-script", {**clean(), "e2.txt": clean()["e2.txt"].replace(b"= EP 2", "= EP \u0968".encode())}, \
++        "STORY_CHAPTER_UNNAMED 2:1", True
+     yield "other-coding", {**clean(), "e2.txt": clean()["e2.txt"].decode().encode("utf-16")}, "STORY_CHAPTER_UNNAMED 2:1", True
+     # What nobody can see.
+     yield "mark-in-front", {**clean(), "e3.txt": b"\xef\xbb\xbf" + clean()["e3.txt"]}, "PARSE_TEXT_BOM e3:1", True
+     look = changed("e3.txt", "11:00 Mara:", f"11:00 M{KYRILLIC_A}ra:")
+     yield "other-alphabet", look, f"STORY_NAME_ALIKE e3:{line_of(E3, '11:00')}", False
++    old = {**clean(), "e3.txt": clean()["e3.txt"].replace(b"open.", b"op\xe9n.")}
++    yield "one-letter-in-another-coding", old, f"PARSE_TEXT_UTF8 e3:{line_of(E3, '11:00')}", True
++    yield "mac-lines", {**clean(), "e3.txt": clean()["e3.txt"].replace(b"\n", b"\r")}, "PARSE_TEXT_CONTROL e3:1", True
++    yield "soft-hyphen", changed("e3.txt", "open.", "o\u00adpen."), f"PARSE_TEXT_ZERO_WIDTH e3:{line_of(E3, '11:00')}", True
+     yield "accent-in-two-pieces", changed("e3.txt", "open.", "ope\u0301n."), f"PARSE_TEXT_NFC e3:{line_of(E3, '11:00')}", True
+     yield "tab", changed("e3.txt", "11:00 Mara: ", "11:00 Mara:\t"), f"PARSE_TEXT_TAB e3:{line_of(E3, '11:00')}", True
+     yield "hard-space", changed("e3.txt", "11:00 Mara", f"11:00{HARD_SPACE}Mara"), f"PARSE_LINE e3:{line_of(E3, '11:00')}", True

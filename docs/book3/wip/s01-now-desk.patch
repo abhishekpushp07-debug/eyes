@@ -1,0 +1,1851 @@
+base 30e80ab62 · s01-c, d7fab0bbe and what lay open: P51.16 with its breaks, P51.14, 15, 19, 20, 21 half
+diff --git a/desk/src/main/kotlin/studio/desk/DeskPen.kt b/desk/src/main/kotlin/studio/desk/DeskPen.kt
+index 9e87e3f71..57775df20 100644
+--- a/desk/src/main/kotlin/studio/desk/DeskPen.kt
++++ b/desk/src/main/kotlin/studio/desk/DeskPen.kt
+@@ -5,6 +5,7 @@ import studio.kernel.Severity
+ import studio.kernel.SourceRef
+ import studio.script.compiler.bind.Stroke
+ import studio.sim.DeskBook
++import java.io.IOException
+ 
+ /** The hand that binds: it shows the words it would write, writes them after a yes, and takes them back. */
+ internal class DeskPen(
+@@ -38,8 +39,13 @@ internal class DeskPen(
+         private set
+ 
+     fun point(touch: Touch) {
+-        text = file.read()
+-        val refusal = table.refusal(touch.on)
++        val refusal =
++            try {
++                text = file.read()
++                table.refusal(touch.on)
++            } catch (fault: IOException) {
++                fault.message
++            }
+         if (refusal != null) {
+             pointing = Pointing(touch, null, refusal)
+             return
+@@ -59,7 +65,13 @@ internal class DeskPen(
+     fun write(): String {
+         val now = pointing?.takeIf { it.refusal.isEmpty() } ?: return ""
+         val old = text
+-        if (!file.write(old, drawn())) {
++        val fits =
++            try {
++                file.write(old, drawn())
++            } catch (fault: IOException) {
++                return fault.words()
++            }
++        if (!fits) {
+             val words = turned("Nothing was written, because the file has changed on disk since you pointed")
+             point(now.touch)
+             return "$words. Look again"
+@@ -71,12 +83,24 @@ internal class DeskPen(
+     /** Takes the last change back. What somebody typed below it in the meantime stays. */
+     fun undo(): String {
+         val last = written.lastOrNull() ?: return ""
++        val refusal =
++            try {
++                takeBack(last)
++            } catch (fault: IOException) {
++                fault.words()
++            }
++        if (refusal != null) return refusal
++        written.removeLast()
++        return turned("Taken back")
++    }
++
++    /** Null when it is done. */
++    private fun takeBack(last: Written): String? {
+         val now = file.read()
+         val outcome = last.stroke.undo(now.orEmpty())
+         val before = outcome.getOrNull() ?: return outcome.reason()
+-        if (!file.write(now, before.takeUnless { last.first && it.isEmpty() })) return "The file is changing. Try again"
+-        written.removeLast()
+-        return turned("Taken back")
++        val done = file.write(now, before.takeUnless { last.first && it.isEmpty() })
++        return if (done) null else "The file is changing. Try again"
+     }
+ 
+     /** Compiles the title as it is now. While it does not compile, the desk plays the last one that did. */
+@@ -120,6 +144,8 @@ internal class DeskPen(
+             .copy(line = number, column = null)
+ }
+ 
++private fun IOException.words() = "Nothing was written. $message"
++
+ private fun Outcome<*>.errors() = problemsOrEmpty().filter { it.severity == Severity.ERROR }
+ 
+ private fun Outcome<*>.reason(): String = errors().firstOrNull()?.message.orEmpty()
+diff --git a/desk/src/main/kotlin/studio/desk/PenFile.kt b/desk/src/main/kotlin/studio/desk/PenFile.kt
+index b662fb65b..fa11f674e 100644
+--- a/desk/src/main/kotlin/studio/desk/PenFile.kt
++++ b/desk/src/main/kotlin/studio/desk/PenFile.kt
+@@ -1,24 +1,37 @@
+ package studio.desk
+ 
+ import java.io.IOException
++import java.nio.channels.FileChannel
++import java.nio.charset.CharacterCodingException
+ import java.nio.file.Files
+ import java.nio.file.LinkOption.NOFOLLOW_LINKS
+ import java.nio.file.Path
+ import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
++import java.nio.file.StandardOpenOption.CREATE_NEW
++import java.nio.file.StandardOpenOption.WRITE
+ 
+-/** The one file the desk ever writes. A link in its place would lead somewhere else, so it is refused. */
++/**
++ * The one file the desk ever writes. A link in its place would lead somewhere else, so it is refused. Whatever keeps the
++ * desk from the file is an [IOException] with a sentence for the writer.
++ */
+ internal class PenFile(
+     private val file: Path,
+     title: Path,
+ ) {
+     private val home = title.toRealPath().resolve(title.relativize(file.parent))
++    private val name = file.fileName
+ 
+     /** Null while there is no such file. */
+     fun read(): String? {
+         if (!Files.exists(file, NOFOLLOW_LINKS)) return null
+-        if (!Files.isRegularFile(file, NOFOLLOW_LINKS)) throw IOException("${file.fileName} is no file of this title")
+-        return Files.readString(file)
++        if (!Files.isRegularFile(file, NOFOLLOW_LINKS)) throw IOException("$name is no file of this title")
++        return try {
++            Files.readString(file)
++        } catch (fault: CharacterCodingException) {
++            val words = "$name is not saved as UTF-8, so the desk cannot read it. Save it as UTF-8 in your editor"
++            throw IOException(words, fault)
++        }
+     }
+ 
+     /** Puts [new] in the place of [old]. False when the file reads otherwise by now: then nothing is written. */
+@@ -26,16 +39,32 @@ internal class PenFile(
+         old: String?,
+         new: String?,
+     ): Boolean {
+-        if (file.parent.toRealPath() != home) throw IOException("${file.parent.fileName} lies outside the title")
++        val folder = file.parent.fileName
++        if (file.parent.toRealPath() != home) throw IOException("$folder lies outside the title")
+         if (read() != old) return false
+-        if (new == null) {
+-            Files.delete(file)
+-        } else {
+-            // The game's own tools pass by a name that begins so. A power cut leaves the old file or the new one, never half.
+-            val fresh = file.resolveSibling("._${file.fileName}")
+-            Files.writeString(fresh, new)
+-            Files.move(fresh, file, ATOMIC_MOVE, REPLACE_EXISTING)
++        try {
++            if (new == null) Files.delete(file) else replace(new)
++        } catch (fault: IOException) {
++            val words =
++                "This computer does not let the desk write in the folder $folder. " +
++                    "Is it shut, is the disk full, or does another program hold $name?"
++            throw IOException(words, fault)
+         }
+         return true
+     }
++
++    /**
++     * The game's own tools pass by a name that begins so. A desk that is stopped or a power cut leaves the old file or the new
++     * one, never half. What an earlier desk left there goes first, for a link would lead somewhere else.
++     */
++    private fun replace(new: String) {
++        val fresh = file.resolveSibling("._$name")
++        Files.deleteIfExists(fresh)
++        FileChannel.open(fresh, CREATE_NEW, WRITE).use { disk ->
++            val bytes = Charsets.UTF_8.encode(new)
++            while (bytes.hasRemaining()) disk.write(bytes)
++            disk.force(true)
++        }
++        Files.move(fresh, file, ATOMIC_MOVE, REPLACE_EXISTING)
++    }
+ }
+diff --git a/desk/src/test/kotlin/studio/desk/DeskFileTest.kt b/desk/src/test/kotlin/studio/desk/DeskFileTest.kt
+new file mode 100644
+index 000000000..58453101a
+--- /dev/null
++++ b/desk/src/test/kotlin/studio/desk/DeskFileTest.kt
+@@ -0,0 +1,137 @@
++package studio.desk
++
++import org.junit.After
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import org.junit.rules.Timeout
++import java.nio.charset.StandardCharsets.ISO_8859_1
++import java.nio.file.Files
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotEquals
++import kotlin.test.assertTrue
++
++/** The file is the writer's work. Whatever stops the desk or somebody else does, it is whole, and she reads what happened in words. */
++@Suppress("MagicNumber")
++internal class DeskFileTest {
++    @get:Rule val limit: Timeout = Timeout.seconds(60)
++
++    @get:Rule val temporary = TemporaryFolder()
++
++    private val hand by lazy { PenHand(temporary.newFolder().toPath()) }
++    private val mini get() = hand.mini
++    private val desk get() = hand.desk
++
++    /** Where the desk writes first. It takes the place of the file when it is whole. */
++    private val fresh by lazy { mini.binding.resolveSibling("._e1.bind.toml") }
++
++    @After
++    fun close() = desk.close()
++
++    private fun gate() = hand.touch("? DIFF", "- [ok] Hatch 104", box())
++
++    /** A second name for the same bytes shows it: they are never touched, only another file comes in their place. */
++    @Test
++    fun aDeskThatIsStoppedInTheMiddleLeavesTheOldFileOrTheNewOne() {
++        val before = mini.text()
++        val bytes = Files.createLink(mini.home.resolve("bytes"), mini.binding)
++        Files.writeString(fresh, "[[art]\nhalf of what another desk wrote before somebody stopped it")
++        val files = mini.all().keys - "seasons/s1/._e1.bind.toml"
++        gate()
++        assertEquals("Written. The title compiles", desk.hand("write").message)
++        assertNotEquals(before, mini.text())
++        assertEquals(before, Files.readString(bytes))
++        assertEquals(files, mini.all().keys, "Nothing is left lying beside it")
++        desk.hand("undo")
++        assertEquals(before, mini.text())
++        assertEquals(files, mini.all().keys)
++    }
++
++    @Test
++    fun aLinkWhereTheDeskWritesFirstLeadsNowhere() {
++        val outside = Files.writeString(mini.home.resolve("outside.txt"), "of somebody else")
++        Files.createSymbolicLink(fresh, outside)
++        gate()
++        assertEquals("Written. The title compiles", desk.hand("write").message)
++        assertEquals("of somebody else", Files.readString(outside))
++        assertFalse(Files.isSymbolicLink(mini.binding))
++        assertContains(mini.text(), "hatch-104")
++    }
++
++    /** A full disk, a folder that is shut or a file that another program holds: this stands for all of them. */
++    @Test
++    fun aFolderThatCannotBeWrittenIsSaidInWordsAndTheDraftIsKept() {
++        val before = mini.text()
++        val drawn = gate()
++        val shut = Files.createDirectories(fresh.resolve("shut"))
++        val refused = desk.hand("write")
++        assertEquals(
++            "Nothing was written. This computer does not let the desk write in the folder s1. " +
++                "Is it shut, is the disk full, or does another program hold e1.bind.toml?",
++            refused.message,
++        )
++        assertEquals(before, mini.text())
++        assertEquals(drawn.words(), refused.words(), "She can say yes again")
++        Files.delete(shut)
++        assertEquals("Written. The title compiles", desk.hand("write").message)
++        val written = mini.text()
++        Files.createDirectories(shut)
++        assertContains(desk.hand("undo").message, "This computer does not let the desk write in the folder s1")
++        assertEquals(written, mini.text())
++        Files.delete(shut)
++        assertEquals("Taken back. The title compiles", desk.hand("undo").message)
++        assertEquals(before, mini.text())
++    }
++
++    /** An old editor saves in the letters of its own country. */
++    @Test
++    fun aFileInOtherLettersIsNotTouchedAndTheDeskSaysHowToSaveIt() {
++        gate()
++        val other = "# caf\u00e9\n${mini.text()}".toByteArray(ISO_8859_1)
++        Files.write(mini.binding, other)
++        val words = "e1.bind.toml is not saved as UTF-8, so the desk cannot read it. Save it as UTF-8 in your editor"
++        assertEquals("Nothing was written. $words", desk.hand("write").message)
++        val refused = gate()
++        assertEquals(emptyList<String>() to words, refused.words())
++        assertEquals("", desk.hand("write").message)
++        assertTrue(other.contentEquals(Files.readAllBytes(mini.binding)))
++    }
++
++    @Test
++    fun aFileThatIsGoneMeanwhileIsNotBroughtBackUnseen() {
++        gate()
++        Files.delete(mini.binding)
++        assertContains(desk.hand("write").message, "Nothing was written, because the file has changed on disk")
++        assertFalse(Files.exists(mini.binding))
++    }
++
++    /** Two windows of one desk: the second yes was meant for what the first has written over. */
++    @Test
++    fun theYesOfAnotherWindowIsNotForThisDraft() {
++        val seen = gate().talk.turn
++        hand.touch("? DIFF", "- [x] Cart B", box("Cart B", "[[0.58,0.4],[0.88,0.8]]"))
++        val before = mini.text()
++        assertEquals(DeskRobot.MOVED, desk.hand("write", seen = seen).message)
++        assertEquals(before, mini.text())
++        desk.hand("write")
++        assertContains(mini.text(), "cart-b")
++        assertFalse("hatch-104" in mini.text())
++    }
++
++    /** Two desks in two terminals: the second one sees that the file is no longer the one it showed. */
++    @Test
++    fun twoDesksDoNotWriteOverEachOther() {
++        gate()
++        DeskClient(hand.book()).use { other ->
++            other.hand("go/${mini.line("? CLOCK").dec()}")
++            val film = """{"type":"film","clip":"hall","from":60,"to":60}"""
++            other.hand("point", """{"answer":${mini.line("- [ok] 23.48")},"on":$film}""")
++            assertEquals("Written. The title compiles", other.hand("write").message)
++        }
++        assertContains(desk.hand("write").message, "Nothing was written, because the file has changed on disk")
++        desk.hand("write")
++        for (words in listOf("moment(hall, 4.0)", "hotspot(return-gate, hatch-104)")) assertContains(mini.text(), words)
++    }
++}
+diff --git a/docs/book3/wip/s01-breaks/b2/sw.py b/docs/book3/wip/s01-breaks/b2/sw.py
+index 16efa5db0..fa6740071 100644
+--- a/docs/book3/wip/s01-breaks/b2/sw.py
++++ b/docs/book3/wip/s01-breaks/b2/sw.py
+@@ -98,9 +98,9 @@ A=S+'RoadAhead.kt'; RS=S+'RoadSearch.kt'; DR=S+'DeskRun.kt'
+ r(100,A,'val until = if (def.canWait())','val until = if (if (BRK) def.resolve == Resolution.OPTIONAL else def.canWait())')
+ r(101,A,'!op.meta.dated && !op.meta.sendsItself &&','!op.meta.dated && (BRK || !op.meta.sendsItself) &&')
+ r(102,A,'turns?.away(pc) == null','(BRK || turns?.away(pc) == null)')
+-r(103,RS,'return RoadResult((second.run(start) ?: direct).road()','return RoadResult(((if (BRK) null else second.run(start)) ?: direct).road()')
++r(103,RS,'return RoadResult((second.run(stand) ?: direct).road()','return RoadResult(((if (BRK) null else second.run(stand)) ?: direct).road()')
+ r(104,RS,'if (next == null) refused += move.input','if (next == null) { if (!BRK) refused += move.input }')
+-r(105,RS,'Talk(node.heard.still(ahead.heard),','Talk(if (BRK) emptySet() else node.heard.still(ahead.heard),')
++r(105,RS,'add(start, null, null)','if (!BRK || known == null) add(start, null, null)')
+ r(106,RS,'if (pc <= ahead.tested) node','if (pc <= ahead.tested && !BRK) node')
+ r(107,RS,'questions.associateWith {','(if (BRK) emptySet() else questions).associateWith {')
+ r(108,RS,'tired || refused.isNotEmpty() ->','(tired && !BRK) || refused.isNotEmpty() ->')
+@@ -113,7 +113,12 @@ r(114,DR,'?: same.firstOrNull { old.key != null }','?: same.firstOrNull { old.ke
+ r(115,DR,'if (frame.lines.now != line) to(line)','if (frame.lines.now != line && !BRK) to(line)')
+ r(116,DR,'forced.putAll(before.forced.filterKeys(flags::contains))','if (!BRK) forced.putAll(before.forced.filterKeys(flags::contains))')
+ r(117,DR,'answers.firstOrNull()?.let { answer ->','answers.firstOrNull().takeUnless { BRK }?.let { answer ->')
+-r(118,DR,'val near = search.from(steps.last())','val near = search.from(if (BRK) steps.first() else steps.last())')
++r(118,DR,'val near = search.from(stands.last().step, stands.last().hand)','val near = if (BRK) search.from(stands.first().step, stands.first().hand) else search.from(stands.last().step, stands.last().hand)')
++r(122,A,'def.closesAt ?: ops.lastIndex','(if (BRK) ops.lastIndex else def.closesAt ?: ops.lastIndex)')
++r(123,A,'question(pc)?.losesPatience() != true','(BRK || question(pc)?.losesPatience() != true)')
++r(124,DR,'rewind(moves.size.dec())','rewind(moves.size - (if (BRK) 2 else 1))')
++r(125,DR,'        if (played != null) {','        if (played != null && !BRK) {')
++r(126,DR,'            forced.toMap(),','            if (BRK) emptyMap() else forced.toMap(),')
+ r(119,RS,'if (seen.add(place(node))) continue','') if False else None
+ r(120,A,'term.negated != (term.flag in flags)','(BRK || term.negated != (term.flag in flags))')
+ r(121,A,'if (!opposite ||','if ((!opposite && !BRK) ||')
+@@ -121,7 +126,7 @@ r(121,A,'if (!opposite ||','if ((!opposite && !BRK) ||')
+ r(130,D+'DeskPen.kt','file.write(old, drawn())','file.write(if (BRK) file.read() else old, drawn())')
+ r(131,D+'DeskPen.kt','before.takeUnless { last.first && it.isEmpty() }','before.takeUnless { last.first && it.isEmpty() && !BRK }')
+ r(132,D+'DeskPen.kt','if (options.none { it.line == pointing?.touch?.answer }) pointing = null','if (!BRK && options.none { it.line == pointing?.touch?.answer }) pointing = null')
+-r(133,D+'DeskPen.kt','val refusal = table.refusal(touch.on)','val refusal = if (BRK) null else table.refusal(touch.on)')
++r(133,D+'DeskPen.kt','                table.refusal(touch.on)','                if (BRK) null else table.refusal(touch.on)')
+ r(134,D+'DeskPen.kt','        written.removeLast()\n','        if (!BRK) written.removeLast()\n')
+ r(135,D+'DeskPlay.kt','if (road.take(frame.journal.size) != frame.journal) road','if (BRK || road.take(frame.journal.size) != frame.journal) road')
+ r(136,D+'DeskPlay.kt','(flag in run.frame.step.world.flags) != on ->','!BRK && (flag in run.frame.step.world.flags) != on ->')
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/DrawnPlace.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/DrawnPlace.kt
+index fb1761605..65628d639 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/DrawnPlace.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/DrawnPlace.kt
+@@ -62,10 +62,16 @@ internal object DrawnPlace {
+                 art.children("regions").indices.map { BindingEdit("art[$row].regions[$it]", cut) }
+             }
+ 
++    /** A picture that was sent and pinned has two rows. The place stays in its own, and a new one joins the others. */
+     private fun art(
+         file: BindingFile,
+         place: Pointed.Place,
+-    ): BindingBlock? = file.blocks("art").find { place.picture.value in it.strings("assets") }
++    ): BindingBlock? {
++        val rows = file.blocks("art").filter { place.picture.value in it.strings("assets") }
++        return rows.find { row -> row.children("regions").any { it["altLabel"] == place.name } }
++            ?: rows.find { it.children("regions").isNotEmpty() }
++            ?: rows.firstOrNull()
++    }
+ 
+     private fun fresh(
+         name: String,
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/Shelf.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/Shelf.kt
+index aefb5d236..981aee931 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/Shelf.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/Shelf.kt
+@@ -23,10 +23,12 @@ public class Shelf private constructor(
+ 
+     internal companion object {
+         fun of(scope: TargetScope): Shelf {
++            val shown = scope.file.blocks("art").flatMap { art -> art.strings("assets").map { it to art } }
++            // One that was sent and pinned has two rows and lies on the table once.
+             val pictures =
+-                scope.file.blocks("art").flatMap { art ->
+-                    val places = art.children("regions").map(BindingBlock::region)
+-                    art.strings("assets").map { Picture(it, art["alt"].orEmpty(), places) }
++                shown.groupBy({ it.first }, { it.second }).map { (id, rows) ->
++                    val places = rows.flatMap { it.children("regions") }.map(BindingBlock::region)
++                    Picture(id, rows.firstNotNullOfOrNull { it["alt"] }.orEmpty(), places)
+                 }
+             val papers =
+                 scope.anchors.directory
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Openings.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Openings.kt
+index 49f65c192..4f83d3435 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/Openings.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Openings.kt
+@@ -9,19 +9,25 @@ import studio.script.model.ir.GrantMode
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
++import studio.script.model.story.PhoneTurns
+ 
+-/** Where the game stands still until he does something. Only there can he settle what he left open. */
++/**
++ * Where the game stands still until he does something. Only there can he settle what he left open. His message goes by itself
++ * at an hour set before, and while the phone lies away. When nobody says who the player is, it may be any message.
++ */
+ internal fun EpisodePack.waits(
+     pc: Int,
+-    player: ContactId,
++    player: ContactId?,
+ ): Boolean =
+     when (val op = ops[pc]) {
+-        is Op.Say -> op.from == player && !op.meta.dated
++        is Op.Say -> op.isSentBy(player) && PhoneTurns.TABLE.of(this)?.away(pc) == null
+         is Op.Ask -> interactions[op.interaction].resolve != Resolution.OPTIONAL
+         is Op.Page -> true
+         else -> false
+     }
+ 
++private fun Op.Say.isSentBy(player: ContactId?) = (player == null || from == player) && !meta.dated && !meta.sendsItself
++
+ /** The operation at which something he may leave open is gone for good. Null when he cannot leave it. */
+ internal fun EpisodePack.openUntil(pc: Int): Int? {
+     val end =
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt
+index d047c7d63..0c76af319 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt
+@@ -6,6 +6,7 @@ import studio.kernel.FlagId
+ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.report.BranchMap
+ import studio.script.compiler.report.RoadStates
++import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.OptionDef
+@@ -155,11 +156,10 @@ internal class RoadsWithout(
+                     }
+                 }
+             val asks = probes.mapIndexed { at, probe -> Op.JumpUnless(probe, ops.size + at.inc()) }
+-            states.play(
+-                marked + asks,
+-                interactions,
+-                episodes[episode].pack.direction,
+-            ) { pc, reach -> seen(pc, reach.holds) }
++            val pack = episodes[episode].pack
++            val probed =
++                EpisodePack(pack.header, marked + asks, interactions, direction = pack.direction, tables = pack.tables)
++            states.play(probed) { pc, reach -> seen(pc, reach.holds) }
+         }
+ 
+         private fun MutableList<InteractionDef>.mark(
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/BranchMap.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/BranchMap.kt
+index 6d4ca195e..4e033ccdf 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/BranchMap.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/BranchMap.kt
+@@ -4,9 +4,9 @@ import studio.kernel.ContactId
+ import studio.kernel.FlagExpr
+ import studio.kernel.FlagId
+ import studio.kernel.SourceRef
++import studio.script.compiler.check.waits
+ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.model.ir.Op
+-import studio.script.model.ir.Resolution
+ import studio.script.model.story.StoryLine
+ 
+ /**
+@@ -48,7 +48,7 @@ public class BranchMap private constructor(
+             for ((flags, together) in groups) {
+                 val states = RoadStates(flags, player)
+                 for (episode in episodes) {
+-                    states.play(episode.pack.ops, episode.pack.interactions, episode.pack.direction) { pc, found ->
++                    states.play(episode.pack) { pc, found ->
+                         if ((episode.pack.ops[pc] as Op.JumpUnless).expr in together) reach[episode to pc] = found
+                     }
+                 }
+@@ -128,8 +128,8 @@ private fun LoweredEpisode.chances(
+     player: ContactId?,
+ ): List<Int> {
+     val def = pack.interactions[(pack.ops[asked] as Op.Ask).interaction]
+-    if (def.resolve != Resolution.OPTIONAL) return emptyList()
+-    return (asked until (def.closesAt ?: pack.ops.size)).filter { pack.ops[it].waits(player, pack.interactions) }
++    if (!def.canWait()) return emptyList()
++    return (asked until (def.closesAt ?: pack.ops.size)).filter { pack.waits(it, player) }
+ }
+ 
+ private fun LoweredEpisode.endings(): List<Int> =
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/BranchPage.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/BranchPage.kt
+index cfaa42dd8..06211792b 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/BranchPage.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/BranchPage.kt
+@@ -38,7 +38,7 @@ public class BranchPage(
+     }
+ 
+     private fun head(title: String): String {
+-        val dead = into.count { (at, road) -> !road.open && past.getValue(at).open }
++        val dead = into.values.count { !it.open }
+         val asks = episodes.sumOf { episode -> episode.pack.ops.count { it is Op.Ask } }
+         val counts = "${episodes.size.of("episode")}, ${asks.of("question")}, ${into.size.of("condition")}"
+         val found = if (dead == NONE) "Every passage can be reached." else "${dead.of("passage")} can never be reached."
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/RoadStates.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/RoadStates.kt
+index ab710f122..eea71aa34 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/RoadStates.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/RoadStates.kt
+@@ -6,7 +6,9 @@ import kotlinx.serialization.json.intOrNull
+ import studio.kernel.ContactId
+ import studio.kernel.FlagExpr
+ import studio.kernel.FlagId
++import studio.script.compiler.check.waits
+ import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.OptionDef
+@@ -31,20 +33,17 @@ internal class RoadStates(
+ 
+     /** The states at the end of the last episode go into the next one. */
+     fun play(
+-        ops: List<Op>,
+-        interactions: List<InteractionDef>,
+-        direction: Map<String, JsonObject>,
++        pack: EpisodePack,
+         seen: (Int, Reach) -> Unit,
+     ) {
+-        val walk = Walk(interactions, direction, seen)
+-        ops.forEachIndexed(walk::step)
++        val walk = Walk(pack, seen)
++        pack.ops.forEachIndexed(walk::step)
+         states = walk.end()
+     }
+ 
+     /** One episode from its first instruction to its last, along all roads at once. */
+     private inner class Walk(
+-        private val interactions: List<InteractionDef>,
+-        private val direction: Map<String, JsonObject>,
++        private val pack: EpisodePack,
+         private val seen: (Int, Reach) -> Unit,
+     ) {
+         private var here = states
+@@ -59,9 +58,9 @@ internal class RoadStates(
+         ) {
+             close(pc)
+             here = here + waiting.remove(pc).orEmpty()
+-            if (op.waits(player, interactions)) here = here.late()
++            if (pack.waits(pc, player)) here = here.late()
+             when (op) {
+-                is Op.Ask -> ask(interactions[op.interaction], direction["choice.$pc"])
++                is Op.Ask -> ask(pack.interactions[op.interaction], pack.direction["choice.$pc"])
+                 is Op.JumpUnless -> split(pc, op)
+                 is Op.Jump -> leave(op.to, here)
+                 is Op.Lock -> if (op.endsEpisode) ends = ends + here.also { here = emptySet() }
+@@ -168,21 +167,6 @@ internal class RoadStates(
+     }
+ }
+ 
+-/**
+- * The story runs on until it needs an answer, shows a page or has the player send a message. Only there is time for a question
+- * that stayed open. When nobody says who the player is, it may be any message.
+- */
+-internal fun Op.waits(
+-    player: ContactId?,
+-    interactions: List<InteractionDef>,
+-): Boolean =
+-    when (this) {
+-        is Op.Page -> true
+-        is Op.Ask -> interactions[interaction].resolve != Resolution.OPTIONAL
+-        is Op.Say -> (player == null || from == player) && !meta.dated && !meta.sendsItself
+-        else -> false
+-    }
+-
+ /** The answers after which it is no longer asked, with the one that counts when its clock runs out. */
+ private fun InteractionDef.settling(fields: JsonObject?): List<OptionDef> {
+     val late = options.getOrNull(fields.number("onTimeout") ?: return options.filter(::settles)) ?: return options
+@@ -207,7 +191,7 @@ private fun InteractionDef.passes(fields: JsonObject?): Boolean =
+ private const val NEVER = 0
+ 
+ /** The player may put it aside and answer later. */
+-private fun InteractionDef.canWait(): Boolean =
++internal fun InteractionDef.canWait(): Boolean =
+     resolve == Resolution.OPTIONAL || (present == Presentation.PROOF && resolve == Resolution.PATIENCE)
+ 
+ private fun JsonObject?.number(key: String): Int? = (this?.get(key) as? JsonPrimitive)?.intOrNull
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BindingBracesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BindingBracesTest.kt
+new file mode 100644
+index 000000000..9135d25fa
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BindingBracesTest.kt
+@@ -0,0 +1,108 @@
++package studio.script.compiler
++
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonElement
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import org.junit.Test
++import studio.script.compiler.bind.BindingEdit
++import studio.script.compiler.bind.BindingWriter
++import java.nio.file.Files
++import java.util.Random
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** A cell can hold rows in braces, `size = { frames = 105, fps = 15 }`. Every such cell of every file is changed here. */
++class BindingBracesTest {
++    @Test
++    fun whatStandsInBracesChangesThereAndNotAByteBesideIt() {
++        val random = Random(SEED)
++        var written = 0
++        for (plain in bindingFiles().map(Files::readString)) {
++            for (text in listOf(plain, if (LONG_TEXT in plain) plain else worn(plain, random))) {
++                for ((path, row) in rowsOf(dataOf(text))) {
++                    for ((key, old) in row.filterValues { it.inBraces() }) {
++                        val words = words(text, path, key, old) ?: continue
++                        written +=
++                            others(old).count { new -> changed(text, words, BindingEdit(path, mapOf(key to new)), row) }
++                    }
++                }
++            }
++        }
++        assertTrue(written > MANY, "only $written cells in braces were changed")
++    }
++
++    private fun JsonElement.inBraces(): Boolean =
++        this is JsonObject || (this is JsonArray && isNotEmpty() && all { it is JsonObject })
++
++    /** Where the value stands: from its first bracket to the one with which it says all of [old]. Null for blocks of their own. */
++    private fun words(
++        text: String,
++        path: String,
++        key: String,
++        old: JsonElement,
++    ): IntRange? {
++        val block = "$path.$key".removePrefix(".").replace(Regex("""\[\d+]"""), "")
++        if ("[$block" in text) return null
++        val start = text.indexOf('=', checkNotNull(text.placeOf("$path.$key"))).inc()
++        val from = start + text.substring(start).indexOfFirst { !it.isWhitespace() }
++        val ends = text.indices.asSequence().filter { it > from && text[it] in "]}" }
++        val end =
++            ends.first { end ->
++                val value = runCatching { dataOf("x = ${text.substring(from, end.inc())}") }.getOrNull()
++                value?.get("x") == old
++            }
++        return from..end
++    }
++
++    /** Something else altogether, one word inside, one cell more, one less, one row more. */
++    private fun others(old: JsonElement): List<JsonElement> {
++        val more = JsonObject(mapOf("new" to JsonPrimitive("n #1")))
++        val cells = old as? JsonObject ?: (old as JsonArray).first() as JsonObject
++
++        fun with(row: JsonObject) = if (old is JsonArray) JsonArray(listOf(row) + old.drop(1)) else row
++        return listOf(JsonPrimitive("plain"), with(other(cells) as JsonObject), with(JsonObject(cells + more))) +
++            with(JsonObject(cells - cells.keys.first())) +
++            listOfNotNull((old as? JsonArray)?.let { JsonArray(it + more) })
++    }
++
++    private fun other(old: JsonElement): JsonElement =
++        when (old) {
++            is JsonObject -> JsonObject(old + old.entries.first().let { (key, value) -> key to other(value) })
++            is JsonArray -> JsonArray(listOf(old.firstOrNull()?.let(::other) ?: JsonPrimitive("o")) + old.drop(1))
++            is JsonPrimitive -> JsonPrimitive("it's \"new\"")
++        }
++
++    /** False when it is refused for the sake of a note that stands inside. */
++    private fun changed(
++        text: String,
++        words: IntRange,
++        edit: BindingEdit,
++        row: JsonObject,
++    ): Boolean {
++        val outcome = BindingWriter.put(text, edit)
++        val written = outcome.getOrNull()
++        if (written == null) {
++            assertContains(text.substring(words), SCRIBBLE)
++            assertContains(outcome.problemsOrEmpty().single().message, "A note stands inside")
++            return false
++        }
++        val now = JsonObject(row + edit.cells)
++        assertEquals(if (edit.row.isEmpty()) now else dataOf(text).set(edit.row, now), dataOf(written), "$edit")
++        val head = text.substring(0, words.first)
++        val tail = text.substring(words.last.inc())
++        assertTrue(
++            written.startsWith(head) && written.endsWith(tail) && written.length > head.length + tail.length,
++            "$edit",
++        )
++        val value = edit.cells.values.single()
++        if (value !is JsonPrimitive) assertEquals(text[words.first], written[words.first], "$edit")
++        return true
++    }
++
++    private companion object {
++        const val SEED = 20261230L
++        const val MANY = 300
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BindingWriterRandomTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BindingWriterRandomTest.kt
+index d4bb3f2f7..72fe5333f 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/BindingWriterRandomTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BindingWriterRandomTest.kt
+@@ -5,7 +5,6 @@ import kotlinx.serialization.json.JsonElement
+ import kotlinx.serialization.json.JsonObject
+ import kotlinx.serialization.json.JsonPrimitive
+ import org.junit.Test
+-import org.tomlj.Toml
+ import studio.script.compiler.bind.BindingEdit
+ import studio.script.compiler.bind.BindingWriter
+ import studio.script.compiler.bind.Stroke
+@@ -54,7 +53,7 @@ class BindingWriterRandomTest {
+                     case.edit.cells.values
+                         .single() is JsonArray
+             assertTrue(
+-                list && NOTE in text,
++                list && SCRIBBLE in text,
+                 "edit $number of ${case.edit.row} ${outcome.problemsOrEmpty().first().message}",
+             )
+             return null
+@@ -93,7 +92,7 @@ class BindingWriterRandomTest {
+         val key =
+             case.edit.cells.keys
+                 .single()
+-        val place = checkNotNull(Toml.parse(old).inputPositionOf("${case.edit.row}.$key".removePrefix("."), old))
++        val place = checkNotNull(old.placeOf("${case.edit.row}.$key"))
+         val value = old.indexOf('=', place)
+         assertTrue(head > value, "edit $number changed something before its value")
+         val last = old.length - tail
+@@ -135,10 +134,10 @@ class BindingWriterRandomTest {
+ 
+     /** Every note after the item or the key it stands behind. An item that got a sister may have a comma more. */
+     private fun notes(text: String): List<Pair<String, String>> =
+-        text.lines().filter { NOTE in it }.map { line ->
+-            val before = line.substringBefore(NOTE).trim().removeSuffix(",")
++        text.lines().filter { SCRIBBLE in it }.map { line ->
++            val before = line.substringBefore(SCRIBBLE).trim().removeSuffix(",")
+             val key = KEY.find(before)?.value
+-            (key ?: before) to line.substringAfter(NOTE)
++            (key ?: before) to line.substringAfter(SCRIBBLE)
+         }
+ 
+     private fun case(
+@@ -194,21 +193,6 @@ class BindingWriterRandomTest {
+         return Case(BindingEdit(path, row), data.set(path, row), true)
+     }
+ 
+-    /** The document with [row] at [path], by hand. */
+-    private fun JsonElement?.set(
+-        path: String,
+-        row: JsonObject,
+-    ): JsonObject {
+-        val table = this as? JsonObject ?: JsonObject(emptyMap())
+-        val key = path.substringBefore('[')
+-        val index = path.substringAfter('[').substringBefore(']').toInt()
+-        val rest = path.substringAfter(']').removePrefix(".")
+-        val rows = (table[key] as? JsonArray).orEmpty().toMutableList()
+-        val new = if (rest.isEmpty()) row else rows[index].set(rest, row)
+-        if (index == rows.size) rows.add(new) else rows[index] = new
+-        return JsonObject(table + (key to JsonArray(rows)))
+-    }
+-
+     private fun value(random: Random): JsonElement =
+         random.one(
+             listOf(
+@@ -231,73 +215,22 @@ class BindingWriterRandomTest {
+         return JsonArray(kept)
+     }
+ 
+-    private fun Random.rarely() = nextInt(WORN) < ONE
+-
+     private fun <T> Random.one(from: List<T>): T = from[nextInt(from.size)]
+ 
+     private fun words(random: Random): String =
+         List(random.nextInt(LETTERS.length)) { LETTERS[random.nextInt(LETTERS.length)] }.joinToString("")
+ 
+-    /** The same file with notes, indents, open lists, empty lines and foreign line ends. */
+-    private fun worn(
+-        text: String,
+-        random: Random,
+-    ): String {
+-        val note = { "$NOTE ${random.nextInt()}, 'quoted\" = [x]" }
+-        val lines =
+-            text.lines().flatMap { line ->
+-                val list = LIST.matchEntire(line)?.takeIf { random.rarely() }
+-                val shown = if (list == null) listOf(line) else open(list, random, note)
+-                val noted = if (line.isNotEmpty() && !line.startsWith('#') && random.rarely()) note() else ""
+-                val above = listOf("", "  ${note()}", note()).filter { random.nextInt(RARE) < ONE }
+-                above + shown.dropLast(ONE) + (shown.last() + noted)
+-            }
+-        val body = lines.joinToString(if (random.nextBoolean()) "\r\n" else "\n")
+-        return if (random.nextBoolean()) body.trimEnd() else body
+-    }
+-
+-    private fun open(
+-        list: MatchResult,
+-        random: Random,
+-        note: () -> String,
+-    ): List<String> {
+-        val (key, items) = list.destructured
+-        val close = if (random.nextBoolean()) "  ]" else "]"
+-        val lines = ITEM.findAll(items).map { "    ${it.value}," }.toList()
+-        return listOf("$key = [") + lines.dropLast(ONE) + (lines.last().removeSuffix(",") + note()) + close
+-    }
+-
+-    private fun org.tomlj.TomlTable.inputPositionOf(
+-        path: String,
+-        text: String,
+-    ): Int? {
+-        var table = this
+-        val steps = path.split('.')
+-        for (step in steps.dropLast(ONE)) {
+-            val rows = table.getArray(step.substringBefore('[')) ?: return null
+-            table = rows.getTable(step.substringAfter('[').removeSuffix("]").toInt())
+-        }
+-        val at = table.inputPositionOf(listOf(steps.last())) ?: return null
+-        val line = text.split('\n').take(at.line() - ONE).sumOf { it.length + ONE }
+-        return line + at.column() - ONE
+-    }
+-
+     private companion object {
+         const val SEED = 20261229
+-        const val LONG_TEXT = "\"\"\""
+         const val EDITS = 2000
+         const val ONE = 1
+         const val WORN = 4
+-        const val RARE = 12
+         const val KINDS = 5
+         const val VALUES = 6
+         const val CELL = 0
+         const val NEW_CELL = 1
+         const val NEW_ROW = 2
+-        const val NOTE = " #~"
+         const val LETTERS = "aB1 '\"\\#=[]{},.\n\té٤"
+-        val LIST = Regex("""(targets|coords|assets|pages) = \[(.+)]""")
+-        val ITEM = Regex("""'[^']*'|"(?:[^"\\]|\\.)*"|[^,\s'"]+""")
+         val KEY = Regex("""^(\[.*|]|\w+ =)""")
+         val NEXT = Regex("""\n[ \t]*([\w"'-]+[ \t]*=|\[\[)|[,{]\s*[\w-]+[ \t]*=""")
+     }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BranchMapTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BranchMapTest.kt
+index 7bd6dff5b..20bfe17fa 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/BranchMapTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BranchMapTest.kt
+@@ -6,6 +6,7 @@ import studio.kernel.AssetId
+ import studio.kernel.ContactId
+ import studio.kernel.FlagId
+ import studio.kernel.PhoneId
++import studio.kernel.SourceRef
+ import studio.script.compiler.bind.WriterTable
+ import studio.script.compiler.lower.StoryData
+ import studio.script.compiler.lower.Written
+@@ -69,7 +70,14 @@ internal class BranchMapTest {
+                     .dec(),
+             ],
+         )
+-        assertEquals(2, map.ends.size)
++        val lines = mapOf("seasons/s1/e1.story" to first, "seasons/s1/e2.story" to script.readLines())
++
++        fun words(ref: SourceRef) = lines.getValue(ref.file)[ref.line.dec()]
++        assertEquals(first.size to lines.values.last().size, map.ends.first().line to map.ends.last().line)
++        for ((flag, use) in map.flags) {
++            assertEquals(emptyList(), use.read.map(::words).filterNot { it.startsWith("% IF") && flag.value in it })
++            assertEquals(emptyList(), use.set.map(::words).filterNot { it.startsWith("?") })
++        }
+     }
+ 
+     @Test
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BranchPageTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BranchPageTest.kt
+index c763adf4a..e92ec3f98 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/BranchPageTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BranchPageTest.kt
+@@ -1,11 +1,23 @@
+ package studio.script.compiler
+ 
++import studio.kernel.ContactId
++import studio.kernel.FlagExpr
++import studio.kernel.FlagId
++import studio.kernel.PinId
++import studio.kernel.SourceRef
+ import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.lower.OpSourceMap
+ import studio.script.compiler.read.ManifestReader
+ import studio.script.compiler.report.BranchMap
+ import studio.script.compiler.report.BranchPage
+ import studio.script.model.ir.Body
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
+ import studio.testkit.Fixtures
+ import java.nio.file.Path
+ import kotlin.io.path.writeText
+@@ -65,6 +77,90 @@ internal class BranchPageTest {
+         )
+     }
+ 
++    /** One line for each instruction, so that a line on the page can only be the right one. */
++    private fun season(
++        ops: List<Op>,
++        vararg answers: OptionDef,
++    ): List<LoweredEpisode> {
++        val header = episodes("mini").first().pack.header
++        val ask = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Which?", null, answers.toList())
++        val refs = ops.indices.map { SourceRef("e1.story", it.inc()) }
++        return listOf(LoweredEpisode(EpisodePack(header, ops, listOf(ask)), OpSourceMap(refs)))
++    }
++
++    private fun on(
++        flag: String,
++        until: Int,
++        negated: Boolean = false,
++    ) = Op.JumpUnless(FlagExpr(listOf(FlagExpr.Term(FlagId(flag), negated))), until)
++
++    private fun flags(vararg names: String) = names.map(::FlagId)
++
++    /** The page as somebody reads it: its words without the marks of the browser. */
++    private fun read(page: String): String =
++        page
++            .substringAfter(
++                "<main>",
++            ).substringBefore("</main>")
++            .replace(Regex("<[^>]+>"), " ")
++            .replace(Regex(" +"), " ")
++
++    @Test
++    fun aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt() {
++        val said = Op.Say(ContactId("ash"), Body.Text("A line"))
++        val ops =
++            listOf(
++                Op.Ask(0),
++                on("A", 3),
++                said,
++                on("A", 5, true),
++                Op.Grant(PinId("K1")),
++                on("B", 7),
++                said,
++                on("B", 9, true),
++                said,
++                Op.Lock("End", true),
++            )
++        val wrong = OptionDef("No", result = ChoiceResult.WRONG, flags = flags("D"))
++        val page = BranchPage(season(ops, OptionDef("Yes", flags = flags("A")), wrong)).html("Small")
++        val text = read(page)
++        val shown =
++            listOf(
++                "1 passage can never be reached. 1 episode, 1 question, 4 conditions.",
++                "Episode 1, line 6 can never be played: if B",
++                "Episode 1, line 8 is always played: if not B",
++                "Set and never asked for: D",
++                "Asked for and never set: B",
++                "Question line 1 Answer 1 A Answer 2 wrong D",
++                "if A line 2 1 step · line 3",
++                "if not A line 4 1 step, finds K1 · line 5",
++                "if B line 6 can never be played 1 step · line 7",
++                "if not B line 8 is always played 1 step · line 9",
++                "The episode can end here line 10",
++                "A set 1, asked 2",
++                "B set 0, asked 2",
++            )
++        assertEquals(emptyList(), shown.filter { it !in text }, text)
++        val marked = Regex("class=\"fork( \\w+)?\" id=\"e1-(\\d)\"").findAll(page).map { it.groupValues.drop(1) }
++        assertEquals(
++            listOf(listOf("", "1"), listOf("", "3"), listOf(" closed", "5"), listOf(" always", "7")),
++            marked.toList(),
++        )
++        assertEquals(emptyList(), BUTTON.findAll(page).filter { it.groupValues[1] != it.groupValues[2] }.toList())
++        assertEquals(count(page, "<button"), BUTTON.findAll(page).count())
++    }
++
++    /** After two endings that share every road nobody plays on. The first sentence of the page must not say the contrary. */
++    @Test
++    fun whatStandsBehindTheLastEndingIsNeverReached() {
++        val end = Op.Lock("End", true)
++        val ops = listOf(Op.Ask(0), on("A", 3), end, on("A", 5, true), end, on("A", 7), Op.Page(0), end)
++        val season = season(ops, OptionDef("Yes", flags = flags("A")), OptionDef("No"))
++        val text = read(BranchPage(season).html("Small"))
++        assertContains(text, "1 passage can never be reached.")
++        assertContains(text, "Episode 1, line 6 stands in a passage that is never reached: if A")
++    }
++
+     private fun episodes(title: String): List<LoweredEpisode> {
+         val root = Fixtures.repoRoot().resolve("titles/_fixtures/$title")
+         val source = assertNotNull(ManifestReader.read(root).getOrNull())
+@@ -89,4 +185,8 @@ internal class BranchPageTest {
+     ) {
+         System.getProperty("studio.pages")?.let { Path.of(it, "$title.html").writeText(page) }
+     }
++
++    private companion object {
++        val BUTTON = Regex("data-flag=\"([^\"]+)\">([^<]+)</button>")
++    }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PointedOddlyTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PointedOddlyTest.kt
+new file mode 100644
+index 000000000..9a86447f6
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PointedOddlyTest.kt
+@@ -0,0 +1,143 @@
++package studio.script.compiler
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import studio.kernel.AssetId
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.kernel.SourceRef
++import studio.script.compiler.ast.Item
++import studio.script.compiler.bind.Corner
++import studio.script.compiler.bind.Pointed
++import studio.script.compiler.bind.PointedAt
++import studio.script.compiler.read.ManifestReader
++import studio.testkit.Fixtures
++import java.nio.file.Files
++import java.nio.file.Path
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** What a hand does that nobody drew on paper: a scribble, a name in Hindi, a photograph that was sent and pinned. */
++@Suppress("MagicNumber")
++class PointedOddlyTest {
++    @get:Rule
++    val temporary = TemporaryFolder()
++
++    private val gate = AssetId("return-gate")
++    private val root: Path by lazy {
++        val copy = temporary.newFolder().toPath()
++        val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini").toFile()
++        check(mini.copyRecursively(copy.toFile(), true))
++        copy
++    }
++    private val text by lazy { Files.readString(root.resolve(BINDING)) }
++
++    /** The title as its folder has it now. */
++    private inner class Title {
++        private val source = assertNotNull(ManifestReader.read(root).getOrNull())
++        private val season = bindSeason(source, source.manifest.seasons.single(), false)
++        val hand = PointedAt(source, season, 1)
++        val items = assertNotNull(season.episodes.first().ast).items
++
++        fun option(label: String): SourceRef {
++            val options = items.filterIsInstance<Item.Choice>().flatMap { it.options }
++            return options.single { it.label.startsWith(label) }.ref
++        }
++
++        fun faults(): List<String> =
++            checkSeason(source, source.manifest.seasons.single())
++                .problems
++                .filter { it.severity == Severity.ERROR }
++                .map { "${it.ref?.line} ${it.message}" }
++
++        fun drawn(
++            text: String,
++            label: String,
++            name: String,
++            corners: List<Corner>,
++        ): String {
++            val outcome = hand.answer(text, option(label), Pointed.Place(gate, corners, name))
++            val stroke = assertNotNull(outcome.getOrNull(), outcome.problemsOrEmpty().joinToString { it.message })
++            return assertNotNull(stroke.on(text).getOrNull())
++        }
++    }
++
++    private fun box(
++        left: Double,
++        top: Double,
++        right: Double,
++        bottom: Double,
++    ) = listOf(Corner(left, top), Corner(right, bottom))
++
++    @Test
++    fun aScribbleThatIsNoPlaceIsRefusedInWords() {
++        val title = Title()
++        val scribbles =
++            mapOf(
++                "a dot" to List(3) { Corner(0.2, 0.8) },
++                "a line across" to List(9) { Corner(0.05 + it * 0.03, 0.8) },
++                "a line down" to List(9) { Corner(0.2, 0.6 + it * 0.04) },
++                "there and back" to List(9) { Corner(0.05 + (if (it < 5) it else 8 - it) * 0.03, 0.8) },
++                "beside the picture" to box(1.2, 0.1, 1.8, 0.6) + Corner(1.5, 0.9),
++                "one corner" to listOf(Corner(0.2, 0.8)),
++            )
++        for ((what, corners) in scribbles) {
++            val refused = title.hand.answer(text, title.option("Save"), Pointed.Place(gate, corners, "Mat"))
++            val problem = refused.problemsOrEmpty().single()
++            assertEquals(ProblemCode.BIND_REGION_BOUNDS, problem.code, "$what: ${problem.message}")
++            assertContains(problem.message, "A thumb needs 48 by 48", message = what)
++        }
++    }
++
++    @Test
++    fun namesWithoutALatinLetterGetPlacesOfTheirOwn() {
++        val title = Title()
++        val once = title.drawn(text, "Save", "दरवाज़ा", box(0.02, 0.62, 0.22, 0.95))
++        val twice = title.drawn(once, "Leave", "चाबी 🔑", box(0.3, 0.62, 0.52, 0.95))
++        assertContains(twice, "id = \"place\"\n")
++        assertContains(twice, "id = \"place-2\"\n")
++        assertContains(twice, "altLabel = \"चाबी 🔑\"\n")
++        Files.writeString(root.resolve(BINDING), twice)
++        assertEquals(emptyList(), Title().faults())
++        val moved = title.drawn(twice, "Save", "दरवाज़ा", box(0.02, 0.62, 0.24, 0.95))
++        assertEquals(twice.lines().size, moved.lines().size, "The same name moves the place")
++    }
++
++    /** She sends the photograph, and later it is a clue: two rows of the file, one picture. */
++    @Test
++    fun aPictureThatWasSentAndPinnedHasOneSetOfPlaces() {
++        val script = root.resolve("seasons/s1/e1.story")
++        val sent = "* Nell sent a photo"
++        Files.writeString(
++            script,
++            Files.readString(script).replace(sent, "23:50 Nell: [photo] The gate, just now\n$sent"),
++        )
++        val row =
++            "[[art]]\nat = 'message(nell, \"[photo] The\")'\nassets = [\"return-gate\"]\naspect = \"4:3\"\nalt = \"The gate.\"\n\n"
++        val both = text.replaceFirst("[[art]]", "$row[[art]]")
++        Files.writeString(root.resolve(BINDING), both)
++        val title = Title()
++        assertEquals(emptyList(), title.faults())
++        val shown = assertNotNull(title.hand.shelf(both).getOrNull()).pictures.filter { it.id == gate.value }
++        assertEquals(listOf(listOf("hatch", "cart")), shown.map { picture -> picture.places.map { it.id } })
++        val taken = title.drawn(both, "Save", "Hatch 104", emptyList())
++        assertContains(taken, "targets = [\"hotspot(return-gate, hatch)\"]")
++        val moved = title.drawn(both, "Hatch 104", "Hatch 104", box(0.1, 0.18, 0.4, 0.5))
++        assertEquals(1, moved.split("altLabel = \"Hatch 104\"").size - 1, moved)
++        val fresh = title.drawn(both, "Hatch 104", "Lower door", box(0.02, 0.62, 0.3, 0.95))
++        assertFalse(both == fresh)
++        for (written in listOf(moved, fresh)) {
++            Files.writeString(root.resolve(BINDING), written)
++            assertEquals(emptyList(), Title().faults())
++        }
++        assertTrue(assertNotNull(title.hand.shelf(fresh).getOrNull()).pictures.count { it.id == gate.value } == 1)
++    }
++
++    private companion object {
++        const val BINDING = "seasons/s1/e1.bind.toml"
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/WornBindings.kt b/script/compiler/src/test/kotlin/studio/script/compiler/WornBindings.kt
+new file mode 100644
+index 000000000..423c6d7c7
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/WornBindings.kt
+@@ -0,0 +1,79 @@
++package studio.script.compiler
++
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonElement
++import kotlinx.serialization.json.JsonObject
++import org.tomlj.Toml
++import org.tomlj.TomlTable
++import java.util.Random
++
++private const val ONE = 1
++private const val WORN = 4
++private const val RARE = 12
++private val LIST = Regex("""(targets|coords|assets|pages) = \[(.+)]""")
++private val ITEM = Regex("""'[^']*'|"(?:[^"\\]|\\.)*"|[^,\s'"]+""")
++
++/** The notes of a careless hand begin so. */
++internal const val SCRIBBLE = " #~"
++
++/** A note between the lines of a long text would be more text. */
++internal const val LONG_TEXT = "\"\"\""
++
++internal fun Random.rarely() = nextInt(WORN) < ONE
++
++/** The same file with notes, indents, open lists, empty lines and foreign line ends. */
++internal fun worn(
++    text: String,
++    random: Random,
++): String {
++    val note = { "$SCRIBBLE ${random.nextInt()}, 'quoted\" = [x]" }
++    val lines =
++        text.lines().flatMap { line ->
++            val list = LIST.matchEntire(line)?.takeIf { random.rarely() }
++            val shown = if (list == null) listOf(line) else open(list, random, note)
++            val noted = if (line.isNotEmpty() && !line.startsWith('#') && random.rarely()) note() else ""
++            val above = listOf("", "  ${note()}", note()).filter { random.nextInt(RARE) < ONE }
++            above + shown.dropLast(ONE) + (shown.last() + noted)
++        }
++    val body = lines.joinToString(if (random.nextBoolean()) "\r\n" else "\n")
++    return if (random.nextBoolean()) body.trimEnd() else body
++}
++
++private fun open(
++    list: MatchResult,
++    random: Random,
++    note: () -> String,
++): List<String> {
++    val (key, items) = list.destructured
++    val close = if (random.nextBoolean()) "  ]" else "]"
++    val lines = ITEM.findAll(items).map { "    ${it.value}," }.toList()
++    return listOf("$key = [") + lines.dropLast(ONE) + (lines.last().removeSuffix(",") + note()) + close
++}
++
++/** The document with [row] at [path], by hand. */
++internal fun JsonElement?.set(
++    path: String,
++    row: JsonObject,
++): JsonObject {
++    val table = this as? JsonObject ?: JsonObject(emptyMap())
++    val key = path.substringBefore('[')
++    val index = path.substringAfter('[').substringBefore(']').toInt()
++    val rest = path.substringAfter(']').removePrefix(".")
++    val rows = (table[key] as? JsonArray).orEmpty().toMutableList()
++    val new = if (rest.isEmpty()) row else rows[index].set(rest, row)
++    if (index == rows.size) rows.add(new) else rows[index] = new
++    return JsonObject(table + (key to JsonArray(rows)))
++}
++
++/** Where the cell at [path] begins, `choice[2].option[0].at`. Null when no line of the file is its own. */
++internal fun String.placeOf(path: String): Int? {
++    var table = Toml.parse(this) as TomlTable
++    val steps = path.removePrefix(".").split('.')
++    for (step in steps.dropLast(ONE)) {
++        val rows = table.getArray(step.substringBefore('[')) ?: return null
++        table = rows.getTable(step.substringAfter('[').removeSuffix("]").toInt())
++    }
++    val at = table.inputPositionOf(listOf(steps.last())) ?: return null
++    val line = split('\n').take(at.line() - ONE).sumOf { it.length + ONE }
++    return line + at.column() - ONE
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/HandWalk.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/HandWalk.kt
+index 3d1de3f76..91af51271 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/check/HandWalk.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/HandWalk.kt
+@@ -83,7 +83,7 @@ internal class HandWalk(
+     }
+ 
+     private fun EpisodePack.stops(op: Op): Boolean =
+-        (op is Op.Say && op.from == player && !op.meta.dated) || op is Op.Page ||
++        (op is Op.Say && op.from == player && !op.meta.dated && !op.meta.sendsItself) || op is Op.Page ||
+             (op is Op.Ask && interactions[op.interaction].resolve != Resolution.OPTIONAL)
+ 
+     private fun EpisodePack.until(op: Int): Int =
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadsTest.kt
+index 0fd10daa3..79bba9b0d 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadsTest.kt
+@@ -5,7 +5,9 @@ import kotlinx.serialization.json.JsonPrimitive
+ import org.junit.Test
+ import studio.kernel.FlagExpr
+ import studio.kernel.FlagId
++import studio.kernel.PhoneId
+ import studio.kernel.ProblemCode
++import studio.kernel.StoryInstant
+ import studio.script.compiler.check.RoadDraws.Dice
+ import studio.script.compiler.check.RoadDraws.Draw
+ import studio.script.compiler.check.RoadDraws.FLAGS
+@@ -21,12 +23,14 @@ import studio.script.model.ir.Op
+ import studio.script.model.ir.OptionDef
+ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
++import studio.script.model.ir.SayMeta
+ import studio.script.model.story.EndingTable
+ import studio.script.model.story.FieldBrief
+ import studio.script.model.story.FieldScene
+ import studio.script.model.story.FieldTable
+ import studio.script.model.story.FieldTruth
+ import studio.script.model.story.Order
++import studio.script.model.story.PhoneTurns
+ import studio.testkit.Props
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
+@@ -190,6 +194,21 @@ internal class RoadsTest {
+         assertEquals(setOf("AC", "B", "C"), ends(pack(FIRST, ops, listOf(asked, question("C")), late)))
+     }
+ 
++    /** The engine sends it without him. So nothing stops there, and what he left open stays open. */
++    @Test
++    fun aMessageThatGoesByItselfIsNoTimeToAnswer() {
++        val open = InteractionDef(Presentation.CARD, null, Resolution.OPTIONAL, "?", null, question("A").options)
++        val words = Body.Text("His line")
++        val meta = SayMeta(setAt = StoryInstant(NONE.toLong()))
++        val typed = listOf(Op.Ask(NONE), Op.Say(player, words), end)
++        val turns = PhoneTurns(PhoneId("own"), player, listOf(PhoneTurns.Away(PhoneId("own"), FIRST, FIRST)))
++        val away = mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(turns))
++        assertEquals(setOf("A", ""), ends(pack(FIRST, typed, listOf(open))))
++        assertEquals(setOf(""), ends(pack(FIRST, typed, listOf(open), tables = away)))
++        val set = listOf(Op.Ask(NONE), Op.Say(player, words, meta = meta), end)
++        assertEquals(setOf(""), ends(pack(FIRST, set, listOf(open))))
++    }
++
+     /** Whoever sends nobody to the gate has decided too: the option of silence, and never a road without any flag. */
+     @Test
+     fun inAFieldSilenceIsAnOrder() {
+diff --git a/sim/src/main/kotlin/studio/sim/RoadAhead.kt b/sim/src/main/kotlin/studio/sim/RoadAhead.kt
+index bd39ae707..c2aa95688 100644
+--- a/sim/src/main/kotlin/studio/sim/RoadAhead.kt
++++ b/sim/src/main/kotlin/studio/sim/RoadAhead.kt
+@@ -11,6 +11,7 @@ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
+ import studio.script.model.ir.Target
+ import studio.script.model.ir.parts
++import studio.script.model.story.PhoneTurns
+ 
+ /**
+  * What the way to a goal can still depend on, read once from the pack. Control only runs forward and a flag is never
+@@ -24,7 +25,8 @@ internal class RoadAhead(
+ ) {
+     private val ops = pack.ops
+     private val guards = guards()
+-    private val questions = ops.indices.mapNotNull(::question)
++    private val turns = PhoneTurns.TABLE.of(pack)
++    private val questions = ops.indices.mapNotNull(::asked)
+ 
+     /** The last instruction before which something can still help. An answer may be given long after it was asked for. */
+     private val last = goals.maxOf { goal -> questions.find { it.pc == goal }?.until ?: goal }
+@@ -44,7 +46,7 @@ internal class RoadAhead(
+     val tested: Int = questions.filter { it.def.losesPatience() }.maxOfOrNull { it.until } ?: NONE
+ 
+     /** Flags that decide how long the way is, and the few of them that decide whether there is one. */
+-    val flags: Map<FlagId, Int> = reads { it in goals || carries(it) || asks(ops[it]) }
++    val flags: Map<FlagId, Int> = reads { it in goals || carries(it) || asks(it) }
+     val needed: Map<FlagId, Int> = needed()
+ 
+     private val left = distances()
+@@ -86,10 +88,10 @@ internal class RoadAhead(
+         return around
+     }
+ 
+-    /** An optional question can outlive its instruction. */
+-    private fun question(pc: Int): Question? {
+-        val def = pack.interactions[(ops[pc] as? Op.Ask ?: return null).interaction]
+-        val until = if (def.resolve == Resolution.OPTIONAL) def.closesAt ?: ops.lastIndex else pc
++    /** What may be answered later stays open behind its instruction until it closes, or to the end of the episode. */
++    private fun asked(pc: Int): Question? {
++        val def = question(pc) ?: return null
++        val until = if (def.canWait()) def.closesAt ?: ops.lastIndex else pc
+         return Question(pc, until, def)
+     }
+ 
+@@ -138,14 +140,18 @@ internal class RoadAhead(
+             else -> false
+         } || pc in heard
+ 
+-    private fun asks(op: Op): Boolean =
+-        op is Op.Ask || op is Op.Page || (op is Op.Say && op.from == player && !op.meta.dated)
++    private fun asks(pc: Int): Boolean =
++        when (val op = ops[pc]) {
++            is Op.Ask, is Op.Page -> true
++            is Op.Say -> op.from == player && !op.meta.dated && !op.meta.sendsItself && turns?.away(pc) == null
++            else -> false
++        }
+ 
+-    private fun waits(op: Op): Boolean =
+-        asks(op) && (op !is Op.Ask || pack.interactions[op.interaction].resolve != Resolution.OPTIONAL)
++    private fun question(pc: Int): InteractionDef? = (ops[pc] as? Op.Ask)?.let { pack.interactions[it.interaction] }
+ 
+-    private fun costs(op: Op): Boolean =
+-        waits(op) && (op !is Op.Ask || !pack.interactions[op.interaction].losesPatience())
++    private fun waits(pc: Int): Boolean = asks(pc) && question(pc)?.resolve != Resolution.OPTIONAL
++
++    private fun costs(pc: Int): Boolean = waits(pc) && question(pc)?.losesPatience() != true
+ 
+     private fun distances(): List<Int> {
+         val left = MutableList(ops.size.inc()) { NEVER }
+@@ -157,7 +163,7 @@ internal class RoadAhead(
+                     op is Op.Jump -> left[op.to]
+                     op is Op.JumpUnless -> eitherWay(pc, op, left) ?: minOf(left[pc.inc()], left[op.to])
+                     left[pc.inc()] == NEVER -> NEVER
+-                    else -> left[pc.inc()] + if (costs(op)) ONE else NONE
++                    else -> left[pc.inc()] + if (costs(pc)) ONE else NONE
+                 }
+         }
+         return left
+@@ -169,7 +175,7 @@ internal class RoadAhead(
+         first: Op.JumpUnless,
+         left: List<Int>,
+     ): Int? {
+-        val next = (first.to until ops.size).firstOrNull { ops[it] is Op.JumpUnless || waits(ops[it]) } ?: return null
++        val next = (first.to until ops.size).firstOrNull { ops[it] is Op.JumpUnless || waits(it) } ?: return null
+         val second = ops[next] as? Op.JumpUnless ?: return null
+         val term = first.expr.terms.singleOrNull() ?: return null
+         val opposite = second.expr.terms.singleOrNull() == term.copy(negated = !term.negated)
+@@ -192,6 +198,10 @@ internal class RoadAhead(
+     }
+ }
+ 
++/** An optional question, or a proof that the player may put aside. */
++private fun InteractionDef.canWait(): Boolean =
++    resolve == Resolution.OPTIONAL || (losesPatience() && resolve == Resolution.PATIENCE)
++
+ private fun InteractionDef.losesPatience(): Boolean = present == Presentation.PROOF && resolve != Resolution.COMMIT
+ 
+ private fun EpisodePack.answers(): List<OptionKey> =
+diff --git a/sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt b/sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt
+index 46762c407..fce04b120 100644
+--- a/sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt
++++ b/sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt
+@@ -6,7 +6,9 @@ import studio.engine.world.Carry
+ import studio.engine.world.World
+ import studio.kernel.FlagExpr
+ import studio.kernel.FlagId
++import studio.kernel.PhoneId
+ import studio.kernel.Rng
++import studio.kernel.StoryInstant
+ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.lower.OpSourceMap
+ import studio.script.compiler.report.BranchMap
+@@ -19,6 +21,8 @@ import studio.script.model.ir.Op
+ import studio.script.model.ir.OptionDef
+ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
++import studio.script.model.ir.SayMeta
++import studio.script.model.story.PhoneTurns
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertTrue
+@@ -42,7 +46,10 @@ internal class BranchRoadsTest {
+         assertTrue(closed > 100, "too few closed roads to prove anything: $closed")
+     }
+ 
+-    /** Questions that stay open, proofs that are put aside, and clocks that run out with an answer or without one. */
++    /**
++     * Questions that stay open, proofs that are put aside, clocks that run out with an answer or without one, and messages
++     * that go by themselves.
++     */
+     @Test
+     fun soTheyAreWhereNobodyHasToAnswerInTime() {
+         val asked = mutableMapOf<String, Int>()
+@@ -60,6 +67,42 @@ internal class BranchRoadsTest {
+         assertTrue(asked.values.all { it > 100 }, "too few of a kind to prove anything: $asked")
+     }
+ 
++    /** The only place to give the proof later stands behind a flag that nobody sets. So whoever gave it is gone by then. */
++    @Test
++    fun aProofThatIsPutAsideIsGivenLaterOnlyWhereSomethingWaits() {
++        val base = LocalPacks.mini.first()
++        val pin =
++            base.pack.pins
++                .first()
++                .id
++        val proof = listOf(OptionDef("It", pins = listOf(pin), flags = listOf(FlagId("A"))))
++        for ((negated, closed) in mapOf(false to 2, true to 1)) {
++            val ops =
++                listOf(
++                    Op.Grant(pin),
++                    Op.Ask(0),
++                    Op.JumpUnless(whether("A"), 4),
++                    Op.Lock("Done", true),
++                    Op.JumpUnless(whether("C", negated), 6),
++                    Op.Say(player, Body.Text("Here")),
++                    Op.JumpUnless(whether("A"), 8),
++                    Op.Say(player, Body.Text("There")),
++                    Op.Lock("Done", true),
++                )
++            val question = InteractionDef(Presentation.PROOF, null, Resolution.PATIENCE, "?", null, proof, 6)
++            val pack = EpisodePack(base.pack.header, ops, listOf(question), pins = base.pack.pins)
++            val season = listOf(LoweredEpisode(pack, OpSourceMap(List(ops.size) { base.sources.refs.first() })))
++            val map = BranchMap.of(season, player = player)
++            assertEquals(played(season), map.roads.filter { it.open }.mapTo(mutableSetOf(), ::key), "$negated")
++            assertEquals(closed, map.roads.count { !it.open }, "$negated")
++        }
++    }
++
++    private fun whether(
++        flag: String,
++        negated: Boolean = false,
++    ) = FlagExpr(listOf(FlagExpr.Term(FlagId(flag), negated)))
++
+     @Test
+     fun everyRoadOfMiniIsOpen() {
+         val map = BranchMap.of(LocalPacks.mini)
+@@ -126,12 +169,16 @@ internal class BranchRoadsTest {
+         private val ops = pins.mapTo(mutableListOf<Op>()) { Op.Grant(it.id) }
+         private val questions = mutableListOf<InteractionDef>()
+         private val clocks = mutableMapOf<String, JsonObject>()
++        private val phone = PhoneId("own")
++        private val away = mutableListOf<PhoneTurns.Away>()
+ 
+         fun episode(): LoweredEpisode {
+             repeat(4 + dice.roll(4)) { if (dice.roll(2) == 0) ask() else passage() }
+             ops += Op.Lock("Done", true)
+             questions.replaceAll(::closing)
+-            val pack = EpisodePack(base.pack.header, ops, questions, pins = pins, direction = clocks)
++            val turns = PhoneTurns.TABLE.encode(PhoneTurns(phone, player, away))
++            val tables = mapOf(PhoneTurns.TABLE.name to turns).filter { away.isNotEmpty() }
++            val pack = EpisodePack(base.pack.header, ops, questions, pins = pins, direction = clocks, tables = tables)
+             return LoweredEpisode(pack, OpSourceMap(List(ops.size) { base.sources.refs.first() }))
+         }
+ 
+@@ -177,6 +224,13 @@ internal class BranchRoadsTest {
+             clocks["choice.${ops.size}"] = JsonObject(listOfNotNull("deadline" to JsonPrimitive(5), named).toMap())
+         }
+ 
++        /** One of three goes at an hour set before, and one while the phone lies away: nobody waits for him there. */
++        private fun say() {
++            val kind = if (plain) 2 else dice.roll(3)
++            if (kind == 1) away += PhoneTurns.Away(phone, ops.size, ops.size)
++            ops += Op.Say(player, Body.Text("Here"), meta = SayMeta(setAt = StoryInstant(0).takeIf { kind == 0 }))
++        }
++
+         private fun passage() {
+             val asked = names.filter { dice.roll(3) == 0 }.ifEmpty { listOf(names[dice.roll(4)]) }
+             val expr = FlagExpr(asked.map { FlagExpr.Term(FlagId(it), dice.roll(2) == 0) })
+@@ -184,7 +238,7 @@ internal class BranchRoadsTest {
+             ops += Op.JumpUnless(expr, from)
+             when (dice.roll(4)) {
+                 0 -> ops += Op.Lock("Done", true)
+-                1 -> ops += Op.Say(player, Body.Text("Here"))
++                1 -> say()
+                 else -> ask()
+             }
+             ops[from] = Op.JumpUnless(expr, ops.size)
+diff --git a/sim/src/test/kotlin/studio/sim/DeskAgainTest.kt b/sim/src/test/kotlin/studio/sim/DeskAgainTest.kt
+new file mode 100644
+index 000000000..cee411081
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/DeskAgainTest.kt
+@@ -0,0 +1,125 @@
++package studio.sim
++
++import studio.engine.world.Carry
++import studio.kernel.FlagExpr
++import studio.kernel.FlagId
++import studio.kernel.PinId
++import studio.kernel.SourceRef
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.lower.OpSourceMap
++import studio.script.model.ContactKind
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.PinDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.Target
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotEquals
++
++/** The writer has bound another thing while the run stood in the middle of the evening: it goes on where it was. */
++internal class DeskAgainTest {
++    private val title = LocalSimulation.mini.title
++    private val base = LocalSimulation.mini.episodes.first()
++    private val enter = base.ops.first { it is Op.Enter && it.context is OpContext.InThread } as Op.Enter
++    private val people = title.cast.contacts.groupBy({ it.kind == ContactKind.ME }, { it.id })
++
++    @Test
++    fun theSameAnswerIsGivenByTheNewTouch() {
++        val old = desk(LAMP).also { it.answer(CARD, YES).answer(TOOL, SECOND) }
++        val new = desk(RAKE).also { it.follow(old) }
++        assertEquals(old.frame.journal.size, new.frame.journal.size)
++        assertEquals(old.frame.journal.first(), new.frame.journal.first())
++        assertNotEquals(old.frame.journal.last(), new.frame.journal.last())
++        assertEquals(old.frame.lines.now to old.frame.lines.played, new.frame.lines.now to new.frame.lines.played)
++    }
++
++    /** The answer he gave is gone, so another one leads on to the line at which he stood. */
++    @Test
++    fun whereAnAnswerIsGoneAnotherOneLeadsToTheSameLine() {
++        val old = desk(LAMP, answers = 3).also { it.answer(CARD, 2).answer(TOOL, YES) }
++        val new = desk(LAMP, answers = 2).also { it.follow(old) }
++        assertEquals(old.frame.lines.now, new.frame.lines.now)
++        assertEquals(old.frame.journal.size, new.frame.journal.size)
++    }
++
++    /** A flag that the new episode knows nothing of would change nothing and could not be taken back at the desk. */
++    @Test
++    fun aForcedFlagStaysAndOneThatIsGoneDoesNot() {
++        val old = desk(LAMP, flag = OLD)
++        old.force(FLAG, true)
++        old.force(OLD, true)
++        val new = desk(LAMP).also { it.follow(old) }
++        assertEquals(mapOf(FLAG to true, OLD to true), old.frame.forced)
++        assertEquals(mapOf(FLAG to true), new.frame.forced)
++        assertEquals(true, FLAG in new.frame.step.world.flags)
++    }
++
++    private fun DeskRun.answer(
++        question: Int,
++        option: Int,
++    ): DeskRun {
++        val label = "$question-$option"
++        play(frame.moves.indexOfFirst { it.label == label })
++        return this
++    }
++
++    /** A question, then one that is answered by the paper [thing] or by another, then a line to send and the last one. */
++    private fun desk(
++        thing: PinId,
++        answers: Int = 2,
++        flag: FlagId? = null,
++    ): DeskRun {
++        val sets = listOfNotNull(FLAG, flag)
++        val first = List(answers) { OptionDef("$CARD-$it", flags = if (it == YES) sets else emptyList()) }
++        val shown =
++            listOf(HATCH, thing).mapIndexed {
++                index,
++                it,
++                ->
++                OptionDef("$TOOL-$index", targets = listOf(Target.Pin(it)))
++            }
++        val questions =
++            listOf(
++                InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Which?", null, first),
++                InteractionDef(Presentation.TOOL, "cross", Resolution.COMMIT, "Show", null, shown),
++            )
++        val read = Op.JumpUnless(FlagExpr(listOf(FlagExpr.Term(FLAG, false))), JOIN)
++        val send = Op.Say(people.getValue(true).first(), Body.Text("Look."))
++        val heard = Op.Say(people.getValue(false).first(), Body.Text("The van is grey."))
++        val ops =
++            listOf(enter) + PAPERS.map { Op.Grant(it.id) } +
++                listOf(Op.Ask(CARD), Op.Ask(TOOL), read, heard, send, Op.Lock("End", true))
++        val refs = ops.indices.map { SourceRef("one.story", it.inc()) }
++        val options =
++            questions.mapIndexed { index, def ->
++                def.options.indices.map {
++                    SourceRef(
++                        "one.story",
++                        (index + 1) * 100 + it,
++                    )
++                }
++            }
++        val pack = EpisodePack(base.header, ops, questions, pins = PAPERS)
++        return DeskRun(title, LoweredEpisode(pack, OpSourceMap(refs, options)), Carry(), emptyList())
++    }
++
++    private companion object {
++        const val CARD = 0
++        const val TOOL = 1
++        const val YES = 0
++        const val SECOND = 1
++        const val JOIN = 8
++        val HATCH = PinId("K00")
++        val LAMP = PinId("K01")
++        val RAKE = PinId("K02")
++        val PAPERS = listOf(HATCH, LAMP, RAKE).map { PinDef(it, "Paper", "A paper") }
++        val FLAG = FlagId("F")
++        val OLD = FlagId("G")
++    }
++}
+diff --git a/sim/src/test/kotlin/studio/sim/RoadDraft.kt b/sim/src/test/kotlin/studio/sim/RoadDraft.kt
+index 679a104aa..77fae2f40 100644
+--- a/sim/src/test/kotlin/studio/sim/RoadDraft.kt
++++ b/sim/src/test/kotlin/studio/sim/RoadDraft.kt
+@@ -1,11 +1,14 @@
+ package studio.sim
+ 
++import kotlinx.serialization.json.JsonObject
+ import studio.kernel.ContactId
+ import studio.kernel.FlagExpr
+ import studio.kernel.FlagId
+ import studio.kernel.Fold
++import studio.kernel.PhoneId
+ import studio.kernel.PinId
+ import studio.kernel.Rng
++import studio.kernel.StoryInstant
+ import studio.script.model.ContactKind
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.ChoiceResult
+@@ -17,7 +20,9 @@ import studio.script.model.ir.OptionDef
+ import studio.script.model.ir.PinDef
+ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
++import studio.script.model.ir.SayMeta
+ import studio.script.model.ir.Target
++import studio.script.model.story.PhoneTurns
+ 
+ /** Small made-up episodes: every shape a road can take, or one shape many times. */
+ internal class RoadDraft(
+@@ -42,9 +47,21 @@ internal class RoadDraft(
+ 
+     fun random(): EpisodePack {
+         body(DEPTH)
++        val asked = questions.indices.associateWith { ops.indexOf(Op.Ask(it)) }
++        for ((index, pc) in asked) questions[index] = closing(questions[index], pc.inc())
+         return finish()
+     }
+ 
++    /** What may wait closes somewhere behind it, or never. */
++    private fun closing(
++        question: InteractionDef,
++        next: Int,
++    ): InteractionDef {
++        if (question.resolve !in setOf(Resolution.OPTIONAL, Resolution.PATIENCE) || coin()) return question
++        val until = next + draw((ops.size - next).inc())
++        return question.run { InteractionDef(present, tool, resolve, prompt, anchor, options, until) }
++    }
++
+     /** Many flags set first and all of them read late, before a line that needs half of them. */
+     fun wide(paired: Boolean): EpisodePack {
+         repeat(WIDE) { ask(listOf(OptionDef("Yes", flags = listOf(FlagId("F$it"))), OptionDef("No"))) }
+@@ -64,6 +81,48 @@ internal class RoadDraft(
+         return finish()
+     }
+ 
++    /**
++     * The last line waits for G and F. Many flags can still bring F, but G is lost with the first move: by an answer that
++     * sets what must not be set, or because the question that could set it has [closed] by then.
++     */
++    fun lost(
++        count: Int,
++        closed: Boolean,
++    ): EpisodePack {
++        ask(yes("G"))
++        if (closed) {
++            say(me)
++            questions[0] =
++                questions[0].run {
++                    InteractionDef(
++                        present,
++                        tool,
++                        Resolution.OPTIONAL,
++                        prompt,
++                        anchor,
++                        options,
++                        ops.size,
++                    )
++                }
++        }
++        repeat(count) { ask(yes("E$it")) }
++        repeat(count) { guard("E$it") { ask(yes("F")) } }
++        guard("F") { guard(if (closed) "G" else "-G") { say(other) } }
++        return finish()
++    }
++
++    /** After yes one line to send and two asides that nobody has set. After no two lines to send. */
++    fun asides(): EpisodePack {
++        ask(yes("F"))
++        guard("F") {
++            say(me)
++            listOf("A", "B").forEach { flag -> guard(flag) { repeat(FEW) { say(me) } } }
++        }
++        guard("-F") { repeat(HALF) { say(me) } }
++        say(other)
++        return finish()
++    }
++
+     fun twice(): EpisodePack {
+         pins.forEach { ops += Op.Grant(it.id) }
+         proof(LAST, Resolution.RETRY, listOf(FlagId("F")))
+@@ -73,6 +132,37 @@ internal class RoadDraft(
+         return finish()
+     }
+ 
++    /** The right pin comes after the proof that wants it, and only to whoever says no in between. */
++    fun aside(): EpisodePack {
++        say(other)
++        proof(LAST, Resolution.PATIENCE, listOf(FlagId("F")))
++        ask(yes("E"))
++        guard("-E") { ops += Op.Grant(pins[LAST].id) }
++        say(me)
++        guard("F") { say(other) }
++        return finish()
++    }
++
++    /**
++     * After yes three messages of the player go by themselves, [away] on a phone nobody holds or else at an hour set
++     * before. After no there is one more to send than after yes.
++     */
++    fun unsent(away: Boolean): EpisodePack {
++        ask(yes("F"))
++        val alone = ops.size + HALF
++        guard("F") {
++            say(me)
++            val meta = if (away) SayMeta() else SayMeta(setAt = StoryInstant(0))
++            repeat(FEW) { ops += Op.Say(me, Body.Text("line ${ops.size}."), meta = meta) }
++        }
++        guard("-F") { repeat(HALF) { say(me) } }
++        say(other)
++        if (!away) return finish()
++        val phone = PhoneId("own")
++        val turns = PhoneTurns(phone, me, listOf(PhoneTurns.Away(phone, alone, alone + FEW - 1)))
++        return finish(mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(turns)))
++    }
++
+     private fun yes(flag: String) = listOf(OptionDef("Yes", flags = listOf(FlagId(flag))), OptionDef("No"))
+ 
+     /** The pin before the right one is the wrong one, and the third stands on no list. */
+@@ -91,9 +181,9 @@ internal class RoadDraft(
+         ops.add(Op.Ask(questions.lastIndex))
+     }
+ 
+-    private fun finish(): EpisodePack {
++    private fun finish(tables: Map<String, JsonObject> = emptyMap()): EpisodePack {
+         ops.add(Op.Lock("End", true))
+-        return EpisodePack(base.header, ops, questions, pins = pins)
++        return EpisodePack(base.header, ops, questions, pins = pins, tables = tables)
+     }
+ 
+     private fun draw(bound: Int): Int {
+diff --git a/sim/src/test/kotlin/studio/sim/RoadSearchTest.kt b/sim/src/test/kotlin/studio/sim/RoadSearchTest.kt
+index 784f50dc9..16638ae3b 100644
+--- a/sim/src/test/kotlin/studio/sim/RoadSearchTest.kt
++++ b/sim/src/test/kotlin/studio/sim/RoadSearchTest.kt
+@@ -11,6 +11,7 @@ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.lower.OpSourceMap
+ import studio.script.model.ProofRules
+ import studio.script.model.TitleManifest
++import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.Op
+ import studio.script.model.pack.TitlePack
+ import kotlin.test.assertEquals
+@@ -81,6 +82,24 @@ internal class RoadSearchTest {
+         }
+     }
+ 
++    /** What cannot come any more is seen from the flags, not by trying a million ways: the desk says no at once. */
++    @Test
++    fun aRoadThatIsLostForGoodIsANoAtOnce() {
++        for (closed in listOf(false, true)) {
++            val pack = RoadDraft(Rng(SEED)).lost(MANY, closed)
++            val start = Vm.run(pack, World.start(title, pack))
++            val first = if (closed) Input.Send else Input.Choose(NONE, NONE)
++            val lost = assertNotNull(Vm.apply(pack, start.world, first).getOrNull())
++            val goal = RoadGoal(setOf(pack.ops.lastIndex.dec()))
++            assertEquals(DeskRoad.THERE, RoadSearch(pack, null, goal).from(start).end, "Closed: $closed")
++            assertEquals(DeskRoad.NONE, RoadSearch(pack, null, goal).from(lost).end, "Closed: $closed")
++        }
++    }
++
++    /** Of two asides one after the other neither has to play, so they make no way longer. */
++    @Test
++    fun whatNobodyHasSetCostsNoInput() = asFewAsThereAre(RoadDraft(Rng(SEED)).asides())
++
+     @Test
+     fun aMoveTheEngineRefusesIsNamedAndIsNoNo() {
+         val pack = RoadDraft(Rng(SEED)).dead(FEW)
+@@ -111,6 +130,23 @@ internal class RoadSearchTest {
+         assertEquals(fewest, road?.size)
+     }
+ 
++    /** Whoever puts the proof aside can still give it further on, and only then does he hear the last line. */
++    @Test
++    fun aProofThatWasPutAsideStaysOpen() = asFewAsThereAre(RoadDraft(Rng(SEED)).aside())
++
++    /** Nobody types or taps for it, so the way through it is no longer than another. */
++    @Test
++    fun aMessageThatGoesByItselfCostsNoInput() {
++        for (away in listOf(false, true)) asFewAsThereAre(RoadDraft(Rng(SEED)).unsent(away))
++    }
++
++    private fun asFewAsThereAre(pack: EpisodePack) {
++        val start = Vm.run(pack, World.start(title, pack))
++        val goal = pack.ops.lastIndex.dec()
++        val fewest = assertNotNull(AllRoads(pack, null, start).ops[goal])
++        assertEquals(fewest, RoadSearch(pack, null, RoadGoal(setOf(goal))).from(start).road?.size)
++    }
++
+     @Test
+     fun aWideEpisodeIsCrossedInTime() {
+         for (paired in listOf(true, false)) {
