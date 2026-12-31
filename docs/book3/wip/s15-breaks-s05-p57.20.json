@@ -1,0 +1,148 @@
+{
+ "mine": {
+  "20.1": [
+   "Back puts away every answer at once",
+   "app/src/main/kotlin/studio/app/book3/PanelStepScreen.kt",
+   "BackHandler { step.state.run { reply?.let(::putAway) } }",
+   "BackHandler { step.state.run { while (reply != null) reply?.let(::putAway) } }"
+  ],
+  "20.2": [
+   "Back closes the card and nothing is written down",
+   "app/src/main/kotlin/studio/app/book3/PanelStepScreen.kt",
+   "BackHandler { step.state.run { reply?.let(::putAway) } }",
+   "BackHandler { steps.done(step) }"
+  ],
+  "20.3": [
+   "the next answer begins where he had scrolled to in the one before",
+   "ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt",
+   "verticalScroll(key(reply) { rememberScrollState() })",
+   "verticalScroll(rememberScrollState())"
+  ],
+  "20.4": [
+   "with the tick the screen still says that his words stay on this phone",
+   "ui/settings/src/main/kotlin/studio/ui/settings/panel/AfterEpisode.kt",
+   "words.text(wordsFate(state.ticked)),",
+   "words.text(P57AfterWords.WORDS_STAY),"
+  ],
+  "20.5": [
+   "skipping passes one question and the other two are still written as open",
+   "ui/settings/src/main/kotlin/studio/ui/settings/panel/AfterState.kt",
+   "for (question in passed) answered(question, null)",
+   "for (question in passed.take(1)) answered(question, null)"
+  ],
+  "20.6": [
+   "one list of read answers for both testers of a phone",
+   "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+   "private val seen = File(drawer, \"replies.jsonl\")",
+   "private val seen = File(folder, \"replies.jsonl\")"
+  ],
+  "20.7": [
+   "on a full phone the app falls when he puts the answer away",
+   "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+   "public fun read(reply: PanelReply): Unit = append(seen, \"\\n\" + reply.key())",
+   "public fun read(reply: PanelReply): Unit = seen.appendText(\"\\n\" + reply.key())"
+  ],
+  "20.8": [
+   "larger letters while he writes: the question begins again without his words",
+   "app/src/main/kotlin/studio/app/book3/PanelStepScreen.kt",
+   "            LaunchedEffect(step.state.question) { if (step.state.question == null) steps.done(step) }\n",
+   "            LaunchedEffect(step.state.question) { if (step.state.question == null) steps.done(step) }\n            androidx.compose.runtime.DisposableEffect(step) { onDispose { steps.done(step) } }\n"
+  ],
+  "20.9": [
+   "he is asked before he is answered",
+   "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
+   "        steps.take {\n            val replies = replies(id)",
+   "        steps.take { questions(id) }\n        steps.take {\n            val replies = replies(id)"
+  ],
+  "20.10": [
+   "the first evening of the next season counts as asked",
+   "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+   ".filter { it.at.season == at.season && it.at.episode == at.episode }",
+   ".filter { it.at.episode == at.episode }"
+  ],
+  "20.11": [
+   "the last answer is put away and the library does not come",
+   "app/src/main/kotlin/studio/app/book3/PanelStepScreen.kt",
+   "LaunchedEffect(step.state.reply) { if (step.state.reply == null) steps.done(step) }\n",
+   "LaunchedEffect(step.state.reply) { if (step.state.reply == null && step.title.value.isEmpty()) steps.done(step) }\n"
+  ],
+  "20.12": [
+   "a long answer pushes the button out of the screen",
+   "ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt",
+   "Modifier.weight(FILL, fill = false).verticalScroll(",
+   "Modifier.verticalScroll("
+  ],
+  "20.13": [
+   "he is asked about the evening before the last one",
+   "ui/settings/src/main/kotlin/studio/ui/settings/panel/AfterState.kt",
+   ".lastOrNull()\n",
+   ".firstOrNull()\n"
+  ],
+  "20.14": [
+   "with the first answer all of them count as read",
+   "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
+   "ReplyState(it) { one -> atDesk(id) { desk -> desk.read(one) } }",
+   "ReplyState(it) { _ -> atDesk(id) { desk -> for (each in it) desk.read(each) } }"
+  ],
+  "20.15": [
+   "the answer is put away and never written down (the wiring)",
+   "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
+   "ReplyState(it) { one -> atDesk(id) { desk -> desk.read(one) } }",
+   "ReplyState(it) { }"
+  ],
+  "20.16": [
+   "the answer lies over the story when the app comes back into it",
+   "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
+   "if (!returning) talk(id)",
+   "talk(id)"
+  ]
+ },
+ "s05": {
+  "S05.ui.0": [
+   [
+    "S05.ui.0 the button scrolls away with the words",
+    "ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt",
+    ".verticalScroll(key(reply) { rememberScrollState() })",
+    ""
+   ]
+  ],
+  "S05.ui.1": [
+   [
+    "S05.ui.1 a second tap puts away the next answer too",
+    "ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt",
+    "        if (card != reply) return\n        read(card)\n        waiting = waiting - card",
+    "        read(reply ?: return)\n        waiting = waiting.drop(1)"
+   ]
+  ],
+  "S05.ui.2": [
+   [
+    "S05.ui.2 it is put away and not written down",
+    "ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt",
+    "        read(card)\n",
+    ""
+   ]
+  ],
+  "S05.app.0": [
+   [
+    "S05.app.0 Back leaves the app",
+    "app/src/main/kotlin/studio/app/book3/PanelStepScreen.kt",
+    "            BackHandler { step.state.run { reply?.let(::putAway) } }\n",
+    ""
+   ]
+  ],
+  "S05.app.1": [
+   [
+    "S05.app.1 it counts as read when it is shown",
+    "ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt",
+    "    val words = Studio.lexicon\n",
+    "    androidx.compose.runtime.LaunchedEffect(reply) { state.shown(reply) }\n    val words = Studio.lexicon\n"
+   ],
+   [
+    "S05.app.1 (its other half)",
+    "ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt",
+    "    public fun putAway(card",
+    "    internal fun shown(card: PanelReply): Unit = read(card)\n\n    public fun putAway(card"
+   ]
+  ]
+ }
+}

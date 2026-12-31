@@ -1,0 +1,422 @@
+base 1cbb6ef8b82f0889f80eebd7f5589f6011fac83f (book3/s05) · for S05 · tests for breaks nobody noticed. THREE of them are red on the untouched code on purpose (faults of the code): aBackBeforeTheAnswerIsOnTheScreenDoesNotPutItAway, backAtAQuestionChangesNothingBehindIt, whatHePutAwayOnAFullPhoneIsWrittenDownWhenThereIsRoom
+diff --git a/app/src/test/kotlin/studio/app/book3/PanelTwoAnswersTest.kt b/app/src/test/kotlin/studio/app/book3/PanelTwoAnswersTest.kt
+new file mode 100644
+index 000000000..617b01dda
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/PanelTwoAnswersTest.kt
+@@ -0,0 +1,218 @@
++package studio.app.book3
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.AnnotatedString
++import kotlinx.coroutines.runBlocking
++import org.junit.runner.RunWith
++import org.robolectric.Robolectric
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.app.MINI_ID
++import studio.app.StudioActivity
++import studio.app.TestPacks
++import studio.app.nodes
++import studio.app.shows
++import studio.app.tap
++import studio.engine.world.EpisodeKey
++import studio.kernel.SeasonId
++import studio.panel.PanelDay
++import studio.panel.PanelDesk
++import studio.panel.PanelFile
++import studio.panel.PanelLine
++import studio.panel.PanelNow
++import studio.panel.PanelRecord
++import studio.panel.PanelReply
++import studio.panel.lineAt
++import studio.script.model.words.P57AfterWords
++import studio.script.model.words.P57Words
++import java.io.File
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** Two answers, a question after them, a Back at the wrong moment and an app that is built anew. Broken by S15. */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    sdk = [Config.NEWEST_SDK],
++    application = PanelTwoAnswersTest.Answered::class,
++    qualifiers = "w360dp-h568dp-mdpi",
++)
++internal class PanelTwoAnswersTest : PanelScreens() {
++    class Answered : SealedApp() {
++        val both by lazy {
++            val key = EpisodeKey(MINI_ID, SeasonId("s1"), ONE)
++            val start = assertNotNull(runBlocking { TestPacks().episode(key) }.getOrNull()).lineAt(ONE)
++            listOf(FIRST, THEN).map { PanelReply(start, until = LAST_LINE, clock = "21:14", text = it) }
++        }
++
++        override fun replies() = both
++    }
++
++    /** What another start of the app would still have to tell him, read from the disk alone. */
++    private fun unread(): List<String> {
++        val build = (app as Answered).both
++        val desk = PanelDesk(File(app.folder, MINI_ID.value), app.mini.mark, { null }) { PanelNow(PanelDay(ONE), 0) }
++        return desk.replies(build).map { it.text }
++    }
++
++    private fun comesInOnce() =
++        start { activity ->
++            await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
++            comesIn(activity)
++            await { activity.inLibrary }
++        }
++
++    private fun wasLost() =
++        start { activity ->
++            await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
++            comesIn(activity)
++            await { activity.inLibrary }
++            checkNotNull(activity.host).open(MINI_ID)
++            saysItLostHim(activity)
++        }
++
++    private fun finishesAnEpisode() {
++        val page = app.folder.walk().single { it.name == "page.jsonl" }
++        val end = PanelRecord.Finished(PanelLine(ONE, ONE, ONE, ONE), PanelDay(ONE))
++        page.appendText(checkNotNull(PanelFile.read(page.readText())?.lineFor(end)))
++    }
++
++    private fun back(activity: StudioActivity) {
++        activity.onBackPressedDispatcher.onBackPressed()
++        frames.step()
++    }
++
++    @Test
++    fun oneBackPutsAwayOneAnswerAndTheOtherIsThereTomorrow() {
++        wasLost()
++        start { activity ->
++            await { activity.shows(FIRST) }
++            back(activity)
++            await { activity.shows(THEN) }
++            assertFalse(activity.shows(FIRST) || activity.inLibrary)
++            await { unread() != listOf(FIRST, THEN) }
++            assertEquals(listOf(THEN), unread())
++        }
++    }
++
++    /** While his title is being read there is nothing on the screen, and a Back can fall into that moment. */
++    @Test
++    fun aBackBeforeTheAnswerIsOnTheScreenDoesNotPutItAway() {
++        wasLost()
++        start { activity ->
++            var early = false
++            repeat(SOME_FRAMES) {
++                val waits = activity.onBackPressedDispatcher.hasEnabledCallbacks() && !activity.shows(FIRST)
++                if (!early && waits && app.graph.panel?.steps?.now?.value is PanelStep.Answers) {
++                    back(activity)
++                    early = true
++                }
++                Thread.sleep(1)
++                frames.step()
++            }
++            assertTrue(early, "the answer stood there at once")
++            assertEquals(listOf(FIRST, THEN), unread())
++            await { activity.shows(FIRST) }
++        }
++    }
++
++    @Test
++    fun whatIsAnsweredComesBeforeWhatIsAsked() {
++        wasLost()
++        finishesAnEpisode()
++        val asked = inTitle.text(P57AfterWords.AFTER_NEXT)
++        start { activity ->
++            await { activity.shows(FIRST) || activity.shows(asked) }
++            assertTrue(activity.shows(FIRST))
++            back(activity)
++            await { activity.shows(THEN) }
++            back(activity)
++            await { activity.shows(asked) }
++            activity.tap(inTitle.text(P57AfterWords.AFTER_SKIP))
++            await { activity.inLibrary }
++        }
++    }
++
++    /** On its side the phone is only 360 high. The way out is there too. */
++    @Test
++    @Config(qualifiers = "w568dp-h360dp-land-mdpi")
++    fun onItsSideTheWayOutIsThereToo() {
++        RuntimeEnvironment.setFontScale(LETTERS)
++        wasLost()
++        start { activity ->
++            await { activity.shows(FIRST) }
++            val read = inTitle.text(P57AfterWords.REPLY_READ)
++            val out =
++                activity
++                    .nodes()
++                    .single { node ->
++                        node.config
++                            .getOrNull(SemanticsProperties.Text)
++                            .orEmpty()
++                            .any { it.text == read }
++                    }.boundsInRoot
++            assertTrue(out.height >= TARGET && out.top >= 0f && out.bottom <= LOW, "$out")
++        }
++    }
++
++    /** The page of the title lies under the question after an evening. What he cannot see must not change. */
++    @Test
++    fun backAtAQuestionChangesNothingBehindIt() {
++        comesInOnce()
++        val asked = inTitle.text(P57AfterWords.AFTER_NEXT)
++        start { activity ->
++            await { activity.inLibrary }
++            val host = checkNotNull(activity.host)
++            host.open(MINI_ID)
++            seesTheRing(activity)
++            finishesAnEpisode()
++            host.exit { host.detail.value = MINI_ID }
++            await { activity.shows(asked) && host.detail.value == MINI_ID }
++            elapse(SECOND_MS)
++            back(activity)
++            elapse(SECOND_MS)
++            assertFalse(activity.isFinishing)
++            assertTrue(!activity.shows(asked) || host.detail.value == MINI_ID, "the page under the question went away")
++        }
++    }
++
++    @Test
++    fun whatHeWritesIsStillThereWhenHisLettersGrow() {
++        comesInOnce()
++        finishesAnEpisode()
++        Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
++            await { owner.get().shows(inTitle.text(P57AfterWords.AFTER_NEXT)) }
++            owner.get().tap(inTitle.text(P57AfterWords.AFTER_MAYBE))
++            await { owner.get().shows(inTitle.text(P57AfterWords.AFTER_HARDEST)) }
++            owner.get().tap(inTitle.text(P57AfterWords.AFTER_PACE))
++            await { owner.get().shows(inTitle.text(P57AfterWords.AFTER_REMEMBER)) }
++            val field =
++                owner.get().nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.SetText)?.action }
++            assertTrue(field(AnnotatedString(WROTE)))
++            frames.step()
++            owner.recreate()
++            await { owner.get().shows(inTitle.text(P57AfterWords.AFTER_REMEMBER)) }
++            val written =
++                owner.get().nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.EditableText)?.text }
++            assertEquals(listOf(WROTE), written.toList())
++        }
++    }
++
++    private companion object {
++        const val ONE = 1
++        const val LAST_LINE = 10_000
++        const val SOME_FRAMES = 300
++        const val SECOND_MS = 1_000L
++        const val LETTERS = 2f
++        const val TARGET = 48f
++        const val LOW = 360
++        const val WROTE = "The letter under the stairs"
++        const val THEN = "And this is the second thing."
++        val FIRST = List(8) { "This is sentence $it of what the writer has to say." }.joinToString(" ")
++    }
++}
+diff --git a/panel/src/test/kotlin/studio/panel/AnswerPutAwayTest.kt b/panel/src/test/kotlin/studio/panel/AnswerPutAwayTest.kt
+new file mode 100644
+index 000000000..0ef65baad
+--- /dev/null
++++ b/panel/src/test/kotlin/studio/panel/AnswerPutAwayTest.kt
+@@ -0,0 +1,78 @@
++package studio.panel
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import studio.script.model.seal.BuildMark
++import java.io.File
++import kotlin.test.assertEquals
++
++/** An answer of the writer, and the three questions, on the disk. Broken by S15: no other test noticed these. */
++class AnswerPutAwayTest {
++    @get:Rule
++    val disk: TemporaryFolder = TemporaryFolder()
++
++    private val folder by lazy { File(disk.root, "panel") }
++    private val mark = mark(ONE)
++    private val today = PanelNow(PanelDay(SOME_DAY), HOUR_MS)
++    private val answer = PanelReply(at(ONE), until = MANY, clock = "21:14", text = "We changed the hint.")
++
++    private fun mark(seed: Int) = BuildMark.create(ByteArray(BuildMark.LENGTH) { (it * seed).toByte() })
++
++    private fun nextStart(who: BuildMark = mark) = PanelDesk(folder, who, ShownLine(MiniTitle::script)) { today }
++
++    private fun at(line: Int) = PanelLine(season = ONE, episode = ONE, line, edition = ONE)
++
++    private fun lost(who: BuildMark = mark) =
++        nextStart(who).apply {
++            agree(PanelYes(promise = ONE, counts = ONE, day = today.day))
++            lost(at(FEW), LostWhy.WHO)
++        }
++
++    /** The phone has no room left for this one file. */
++    private val full by lazy { File(File(folder, mark.value), "replies.jsonl") }
++
++    @Test
++    fun twoOnOnePhoneEachReadTheirOwnAnswer() {
++        val other = mark(FEW)
++        lost()
++        lost(other)
++        nextStart().read(answer)
++        assertEquals(emptyList(), nextStart().replies(listOf(answer)))
++        assertEquals(listOf(answer), nextStart(other).replies(listOf(answer)), "the other one has not read it")
++    }
++
++    @Test
++    fun aFullPhoneLetsHimPastTheAnswer() {
++        val desk = lost()
++        full.mkdirs()
++        desk.read(answer)
++        assertEquals(listOf(answer), nextStart().replies(listOf(answer)), "it could not be written down")
++    }
++
++    /** The page, his words and his tap are written as soon as there is room. */
++    @Test
++    fun whatHePutAwayOnAFullPhoneIsWrittenDownWhenThereIsRoom() {
++        val desk = lost()
++        full.mkdirs()
++        desk.read(answer)
++        full.delete()
++        desk.answered(at(MANY), AfterQuestion.HARDEST, null)
++        assertEquals(emptyList(), nextStart().replies(listOf(answer)))
++    }
++
++    @Test
++    fun theFirstEveningOfTheNextSeasonIsAskedAboutToo() {
++        val desk = lost()
++        for (question in AfterQuestion.entries) desk.answered(at(MANY), question, null)
++        assertEquals(emptyList(), nextStart().open(at(MANY)))
++        assertEquals(AfterQuestion.entries, nextStart().open(at(MANY).copy(season = FEW)))
++    }
++
++    private companion object {
++        const val ONE = 1
++        const val FEW = 3
++        const val MANY = 9
++        const val SOME_DAY = 20_000
++    }
++}
+diff --git a/ui/settings/src/test/kotlin/studio/ui/settings/panel/AnswerTouchTest.kt b/ui/settings/src/test/kotlin/studio/ui/settings/panel/AnswerTouchTest.kt
+new file mode 100644
+index 000000000..0cac06a06
+--- /dev/null
++++ b/ui/settings/src/test/kotlin/studio/ui/settings/panel/AnswerTouchTest.kt
+@@ -0,0 +1,107 @@
++package studio.ui.settings.panel
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.semantics.SemanticsActions
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.kernel.Lexicon
++import studio.panel.AfterAnswer
++import studio.panel.AfterQuestion
++import studio.panel.PanelLine
++import studio.panel.PanelReply
++import studio.script.model.Words
++import studio.script.model.words.P57AfterWords
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.Studio
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** The answer and the three questions under a thumb, 360 x 568 and letters 2.0. Broken by S15. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h568dp-mdpi")
++@Suppress("MagicNumber") // Fixed sample screens.
++internal class AnswerTouchTest {
++    private val at = PanelLine(season = 1, episode = 2, line = 40, edition = 1)
++
++    private fun answer(
++        clock: String,
++        sentences: Int = 12,
++    ) = PanelReply(at, clock = clock, text = List(sentences) { "Sentence $it says what we did." }.joinToString(" "))
++
++    @Composable
++    private fun card(state: ReplyState) {
++        val ground = Modifier.fillMaxSize().background(Studio.colors.surface0)
++        Box(ground.padding(Studio.dimens.space12), Alignment.Center) { Reply(state) }
++    }
++
++    /** He has read the first one to its end. The second one begins with its day and not in its middle. */
++    @Test
++    fun theNextAnswerBeginsAtItsTop() {
++        val first = answer("21:14")
++        val state = ReplyState(listOf(first, answer("22:00"))) {}
++        SmallPhone.open("en", { card(state) }) {
++            down()
++            state.putAway(first)
++            settle()
++            val head = stops(merged = false).single { "Day 2, 22:00" in it.texts() }
++            assertEquals(head.size.height.toFloat(), head.boundsInRoot.height, "its first line is out of sight")
++        }
++    }
++
++    /** What the screen says about his own words has to be true in the moment in which he taps. */
++    @Test
++    fun withTheTickItSaysThatHisWordsGo() {
++        val state = AfterState(listOf(AfterQuestion.REMEMBER), { _, _ -> }) { _, _ -> }
++        SmallPhone.open("en", { AfterEpisode(state) }) {
++            fun said() = stops(merged = false).flatMap { it.texts() }
++            assertTrue(words(P57AfterWords.WORDS_STAY) in said())
++            val tick = stops().single { it.isButton && words(P57AfterWords.WORDS_TICK) in it.texts() }
++            assertEquals(true, tick.config[SemanticsActions.OnClick].action?.invoke())
++            settle()
++            assertTrue(state.ticked)
++            assertTrue(words(P57AfterWords.WORDS_GO) in said() && words(P57AfterWords.WORDS_STAY) !in said())
++        }
++    }
++
++    /** Another language needs twice the room. Whatever leads on stays whole and can be reached. */
++    @Test
++    fun wordsTwiceAsLongStillLetHimOn() {
++        val long = Lexicon(Words.of("hi-Latn").snapshot().mapValues { (_, line) -> "$line $line" })
++
++        fun look(
++            name: String,
++            out: String,
++            screen: @Composable () -> Unit,
++        ) = SmallPhone.open(
++            "hi-Latn",
++            { CompositionLocalProvider(LocalStudioLexicon provides long, screen) },
++        ) {
++            save("twice-$name-top")
++            down()
++            save("twice-$name-end")
++            val button = stops().single { it.isButton && long.text(out) in it.texts() }
++            val place = button.boundsInRoot
++            assertTrue(place.height >= 48f && place.top >= 0f && place.bottom <= SmallPhone.HIGH, "$name: $place")
++            assertEquals(button.size.height.toFloat(), place.height, "$name is cut")
++        }
++        look("reply", P57AfterWords.REPLY_READ) { card(ReplyState(listOf(answer("21:14", sentences = 1))) {}) }
++        look("reply-long", P57AfterWords.REPLY_READ) { card(ReplyState(listOf(answer("21:14"))) {}) }
++        for (question in AfterQuestion.entries) {
++            val state = AfterState(AfterQuestion.entries, { _, _ -> }) { _, _ -> }
++            if (question != AfterQuestion.NEXT_TONIGHT) state.choose(AfterAnswer.YES)
++            if (question == AfterQuestion.REMEMBER) state.choose(AfterAnswer.PACE)
++            state.words.setTextAndPlaceCursorAtEnd("The letter under the stairs. ".repeat(3).trim())
++            look("after-${question.name.lowercase()}", P57AfterWords.AFTER_SKIP) { AfterEpisode(state) }
++        }
++    }
++}

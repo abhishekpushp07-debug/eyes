@@ -1,5 +1,50 @@
 # S05's pockets, broken by S15
 
+## P57.20, 31 December 2026, base `1cbb6ef8b82f0889f80eebd7f5589f6011fac83f`
+
+**The named checks, unbroken** (log 011715-26523): AfterEpisodeTest 6, AfterShotsTest 3, PanelReplyTest 2: 11 tests, 0 failed. The pictures were compared and are unchanged; the one of the night at 1.5
+was looked at. With all of the panel (log 012404-31356): `:panel` 150 old tests, `:ui:settings` 50, `:app` 40 old ones, 0 failed.
+
+**Faults in the code itself**, each with a test that is red on the untouched code:
+
+1. **A Back that comes too early throws the answer away unseen, for good.** `BackHandler` (PanelStepScreen.kt:48) stands outside `InWordsOf`. While the title is still being read the screen is empty, and
+   a Back in that moment (two quick ones in a row would do) writes the answer down as read. `PanelTwoAnswersTest.aBackBeforeTheAnswerIsOnTheScreenDoesNotPutItAway`. How long the screen
+   is empty on a real phone was not measured.
+2. **Back at a question works on what lies behind it.** After an evening the page of the title lies under the question. Back closes that page, he sees nothing happen, and the question stays; the
+   answers got their own Back, the questions did not. `PanelTwoAnswersTest.backAtAQuestionChangesNothingBehindIt`. That the next Back then leaves the app was read and not run.
+3. **An answer that he put away on a full phone comes again**, although there is room by now. The page, his words and his tap are written then, the list of read answers is not (PanelDesk.kt:273).
+   `AnswerPutAwayTest.whatHePutAwayOnAFullPhoneIsWrittenDownWhenThereIsRoom`. Small.
+
+Still to run: 20.15, 20.16 and the five breaks of S05's own list.
+
+**Who calls it:** `PanelStepScreen` from PanelGate.kt:48, inside StudioActivity.kt:32; the steps come from `PanelHost.talk` (PanelHost.kt:108), called at a start (RootHost.kt:71), back in the library
+(PanelGate.kt, `Watched`) and between two evenings of an app of one title (SoloRoot.kt:34). The build gets the answers through `studioc seal --replies` (SealedReplies.kt:34). One half is called by nobody:
+`episodeToAskAbout(..., endingInSight)` is always false in the app (PanelHost.kt:138), so the half of AfterEpisodeTest.neverWhileTheEndingIsInSight that gives it a name proves nothing about
+the app. What keeps the question away from the ending is the calls above, and PanelLeavingTest.noQuestionCoversTheEndingWhenTheAppIsBuiltAnew looks at one of them.
+**When it finds nothing** it says nothing and the library comes at once: no answer, no question, a file that cannot be read, no invitation.
+**At 360 x 568 with letters 2.0 and words twice as long:** everything can be reached and nothing is cut (AnswerTouchTest.wordsTwiceAsLongStillLetHimOn, green; pictures `twice-*` in
+`ui/settings/build/small-phone`, looked at). The way out of an answer always stands there; "Skip" of the questions lies below the edge then, behind one scroll. On its side, 568 x 360, the way out stands
+there too (PanelTwoAnswersTest.onItsSideTheWayOutIsThereToo).
+
+| pocket | break in plain words | file and line | noticed by | the new test, red with it |
+|---|---|---|---|---|
+| P57.20 | 20.1 Back puts away every answer at once: the second one is never seen | PanelStepScreen.kt:48 | nobody | yes: PanelTwoAnswersTest.oneBackPutsAwayOneAnswerAndTheOtherIsThereTomorrow |
+| P57.20 | 20.2 Back closes the card and nothing is written down | PanelStepScreen.kt:48 | PanelReplyTest.backPutsItAwayToo | - |
+| P57.20 | 20.3 the next answer begins where he had scrolled to in the one before | Reply.kt:68 | nobody | yes: AnswerTouchTest.theNextAnswerBeginsAtItsTop |
+| P57.20 | 20.4 he ticks, and the screen still says that his words stay on this phone | AfterEpisode.kt:129 | AfterShotsTest.threeQuestionsAndTheReply (the picture) | yes, in words: AnswerTouchTest.withTheTickItSaysThatHisWordsGo |
+| P57.20 | 20.5 skipping passes one question, the others are open again tomorrow | AfterState.kt:70 | AfterEpisodeTest.oneTapPassesAllByAndIsRemembered, PanelScreensTest.heIsAskedOnTheNextStartAndNeverAgain | - |
+| P57.20 | 20.6 two testers, one phone: one list of read answers for both | PanelDesk.kt:33 | nobody | yes: AnswerPutAwayTest.twoOnOnePhoneEachReadTheirOwnAnswer |
+| P57.20 | 20.7 on a full phone the app falls when he puts the answer away | PanelDesk.kt:216 | nobody | yes: AnswerPutAwayTest.aFullPhoneLetsHimPastTheAnswer |
+| P57.20 | 20.8 his letters grow while he writes, and what he wrote is gone | PanelStepScreen.kt:57 | nobody | yes: PanelTwoAnswersTest.whatHeWritesIsStillThereWhenHisLettersGrow |
+| P57.20 | 20.9 he is asked before he is answered | PanelHost.kt:108 | nobody | yes: PanelTwoAnswersTest.whatIsAnsweredComesBeforeWhatIsAsked |
+| P57.20 | 20.10 the first evening of the next season counts as asked | PanelDesk.kt:191 | nobody | yes: AnswerPutAwayTest.theFirstEveningOfTheNextSeasonIsAskedAboutToo |
+| P57.20 | 20.11 the last answer is put away and the library does not come | PanelStepScreen.kt:47 | PanelReplyTest (2) | - |
+| P57.20 | 20.12 a long answer pushes the button out of the screen | Reply.kt:68 | PanelReplyTest.aLongAnswerStaysUntilHePutsItAwayAndTheWayOutIsAlwaysThere, SmallPhoneTest.aLongAnswerIsReadToItsEndAndPutAway | - |
+| P57.20 | 20.13 he is asked about the evening before the last one | AfterState.kt:27 | AfterEpisodeTest.neverWhileTheEndingIsInSight | - |
+| P57.20 | 20.14 he puts the first answer away, and all of them count as read | PanelHost.kt:111 | nobody | yes: PanelTwoAnswersTest.oneBackPutsAwayOneAnswerAndTheOtherIsThereTomorrow |
+
+## Before it, 30 December 2026
+
 Base `5302255369c7bc657ed39c42a23359a188471108`. State at the stop line of 30 December 2026, 20:35 UTC. Every "yes" and "nobody" below was seen in a run;
 what was only read says so. All breaks with their text: `s15-breaks-s05.json`. Every break is out of the tree again.
 
