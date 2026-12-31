@@ -18,18 +18,18 @@ internal object StorySamples {
     const val WORDS = "Never sleeping again."
     private val table = Picture(AssetId("img/table"), 0.74f, "A cup and a letter on a table")
     private val night = Picture(AssetId("img/night"), 0.56f, "Roofs at night")
-    private val life = StoryLife(190, 1_440, "08:10")
+    private val life = StoryLife(190, 1_440, "this morning, 08:10")
 
     val ann =
         StoryFace(
             ANN,
-            by("Ann Verghese", "08:10"),
+            by("Ann Verghese", "last night, 23:40"),
             life,
             Said(WORDS, table),
-            persistentListOf(by("Kabir", "23:50"), by("Ben", "00:02")),
+            persistentListOf(by("Kabir", "23:50"), by("Ben", "00:02").copy(day = "Today")),
         )
     val note = CommentFace("note", by("Ben", "00:03"), "Me neither.", take = Take.KEEP)
-    val ben = StoryFace("ben", by("Ben", "11:58"), life.copy(left = 40), Said("", night))
+    val ben = StoryFace("ben", by("Ben", "this morning, 11:58"), life.copy(left = 40), Said("", night))
     val mira =
         StoryFace(
             "mira",

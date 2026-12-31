@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import studio.engine.query.InteractionView
+import studio.engine.query.isSilent
 import studio.engine.session.SessionState
 import studio.script.model.LexKeys
 import studio.script.model.ir.OpContext
@@ -61,7 +62,7 @@ internal fun installedQuestion(
     val aside = state.overlay?.pinned == true
     val prompt = installation.askedAtTheBar(state)
     val kind = prompt?.tool.orEmpty()
-    val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
+    val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked, installation.isSilent(prompt))
     val shut = LocalShutPhone.current != null
     val tool = installation.toolLabel(kind, prompt?.prompt.orEmpty())
     val dismiss = { if (prompt != null) seen.value += prompt.index }
@@ -74,10 +75,7 @@ internal fun installedQuestion(
     // The glass has asked for the code. No card asks for it again on the phone that it opened.
     if (shut) SideEffect(dismiss)
     seen.keeps(prompt, state)
-    // Under an open call nobody would see it, and it would take the first Back away from the call.
-    val covered = shut || LocalCallPlace.current?.open == true
-    val fresh =
-        prompt?.takeIf { !covered && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
+    val fresh = installation.read(prompt?.takeIf { !shut && state.modal == null && it.index !in seen.value })
     val intro = toIntroduce(fresh, state.current, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
@@ -92,9 +90,7 @@ internal fun installedQuestion(
                     bar?.takeIf { state.modal == null },
                     initiallyExpanded = offer && pulse.earned,
                     opened = dismiss,
-                    actions = {
-                        questionActions(tool.takeIf { kind.isNotBlank() }, offer, pulse) { open(it ?: kind) }
-                    },
+                    actions = { installation.questionActions(kind, tool, offer, pulse, open) },
                     content = content,
                 )
             }
@@ -123,26 +119,35 @@ private fun MutableState<Set<Int>>.keeps(
     }
 }
 
+/** What he can have read. Under an open call nobody would see it, and it would take the first Back away from the call. */
+@Composable
+private fun PhoneInstallation.read(fresh: InteractionView?): InteractionView? {
+    val covered = LocalCallPlace.current?.open == true
+    return fresh?.takeIf { !covered && hasReadOn(it) }
+}
+
 /** Not in a scene, not under a lock, not while he has put it aside, and not where the composer asks it already. */
 @Composable
 private fun PhoneInstallation.askedAtTheBar(state: PhoneUiState<AppRoute>): InteractionView? =
     currentTool(state)?.takeIf { !state.away && state.overlay?.pinned != true }
 
-/** [open] is given the card of all answers, or nothing for the tool itself. */
+/** The tool itself, the card of all answers once it is earned, and where silence counts the word for it. */
 @Composable
-private fun questionActions(
-    tool: String?,
+private fun PhoneInstallation.questionActions(
+    kind: String,
+    tool: String,
     offer: Boolean,
     pulse: OptionPulse,
-    open: (String?) -> Unit,
+    open: (String) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
-        if (tool != null) QuietButton(tool, { open(null) }, Modifier.weight(ACTION_WIDTH))
+        if (kind.isNotBlank()) QuietButton(tool, { open(kind) }, Modifier.weight(ACTION_WIDTH))
         if (offer) {
             val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
             QuietButton(options, { open(CARD) }, Modifier.weight(ACTION_WIDTH).then(pulse.layer))
         }
     }
+    sayNothing(owner)
 }
 
 @Composable
@@ -168,12 +173,18 @@ internal fun rememberSeenIntros(installation: PhoneInstallation): MutableState<S
 
 @Composable
 private fun PhoneInstallation.currentTool(state: PhoneUiState<AppRoute>): InteractionView? {
-    val questions = remember(owner) { owner.state.map { it.visibleTool() }.distinctUntilChanged() }
-    val current by questions.collectAsState(owner.state.value.visibleTool())
+    val questions = remember(owner) { owner.state.map { it.atTheBar() }.distinctUntilChanged() }
+    val current by questions.collectAsState(owner.state.value.atTheBar())
     return current?.takeIf { state.showsPhoneStatus && !inComposer(it, state) }
 }
 
-/** The sheet lies over the line that asks. It comes when he can have read it, and never under a reading finger. */
+private fun PhoneInstallation.isSilent(prompt: InteractionView?): Boolean =
+    prompt != null && owner.state.value.isSilent(prompt.index)
+
+/**
+ * The sheet lies over the line that asks. It comes when he can have read it, and never under a reading finger. It leads to a
+ * tool and nowhere else, so where silence is an answer too the line alone says all of it.
+ */
 @Composable
 private fun PhoneInstallation.hasReadOn(prompt: InteractionView): Boolean {
     var ready by remember(owner, prompt.index) { mutableStateOf(owner.state.value.hasRead) }
@@ -182,7 +193,7 @@ private fun PhoneInstallation.hasReadOn(prompt: InteractionView): Boolean {
         owner.state.first { it.hasRead }
         ready = true
     }
-    return ready && !aloud
+    return ready && !aloud && !isSilent(prompt)
 }
 
 private val SessionState.hasRead get() = director.readUntilMs == NO_TIME

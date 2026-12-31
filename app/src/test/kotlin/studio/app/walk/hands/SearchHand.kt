@@ -18,6 +18,7 @@ import studio.script.model.ir.CommentTarget
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PostTarget
 import studio.script.model.ir.Target
+import kotlin.math.abs
 
 /**
  * Types a word: as the answer itself, or to find the row of a message, which it takes and confirms. What stands in a paper
@@ -70,9 +71,15 @@ internal object SearchHand : Hand {
             asked.title.cast.threads
                 .single { it.id == target.thread }
                 .title
-        val row = find("a found message") { row -> row.tells(chat) && row.words.any { phrase in Fold.normalize(it) } }
+        val isFound = { row: Seen -> row.tells(chat) && row.words.any { phrase in Fold.normalize(it) } }
         val use = asked.words.text(LexKeys.EVIDENCE_USE)
-        press(await("the button beside the message") { shown.firstOrNull { it.says(use) && it.isBeside(row) } })
+        press(
+            find("the button of the found message") {
+                it.says(use) &&
+                    shown.any { row -> isFound(row) && it.isOf(row) }
+            },
+        )
+        pause(OPENING)
         confirm(asked)
     }
 
@@ -84,5 +91,9 @@ internal object SearchHand : Hand {
         return (bubble?.body as? Body.Text)?.text ?: throw Lost("Row $row of the conversation has no words to look for")
     }
 
-    private fun Seen.isBeside(row: Seen) = bounds.center.y in row.bounds.top..row.bounds.bottom
+    /** Beside its line, or right under it where the letters are large. */
+    private fun Seen.isOf(row: Seen) =
+        bounds.center.y in row.bounds.top..row.bounds.bottom || abs(bounds.top - row.bounds.bottom) < NEAR
+
+    private const val NEAR = 2f
 }

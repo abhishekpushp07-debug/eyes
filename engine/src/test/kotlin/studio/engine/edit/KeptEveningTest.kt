@@ -1,17 +1,8 @@
 package studio.engine.edit
 
 import kotlinx.serialization.json.JsonObject
-import studio.engine.MemoryFileSpace
-import studio.engine.SamplePacks
-import studio.engine.SaveRig
-import studio.engine.casefile.Answers
 import studio.engine.query.Cases
-import studio.engine.query.argumentView
-import studio.engine.save.AtomicStore
-import studio.engine.session.Intent
-import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
-import studio.engine.vm.Input
 import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -78,74 +69,10 @@ internal class KeptEveningTest {
         return EpisodePack(script.header, script.ops, listOf(case), direction = script.direction + asked).withHashes()
     }
 
-    private inner class Phone(
+    private fun phone(
         before: List<Op> = lines,
         wanted: String = "Bring the lamp",
-    ) : AutoCloseable {
-        private val pack = pack(before, wanted)
-        private val rig =
-            SaveRig(AtomicStore(MemoryFileSpace()), title.manifest.id, SamplePacks { _, _ -> title to pack })
-        private var session = rig.open()
-        val frame: SessionState get() = session.state.value
-
-        /** The papers on his board, what the whole table offers of [thread], and the table that was refused last. */
-        val board get() = checkNotNull(Cases.board(frame)).papers.map { it.target }
-        val table get() = Cases.refused(session, frame)?.papers?.toList()
-
-        init {
-            look()
-        }
-
-        fun offered(thread: ThreadId = well) =
-            checkNotNull(session.argumentView(frame, checkNotNull(frame.interaction)))
-                .evidence
-                .mapNotNull { (target) -> (target as? Target.Message)?.takeIf { it.thread == thread }?.fragment }
-
-        fun look(at: OpContext = open) {
-            act(Intent.Unlock())
-            act(Intent.Focus(at))
-        }
-
-        private fun act(intent: Intent) {
-            session.intent(intent)
-            rig.time.advance(0)
-        }
-
-        fun until(there: SessionState.() -> Boolean) {
-            repeat(5_000) { if (!frame.there()) rig.time.advance(100) }
-            check(frame.there()) { frame.view.revealed }
-        }
-
-        fun keep(seq: Int = message) = act(Intent.Play(Input.SavePin(well, frame.view.sources(open, seq).last())))
-
-        fun openAgain() {
-            rig.close(session)
-            session = rig.open()
-            look()
-            until { interaction != null }
-        }
-
-        /** Whether the table could be said, and how often the listener was not satisfied with it. */
-        fun lay(vararg papers: Target): Pair<Boolean, Int> {
-            var weak = 0
-            val said = Cases.lay(session, frame, null, papers.toList()) { weak++ }
-            rig.time.advance(5_000)
-            return said to weak
-        }
-
-        fun tables() = session.journal.inputs.count { it is Input.Submit }
-
-        /** What the case file says that he laid. */
-        fun told(): String {
-            val given = Answers(title, checkNotNull(frame.view.pack), frame.view, emptyList()).read().single()
-            return given.answer.said
-        }
-
-        override fun close() {
-            rig.close(session)
-            rig.close()
-        }
-    }
+    ) = EveningPhone(pack(before, wanted))
 
     private val held = true to 0
     private val missed = true to 1
@@ -154,10 +81,10 @@ internal class KeptEveningTest {
     /** The words he took before they were changed are a paper of his, beside the message as the chat shows it. */
     @Test
     fun whoKeptItBeforeTheChangeSolvesTheCaseWithTheOldWords() =
-        Phone().use { phone ->
+        phone().use { phone ->
             phone.until { view.revealed == message }
-            phone.keep()
-            phone.until { interaction != null }
+            phone.keep(message)
+            phone.untilAsked()
             val old = paper("Bring the lamp")
             assertEquals(listOf<Target>(old), phone.board)
             val shown = listOf("The gate is open", "Bring the rope", "Nobody saw us", "Bring the lamp")
@@ -180,10 +107,10 @@ internal class KeptEveningTest {
     @Test
     fun whoKeptItAfterTheChangeOrNotAtAllHasOnlyTheNewWords() {
         for (kept in listOf(listOf<Target>(paper("Bring the rope")), emptyList())) {
-            Phone().use { phone ->
+            phone().use { phone ->
                 phone.until { view.revealed == message.inc() }
-                if (kept.isNotEmpty()) phone.keep()
-                phone.until { interaction != null }
+                if (kept.isNotEmpty()) phone.keep(message)
+                phone.untilAsked()
                 assertEquals(kept, phone.board)
                 assertEquals(listOf("The gate is open", "Bring the rope", "Nobody saw us"), phone.offered())
                 assertEquals(refused, phone.lay(paper("Bring the lamp")))
@@ -203,8 +130,8 @@ internal class KeptEveningTest {
     @Test
     fun aRefusedPaperIsNotTheChangedMessageThatOnceSaidTheSame() {
         val same = lines.take(4) + Op.Say(cal.id, Body.Text("Bring the lamp"), dusk + 3)
-        Phone(same, "The gate is open").use { phone ->
-            phone.until { interaction != null }
+        phone(same, "The gate is open").use { phone ->
+            phone.untilAsked()
             val still = paper("Bring the lamp", row = 4)
             assertEquals(missed, phone.lay(still))
             assertEquals(listOf<Target>(still), phone.table)
@@ -216,14 +143,14 @@ internal class KeptEveningTest {
     fun whatHeKeptOfOneChatIsNoPaperOfAnother() {
         val there = OpContext.InThread(yard)
         val other = listOf(Op.Enter(there), Op.Say(cal.id, Body.Text("Nothing here"), dusk + 4), Op.Enter(open))
-        Phone(lines + other).use { phone ->
+        phone(lines + other).use { phone ->
             phone.until { view.revealed == message }
-            phone.keep()
+            phone.keep(message)
             phone.until { view.revealed == lines.size.dec() }
             phone.look(there)
             phone.until { view.revealed == lines.size }
             phone.look()
-            phone.until { interaction != null }
+            phone.untilAsked()
             assertEquals(listOf("Last winter", "Last spring", "Nothing here"), phone.offered(yard))
             assertEquals(refused, phone.lay(paper("Bring the lamp", thread = yard)))
             assertEquals(held, phone.lay(paper("Bring the lamp")))

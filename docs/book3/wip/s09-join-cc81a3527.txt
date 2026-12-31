@@ -1,0 +1,8 @@
+mount | exit 0 · no test ran · log build/book3-logs/171824-22164.log | 12s
+sim | exit 0 · 395 tests, 0 failed, 1 skipped · pure modules only · log build/book3-logs/171836-22367.log | 414s
+social | exit 0 · 211 tests, 0 failed, 0 skipped · log build/book3-logs/172530-23277.log | 88s
+phone | exit 0 · 705 tests, 0 failed, 0 skipped · log build/book3-logs/172658-23500.log | 94s
+surfaces | exit 1 · 1355 tests, 1 failed, 0 skipped · log build/book3-logs/172832-25037.log | 285s
+app | exit 1 · 449 tests, 1 failed, 4 skipped · log build/book3-logs/173318-25334.log | 1215s
+RED surfaces | studio.surfaces.ChannelSheetShotsTest | twoWaysAndFourOnANarrowPhone | java.lang.AssertionError: Roborazzi: /home/user/w/l/surfaces/src/test/snapshots/channel-two-w360dp-h640dp-notnight-1.5.png is changed. See the compare image at 
+RED app | studio.app.A11yAuditTest | doubleText | java.util.NoSuchElementException: Collection contains no element matching the predicate.

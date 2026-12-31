@@ -6,7 +6,9 @@ import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.kernel.SourceRef
 import studio.kernel.StoryInstant
+import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.PinBinding
 import studio.script.compiler.bind.fileDeclarations
@@ -80,6 +82,15 @@ internal class FeedThings(
     private val changes = FeedChanges(input, lines, places).byMessage
     private val reels = rows.filterIsInstance<Reel>().groupBy({ it.clip }, { it.at })
     private val sent = sent()
+
+    /** The words of each line. A pin that shows a thing of a feed says no more than the thing, and is asked for beside it. */
+    private val said by lazy {
+        val pins = shown.map { (pin) -> pin.pin.id }
+        input.tree.episodes
+            .flatMap { it.ast?.items.orEmpty() }
+            .filterNot { it is Item.Pin && it.id in pins }
+            .map { it.ref to Fold.normalize(it.said()).split(' ').toSet() }
+    }
     private val shown: List<Pair<PinBinding, FeedThing>> =
         input.tree.episodes.flatMap { tree ->
             tree.bindings.overrides.pins.values
@@ -122,6 +133,23 @@ internal class FeedThings(
             is RegionAt -> reel(answer.clip)
             else -> emptyList()
         }.takeIf { things -> things.any { it.isFleeting || holds(it) } }.orEmpty()
+
+    /**
+     * What in a feed says these [words], in any order, when nothing else before the question [asked] does: then they go with
+     * it. Words that everybody uses are no knowledge.
+     */
+    fun saying(
+        words: String,
+        asked: SourceRef?,
+    ): List<FeedThing> {
+        val told = Fold.normalize(words).split(' ').filterNot { it in EverydayWords }
+        if (told.isEmpty()) return emptyList()
+        val from = said.takeWhile { (ref) -> ref != asked }.filter { (_, all) -> all.containsAll(told) }
+        val feeds = from.map { (ref) -> episode(ref)?.place(ref)?.let(lines::line)?.takeIf(lines::inFeed) }
+        return if (null in feeds) emptyList() else feeds.filterNotNull().map(::thing)
+    }
+
+    private fun episode(ref: SourceRef) = input.episodes.find { ref in it.sources.refs }
 
     /** Every line that brings an [answer] of another kind. None when he has it from the start, or never. */
     fun brought(

@@ -1,0 +1,107 @@
+# base 23c2a4ae4 · SocialNextEveningTest, RED for a real fault: last night's post is refused as an answer when tonight's table names it again (Attend.kt, standsOnPage). Idea, untested: count only rows with it.at.episode == this episode. Not linted
+diff --git a/engine/src/test/kotlin/studio/engine/social/SocialNextEveningTest.kt b/engine/src/test/kotlin/studio/engine/social/SocialNextEveningTest.kt
+new file mode 100644
+index 000000000..250042869
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/social/SocialNextEveningTest.kt
+@@ -0,0 +1,100 @@
++package studio.engine.social
++
++import kotlinx.coroutines.launch
++import studio.engine.MemoryFileSpace
++import studio.engine.SamplePacks
++import studio.engine.SaveRig
++import studio.engine.director.Pace
++import studio.engine.query.submitAnswer
++import studio.engine.save.AtomicStore
++import studio.engine.session.Intent
++import studio.engine.session.SessionStatus
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.PostTarget
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.SysEvent
++import studio.script.model.ir.Target
++import studio.script.model.story.Edit
++import studio.script.model.story.EditTable
++import studio.script.model.story.Post
++import studio.script.model.story.SocialTable
++import studio.script.model.story.Story
++import studio.script.model.story.Tally
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNull
++
++/** Last night's things on the next evening, played through a session as the screens have it. */
++@Suppress("MagicNumber")
++internal class SocialNextEveningTest {
++    private val page = OpContext.InThread(pond)
++    private val home = Post("home", pc(1), likes = listOf(Tally(day(1, 20), 3)))
++    private val night =
++        pack(1, listOf(Op.Enter(page), say("Home by nine", day(1, 20)), Op.Lock("Night", true)), SocialTable(listOf(home)))
++
++    /** A pack names a post of last night once more when more people liked it over night. */
++    private val liked = home.copy(likes = home.likes + Tally(day(2, 7), 12))
++
++    private fun morning(
++        answer: Target,
++        table: SocialTable,
++    ): EpisodePack {
++        val option = OptionDef("This", result = ChoiceResult.RIGHT, targets = listOf(answer))
++        val which = InteractionDef(Presentation.TOOL, "search", Resolution.RETRY, "Which?", null, listOf(option))
++        val ops =
++            listOf(
++                Op.Enter(page),
++                say("Good morning", day(2, 8)),
++                Op.Enter(OpContext.InThread(talk)),
++                Op.Ask(0),
++                say("One more thing", day(2, 9)),
++                Op.Lock("Day", true),
++            )
++        val told = pack(2, ops, table)
++        return EpisodePack(told.header, told.ops, listOf(which), direction = told.direction)
++    }
++
++    private fun play(
++        vararg packs: EpisodePack,
++        act: (SaveRig, TitleSession) -> Unit,
++    ) = SaveRig(AtomicStore(MemoryFileSpace()), villageTitle.manifest.id, SamplePacks { _, number -> villageTitle to packs[number - 1] })
++        .use { rig ->
++            val session = rig.open()
++
++            fun tell(intent: Intent) {
++                session.intent(intent)
++                rig.time.advance(1_000)
++            }
++            for (one in listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(page))) tell(one)
++            assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
++            for (one in listOf(Intent.StartEpisode(2), Intent.Unlock(), Intent.Focus(page))) tell(one)
++            tell(Intent.Focus(OpContext.InThread(talk)))
++            act(rig, session)
++            rig.close(session)
++        }
++
++    /** He sees it on the page, and "Use as answer" stands under it. */
++    @Test
++    fun aPostOfLastNightIsAnAnswerAlsoWhenItsNumbersWentOn() {
++        for (table in listOf(SocialTable(), SocialTable(listOf(liked)))) {
++            play(night, morning(PostTarget("home"), table)) { rig, session ->
++                var past = Social.Past.None
++                rig.time.scope.launch { past = Social.past(session) }
++                rig.time.advance(0)
++                val frame = session.state.value
++                val post = Social.feed(frame, square, past).entries.filterIsInstance<Social.PostView>().single { it.id == "home" }
++                assertEquals("Home by nine", post.words)
++                assertEquals(true, session.submitAnswer(frame, Input.Submit(0, PostTarget(post.id))) {}, "${table.post}")
++            }
++        }
++    }
++}

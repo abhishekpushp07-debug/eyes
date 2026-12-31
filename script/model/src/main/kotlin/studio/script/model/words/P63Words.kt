@@ -37,14 +37,20 @@ public object P63Words {
     public const val CLIP: String = "social.clip"
     public const val CLIP_ALONE: String = "social.clip.alone"
     public const val KEEP: String = "social.keep"
+    public const val SAY_NOTHING: String = "social.say.nothing"
     public const val KEPT: String = "social.kept"
+    public const val MOMENT_DAY: String = "social.moment.day"
+    public const val MOMENT_MORNING: String = "social.moment.morning"
+    public const val MOMENT_NIGHT: String = "social.moment.night"
+    public const val MOMENT_YESTERDAY: String = "social.moment.yesterday"
     public const val RELEASE: String = "social.release"
     public const val STORY_HEADING: String = "social.story.heading"
     public const val STORY_LEFT_HOUR: String = "social.story.left.hour"
     public const val STORY_LEFT_HOURS: String = "social.story.left.hours"
     public const val STORY_LEFT_MINUTE: String = "social.story.left.minute"
     public const val STORY_LEFT_MINUTES: String = "social.story.left.minutes"
-    public const val STORY_UNTIL: String = "social.story.until"
+    public const val STORY_GONE: String = "social.story.gone"
+    public const val STORY_TAKEN: String = "social.story.taken"
     public const val STORY_STAYS: String = "social.story.stays"
     public const val STORY_ONLY: String = "social.story.only"
     public const val STORY_NEXT: String = "social.story.next"
@@ -154,6 +160,11 @@ public object P63Words {
             CLIP to Line("Clip · {length}", "क्लिप · {length}", "Clip · {length}"),
             CLIP_ALONE to Line("Clip", "क्लिप", "Clip"),
             KEEP to Line("Rakh lo", "रख लो", "Keep"),
+            SAY_NOTHING to Line("Kuch mat bolo", "कुछ मत बोलो", "Say nothing"),
+            MOMENT_DAY to Line("{day}, {time}", "{day}, {time}", "{day}, {time}"),
+            MOMENT_MORNING to Line("aaj subah, {time}", "आज सुबह, {time}", "this morning, {time}"),
+            MOMENT_NIGHT to Line("kal raat, {time}", "कल रात, {time}", "last night, {time}"),
+            MOMENT_YESTERDAY to Line("kal, {time}", "कल, {time}", "yesterday, {time}"),
             KEPT to Line("Rakha hua", "रखा हुआ", "Kept"),
             RELEASE to Line("Chhod do", "छोड़ दो", "Let go"),
             STORY_HEADING to Line("Abhi lagi hain", "अभी लगी हैं", "Up for now"),
@@ -161,12 +172,13 @@ public object P63Words {
             STORY_LEFT_HOURS to Line("{count} ghante baaki", "{count} घंटे बाकी", "{count} hours left"),
             STORY_LEFT_MINUTE to Line("1 min baaki", "1 मिनट बाकी", "1 min left"),
             STORY_LEFT_MINUTES to Line("{count} min baaki", "{count} मिनट बाकी", "{count} min left"),
-            STORY_UNTIL to Line("{time} tak lagi thi", "{time} तक लगी थी", "Up until {time}"),
+            STORY_GONE to Line("{time} se gayab", "{time} से ग़ायब", "Gone since {time}"),
+            STORY_TAKEN to Line("Hatayi gayi: {time}", "हटाई गई: {time}", "Taken down: {time}"),
             STORY_STAYS to
                 Line(
-                    "Yeh story {time} par hat gayi. Yahan se jaate hi nahi milegi.",
-                    "यह स्टोरी {time} पर हट गई। यहाँ से जाते ही नहीं मिलेगी।",
-                    "This story ended at {time}. It is gone once you leave.",
+                    "Waqt khatam: {time}. Yahan se jaate hi yeh story nahi milegi.",
+                    "वक़्त ख़त्म: {time}। यहाँ से जाते ही यह स्टोरी नहीं मिलेगी।",
+                    "Its time is up: {time}. It is gone once you leave.",
                 ),
             STORY_ONLY to
                 Line(
@@ -236,15 +248,15 @@ public object P63Words {
                 Line("{name} ki story, rakhi hui.", "{name} की स्टोरी, रखी हुई।", "Story by {name}, kept."),
             A11Y_STORY_ENDED to
                 Line(
-                    "{name} ki story {time} par hat gayi.",
-                    "{name} की स्टोरी {time} पर हट गई।",
-                    "{name}’s story ended at {time}.",
+                    "{name} ki story, {time} se gayab.",
+                    "{name} की स्टोरी, {time} से ग़ायब।",
+                    "{name}’s story, gone since {time}.",
                 ),
             A11Y_STORY_GONE to
                 Line(
-                    "{name} ki story {time} par hatayi gayi.",
-                    "{name} की स्टोरी {time} पर हटाई गई।",
-                    "{name}’s story was taken down at {time}.",
+                    "{name} ki story, hatayi gayi: {time}.",
+                    "{name} की स्टोरी, हटाई गई: {time}।",
+                    "{name}’s story, taken down: {time}.",
                 ),
             STREAM_A11Y_REACTION to Line("{symbol} {count} baar", "{symbol} {count} बार", "{count} times {symbol}"),
             MESSAGE_SET to

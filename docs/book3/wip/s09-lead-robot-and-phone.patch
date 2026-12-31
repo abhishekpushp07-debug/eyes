@@ -1,0 +1,128 @@
+# base d896e8590 · RobotAndPhoneTest: the robot's hand beside the real phone, over all titles in build/titles. Never green: the first run spent its budget in tareekh e3, the last version (three players instead of chance) was not compiled. Next: p.sh :sim:test --tests '*RobotAndPhoneTest'
+diff --git a/sim/src/test/kotlin/studio/sim/RobotAndPhoneTest.kt b/sim/src/test/kotlin/studio/sim/RobotAndPhoneTest.kt
+new file mode 100644
+index 000000000..0702cde52
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/RobotAndPhoneTest.kt
+@@ -0,0 +1,121 @@
++package studio.sim
++
++import kotlinx.coroutines.CoroutineDispatcher
++import studio.engine.director.Pace
++import studio.engine.query.routeAnswer
++import studio.engine.session.Intent
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.engine.vm.Vm
++import studio.engine.vm.declared
++import studio.engine.world.World
++import studio.kernel.Rng
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Target
++import studio.script.model.pack.TitlePack
++import studio.testkit.Fixtures
++import studio.testkit.VirtualDirector
++import java.nio.file.Files
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/**
++ * The robot has no screen, so it believes what `Vm.hand` tells it. Here it plays the first evening of each small title beside
++ * the real phone: each right answer that it hands in as a thing, the phone has to take as a thing.
++ */
++internal class RobotAndPhoneTest {
++    private val players = listOf<Policy<Input>>(FirstRight(), WrongFirst(), Cautious())
++    private val asked = sortedMapOf<String, Int>()
++    private val refused = sortedSetOf<String>()
++
++    @Test
++    fun whatTheRobotHandsInThePhoneTakes() {
++        val root = Fixtures.repoRoot().resolve("build/titles")
++        val titles =
++            Files
++                .list(root)
++                .use { all -> all.toList() }
++                .sorted()
++                .mapNotNull { CompiledInputs.read(it).getOrNull() }
++        for (data in titles) {
++            for (pack in data.episodes) players.forEach { play(data.title, pack, it) }
++        }
++        asked.forEach { (form, count) -> System.out.appendLine("$form $count") }
++        assertTrue(asked.size >= FORMS, "$asked")
++        assertEquals(emptySet(), refused)
++    }
++
++    private fun play(
++        title: TitlePack,
++        pack: EpisodePack,
++        player: Policy<Input>,
++    ) = VirtualDirector(
++        { scope, clock ->
++            val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++            TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
++        },
++        { it.state },
++    ).use { time ->
++        val session = time.director
++        session.intent(Intent.SetPace(Pace.INSTANT))
++        val hands = Hands(title, pack, session, player)
++        val bot = LiveSession(session, title, pack, time::advance, hands.step, hands::after)
++        val run = bot.run(hands, Rng(SEED))
++        assertEquals(Stop.ENDED, run.stop, "${title.manifest.id} e${pack.header.episode}, $player")
++        session.intent(Intent.Close)
++        time.advance(NOW)
++    }
++
++    /** Answers like anybody. At every question it first holds each right thing out to the phone, which only says whether it takes it. */
++    private inner class Hands(
++        private val title: TitlePack,
++        private val pack: EpisodePack,
++        private val session: TitleSession,
++        private val player: Policy<Input>,
++    ) : Policy<Input> {
++        private val start = World.start(title, pack)
++        var step = Vm.run(pack, start)
++            private set
++        private var hand = Vm.hand(title, pack, start).after(step)
++
++        fun after(input: Input) {
++            step = assertNotNull(Vm.apply(pack, step.world, input).getOrNull())
++            hand = hand.after(step)
++        }
++
++        override fun choose(
++            moves: List<Move<Input>>,
++            history: List<Input>,
++            rng: Rng,
++        ): Move<Input> {
++            val own = VmMoves.valid(pack, step, rng, title.manifest.vocab, hand = hand)
++            own.filter { it.right == true }.mapNotNull { it.input as? Input.Submit }.forEach(::hold)
++            return player.choose(own, history, rng)
++        }
++
++        private fun hold(move: Input.Submit) {
++            val question = pack.interactions[move.interaction]
++            val number = move.target as? Target.Pick
++            val thing = if (number == null) move.target else question.declared(number) ?: return
++            if (thing is Target.Pick || question.present == Presentation.ACTION) return
++            val form = "${question.tool} ${thing::class.simpleName}"
++            asked[form] = (asked[form] ?: NONE).inc()
++            var said = "refused"
++            val frame = session.state.value
++            session.routeAnswer(frame, move.copy(target = thing), { said = "a miss" }) { said = "taken" }
++            val place = "${title.manifest.id} e${pack.header.episode} \"${question.prompt}\""
++            if (said != "taken") refused += "$place: $form is $said"
++        }
++    }
++
++    private companion object {
++        const val SEED = 1L
++        const val FORMS = 5
++        const val NOW = 0L
++        const val NONE = 0
++    }
++}

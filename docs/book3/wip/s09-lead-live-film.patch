@@ -1,0 +1,652 @@
+# base c9733ff58 · live page with S10's stage, the reel's slider for a screen reader, the warning for a film without a clock (StreamRules). Main code of :apps:social compiled; FilmInTheRoomTest, ReelScreenTest, StreamRulesTest written, NOT run
+diff --git a/app/src/main/kotlin/studio/app/book3/P63Wiring.kt b/app/src/main/kotlin/studio/app/book3/P63Wiring.kt
+index a817b8c7c..6f469befa 100644
+--- a/app/src/main/kotlin/studio/app/book3/P63Wiring.kt
++++ b/app/src/main/kotlin/studio/app/book3/P63Wiring.kt
+@@ -9,7 +9,7 @@ internal object P63Wiring : PhaseWiring {
+     override fun apps(at: PlayingTitle) =
+         listOf(
+             socialApp(at.title, at.owner, at.tools.media?.video, at.tools.background),
+-            streamApp(at.title, at.owner),
++            streamApp(at.title, at.owner, at.tools.media?.video),
+         )
+ 
+     override fun catalog(title: TitlePack?) = listOf(socialApp(title), streamApp(title))
+diff --git a/apps/social/src/main/kotlin/studio/apps/social/SocialPlugin.kt b/apps/social/src/main/kotlin/studio/apps/social/SocialPlugin.kt
+index 7f4a79f5c..f8d25b4c1 100644
+--- a/apps/social/src/main/kotlin/studio/apps/social/SocialPlugin.kt
++++ b/apps/social/src/main/kotlin/studio/apps/social/SocialPlugin.kt
+@@ -39,16 +39,17 @@ public fun socialApp(
+         Icons.Image,
+     ) { route, host, playing -> SocialDesk(route, host, playing) }
+ 
+-/** The apps of a title in which somebody goes live. */
++/** The apps of a title in which somebody goes live. Without a [video] the room goes by the stills of its film. */
+ public fun streamApp(
+     title: TitlePack?,
+     session: TitleSession? = null,
++    video: VideoEngine? = null,
+ ): AppPlugin =
+     PagesPlugin(
+         "stream",
+         title,
+         session?.let {
+-            Playing(it)
++            Playing(it, video)
+         },
+         Icons.Video,
+     ) { route, host, playing -> StreamDesk(route, host, playing) }
+diff --git a/apps/social/src/main/kotlin/studio/apps/social/live/StreamDesk.kt b/apps/social/src/main/kotlin/studio/apps/social/live/StreamDesk.kt
+index 26918372d..6b66721f4 100644
+--- a/apps/social/src/main/kotlin/studio/apps/social/live/StreamDesk.kt
++++ b/apps/social/src/main/kotlin/studio/apps/social/live/StreamDesk.kt
+@@ -1,15 +1,26 @@
+ package studio.apps.social.live
+ 
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.remember
++import androidx.compose.ui.Modifier
+ import studio.apps.social.Attending
++import studio.apps.social.PictureSlot
+ import studio.apps.social.Playing
+ import studio.apps.social.appName
+ import studio.apps.social.feed.Faces
++import studio.apps.social.photos
++import studio.apps.social.reel.Cell
++import studio.apps.social.reel.clip
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
+ import studio.engine.social.Social
++import studio.script.model.StreamEffect
++import studio.script.model.story.FilmDef
+ import studio.ui.phone.plugin.AppRoute
++import studio.ui.phone.plugin.PhotoServices
+ import studio.ui.phone.plugin.SessionPhoneHost
+ 
+ /** The live room of one app. There is one page: what is over cannot be opened again, not even by a link. */
+@@ -31,9 +42,42 @@ internal fun StreamDesk(
+                 line?.let { Social.keep(now, it) }?.let { host.intent(Intent.Play(it)) } ?: Unit
+             }
+         }
+-    StreamPage(room, keep)
++    val film =
++        remember(host, app, frame.view) {
++            Social.room(frame, app).clip?.let { Social.film(frame, Social.Past.None, it) }
++        }
++    val picture = remember(host, frame.view) { host.pictures(session) }
++    if (film ==
++        null
++    ) {
++        StreamPage(room, keep)
++    } else {
++        StreamPage(room, keep, stage = playing.showing(film, frame.liveTime, picture))
++    }
+ }
+ 
++/** The film of the broadcast runs with the clock of the evening, and what happens to it lies over it. */
++private fun Playing.showing(
++    film: FilmDef,
++    time: LiveTime,
++    picture: PictureSlot,
++): StageSlot =
++    { effect, place ->
++        Box(place) {
++            // A picture that is cut is gone. Everything else happens to one that goes on.
++            if (effect != StreamEffect.Cut) {
++                liveStage(video, film.clip(), time, Modifier.fillMaxSize()) { frame ->
++                    val strip = film.stills.strip
++                    Cell(strip, { strip.stillAt(frame(), film.size.frames) }, picture)
++                }
++            }
++            if (effect != null) Field(effect, Modifier.fillMaxSize())
++        }
++    }
++
++private fun SessionPhoneHost<*, *, *>.pictures(session: TitleSession): PictureSlot =
++    photos((services as? PhotoServices)?.images) { Social.picture(session.state.value, Social.Past.None, it) }
++
+ private fun SessionPhoneHost<*, *, *>.faces(
+     frame: SessionState,
+     name: String,
+diff --git a/apps/social/src/main/kotlin/studio/apps/social/live/StreamPage.kt b/apps/social/src/main/kotlin/studio/apps/social/live/StreamPage.kt
+index 4854c4d10..3c71d6ee2 100644
+--- a/apps/social/src/main/kotlin/studio/apps/social/live/StreamPage.kt
++++ b/apps/social/src/main/kotlin/studio/apps/social/live/StreamPage.kt
+@@ -65,7 +65,7 @@ internal fun StreamPage(
+     room: RoomFace,
+     keep: (String) -> Unit,
+     modifier: Modifier = Modifier,
+-    stage: StageSlot = { effect, place -> Field(effect, place) },
++    stage: StageSlot = { effect, place -> Field(effect, place, bare = true) },
+ ) {
+     val words = rememberWords()
+     Column(modifier.fillMaxSize().background(Studio.colors.surface0)) {
+@@ -210,20 +210,24 @@ private fun Said(
+     }
+ }
+ 
+-/** Stands in when no picture is bound to the broadcast. The words of the lines say what it shows. */
++/**
++ * What happens to the picture. When it is [bare] no picture is bound to the broadcast, and this stands in for it: the words
++ * of the lines say what it shows.
++ */
+ @Composable
+-private fun Field(
++internal fun Field(
+     effect: StreamEffect?,
+     modifier: Modifier,
++    bare: Boolean = false,
+ ) {
+     val colors = Studio.colors
+-    val ground = Modifier.background(colors.surface3)
++    val ground = if (bare) Modifier.background(colors.surface3) else Modifier
+     val look =
+         when (effect) {
+             null -> ground
+             StreamEffect.LightsDown -> ground.background(colors.scrim).frame()
+             StreamEffect.WhiteOut -> Modifier.background(colors.paper)
+-            StreamEffect.Cut -> Modifier.frame()
++            StreamEffect.Cut -> Modifier.background(colors.surface0).frame()
+         }
+     Box(modifier.then(look))
+ }
+diff --git a/apps/social/src/main/kotlin/studio/apps/social/reel/ReelDeck.kt b/apps/social/src/main/kotlin/studio/apps/social/reel/ReelDeck.kt
+index fbd6c30ed..0b4eb9296 100644
+--- a/apps/social/src/main/kotlin/studio/apps/social/reel/ReelDeck.kt
++++ b/apps/social/src/main/kotlin/studio/apps/social/reel/ReelDeck.kt
+@@ -72,7 +72,7 @@ internal class ReelDeck(
+         role: ClipRole,
+     ): ClipPlayback? {
+         val film = films.getOrNull(page) ?: return null
+-        return video?.open(ClipRef(film.id, hasSmall = true, hasLarge = false, film.size.frames, film.size.fps), role)
++        return video?.open(film.clip(), role)
+     }
+ }
+ 
+@@ -129,6 +129,19 @@ internal class ReelHand(
+ 
+     fun step(by: Int): Unit = to(at + by)
+ 
++    /**
++     * The long steps of a screen reader. Whoever pulls with the finger sees what flies past, so a step over a moment that
++     * matters ends on it.
++     */
++    fun slide(frame: Int) {
++        val way = minOf(at, frame)..maxOf(at, frame)
++        val passed =
++            film.words.seen
++                .filter { at !in it.from..it.to && it.from in way }
++                .map { it.from }
++        to((if (frame > at) passed.minOrNull() else passed.maxOrNull()) ?: frame)
++    }
++
+     /** The sharp picture of a moment that matters, where the strip would be too coarse to see it. */
+     fun sharp(): AssetId? =
+         film.words.seen
+@@ -141,3 +154,5 @@ internal class ReelHand(
+             ?.text
+             .orEmpty()
+ }
++
++internal fun FilmDef.clip(): ClipRef = ClipRef(id, hasSmall = true, hasLarge = false, size.frames, size.fps)
+diff --git a/apps/social/src/main/kotlin/studio/apps/social/reel/ReelStage.kt b/apps/social/src/main/kotlin/studio/apps/social/reel/ReelStage.kt
+index f9d27445e..7a72a9368 100644
+--- a/apps/social/src/main/kotlin/studio/apps/social/reel/ReelStage.kt
++++ b/apps/social/src/main/kotlin/studio/apps/social/reel/ReelStage.kt
+@@ -19,10 +19,13 @@ import androidx.compose.ui.draw.clipToBounds
+ import androidx.compose.ui.input.pointer.PointerInputScope
+ import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.semantics.LiveRegionMode
++import androidx.compose.ui.semantics.ProgressBarRangeInfo
+ import androidx.compose.ui.semantics.clearAndSetSemantics
+ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.liveRegion
+ import androidx.compose.ui.semantics.onClick
++import androidx.compose.ui.semantics.progressBarRangeInfo
++import androidx.compose.ui.semantics.setProgress
+ import androidx.compose.ui.semantics.stateDescription
+ import androidx.compose.ui.unit.IntOffset
+ import studio.apps.social.PictureSlot
+@@ -32,6 +35,7 @@ import studio.media.video.host.ClipSurface
+ import studio.script.model.story.FilmDef
+ import studio.script.model.story.FilmStrip
+ import studio.script.model.words.P63Words
++import kotlin.math.roundToInt
+ 
+ private const val FIRST = 0
+ private const val START = 0f
+@@ -97,7 +101,7 @@ private fun Still(
+ 
+ /** One still of the sheet. The sheet lies behind the window and is moved, so a new still loads nothing. */
+ @Composable
+-private fun Cell(
++internal fun Cell(
+     strip: FilmStrip,
+     still: () -> Int,
+     picture: PictureSlot,
+@@ -144,7 +148,8 @@ private suspend fun PointerInputScope.pulled(hand: ReelHand) {
+ }
+ 
+ /**
+- * One thing for a screen reader: what the clip shows, held still what stands on this very picture, and the touch that runs or holds it.
++ * One thing for a screen reader: what the clip shows, held still what stands on this very picture or else its time, a slider through
++ * all of it, and the touch that runs or holds it.
+  * The words of a picture are for the ear only. In print they would show everybody else where to look.
+  */
+ private fun Modifier.spoken(
+@@ -154,9 +159,14 @@ private fun Modifier.spoken(
+     clearAndSetSemantics {
+         contentDescription = words[P63Words.A11Y_PICTURE, "words" to look.reel.seen()]
+         val hand = look.hand ?: return@clearAndSetSemantics
+-        if (!look.playing && hand.seen().isNotEmpty()) {
+-            stateDescription = hand.seen()
++        if (!look.playing) {
++            stateDescription = hand.seen().ifEmpty(hand::time)
+             liveRegion = LiveRegionMode.Polite
++            progressBarRangeInfo = ProgressBarRangeInfo(hand.at.toFloat(), START..hand.frames.dec().toFloat())
++            setProgress {
++                hand.slide(it.roundToInt())
++                true
++            }
+         }
+         if (!hand.runs) return@clearAndSetSemantics
+         onClick(words[if (look.playing) P63Words.CLIP_PAUSE else P63Words.CLIP_PLAY]) {
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/RunningPhone.kt b/apps/social/src/test/kotlin/studio/apps/social/RunningPhone.kt
+index 5af43fb58..afaf8b7b4 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/RunningPhone.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/RunningPhone.kt
+@@ -50,6 +50,7 @@ import studio.script.model.story.StoryLine
+ import studio.script.model.story.StoryTable
+ import studio.testkit.VirtualDirector
+ import studio.ui.kit.StudioTheme
++import studio.ui.phone.clock.LocalMonotonicMs
+ import studio.ui.phone.plugin.AppRoute
+ import studio.ui.phone.plugin.SessionPhoneHost
+ import studio.ui.phone.plugin.SurfaceRequest
+@@ -128,12 +129,14 @@ internal fun evening(
+     edits: EditTable = EditTable(),
+     films: List<FilmDef> = emptyList(),
+     sheets: List<FilmDef> = films,
++    direction: Map<String, JsonObject> = emptyMap(),
+ ): EpisodePack {
+     val pictured = sheets.map { AssetRef(it.stills.strip.sheet.value, "image", placeholder = false) }
+     val pack =
+         EpisodePack(
+             PackHeader(manifest.id, winter, episode, "", day.copy(day = episode), "", assetRefs = pictured),
+             ops.toList(),
++            direction = direction,
+         )
+     val rows =
+         listOf(
+@@ -218,14 +221,17 @@ internal fun played(
+     val session = time.director
+     time.advanceUntilIdle()
+     val plugin =
+-        if (app == beam) streamApp(sampleTitle, session) else socialApp(sampleTitle, session, video, background)
++        if (app == beam) streamApp(sampleTitle, session, video) else socialApp(sampleTitle, session, video, background)
+     var route by mutableStateOf(AppRoute(app))
+     var pages by mutableStateOf<SaveableStateRegistry?>(SaveableStateRegistry(null) { true })
+     onScreen({
+         val state by session.state.collectAsState()
+         // The phone mounts its apps anew for the next episode.
+         val run = state.playback.takeIf { next != null }
+-        CompositionLocalProvider(LocalSaveableStateRegistry provides (pages ?: return@onScreen)) {
++        CompositionLocalProvider(
++            LocalSaveableStateRegistry provides (pages ?: return@onScreen),
++            LocalMonotonicMs provides { time.nowMs },
++        ) {
+             key(run) {
+                 val host = remember { SessionPhoneHost(session, sampleTitle, Nowhere, Unit) {} }
+                 StudioTheme(reduceMotion = still) { plugin.Screen(route, host) }
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/live/FilmInTheRoomTest.kt b/apps/social/src/test/kotlin/studio/apps/social/live/FilmInTheRoomTest.kt
+new file mode 100644
+index 000000000..54d359fc1
+--- /dev/null
++++ b/apps/social/src/test/kotlin/studio/apps/social/live/FilmInTheRoomTest.kt
+@@ -0,0 +1,141 @@
++package studio.apps.social.live
++
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.apps.social.RunningPhone
++import studio.apps.social.at
++import studio.apps.social.beam
++import studio.apps.social.ben
++import studio.apps.social.booth
++import studio.apps.social.evening
++import studio.apps.social.lineAt
++import studio.apps.social.played
++import studio.apps.social.reel.ReelSamples
++import studio.apps.social.say
++import studio.engine.director.Pace
++import studio.engine.session.Intent
++import studio.engine.session.StreamState
++import studio.engine.social.Social
++import studio.media.video.api.ClipRole
++import studio.media.video.fake.FakePlayback
++import studio.media.video.fake.FakeVideoEngine
++import studio.script.model.StreamCue
++import studio.script.model.StreamDef
++import studio.script.model.StreamEffect
++import studio.script.model.StreamTable
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.SysEvent
++import studio.script.model.story.FilmDef
++import studio.script.model.story.FilmSize
++import kotlin.math.abs
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** Ten minutes of the story are one minute of the player's, and as long is the film. Numeric literals are scenario inputs. */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class FilmInTheRoomTest {
++    private val film = ReelSamples.film("counter").copy(size = FilmSize(60 * FPS, FPS, 720, 1280))
++    private var now: () -> Long = { 0L }
++    private val video = FakeVideoEngine({ now() })
++    private val main: FakePlayback? get() = video.at(ClipRole.MAIN)
++
++    @Test
++    fun theFilmRunsWithTheEveningAndIsGoneWithIt() {
++        val seen = mutableSetOf<Int>()
++        watch(room()) { second ->
++            val frame = assertNotNull(main, "no film at second $second").frame()
++            assertTrue(abs(frame - second * FPS) <= FPS, "second $second shows ${frame / FPS.toFloat()}")
++            seen += frame / FPS
++        }
++        assertTrue(seen.size > 40, "$seen")
++        assertNull(main, "nobody is live")
++    }
++
++    /** What happens to the picture lies over the film, and only a cut takes the film away. */
++    @Test
++    fun theLightsGoDownOverTheFilmAndACutEndsIt() {
++        val seen = mutableMapOf<StreamEffect?, MutableSet<Boolean>>()
++        val cues = listOf(StreamCue(lineAt(2), StreamEffect.LightsDown), StreamCue(lineAt(3), StreamEffect.Cut))
++        watch(room(cues)) { seen.getOrPut((state() as StreamState.Live).effect, ::mutableSetOf) += main != null }
++        assertEquals(
++            mapOf(null to setOf(true), StreamEffect.LightsDown to setOf(true), StreamEffect.Cut to setOf(false)),
++            seen,
++        )
++    }
++
++    /** A clip that is not in the table of films is a hole in the title, and no hole in the evening. */
++    @Test
++    fun aRoomWithoutItsFilmIsARoom() {
++        var lives = 0
++        watch(room(films = emptyList())) {
++            assertNull(main)
++            lives++
++        }
++        assertTrue(lives > 40, "$lives")
++    }
++
++    private fun room(
++        effects: List<StreamCue> = emptyList(),
++        films: List<FilmDef> = listOf(film),
++    ) = evening(
++        Op.Enter(OpContext.InThread(booth)),
++        notice("Ann is live", 30),
++        say(ben, "louder", 23, 33),
++        say(ben, "what is that", 23, 36),
++        notice("It has ended", 40),
++        say(ben, "Later", 23, 55),
++        Op.Lock("Night", true),
++        streams = StreamTable(listOf(StreamDef(beam, lineAt(1), effects = effects, end = lineAt(4), clip = film.id))),
++        films = films,
++        direction = mapOf("stage.1" to stretch),
++    )
++
++    private fun notice(
++        text: String,
++        minute: Int,
++    ) = Op.Sys(SysEvent("app.notice", mapOf("app" to "Beam", "text" to text)), at(23, minute))
++
++    /** [look] is called in every second of the player's while she is live, half a second after the picture was set. */
++    private fun watch(
++        pack: EpisodePack,
++        look: RunningPhone.(second: Int) -> Unit,
++    ) = played(pack, beam, Pace.NORMAL, video) {
++        now = { time.nowMs }
++        time.director.intent(Intent.Focus(OpContext.InApp(beam)))
++        var since: Long? = null
++        repeat(ROUNDS) {
++            time.advance(STEP)
++            screen.advance(STEP)
++            if (state() !is StreamState.Live) return@repeat
++            val began = since ?: time.nowMs.also { since = it }
++            val gone = time.nowMs - began
++            if (gone > SETTLED && gone % SECOND < STEP) look((gone / SECOND).toInt())
++        }
++        assertNotNull(since, "she was live")
++        assertTrue(state() !is StreamState.Live, "it is over")
++    }
++
++    private fun RunningPhone.state() = Social.room(frame, beam).state
++
++    private companion object {
++        const val FPS = 25
++        const val STEP = 50L
++        const val SECOND = 1_000L
++        const val SETTLED = 900L
++        const val ROUNDS = 1_500
++        val stretch =
++            JsonObject(
++                mapOf("realtime" to JsonObject(mapOf("until" to JsonPrimitive("23:40"), "cap" to JsonPrimitive(60)))),
++            )
++    }
++}
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/reel/ReelScreenTest.kt b/apps/social/src/test/kotlin/studio/apps/social/reel/ReelScreenTest.kt
+index d27aaba47..05888133e 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/reel/ReelScreenTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/reel/ReelScreenTest.kt
+@@ -106,6 +106,7 @@ internal class ReelScreenTest {
+                 advance(64)
+                 assertEquals(PlaybackState.Playing, state())
+                 assertEquals(emptyList(), states(), "frame 41 has words of its own")
++                assertTrue(sliders().isEmpty(), "it would count along")
+             }
+             clip("Hold still")
+             advance(64)
+@@ -127,6 +128,26 @@ internal class ReelScreenTest {
+             )
+         }
+ 
++    /**
++     * Who hears the screen has no finger on the clip, and one picture after the other is forty touches long. The slider takes
++     * long steps, and what others see fly past stops him.
++     */
++    @Test
++    fun theSliderOfAScreenReaderStopsAtTheMomentThatMatters() =
++        watching(player = false) {
++            assertEquals(listOf("0:00.00"), states())
++            slide(20)
++            assertEquals(listOf("0:00.80"), states())
++            slide(60)
++            heard(ReelSamples.SEEN)
++            slide(60)
++            assertEquals(listOf("0:02.40"), states())
++            slide(10)
++            heard(ReelSamples.SEEN)
++            press(KEEP)
++            assertEquals(listOf("one" to 40), kept)
++        }
++
+     /** The number of the picture is all that is kept and all that is handed in later, so either way he answers with the same one. */
+     @Test
+     fun oneMomentIsOneAnswerFromTheFilmAndFromTheStills() {
+@@ -205,6 +226,13 @@ internal class ReelScreenTest {
+ 
+     private fun SocialHost.states() = nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) }
+ 
++    private fun SocialHost.sliders() = nodes().mapNotNull { it.config.getOrNull(SemanticsActions.SetProgress)?.action }
++
++    private fun SocialHost.slide(frame: Int) {
++        assertTrue(sliders().single().invoke(frame.toFloat()))
++        advance(64)
++    }
++
+     /** The clip answers a touch, and the touch has a name. */
+     private fun SocialHost.clip(label: String) {
+         val touch = nodes().mapNotNull { it.config.getOrNull(SemanticsActions.OnClick) }.first { it.label == label }
+diff --git a/config/unmounted-allow.txt b/config/unmounted-allow.txt
+index efeebcc50..50b37e5a6 100644
+--- a/config/unmounted-allow.txt
++++ b/config/unmounted-allow.txt
+@@ -14,4 +14,3 @@ engine/src/main/kotlin/studio/engine/paper/WrittenPapers.kt S14's papers, read f
+ script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt S05's letters of a round, written by the build of P60.12; S05 takes the line out with that use.
+ sim/src/main/kotlin/studio/sim/SittingMoves.kt S14's moves of a sitting for the robot, used with the gate of Phase 70.
+ ui/kit/src/main/kotlin/studio/ui/kit/components/CreditRoll.kt S15's credits, mounted with P73.14.
+-apps/social/src/main/kotlin/studio/apps/social/live/LiveRoom.kt The room of S09 (streamApp) lays it into its stage with the next join; S10 takes the line out with that use.
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonLines.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonLines.kt
+index d679f3f5e..0f49bfe85 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonLines.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonLines.kt
+@@ -10,6 +10,7 @@ import studio.script.compiler.lower.Written
+ import studio.script.compiler.resolve.Context
+ import studio.script.model.AppDef
+ import studio.script.model.ThreadDef
++import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.OpContext
+ import studio.script.model.nearestKey
+@@ -52,7 +53,9 @@ internal class SeasonLines(
+ 
+     fun line(place: Fact.Passed): StoryLine = StoryLine(season, place.episode, place.op)
+ 
+-    fun ops(line: StoryLine): List<Op> = episodes.getValue(line.episode).pack.ops
++    fun pack(line: StoryLine): EpisodePack = episodes.getValue(line.episode).pack
++
++    fun ops(line: StoryLine): List<Op> = pack(line).ops
+ 
+     fun op(line: StoryLine): Op = ops(line)[line.pc]
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt
+index cb459b9ef..dbf08e67d 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt
+@@ -2,9 +2,11 @@ package studio.script.compiler.check
+ 
+ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
++import studio.kernel.Severity
+ import studio.script.model.StreamDef
+ import studio.script.model.StreamTable
+ import studio.script.model.ir.Op
++import studio.script.model.ir.RealtimeSpan
+ import studio.script.model.story.StoryLine
+ 
+ /** A broadcast opens with a notice of its own app, and whatever its block names must be seen before it is over. */
+@@ -12,7 +14,12 @@ internal object StreamRules : SeasonCheck {
+     override fun check(input: SeasonInput): List<Problem> {
+         val lines = SeasonLines(input)
+         return input.episodes.mapNotNull { it.tables.of(StreamTable.TABLE) }.flatMap { table ->
+-            table.faults("stream", table.value.stream, ProblemCode.BIND_STREAM_CUE) { Broadcast(it, lines).fault() }
++            table.faults("stream", table.value.stream, ProblemCode.BIND_STREAM_CUE) { Broadcast(it, lines).fault() } +
++                table.value.stream.withIndex().mapNotNull { (n, stream) ->
++                    Broadcast(stream, lines).still()?.let {
++                        Problem(ProblemCode.BIND_STREAM_CUE, Severity.WARNING, it, table.at("stream[$n].clip"))
++                    }
++                }
+         }
+     }
+ }
+@@ -23,6 +30,7 @@ private class Broadcast(
+ ) {
+     private val ops = lines.ops(stream.open)
+     private val open = stream.open.pc
++    private val until = stream.end?.pc ?: ops.size
+     private val opens = lines.number(stream.open)
+     private val cues =
+         stream.captions.map { "captions" to it } + stream.effects.map { "effects" to it.at } +
+@@ -31,6 +39,19 @@ private class Broadcast(
+ 
+     fun fault(): Fault? = opening() ?: outside() ?: late() ?: silent()
+ 
++    /** A film goes by the clock of the evening. Where none runs, whoever looks sees its first picture and no other. */
++    fun still(): String? {
++        val pack = lines.pack(stream.open)
++        val minute = (ops[open] as? Op.Sys)?.at?.clock?.minuteOfDay
++        val runs =
++            (FIRST_LINE..until).mapNotNull { RealtimeSpan.at(pack, it) }.any {
++                it.fromIndex >= open || (minute != null && it.untilStoryMinute > minute)
++            }
++        if (stream.clip == null || runs) return null
++        val wants = "give $opens a stage with realtime = { until = \"21:15\", cap = 60 }"
++        return "The film '${stream.clip}' stands still, because no clock runs in this broadcast. To let it run, $wants"
++    }
++
+     private fun opening(): Fault? {
+         val app = lines.apps.first { it.id == stream.app }
+         val text = lines.event(stream.open)
+@@ -56,8 +77,7 @@ private class Broadcast(
+     }
+ 
+     private fun outside(): Fault? {
+-        val until = open..(stream.end?.pc ?: ops.size)
+-        val (key, line) = cues.find { (_, line) -> line.pc !in until } ?: return null
++        val (key, line) = cues.find { (_, line) -> line.pc !in open..until } ?: return null
+         val ends = stream.end?.let { " and ends on ${lines.number(it)}" }.orEmpty()
+         return Fault(key, "${lines.number(line)} is outside the broadcast, which opens on $opens$ends")
+     }
+@@ -93,6 +113,7 @@ private class Broadcast(
+     ): Boolean = ops.withIndex().none { (at, op) -> op is Op.JumpUnless && pc in at..<op.to && later !in at..<op.to }
+ 
+     private companion object {
++        const val FIRST_LINE = 0
+         const val FIRST = 1
+         const val ROOM = "What people write in the room are messages and need no block"
+     }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/StreamRulesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/StreamRulesTest.kt
+index ce7331353..cf12c8375 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/StreamRulesTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/StreamRulesTest.kt
+@@ -1,6 +1,7 @@
+ package studio.script.compiler
+ 
+ import studio.kernel.AssetId
++import studio.kernel.Severity
+ import studio.script.compiler.emit.AssetManifest
+ import studio.script.model.StreamEffect
+ import studio.script.model.StreamTable
+@@ -72,6 +73,28 @@ internal class StreamRulesTest {
+         assertTrue("window" in title.read { AssetManifest.collect(it).missing }, "a release asks for the file")
+     }
+ 
++    /** The clock of a broadcast is a stretch of real time. Without one a film would stand at its first picture all evening. */
++    @Test
++    fun aFilmWithoutAClockIsToldToTheWriter() {
++        fun told(more: String) =
++            FeedTitle(
++                Evening(ROOM, "[[stream]]\napp = \"beam\"\nopen = 'event(\"23:10 · Beam\")'\nclip = \"window\"\n$more"),
++            ).season.problems
++                .filter { it.severity == Severity.WARNING && "stands still" in it.message }
++                .map { "${it.ref?.line} ${it.message}" }
++
++        fun clock(
++            line: String,
++            until: String,
++        ) = "[[stage]]\nat = '$line'\nrealtime = { until = \"$until\", cap = 60 }\n"
++        val wants = "To let it run, give line 3 a stage with realtime = { until = \"21:15\", cap = 60 }"
++        val still = "5 The film 'window' stands still, because no clock runs in this broadcast. $wants"
++        assertEquals(listOf(still), told(""))
++        assertEquals(emptyList(), told(clock("event(\"23:10 · Beam\")", "23:40")))
++        assertEquals(emptyList(), told(clock("event(\"A bell\")", "23:40")), "it runs already when she goes live")
++        assertEquals(listOf(still), told(clock("event(\"A bell\")", "23:09")), "it is over before she goes live")
++    }
++
+     @Test
+     fun aBroadcastOpensWithANoticeOfItsApp() {
+         val example = "like * 21:04 · Beam · Name is live"

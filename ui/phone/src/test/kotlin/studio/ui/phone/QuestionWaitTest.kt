@@ -26,6 +26,7 @@ import studio.script.model.Vocab
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Nothing
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
@@ -59,7 +60,8 @@ internal class QuestionWaitTest {
             follow = true,
             vocab = Vocab(tools = mapOf(WORD to "search")),
         )
-    private val episode =
+
+    private fun episode(vararg targets: Target) =
         EpisodePack(
             story.episode.header,
             story.episode.ops,
@@ -70,7 +72,7 @@ internal class QuestionWaitTest {
                     Resolution.COMMIT,
                     "$WORD · $QUESTION",
                     null,
-                    listOf(OptionDef("Continue")),
+                    listOf(OptionDef("Continue", targets = targets.toList())),
                 ),
             ),
         )
@@ -147,8 +149,22 @@ internal class QuestionWaitTest {
             assertTrue(WRONG in view.shellText())
         }
 
-    private fun phone(check: (VirtualDirector<TitleSession, SessionState>, ComposeView) -> Unit) {
-        story.session(episode).use { time ->
+    /** Decision 141: a button that says nothing belongs to a question that takes it, and to no other. */
+    @Test
+    fun onlyAQuestionThatTakesSilenceHasTheButtonForIt() {
+        val silence = "Say nothing"
+        phone { _, view ->
+            view.press { it.spoken()?.endsWith(QUESTION) == true }
+            assertTrue(WORD in view.shellText() && silence !in view.shellText(), "${view.shellText()}")
+        }
+        phone(Nothing) { _, view -> assertEquals(1, view.shellText().count { it == silence }) }
+    }
+
+    private fun phone(
+        vararg targets: Target,
+        check: (VirtualDirector<TitleSession, SessionState>, ComposeView) -> Unit,
+    ) {
+        story.session(episode(*targets)).use { time ->
             val plugins = Plugins(emptyList(), listOf("card", "search").map { Tool(it, time.director) })
             val installed = PhoneInstallation(time.director, story.title, plugins, time.clock) { Services }
             time.advanceUntilIdle()

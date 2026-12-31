@@ -1,0 +1,26 @@
+[[contacts]]
+id = "nell"
+name = "Nell"
+aliases = ["ME"]
+kind = "ME"
+[[contacts]]
+id = "ida"
+name = "Ida"
+[[contacts]]
+id = "ole"
+name = "Ole"
+
+[[threads]]
+id = "ida"
+written = "Ida"
+title = "Ida"
+kind = "CHAT"
+host = "chat"
+members = ["nell", "ida"]
+[[threads]]
+id = "ole"
+written = "Ole"
+title = "Ole"
+kind = "CHAT"
+host = "chat"
+members = ["nell", "ole"]

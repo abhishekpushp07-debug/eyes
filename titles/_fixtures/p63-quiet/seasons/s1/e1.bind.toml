@@ -1,0 +1,29 @@
+[[choice]]
+at = "FIND · What do you show"
+[[choice.option]]
+at = "Nothing"
+targets = ['nothing()']
+[[choice.option]]
+at = "What I wrote"
+targets = ['message(ida, "He asks everybody")']
+
+[[choice]]
+at = "Do not open"
+present = "action"
+[[choice.option]]
+at = "You leave it"
+targets = ['nothing()']
+[[choice.option]]
+at = "You open it"
+targets = ['thread(ole)']
+
+[[choice]]
+at = "FIND · Do you show"
+resolve = "commit"
+deadline = 10
+[[choice.option]]
+at = "Not a thing"
+targets = ['nothing()']
+[[choice.option]]
+at = "What I wrote, after"
+targets = ['message(ida, "He asks everybody")']

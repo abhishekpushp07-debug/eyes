@@ -1,5 +1,6 @@
 package studio.app
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -19,6 +20,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import kotlin.math.abs
 
 /** The introduction of a tool comes once he has read, so only then the phone he leaves is the one he comes back to. */
 internal fun SlicePlayer.readOn() {
@@ -107,12 +109,13 @@ internal fun SlicePlayer.searchMessage(
     val lex = Lexicons.defaults
     val thread = title.cast.threads.single { it.id == target.thread }
     val use = lex.text(LexKeys.EVIDENCE_USE)
-    val row = findResult(query, thread.title)
-    val bounds = row.boundsInRoot
-    val selection = nodes().single { use in it.labels() && it.boundsInRoot.center.y in bounds.top..bounds.bottom }
-    press("result", selection)
+    val row = findResult(query, thread.title).boundsInRoot
+    press("result", nodes().single { use in it.labels() && it.boundsInRoot.isOf(row) })
     tap("confirm", lex.text(LexKeys.DECISION_CONFIRM))
 }
+
+/** Beside its line, or right under it where the letters are large. The next line has its own button a few pixels further down. */
+private fun Rect.isOf(row: Rect) = !isEmpty && (center.y in row.top..row.bottom || abs(top - row.bottom) < NEAR)
 
 private fun SlicePlayer.findResult(
     query: String,
@@ -164,3 +167,4 @@ private const val MAX_SCROLLS = 12
 
 private const val FIRST_CHOICE = 0
 private const val HALF = 2f
+private const val NEAR = 2f

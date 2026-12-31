@@ -11,13 +11,16 @@ import studio.app.walk.hands.PlaceHand
 import studio.app.walk.hands.ProofHand
 import studio.app.walk.hands.SearchHand
 import studio.app.walk.hands.SendHand
+import studio.app.walk.hands.SilenceHand
 import studio.app.walk.hands.UnlockHand
 import studio.app.walk.hands.WaitHand
 import studio.app.walk.hands.aside
 import studio.app.walk.hands.name
 import studio.app.walk.hands.targets
 import studio.engine.vm.Input
+import studio.script.model.ir.Nothing
 import studio.script.model.ir.Target
+import studio.script.model.words.P64Words
 
 /** Every hand there is, one line for each. A crew that brings a tool brings its hand and adds its line. */
 internal class Hands(
@@ -44,6 +47,8 @@ internal class Hands(
         glass: Glass,
         asked: Asked,
     ) {
+        glass.sayHowTimeRuns(asked)
+        if (asked.input is Input.Submit && asked.targets.first() == Nothing) return SilenceHand.play(glass, asked)
         val hand = of(asked.way)
         if (!hand.showsOptions && asked.input is Input.Submit && asked.targets.first() is Target.Pick) {
             glass.aside(asked)
@@ -51,6 +56,15 @@ internal class Hands(
         } else {
             hand.play(glass, asked)
         }
+    }
+
+    /** Beside the first clock of a title the phone asks him how time shall run for him. He takes it as the story has it. */
+    private fun Glass.sayHowTimeRuns(asked: Asked) {
+        if (asked.frame.director.deadline == null) return
+        pause(ASKED)
+        val runs = asked.words.text(P64Words.CLOCK_STANDARD).substringBefore('{')
+        shown.firstOrNull { it.tells(runs) && Can.PRESS in it.can }?.let(::press) ?: return
+        pause(ASKED)
     }
 
     /** The same hands with [other] in the place of whoever answered that. */
@@ -76,5 +90,6 @@ internal class Hands(
                 ),
             )
         private const val ONE = 1
+        private const val ASKED = 416L
     }
 }

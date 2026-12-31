@@ -1,0 +1,335 @@
+# base: 33f7be32f · WordSheetTest (ui:phone), 7 tests of the word sheet alone, at a SEARCH question: 2 green, 5 red, and red is right. The introduction of the tool comes up a moment later and closes the sheet he has open. The mend, not written yet: PhoneOverlayHost gets byItself = false, the Panel keeps it, the slot says whether a sheet of his own lies open (current?.byItself == false), installedQuestion passes byItself = true for the introduction and adds this to the condition of fresh. After Back the introduction then comes up, so the test of Back must put it away before it opens the message again.
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/WordSheetTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/WordSheetTest.kt
+new file mode 100644
+index 000000000..2a0db0e19
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/WordSheetTest.kt
+@@ -0,0 +1,328 @@
++package studio.ui.phone
++
++import androidx.activity.ComponentActivity
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.text.BasicText
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.collectAsState
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.engine.world.Item
++import studio.script.model.LexKeys
++import studio.script.model.Words
++import studio.script.model.ir.Body
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Phrase
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.Target
++import studio.script.model.words.P63Words
++import studio.testkit.VirtualDirector
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.kit.icons.Icons
++import studio.ui.phone.NoticePlayback.Companion.chat
++import studio.ui.phone.NoticePlayback.Companion.sender
++import studio.ui.phone.plugin.AppPlugin
++import studio.ui.phone.plugin.AppPluginHost
++import studio.ui.phone.plugin.AppRoute
++import studio.ui.phone.plugin.PlaybackServices
++import studio.ui.phone.plugin.Plugins
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.PhoneInstallation
++import studio.ui.phone.shell.StoryPhone
++import studio.ui.phone.shell.rememberSubmission
++import studio.ui.testkit.audit.readAloud
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** He touches a message, and a sheet asks which of its words he means. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class WordSheetTest {
++    private val said = Target.Message(chat.id, "I was at")
++    private val story =
++        NoticeProgram(
++            listOf(Op.Enter(chat), Op.Say(sender, Body.Text(LINE)), Op.Say(sender, Body.Media("lamp")), Op.Ask(FIRST)),
++            follow = true,
++        )
++    private val asked =
++        InteractionDef(
++            Presentation.TOOL,
++            "search",
++            Resolution.RETRY,
++            "Where does he lie?",
++            null,
++            listOf(answer(RIGHT, ChoiceResult.RIGHT, "home, all"), answer(WRONG, ChoiceResult.WRONG, "door twice")),
++        )
++
++    private fun answer(
++        reply: String,
++        result: ChoiceResult,
++        words: String,
++    ) = OptionDef(
++        reply,
++        result = result,
++        targets = listOf(Phrase(said, words)),
++        outcome = listOf(Op.Say(sender, Body.Text(reply))),
++    )
++
++    @Test
++    fun everyWordIsAButtonAndNoneIsHisYet() =
++        asked { phone ->
++            assertEquals(LINE.split(' '), phone.keys.map { it.text() })
++            assertTrue(phone.keys.all { it.size.width >= FINGER && it.size.height >= FINGER }, "A word is too small")
++            assertTrue(phone.taken().isEmpty())
++            assertTrue(SemanticsProperties.Disabled in phone.yes().config)
++            assertTrue(phone.view.readAloud().containsAll(LINE.split(' ')))
++        }
++
++    /** One touch is a word, the second makes it a stretch in either direction, and the third begins again. */
++    @Test
++    fun theFirstAndTheLastWordAreHisAndTheButtonRepeatsThem() =
++        asked { phone ->
++            phone.touch("home,")
++            phone.has("home,")
++            phone.touch("was")
++            phone.has("was at home,")
++            phone.touch("night")
++            phone.has("night")
++            phone.touch("night")
++            phone.has("night")
++            phone.touch("twice.")
++            phone.has("night and I heard the door twice.")
++        }
++
++    @Test
++    fun whatNobodyNamedCostsHimNothingAndHisWordsStayMarked() =
++        asked { phone ->
++            phone.take("heard", "the")
++            assertEquals(ONCE, phone.view.shellText().count { it == phone.words.text(LexKeys.TOOL_MISS_DEFAULT) })
++            phone.has("heard the")
++            phone.take("home,", "all")
++            phone.goOn()
++            assertTrue(RIGHT in phone.view.shellText())
++        }
++
++    @Test
++    fun theSheetGoesBeforeTheStoryAnswers() =
++        asked { phone ->
++            phone.take("door", "twice.")
++            phone.goOn()
++            assertTrue(phone.keys.isEmpty())
++            assertTrue(WRONG in phone.view.shellText())
++        }
++
++    @Test
++    fun backClosesTheSheetAndTheQuestionStillWaits() =
++        asked { phone ->
++            phone.touch("home,")
++            phone.back()
++            assertTrue(phone.keys.isEmpty())
++            assertNotNull(phone.waits())
++            phone.open(LINE)
++            assertTrue(phone.taken().isEmpty(), "Nothing half given is left")
++        }
++
++    /** The clock of a question runs on while he looks for his words. */
++    @Test
++    fun theSheetGoesWithItsQuestion() =
++        asked(
++            mapOf(
++                "choice.$LAST_OP" to
++                    JsonObject(mapOf("deadline" to JsonPrimitive(SECONDS), "onTimeout" to JsonPrimitive(ONCE))),
++            ),
++        ) {
++            it.touch("home,")
++            assertTrue(it.taken().isNotEmpty())
++            repeat(SECONDS) { _ -> it.goOn() }
++            assertTrue(it.keys.isEmpty())
++            assertTrue(WRONG in it.view.shellText())
++        }
++
++    @Test
++    fun aPictureHasNoWordsAndHeIsToldSo() =
++        onThePage { phone ->
++            phone.open(LAMP)
++            assertTrue(phone.keys.isEmpty())
++            assertEquals(ONCE, phone.view.shellText().count { it == phone.words.text(LexKeys.TOOL_MISS_DEFAULT) })
++            assertNotNull(phone.waits())
++        }
++
++    private class Phone(
++        val activity: ComponentActivity,
++        val view: ComposeView,
++        val time: VirtualDirector<TitleSession, SessionState>,
++    ) {
++        val words = Words.of("en")
++        val keys get() = view.shellNodes().filter { SemanticsProperties.Selected in it.config && it.isKey() }
++
++        fun waits() = time.director.state.value.interaction
++
++        fun open(line: String) {
++            view.tapShell(line)
++            settle()
++        }
++
++        fun touch(word: String) {
++            keys.single { it.text() == word }.press()
++            settle()
++        }
++
++        fun take(
++            first: String,
++            last: String,
++        ) {
++            touch(first)
++            touch(last)
++            yes().press()
++            settle()
++        }
++
++        fun back() {
++            activity.onBackPressedDispatcher.onBackPressed()
++            settle()
++        }
++
++        fun taken() = keys.filter { it.config[SemanticsProperties.Selected] }.map { it.text() }
++
++        /** Before he has any words it says how he gets them. */
++        fun yes(): SemanticsNode {
++            val before = words.text(P63Words.WORDS_HOW)
++            return view.shellNodes().filter { it.isKey() }.single { it.says(BEFORE) || it.says(before) }
++        }
++
++        fun has(stretch: String) {
++            assertEquals(stretch, taken().joinToString(" "))
++            assertTrue(yes().says("$BEFORE$stretch”"), "The button does not say \"$stretch\"")
++        }
++
++        fun settle() =
++            repeat(MOMENT) {
++                time.advance(FRAME_MS)
++                view.settleShell(ONCE)
++            }
++
++        fun goOn() = repeat(LONG) { settle() }
++
++        private fun SemanticsNode.press() = assertTrue(config[SemanticsActions.OnClick].action?.invoke() == true)
++
++        private fun SemanticsNode.isKey() = SemanticsActions.OnClick in config
++    }
++
++    private fun asked(
++        clock: Map<String, JsonObject> = emptyMap(),
++        check: (Phone) -> Unit,
++    ) = onThePage(clock) {
++        it.open(LINE)
++        check(it)
++    }
++
++    private fun episode(clock: Map<String, JsonObject>) =
++        EpisodePack(story.episode.header, story.episode.ops, listOf(asked), direction = clock)
++
++    private fun onThePage(
++        clock: Map<String, JsonObject> = emptyMap(),
++        check: (Phone) -> Unit,
++    ) = story.session(episode(clock)).use { time ->
++        val owner = time.director
++        val installed =
++            PhoneInstallation(
++                owner,
++                story.title,
++                Plugins(listOf(Chat(owner)), listOf(Card)),
++                time.clock,
++            ) { Services }
++        time.advanceUntilIdle()
++        owner.intent(Intent.Unlock())
++        owner.intent(Intent.Focus(chat))
++        time.untilAsked()
++        withShellActivity({
++            CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
++                StudioTheme(reduceMotion = true) { StoryPhone(installed, { null }, {}, {}) }
++            }
++        }) { activity, view -> check(Phone(activity.get(), view, time).also { it.open("Chats") }) }
++    }
++
++    private object Services : PlaybackServices {
++        override fun close() = Unit
++    }
++
++    private object Card : SurfacePlugin {
++        override val kind = "card"
++
++        @Composable
++        override fun Surface(
++            request: SurfaceRequest,
++            host: SurfaceHost<Target>,
++        ) = Unit
++    }
++
++    /** Every message is a line, and a touch on it hands it in. */
++    private class Chat(
++        private val owner: TitleSession,
++    ) : AppPlugin {
++        override val kind = "chat"
++        override val defaultIcon get() = Icons.Phone
++        override val labelKey = "inbox"
++
++        override fun badge(state: SessionState): Int = 0
++
++        @Composable
++        override fun Screen(
++            route: AppRoute,
++            host: AppPluginHost,
++        ) {
++            val frame = owner.state.collectAsState().value
++            val send = owner.rememberSubmission(frame)
++            Column {
++                for (row in frame.view.items(chat).filterIsInstance<Item.Bubble>()) {
++                    val words = (row.body as? Body.Text)?.text ?: LAMP
++                    BasicText(words, Modifier.clickable { send?.invoke { Input.Submit(it, chat.id, row.seq) } })
++                }
++            }
++        }
++    }
++
++    private companion object {
++        fun SemanticsNode.text() = config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text }
++
++        const val FIRST = 0
++        const val LAST_OP = 3
++        const val SECONDS = 20
++        const val ONCE = 1
++        const val MOMENT = 30
++        const val LONG = 12
++        const val FRAME_MS = 16L
++        const val FINGER = 48
++        const val BEFORE = "Answer: “"
++        const val LAMP = "a picture"
++        const val LINE = "I was at home, all night and I heard the door twice."
++        const val RIGHT = "Then who opened the door for her?"
++        const val WRONG = "Everybody heard it."
++    }
++}

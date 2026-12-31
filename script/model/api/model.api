@@ -3957,6 +3957,11 @@ public final class studio/script/model/ir/SetOf$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class studio/script/model/ir/Silence {
+	public static final field INSTANCE Lstudio/script/model/ir/Silence;
+	public final fun hasButton (Lstudio/script/model/ir/Presentation;Ljava/lang/String;)Z
+}
+
 public final class studio/script/model/ir/SpanTarget : studio/script/model/ir/Target {
 	public static final field Companion Lstudio/script/model/ir/SpanTarget$Companion;
 	public synthetic fun <init> (JJLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

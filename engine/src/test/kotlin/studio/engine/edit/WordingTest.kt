@@ -153,6 +153,17 @@ internal class WordingTest {
         val after = wordings(listOf(said(1, "One"), photo, system(3, "msg.edited", "who" to "Ann", "text" to "Two")))
         assertEquals("Two", after.now(1)?.text)
         assertEquals(setOf(3), after.spent)
+        val meant = wordings(listOf(photo, system(3, "msg.edited", "text" to "Two")), listOf(Edit(at(3), at(2))))
+        assertEquals(persistentListOf(), meant.now(2)?.before, "words cannot take the place of a picture")
+    }
+
+    /** The phone says that it was changed and not when. The minute of an earlier change would be a lie. */
+    @Test
+    fun aChangeWithoutAMinuteHasNone() {
+        val later = Line(at(4), Item.Pill(4, null, SysEvent("msg.edited", mapOf("text" to "Home all night"))))
+        val after = wordings(evening.take(3) + later, rows)
+        assertEquals("Home all night" to null, after.now(1)?.run { text to changedAt })
+        assertEquals(listOf(night + 3), after.minutes(1))
     }
 
     @Test

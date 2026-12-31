@@ -1,0 +1,24 @@
+unbroken: SilenceCheckTest 5 tests
+unbroken: SilenceTest 6 tests
+RED | a button beside a running clock | whereAClockRunsThereIsNoButton: java.lang.AssertionError: Expected value to be false.
+RED | who turned the clock off has no button | whoeverTurnedTheClockOffHasTheButton: java.lang.AssertionError: Expected value to be true.
+GREEN | a button where silence is no option | 
+RED | a plea gets the button | everyToolThatTheLineOverThePhoneAsksForTakesIt: java.lang.AssertionError: plea expected:<false> but was:<true>
+RED | an act has no button | anActTakesItToo: java.lang.AssertionError: Expected value to be true.
+RED | a wrong silence is offered twice | aWrongSilenceIsNotOfferedTwice: java.lang.AssertionError: Expected value to be false.
+RED | silence is taken where there is no button | everyToolThatTheLineOverThePhoneAsksForTakesIt: java.lang.AssertionError: case expected:<false> but was:<true>; whereAClockRunsThereIsNoButton: java.lang.AssertionError: Expected value to be false.
+RED | silence is never taken | anActTakesItToo: java.lang.AssertionError: Expected value to be true.; everyToolThatTheLineOverThePhoneAsksForTakesIt: java.lang.AssertionError: compare expected:<true> but was:<false>; aWrongSilenceIsNotOfferedTwice: java.lang.AssertionError: Expected value to be true.; whoeverTurnedTheClockOffHas
+RED | the clock does not say it | whoIsAskedInARoomOrInASceneHasNoButtonForIt: java.lang.AssertionError: nobody warns the writer expected:<[]> but was:<[present = "tool"; theClockSaysIt: java.lang.AssertionError: expected:<[]> but was:<[e1.bind.toml:1 Mark the option that comes when the time is over, on a question the story wait
+RED | silence without a clock counts as a clock | anObjectionNeedsItsBreath: java.lang.AssertionError: expected:<[e1.bind.toml:1 Nobody can say nothing here once the clock is off. Ask it as a card]> but was:<[]>; aLineOverThePhoneOrACardHasAButtonForIt: java.lang.AssertionError: present = "tool"
+GREEN | a blank between the brackets is another word | 
+RED | another option is what comes when the time is over | onlyOneOptionIsSilence: java.lang.AssertionError: expected:<[e1.bind.toml:1 When the time is over he has said nothing, so onTimeout = true belongs to the option with nothing(
+Traceback (most recent call last):
+  File "/home/user/eyes/docs/book3/wip/s09-b-mutq.py", line 6, in <module>
+    R=subprocess.run(['git','rev-parse','--show-toplevel'],capture_output=True,text=True).stdout.strip(); S=os.environ['SCRATCH']+'/mutq'
+                                                                                                            ~~~~~~~~~~^^^^^^^^^^^
+  File "<frozen os>", line 717, in __getitem__
+KeyError: 'SCRATCH'
+unbroken: SilenceCheckTest 5 tests
+unbroken: SilenceTest 7 tests
+RED | a button where silence is no option | whereSilenceIsNoOptionThereIsNoButton: java.lang.AssertionError: Expected value to be false.
+RED | a blank between the brackets is another word | theClockSaysIt: java.lang.AssertionError: expected:<[]> but was:<[e1.bind.toml:1 Mark the option that comes when the time is over, on a question the story waits for]>

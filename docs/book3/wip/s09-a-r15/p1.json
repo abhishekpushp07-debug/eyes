@@ -1,0 +1,165 @@
+{
+ "breaks": [
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "else changes(ctx)?.ever?.behind(seq)",
+   "else changes(ctx)?.wordings?.behind(seq)",
+   "A1 the way from a kept later change to its post is lost at the earlier minute",
+   "SocialWayBackTest,SocialPhonesTest,StandingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "view.changes(context)?.ever?.writer(row.seq, event)",
+   "view.changes(context)?.wordings?.writer(row.seq, event)",
+   "A2 what he kept later is lost at the earlier minute",
+   "SocialWayBackTest,SocialPhonesTest,StandingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "item.changesAnother && !isDue(item) &&",
+   "!isDue(item) &&",
+   "A3 a post of a later minute counts as a change",
+   "SocialWayBackTest,SocialPhonesTest,EditedSeasonTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "item.changesAnother && !isDue(item) &&",
+   "item.changesAnother &&",
+   "A4 a feed never changes",
+   "SocialWayBackTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   " && raw.cast.threads.any { it.id == thread && it.kind == ThreadKind.APP }",
+   "",
+   "A5 a chat loses its last words too",
+   "SocialWayBackTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "val wordings = if (ahead.isEmpty()) ever else Wordings(due, edits, raw.cast, earliest)",
+   "val wordings = ever",
+   "A6 the words of later stand there",
+   "SocialWayBackTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "(ahead + due.filter { it.op in away })",
+   "due.filter { it.op in away }",
+   "A7 a change still to come is a line of its own",
+   "SocialWayBackTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "val strays = due.count {",
+   "val strays = lines.count {",
+   "A8 the search is not told that the words of last night come back",
+   "SocialWayBackTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/History.kt",
+   "view.lasting(id).filterNot { view.isAhead(id, it) }",
+   "view.lasting(id)",
+   "A9 last night has the words of later",
+   "SocialWayBackTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+   ".filter { view.isDue(it.item, minute) }",
+   ".filter { view.isDue(it.item) }",
+   "A10 before the first word of an evening everything of last night stands there",
+   "SocialWayBackTest,SocialPhonesTest,SocialMorningTest,SocialReaderTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/InHand.kt",
+   "at <= minute ||",
+   "at < minute ||",
+   "A11 a line comes one minute late",
+   "SocialWayBackTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/InHand.kt",
+   "Phones.handAt(this, revealed) == null",
+   "raw.hands.isEmpty()",
+   "A12 until he changes the phone the evening is that of one phone",
+   "SocialWayBackTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/InHand.kt",
+   "Phones.handAt(this, item.seq)?.phone == hand.phone",
+   "Phones.handAt(this, item.seq) == hand",
+   "A13 a phone that comes back has forgotten what it had",
+   "SocialWayBackTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/InHand.kt",
+   ".filter { seq -> view.isDue(rows[rows.binarySearchBy(seq) { it.seq }]) }",
+   "",
+   "A14 he is told of a post before its minute",
+   "SocialWayBackTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/InHand.kt",
+   "return pages.filter { it.id.value.substringBefore('-') == hand.value }",
+   "return pages",
+   "A15 the other phone in his hand",
+   "SocialWayBackTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/InHand.kt",
+   "it.id.value.substringBefore('-') == hand.value",
+   "it.id.value.startsWith(hand.value)",
+   "A16 a phone whose name begins like the other one",
+   "SocialWayBackTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+   "filter { isOfThisPhone(it) && view.isDue(it) }",
+   "filter { view.isDue(it) }",
+   "A17 the broadcast of the other phone",
+   "SocialWayBackTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+   "filter { isOfThisPhone(it) && view.isDue(it) }",
+   "filter { isOfThisPhone(it) }",
+   "A18 the end is known before its minute",
+   "SocialWayBackTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionPast.kt",
+   "list(frame) { archive.episodes(frame.episode, it) }",
+   "if (actor.state.value === frame) list(frame) { archive.episodes(frame.episode, it) } else persistentListOf()",
+   "B1 last night is lost when the story goes on",
+   "SocialMorningTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionPast.kt",
+   "): PersistentList<T> {\n        val (season) = boundary { it.playback == frame.playback }",
+   "): PersistentList<T> {\n        val (season) = boundary { it === frame }",
+   "B2 the same at the desk",
+   "SocialMorningTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionPast.kt",
+   "if (frame.status != SessionStatus.PLAYING) return persistentListOf()",
+   "",
+   "B3 pages after the end",
+   "NotebookHistoryTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionPast.kt",
+   "return if (actor.state.value === frame) found else persistentListOf()",
+   "return found",
+   "B4 pages of a frame that went",
+   "NotebookHistoryTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionPast.kt",
+   "boundary { it === frame } ?: return persistentListOf()",
+   "boundary { it.playback == frame.playback } ?: return persistentListOf()",
+   "B5 pages of an older frame",
+   "NotebookHistoryTest"
+  ]
+ ]
+}

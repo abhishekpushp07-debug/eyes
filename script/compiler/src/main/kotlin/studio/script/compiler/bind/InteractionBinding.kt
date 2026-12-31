@@ -33,13 +33,29 @@ public data class InteractionBinding(
 
     internal val effectMode: ResolveMode? get() = ResolveMode.entries.find { it.name == resolve?.name }
 
+    /** The option that comes when the time is over. Where time runs, that is what it means to say [nothing]. */
     internal val onTimeout: Int?
         get() {
-            val marker = block.children("option").singleOrNull { it["onTimeout"] == "true" } ?: return null
+            val marker = marked() ?: return silent.firstOrNull().takeIf { runs }
             return options.keys.single { item.options[it].label.startsWith(marker["at"].orEmpty()) }
         }
 
+    /** The options that are given by saying nothing. */
+    internal val silent: List<Int>
+        get() =
+            options
+                .filterValues { option -> option.targets.any { it.filterNot(Char::isWhitespace) == NOTHING } }
+                .keys
+                .sorted()
+
+    /** A clock of its own. The time of an examination belongs to the phone in his hand. */
+    internal val runs: Boolean get() = "deadline" in block.data
+
+    private fun marked() = block.children("option").singleOrNull { it["onTimeout"] == "true" }
+
     public companion object {
+        private const val NOTHING = "nothing()"
+
         public fun read(
             anchors: Anchors,
             block: BindingBlock,

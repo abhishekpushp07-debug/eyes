@@ -20,9 +20,9 @@ internal fun SocialWords.clip(length: String): String =
     if (length.isEmpty()) this[P63Words.CLIP_ALONE] else this[P63Words.CLIP, "length" to length]
 
 /** The minute stands on the rail already. The day is added when it was another one. */
-internal fun SocialWords.edited(change: Change): String = dated(this[P63Words.EDITED], change)
+internal fun SocialWords.edited(change: Change): String = dated(this[P63Words.EDITED], change.day)
 
-internal fun SocialWords.gone(change: Change): String = dated(this[P63Words.GONE], change)
+internal fun SocialWords.gone(change: Change): String = dated(this[P63Words.GONE], change.day)
 
 /** A picture that nobody has described is still one. */
 internal fun SocialWords.spoken(picture: Picture): String =
@@ -46,8 +46,8 @@ internal fun SocialWords.spoken(post: PostFace): String {
 /** What has become of it since. */
 internal fun SocialWords.changes(print: SmallPrint): List<String> =
     listOfNotNull(
-        print.edited?.let { this[P63Words.A11Y_EDITED, "time" to dated(it.minute, it)] },
-        print.gone?.let { this[P63Words.A11Y_GONE, "time" to dated(it.minute, it)] },
+        print.edited?.let { this[P63Words.A11Y_EDITED, "time" to dated(it.minute, it.day)] },
+        print.gone?.let { this[P63Words.A11Y_GONE, "time" to dated(it.minute, it.day)] },
         if (print.kept) this[P63Words.KEPT] else null,
     )
 
@@ -63,7 +63,7 @@ private fun SocialWords.numbers(print: SmallPrint): List<String> {
     )
 }
 
-private fun SocialWords.dated(
+internal fun SocialWords.dated(
     what: String,
-    change: Change,
-): String = if (change.day.isEmpty()) what else joined(what, change.day)
+    day: String,
+): String = if (day.isEmpty()) what else joined(what, day)

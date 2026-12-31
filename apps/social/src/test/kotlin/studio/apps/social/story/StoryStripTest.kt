@@ -69,7 +69,7 @@ internal class StoryStripTest {
         strip(reduceMotion = true) {
             card = over
             advance(32)
-            assertNull(node("Ann’s story ended at 08:10.").config.getOrNull(SemanticsActions.OnClick))
+            assertNull(node("Ann’s story, gone since 08:10.").config.getOrNull(SemanticsActions.OnClick))
             card = over.copy(life = over.life.copy(kept = true), picture = picture)
             advance(32)
             press("Story by Ann, kept.")

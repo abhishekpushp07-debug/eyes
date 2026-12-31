@@ -179,17 +179,24 @@ private fun Results(
     scope: SearchScope,
 ) {
     val words = Studio.lexicon
-    val enabled = actions.canAnswer(frame) && page.accepting(frame, input.text, scope)
     val question = page.session.rememberAsked(frame) { it.interaction?.index }
     // Another question or another search is another asking. A new frame is not: he still thinks about the same row.
     val control =
         remember(page, question, input.text.toString(), scope) {
             Answerable<Int, SearchKind, FoundRow> { it.address.kind }.apply { update(question, MESSAGE_KINDS) }
         }
+    // A frame that is overtaken before it is drawn takes nothing. The button stays, or the finger on it would open the chat.
+    val asked by rememberUpdatedState(actions)
+    val offered =
+        key(control) {
+            page.session.rememberAsked(frame) { now ->
+                Unit.takeIf { asked.canAnswer(now) && page.accepting(now, input.text, scope) }
+            }
+        }
     val prompt = key(control) { rememberAnswerPrompt() }
     val yes = page.session.rememberYes(frame.playback, question)
     prompt.Show()
-    ResultRows(page, frame, actions, enabled) { row ->
+    ResultRows(page, frame, actions, offered != null) { row ->
         val item = row.current(frame) ?: return@ResultRows
         if (row.address.earlier != null || !control.select(row)) return@ResultRows
         val ticket = checkNotNull(control.pending)
@@ -223,14 +230,12 @@ private fun ResultRows(
         val row = rows[index]
         val item = row.current(frame)
         if (item != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Pressable({ page.open(row) }, Modifier.weight(FILL).testTag("search.result.${index.inc()}")) {
+            val offered = enabled && row.address.earlier == null
+            LineAndButton({
+                Pressable({ page.open(row) }, Modifier.testTag("search.result.${index.inc()}")) {
                     ResultLine(row, item, actions)
                 }
-                if (enabled && row.address.earlier == null) {
-                    QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { select(row) })
-                }
-            }
+            }) { if (offered) QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { select(row) }) }
         }
     }
 }

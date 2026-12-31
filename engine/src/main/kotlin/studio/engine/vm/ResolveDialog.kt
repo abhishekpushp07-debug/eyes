@@ -5,7 +5,9 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Nothing
 import studio.script.model.ir.Presentation
+import studio.script.model.ir.Silence
 import studio.script.model.story.fieldSilence
 
 /** What the clock of the director and the check of the VM both read. */
@@ -42,6 +44,16 @@ internal fun Execution.timeout(input: Input.Timeout): String? {
 /** The option that is played when nobody answers. Whoever picks it himself has given up, so it ends the question as well. */
 internal fun EpisodePack.unanswered(index: Int): Int? =
     (choiceDirection(index)?.get("onTimeout") as? JsonPrimitive)?.intOrNull
+
+/** Whether he can say nothing with a button. Where time is [running] for him and the question has some, the clock says it. */
+public fun EpisodePack.saysNothing(
+    interaction: Int,
+    running: Boolean = true,
+): Boolean {
+    val question = interactions.getOrNull(interaction) ?: return false
+    val waits = !running || deadlineSeconds(interaction) == null
+    return waits && Silence.hasButton(question.present, question.tool) && question.options.any { Nothing in it.targets }
+}
 
 /** Why silence cannot end this question. It can where time runs, or where the writer says what an empty purse leads to. */
 internal fun EpisodePack.silenceFault(interaction: Int): String? {

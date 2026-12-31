@@ -7,6 +7,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.serialization.json.JsonObject
+import studio.engine.director.TimePolicy
 import studio.engine.edit.asRead
 import studio.engine.phone.looks
 import studio.engine.phone.standsIn
@@ -18,6 +19,7 @@ import studio.engine.vm.actTargets
 import studio.engine.vm.dismissible
 import studio.engine.vm.matchingOption
 import studio.engine.vm.offerOptions
+import studio.engine.vm.saysNothing
 import studio.engine.vm.selection
 import studio.engine.world.Attempt
 import studio.engine.world.Ctx
@@ -30,6 +32,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.LogRowTarget
+import studio.script.model.ir.Nothing
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PostTarget
 import studio.script.model.ir.Resolution
@@ -273,6 +276,16 @@ public fun SessionState.earlierMessageGrant(thread: ThreadId): PinId? = matching
 
 public fun TitleSession.acceptsAppAnswer(frame: SessionState): Boolean =
     frame.activeTargets()?.any { it is Target.App } == true
+
+/** Whether a button has to say it for him that he says nothing to that [question]. Where a clock runs for him he only waits. */
+public fun SessionState.isSilent(question: Int): Boolean =
+    view.pack?.saysNothing(question, running = director.timePolicy != TimePolicy.Untimed) == true
+
+/** The same for the open question, as long as he has not tried it: a wrong silence is not offered twice. */
+public fun TitleSession.takesSilence(frame: SessionState): Boolean {
+    val question = frame.interaction ?: return false
+    return frame.isSilent(question.index) && activeTargets(frame)?.contains(Nothing) == true
+}
 
 /** A confirmed, displayed answer enters the journal only if a writer named it, including retry replies. */
 public fun TitleSession.submitAnswer(

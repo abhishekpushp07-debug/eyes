@@ -20,7 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -133,7 +135,15 @@ private fun itemPreview(
                     measurer.fitPreview(item.trimStart(), style, constraints, SINGLE_LINE).orEmpty()
                 }
             }
-        BasicText(AnnotatedString(shown), Modifier.semantics { text = full }, style = style, maxLines = SINGLE_LINE)
+        BasicText(
+            AnnotatedString(shown),
+            Modifier.semantics {
+                text = full
+                liveRegion = LiveRegionMode.Polite
+            },
+            style = style,
+            maxLines = SINGLE_LINE,
+        )
     }
 }
 

@@ -157,8 +157,8 @@ internal class FacesTest {
             .single()
         val open = card(1, 10, Body.Text("Never sleeping again"))
         assertEquals("Never sleeping again", open.words)
-        assertEquals(StoryLife(10, 600, "08:10", seen = true), open.life)
-        assertEquals(StoryLife(0, 600, "08:10"), card(2, 0, null).life)
+        assertEquals(StoryLife(10, 600, "this morning, 08:10", seen = true), open.life)
+        assertEquals(StoryLife(0, 600, "this morning, 08:10"), card(2, 0, null).life)
         assertEquals("", card(2, 0, null).words)
     }
 }

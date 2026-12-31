@@ -75,9 +75,17 @@ class StoryLifeTest {
 
     @Test
     fun theOneThatIsAboutToGoStandsFirstAndTheEmptyOnesLast() {
-        fun order(minute: StoryInstant) = source(listOf(sleeve, lamp), minute, table).feed().stories.map { it.id }
+        fun order(
+            minute: StoryInstant,
+            vararg lines: FeedLine = arrayOf(sleeve, lamp),
+        ) = source(lines.toList(), minute, table).feed().stories.map { it.id }
         assertEquals(listOf("lamp", "sleeve"), order(day(1, 22, 39)))
         assertEquals(listOf("sleeve", "lamp"), order(day(1, 22, 40)))
+        assertEquals(
+            listOf("sleeve", "lamp"),
+            order(day(2, 8, 10), lamp, sleeve),
+            "the one that has just gone out first",
+        )
     }
 
     @Test

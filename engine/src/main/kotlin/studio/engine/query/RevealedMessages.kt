@@ -28,6 +28,7 @@ import studio.kernel.ContactId
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
 import studio.script.model.ir.CommentTarget
+import studio.script.model.ir.Nothing
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PostTarget
 import studio.script.model.ir.Presentation
@@ -159,6 +160,7 @@ internal fun TitleSession.permitsAnswer(
     targets: List<Target>,
 ): Boolean {
     val prompt = frame.question(input.interaction) ?: return false
+    if (input.target == Nothing) return Nothing in targets && frame.isSilent(prompt.index)
     if (prompt.present == Presentation.TOOL && prompt.handsInPieces) {
         return visibleCrossSubmission(frame, input)
     }
@@ -194,11 +196,11 @@ private fun TitleSession.shows(
         }
 
         is PostTarget -> {
-            frame.view.standsOnPage(target.id)
+            frame.view.standsOnPage(target.id, past.read(frame))
         }
 
         is CommentTarget -> {
-            frame.view.standsOnPage(target.id)
+            frame.view.standsOnPage(target.id, past.read(frame))
         }
 
         else -> {

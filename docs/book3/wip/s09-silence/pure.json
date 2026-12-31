@@ -1,0 +1,15 @@
+{"where": {"SilenceTest": ":engine:test", "SilenceCheckTest": ":script:compiler:test"},
+ "breaks": [
+  ["engine/src/main/kotlin/studio/engine/vm/ResolveDialog.kt", "val waits = !running || deadlineSeconds(interaction) == null", "val waits = true", "a button beside a running clock", "SilenceTest"],
+  ["engine/src/main/kotlin/studio/engine/vm/ResolveDialog.kt", "val waits = !running || deadlineSeconds(interaction) == null", "val waits = deadlineSeconds(interaction) == null", "who turned the clock off has no button", "SilenceTest"],
+  ["engine/src/main/kotlin/studio/engine/vm/ResolveDialog.kt", "&& question.options.any { Nothing in it.targets }", "", "a button where silence is no option", "SilenceTest"],
+  ["script/model/src/main/kotlin/studio/script/model/ir/Silence.kt", "\"plea\")", "\"please\")", "a plea gets the button", "SilenceTest"],
+  ["script/model/src/main/kotlin/studio/script/model/ir/Silence.kt", "present == Presentation.ACTION || ", "", "an act has no button", "SilenceTest"],
+  ["engine/src/main/kotlin/studio/engine/query/InteractionView.kt", "return frame.isSilent(question.index) && activeTargets(frame)?.contains(Nothing) == true", "return frame.isSilent(question.index)", "a wrong silence is offered twice", "SilenceTest"],
+  ["engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt", "return Nothing in targets && frame.isSilent(prompt.index)", "return Nothing in targets", "silence is taken where there is no button", "SilenceTest"],
+  ["engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt", "return Nothing in targets && frame.isSilent(prompt.index)", "return false", "silence is never taken", "SilenceTest"],
+  ["script/compiler/src/main/kotlin/studio/script/compiler/bind/InteractionBinding.kt", "return silent.firstOrNull().takeIf { runs }", "return null", "the clock does not say it", "SilenceCheckTest"],
+  ["script/compiler/src/main/kotlin/studio/script/compiler/bind/InteractionBinding.kt", "return silent.firstOrNull().takeIf { runs }", "return silent.firstOrNull()", "silence without a clock counts as a clock", "SilenceCheckTest"],
+  ["script/compiler/src/main/kotlin/studio/script/compiler/bind/InteractionBinding.kt", "it.filterNot(Char::isWhitespace) == NOTHING", "it == NOTHING", "a blank between the brackets is another word", "SilenceCheckTest"],
+  ["script/compiler/src/main/kotlin/studio/script/compiler/check/SilenceCheck.kt", "end != null && end !in silent ->", "false ->", "another option is what comes when the time is over", "SilenceCheckTest"]
+ ]}

@@ -87,6 +87,9 @@ road that leads to it. On each one the player must be able to give one right ans
   or if the story gave it to him. A picture out of a clip is not touched by that.
 - One right answer is enough. A second one from a chat or a paper keeps the question open for somebody who missed the story.
 - What a player keeps of his own accord never counts, for nobody can promise that he does.
+- Words count too. When only a story, a post or a comment has said what the right answer of a card says, or a typed `text("…")`, that goes with it.
+  Whoever slept through it could only guess. Let somebody say it again before the question, give him a pin of it, or write `# MEANT: why` above
+  the question if he may guess. A draft gets a warning, and a release does not build.
 
 A page of a feed rings no bell. If only the player can take the pin of a story, and nothing leads him there before it ends, the compiler warns.
 A message, a notice or a system line that names the app, the page or the person is enough.

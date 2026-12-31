@@ -120,6 +120,8 @@ internal class SocialSearchTest {
         assertEquals(listOf("No comment"), all.said("no"), "found by two of its texts, shown once")
         assertEquals(listOf("Take the gate"), all.said("bo take"), "a name and a word of one line")
         assertEquals(emptyList(), all.find(" "))
+        val own = source(listOf(line(1, day(1, 20), "On my way", me.id)), null).feed()
+        assertEquals(listOf("On my way"), SocialSearch(own, cast).said("me"), "his own name is one like the others")
     }
 
     @Test
