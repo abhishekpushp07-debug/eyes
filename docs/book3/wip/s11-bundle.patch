@@ -8843,7 +8843,7 @@ index 000000000..8c0e6b943
 +private fun SessionState.moves(ask: Int): List<Order.Move> =
 +    view.raw.pending.attempt(ask).answer?.let(Order::of)?.moves.orEmpty()
 diff --git a/engine/src/main/kotlin/studio/engine/query/CaseBoard.kt b/engine/src/main/kotlin/studio/engine/query/CaseBoard.kt
-index f1ff2ca34..08d385d96 100644
+index e1c978dbd..db8c28532 100644
 --- a/engine/src/main/kotlin/studio/engine/query/CaseBoard.kt
 +++ b/engine/src/main/kotlin/studio/engine/query/CaseBoard.kt
 @@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
@@ -8854,7 +8854,7 @@ index f1ff2ca34..08d385d96 100644
  import studio.engine.session.Intent
  import studio.engine.session.SessionState
  import studio.engine.session.TitleSession
-@@ -246,10 +247,14 @@ private fun SessionState.exhibitPapers(exhibits: List<CaseFile.Exhibit>): List<C
+@@ -247,10 +248,14 @@ private fun SessionState.exhibitPapers(exhibits: List<CaseFile.Exhibit>): List<C
          .sortedBy { it.number ?: Int.MAX_VALUE }
  }
  
@@ -10388,10 +10388,10 @@ index dbfd549e5..2cecf0168 100644
  private const val UNIT_SAYS = "The unit that does it says this. Take the sign out."
  private const val NOBODY_SAYS = "No unit does this, so write a sign: who says it?"
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/EndingReport.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/EndingReport.kt
-index 5443d0eb6..53351ac2f 100644
+index 98c23bc16..8670f9317 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/report/EndingReport.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/EndingReport.kt
-@@ -56,12 +56,13 @@ public class EndingReport(
+@@ -57,12 +57,13 @@ public class EndingReport(
      ): String {
          val form =
              Form(
@@ -10407,7 +10407,7 @@ index 5443d0eb6..53351ac2f 100644
              )
          return Json.encodeToString(form) + "\n"
      }
-@@ -71,8 +72,12 @@ public class EndingReport(
+@@ -72,9 +73,13 @@ public class EndingReport(
          after: Int,
      ) = Row("ending", fault.id, after, fault.what.name.lowercase())
  
@@ -10415,6 +10415,7 @@ index 5443d0eb6..53351ac2f 100644
 +    private fun EndingProof.numbers() = listOf("roads" to seen) + roads.map { (id, some) -> "roads_$id" to some }
 +
      @Serializable
+     @Suppress("LongParameterList") // The six fields of the form.
      private class Form(
 +        val report: String,
          val title: String,
@@ -10805,10 +10806,10 @@ index e317289fa..5dce21a22 100644
          report.faults()
          report.getValue("numbers").jsonObject.run { keys.forEach { number(it) } }
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/EndingProofTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/EndingProofTest.kt
-index e70c5b1b1..ee716da54 100644
+index d04d42204..c7ca3793e 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/check/EndingProofTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/EndingProofTest.kt
-@@ -80,7 +80,7 @@ internal class EndingProofTest {
+@@ -112,7 +112,7 @@ internal class EndingProofTest {
      fun aTitleWithoutTheFileHasSeenNothing() {
          val title = sound().remove(ENDINGS)
          val report = EndingReport(title.source, listOf(title.season()))
@@ -10817,7 +10818,7 @@ index e70c5b1b1..ee716da54 100644
          assertEquals("$nothing\n", report.json(INDEX, "e1"))
          assertEquals("# How it ends · The Last Bus\n", report.page())
      }
-@@ -100,20 +100,23 @@ internal class EndingProofTest {
+@@ -132,20 +132,23 @@ internal class EndingProofTest {
          const val LAST_BUS = "chose e3 How do you want to go home · Take the last bus"
          const val LAST = "\n[[ending]]\nid = \"stop\"\nname = \"Two minutes at stop four\"\nwhen = [\"otherwise\"]\n"
          const val HASH = "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
@@ -10848,7 +10849,7 @@ index e70c5b1b1..ee716da54 100644
          val INDEX = "{}".encodeToByteArray()
          val REST = LAST to ""
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadsTest.kt
-index 754e3e694..fbc4816b5 100644
+index 1f13a965f..3bf6a5f11 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadsTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadsTest.kt
 @@ -108,8 +108,8 @@ internal class RoadsTest {
@@ -10863,7 +10864,7 @@ index 754e3e694..fbc4816b5 100644
  
      private fun ends(evening: EpisodePack): Set<String> =
 diff --git a/script/model/api/model.api b/script/model/api/model.api
-index 78d01921e..fc8f83f5e 100644
+index fed4e3e43..5203d648a 100644
 --- a/script/model/api/model.api
 +++ b/script/model/api/model.api
 @@ -6884,17 +6884,19 @@ public final class studio/script/model/story/FieldBrief$Unit$Companion {
@@ -10914,7 +10915,7 @@ index 78d01921e..fc8f83f5e 100644
  	public final fun getEvent ()Lstudio/script/model/story/FieldRun$Event;
  	public final fun getMinute ()I
  	public final fun getName ()Ljava/lang/String;
-@@ -11498,6 +11502,11 @@ public final class studio/script/model/story/WatchRule$Companion {
+@@ -11502,6 +11506,11 @@ public final class studio/script/model/story/WatchRule$Companion {
  	public final fun serializer ()Lkotlinx/serialization/KSerializer;
  }
  
@@ -14440,10 +14441,10 @@ index 000000000..e06cef08f
 +    }
 +}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
-index b48d53e08..4f2f1af48 100644
+index 8c191d069..04be46db4 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
-@@ -78,6 +78,16 @@ internal class SpokenScreen(
+@@ -93,6 +93,16 @@ internal class SpokenScreen(
          }
      }
  
@@ -14457,9 +14458,9 @@ index b48d53e08..4f2f1af48 100644
 +            clock.hasAwaiters
 +        }
 +
-     fun nodes(): List<SemanticsNode> = measuredNodes(SETTLE)
+     /** Time goes by and nothing new is drawn, as on a slow phone. */
+     fun stall(duration: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(duration))
  
-     /** Measure without sending even one recomposition frame. */
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/field/CallShotsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/field/CallShotsTest.kt
 new file mode 100644
 index 000000000..710281e6c
@@ -22033,7 +22034,7 @@ index 60d4e6948..95ac23449 100644
  
  def main(argv):
 diff --git a/tools/book3/test_endings.py b/tools/book3/test_endings.py
-index dacb4166a..b56575026 100644
+index 473ac932e..3b3e2e85c 100644
 --- a/tools/book3/test_endings.py
 +++ b/tools/book3/test_endings.py
 @@ -1,6 +1,7 @@
