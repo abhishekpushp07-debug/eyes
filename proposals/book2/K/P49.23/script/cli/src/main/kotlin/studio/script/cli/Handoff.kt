@@ -10,6 +10,10 @@ import java.util.concurrent.CancellationException
 
 /** Read-only. The caller pins the requested occurrence independently of the inventory provider. */
 internal class Handoff(private val revision: Revision, private val enroll: (Audience) -> Inputs?) {
+    companion object {
+        const val signature = "Season break, writer signature required"
+    }
+
     enum class Audience { WRITER, BUILDER }
     enum class Kind(val audience: Audience) {
         WRITING(Audience.WRITER),
@@ -91,6 +95,7 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
         val seasonBreak: Boolean?,
         removed: Set<String>?,
     ) {
+        val signatureWarning = if (seasonBreak == true) signature else null
         val counts = buildMap { for ((kind, ids) in lists) put(kind, ids.size) }
         // A legacy inventory can identify changes without establishing any current payloads.
         val removedScripts = removed?.let { buildList { addAll(it.sorted()) } }
@@ -99,7 +104,11 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
         }
     }
 
-    fun index(args: List<String>, destination: Destination? = null): Index? {
+    fun index(
+        args: List<String>,
+        destination: Destination? = null,
+        witness: (() -> Boolean)? = null,
+    ): Index? {
         val audience = when (args) {
             listOf("--to", "writer") -> Audience.WRITER
             listOf("--to", "builder") -> Audience.BUILDER
@@ -132,7 +141,7 @@ internal class Handoff(private val revision: Revision, private val enroll: (Audi
 
             fun verify() {
                 fun matches() = live() && pinned { input.revision } === revision
-                stable(matches() && pinned(input::current) && matches())
+                stable(matches() && pinned(input::current) && matches() && (witness == null || pinned(witness)))
             }
 
             fun <T> observed(read: () -> T): T {

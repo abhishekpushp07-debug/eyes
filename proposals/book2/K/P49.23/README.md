@@ -1,11 +1,27 @@
 # P49.23 · Handoff index and destination checks
 
-Run `bash K/P49.23/run.sh lib build-index` from the checkpoint with a fresh output path.
+Run `bash K/P49.23/run.sh lib build-index /path/to/reference` from the checkpoint with a fresh output path.
 In a checkout use `proposals/book2/K` for `K`. Supply Bash, JDK 17+ and existing Kotlin
 2.5.0 and JUnit 4.13.2 jars with their supporting jars. Main and friend tests compile separately.
 
+Supply adjacent P49.12, P49.14 and P49.15 with technical reference 5318a2bce38e7d2a08aaed51390d89613e977155.
+Their synthetic preflight runs before these tests. For builder inventory review call
+`builderHandoff(title, current, preflight, inventory)`. The bare index checks inventories alone.
+Keep destination inspection separate. The review never checks or authorizes a destination.
+
+Reproduce with an unchanged pair of script IDs and versions. Remove a pin consumed by the second
+episode. Doctor warns and still exits zero. A builder claiming no break must get null.
+A matching break retains signatureWarning. An unrelated advisory stays nonblocking.
+Doctor and the typed projection must agree. The exact pinned signature line can veto a conflicting
+projection, never authorize one. Shallow snapshots alone cannot freeze nested data.
+Missing or mismatched deletion evidence, changed lists or a failed check block review.
+Resolve both revisions once with immutable nested data. Keep P49.15 current() bound to actual
+witnessed generations as in P49.24. Recheck through final inventory review, including a same-length
+source edit with its timestamp restored. This test uses synthetic bytes. Keep the owner serialized,
+retire on every loss and discard on any later change. No index grants permission to sign or dispatch.
+
 Only `--to writer` and `--to builder` select an index. Use opaque synthetic IDs. Null means
-unavailable. Counts derive from sorted ID lists. Thirty-nine local JVM tests use temporary
+unavailable. Counts derive from sorted ID lists. Forty-five local JVM tests use temporary
 directories on a filesystem with symbolic links and stable file keys. No archive is written.
 
 - Pass a Destination to index for read-only checks before enrollment and throughout collection.
@@ -82,7 +98,7 @@ directories on a filesystem with symbolic links and stable file keys. No archive
 - The host must establish the actual last tag and map source changes to opaque script IDs.
   P49.14 text reports alone cannot establish that mapping or prove the input revisions.
 
-Open P49.14, P49.15, P31.20 and P36.19 adapters, enrollment, actual data and approval evidence,
+Open real P49.14, P49.15, P31.20 and P36.19 adapters, enrollment, actual data and approval evidence,
 mini, CLI, dated private archive, actual tracked-tree discovery and release checks.
 No title, archive, integration, ledger or formal acceptance.
 Keep F0 inventory and enrollment, H3 recovery and dispatch holds, P25.25, Book 1 owner GO,

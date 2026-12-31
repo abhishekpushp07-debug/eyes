@@ -24,6 +24,18 @@ import studio.script.cli.Handoff.OwedPaper
 import studio.script.cli.Handoff.Revision
 import studio.script.cli.Handoff.Supply
 import studio.script.cli.Handoff.Tag
+import studio.kernel.PinId
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
+import studio.script.compiler.report.PaceReport.Route
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
 
 class HandoffTest {
     @get:Rule val scratch = TemporaryFolder()
@@ -746,5 +758,131 @@ class HandoffTest {
         assertTrue(Files.isSymbolicLink(d.build))
         assertEquals(2, passes)
         assertNull(f.handoff.index(builder))
+    }
+
+    private class Check(val f: Fixture) : RevisionInputs {
+        private val pass = listOf(CheckDraft.Finding(CheckDraft.Level.PASS, "OK"))
+        var before: Any = f.tag.revision
+        var after: Any = f.revision
+        var broken = true
+        var changing = false
+        var resolves = 0
+        var witnessed = { true }
+        var fail = false
+        override val occurrence get() = after
+        override val episodes = (1..2).map { CheckDraft.Episode("s1", it, 1L..3L) }
+        override fun strictCompile() = if (fail) null else pass
+        override fun doctor() = listOf(CheckDraft.Finding(CheckDraft.Level.WARN, "Other"))
+        override fun campaign(seasons: Int) = CheckDraft.Campaign(seasons, emptyList(), pass)
+        override fun art() = pass
+        override fun sound() = pass
+        override fun text() = pass
+        override fun skills() = pass
+        override fun current() = witnessed()
+        override fun normalRoutes(episode: CheckDraft.Episode) = listOf(Route(2L, emptyList()))
+
+        override fun resolve(tag: String): Pair<DiffSince.Revision, DiffSince.Revision> {
+            resolves++
+            val key = PinId("p")
+            val ask = InteractionDef(
+                Presentation.CARD, null, Resolution.COMMIT, "Q", null, listOf(OptionDef("A", pins = listOf(key))),
+            )
+            fun episode(n: Int, op: Op): DiffSince.Episode {
+                val h = PackHeader(TitleId("demo"), SeasonId("s1"), n, "", StoryDate(2026, 1, 1), "")
+                val pack = EpisodePack(h, listOf(op), if (n == 2) listOf(ask) else emptyList())
+                return DiffSince.Episode(pack, emptyMap(), DiffSince.Script("c$n", "v1"))
+            }
+            val first = episode(1, Op.Grant(key))
+            val reader = episode(2, Op.Ask(0))
+            val base = DiffSince.Revision(listOf(first, reader), emptyMap(), emptyMap(), before, tag)
+            val now = when {
+                changing -> {
+                    val ops = object : AbstractList<Op>() {
+                        override val size = 1
+                        var reads = 0
+                        override fun get(index: Int) = if (reads++ == 0) Op.Grant(key) else Op.Enter
+                    }
+                    first.copy(pack = first.pack.copy(ops = ops))
+                }
+                broken -> episode(1, Op.Enter)
+                else -> first
+            }
+            return base to base.copy(episodes = listOf(now, reader), occurrence = after, tag = null)
+        }
+
+        fun review() = builderHandoff("demo", f.revision, { this }, { f })
+    }
+
+    private fun builderCheck(claim: Boolean = true): Check {
+        val f = Fixture()
+        f.scripts(emptyList(), emptyList())
+        f.diff = Diff(f.revision, f.tag.id, claim, f.tag.revision, f.expected[Kind.CHANGED_SCRIPTS])
+        return Check(f)
+    }
+
+    @Test fun zeroStatusCannotSuppressSignatureEvenWithoutChangedScripts() {
+        val check = builderCheck(false)
+        assertNull(check.review())
+        assertEquals(1, check.resolves)
+    }
+
+    @Test fun bothKindsOfAdvisoryKeepTheirActualBreakState() {
+        for (broken in listOf(true, false)) {
+            val check = builderCheck(broken)
+            check.broken = broken
+            val index = assertNotNull(check.review())
+            assertEquals(broken, index.seasonBreak)
+            assertEquals(if (broken) "Season break, writer signature required" else null, index.signatureWarning)
+            assertEquals(emptyList(), index.payloadScripts)
+            assertEquals(1, check.resolves)
+        }
+    }
+
+    @Test fun preflightFailureOrSubstituteOccurrenceBlocksCollection() {
+        for (case in 0..2) {
+            val check = builderCheck()
+            when (case) {
+                0 -> check.before = Revision()
+                1 -> check.after = Revision(check.f.tag)
+                else -> check.fail = true
+            }
+            assertNull(check.review())
+            assertTrue(check.f.reads.isEmpty())
+        }
+    }
+
+    @Test fun unanimousButUnrelatedChangesOrUnprovenDeletionsFail() {
+        for (removed in listOf(null, emptyList(), listOf("c1"))) {
+            val check = builderCheck()
+            check.f.scripts(if (removed == null) emptyList() else listOf("c1"), removed)
+            assertNull(check.review())
+        }
+    }
+
+    @Test fun sameSizeAndTimestampEditAfterPreflightInvalidatesTheWitness() {
+        val check = builderCheck()
+        val path = scratch.newFile("source").toPath()
+        Files.writeString(path, "a")
+        val time = Files.getLastModifiedTime(path)
+        val witnessed = Files.readAllBytes(path)
+        check.witnessed = { Files.readAllBytes(path).contentEquals(witnessed) }
+        check.f.current = {
+            if (check.f.reads.size == 1) {
+                Files.writeString(path, "b")
+                Files.setLastModifiedTime(path, time)
+            }
+            true
+        }
+        assertNull(check.review())
+        assertEquals(1, check.f.reads.size)
+        assertEquals(time, Files.getLastModifiedTime(path))
+        assertEquals(1L, Files.size(path))
+        assertEquals(false, check.f.revision.active)
+    }
+
+    @Test fun aNestedChangeBetweenComparisonsCannotHideDoctorsSignatureWarning() {
+        val check = builderCheck(false)
+        check.changing = true
+        assertNull(check.review())
     }
 }
