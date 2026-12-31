@@ -3,22 +3,31 @@
 From the checkpoint root run `bash K/P49.22/run.sh lib build-rehearsal refs`.
 In a checkout use `proposals/book2/K` in place of `K`. Point the last argument at
 technical reference 5318a2bce38e7d2a08aaed51390d89613e977155. The three patch paths
-name the required originals. Use Bash, GNU patch, JDK 17+, existing Kotlin 2.5.0
+name the required originals. Use Bash, sed, GNU patch, JDK 17+, existing Kotlin 2.5.0
 and JUnit 4.13.2 jars with supporting jars and a fresh output directory.
 The runner applies the diffs only to private copies. It compiles the hub policy
 alongside JumpLink and RehearsalStrip with explicit API and standard library only,
-then runs twenty-one isolated JVM checks.
+then runs twenty-three isolated JVM checks.
 Keep P49.04, P49.05, P49.06 and P49.10 beside this pocket. The runner compiles Play.kt
 and RouteFinder.kt first so that Jump.kt has its own class output directory.
 
 The hub uses P49.10 from debug. The app uses P49.06 from its opt-in dev tree.
-Each patch stages one Kotlin file with Sync under that module's build directory
-and adds just that output to the rehearsal source set. Keep unrelated debug and
-dev files out of rehearsal, even when they share the same package. P49.10 remains
-available in ordinary debug. The dedicated policy stays in rehearsal only.
-The runner checks the two patched declarations and compiles the named files
-directly. Verify the task dependencies, clean and incremental source selection,
-and generated directories with Gradle before any integration.
+Each patch stages one named file under its own module's build directory.
+Only rehearsal adds the staged directory. Ordinary debug retains P49.10
+and the dedicated policy stays in rehearsal. Keep unrelated tools out.
+
+The staging task tracks a file collection without skipping empty sources.
+A required single input can fail validation before cleanup. The action first
+removes only its own old copy. A missing input or an unexpected file in the
+dedicated directory stops staging. Restore the named input and remove any
+unexpected files before rebuilding. No source tree is deleted.
+
+The runner checks the patched declarations, extracts both Kotlin file actions
+and executes them in fresh, isolated fixtures. Each fixture deletes its input
+after a successful stage, retries twice without cleaning, then restores changed
+content. The JVM compile of the policy still names the original files directly.
+Verify actual Gradle dependencies, input snapshotting, source inclusion and
+incremental behavior before integration.
 
 The proposal adds a rehearsal build type with its own suffix, name and platform
 edit icon. It disables backup and removes permission declarations. Keep the hub

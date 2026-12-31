@@ -10,6 +10,18 @@ for path in app/build.gradle.kts ui/hub/build.gradle.kts app/src/test/kotlin/stu
     cp "$ref/$path" "$out/$path"
     patch --batch --forward --fuzz=0 -d "$out" -p1 < "$here/$path.patch"
 done
+# Compile each plain File action verbatim. The surrounding Gradle wiring is checked separately.
+{
+    echo 'package verification'
+    echo 'import java.io.File'
+    for pair in 'app JumpLink' 'ui/hub RehearsalStrip'; do
+        read -r module name <<< "$pair"
+        echo "fun stage$name(input: File, output: File) {"
+        sed -n "/^val stage$name = tasks.register(/,/^}/p" "$out/$module/build.gradle.kts" |
+            sed -n '/^    doLast {$/,/^    }$/ { /^        /p; }'
+        echo '}'
+    done
+} > "$out/Stage.kt"
 mkdir -p "$out/app/src/rehearsal"
 cp "$here/app/src/rehearsal/AndroidManifest.xml" "$out/app/src/rehearsal/"
 jars=$(printf '%s:' "$lib"/*.jar)
@@ -28,6 +40,6 @@ compile=("${jvm[@]}" -cp "${jars%:}" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
 "${compile[@]}" -Xfriend-paths="$out/deps" -classpath "$out/deps:$lib/kotlin-stdlib-2.5.0.jar" -d "$out/jump" \
     "$here/../P49.06/script/cli/src/main/kotlin/studio/script/cli/Jump.kt"
 "${compile[@]}" -classpath "$out/hub:${jars%:}" -d "$out/test" \
-    "$here/app/src/test" "$here/ui/hub/src/testRehearsal" "$here/verification"
+    "$here/app/src/test" "$here/ui/hub/src/testRehearsal" "$here/verification" "$out/Stage.kt"
 "${jvm[@]}" -Drehearsal.work="$out" -cp "$out/test:$out/hub:$out/jump:$out/deps:${jars%:}" org.junit.runner.JUnitCore \
-    studio.ui.hub.RehearsalBuildTest verification.RehearsalArtifactTest
+    studio.ui.hub.RehearsalBuildTest verification.RehearsalArtifactTest verification.RehearsalStageTest

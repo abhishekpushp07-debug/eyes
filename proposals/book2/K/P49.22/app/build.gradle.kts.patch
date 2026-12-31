@@ -1,16 +1,24 @@
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
-@@ -10,6 +10,17 @@
+@@ -10,6 +10,25 @@
  
  // Audition builds are private measuring tools. The ordinary debug hub requests no permissions.
  val hapticAudition = providers.gradleProperty("studio.hapticAudition").orNull == "true"
 +
 +val rehearsalSources = layout.buildDirectory.dir("generated/rehearsal/JumpLink")
-+val stageJumpLink = tasks.register<Sync>("stageJumpLink") {
-+    val input = layout.projectDirectory.file("src/dev/kotlin/studio/app/dev/JumpLink.kt")
-+    inputs.file(input)
-+    from(input)
-+    into(rehearsalSources)
++val stageJumpLink = tasks.register("stageJumpLink") {
++    val input = layout.projectDirectory.file("src/dev/kotlin/studio/app/dev/JumpLink.kt").asFile
++    val output = rehearsalSources.get().asFile
++    // A required file or a skipped empty source can bypass cleanup when the input disappears.
++    inputs.files(input)
++    outputs.dir(output)
++    doLast {
++        val staged = output.resolve(input.name)
++        check(!staged.exists() || staged.delete()) { "Cannot remove $staged" }
++        check(input.isFile) { "Missing rehearsal input $input" }
++        check(!output.exists() || output.listFiles()?.isEmpty() == true) { "Unexpected files in $output" }
++        input.copyTo(staged)
++    }
 +}
 +tasks.configureEach {
 +    if (name == "preRehearsalBuild" || name == "compileRehearsalKotlin") dependsOn(stageJumpLink)
@@ -18,7 +26,7 @@
  
  android {
      namespace = "studio.app"
-@@ -26,6 +37,13 @@
+@@ -26,6 +45,13 @@
          sourceSets.getByName("debug").manifest.srcFile("src/audition/AndroidManifest.xml")
          buildTypes.getByName("debug").applicationIdSuffix = ".audition"
      }
