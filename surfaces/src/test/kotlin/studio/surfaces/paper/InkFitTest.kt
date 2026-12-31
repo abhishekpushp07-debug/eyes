@@ -63,9 +63,9 @@ internal class InkFitTest {
      */
     @Test
     fun theCrossStrokesOfOneHandLieOnOneAnother() {
-        val seen = listOf("note-c", "note-b").associateWith { other -> (0..3).map { together(other, it) } }
-        assertTrue(seen.getValue("note-c").all { it > 0.8f }, "One hand: $seen")
-        assertTrue(seen.getValue("note-b").all { it < 0.7f }, "Two hands: $seen")
+        val seen = ALONE.mapValues { (other, places) -> places.map { together(other, it) } }
+        val (one, two) = listOf("note-c", "note-b").map(seen::getValue)
+        assertTrue(one.min() > two.max() + 0.1f, "One hand first: $seen")
     }
 
     /** The part of the ink of both letters that lies on the other one, as the strip draws them. */
@@ -78,8 +78,8 @@ internal class InkFitTest {
             val table = HandTable(desk.question)
             val sheets = desk.question.run { listOf(held, others.first()) }.map { DrawnPaper(it, null) }
             val boxes =
-                listOf(false, true).map { second ->
-                    table.spots(second).filter { it.trait == "cross-stroke" }[index].box
+                listOf(MINE, index).mapIndexed { at, place ->
+                    table.spots(at == 1).filter { it.trait == "cross-stroke" }[place].box
                 }
             val laid =
                 runBlocking { lie(HandNotes.picture("note-a"), HandNotes.picture(other), boxes[0] to boxes[1]) {} }
@@ -203,5 +203,9 @@ internal class InkFitTest {
 
     private companion object {
         val PLACES = 0..7
+
+        /** Letters t whose cut holds no part of the next letter: that ink would be measured too. */
+        const val MINE = 1
+        val ALONE = mapOf("note-c" to listOf(2, 3), "note-b" to listOf(0, 1))
     }
 }

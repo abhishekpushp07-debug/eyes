@@ -1,6 +1,5 @@
 package studio.surfaces.paper
 
-import android.graphics.Color
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -234,13 +233,14 @@ internal class TornHandsTest {
 
     private fun SpokenScreen.piece(): Rect = loose().boundsInRoot
 
-    /** How far to the right the uppermost and the lowest point of the loose piece are drawn. Around it nothing is. */
+    /** How far to the right the uppermost and the lowest point of the loose piece are drawn. */
     private fun SpokenScreen.ends(): List<Float> {
         val (piece, held) = piece() to held()
         val glass = drawn()
+        val bare = glass.getPixel(1, held.center.y.toInt())
         val rows =
             (piece.top.toInt() until piece.bottom.toInt()).mapNotNull { y ->
-                val ink = (held.right.toInt() + 1 until glass.width).filter { Color.alpha(glass.getPixel(it, y)) > 0 }
+                val ink = (held.right.toInt() + 1 until glass.width).filter { glass.getPixel(it, y) != bare }
                 ink.takeIf { it.isNotEmpty() }?.average()?.toFloat()
             }
         return listOf(rows.first(), rows.last())
