@@ -142,6 +142,32 @@ internal class CaseUpdatesTest {
         assertEquals(all.exhibits.single { it.pin == id }.number, held.single { it.pin == id }.number)
     }
 
+    /** In the update a paper of the first day comes on the second. It keeps its number and its place among the others. */
+    @Test
+    fun aPaperThatNowComesLaterStaysInItsPlace() {
+        val all = finished().caseFile()
+        val ticket = PinId("P04")
+        val first = FourDays.packs.first()
+        // A step to the next one takes no row, so everything behind it stays where it was.
+        val without =
+            first.with(
+                first.ops.mapIndexed { pc, op ->
+                    if (op ==
+                        Op.Grant(ticket)
+                    ) {
+                        Op.Jump(pc.inc())
+                    } else {
+                        op
+                    }
+                },
+            )
+        val second = FourDays.packs[FourDays.SECOND.dec()].handing(first.pins.single { it.id == ticket })
+        val update = listOf(without, second) + FourDays.packs.drop(FourDays.SECOND)
+        val now = finished(history { update[it.dec()] }).caseFile()
+        assertEquals(FourDays.SECOND, now.exhibits.single { it.pin == ticket }.episode)
+        assertEquals(all.exhibits.map { it.pin to it.number }, now.exhibits.map { it.pin to it.number })
+    }
+
     /** An update hands out one paper more on an evening that is over. He never had it, so nothing says that he found it. */
     @Test
     fun aPaperThatHeNeverReceivedIsNotHis() {
@@ -156,19 +182,13 @@ internal class CaseUpdatesTest {
 
     private fun EpisodePack.handing(paper: PinDef): EpisodePack {
         val road = ops.toMutableList().apply { add(indexOfLast { it is Op.Lock }, Op.Grant(paper.id)) }
-        return EpisodePack(
-            header,
-            road,
-            interactions,
-            pages,
-            pins + paper,
-            places,
-            assets,
-            direction,
-            infoPages,
-            tables,
-        )
+        return with(road, pins + paper)
     }
+
+    private fun EpisodePack.with(
+        ops: List<Op>,
+        pins: List<PinDef> = this.pins,
+    ) = EpisodePack(header, ops, interactions, pages, pins, places, assets, direction, infoPages, tables)
 
     /** What stands in his case file, day by day, and nothing of what the script calls it. */
     private fun Book.told(): List<Any?> =

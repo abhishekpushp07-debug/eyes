@@ -46,6 +46,7 @@ private fun runCompiler(
         )
         output.appendLine("Usage: studioc <branches|clues> <title> [--words]")
         output.appendLine("Usage: studioc <ledger|days> <title>")
+        output.appendLine("Usage: studioc <threads|endings> <title>")
         output.appendLine("Usage: studioc media <title> [--ask]")
         output.appendLine("Usage: studioc <missing|media> <title> --json")
         output.appendLine("Usage: studioc scan-bundle <file>")

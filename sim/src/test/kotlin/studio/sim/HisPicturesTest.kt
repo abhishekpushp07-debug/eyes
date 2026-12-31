@@ -69,6 +69,11 @@ internal class HisPicturesTest : TwoEvenings() {
         assertEquals(robot, writer, "the robot stands still, and the writer hears nothing")
     }
 
+    /** The film of tonight lies in the chat above the question. There too it has no page that says when it was made. */
+    @Test
+    fun aFilmOfTonightHasNoPageInItsChat() =
+        assertEquals(false to false, said("$HELLO [video, 0.12]\n$FIND", binding = MADE + SENT), "writer and robot")
+
     /** Whether the check lets the question pass, and whether the robot can answer it. */
     private fun said(
         first: String,

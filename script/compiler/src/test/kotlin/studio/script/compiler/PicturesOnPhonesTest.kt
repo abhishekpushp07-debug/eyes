@@ -30,6 +30,9 @@ internal class PicturesOnPhonesTest {
             emptyList(),
             told(MADE, photo("ash") + photo("kit", "at = 'message(kit-crew, \"I am here\")'\n")),
         )
+        val hers = photo("ash", "at = 'message(kit-crew, \"I am here\")'\n")
+        val both = told(MADE, hers + photo("kit", "at = 'message(kit-crew, \"Bye\")'\n")).single()
+        assertEquals(ProblemCode.STORY_ANSWER_ABSENT, both.code, "hers has come, and his has not")
     }
 
     /** The writer hears once that it lies on the other phone, and not in the next line that it never comes. */

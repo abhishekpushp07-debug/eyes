@@ -54,6 +54,15 @@ internal class SealSilenceTest {
         }
     }
 
+    /** There is a sound for a paper that holds and one for a paper that does not. What he puts away unread has neither. */
+    @Test
+    fun aPaperThatIsPutAwayMakesNoSoundOfAProof() {
+        for (mark in listOf(ChoiceResult.RIGHT, ChoiceResult.WRONG)) {
+            val walk = SealWalk(drawer(listOf(mark, mark), proof = true), mapOf(FourDays.DRAWER to THIS))
+            assertEquals(emptyList(), walk.signals.filter { "proof." in it }, "$mark")
+        }
+    }
+
     /** Two walks that differ in one thing that lies in a drawer. [words] are what he says in each. */
     private fun compare(
         seal: String,

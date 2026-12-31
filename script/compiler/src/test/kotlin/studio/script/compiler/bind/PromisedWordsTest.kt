@@ -1,6 +1,8 @@
 package studio.script.compiler.bind
 
 import org.junit.Test
+import studio.kernel.Severity
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 /** The case file quotes a promise to him as something he has read, so he has read it on every road that makes the promise. */
@@ -37,8 +39,38 @@ internal class PromisedWordsTest {
                 quiet("Good."),
                 made(LATE, "You were here first."),
                 made(LATE, "The bus was late"),
+                WrittenTitle().write(THREADS, thread("flag WICK", "Wick, with the second key")),
+                WrittenTitle().write(THREADS, thread("flag QUIET+WICK", "The bus was late")),
             )
         assertEquals(fair.map { emptyList() }, fair.map { it.faults() })
+    }
+
+    /** A blank stands between all words of the script, and is still nobody's sentence. */
+    @Test
+    fun aBlankIsNoSentence() {
+        val nobody = "Nobody says this in episode 1, where the promise is made. Quote the script word for word."
+        for (blank in listOf(
+            "",
+            " ",
+        )) {
+            assertEquals(listOf("threads.toml:4 $nobody"), made(LATE, blank).faults(), "'$blank'")
+        }
+    }
+
+    /** Words that stand in more lines than a proof can follow. The writer reads that nobody proved it, and the title plays. */
+    @Test
+    fun whatIsNotProvenStopsNoTitle() {
+        val late = "08:52 Tarn: The bus was late"
+        val title = made(LATE, "Not again.").change(FIRST, late to "08:51 Tarn: Not again.\n".repeat(MANY) + late)
+        val told =
+            title.season().problems.single {
+                it.ref
+                    ?.file
+                    .orEmpty()
+                    .endsWith("threads.toml")
+            }
+        assertContains(told.shown(), "threads.toml:4 Not proven, too many roads: ")
+        assertEquals(Severity.WARNING, told.severity)
     }
 
     private fun quiet(words: String) = WrittenTitle().change(THREADS, "I will tell nobody that you asked." to words)
@@ -46,9 +78,15 @@ internal class PromisedWordsTest {
     private fun made(
         at: String,
         words: String,
-    ) = WrittenTitle().write(THREADS, "[[thread]]\nid = \"one\"\nmade = '$at'\nwords = \"$words\"\n")
+    ) = WrittenTitle().write(THREADS, thread(at, words))
+
+    private fun thread(
+        made: String,
+        words: String,
+    ) = "[[thread]]\nid = \"one\"\nmade = '$made'\nwords = \"$words\"\n"
 
     private companion object {
+        const val MANY = 60
         const val FIRST = "seasons/s1/e1.story"
         const val LIST = "e1 message(tarn, 08:50, \"I will send you\")"
         const val LATE = "e1 message(tarn, 08:52, \"The bus was late\")"

@@ -80,6 +80,32 @@ internal class EndingsCommandTest {
         assertTrue(Files.exists(page), "nothing has changed since it was built")
     }
 
+    /** The command is where the writer looks. A page of numbers alone would read like a yes. */
+    @Test
+    fun theCommandNamesTheRoadThatEndsNowhere() {
+        prepare()
+        Files.writeString(table, Files.readString(table).replace("[\"otherwise\"]", "[\"KEPT+WROTE+BUS\"]"))
+        val said = run("endings", "p73", expected = CONTENT_ERROR)
+        assertContains(said, "endings.toml:4: error")
+        assertContains(said, "kinds of road end nowhere. For example: e1 line 9 > ")
+    }
+
+    /** The season that ends may be the second of the title. */
+    @Test
+    fun everySeasonOfTheTitleIsLookedAt() {
+        prepare()
+        val folder = root.resolve("titles/p73")
+        val first = Files.createDirectories(folder.resolve("seasons/s0")).resolve("e1.story")
+        Files.copy(folder.resolve("seasons/s1/e1.story"), first)
+        val title = folder.resolve("title.toml")
+        val before =
+            "[[seasons]]\nid = \"s0\"\nname = \"Line Six\"\n" +
+                "episodes = [{id=\"b1\", number=1, file=\"e1.story\", name=\"Before\"}]\n"
+        Files.writeString(title, Files.readString(title).replaceFirst("[[seasons]]\n", "$before\n[[seasons]]\n"))
+        Files.writeString(table, "season = \"s1\"\n${Files.readString(table)}")
+        assertContains(run("endings", "p73"), "**names** \"Six names\" · 2 of 8 kinds of road")
+    }
+
     private fun prepare(title: String = "p73") {
         val home = Fixtures.repoRoot()
         home.resolve("titles/_fixtures/$title").toFile().copyRecursively(root.resolve("titles/$title").toFile())
@@ -102,10 +128,13 @@ internal class EndingsCommandTest {
             .also { assertFalse(it.isEmpty(), "$lines") }
     }
 
-    private fun run(vararg words: String): String {
+    private fun run(
+        vararg words: String,
+        expected: Int = SUCCESS,
+    ): String {
         val output = ByteArrayOutputStream()
         val code = PrintStream(output).use { runCli(arrayOf(*words), root, it) }
-        assertEquals(SUCCESS, code, "$output")
+        assertEquals(expected, code, "$output")
         return "$output"
     }
 }

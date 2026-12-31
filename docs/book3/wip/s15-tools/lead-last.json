@@ -1,0 +1,91 @@
+[
+ {
+  "pure": true,
+  "tests": {
+   ":script:cli": [
+    "EndingsCommandTest"
+   ],
+   ":script:compiler": [
+    "PicturesOnPhonesTest",
+    "PictureRoadsTest"
+   ],
+   ":engine": [
+    "HisTableTest",
+    "InHandPicturesTest"
+   ]
+  },
+  "faults": [
+   [
+    "P73.03 a released build is looked at like a draft",
+    "script/cli/src/main/kotlin/studio/script/cli/SeasonReports.kt",
+    "Emitter.look(source, release = released(source))",
+    "Emitter.look(source, release = released(source) && root.toString().isEmpty())"
+   ],
+   [
+    "P72.07 M4 hers counts where his comes later",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
+    "Shown.At(here.mapNotNullTo",
+    "Shown.At(spots.mapNotNullTo"
+   ],
+   [
+    "P72.07 W4 what tonight's film shows is missing",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
+    "target.isOwnFilm(episode, asset) -> null",
+    "target is DetailTarget && target.isOwnFilm(episode, asset) -> null"
+   ],
+   [
+    "P72.07 T6 a message that is gone is his fault",
+    "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+    "?.let { it != words(laid) }",
+    "?.let { was -> words(laid)?.let { it != was } }"
+   ],
+   [
+    "P72.07 M14 a chat on no phone is on none",
+    "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+    "(phones?.deviceOf(it)?.id ?: held) == held",
+    "phones?.deviceOf(it)?.id == held"
+   ]
+  ]
+ },
+ {
+  "pure": false,
+  "tests": {
+   ":surfaces": [
+    "grounds.CaseChangedTest",
+    "grounds.CaseSmallGlassTest",
+    "grounds.SmallGlassTest"
+   ]
+  },
+  "faults": [
+   [
+    "P72.07 a changed message falls off the open table",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/CasePlugin.kt",
+    "{ kept()?.papers.orEmpty() }",
+    "{ emptyList() }"
+   ],
+   [
+    "P72.07 a long refusal takes the whole glass",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Refusal.kt",
+    "maxHeight = room.maxHeight / HALVES",
+    "maxHeight = room.maxHeight / HALVES * HALVES"
+   ]
+  ]
+ },
+ {
+  "pure": false,
+  "tests": {
+   ":surfaces": [
+    "grounds.CaseSmallGlassTest",
+    "grounds.SmallGlassTest"
+   ]
+  },
+  "faults": [
+   [
+    "P72.07 long words push the say button off the glass",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
+    "Modifier.weight(FILL).verticalScroll(scroll)",
+    "Modifier.verticalScroll(scroll)"
+   ]
+  ]
+ }
+]

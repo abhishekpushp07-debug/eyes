@@ -93,17 +93,30 @@ class PictureRoadsTest {
             assertTrue(ELSEWHERE in told, told)
             assertEquals(emptyList(), find(first, ASK to film + tonight))
         }
+        val shown = FILM.replace("yard", "gate").replace("still = \"gate\"\n", "")
+        assertEquals(emptyList(), find(first, ASK to question + shown), "tonight's own file declares the film")
     }
 
     /** The picture on the card of a clue has places too, and they come with the clue. */
     @Test
     fun aPlaceOnACardComesWithTheCard() {
-        val handle = "[[art.regions]]\nid = \"handle\"\naltLabel = \"The handle\"\ncoords = [0.1, 0.1, 0.2, 0.2]\n"
-        val card = "[[art]]\nat = \"pin(P01)\"\nassets = [\"gate\"]\nalt = \"A gate.\"\n$handle"
+        val card = "[[art]]\nat = \"pin(P01)\"\nassets = [\"gate\"]\nalt = \"A gate.\"\n$HANDLE"
         val place = card + QUESTION.replace("detail(gate, made)", "hotspot(gate, handle)")
         val clue = "+ P01 | The gate | It is open."
         assertEquals(emptyList(), find("$clue\n$ASK" to place))
         val late = find("$ASK\n@ Tove\n$clue" to place).single()
+        assertTrue("the picture gate comes later or not at all" in late, late)
+    }
+
+    /** The clue shows the picture on its card before he is asked, and the message that marks its places comes after that. */
+    @Test
+    fun thePictureOnTheCardOfAClueHasComeWithTheClue() {
+        val marked = art("\"gate\"").trimEnd() + "\nalt = \"A gate.\"\n" + HANDLE
+        val rows = "[[pin]]\nid = \"P01\"\ncard = \"gate\"\n" + marked
+        val place = rows + QUESTION.replace("detail(gate, made)", "hotspot(gate, handle)")
+        val message = "06:09 Tove: The gate. [photo]"
+        assertEquals(emptyList(), find("+ P01 | The gate | It is open.\n$ASK\n@ Tove\n$message" to place))
+        val late = find("$ASK\n@ Tove\n+ P01 | The gate | It is open.\n$message" to place).single()
         assertTrue("the picture gate comes later or not at all" in late, late)
     }
 
@@ -119,6 +132,8 @@ class PictureRoadsTest {
 
     private companion object {
         const val ELSEWHERE = "the picture gate comes only in another episode, write its [[photo]] in this one too"
+        const val HANDLE =
+            "[[art.regions]]\nid = \"handle\"\naltLabel = \"The handle\"\ncoords = [0.1, 0.1, 0.2, 0.2]\n"
         const val ASK = "? What came?\n- [ok] The van => Yes.\n- [x] A bus => No."
         const val QUESTION =
             "[[choice]]\nat = \"What came\"\npresent = \"tool\"\ntool = \"search\"\n" +

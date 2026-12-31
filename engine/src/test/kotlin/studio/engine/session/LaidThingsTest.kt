@@ -26,6 +26,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Every tool with a table keeps its things in the same place. */
+@Suppress("MagicNumber") // Minutes of the story.
 class LaidThingsTest {
     private val chain = listOf(RECEIPT, Nothing, Nothing, KEY)
 
@@ -57,6 +58,8 @@ class LaidThingsTest {
             assertEquals(chain, now.laid(FIRST).dropLast(1), "an empty place stays where it is")
             val line = now.laid(FIRST).last()
             assertEquals(LINE.thread, line.messageRow()?.first)
+            val read = listOf(FIRST, SECOND).map(now::wordsOf)
+            assertEquals(listOf(words(listOf(LINE)), null), read, "each table has the words that he read on it")
             val kept = now.viewState.player.laid
             assertTrue(kept.none { it.hasText() }, "a save holds no line of the story")
 
