@@ -104,6 +104,65 @@ class ClipBenchmarkTest {
         assertEquals(20L, report.rows.getValue("skipToLockMs").value)
     }
 
+    private fun checkFirstLock(exit: Long, early: Long, valid: Long) {
+        val owner = FilmGate.Host("fixture")
+        val old = checkNotNull(owner.open(film))
+        val stale = ordinary.bind(owner, old)
+        val gate = checkNotNull(owner.replaceFilm(checkNotNull(owner.save(old)).visit, film))
+        val visit = ordinary.bind(owner, gate)
+        visit.skip(1_000_000_000)
+        assertEquals(FilmExit.BEGIN_EPISODE, visit.takeExit(exit))
+        stale.responsiveLock(valid)
+        visit.responsiveLock(early)
+        assertNull(visit.forGate(gate).lockAtNs)
+        visit.responsiveLock(valid)
+        visit.responsiveLock(valid + 1)
+        val observed = visit.forGate(gate)
+        assertEquals(valid, observed.lockAtNs)
+        val run = ordinary.copy(skipToLockNs = valid - 1_000_000_000)
+        assertEquals(1L, rows(run to observed).getValue("skipToLockMs").value)
+    }
+
+    @Test fun callbackBeforeExitDoesNotDisplaceTheFirstValidLock() {
+        checkFirstLock(exit = 1_001_000_000, early = 1_000_999_999, valid = 1_001_000_000)
+    }
+
+    @Test fun zeroIntervalDoesNotDisplaceTheFirstValidLock() {
+        checkFirstLock(exit = 1_000_000_000, early = 1_000_000_000, valid = 1_000_000_001)
+    }
+
+    @Test fun handoffAfterDeliveryKeepsOnlyTheFirstValidSuccessorLock() {
+        val owner = FilmGate.Host("fixture")
+        val gate = checkNotNull(owner.open(film))
+        val visit = ordinary.bind(owner, gate)
+        visit.skip(1_000_000_000)
+        assertNull(visit.replaceForLock(film, 1_005_000_000))
+        assertEquals(FilmExit.BEGIN_EPISODE, visit.takeExit(1_010_000_000))
+        val pending = visit.forGate(gate)
+        assertNull(visit.replaceForLock(film, 1_009_999_999))
+        assertNull(visit.replaceForLock(film.copy(version = "v2"), 1_015_000_000))
+        val (next, fresh) = checkNotNull(visit.replaceForLock(film.copy(), 1_015_000_000))
+        assertNull(visit.replaceForLock(film, 1_016_000_000))
+        assertFailsWith<IllegalArgumentException> { fresh.forGate(gate) }
+        assertFailsWith<IllegalArgumentException> { visit.forGate(next) }
+        visit.responsiveLock(1_016_000_000)
+        fresh.skip(1_017_000_000)
+        assertNull(fresh.takeExit(1_018_000_000))
+        fresh.responsiveLock(1_014_999_999)
+        assertSame(pending, fresh.forGate(next))
+        assertFailsWith<IllegalArgumentException> { rows(ordinary to fresh.forGate(next)) }
+        fresh.responsiveLock(1_020_000_000)
+        fresh.responsiveLock(1_019_000_000)
+        assertNull(fresh.replaceForLock(film, 1_021_000_000))
+        assertSame(pending, visit.forGate(gate))
+        assertFailsWith<IllegalArgumentException> { rows(ordinary to pending) }
+        assertEquals(second, fresh.forGate(next))
+        val result = rows(ordinary.copy(firstMovingNs = 300_000_001) to fresh.forGate(next))
+        assertEquals(20L, result.getValue("skipToLockMs").value)
+        assertNull(result.getValue("skipToLockMs").withinTarget)
+        assertEquals(false, result.getValue("firstFrameMs").withinTarget)
+    }
+
     @Test fun equalOffsetsOnAnotherGateCannotSupplyThisOpening() {
         fun capture(): Pair<FilmGate, FilmOpening> {
             val owner = FilmGate.Host("fixture")

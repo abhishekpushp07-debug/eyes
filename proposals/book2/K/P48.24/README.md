@@ -77,12 +77,24 @@ Deliver the first responsive lock to `responsiveLock(atNs)` on that same visit.
 An ignored second skip at 1,006 ms cannot move a 1,000 ms skip to make a 1,020 ms
 lock look 6 ms faster. An interrupted or repeated exit cannot erase a delivered one.
 
-Keep the gate returned by each original open. Pass `entryVisit.forGate(entryGate)`
-and `everydayVisit.forGate(everydayGate)` directly to `compare`. Two visits can have
-identical observations. Check the original gate while its identity is still available.
-A replacement before the lock response leaves the interval incomplete. Keep that
-run out of the comparison. Supplying raw observations directly still trusts the
-caller. No serialized field proves gate identity, navigation or lock responsiveness.
+Keep each gate with its callbacks. Pass `entryVisit.forGate(entryGate)` and
+`everydayVisit.forGate(everydayGate)` directly to `compare`. Two visits can have
+identical observations. Check gate identity before exporting the observation.
+
+After a delivered automatic skip exit, a same-process replacement can keep waiting
+for the lock. Call `visit.replaceForLock(film, atNs)` with the same verified edition
+and the handoff time. Use the returned gate and visit together for subsequent
+callbacks and comparison. The fixture calls the current owner's `replaceFilm`.
+The old visit stays incomplete. A null result grants no transfer. A direct
+replacement, a separate binding or a restart cannot recover a pending interval.
+
+A lock must be at or after delivery and the latest handoff, strictly after skip.
+Ignore earlier timestamps without consuming the first valid response. Keep that
+first response even if a later callback carries a smaller timestamp. Withhold
+incomplete observations from comparison. A valid 20 ms lock remains unscored
+even when a 300,000,001 ns Reference first frame fails its separate target.
+Supplying raw observations directly still trusts the caller. No serialized
+field proves gate identity, navigation or lock responsiveness.
 
 ## Check a synthetic plan before comparing phones
 
