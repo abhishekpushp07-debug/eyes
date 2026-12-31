@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.script.model.AppId
 import studio.script.model.StreamDef
+import studio.script.model.ir.Op
 import studio.script.model.ir.StreamCueKind.*
 import studio.script.model.ir.StreamEffect
 
@@ -43,7 +44,15 @@ internal sealed interface StreamProjection<out T> {
 }
 
 /** A projection of one stream's active prefix. No retained reveal cursor, timer or presentation state. */
-internal class StreamSelector(val stream: StreamDef, private val source: (Int) -> StreamSource) {
+internal class StreamSelector(
+    val stream: StreamDef,
+    private val boundOps: List<Op>?,
+    private val source: (Int) -> StreamSource,
+) {
+    constructor(stream: StreamDef, source: (Int) -> StreamSource) : this(stream, null, source)
+
+    fun boundTo(ops: List<Op>): Boolean = boundOps === ops
+
     private val cues = stream.cues.groupBy { it.item }
 
     fun <T : Any> states(prefixes: Flow<StreamPrefix<T>>): Flow<StreamProjection<T>> =

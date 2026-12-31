@@ -37,5 +37,5 @@ internal fun StreamDef.selector(
             words.reaction(item)?.let { IndexedValue(it.beat, it.value) }
         )
     }
-    return StreamSelector(this, sources::getValue)
+    return StreamSelector(this, ops, sources::getValue)
 }
