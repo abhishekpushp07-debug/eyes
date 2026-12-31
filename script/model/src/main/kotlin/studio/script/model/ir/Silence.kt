@@ -9,7 +9,7 @@ public object Silence {
      * Asked by somebody in a room or on a page of their own, where no line lies over the phone that could carry the button. A
      * case wants a sentence and a scene outside an order, so there silence is no answer at all.
      */
-    private val ownPlace = setOf("case", "chain", "envelope", "exhibit", "field", "objection", "plea")
+    private val ownPlace = setOf("case", "chain", "envelope", "exhibit", "field", "objection", "plea", "statement")
 
     public fun hasButton(
         present: Presentation,

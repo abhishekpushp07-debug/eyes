@@ -131,6 +131,7 @@ public data class PhaseOf(
                 "place" to Part.PLACES,
                 "plea" to Part.HEARING,
                 "search" to Part.SEARCH,
+                "statement" to Part.STATEMENT,
                 "timeline" to Part.TIMELINE,
                 "unlock" to Part.SEIZED,
             )
@@ -198,6 +199,7 @@ private enum class Part(
     PLACES(68, "Places to turn and look into"),
     STORY_10_TO_12(69, "The story of episodes 10 to 12"),
     HEARING(70, "Hearings and exhibits"),
+    STATEMENT(71, "Statements he puts together and signs"),
     CASE(72, "The case and its grounds"),
     STORY_TO_THE_END(74, "The story from episode 13 to the end"),
 }
