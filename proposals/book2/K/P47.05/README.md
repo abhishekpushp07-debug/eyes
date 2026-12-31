@@ -30,13 +30,15 @@ restore. Each decoder attempt may rebuild and sort its eviction candidates. UI c
 unmeasured. Prefer a direct partial-trim operation if the decoder supplies one later.
 
 Run the 39 memory, 12 tier and five viewport tests together with the existing jars and H
-P36.17 at `d7566321778688d18d7cf0bba297dddbd97d9bb8`. The runner verifies the H source
-and pins the P47.04 wrapper and test sources by SHA-256 in `viewport.sh`. The tier
-tests include the dual raster and allocation failure on a Lite viewer request.
+P36.17 at `cdd34c245d5236d78b344febdc224b06f05a77ca`. Set KERNEL_HASH to the kernel
+Hash.kt from technical reference 5318a2bce38e7d2a08aaed51390d89613e977155. The runner
+checks both files and the P47.04 wrapper and test sources by SHA-256. The P47.02
+tier enum remains a double. Keep the H94 dual raster and backing failure on a Lite
+viewer request. Physical allocation peaks remain unverified by these charge checks.
 
 ```bash
 bash K/P47.05/viewport.sh lib build-viewport \
-  "$H/proposals/book2/H/P36.17/src/main/kotlin/studio/media/image/SizedDecode.kt"
+  "$H/proposals/book2/H/P36.17/src/main/kotlin/studio/media/image/SizedDecode.kt" "$KERNEL_HASH"
 ```
 
 With 640 bytes available, critical pressure keeps a 288-byte visible slot or tile and
