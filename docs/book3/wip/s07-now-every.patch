@@ -1,4 +1,4 @@
-# base 7061d2854 · decision 144, the test over every tool (25 cases). Compiles and ran on 31 December: 11 green, 5 red by the tools, 9 red by the test itself; which is which, and what to mend: s07-now-every.md beside it.
+# base 3f97f7df9 · decision 144, the test over every tool (25 cases), with the first mends of the test itself (a wrong answer is seen by view.revealed, Notifications and what takes his work back are not touched, a question that is not reached gives way to the next). NOT COMPILED. First run of 31 December and what is a fault of a tool: s07-now-every.md
 diff --git a/app/src/test/kotlin/studio/app/book3/EveryToolIsAskedTest.kt b/app/src/test/kotlin/studio/app/book3/EveryToolIsAskedTest.kt
 new file mode 100644
 index 000000000..a46c00742
@@ -35,7 +35,7 @@ index 000000000..a46c00742
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/EveryToolTest.kt b/app/src/test/kotlin/studio/app/book3/EveryToolTest.kt
 new file mode 100644
-index 000000000..639ce7470
+index 000000000..529cd6197
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/EveryToolTest.kt
 @@ -0,0 +1,113 @@
@@ -96,7 +96,7 @@ index 000000000..639ce7470
 +        repeat(TRIES) { again ->
 +            if (again > 0 || host.title.value != null) beginAgain(question)
 +            openParcel(question.name)
-+            goTo(question)
++            if (!goTo(question)) return null
 +            val tool = OpenTool(this, asked.kind, ::note)
 +            val made = tool.doSomething(answers)
 +            if (made != null) return Triple(question, tool, made).takeIf { made.isNotEmpty() }
@@ -129,8 +129,8 @@ index 000000000..639ce7470
 +    }
 +}
 +
-+/** The way to a question is the one that the engine alone would take. Only the tool itself is touched. */
-+private fun SlicePlayer.goTo(question: ToolQuestion) {
++/** The way to a question is the one that the engine alone would take. Only the tool itself is touched. False: it leads past the question. */
++private fun SlicePlayer.goTo(question: ToolQuestion): Boolean {
 +    var plan: WalkPlan? = null
 +    for (evening in PracticeTools.way(question)) {
 +        plan = plan?.next(evening) ?: WalkPlan.of(title, evening)
@@ -142,7 +142,7 @@ index 000000000..639ce7470
 +        for (beat in plan.beats) {
 +            reachDecision()
 +            settle(FEW_FRAMES)
-+            if (state.episode == question.evening && state.interaction?.index == question.index) return
++            if (state.episode == question.evening && state.interaction?.index == question.index) return true
 +            // The phone sends by itself what waits long enough.
 +            if (beat.input == Input.Send && state.view.revealed >= beat.after.told) continue
 +            session.intent(Intent.Play(beat.input))
@@ -150,14 +150,14 @@ index 000000000..639ce7470
 +        }
 +        reachDecision()
 +    }
-+    error("Nobody asked for ${question.index} of ${question.evening}. The story stands at ${state.interaction?.prompt}")
++    return false
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/OpenTool.kt b/app/src/test/kotlin/studio/app/book3/OpenTool.kt
 new file mode 100644
-index 000000000..c8c9b3f1e
+index 000000000..6485e70f6
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/OpenTool.kt
-@@ -0,0 +1,158 @@
+@@ -0,0 +1,167 @@
 +package studio.app.book3
 +
 +import androidx.compose.ui.semantics.SemanticsActions
@@ -180,8 +180,11 @@ index 000000000..c8c9b3f1e
 +    private val asked = checkNotNull(player.state.interaction).index
 +    private val prompt = checkNotNull(player.state.interaction).prompt
 +
++    /** While a question waits nothing is told but what follows from an answer to it, a wrong one too. */
++    private val told = player.state.view.revealed
++
 +    /** What he touched was his answer. A save comes later than the touch, so what is saved says nothing about it. */
-+    private val answered get() = player.state.interaction?.index != asked
++    private val answered get() = player.state.run { interaction?.index != asked || view.revealed != told }
 +
 +    /** The bar and the small sheet bear the word of the tool. Before his first clock he says how time shall run. */
 +    private val doors =
@@ -261,6 +264,7 @@ index 000000000..c8c9b3f1e
 +                    }
 +                listOfNotNull(press, node.rail(name)) + more
 +            }.filter { (name) -> name.isNotBlank() && outside.none { name in it } }
++            .filter { (name) -> PHONE.none { it == name } && BACK.none(name::startsWith) }
 +            .map { (name, act) -> name to { act().let { } } }
 +
 +    /** It goes where it does not stand yet. */
@@ -307,6 +311,11 @@ index 000000000..c8c9b3f1e
 +    }
 +
 +    private companion object {
++        /** What the phone has at every tool and what is not of the tool. */
++        val PHONE = listOf("Notifications", "Minimize")
++
++        /** What would undo his work. */
++        val BACK = listOf("Take away", "Put it back")
 +        const val STANDS = " | "
 +        const val ENOUGH = 3
 +        const val MOST = 12
@@ -318,10 +327,10 @@ index 000000000..c8c9b3f1e
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/PracticeTools.kt b/app/src/test/kotlin/studio/app/book3/PracticeTools.kt
 new file mode 100644
-index 000000000..63319cf05
+index 000000000..40755a159
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/PracticeTools.kt
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,111 @@
 +package studio.app.book3
 +
 +import kotlinx.coroutines.CoroutineDispatcher
@@ -348,7 +357,7 @@ index 000000000..63319cf05
 +    val name: String,
 +)
 +
-+/** One [kind] of tool. Each [form] of it has a table of its own. Every evening gives its first question for it. */
++/** One [kind] of tool. Each [form] of it has a table of its own. The first question of each evening comes before the others. */
 +internal class AskedTool(
 +    val kind: String,
 +    private val form: String,
@@ -389,8 +398,9 @@ index 000000000..63319cf05
 +                }
 +            }.groupBy({ it.first }, { it.second })
 +            .map { (tool, all) ->
-+                val near = all.sortedBy { it.evening.episode * EVENING + it.index }.distinctBy { it.evening }
-+                AskedTool(tool.first, tool.second, near)
++                val near = all.sortedBy { it.evening.episode * EVENING + it.index }
++                val first = near.distinctBy { it.evening }
++                AskedTool(tool.first, tool.second, first + (near - first.toSet()))
 +            }.sortedBy { "$it" }
 +    }
 +

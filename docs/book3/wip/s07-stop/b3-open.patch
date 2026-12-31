@@ -1,0 +1,83 @@
+# base e93ec273a (S15's 7d6ff0c14 with our tests) · breaker B3, open work: a BREAK in FairPlay.kt (throw away) and SealTellsTest with three tests that watch S15's mends
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt
+index c462c1627..d056293a4 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt
+@@ -108,7 +108,7 @@ private class Things(
+                 right.flatMap { needs(question, it, at) }.onEach { if (it.isEmpty()) return null }
+             }
+         // An answer that lies whole on other phones is refused by PhoneReach, and nothing is said twice.
+-        return ways.takeIf { all -> all.any { way -> way.none { it.away } } }
++        return ways.ifEmpty { null }
+     }
+ 
+     /** An answer that is only chosen from a list needs what its own words say. */
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/bind/SealTellsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/bind/SealTellsTest.kt
+index cf66653b1..dfbad2c44 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/bind/SealTellsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/bind/SealTellsTest.kt
+@@ -74,6 +74,26 @@ internal class SealTellsTest {
+         assertTrue(title.leaks().any { "room" in it }, "${title.faults()}")
+     }
+ 
++    /** A hearing that lies in a branch from its first line to its last is nothing at all to those who do not go there. */
++    @Test
++    fun aHearingThatOnlySomeSitInIsNoneForTheOthers() {
++        val shut = sealedReply(AT_WROTE to "'e4 message(floor, 08:50, \"Nobody told you\")'")
++        val branch = shut.change(FOURTH_STORY, "That was right.\n" to "That was right.\n08:51 Olm: And that is all.\n")
++        val from = "message(floor, 08:50, \"Nobody told you\")"
++        val degrees = "{ id = \"yes\", words = \"Yes\", when = \"ASKED\" }, { id = \"no\", words = \"No\" }"
++        val title = branch.room("e4", from, "message(floor, 08:51, \"And that is all\")", degrees = degrees)
++        assertEquals(listOf("case.toml:4 On the road -QUIET it never opens."), title.leaks())
++    }
++
++    /** The line is struck whatever he puts away, so it says nothing of it. */
++    @Test
++    fun aLineThatIsStruckAfterEveryAnswerIsFair() {
++        val every = "strikes = [\"Tarn\", \"Wick\", \"Somebody else\"]"
++        val moves = "{ at = \"Put a name in the drawer.\", kind = \"question\", $every }"
++        val title = WrittenTitle().room("e2", ASKS, "message(unknown, 08:50, \"You are\")", moves)
++        assertEquals(emptyList(), title.leaks(), "${title.faults()}")
++    }
++
+     /** A promise without words is for the writer alone and never on the phone. With words it is there from the answer on. */
+     @Test
+     fun aPromiseIsReadOnlyWhereItIsShown() {
+@@ -147,7 +167,8 @@ internal class SealTellsTest {
+     fun whatCannotBeWalkedIsSaid() {
+         val title = tangled("? Put a name" to "$TANGLE? Put a name", "08:44 Olm" to "% END\n08:44 Olm")
+         val said = "case.toml:3 Not proven, too many roads: 50 facts depend on each other."
+-        assertEquals(listOf(said), title.leaks())
++        val read = "case.toml:3 SAID_O, which only some of the options set, is read at e4 line 11. $UNPROVEN"
++        assertEquals(listOf(said, read), title.leaks())
+     }
+ 
+     /** The same where only the flag of his answer hangs on so many: the reading stays open, and it is not called fair. */
+@@ -160,6 +181,19 @@ internal class SealTellsTest {
+         assertTrue(title.leaks().isNotEmpty(), "${title.faults()}")
+     }
+ 
++    /** What is proved to tell him is said, also when something before it stays open. A warning alone would let the title out. */
++    @Test
++    fun whatIsNotProvedHidesNoFault() {
++        val again = "$TANGLE? Once more\n- [ok] One => So. {SAID_O}\n- [ok] Two => So.\n% END\n"
++        val tarn = "% IF SAID_T | Tarn\n08:42 Olm: So it was Tarn.\n% END\n"
++        val title =
++            tangled("? Put a name" to "$again? Put a name")
++                .change(SEALS, AT_WROTE to "'e4 message(olm, 08:43, \"And this is\")'")
++                .change(FOURTH_STORY, "08:43 Olm" to "${tarn}08:43 Olm")
++        val read = "$SAID is read at e4 line 17, before it opens. What stands there tells him."
++        assertEquals(listOf("case.toml:3 $read"), title.leaks())
++    }
++
+     /** One answer of the first evening sets more flags than the walk over the roads can hold. */
+     private fun tangled(vararg changes: Pair<String, String>) =
+         drawer(*changes).change(FIRST_STORY, "{QUIET}" to MANY.joinToString(" ", "{QUIET} ") { "{$it}" })
+@@ -197,6 +231,7 @@ internal class SealTellsTest {
+         val MANY = List(SO_MANY) { "F$it" }
+         val TANGLE = "% IF ${MANY.joinToString("+")} | Everything\n"
+         const val SAID = "SAID_T, which only some of the options set,"
++        const val UNPROVEN = "There are too many roads to prove that the envelope is open by then."
+         const val DIFFER =
+             "are answered differently, and that tells him before it opens. " +
+                 "Give both the same, or let the difference come behind the opening."

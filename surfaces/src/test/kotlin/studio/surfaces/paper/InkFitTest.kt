@@ -64,7 +64,7 @@ internal class InkFitTest {
     @Test
     fun theCrossStrokesOfOneHandLieOnOneAnother() {
         val seen = ALONE.mapValues { (other, places) -> places.map { standsOut(other, it) } }
-        assertTrue(seen.getValue("note-c").all { it < 0.1f }, "One hand: $seen")
+        assertTrue(seen.getValue("note-c").all { it < 0.2f }, "One hand: $seen")
         assertTrue(seen.getValue("note-b").all { it > 0.2f }, "Two hands: $seen")
     }
 

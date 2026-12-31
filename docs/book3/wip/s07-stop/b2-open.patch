@@ -1,0 +1,407 @@
+# base 842e09b9b = 7061d2854 · breaker B2, tests for P59.18 to .23, not run on this head: names under a black bar at 360 x 568 (BarRoomTest, red here), an empty page in the full light says nothing (LiftedHandTest, red), savers, torn fingers. First step: git apply on book3/s07, run '*.paper.*' in :surfaces and :apps:files; the mends for the two red ones are not written
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/HeldPaperTest.kt b/apps/files/src/test/kotlin/studio/apps/files/HeldPaperTest.kt
+index dc4f449fd..e7beac206 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/HeldPaperTest.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/HeldPaperTest.kt
+@@ -76,8 +76,36 @@ internal class HeldPaperTest {
+             time.advanceUntilIdle()
+         }
+ 
++    /** The word at the foot of a page belongs to the reader that the app opens, not only to one in a test. */
++    @Test
++    fun aPaperOfTheRealReaderIsTakenInTheHand() =
++        time.use {
++            val session = time.director
++            session.intent(Intent.SetPace(Pace.INSTANT))
++            session.settle()
++            session.opens(REGISTER) {
++                val read = lines()
++                press("Lift")
++                assertTrue(spoken().any { REGISTER in it } && spoken().any { "Light behind" in it }, "${spoken()}")
++                assertTrue(lines().isEmpty(), "The page below is not read out")
++                press("Put down")
++                assertEquals(read, lines())
++            }
++            session.intent(Intent.Close)
++            time.advanceUntilIdle()
++        }
++
+     /** Opens the paper by its name in the list, and hears every line that stands on the glass. */
+     private fun TitleSession.reads(name: String): List<String> {
++        var lines = emptyList<String>()
++        opens(name) { lines = lines() }
++        return lines
++    }
++
++    private fun TitleSession.opens(
++        name: String,
++        look: ReaderPlay.() -> Unit,
++    ) {
+         val pack = Packs.read(state.value.episode.episode)
+         val app =
+             Packs.title.manifest.apps
+@@ -86,13 +114,11 @@ internal class HeldPaperTest {
+         time.advanceUntilIdle()
+         val plugin = filesApp(this, Packs.title, pack, EmptyCoroutineContext)
+         val host = Packs.title.filesHost(this)
+-        var lines = emptyList<String>()
+         ViewFrames().read({ plugin.Screen(AppRoute(app.id), host) }) {
+             press(name)
+-            lines = lines()
++            look()
+         }
+         host.close()
+-        return lines
+     }
+ 
+     private fun ReaderPlay.lines(): List<String> = nodes().mapNotNull { it.config.getOrNull(DocumentLineText) }
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/paper/LiftedHandTest.kt b/apps/files/src/test/kotlin/studio/apps/files/paper/LiftedHandTest.kt
+index 29c1acf09..7944ef301 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/paper/LiftedHandTest.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/paper/LiftedHandTest.kt
+@@ -131,6 +131,27 @@ internal class LiftedHandTest {
+             }
+         }
+ 
++    /** The same for the light behind it. Before the lamp is at its brightest something may still come. */
++    @Test
++    fun aPaperWithNothingInItSaysSoInTheFullLightBehindIt() =
++        frames.read({ LiftedPaper(PaperInHand("Pad") { Box(it) }) { } }) {
++            press("Light behind the page")
++            for (strength in listOf(0, 90)) {
++                light(strength)
++                assertTrue(spoken().none { BARE in it }, "$strength: ${spoken()}")
++            }
++            light(100)
++            assertTrue(spoken().any { BARE in it }, spoken().toString())
++        }
++
++    @Test
++    fun aPaperWithSomethingInItIsNeverCalledBare() =
++        frames.read({ LiftedPaper(PaperInHand("Pad", layers = layers) { Box(it) }) { } }) {
++            press("Light behind the page")
++            light(100)
++            assertTrue(spoken().any { HIDDEN in it } && spoken().none { BARE in it }, spoken().toString())
++        }
++
+     /** The file can be another one by the time: a page is replaced, or there is one less. */
+     @Test
+     fun aPageThatChangesWhileItIsLiftedIsTheNewOne() {
+@@ -155,5 +176,6 @@ internal class LiftedHandTest {
+ 
+     private companion object {
+         const val SMOOTH = "In this light the paper is smooth."
++        const val BARE = "nothing comes through"
+     }
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/BarRoomTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/BarRoomTest.kt
+new file mode 100644
+index 000000000..8918dd7bf
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/BarRoomTest.kt
+@@ -0,0 +1,116 @@
++package studio.surfaces.paper
++
++import android.view.View
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.wrapContentSize
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.platform.LocalView
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.unit.dp
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.engine.paper.Papers
++import studio.script.model.ClaimId
++import studio.script.model.Words
++import studio.surfaces.SpokenScreen
++import studio.surfaces.clickable
++import studio.surfaces.description
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.ui.kit.LocalStudioLexicon
++
++/** A name is measured on its bar. However many names there are and however large the letters, he sees the bar they lie on. */
++@Suppress("MagicNumber") // The smallest phone and what a letter weighs.
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class BarRoomTest {
++    private lateinit var view: View
++
++    @Test
++    fun theBarIsSeenUnderEveryNameThatIsLaidOverIt() {
++        val hidden = mutableListOf<String>()
++        for (names in listOf(FEW, MANY)) {
++            for ((tag, letters) in listOf("en" to 1f, "en" to 1.5f, "en" to 2f, "hi" to 2f, "hi-Latn" to 2f)) {
++                small(tag, letters, names) {
++                    tap(bar())
++                    for (name in names) {
++                        // He pushes the names up when the one he wants is not there yet.
++                        if (name(name).height < FINGER) push()
++                        val at = "$tag $letters ${names.size} $name"
++                        if (name(name).height < FINGER) hidden += "$at: out of reach"
++                        tap(name(name))
++                        // The black itself is a finger high at most, and a little of it may lie under the edge.
++                        if (bar().height < SEEN) hidden += "$at: the bar shows ${bar().height}"
++                    }
++                }
++            }
++        }
++        assertTrue(hidden.joinToString("\n"), hidden.isEmpty())
++    }
++
++    private fun SpokenScreen.push() {
++        val from = name(FIRST).run { Offset(right + 4f, top + 4f) }
++        PaperHand(view).run {
++            down(listOf(from))
++            move(listOf(from - Offset(0f, 200f)))
++            up()
++        }
++        advance(600)
++    }
++
++    private fun SpokenScreen.tap(on: Rect) {
++        PaperHand(view).run {
++            down(listOf(on.center))
++            up()
++        }
++        advance(600)
++    }
++
++    private fun SpokenScreen.name(word: String): Rect = nodes().single { it.clickable && it.label == word }.boundsInRoot
++
++    private fun SpokenScreen.bar(): Rect = nodes().first { it.clickable && it.isBar() }.boundsInRoot
++
++    private fun SemanticsNode.isBar() = BARS.any { it in description }
++
++    private fun small(
++        tag: String,
++        letters: Float,
++        names: List<String>,
++        game: SpokenScreen.() -> Unit,
++    ) {
++        val question = Papers.Question("bars", PaperSample.covered.held, words = names.map { ClaimId(it) to it })
++        RuntimeEnvironment.setFontScale(letters)
++        try {
++            spokenScreen({
++                view = LocalView.current
++                CompositionLocalProvider(LocalStudioLexicon provides Words.of(tag)) {
++                    Box(Modifier.wrapContentSize(Alignment.TopStart).size(WIDE.dp, HIGH.dp)) {
++                        PaperSample.desk(question, prompt = "Whose name did somebody cover on the receipt?").paperTool()
++                    }
++                }
++            }, game)
++        } finally {
++            RuntimeEnvironment.setFontScale(1f)
++        }
++    }
++
++    private companion object {
++        const val WIDE = 360
++        const val HIGH = 568
++        const val FINGER = 48f
++        const val SEEN = 40f
++        const val FIRST = "Norton"
++        val FEW = listOf(FIRST, "Weatherby", "Lee")
++        val MANY = FEW + listOf("Marguerite", "Ashworth", "Old Pemberton")
++        val BARS = listOf("letters: 6", "अक्षर: 6", "akshar: 6")
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/FoldHandsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/FoldHandsTest.kt
+index 5752cda17..92bc0c5f7 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/FoldHandsTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/FoldHandsTest.kt
+@@ -51,6 +51,16 @@ internal class FoldHandsTest {
+             }
+         }
+ 
++    /** Whoever hears an open letter is not told that it is folded. */
++    @Test
++    fun aLetterIsCalledFoldedFromItsFirstFoldOn() =
++        play {
++            assertFalse(state(), "Folded" in state())
++            check(creases().first().action())
++            advance(LONG)
++            assertTrue(state(), "Folded" in state())
++        }
++
+     /** A crease that is turned already offers to be opened, or whoever listens folds in circles. */
+     @Test
+     fun aCreaseSaysWhetherItWillFoldOrOpen() =
+@@ -146,6 +156,15 @@ internal class FoldHandsTest {
+             val envelope = Offset(packet.center.x, packet.top + packet.height * (2f / 3 + 65f / 297))
+             tap(envelope)
+             assertTrue(state(), "210 by 99" in state())
++            PaperHand(view).run {
++                down(listOf(envelope))
++                move(listOf(envelope + Offset(0f, 40f)))
++                advance(FRAME)
++                assertTrue("A push that begins there is a push", letter().top > packet.top + 10f)
++                move(listOf(envelope))
++                up()
++            }
++            advance(LONG)
+             press("Slide it in")
+             tap(envelope)
+             assertTrue(state(), "210 by 99" in state())
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt
+index 899baf86c..63f215ca0 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/LayerSurfaceTest.kt
+@@ -69,22 +69,45 @@ internal class LayerSurfaceTest {
+ 
+     /** The phone builds the page anew when it is turned. The lamp that found the place still burns, and what it told is not told again. */
+     @Test
+-    fun aTurnedPhoneKeepsTheLampAndTheChosenPlace() {
++    fun aTurnedPhoneKeepsTheLampAndTheChosenPlace() =
++        turned({
++            lamp(60)
++            nodes().last { it.clickable && it.description == note }.activate()
++        }) {
++            assertEquals(listOf(wheel, note), places())
++            assertEquals("", spoken())
++            pick("Use this mark")
++            assertEquals(listOf(Target.Hotspot(AssetId("slip"), "note")), sent)
++        }
++
++    /** The lamp had been brighter before. What came up then is known. */
++    @Test
++    fun afterTheTurnOnlyWhatIsNewIsTold() =
++        turned({
++            lamp(60)
++            lamp(30)
++        }) {
++            lamp(60)
++            assertEquals("", spoken())
++            lamp(90)
++            assertEquals(line, spoken())
++        }
++
++    private fun turned(
++        before: SpokenScreen.() -> Unit,
++        after: SpokenScreen.() -> Unit,
++    ) {
+         var kept = SaveableStateRegistry(null) { true }
+         var open by mutableStateOf(true)
+         spokenScreen({
+             if (open) CompositionLocalProvider(LocalSaveableStateRegistry provides kept) { table() }
+         }) {
+-            lamp(60)
+-            nodes().last { it.clickable && it.description == note }.activate()
++            before()
+             kept = SaveableStateRegistry(kept.performSave()) { true }
+             open = false
+             assertEquals(emptyList<String>(), places())
+             open = true
+-            assertEquals(listOf(wheel, note), places())
+-            assertEquals("", spoken())
+-            pick("Use this mark")
+-            assertEquals(listOf(Target.Hotspot(AssetId("slip"), "note")), sent)
++            after()
+         }
+     }
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperWrittenTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperWrittenTest.kt
+index c690da8a1..73b0f48c1 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperWrittenTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperWrittenTest.kt
+@@ -81,6 +81,24 @@ internal class PaperWrittenTest {
+         }
+     }
+ 
++    /** The letter has fewer creases in a newer build. What is folded along the others stays folded, and stays where it was pushed. */
++    @Test
++    fun aCreaseThatIsNoLongerThereTakesNoOtherFoldWithIt() {
++        val saver =
++            FoldTable.saver(
++                sheet,
++                PaperSample.folded.others
++                    .last()
++                    .size,
++            )
++        val whole = checkNotNull(saver.reads(listOf(true, 0, 1)))
++        assertEquals(sheet.creases.toSet(), whole.pose.turned)
++        assertTrue(whole.stopped)
++        val table = checkNotNull(saver.reads(listOf(true, 1, 7)))
++        assertEquals(setOf(sheet.creases[1]), table.pose.turned)
++        assertTrue(table.stopped)
++    }
++
+     /** One cut that says nothing takes no other with it. */
+     @Test
+     fun theCutLettersThatCanStillBeReadStay() =
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornFingersTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornFingersTest.kt
+index 8c8075aa5..ea97de51c 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/TornFingersTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornFingersTest.kt
+@@ -27,6 +27,7 @@ import studio.surfaces.paper.TornTray.TOOTH
+ @Config(sdk = [Config.NEWEST_SDK])
+ internal class TornFingersTest {
+     private lateinit var view: View
++    private var ticks = 0
+ 
+     /** It is so near that it would close by itself if somebody let it go. */
+     @Test
+@@ -62,12 +63,14 @@ internal class TornFingersTest {
+             assertHeld(at)
+         }
+ 
++    /** The piece in the hand is the true half. If the word closed it for a moment, the hand would feel a tear that closes. */
+     @Test
+     fun aSecondFingerOnTheWordLaysNothing() =
+         carried { hand, at ->
+             hand.more(nodes().single { it.clickable && "Lay it" in it.label }.boundsInRoot.center)
+             hand.up(1)
+             assertHeld(at)
++            assertEquals(0, ticks)
+         }
+ 
+     @Test
+@@ -184,5 +187,5 @@ internal class TornFingersTest {
+     private fun play(
+         still: Boolean,
+         game: SpokenScreen.() -> Unit,
+-    ) = paperPage(PaperSample.torn, still, { view = it }, game = game)
++    ) = paperPage(PaperSample.torn, still, { view = it }, felt = { ticks++ }, game = game)
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt
+index 348fe03f3..954bf1e81 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt
+@@ -22,19 +22,25 @@ import studio.surfaces.paper.TornTray.NEAR
+ import studio.surfaces.spokenScreen
+ import studio.ui.kit.LocalStudioLexicon
+ import studio.ui.kit.StudioTheme
++import studio.ui.kit.components.LocalHapticPlayer
+ import kotlin.test.assertNotNull
+ 
+-/** The paper of a [question] as the game opens it. The fingers go to its [view]. Another [key] asks the same once more. */
++/**
++ * The paper of a [question] as the game opens it. The fingers go to its [view], and what they feel comes to [felt]. Another
++ * [key] asks the same once more.
++ */
++@Suppress("LongParameterList") // Its calls name each of them.
+ internal fun paperPage(
+     question: Papers.Question,
+     still: Boolean,
+     view: (View) -> Unit,
+     key: () -> String = { "one" },
++    felt: () -> Unit = {},
+     game: SpokenScreen.() -> Unit,
+ ) = spokenScreen({
+     view(LocalView.current)
+     StudioTheme(dark = false, reduceMotion = still) {
+-        CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
++        CompositionLocalProvider(LocalStudioLexicon provides Words.of("en"), LocalHapticPlayer provides { felt() }) {
+             PaperSample.desk(question, key()).paperTool()
+         }
+     }

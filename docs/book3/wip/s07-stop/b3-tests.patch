@@ -1,0 +1,52 @@
+# base 7d6ff0c144e96a16dfee130b88450b20cd868003 (S15) · breaker B3: tests for S15, P72.10 (one, green) and P72.07 (HeldPapersTest.nobodyPointsIntoAPictureThatIsStillToCome, green, not yet seen red under its break)
+diff --git a/engine/src/test/kotlin/studio/engine/query/SealSilenceTest.kt b/engine/src/test/kotlin/studio/engine/query/SealSilenceTest.kt
+index 1c2332291..85078a324 100644
+--- a/engine/src/test/kotlin/studio/engine/query/SealSilenceTest.kt
++++ b/engine/src/test/kotlin/studio/engine/query/SealSilenceTest.kt
+@@ -54,6 +54,15 @@ internal class SealSilenceTest {
+         }
+     }
+ 
++    /** There is a sound for a paper that holds and one for a paper that does not. What he puts away unread has neither. */
++    @Test
++    fun aPaperThatIsPutAwayMakesNoSoundOfAProof() {
++        for (mark in listOf(ChoiceResult.RIGHT, ChoiceResult.WRONG)) {
++            val walk = SealWalk(drawer(listOf(mark, mark), proof = true), mapOf(FourDays.DRAWER to THIS))
++            assertEquals(emptyList(), walk.signals.filter { "proof." in it }, "$mark")
++        }
++    }
++
+     /** Two walks that differ in one thing that lies in a drawer. [words] are what he says in each. */
+     private fun compare(
+         seal: String,
+diff --git a/sim/src/test/kotlin/studio/sim/HeldPapersTest.kt b/sim/src/test/kotlin/studio/sim/HeldPapersTest.kt
+index 0473053d7..6036eb67e 100644
+--- a/sim/src/test/kotlin/studio/sim/HeldPapersTest.kt
++++ b/sim/src/test/kotlin/studio/sim/HeldPapersTest.kt
+@@ -136,6 +136,26 @@ internal class HeldPapersTest {
+         assertEquals(true, episode(Target.Hotspot(AssetId("wall"), "seal")).offered(shut))
+     }
+ 
++    /** The writer writes only that a photo comes, and the head of the pack says which one it is. Until then it is nowhere. */
++    @Test
++    fun nobodyPointsIntoAPictureThatIsStillToCome() {
++        val wall = AssetId("wall")
++        val player = World.start(mini.title, mini.episodes.first()).player
++        val thread =
++            mini.title.cast.threads
++                .first()
++        val chat = Op.Enter(OpContext.InThread(thread.id))
++        val sent = Op.Say(thread.members.first { it != player }, Body.Media("photo"))
++        val sentBy = { line: Int -> header.copy(assetRefs = listOf(AssetRef(wall.value, "image", false, op = line))) }
++        val point = Target.Hotspot(wall, "seal")
++        val there = episode(point, header = sentBy(1), lines = arrayOf(chat, sent))
++        assertEquals(true, there.offered(FileVisibility.Always), "he has seen it")
++        val asked = episode(point, header = sentBy(2))
++        val ops = listOf(Op.Ask(0), chat, sent, Op.Lock("End", true))
++        val toCome = EpisodePack(asked.header, ops, asked.interactions, pins = asked.pins)
++        assertEquals(false, toCome.offered(FileVisibility.Always), "it comes behind the question")
++    }
++
+     @Test
+     fun aLineOfAnotherEveningOpensNothingTonightAndStaysOpenAfterwards() {
+         val gate = FileVisibility.AtAnchor(origin, 0)
