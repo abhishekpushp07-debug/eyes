@@ -90,8 +90,8 @@
   ],
   [
    "sim/src/main/kotlin/studio/sim/ProofInHand.kt",
-   "seen.proved += episode.pack",
-   "seen.proved = episode.pack",
+   "seen.proved += episode.pack.interactions[question].proved()",
+   "seen.proved = episode.pack.interactions[question].proved().toSet()",
    "P55.17 a proof he had while it was open is forgotten",
    "ProofInHandTest,EveningTest,RoadHandTest,DeskHandTest"
   ]
