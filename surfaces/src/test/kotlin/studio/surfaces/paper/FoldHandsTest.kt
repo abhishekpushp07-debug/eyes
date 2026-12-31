@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,7 +36,7 @@ internal class FoldHandsTest {
     private var ticks = 0
     private lateinit var view: View
 
-    /** One crease lies a third from the top, the other a third from the foot. Each touch turns the nearer one, and turns it back. */
+    /** One crease lies a third from the top, the other a third from the foot. A touch turns the nearer one and back. */
     @Test
     fun aFingerOnACreaseTurnsThatPanelAndTurnsItBack() =
         play {
@@ -102,6 +103,85 @@ internal class FoldHandsTest {
             advance(LONG)
             assertEquals(home, letter())
             assertTrue(says("Slide it in"))
+        }
+
+    /** He pushes on, and nothing gives way: neither the bottom nor a mouth that is too narrow. */
+    @Test
+    fun aHandCannotPushItThroughTheEnvelope() =
+        play {
+            packed("Long envelope")
+            for (envelope in listOf("Long envelope", "Small envelope")) {
+                packed(envelope, folds = 0)
+                press("Slide it in")
+                val stopped = letter()
+                PaperHand(view).run {
+                    down(listOf(stopped.center))
+                    move(listOf(stopped.center + Offset(0f, 200f)))
+                    up()
+                }
+                advance(LONG)
+                assertEquals(envelope, stopped, letter())
+            }
+        }
+
+    /** The packet is in his hand again. Nothing is said of an envelope before he has tried it. */
+    @Test
+    fun theNextEnvelopeIsTriedAnew() =
+        play {
+            packed("Long envelope")
+            val home = letter()
+            press("Slide it in")
+            packed("Small envelope", folds = 0)
+            assertEquals(home, letter())
+            assertEquals(emptyList<String>(), live())
+            assertTrue(says("Slide it in"))
+        }
+
+    /** He touches the envelope because he means the envelope. The letter above it, or in it, stays as he folded it. */
+    @Test
+    fun aTouchOnTheEnvelopeUnfoldsNothing() =
+        play {
+            packed("Long envelope")
+            val packet = letter()
+            val envelope = Offset(packet.center.x, packet.top + packet.height * (2f / 3 + 65f / 297))
+            tap(envelope)
+            assertTrue(state(), "210 by 99" in state())
+            press("Slide it in")
+            tap(envelope)
+            assertTrue(state(), "210 by 99" in state())
+            assertTrue(says("It goes in"))
+        }
+
+    /** What jumps was not folded. With less motion it is there at once, see FoldSurfaceTest. */
+    @Test
+    fun aPanelIsSeenOnItsWay() =
+        play(still = false) {
+            val open = letter().top
+            check(creases().first().action())
+            advance(FRAME)
+            val turning = letter().top
+            advance(LONG)
+            assertTrue("$open, $turning, ${letter().top}", letter().top < turning - 1f && turning < open - 1f)
+        }
+
+    /** Which envelope lies on the table is seen by its frame. Whoever hears the tray is told. */
+    @Test
+    fun theTrayTellsWhichEnvelopeLiesOnTheTable() =
+        play {
+            fun chosen() =
+                nodes()
+                    .filter {
+                        it.clickable && it.config.getOrNull(
+                            SemanticsProperties.Selected,
+                        ) == true
+                    }.map { it.description }
+            assertTrue(says("Fold it along a crease"))
+            assertEquals(emptyList<String>(), chosen())
+            for (envelope in listOf("Small envelope", "Long envelope")) {
+                packed(envelope, folds = 0)
+                assertEquals(listOf(envelope), chosen())
+                assertFalse(says("Fold it along a crease"))
+            }
         }
 
     @Test

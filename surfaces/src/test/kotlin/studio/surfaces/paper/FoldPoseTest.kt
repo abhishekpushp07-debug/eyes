@@ -1,5 +1,10 @@
 package studio.surfaces.paper
 
+import androidx.compose.runtime.BroadcastFrameClock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.junit.Test
 import studio.script.model.story.PaperFolds
 import studio.script.model.story.PaperPoint
@@ -42,7 +47,7 @@ internal class FoldPoseTest {
         assertEquals(PacketSlot(false, 2, 1), thirds.slot(poses.last(), PaperSize(210, 100)))
     }
 
-    /** The picture says the same millimetres as the words: a packet that is too tall stops at the bottom and stands out. */
+    /** The picture says the same millimetres as the words: a packet that is too tall stands out at the top. */
     @Test
     fun aPushedPacketStandsOutByWhatIsTooMany() {
         val packet = FoldPose(thirds.creases.toSet())
@@ -51,6 +56,24 @@ internal class FoldPoseTest {
                 FoldTable(thirds, FoldOpening("one", packet, pushed = true), envelope).pushed - FoldTable.AIR
             }
         assertEquals(listOf(99f, 88f, 0f), pushed)
+    }
+
+    /** Half way through its time the panel stands up. */
+    @Test
+    fun aPanelTakesItsTimeToTurnOver() {
+        val clock = BroadcastFrameClock()
+        val table = FoldTable(thirds)
+        val crease = thirds.creases.first()
+        val hands = CoroutineScope(Dispatchers.Unconfined + clock)
+        hands.launch { table.fold(crease, 220) }
+        val seen =
+            listOf(0L, 110L, 220L).map { time ->
+                clock.sendFrame(time * 1_000_000)
+                table.turn(crease)
+            }
+        hands.cancel()
+        assertEquals(listOf(0f, 1f), listOf(seen.first(), seen.last()))
+        assertTrue(seen[1] in 0.2f..0.9f, "$seen")
     }
 
     @Test

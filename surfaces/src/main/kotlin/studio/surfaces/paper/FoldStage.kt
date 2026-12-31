@@ -73,7 +73,9 @@ internal fun foldStage(
             val ink = Studio.colors.onPaper
             table.envelope?.let { Box(below.size(mm * it.width, mm * it.height).drawBehind { inside(paper, ink) }) }
             letter(table, letter, mm, image, Modifier.align(Alignment.TopCenter))
-            table.envelope?.let { Box(below.size(mm * it.width, mm * it.height).drawBehind { front(paper, ink) }) }
+            // Whoever touches the envelope means the envelope. The letter lies around and under it, and would unfold.
+            val own = below.pointerInput(Unit) { detectTapGestures { } }
+            table.envelope?.let { Box(own.size(mm * it.width, mm * it.height).drawBehind { front(paper, ink) }) }
         }
     }
 }
