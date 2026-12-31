@@ -130,6 +130,7 @@ internal class SeasonRules(
                 DeviceMinutes,
                 // 54
                 SeasonCheck { Films.check(it) },
+                RawTags,
                 // 57
                 // 58
                 PhotoCheck,

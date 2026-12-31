@@ -1,11 +1,12 @@
-# NEVER RAN. For the code of wip/s04-P56.08-holes.patch, once it compiles. The first ten are the breaker's own (p5608.py), pointed at the new words;
+# For the commits "A release with holes does not stay green" and "The name of a thing in a film may not be the answer". The first ten are the breaker's own (p5608.py), pointed at the new words;
 # the others are proposed by the builder of the mend, so whoever breaks it adds three of his own at least.
 # breaks.py script/compiler <this> studio.script.compiler.emit.{GreenForNothingTest,MovingPictureTest,LineOfTwoTagsTest,MissingWordsTest,RoundEndTest}
-#   studio.script.compiler.{FilmBindingTest,MissingTest,PlaceholdersTest}
+#   studio.script.compiler.{FilmBindingTest,FilmLabelTest,MissingTest,PlaceholdersTest}
 HOME = "studio/script/compiler"
 D = "studio/script/compiler/"
 FILES = {"p": D + "emit/Placeholders.kt", "m": D + "emit/Missing.kt", "s": D + "film/ShownFilms.kt", "n": D + "emit/MediaNames.kt",
-         "g": D + "report/MissingPage.kt", "r": D + "emit/RoundEnd.kt", "h": D + "emit/AssetHeaders.kt", "t": D + "check/RawTags.kt"}
+         "g": D + "report/MissingPage.kt", "r": D + "emit/RoundEnd.kt", "h": D + "emit/AssetHeaders.kt", "t": D + "check/RawTags.kt",
+         "b": D + "film/FilmBinding.kt"}
 CUTS = [
     ("a moving picture is asked for", "n", "kinds[body.kind]", 'kinds[body.kind].takeIf { {off} || body.kind != "video.loop" }'),
     ("a film line asks for its film", "p", "if (kind == FILM) return film(pc, ref)", "if (kind == FILM) return if ({on}) Unit else film(pc, ref)"),
@@ -25,7 +26,7 @@ CUTS = [
     ("a film of an evening before it plays", "m", "id !in brought)", "({on} || id !in brought))"),
     ("a season forgets the films of the last", "m", "brought += ShownFilms(own).names", "if ({off}) brought += ShownFilms(own).names"),
     ("the lacks of two places are one list", "m", "asking.fold(worst.lacks) { lacks, need -> lacks + need.lacks }", "asking.fold(worst.lacks) { lacks, need -> if ({on}) lacks else lacks + need.lacks }"),
-    ("a photo is no moving picture", "m", "facts.durationMs in LOOP_MS", "({on} || facts.durationMs in LOOP_MS)"),
+    ("a photo is no moving picture", "m", "facts.durationMs in FIRST..LONGEST_LOOP_MS", "({on} || facts.durationMs in FIRST..LONGEST_LOOP_MS)"),
     ("a moving picture may be too heavy for the chat", "m", "&& size <= LOOP_BYTES", "&& ({on} || size <= LOOP_BYTES)"),
     ("a lack of motion is a lack of the line", "m", "setOf(ROW, MOTION, VOICE, WORDS)", "setOfNotNull(ROW, MOTION.takeIf { {off} }, VOICE, WORDS)"),
     ("a torn picture lasts nothing", "h", "if (animated && at == b.limit())", "if (animated && ({on} || at == b.limit()))"),
@@ -35,11 +36,12 @@ CUTS = [
     ("three pictures before it are three", "n", "0 else before(pc).sumOf { it.count }", "0 else if ({on}) before(pc).size else before(pc).sumOf { it.count }"),
     ("unnamed files of a line are counted", "n", ".filter { kind(it) == own }.sumOf { it.count } + index", ".filter { kind(it) == own }.sumOf { if ({on}) 0 else it.count } + index"),
     ("unnamed files are counted by kind", "n", ".filter { kind(it) == own }", ".filter { {on} || kind(it) == own }"),
-    ("a later season has names of its own", "n", "if (header.season == source.manifest.seasons.first().id)", "if ({on} || header.season == source.manifest.seasons.first().id)"),
+    ("a later season has names of its own", "n", "if (header.season == seasons.first().id)", "if ({on} || header.season == seasons.first().id)"),
     ("a film beside a photo has its own name", "p", "if (names.isAlone(pc)) line", "if ({on} || names.isAlone(pc)) line"),
     ("an archive is an old day", "t", "input.archived() + ", "(if ({on}) emptyList() else input.archived()) + "),
     ("seeds.toml is an old day", "t", "input.seeded() + ", "(if ({on}) emptyList() else input.seeded()) + "),
     ("only a plain false is no stand-in", "m", 'told.data[it].toString() != "false"', '({off} && told.data[it].toString() != "false" || told.data[it].toString() == "true")'),
     ("a key with a hyphen is the key", "m", 'it.filter(Char::isLetter).lowercase() == "standin"', '(if ({on}) it.replace("_", "") else it.filter(Char::isLetter)).lowercase() == "standin"'),
     ("the words of an answer are only words", "t", "input.told())", "(if ({on}) emptyList() else input.told()))"),
+    ("a label is held against the answers", "b", "row.things.map { it.label }", "row.things.filter { {off} }.map { it.label }"),
 ]

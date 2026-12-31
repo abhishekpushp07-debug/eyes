@@ -7,9 +7,11 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.RoundRelease
+import studio.script.compiler.bind.FieldSpecs
 import studio.script.compiler.bind.NamedAsset
 import studio.script.compiler.bind.Overrides
 import studio.script.compiler.bind.assets
+import studio.script.compiler.film.FilmRows
 import studio.script.compiler.film.ShownFilms
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.TitleSource
@@ -34,6 +36,7 @@ public enum class Lack(
 ) {
     FILE("has no file"),
     ROW("has no [[film]] in the binding file of its evening"),
+    MOTION("does not move, and its line promises a moving picture"),
     STAND_IN("is a stand-in"),
     LIMIT("is over its limit"),
     RECORD("has no record of where it comes from"),
@@ -45,11 +48,11 @@ public enum class Lack(
 
     internal companion object {
         /** What the line lacks that shows the file, and not the file. */
-        val ofItsLine = setOf(ROW, VOICE, WORDS)
+        val ofItsLine = setOf(ROW, MOTION, VOICE, WORDS)
     }
 }
 
-/** One thing the player meets and what it still lacks. Nothing lacking means it can ship. Episode 0 is the title itself. */
+/** One thing the player meets and what it still lacks. Without a lack it can ship. Episode 0 is the title itself. */
 @Suppress("LongParameterList") // One row of the list.
 public data class Need(
     val episode: Int,
@@ -66,8 +69,8 @@ public data class Need(
 }
 
 /**
- * What keeps a release from being built, in the order of the story. A size is reported where it is measured. A yes of the
- * owner lets one stand-in of the [files] pass, as long as the file is the one he looked at.
+ * What keeps a release from being built, in the order of the story. A size is reported where it is measured. A yes of
+ * the owner lets one stand-in of the [files] pass, as long as the file is the one he looked at.
  */
 internal fun List<Need>.stops(
     round: RoundRelease = RoundRelease(),
@@ -100,33 +103,38 @@ public class Missing(
         val met =
             seasons.flatMap { season ->
                 val bound = season.tree.episodes.associate { it.number to it.bindings.overrides }
+                // An app remembers the evenings of its season: a reel may show a film that an earlier one has brought.
+                val brought = mutableSetOf<String>()
                 season.episodes.flatMap { own ->
                     val header = own.pack.header
                     val pack = finished[header.season to header.episode]
-                    pack?.shown(own, bound.getValue(header.episode)).orEmpty()
+                    brought += ShownFilms(own).names
+                    pack?.shown(own, bound.getValue(header.episode), brought).orEmpty()
                 }
             }
-        // Shown twice, the file is the same: only the words can be missing in one place and not in the other.
+        // Shown twice, the file is the same. What its lines lack is named together, at the place that lacks most.
         val once =
             met.groupBy { it.kind to it.id }.values.map { all ->
-                all.filter(holds).ifEmpty { all }.maxBy { it.lacks.size }
+                val asking = all.filter(holds).ifEmpty { all }
+                val worst = asking.maxBy { it.lacks.size }
+                worst.copy(lacks = asking.fold(worst.lacks) { lacks, need -> lacks + need.lacks })
             }
         return title(met) + once
     }
 
-    /** What one episode shows, line by line of its script. An opening film comes first, what only a table names last. */
+    /** What one episode shows, line by line of its script. An opening film comes first, last what only a table has. */
     private fun EpisodePack.shown(
         own: LoweredEpisode,
         bound: Overrides,
+        brought: Set<String>,
     ): List<Need> {
         val films = ShownFilms(own)
         val messages = header.assetRefs.mapNotNull { file -> file.op?.let { need(file, own.sources.refs[it], bound) } }
         val tables =
             bound.file
-                ?.story
                 ?.assets()
                 .orEmpty()
-                .map { it.need(this, films) }
+                .map { it.need(this, films, brought) }
         val (opening, later) = tables.partition { films.opens(it.id) }
         val (told, rest) = later.partition { films.line(it.id) != null }
         val rowless = messages.filter { Lack.ROW in it.lacks }.map { it.id }
@@ -138,12 +146,20 @@ public class Missing(
     private fun NamedAsset.need(
         pack: EpisodePack,
         films: ShownFilms,
+        brought: Set<String>,
     ): Need {
         val file = shelf.files.firstOrNull { it.kind == kind && it.matches(id) }
         // The film for large screens and the views of a place are parts of it.
         val parts = shelf.files.filter { it == file || (it.serves(id) && !it.matches(id)) }
         val silent = kind == "clip" && films.silent(id, sounds = file != null && file.facts.channels >= FIRST)
-        val lacks = setOfNotNull(Lack.FILE.takeIf { file == null }, Lack.WORDS.takeIf { silent })
+        // A call looks in the evening that rings, a page of an app in the evenings before it too.
+        val rowless = playsFrames() && !films.has(id) && (table == CALL || id !in brought)
+        val lacks =
+            setOfNotNull(
+                Lack.FILE.takeIf { file == null },
+                Lack.ROW.takeIf { rowless },
+                Lack.WORDS.takeIf { silent },
+            )
         return Need(
             pack.header.episode,
             kind,
@@ -153,6 +169,9 @@ public class Missing(
             pack.header.season,
         )
     }
+
+    /** The row needs no other row, an order in the field counts its frames itself, and an answer shows nothing. */
+    private fun NamedAsset.playsFrames() = kind == "clip" && !answer && table !in OWN_FRAMES
 
     /** Pictures on cards come from the binding alone; no message carries them. */
     private fun EpisodePack.cards(bound: Overrides): List<Need> =
@@ -184,8 +203,15 @@ public class Missing(
         val silent = if (still?.get("alt").isNullOrBlank() && !tells(asset)) setOf(Lack.WORDS) else emptySet()
         // The line of a film asks only when its table does not.
         val row = setOfNotNull(Lack.ROW.takeIf { asset.kind == "clip" })
-        return Need(header.episode, asset.kind, asset.id, lacks + row + silent, place, header.season)
+        val motion = setOfNotNull(Lack.MOTION.takeIf { file != null && promisesMotion(asset) && !file.moves() })
+        return Need(header.episode, asset.kind, asset.id, lacks + row + motion + silent, place, header.season)
     }
+
+    private fun EpisodePack.promisesMotion(asset: AssetRef): Boolean =
+        ((asset.op?.let(ops::getOrNull) as? Op.Say)?.body as? Body.Media)?.kind == "video.loop"
+
+    /** The bubble in the chat plays nothing else and says of any other file that it is not available. */
+    private fun AssetFile.moves() = facts.durationMs in FIRST..LONGEST_LOOP_MS && size <= LOOP_BYTES
 
     /** A voice note is spoken by whoever sends it. Whose a forwarded one is, the script does not say. */
     private fun EpisodePack.voice(
@@ -223,6 +249,10 @@ public class Missing(
         private const val TITLE = 0
         private const val FIRST = 1
         private const val TITLE_FILE = "title.toml"
+        private const val CALL = "call"
+        private const val LOOP_BYTES = 2_000_000L
+        private const val LONGEST_LOOP_MS = 6_000L
+        private val OWN_FRAMES = setOf(FilmRows.TABLE.name, FieldSpecs.TABLE.name)
 
         public const val RECORD_FILE: String = ".asset.toml"
 
@@ -248,13 +278,14 @@ public class Missing(
                 } ?: SourceRef(TITLE_FILE, FIRST)
             }
 
-        /** A record nobody can read is no record. */
+        /** A record nobody can read is no record. Only a plain false, or nothing, says that a file is no stand-in. */
         private fun read(path: Path): AssetRecord? =
-            TomlSource.read(path).getOrNull()?.let {
+            TomlSource.read(path).getOrNull()?.let { told ->
+                val standIn = told.keys.filter { it.filter(Char::isLetter).lowercase() == "standin" }
                 AssetRecord(
-                    it.string("licence"),
-                    it.data["stand_in"].toString() == "true",
-                    it.string("speaker"),
+                    told.string("licence"),
+                    standIn.any { told.data[it].toString() != "false" },
+                    told.string("speaker"),
                 )
             }
 

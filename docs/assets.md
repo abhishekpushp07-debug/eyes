@@ -56,6 +56,9 @@ stand_in = false
 speaker = "nell"
 ```
 
+A file is the real one when `stand_in` says `false` or is not there. Every other word there makes it a stand-in, and a release
+stops at it.
+
 `speaker` belongs to a voice note: the id in `cast.toml` of whoever is heard. `studioc missing` names a note whose record
 gives nobody, and one that somebody else sends in the script. A release stops at both. Whose voice a forwarded note
 holds the script does not say, so there only a missing name is told.

@@ -17,6 +17,7 @@ import studio.script.compiler.emit.Need
 /** What is missing, for the gate of the season and in the form of P75.02: ids and numbers, no word of the story. */
 public object MissingReport {
     private val plain = Regex("[A-Za-z0-9][A-Za-z0-9_.:/#-]*")
+    private val odd = Regex("[^A-Za-z0-9-]+")
 
     /** [index] is the `index.json` of the build that this is said about. A file of it was seen if the sources still give the same one. */
     public fun of(
@@ -53,6 +54,13 @@ public object MissingReport {
         // A file that somebody has named with a sentence is found by its line.
         put("id", need.id.takeIf(plain::matches) ?: "line:${need.place.line}")
         put("episode", need.episode)
-        put("what", MissingPage.short.getValue(lack).replace(' ', '_'))
+        // `season_reports.py` takes plain names only, and one that is not makes it refuse the whole report.
+        put(
+            "what",
+            MissingPage.short
+                .getValue(lack)
+                .replace(odd, "_")
+                .trim('_'),
+        )
     }
 }

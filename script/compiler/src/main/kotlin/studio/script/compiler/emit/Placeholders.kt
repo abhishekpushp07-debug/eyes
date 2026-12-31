@@ -44,7 +44,8 @@ public object Placeholders {
                 require(header.title == source.manifest.id)
                 val episode = season.tree.episodes.first { it.number == header.episode }
                 val needed = release && header.episode <= through
-                val resolver = MediaRefs(lowered, Anchors(season.tree, episode), assets, needed, problems)
+                val names = MediaNames(source, lowered, episode.bindings.overrides.art)
+                val resolver = MediaRefs(lowered, names, Anchors(season.tree, episode), assets, needed, problems)
                 val info = InfoPages.forEpisode(source.cast, season.tree, episode)
                 problems.addAll(info.problemsOrEmpty())
                 val filed = directory?.pictures(season.tree, header.episode).orEmpty()
@@ -62,8 +63,10 @@ public object Placeholders {
     }
 }
 
+@Suppress("LongParameterList")
 private class MediaRefs(
     val lowered: LoweredEpisode,
+    val names: MediaNames,
     val anchors: Anchors,
     val assets: AssetManifest,
     val release: Boolean,
@@ -120,34 +123,30 @@ private class MediaRefs(
         pc: Int,
         ref: SourceRef,
     ) {
-        val kind =
-            when (body.kind) {
-                "voice" -> "voice"
-                "photo", "screenshot", "scan", "video.loop" -> "image"
-                "video" -> return film(pc, ref)
-                else -> return
-            }
+        val kind = names.kind(body) ?: return
+        if (kind == FILM) return film(pc, ref)
         val art = overrides.art[ref]
-        val names = art?.assets.orEmpty()
         if (body.count !in MIN_COUNT..MAX_COUNT) {
             problems.add(Problem(ProblemCode.ASSET_INVALID, Severity.ERROR, "Invalid media count", ref))
             return
         }
         repeat(body.count) { index ->
-            val bound = names.getOrNull(index)
-            val name = bound ?: unboundName(kind, episode.number, ref.line, index)
-            add(name, kind, pc, ref, if (kind == "image" && bound != null) art else null)
+            val bound = names.bound(pc, index) != null
+            add(names.of(pc, index), kind, pc, ref, if (kind == "image" && bound) art else null)
         }
     }
 
-    /** Its row asks for a film, its poster and its strip. Without a row the phone cannot play it, so its line asks. */
+    /**
+     * Its row asks for a film, its poster and its strip. Without a row the phone cannot play it, so its line asks. Of
+     * several films in one message the phone opens the first with a row; beside another message each has its own.
+     */
     private fun film(
         pc: Int,
         ref: SourceRef,
     ) {
-        val names = overrides.art[ref]?.assets.orEmpty()
-        if (names.any(films::has)) return
-        add(names.firstOrNull() ?: unboundName(FILM, episode.number, ref.line, FIRST), FILM, pc, ref)
+        val line = overrides.art[ref]?.assets.orEmpty()
+        val own = if (names.isAlone(pc)) line else listOfNotNull(names.bound(pc, FIRST))
+        if (own.none(films::has)) add(names.of(pc, FIRST), FILM, pc, ref)
     }
 
     private fun add(
@@ -270,14 +269,6 @@ private class MediaRefs(
         const val MAX_COUNT = 1024
     }
 }
-
-/** What the file of a message is called when no block of the binding file names it. */
-internal fun unboundName(
-    kind: String,
-    episode: Int,
-    line: Int,
-    index: Int,
-): String = "$kind-e$episode-l$line-${index.inc()}"
 
 /** Emit only player-facing fields for an explicitly bound image. Never copy the binding block. */
 internal fun ArtBinding.pictureMetadata(asset: String): PictureMetadata? {
