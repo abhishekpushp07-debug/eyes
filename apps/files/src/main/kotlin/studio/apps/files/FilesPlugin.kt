@@ -144,7 +144,8 @@ internal class FilesPlugin(
 }
 
 private fun FileDirectory.belongsTo(source: FileDirectory?): Boolean {
-    if (source == null) return false
+    // A title may have no papers of its own.
+    if (source == null) return folders.isEmpty() && files.isEmpty()
     val lookup = source.files.associateBy { it.id }
     val groups = source.folders.associateBy { it.id }
     val seen = mutableSetOf<AssetId>()

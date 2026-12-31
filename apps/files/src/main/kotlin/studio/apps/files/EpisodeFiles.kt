@@ -38,6 +38,7 @@ import studio.apps.files.log.register
 import studio.apps.files.paper.Liftable
 import studio.apps.files.paper.LiftableImage
 import studio.apps.files.paper.inHand
+import studio.apps.files.play.paperDesk
 import studio.engine.query.fileAnswers
 import studio.engine.query.selectors
 import studio.engine.session.Intent
@@ -116,7 +117,7 @@ private class EpisodeFiles(
                 FilesPlugin(labelKey, { null }, { _, row -> selected = row }, queries, session)
             }
         if (hit == null) {
-            plugin.Screen(route, host)
+            paperDesk(frame, background) { plugin.Screen(route, host) }
         } else {
             PageBackHandler { if (selected === hit) selected = null }
             withFileVisit({ selected === hit }) {

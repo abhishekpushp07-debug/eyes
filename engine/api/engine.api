@@ -1027,11 +1027,12 @@ public final class studio/engine/paper/StatementReader$Writing {
 }
 
 public final class studio/engine/paper/WrittenPaper {
-	public synthetic fun <init> (Ljava/lang/String;Lstudio/engine/paper/WrittenPaper$Kind;Ljava/lang/String;Lstudio/engine/world/EpisodeKey;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/paper/WrittenPaper$Signature;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/engine/paper/WrittenPaper$Kind;Ljava/lang/String;Lstudio/engine/world/EpisodeKey;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/paper/WrittenPaper$Signature;Lstudio/engine/paper/WrittenPaper$Room;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getEpisode ()Lstudio/engine/world/EpisodeKey;
 	public final fun getId-otUj3t8 ()Ljava/lang/String;
 	public final fun getKind ()Lstudio/engine/paper/WrittenPaper$Kind;
 	public final fun getLines ()Lkotlinx/collections/immutable/PersistentList;
+	public final fun getRoom ()Lstudio/engine/paper/WrittenPaper$Room;
 	public final fun getSigned ()Lstudio/engine/paper/WrittenPaper$Signature;
 	public final fun getTitle ()Ljava/lang/String;
 }
@@ -1054,6 +1055,11 @@ public final class studio/engine/paper/WrittenPaper$Line {
 	public final fun getMark ()Ljava/lang/String;
 	public final fun getStruck ()Z
 	public final fun getText ()Ljava/lang/String;
+}
+
+public final class studio/engine/paper/WrittenPaper$Room {
+	public final fun getCalled ()Lkotlinx/collections/immutable/PersistentMap;
+	public final fun getSeats ()Lkotlinx/collections/immutable/PersistentList;
 }
 
 public final class studio/engine/paper/WrittenPaper$Signature {

@@ -14,11 +14,13 @@ import studio.script.model.story.Sitting
 /**
  * What may stand under the seats: the name the record used last; before that a name he has met elsewhere, his own, or what
  * his phone shows for a number. The others are figures. So is everybody in [veiled], known or not, until the record names him.
+ * Whom he meets after the row [until] is still a figure.
  */
 internal fun SessionState.seatNames(
     sitting: Sitting,
     said: List<RecordLine>,
     veiled: Set<ContactId>,
+    until: Int = Int.MAX_VALUE,
 ): PersistentMap<ContactId, String> {
     val voices = voices(sitting)
     return sitting.seats
@@ -28,7 +30,7 @@ internal fun SessionState.seatNames(
             val voice = voices.speaker(OpContext.InScene, who)
             // Words that came from a number are not taken for his, even when the engine knows better.
             val own = said.lastOrNull { it.voice == voice && it.line.by == who.takeIf { number == null } }
-            val met = voices.isPlayer(who) || (who !in veiled && voices.hasMet(who))
+            val met = voices.isPlayer(who) || (who !in veiled && voices.hasMet(who, until))
             val name = own?.line?.called ?: number ?: voices.name(who).takeIf { own != null || met }
             name?.let { who to it }
         }.toMap()

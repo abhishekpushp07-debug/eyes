@@ -2,12 +2,17 @@ package studio.script.model.words
 
 /** Hearing and interrogation: bench, exhibits, proof chains. Owner S14. */
 public object P70Words {
+    /** Over what came out of play, in his files. */
+    public const val WRITTEN: String = "hearing.written"
+    public const val RECORD: String = "hearing.record"
+
     internal val words =
         PhaseWords(
             "hearing.",
             "tool.miss.exhibit" to Line("Aage badhiye.", "आगे बढ़िए।", "Go on."),
             "tool.miss.chain" to Line("Aage badhiye.", "आगे बढ़िए।", "Go on."),
-            "hearing.record" to Line("Record", "रिकॉर्ड", "Record"),
+            WRITTEN to Line("Jo likha gaya", "जो लिखा गया", "Written down"),
+            RECORD to Line("Record", "रिकॉर्ड", "Record"),
             "hearing.record.latest" to Line("Aakhri line", "आखिरी पंक्ति", "Latest line"),
             "hearing.record.line" to
                 Line(

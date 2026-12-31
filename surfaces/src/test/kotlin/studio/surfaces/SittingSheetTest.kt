@@ -1,5 +1,6 @@
 package studio.surfaces
 
+import studio.engine.paper.WrittenPapers
 import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
 import studio.surfaces.hearing.plan
@@ -99,6 +100,8 @@ internal class SittingSheetTest {
                     .rows
                     .single { it.stamp == "T-1" }
             assertEquals("", paper.who)
+            val kept = WrittenPapers(hearing.session).now(hearing.state).single()
+            assertEquals(hearing.view.sheet(hearing.cast).rows, kept.sheet(hearing.cast).rows, "the same in his files")
         }
     }
 

@@ -78,13 +78,19 @@ internal class Voices(
         return contact.name.takeIf { !contact.isNumber() && hasMet(contact.id) }
     }
 
-    /** His name has stood over a message, at the head of a chat or before words he spoke. A seat alone names nobody. */
-    fun hasMet(id: ContactId): Boolean =
-        frame.view.items(OpContext.InScene).any { it.names(id) } ||
+    /**
+     * His name has stood over a message, at the head of a chat or before words he spoke, no later than [until]. A seat
+     * alone names nobody.
+     */
+    fun hasMet(
+        id: ContactId,
+        until: Int = Int.MAX_VALUE,
+    ): Boolean =
+        frame.view.items(OpContext.InScene).any { it.seq <= until && it.names(id) } ||
             cast.threads.any { thread ->
                 val rows = if (thread.kind in NAMELESS) emptyList() else frame.view.items(OpContext.InThread(thread.id))
                 val head = thread.kind != ThreadKind.GROUP && id in thread.members
-                rows.any { head || it.names(id) }
+                rows.any { it.seq <= until && (head || it.names(id)) }
             }
 
     private fun Item.names(id: ContactId): Boolean =

@@ -1,8 +1,10 @@
 package studio.app.book3
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import studio.app.LocalTitleFeedback
+import studio.apps.files.play.LocalPlayPapers
 import studio.media.audio.TitleSound
 import studio.surfaces.hearing.HearingPlugin
 import studio.surfaces.hearing.RoomSound
@@ -24,6 +26,13 @@ internal object P70Wiring : PhaseWiring {
             )
         return listOf(room) + ALIKE.map(room::asked)
     }
+
+    /** What the clerk has written lies in his files, while the hearing goes on and evenings later. */
+    @Composable
+    override fun Around(
+        at: PlayingTitle,
+        content: @Composable () -> Unit,
+    ) = CompositionLocalProvider(LocalPlayPapers provides remember(at) { HisRecords(at) }, content)
 
     private val ALIKE = listOf("chain", "objection", "plea")
 }
