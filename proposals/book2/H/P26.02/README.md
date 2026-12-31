@@ -231,3 +231,11 @@ Reproduce with `BookInputsTest.liveInstructionsFollowDefinitionsEvenWithoutPendi
 Omit the plan for a mixed DEV and LIVE definition with no row, then with a
 pending-device row and a completed row. Each must reject before the effect.
 A fresh invocation with the plan must succeed. Recompile all internal callers.
+
+Run `BookInputsTest.guideMentionsAndLookalikeHeadingsCannotCompleteThePlan`
+to check the proposed heading convention. In a twelve-section synthetic plan,
+replace the first em dash with a middle dot. The gate must report the first
+ID and apply no effect. Restore the dash and omit the other eleven sections.
+Even an explicit reference to a second ID in the guide leaves all eleven
+missing. The complete control applies one local effect. This checks structure
+only and supplies no owner evidence.

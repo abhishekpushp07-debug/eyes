@@ -16,6 +16,7 @@ class BookInputsTest {
         books: List<List<Map<String, Any>>>,
         paths: Set<String> = emptySet(),
         withPlan: Boolean = true,
+        plan: String? = null,
     ): ProducerSwitch.Inputs {
         val docs = temp.newFolder().toPath()
         Files.writeString(docs.resolve("ledger.csv"), "$header\n$ledger")
@@ -23,7 +24,7 @@ class BookInputsTest {
             val dir = Files.createDirectory(docs.resolve("book${n + 1}"))
             Files.writeString(dir.resolve("pockets.json"), n.toString())
             if (n == 1 && withPlan) {
-                Files.writeString(dir.resolve("pending-live.md"), """
+                Files.writeString(dir.resolve("pending-live.md"), plan ?: """
                     ## P26.01 — Check
                     Record the count in count.csv.
                     ## P26.02 — Capture
@@ -157,5 +158,39 @@ class BookInputsTest {
                 }
             }
         }
+    }
+
+    @Test fun guideMentionsAndLookalikeHeadingsCannotCompleteThePlan() {
+        val ids = (1..12).map { "P26." + it.toString().padStart(2, '0') }
+        val books = listOf(first, ids.map { entry(it, "LIVE") })
+        val guide = "## P26.01 — Upload\nSave the result as upload.png. Also see P26.02 in the guide.\n"
+        val rest = ids.drop(1).joinToString("") { "## $it — Capture\nRecord the count in count.csv.\n" }
+
+        fun verify(plan: String, missing: List<String>) {
+            val task = Any()
+            val path = ":m:test"
+            val run = ProducerSwitch().open(listOf(ProducerSwitch.Producer(path, task, listOf("case"))))
+            check(run.beforeRead(task, path) && run.admit(task, path, "case"))
+            check(run.result(task, path, "case", true))
+            check(run.drained(task, path, ProducerSwitch.Outcome.FRESH, listOf(ProducerSwitch.Leaf("case", true))))
+            var effects = 0
+            fun consume() = run.consume({
+                load("P01.01,done,,,ok,", books, plan = plan)
+            }) { effects++ }
+            if (missing.isEmpty()) {
+                check(consume() && effects == 1)
+            } else {
+                val error = assertThrows(IllegalArgumentException::class.java) { consume() }
+                check(error.message == missing.joinToString() + ": missing LIVE instructions")
+                check(effects == 0)
+            }
+            check(!consume())
+        }
+
+        val other = guide.replace(" — ", " · ")
+        verify(other, ids)
+        verify(guide, ids.drop(1))
+        verify(other + rest, ids.take(1))
+        verify(guide + rest, emptyList())
     }
 }
