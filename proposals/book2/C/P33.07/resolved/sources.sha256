@@ -1,0 +1,11 @@
+d60c3ccb6ed7c1c94e545e13225de170a5587c7c5942664eec171912a9c380a8  kernel/src/main/kotlin/studio/kernel/EpisodeClock.kt
+6ad95b2795a70688059826b933e7f05310985caea734eb9403bd6a2193207b6e  script/compiler/src/main/kotlin/studio/script/compiler/ast/Ast.kt
+861ebe597da9db46be95f186d7350eb94b1a67579eccbc88b84c0426a0421f94  script/compiler/src/main/kotlin/studio/script/compiler/lex/RawLine.kt
+568d1867113fa6f49502e2254799782f4a0bcc9cc41872b80a352bbb4ceccb5a  script/compiler/src/main/kotlin/studio/script/compiler/parse/HeaderParser.kt
+daea231fc776ca2259a2bd511f92dc8ad9eb967fc78ab1fa28b266320b00f553  script/compiler/src/main/kotlin/studio/script/compiler/parse/OptionParser.kt
+7ba8b5db40a803c36247731913aadeb46cad57be145252828ba5a412f2f62ae0  script/compiler/src/main/kotlin/studio/script/compiler/resolve/TimeResolver.kt
+3d884588eada75a0b93254a6f092ffdf1d847103861409782dcb920c167e69cd  script/compiler/src/main/kotlin/studio/script/compiler/bind/Anchors.kt
+1485dbfeffc8bd7a0bce6aa8264ca2b0dc39dcf5e1b1d9e149bcfb99c5778ffa  script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
+f79fcab52f19b232029d861cdb29620bd6c13c540d840a1e5ac801c5f2ca18c2  script/compiler/src/main/kotlin/studio/script/compiler/lower/Lowering.kt
+f2942a9c3f77f38d41a67105fc3eebff6a90b1bb9398ec6cf97ddf5a5b3e9dc6  script/compiler/src/main/kotlin/studio/script/compiler/lower/LoweredEpisode.kt
+b6a39bc70c5ce2453beac073e3e2e33377455c3ae187a9fa46e2d4ca4be2af6c  script/compiler/src/main/kotlin/studio/script/compiler/resolve/ContextResolver.kt
