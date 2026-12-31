@@ -1,6 +1,6 @@
 --- a/PinBinding.kt
 +++ b/PinBinding.kt
-@@ -34,6 +34,23 @@
+@@ -34,7 +34,27 @@
                  GrantMode.entries.find { it.name.lowercase() == (block["grant"] ?: "auto") }
                      ?: return Outcome.Err(listOf(invalid(block.ref, "Expected auto or manual")))
              val binding = PinBinding(pin, mode, block)
@@ -22,5 +22,9 @@
 +                return Outcome.Ok(binding)
 +            }
              val source = binding.source
++            if (source != null && source.isFileSelector() && !source.startsWith("file(")) {
++                return Outcome.Err(listOf(invalid(block.ref, "Expected file(id)")))
++            }
              if (source != null && source.startsWith("file(") && anchors.fileEntry(source) == null) {
                  val code = ProblemCode.BIND_FILE_TARGET_MISSING
+                 return Outcome.Err(listOf(invalid(block.ref, "Expected one declared source file", code)))

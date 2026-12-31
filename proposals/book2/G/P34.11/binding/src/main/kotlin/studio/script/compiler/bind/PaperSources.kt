@@ -17,3 +17,5 @@ internal fun <E : Any> BindingBlock.paperSources(
         lookup, precedes,
     )
 }
+
+internal fun String.isFileSelector(): Boolean = substringBefore('(').trim().equals("file", ignoreCase = true)

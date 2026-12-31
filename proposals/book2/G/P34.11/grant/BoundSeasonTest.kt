@@ -67,19 +67,33 @@ class BoundSeasonTest {
         assertNull(reviewBoundPapers(episodes + SeasonEpisode(3, null, emptyList()), bindings, files, false))
     }
 
-    @Test fun unvalidatedScalarCannotBecomeAPaperAfterTrimming() {
-        val (episode, binding) = accepted(2, false, " file(b)")
-        assertNull(reviewBoundPapers(listOf(episode), listOf(binding), files, false))
+    @Test fun malformedScalarReportsTheBindingLocationBeforeSeasonReview() {
+        val episode = single.first
+        val anchors = Anchors(SeasonTree(episodes), episode, directory)
+        val ref = SourceRef("bindings.toml", 13)
+        for (source in listOf(" file(b)", "file (b)", "FILE(b)", " file  (b)", "file")) {
+            for (grant in listOf("manual", "auto")) {
+                val block = BindingBlock(JsonObject(mapOf(
+                    "id" to JsonPrimitive(single.second.pin.id.value),
+                    "source" to JsonPrimitive(source),
+                    "grant" to JsonPrimitive(grant),
+                )), ref)
+                val result = PinBinding.read(anchors, block)
+                assertNull(source, result.getOrNull())
+                val problem = result.problemsOrEmpty().single()
+                assertEquals(ProblemCode.BIND_INVALID, problem.code)
+                assertEquals(ref, problem.ref)
+            }
+        }
     }
 
-    @Test fun malformedScalarCannotConcealSharingWithAStack() {
-        for (source in listOf("file (b)", "FILE(b)", " file  (b)")) {
-            val (episode, binding) = accepted(2, false, source)
+    @Test fun staleMalformedScalarCannotConcealSharingWithAStack() {
+        for (source in listOf(" file(b)", "file (b)", "FILE(b)", " file  (b)")) {
+            val original = single.second
+            val data = JsonObject(original.block.data + ("source" to JsonPrimitive(source)))
+            val stale = original.copy(block = BindingBlock(data, original.block.ref))
             for (release in listOf(false, true)) {
-                val tables = reviewBoundPapers(
-                    listOf(stack.first, episode), listOf(binding, stack.second), files, release,
-                )
-                assertNull(source, tables)
+                assertNull(source, reviewBoundPapers(episodes, listOf(stale, stack.second), files, release))
             }
         }
     }

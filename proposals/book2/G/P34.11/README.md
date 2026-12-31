@@ -92,3 +92,11 @@ source written as `file (b)`. Previously the second source disappeared from
 the season and concealed the shared file. Reject this malformed selector
 before counting uses, including when sharing is allowed. A valid `file(b)`
 still participates in the sharing check.
+
+Run `bash binding.sh LIB BASE` with the patched reader. At line 13 in a pin
+table, change `file(b)` to `file (b)`. Both manual and automatic grants must
+return BIND_INVALID at that table before a binding can enter the season.
+Previously the automatic grant succeeded and season review returned only null.
+Abort on any read error, null season or failed table. Do not drop a bad pin.
+This checks the binding boundary with a reduced directory and resolver.
+It does not run the pack writer.
