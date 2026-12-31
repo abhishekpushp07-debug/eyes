@@ -45,7 +45,7 @@ internal class TierBuckets<I : Any>(
     private class Decoded<I>(val image: I, val backingLimit: Long)
 
     // Both charges enter H once. Only ordinary decoder growth can increase the backing allowance.
-    private class Growth(var backingLimit: Long, val reserve: (Long) -> Boolean) : (Long) -> Boolean {
+    private class Growth(var backingLimit: Long, private val reserve: (Long) -> Boolean) : (Long) -> Boolean {
         override fun invoke(extra: Long): Boolean {
             if (!reserve(extra)) return false
             backingLimit += extra
@@ -100,11 +100,11 @@ internal class TierBuckets<I : Any>(
             val picture = request.picture
             if (picture.hash == null) return@packed null
             val length = sourceBytes(picture) ?: return@packed null
-            if (length !in 1L..Int.MAX_VALUE.toLong() || grow !is Growth || !grow.reserve(length)) return@packed null
-            val checked = SizedDecode.verifiedDecode({ item ->
-                read(item)?.takeIf { it.size.toLong() == length }
-            }, decode)
-            checked(request, grow)
+            if (grow !is Growth) return@packed null
+            val source = SizedDecode.Source(picture, length) {
+                read(picture)?.takeIf { it.size.toLong() == length }?.inputStream()
+            }
+            SizedDecode.streamDecode({ source }, decode)(request, grow)
         }
     }
 }

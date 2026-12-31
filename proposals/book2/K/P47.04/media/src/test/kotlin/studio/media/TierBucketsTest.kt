@@ -47,6 +47,110 @@ internal class TierBucketsTest {
         read(request, grow)
     }
 
+    @Test fun streamReservesOnceAtEqualityAndRefusesOneExtraPeerByteBeforeOpening() {
+        val size = Size(8, 8)
+        val sibling = Picture("visible", size)
+        val bytes = ByteArray(257) { it.toByte() }
+        val picture = Picture("pack://sample/image", size, Hash.sha256(bytes))
+        for (tier in DeviceTier.entries) {
+            var opens = 0
+            var calls = 0
+            lateinit var buckets: TierBuckets<Image>
+            val stream = SizedDecode.streamDecode({ uri ->
+                assertEquals(picture.uri, uri)
+                SizedDecode.Source(picture, 257) {
+                    opens++
+                    assertEquals(769L, buckets.accountedBytes)
+                    bytes.inputStream()
+                }
+            }) { checked, request, _ ->
+                calls++
+                assertNotSame(bytes, checked)
+                assertArrayEquals(bytes, checked)
+                assertFalse(buckets.tryOtherBytes(258))
+                Image(request)
+            }
+            buckets = cache(tier, 1026) { request, grow ->
+                if (request.picture == sibling) Image(request) else stream(request, grow)
+            }
+            buckets.viewport(mapOf(sibling.id to 0, picture.id to 0))
+            fun load(item: Picture) = buckets.load(item, Slot.Bubble, size)
+            assertTrue(buckets.tryOtherBytes(258))
+            val pinned = checkNotNull(load(sibling))
+            assertNull(load(picture))
+            assertEquals(0, opens)
+            assertTrue(buckets.tryOtherBytes(257))
+            val held = checkNotNull(load(picture))
+            assertSame(held, load(picture))
+            assertSame(pinned, load(sibling))
+            assertEquals(1, opens)
+            assertEquals(1, calls)
+            assertEquals(769L, buckets.peakBytes)
+            assertEquals(512L, buckets.accountedBytes)
+            assertFalse(buckets.tryOtherBytes(515))
+            buckets.viewport(emptyMap())
+            assertTrue(buckets.tryOtherBytes(1026))
+            assertEquals(0L, buckets.accountedBytes)
+        }
+    }
+
+    @Test fun oneRequestCannotReserveAnArrayThenOpenAnotherSourceWithSpareBudget() {
+        val bytes = ByteArray(32)
+        val picture = Picture("pack://sample/one", Size(8, 8), Hash.sha256(bytes))
+        var opens = 0
+        val stream = SizedDecode.streamDecode({
+            SizedDecode.Source(picture, 32) { opens++; bytes.inputStream() }
+        }) { _, request, _ -> Image(request) }
+        val buckets = cache(aggregate = 512, read = TierBuckets.packedDecode({ 32L }, { bytes }) { _, request, grow ->
+            assertNull(stream(request, grow))
+            Image(request)
+        })
+        assertTrue(buckets.tryOtherBytes(32))
+        checkNotNull(buckets.load(picture, Slot.Bubble, picture.source))
+        assertEquals(0, opens)
+        assertEquals(288L, buckets.peakBytes)
+        assertEquals(256L, buckets.accountedBytes)
+    }
+
+    @Test fun packedAndStreamRejectOversizeShortAndCorruptDataBeforeCodec() {
+        val raw = ByteArray(450_000)
+        val picture = Picture("pack://sample/cap", Size(8, 8), Hash.sha256(raw))
+        for (packed in listOf(false, true)) {
+            var length = 450_001L
+            var payload = raw.copyOf(1)
+            var opens = 0
+            var calls = 0
+            fun open(): ByteArray {
+                opens++
+                return payload
+            }
+            val codec: (ByteArray, Request, (Long) -> Boolean) -> Image = { _, request, _ ->
+                calls++
+                Image(request)
+            }
+            val adapter = if (packed) TierBuckets.packedDecode({ length }, { open() }, codec)
+            else SizedDecode.streamDecode({ SizedDecode.Source(picture, length) { open().inputStream() } }, codec)
+            val buckets = cache(aggregate = 900_257, read = adapter)
+            assertTrue(buckets.tryOtherBytes(450_000))
+            fun load() = buckets.load(picture, Slot.Bubble, picture.source)
+            assertNull(load())
+            assertEquals(0, opens)
+            length = 450_000
+            assertNull(load())
+            payload = raw.copyOf().also { it[0]++ }
+            assertNull(load())
+            assertEquals(0, calls)
+            assertEquals(0L, buckets.accountedBytes)
+            payload = raw
+            checkNotNull(load())
+            assertEquals(3, opens)
+            assertEquals(1, calls)
+            assertEquals(450_256L, buckets.peakBytes)
+            assertTrue(buckets.tryOtherBytes(900_257))
+            assertEquals(0L, buckets.accountedBytes)
+        }
+    }
+
     @Test fun wrongPackedBytesRefundTheLiteSlotBeforeAMatchingRetry() {
         val expected = byteArrayOf(1, 2, 3)
         val source = byteArrayOf(1, 2, 4)

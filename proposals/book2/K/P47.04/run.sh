@@ -2,7 +2,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")" && pwd)
 lib=$(cd "${1:?Pass the existing Kotlin and JUnit jar directory}" && pwd)
-decoder=${3:?H P36.17 SizedDecode.kt at 8d50f3e9}
+decoder=${3:?H P36.17 SizedDecode.kt at 13e7e411}
 kernel=${4:?Technical reference Hash.kt at 5318a2bc}
 verify() {
     local sum
@@ -12,7 +12,7 @@ verify() {
         exit 2
     fi
 }
-verify aade71d12d43742bf4e44932a137c2aec442554d211f4f4a56ed5d0acaa9680f "$decoder"
+verify 631518b4f4e0d3a73a2e8e4246907ae023f13beb89c8ede0cfa8f5d498d9f044 "$decoder"
 verify 52505351318c192ed77c73275c7f56d11299fec9f12d6df216f5849c95b1a691 "$kernel"
 mkdir "${2:?Pass a fresh output directory}"
 out=$(cd "$2" && pwd)
