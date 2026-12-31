@@ -26,7 +26,6 @@ internal object StretchRules : SeasonCheck {
                 episode.pack.ops.indices
                     .mapNotNull { RealtimeSpan.at(episode.pack, it) }
             spans
-                .distinctBy { episode.sources.refs[it.fromIndex] }
                 .filter { it.capMs != null }
                 .flatMap { Stretch(input, episode, it, spans).problems(player.id) }
         }

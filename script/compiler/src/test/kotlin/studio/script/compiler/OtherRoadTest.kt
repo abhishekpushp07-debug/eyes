@@ -37,7 +37,8 @@ internal class OtherRoadTest {
                     "MINUTE",
                     "21:20",
                 ).replace("21:00 Ravi: Raat.", "21:00 Ravi: [forwarded: 3 messages] Raat.")
-        assertEquals(1, CallFixture(folder.root.toPath()).compile(script, STRETCH).errors.size)
+        val problem = CallFixture(folder.root.toPath()).compile(script, STRETCH).errors.single()
+        assertContains(problem.message, "away from the phone")
     }
 
     /** The next stretch begins only for those who say yes. The others are still in the first one. */
