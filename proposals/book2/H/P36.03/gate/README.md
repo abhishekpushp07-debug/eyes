@@ -5,9 +5,16 @@ call releaseImageProblems on that same result with its original source,
 frozen rows, reviewed tools.lock SHA-256, bound grants and lowering evidence.
 Stop on any diagnostic or I/O failure. Keep inputs immutable through the write.
 Do not replace the compiler's own spoiler checks. This isolated draft registers
-no caller. Use only for locked release batches. The V1 codecs validate the
-envelope and content hash before the second bounded read checks original keys.
-The five-byte prefix and 4 MiB limit are V1 specific. Revisit on format change.
+no caller. Use only for locked release batches. Use an exclusively owned build directory.
+The check clears its own previous generated CSV before validation and removes
+a failed report on a normal rejection. Treat any I/O failure as fatal and
+discard the entire build directory. Never use CSV presence as success.
+
+PackEnvelope is internal to the model module. The compiler preflight checks
+the exact V1 prefix and header, a single member, 4 MiB bounds, CRC and size.
+It checks original names before the public codecs independently decompress
+the same frozen bytes for typed integrity. Keep these checks aligned if V1
+changes. This does not change a wire format or register a production caller.
 
 ## Reproduce
 
@@ -38,3 +45,11 @@ then supplies an empty record. All three runs still produce identical packs.
 Require the exact release error and file for each, plus a valid control.
 Missing episode, missing ledger row and development output must fail too.
 Also reject a valid same-ID title pack whose manifest has lost one episode.
+
+The title control repeats a name in two sibling maps. In the same map,
+an earlier maker and an equivalent escaped name decode to the same typed
+title and pass the existing hash. The original tree must reject that pair
+before the typed callback. Check malformed and concatenated members at
+the same boundary and a changed value at the typed hash boundary.
+The test also reuses the successful output directory for a stale manifest
+and places a directory at the CSV path to verify failure without deleting it.

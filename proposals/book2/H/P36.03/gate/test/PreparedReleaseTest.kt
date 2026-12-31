@@ -12,6 +12,9 @@ import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.report.*
 import studio.script.model.ir.Op
 import studio.script.model.pack.*
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -19,6 +22,41 @@ import java.security.MessageDigest
 private fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).toHexString()
 class PreparedReleaseTest {
     @get:Rule val temp = TemporaryFolder()
+    private fun checkWire(title: TitlePack) {
+        val valid = title.copy(lexicon = mapOf("maker" to "b"), places = mapOf("maker" to "c")).encode()
+        val json = GZIPInputStream(valid.inputStream(5, valid.size - 5)).use { it.readBytes().decodeToString() }
+        fun wrap(text: String): ByteArray {
+            val out = ByteArrayOutputStream()
+            out.write(valid, 0, 5)
+            GZIPOutputStream(out).use { it.write(text.encodeToByteArray()) }
+            return out.toByteArray().also { valid.copyInto(it, 5, 5, 15) }
+        }
+        val duplicate = wrap(json.replaceFirst("\"maker\":\"b\"", "\"maker\":\"a\",\"ma\\u006ber\":\"b\""))
+        check(TitlePack.decode(duplicate).getOrNull() == TitlePack.decode(valid).getOrNull())
+        var calls = 0
+        fun inspect(bytes: ByteArray) = inspectOriginalV1(bytes) {
+            calls++
+            requireNotNull(TitlePack.decode(it).getOrNull())
+        }
+        val tree = inspect(valid)
+        check((tree["lexicon"] as Map<*, *>)["maker"] == "b")
+        check((tree["places"] as Map<*, *>)["maker"] == "c")
+        check(calls == 1)
+        fun reject(bytes: ByteArray) {
+            check(runCatching { inspect(bytes) }.exceptionOrNull() is IllegalArgumentException)
+        }
+        reject(duplicate)
+        reject(valid + valid.copyOfRange(5, valid.size))
+        reject(valid.copyOf(valid.size - 1))
+        reject(valid.copyOf().apply { this[4] = 2 })
+        reject(valid.copyOf().apply { this[9] = 1 })
+        reject(valid.copyOf().apply { this[size - 8] = (this[size - 8].toInt() xor 1).toByte() })
+        reject(valid.copyOf().apply { this[size - 1] = 1 })
+        check(calls == 1)
+        reject(wrap(json.replaceFirst("\"maker\":\"b\"", "\"maker\":\"x\"")))
+        check(calls == 2)
+    }
+
 
     @Test fun emitterAloneCannotDetectEditedCredits() {
         val fixture = Path.of(requireNotNull(System.getProperty("image.fixture")))
@@ -67,9 +105,12 @@ class PreparedReleaseTest {
             }
             fun issues(output: PreparedTitle, images: List<AssetsLedger.Image> = rows) =
                 output.releaseImageProblems(source, build, images, lock, emptyMap(), evidence)
+            val ledger = build.resolve("assets-ledger.csv")
             val problems = issues(result)
             if (expected == null) {
                 check(problems.isEmpty())
+                check(Files.isRegularFile(ledger))
+                checkWire(title)
                 val raw = Json.encodeToJsonElement(TitleManifest.serializer(), title.manifest).jsonObject
                 val season = raw.getValue("seasons").jsonArray.single().jsonObject
                 val first = season.getValue("episodes").jsonArray.first()
@@ -79,11 +120,17 @@ class PreparedReleaseTest {
                 val bytes = title.copy(manifest = manifest).encode()
                 check(TitlePack.decode(bytes).getOrNull()?.manifest == manifest)
                 check(issues(result.copy(files = result.files + ("title.pack" to bytes))).isNotEmpty())
+                check(Files.notExists(ledger))
+                Files.createDirectory(ledger)
+                check(issues(result).single().message == "Cannot update release image ledger")
+                check(Files.isDirectory(ledger))
+                Files.delete(ledger)
                 check(issues(result.copy(files = result.files - roster.first())).isNotEmpty())
                 check(issues(result, rows.drop(1)).isNotEmpty())
                 val preview = Emitter.prepare(source, CompileOptions())
                 check(preview.files.size == 3 && issues(preview).isNotEmpty())
             } else {
+                check(Files.notExists(ledger))
                 val p = problems.single()
                 check(p.message == expected && p.severity == Severity.ERROR && p.ref?.file == "assets/img/e2/sample.webp")
             }
