@@ -150,22 +150,26 @@ private fun fieldText(
 ) {
     val line = style.text.lineHeight.takeIf { it.isSp } ?: LINE.sp
     val height = with(LocalDensity.current) { lineHeight(style.text.fontSize, line) * lines }
-    BasicText(
-        text = if (field.caret) field.visible + CARET else field.visible,
-        style =
-            style.text.copy(
-                lineHeight = line,
-                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
-            ),
-        modifier =
-            modifier
-                .clearAndSetSemantics {
-                    contentDescription = field.spoken
-                    if (field.spoken.isNotEmpty()) liveRegion = LiveRegionMode.Polite
-                }.padding(vertical = VERTICAL.dp)
-                .heightIn(max = height)
-                .verticalScroll(rememberScrollState(), enabled = false, reverseScrolling = true),
-    )
+    val said =
+        modifier.clearAndSetSemantics {
+            contentDescription = field.spoken
+            if (field.spoken.isNotEmpty()) liveRegion = LiveRegionMode.Polite
+        }
+    Box(
+        said
+            .padding(vertical = VERTICAL.dp)
+            .heightIn(max = height)
+            .verticalScroll(rememberScrollState(), enabled = false, reverseScrolling = true),
+    ) {
+        BasicText(
+            text = if (field.caret) field.visible + CARET else field.visible,
+            style =
+                style.text.copy(
+                    lineHeight = line,
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+                ),
+        )
+    }
 }
 
 /** A large font grows less the larger it is, and a line follows the letters in it, not its own number. */

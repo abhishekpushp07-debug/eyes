@@ -65,6 +65,17 @@ internal class BaitWorldsTest {
                     Carry(),
                 ) { carry, pack -> title.evening(pack, carry, seed, Pace.NORMAL, look = player) }
             val (own, came) = player.night()
+            val options =
+                title.episodes
+                    .last()
+                    .interactions[player.question]
+                    .options
+            val chosen = options.single { option -> option.flags.any { it in end.flags } }.label
+            val name =
+                title.title.cast.threads
+                    .single { it.id == own.on }
+                    .title
+            assertEquals(chosen, name, "Season $seed: it goes to the one she chose")
             val read = ThreadId(if (end.flags.any { it.value == "BEA_PAID" }) "bea" else "ivo")
             assertEquals(setOf(read), player.noticed, "Season $seed")
             val comes = came.any { it.first == ContactId("odell") }
@@ -82,7 +93,13 @@ internal class BaitWorldsTest {
         private val cast = title.title.cast
         private val threads = cast.threads.map { it.id }
         private val me = cast.contacts.single { it.kind == ContactKind.ME }.id
-        val noticed = mutableSetOf<ThreadId>()
+        private val signs = mutableSetOf<ThreadId>()
+
+        /** The signs that had stood on his phone when the last question before the message was open. */
+        var noticed: Set<ThreadId> = emptySet()
+            private set
+        var question = -1
+            private set
         var last: SessionState? = null
             private set
 
@@ -91,7 +108,10 @@ internal class BaitWorldsTest {
             frame: SessionState,
         ) {
             last = frame
-            if (mine(frame).isEmpty()) threads.filterTo(noticed) { Watch.sign(frame, it) != null }
+            if (mine(frame).isNotEmpty()) return
+            threads.filterTo(signs) { Watch.sign(frame, it) != null }
+            question = frame.interaction?.index ?: return
+            noticed = signs.toSet()
         }
 
         private fun mine(frame: SessionState) = facts.flatMap { Ledgers.versions(frame, it) }

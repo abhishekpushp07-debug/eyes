@@ -16,6 +16,7 @@ import studio.apps.chat.thread.HeaderActions
 import studio.apps.chat.thread.HeaderState
 import studio.apps.chat.thread.HeaderWords
 import studio.apps.chat.thread.LocalSign
+import studio.apps.chat.thread.SignWords
 import studio.apps.chat.thread.shownSign
 import studio.apps.chat.thread.threadHeader
 import studio.engine.director.Pace
@@ -36,7 +37,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-private const val AGAIN = "online, and online again"
+private const val AGAIN = "online, and online on another device"
 private const val FRAME_MS = 16L
 
 /** Two frames for the way from the session to the glass. */
@@ -48,7 +49,8 @@ private const val SLACK_MS = 48L
 @Config(sdk = [Config.NEWEST_SDK])
 internal class SignSessionTest {
     private val title = ChannelFixture().title
-    private val words = HeaderWords("online", { it }, { it.joinToString() }, { a, b -> "$a $b" }, AGAIN)
+    private val words =
+        HeaderWords("online", { it }, { it.joinToString() }, { a, b -> "$a $b" }, SignWords(AGAIN, AGAIN))
     private val actions = HeaderActions("Back", {}, {}, "", "")
     private val here = mutableStateOf(HeaderState(sampleRow(1).label.copy(title = "Tove"), online = true))
 
