@@ -181,6 +181,23 @@ internal class SceneSurfacesTest {
         assertFalse(returned.travel())
     }
 
+    @Test fun aRetiredLayerCannotAnswerTheNextVisitEvenInTheSameRoom() {
+        visit.leave()
+        val nextLayer = PlaceSceneLayer(layer.backdrop)
+        val next = SceneTransitions(nextLayer).apply { stage(true, null, null) }
+        val question = show()
+        val before = state
+        val mixed = SceneSurfaces<String, String>(next, layer, { state }, ::dispatch)
+        val wrong = mixed.project(scene, question)
+        wrong?.submit("wrong")
+        assertTrue(results.isEmpty())
+        assertSame(before, state)
+        assertNull(wrong)
+        val current = SceneSurfaces<String, String>(next, nextLayer, { state }, ::dispatch)
+        assertNotNull(current.project(scene, question)).submit("current")
+        assertEquals(SurfaceResult.Submit("current"), results.single())
+    }
+
     @Test fun sameKeyReplacementCannotBorrowAStaleQuestionOrAcceptItsCallbacks() {
         val first = show()
         val stale = assertNotNull(tools.project(scene, first))

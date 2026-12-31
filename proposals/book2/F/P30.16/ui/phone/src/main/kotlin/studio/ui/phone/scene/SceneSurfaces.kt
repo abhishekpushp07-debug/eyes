@@ -29,6 +29,7 @@ internal class SceneSurfaces<T, V>(
     /** Project on a new revealed frame or shell change. Redraws reuse the same frame. */
     fun project(scene: SceneUi, tool: Tool<T, V>?): Frame? {
         active = null
+        if (!visit.owns(layer)) return null
         val handle = visit.handle ?: return null
         layer.bind(null)
         val state = shell()
