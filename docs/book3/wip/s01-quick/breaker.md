@@ -30,4 +30,9 @@ No word of a title in a test. Never edit `titles/tareekh/**`, `builders/**`, Boo
 
 Format changed files with `ktl.sh <checkout>` before a commit. Commit at least every 20 minutes. Numbers only from a run you saw; never write "done" for something that did not run.
 
+**The block for the hand-in (decision 174).** For each pocket, as soon as it is ready and not at the end of all, one block of at most eight lines into `docs/book3/hand/s01/<id>.md` in the commit of the pocket:
+`P51.12 | commit | what the writer or the player gets` · each check of the order ("Done when") with its test by name and its number of tests, run on that commit · the breaks: at least three, six where a save, an answer, the writer's text or a release is touched: what was changed, which test noticed · who calls it in the real app or tool (file:line) ·
+what it says when it finds nothing · how it looks at 360 x 568 with letters of 2.0 and words twice as long, or "no screen" · what did not run. A check that did not run is no hand-in.
+**The computer** has four processors for all of us: every compile and every row of breaks goes through `bash docs/book3/wip/s01-quick/slot.sh <command>`, two at a time.
+
 **Report**, as the last message, two lines for each pocket: `P51.12 · holds / mended / open · N breaks, M red, K got a test · what a person would have met · which classes ran, how many tests`. Then what you did not get to.

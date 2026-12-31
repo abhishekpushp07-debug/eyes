@@ -1,0 +1,51 @@
+import kotlinx.serialization.json.*
+import studio.script.compiler.bind.*
+import studio.script.compiler.read.TomlSource
+import java.util.Random
+
+val tops = listOf(
+    "a = 1", "b.c = 2", "b.d.e = 'x'", "\"q k\" = 3", "'l.m' = 4", "g = { h = 1, i = { j = [1, 2] } }", "k = [ { l = 1 }, { l = 2 }, ]",
+    "m = '''\nline\n'''", "n = \"\"\"\nx \\\n  y\"\"\"", "o = 1979-05-27T07:32:00Z", "p = 07:32:00", "r = [\n  1, # one\n  2\n]", "s = 0x1F", "t = -1.5e3", "u = [[1, 2], ['a']]",
+    "v = []", "w = {}", "x = [\n]", "y = [ # n\n ]", "z = \"é ٤ हि 🪟\"", "aa = 'c:\\d'", "ab = \"\\u00e9 \\\"q\\\"\"", "ac=1", "ad   =   2   # tail", "\tae = 3", "af = { \"x y\" = 1, z = 'a, b # c' }",
+    "ag = true", "ah = [1,\n2,\n\n# mid\n3]", "ai = \"\"", "aj = 1979-05-27 07:32:00", "ak = \"\"\"\"\"\"", "# a note", "", "  # indented",
+)
+val blocks = listOf(
+    "[[ch]]\nat = \"Q\"\n[[ch.op]]\nat = 1\n[[ch.op]]\nat = 2", "[[ch]]\nat = 'R' # r\n\n  [[ch.op]]\n  at = 3 # c", "[t.one]\na = 1", "[t.two.three]\nb = 2", "[t]\nz = 1", "[ sp . \"a b\" ] # h\nc = 1",
+    "[[ar]]", "[[ar]]\nr = [{ id = 'a', c = [0.10, 0.2] }, { id = 'b' }]", "[em]", "[[ar.sub]]\nx = 1", "[ch.nope]\nx = 1", "[[dd.ee]]\nf = 1\n[dd.ee.gg]\nh = 1", "[\"x.y\"]\nk = 1",
+)
+fun main(args: Array<String>) {
+    val random = Random(args[0].toLong()); val runs = args[1].toInt()
+    fun <T> one(l: List<T>) = l[random.nextInt(l.size)]
+    var parsed = 0; var edits = 0; var ok = 0
+    val refused = sortedMapOf<String, Int>(); val examples = mutableMapOf<String, String>(); var thrown = 0
+    fun value(): JsonElement = one(listOf(JsonPrimitive(7), JsonPrimitive("it's \"x\"\\ \n\r\u0001 é"), JsonArray(listOf(JsonPrimitive("p"), JsonPrimitive(2))), JsonObject(mapOf("k 1" to JsonPrimitive(1), "l" to JsonArray(emptyList()))), JsonArray(listOf(JsonObject(mapOf("id" to JsonPrimitive(1))))), JsonArray(emptyList()), JsonObject(emptyMap()), JsonPrimitive(false), JsonPrimitive("")))
+    fun paths(e: JsonElement, p: String): List<Pair<String, JsonObject>> = when (e) {
+        is JsonObject -> listOf(p to e) + e.flatMap { (k, v) -> paths(v, if (p.isEmpty()) k else "$p.$k") }
+        is JsonArray -> e.flatMapIndexed { i, v -> paths(v, "$p[$i]") }
+        else -> emptyList()
+    }
+    repeat(runs) {
+        val t = List(random.nextInt(8)) { one(tops) }.distinct() + List(random.nextInt(6)) { one(blocks) }
+        val feed = if (random.nextBoolean()) "\n" else "\r\n"
+        val text = t.joinToString("\n").replace("\n", feed) + if (random.nextBoolean()) feed else ""
+        val data = runCatching { TomlSource.parse("x", text).getOrNull()?.data }.getOrNull() ?: return@repeat
+        parsed++
+        repeat(12) {
+            val (path, row) = one(paths(data, ""))
+            val key = if (row.isEmpty() || random.nextInt(3) == 0) one(listOf("new", "new key", "a.b", "")) else one(row.keys.toList())
+            val old = row[key]
+            val v = if (old is JsonArray && random.nextBoolean()) JsonArray(old.filter { random.nextInt(3) > 0 } + if (random.nextBoolean()) listOf(value()) else emptyList()) else value()
+            val edit = BindingEdit(path, mapOf(key to v)); edits++
+            try {
+                val o = BindingWriter.put(text, edit); val w = o.getOrNull()
+                if (w != null) { ok++
+                    val s = Stroke.between(text, w)
+                    if (s.undo(w).getOrNull() != text) { thrown++; println("UNDO $edit\n$text\n---") }
+                    val back = if (old != null) BindingWriter.put(w, BindingEdit(path, mapOf(key to old))).getOrNull() else ""
+                    if (back == null) refused.merge("back again refused", 1, Int::plus)
+                } else { val m = o.problemsOrEmpty().first().message.replace(Regex("'[^']*'"), "'..'"); refused.merge(m, 1, Int::plus); if (m !in examples || random.nextInt(50) == 0) examples[m] = "$edit\n${text.replace("\r", "\\r")}" }
+            } catch (e: Throwable) { thrown++; if (thrown < 6) println("THROWS $e at ${e.stackTrace.take(4)}\n$edit\n${text.replace("\r", "\\r")}\n---") }
+        }
+    }
+    println("parsed $parsed edits $edits ok $ok thrown $thrown"); refused.forEach { (m, n) -> println("$n x $m") }; examples.forEach { (m, e) -> println("== $m\n$e") }
+}

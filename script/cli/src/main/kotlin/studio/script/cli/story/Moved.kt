@@ -14,7 +14,10 @@ internal class Moved(
     /** The compiler knows a road on which the player comes to a question without its answer in his hands */
     val unfair: Boolean get() = (questions.map { it.doubt } + fits?.noticed.orEmpty()).any { it.code in guesses }
 
-    private companion object {
+    companion object {
+        /** What she says of a question that he can only guess, when that is no slip. */
+        const val MEANT = "meant"
+
         /** He has not seen the answer, or cannot know it. What is only a hint decides nothing: the robot plays the evening. */
         val guesses =
             listOf(

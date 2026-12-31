@@ -10,7 +10,7 @@ Place `e<N>.bind.toml` beside its episode. Use `[[block]]` for each entry. Strin
 - A message anchor uses thread ID, clock and a text prefix. Use `at = 'message(contact, 06:05, "I found it")'` and omit the clock when a prefix already identifies one message.
 - A pin anchor uses the stable ID. Use `at = 'pin(P01)'`.
 
-Each anchor must match exactly once. Extend the prefix when several items match. Staging also accepts a system line prefix through `event("The bell rings")`.
+Each anchor must match exactly once. Extend the prefix when several items match. An item that reads exactly so wins over a longer one that begins like it. Staging also accepts a system line prefix through `event("The bell rings")`.
 
 ## Keys
 

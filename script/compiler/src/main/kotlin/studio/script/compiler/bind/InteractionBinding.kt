@@ -37,7 +37,7 @@ public data class InteractionBinding(
     internal val onTimeout: Int?
         get() {
             val marker = marked() ?: return silent.firstOrNull().takeIf { runs }
-            return options.keys.single { item.options[it].label.startsWith(marker["at"].orEmpty()) }
+            return item.option(marker["at"].orEmpty())
         }
 
     /** The options that are given by saying nothing. */
@@ -74,12 +74,17 @@ public data class InteractionBinding(
             val block = given.inOneSpelling()
             val present = Presentation.entries.find { it.name.lowercase() == block["present"] }
             val resolve = Resolution.entries.find { it.name.lowercase() == block["resolve"] }
-            if ((present == null && block["present"] != null) || (resolve == null && block["resolve"] != null) ||
-                !validRoute(anchors, block)
-            ) {
-                return Outcome.Err(
-                    listOf(invalid(block.ref, "Invalid choice presentation, resolution, route or weight")),
-                )
+            val wrong =
+                listOfNotNull(
+                    "present".takeIf { present == null && it in block.data }?.to(Presentation.entries.words()),
+                    "resolve".takeIf { resolve == null && it in block.data }?.to(Resolution.entries.words()),
+                    "weight".takeIf { block[it] !in setOf(null, "normal", "heavy") }?.to("normal or heavy"),
+                    "route".takeIf { !validRoute(anchors, block) }?.to("scene, app(id) or thread(id)"),
+                ).firstOrNull()
+            if (wrong != null) {
+                val (key, words) = wrong
+                val message = "Invalid choice: $key = \"${block[key]}\". Write $words"
+                return Outcome.Err(listOf(invalid(block.ref, message)))
             }
             val until = block["until"]?.let { anchors.at(it, block.ref) }
             if (until is Outcome.Err) return until
@@ -103,11 +108,13 @@ public data class InteractionBinding(
             )
         }
 
+        private fun List<Enum<*>>.words(): String =
+            dropLast(LAST).joinToString { it.name.lowercase() } + " or " + last().name.lowercase()
+
         private fun validRoute(
             anchors: Anchors,
             block: BindingBlock,
         ): Boolean {
-            if (block["weight"] !in setOf(null, "normal", "heavy")) return false
             val route = block["route"] ?: return true
             return route == "scene" ||
                 anchors.tree.apps.any { route == "app($it)" } ||
@@ -129,12 +136,11 @@ public data class InteractionBinding(
             val result = mutableMapOf<Int, OptionBinding>()
             for (child in block.children("option")) {
                 val start = child["at"].orEmpty()
-                val index = item.options.indices.singleOrNull { item.options[it].label.startsWith(start) }
+                val index = item.option(start)
                 if (index == null || index in result || start.isBlank()) {
-                    val code = ProblemCode.BIND_OPTION_NOT_FOUND
-                    return Outcome.Err(
-                        listOf(invalid(child.ref, "Expected one unbound option starting with $start", code)),
-                    )
+                    val labels = item.options.joinToString { "\"${it.label}\"" }
+                    val message = "Expected one unbound option starting with $start. The answers are $labels"
+                    return Outcome.Err(listOf(invalid(child.ref, message, ProblemCode.BIND_OPTION_NOT_FOUND)))
                 }
                 when (val option = optionBinding(child, item.options[index].label)) {
                     is Outcome.Ok -> result[index] = option.value
@@ -166,3 +172,10 @@ public data class InteractionBinding(
         }
     }
 }
+
+/** The option a row means by its first words. One that reads exactly so comes before a longer one that begins like it. */
+internal fun Item.Choice.option(start: String): Int? =
+    options.indices.singleOrNull { options[it].label == start }
+        ?: options.indices.singleOrNull { options[it].label.startsWith(start) }
+
+private const val LAST = 1

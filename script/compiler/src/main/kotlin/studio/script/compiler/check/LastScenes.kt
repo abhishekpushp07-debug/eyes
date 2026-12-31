@@ -140,6 +140,8 @@ private fun SeasonInput.ends(
 
 private fun LoweredEpisode.enters(block: IntRange) = Fact.Passed(pack.header.episode, block.first)
 
+private const val OWN_SCENE = "Does each ending show a scene of its own, which he cannot fail?"
+
 /** The branches of an evening. They never stand inside each other. */
 private fun LoweredEpisode.blocks(): List<IntRange> =
     pack.ops.withIndex().mapNotNull { (index, op) -> (op as? Op.JumpUnless)?.let { index.inc() until it.to } }
@@ -152,7 +154,7 @@ internal fun lastSceneProblems(
     val book = checkNotNull(input.books.of(EndingBook.TABLE))
     val found =
         LastScenes.of(input, table).orElse { none ->
-            return none.problems.map { invalid(book.at("ending"), "${it.message} $UNSEEN") }
+            return none.unproven(book.at("ending[0].when"), OWN_SCENE)
         }
     val words = RoadWords(input.episodes)
     val bare =
@@ -218,6 +220,4 @@ private val HARMLESS = setOf(Resolution.COMMIT, Resolution.OPTIONAL)
 
 /** In these tools every touch is one of the options. In any other he has to find something, and may miss it. */
 private val OPEN = setOf(Channels.TOOL, CaseTable.ENVELOPE, "devices", "field", "objection", "plea")
-private const val UNSEEN =
-    "Nobody can say whether every ending has a last scene. Let fewer flags decide what the last evening shows"
 private const val ONE = 1

@@ -66,7 +66,11 @@ private class Signs(
                     }
                 val reach = Worlds(talk, lines, rule.reader, Judged(at), Watched(rule.id, signs)).verdict().reach
                 val world = (reach as? Reach.Unless)?.flags?.let { " in the world $it" }.orEmpty()
-                if (reach == Reach.Yes) null else rule.id to problem(question, message, rule, world)
+                when (reach) {
+                    Reach.Yes -> null
+                    Reach.Unknown -> rule.id to uncounted(question, message, rule)
+                    else -> rule.id to problem(question, message, rule, world)
+                }
             }
         }
     }
@@ -162,6 +166,15 @@ private class Signs(
         } else {
             mine && thread.kind == ThreadKind.CHAT && thread.members.filter { it in people } == listOf(rule.through)
         }
+    }
+
+    private fun uncounted(
+        question: ChannelQuestion,
+        message: ChannelQuestion.Sent,
+        rule: WatchRule,
+    ): Problem {
+        val reads = "'${rule.reader}' reads '${message.thread}' through '${rule.id}'"
+        return notChecked(question.ref, "Has he always seen a sign by then that $reads?")
     }
 
     private fun problem(

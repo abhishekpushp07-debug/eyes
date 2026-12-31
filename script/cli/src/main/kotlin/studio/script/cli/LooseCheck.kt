@@ -58,6 +58,7 @@ internal data class LooseCounts(
 
 private const val PREFIX = 1
 private const val ZERO = 0
+private const val DIGITS = 2
 private val chapterName = Regex("e[0-9]{2}")
 private val boundary = Regex("""^(?:\d{1,2}:\d{2} · )?(?:(?:Scene|Page) · .+|.+ · your day page)$""")
 private val eventTime = Regex("""^\d{1,2}:\d{2} · """)
@@ -102,6 +103,12 @@ internal fun leavesPhone(
     val place = event.substringBefore(" · ", "")
     val speaker = spoken.matchEntire(event)?.groupValues?.get(PREFIX)
     return Fold.normalize(place) in places || (speaker != null && Fold.normalize(speaker.trim()) !in chats)
+}
+
+/** The one place of a chapter among drafts, `e02/e02.txt`. */
+internal fun Path.script(number: Int): Path {
+    val name = "e${"$number".padStart(DIGITS, '0')}"
+    return resolve(name).resolve("$name.txt")
 }
 
 internal fun readChapters(folder: Path): List<DraftSource> {

@@ -67,12 +67,13 @@ internal class MoveCommand private constructor(
         refused: Boolean,
         output: PrintStream,
     ) {
-        output.appendLine(page.headline)
-        page.found?.let(output::appendLine)
         val (text, json) = pages(root)
         val reports = text.parent.createDirectories()
         text.writeText(page.text())
         json.writeText(page.json())
+        // Said last, for whoever reads only the first line goes by it.
+        output.appendLine(page.headline)
+        page.found?.let(output::appendLine)
         output.appendLine("The page: $text")
         val source = if (refused) null else ManifestReader.read(root.resolve("titles/$id")).getOrNull()
         source?.let { writeBranches(it, reports, words = false, output) }

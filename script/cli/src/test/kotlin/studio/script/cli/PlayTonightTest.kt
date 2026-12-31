@@ -212,7 +212,7 @@ class PlayTonightTest {
     fun aQuestionThatKeptTheChaptersOutStopsTheEvening() {
         val doubt = Doubt("STORY_ANSWER_ABSENT", SourceRef("e1.txt", 1))
         for (refused in listOf(true, false)) {
-            val page = MovePage(Moved(refused, Questions { "" }.of(listOf(doubt))))
+            val page = MovePage(Moved(refused, Questions { null }.of(listOf(doubt))))
             assertEquals(refused, "This stops the evening." in page.text())
             assertEquals(!refused, "If nobody answers:" in page.text())
             assertTrue("\"stops\": $refused" in page.json())

@@ -43,7 +43,7 @@ private val quotation = Regex(": \"([^\"]+)\"")
 
 /** The words of an answer that stands wholly in double quotes. */
 internal fun speech(label: String): String? =
-    label.trim().unquoted()?.takeIf { it.isNotEmpty() && '"' !in it.straight() }
+    label.trim().unquoted()?.takeIf { it.isNotBlank() && '"' !in it.straight() }
 
 private fun soundsSpoken(
     label: String,

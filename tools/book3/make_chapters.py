@@ -89,14 +89,24 @@ def cases():
     yield "windows-lines", {name: data.replace(b"\n", b"\r\n") for name, data in clean().items()}, "", False
     yield "two-numbers", renamed("e2.txt", "e7.txt"), "STORY_CHAPTER_NUMBER 7:1", True
     yield "twice", plus("e2 new.story", clean()["e2.txt"]), "STORY_CHAPTER_TWICE 2 and 2:1", True
+    yield "a-prologue", plus("e0.txt", clean()["e4.txt"].replace(b"= EP 4", b"= EP 0")), "SEMANTIC_EPISODE_SEQUENCE 0:1", True
+    joined = {**without("e4.txt"), "e3.txt": (E3 + "\n" + chapter(4)).encode()}
+    yield "two-in-one-file", joined, f"PARSE_HEADER_POSITION e3:{line_of(joined['e3.txt'].decode(), '= EP 4')}", True
+    yield "saved-by-word", plus("Chapter 5.docx", b"PK\3\4"), "STORY_CHAPTER_UNNAMED 5:1", True
     yield "gap", without("e2.txt"), "STORY_CHAPTER_GAP the folder:1", True
     yield "no-first-line", {**clean(), "e2.txt": clean()["e2.txt"].split(b"\n", 1)[1]}, "STORY_CHAPTER_UNNAMED 2:1", True
     yield "empty", {**clean(), "e2.txt": b""}, "STORY_CHAPTER_UNNAMED 2:1", True
+    yield "figures-of-another-script", {**clean(), "e2.txt": clean()["e2.txt"].replace(b"= EP 2", "= EP \u0968".encode())}, \
+        "STORY_CHAPTER_UNNAMED 2:1", True
     yield "other-coding", {**clean(), "e2.txt": clean()["e2.txt"].decode().encode("utf-16")}, "STORY_CHAPTER_UNNAMED 2:1", True
     # What nobody can see.
     yield "mark-in-front", {**clean(), "e3.txt": b"\xef\xbb\xbf" + clean()["e3.txt"]}, "PARSE_TEXT_BOM e3:1", True
     look = changed("e3.txt", "11:00 Mara:", f"11:00 M{KYRILLIC_A}ra:")
     yield "other-alphabet", look, f"STORY_NAME_ALIKE e3:{line_of(E3, '11:00')}", False
+    old = {**clean(), "e3.txt": clean()["e3.txt"].replace(b"open.", b"op\xe9n.")}
+    yield "one-letter-in-another-coding", old, f"PARSE_TEXT_UTF8 e3:{line_of(E3, '11:00')}", True
+    yield "mac-lines", {**clean(), "e3.txt": clean()["e3.txt"].replace(b"\n", b"\r")}, "PARSE_TEXT_CONTROL e3:1", True
+    yield "soft-hyphen", changed("e3.txt", "open.", "o\u00adpen."), f"PARSE_TEXT_ZERO_WIDTH e3:{line_of(E3, '11:00')}", True
     yield "accent-in-two-pieces", changed("e3.txt", "open.", "ope\u0301n."), f"PARSE_TEXT_NFC e3:{line_of(E3, '11:00')}", True
     yield "tab", changed("e3.txt", "11:00 Mara: ", "11:00 Mara:\t"), f"PARSE_TEXT_TAB e3:{line_of(E3, '11:00')}", True
     yield "hard-space", changed("e3.txt", "11:00 Mara", f"11:00{HARD_SPACE}Mara"), "", False

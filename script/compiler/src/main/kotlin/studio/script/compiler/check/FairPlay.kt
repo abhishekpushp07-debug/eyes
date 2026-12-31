@@ -1,7 +1,6 @@
 package studio.script.compiler.check
 
 import studio.kernel.AssetId
-import studio.kernel.Fold
 import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -14,7 +13,6 @@ import studio.script.compiler.bind.paper
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.player
 import studio.script.compiler.resolve.Context
-import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InteractionDef
@@ -24,7 +22,9 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
+import studio.script.model.ir.asItStands
 import studio.script.model.ir.parts
+import studio.script.model.ir.words
 
 /**
  * On every road that reaches a question, one right answer to it was on the phone before: its message, its paper, its
@@ -67,13 +67,6 @@ internal object FairPlay : SeasonCheck {
         return Problem(ProblemCode.STORY_ANSWER_ABSENT, Severity.WARNING, message, ref)
     }
 }
-
-/** A release waits for a question that nobody can answer on some road, or whose roads nobody could count. */
-internal fun List<Problem>.heldFor(known: KnownFindings): List<Problem> =
-    map { if (it.code in SETTLED_BY_THE_WRITER) known.held(it) else it }
-
-/** Every rule that says one of these hears `# MEANT: why` above the question. */
-private val SETTLED_BY_THE_WRITER = setOf(ProblemCode.STORY_ANSWER_ABSENT, ProblemCode.STORY_ANSWER_UNCHECKED)
 
 /** An instruction of an episode of the season, or one answer of the question that stands there. */
 internal data class Spot(
@@ -163,16 +156,16 @@ private class Things(
             else -> target.paper()?.let { picture(at, target, it) }
         }
 
-    /** A conversation shows the messages of its own episode. */
+    /** A conversation shows the messages of its own episode. They are compared as the phone does it, sign by sign. */
     private fun message(
         episode: Int,
         target: Target.Message,
     ): Thing {
-        val words = Fold.normalize(target.fragment)
+        val words = target.fragment.asItStands()
         val lowered = input.episodes[episode]
         val from =
             lowered.spots(episode) { pc, op ->
-                op is Op.Say && lowered.thread(pc) == target.thread && words in Fold.normalize(op.body.words())
+                op is Op.Say && lowered.thread(pc) == target.thread && words in op.body.words().asItStands()
             }
         return Thing("the message" + lowered.lines(from), from)
     }
@@ -260,15 +253,6 @@ private class Things(
     }
 
     private fun LoweredEpisode.line(spot: Spot) = sources.refs[spot.pc].line
-
-    /** What the engine searches in a message. */
-    private fun Body.words(): String =
-        when (this) {
-            is Body.Text -> text
-            is Body.Doc -> name
-            is Body.Forward -> what
-            is Body.Media -> listOfNotNull(kind, caption, transcript).joinToString(" ")
-        }
 
     private companion object {
         const val COMPARE = "compare"

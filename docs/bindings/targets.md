@@ -1,7 +1,8 @@
 # Answers
 
 What an option of a question accepts, in `targets = [..]`, and what a `Target` field of a story table holds. When a form is wrong the
-compiler shows the right one. Things go in without quotes, spoken words and dates in quotes.
+compiler shows the right one, and when a name in it stands for nothing it says which name, and the nearest one. Things go in without
+quotes, spoken words and dates in quotes.
 
 | Answer | Write | Good to know |
 |---|---|---|

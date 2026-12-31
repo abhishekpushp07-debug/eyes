@@ -210,6 +210,10 @@ internal class IntakeTest {
         val page = page()
         assertContains(page, "2 of your own rules do not hold.")
         for (word in listOf("Okapi", "Quagga", "Zebu", "Dugong")) assertFalse(word in page)
+        // Nothing is bound yet, so a rule about how much is bound waits.
+        val bound = "[[rules]]\ntype = \"min-coverage\"\nepisode = 1\nmetric = \"choices\"\nminimum = 100\n"
+        Files.writeString(folder.resolve("rules.toml"), bound)
+        assertContains(page(), "1 of your own rules does not hold.")
         Files.writeString(folder.resolve("rules.toml"), "[[rules]]\ntype = \"Dugong\"\n")
         assertContains(page(), "| rules.input | 1 | all |")
     }

@@ -11,8 +11,6 @@ import kotlin.test.assertTrue
 
 /** He may leave a folder shut. Which questions he can still get past then, and which he cannot. */
 class ShutLockTest {
-    private val stuck = ExamTitle(script = LEFT_SHUT, bind = lock("garage", "What opens the garage") + ASKED + PAPERS)
-
     private fun assertStuck(
         title: ExamTitle,
         road: String = "",
@@ -142,15 +140,22 @@ class ShutLockTest {
         val title = told(year() + year("hall", late)).script("! 11:05", "11:00 Nell: Good night.\n! 11:05")
         assertStuck(title.bind(CAR, LADDER))
         // Whoever opens the garage has two of them open, and then the phone takes a line of neither.
-        val open = told(year() + year("hall")).bind(CAR, LADDER).compile().problems
-        val told = open.filter { it.code == ProblemCode.STORY_ANSWER_ABSENT }.map { it.message.substringBefore(". If") }
         val beside = "the file garage-year comes as well with the right answer to line 8, and nobody can"
-        assertEquals(
+        val both =
             listOf(
                 "On every road this question can come before its answer: $beside hand in a line of an old chat in two open files",
-            ),
-            told,
-        )
+            )
+        assertEquals(both, absent(told(year() + year("hall"))))
+        // It has come before the lock is open, and yet it is the lock that puts it into his hands.
+        assertEquals(both, absent(told(year(opens = today) + year("hall"))))
+        // It comes after the question. Until then the open lock shows him one file, and one is enough.
+        val later = told(year(opens = late) + year("hall")).script("! 11:05", "11:00 Nell: Good night.\n! 11:05")
+        assertEquals(emptyList(), absent(later))
+    }
+
+    private fun absent(title: ExamTitle): List<String> {
+        val problems = title.bind(CAR, LADDER).compile().problems
+        return problems.filter { it.code == ProblemCode.STORY_ANSWER_ABSENT }.map { it.message.substringBefore(". If") }
     }
 
     private fun told(files: String): ExamTitle {
@@ -233,7 +238,9 @@ class ShutLockTest {
         )
     }
 
-    private companion object {
+    internal companion object {
+        /** One folder with a lock that can stay shut, and a question that wants what lies in it. */
+        val stuck = ExamTitle(script = LEFT_SHUT, bind = lock("garage", "What opens the garage") + ASKED + PAPERS)
         const val QUESTION = "? FIND · What stands in front of the gate?"
         const val RETRY = "resolve = \"retry\""
         const val CAR = "'file(cars)'"

@@ -23,6 +23,7 @@ import studio.script.cli.strange
 import studio.script.cli.table
 import studio.script.cli.tell
 import studio.script.cli.waiting
+import studio.script.cli.words
 
 private const val STUCK =
     "It has moved in, but a robot that played it did not come to its end. Look first at what you have answered: " +
@@ -88,14 +89,9 @@ internal class MovePage(
         get() {
             val read = moved.found.chapters ?: return null
             val chapters = read.singleOrNull()?.let { "chapter $it" } ?: "chapters ${read.joinToString()}"
-            val aside =
-                listOf(
-                    tell(moved.found.aside.files, "file", "files"),
-                    tell(moved.found.aside.folders, "folder", "folders"),
-                )
-            val left = aside.filterNotNull().joinToString(" and ") { it.removeSuffix(".") }
+            val left = moved.found.aside.words()
             val first = if (read.isEmpty()) "No chapter was read." else "Read from the folder: $chapters."
-            return if (left.isEmpty()) first else "$first Left aside and not played: $left."
+            return if (left == null) first else "$first Left aside and not played: $left."
         }
 
     fun text(): String =
@@ -133,7 +129,7 @@ internal class MovePage(
         if (versions.isEmpty()) return
         appendLine().appendLine("## Chapters that were written anew").appendLine()
         for (version in versions) {
-            val lines = "${version.name}: ${version.fresh.size} lines are new, ${version.gone.size} are gone."
+            val lines = "${version.name.known()}: ${version.fresh.size} lines are new, ${version.gone.size} are gone."
             appendLine("- $lines ${version.players()}")
         }
     }
@@ -203,12 +199,6 @@ internal class MovePage(
         return JsonArray(needs.map { it.json() })
     }
 
-    private fun Aside.json() =
-        buildJsonObject {
-            put("files", files)
-            put("folders", folders)
-        }
-
     private fun Doubt.json(more: JsonObjectBuilder.() -> Unit = {}): JsonObject =
         buildJsonObject {
             put("code", knownCode(code))
@@ -219,7 +209,7 @@ internal class MovePage(
 
     private fun NewVersion.json() =
         buildJsonObject {
-            put("chapter", name)
+            put("chapter", name.known())
             put("new", fresh.size)
             put("gone", gone.size)
             put("saves", saves?.name)
@@ -235,27 +225,31 @@ internal class MovePage(
     private val Question.stops: Boolean get() = moved.refused || ask.stops
 
     private fun JsonObjectBuilder.place(ref: SourceRef) {
-        put("file", ref.known())
+        put("file", ref.file.known())
         put("line", ref.line)
     }
 
-    private fun SourceRef.shown() = "${known()}, line $line"
+    private fun SourceRef.shown() = "${file.known()}, line $line"
 
     /** Chapter and line. What stands in no chapter belongs to all of them. */
     private fun SourceRef.spot(): Pair<Int, Int> {
-        val number = chapter.find(file)?.groupValues?.last()
-        return (number?.toInt() ?: EVERY) to line
+        val number =
+            moved.found.called[file.substringAfterLast('/')] ?: chapter
+                .find(file)
+                ?.groupValues
+                ?.last()
+                ?.toInt()
+        return (number ?: EVERY) to line
     }
 
-    /** A file is named only when its name is one of the studio's own. */
-    private fun SourceRef.known(): String {
-        val name = file.substringAfterLast('/')
-        return if (own.matches(name) || name in places || name.startsWith("the file called ") ||
-            name.startsWith("the folder called ")
-        ) {
-            name
-        } else {
-            "title"
+    /** A file is named only when its name is one of the studio's own. A chapter that she has named herself has its number. */
+    private fun String.known(): String {
+        val name = substringAfterLast('/')
+        return when {
+            own.matches(name) || name in places || name.startsWith("the file called ") ||
+                name.startsWith("the folder called ") -> name
+
+            else -> moved.found.called[name]?.let { "chapter $it" } ?: "title"
         }
     }
 

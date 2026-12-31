@@ -1,10 +1,12 @@
 package studio.script.cli.story
 
+import studio.kernel.ProblemCode
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
 import studio.sim.SimRequest
 import studio.sim.SimStudio
 import studio.sim.SimSummary
+import java.io.IOException
 import java.nio.file.Path
 
 /**
@@ -21,6 +23,12 @@ internal class PlayTonight(
     fun reachesTheEnd(): Boolean {
         val packed =
             ManifestReader.read(root.resolve("titles/$id")).flatMap { Emitter.emit(it, root.resolve("build/titles")) }
+        // Then the disk is at fault, and no question has to be answered anew.
+        if (packed.problemsOrEmpty().any { it.code == ProblemCode.IO_PACK_WRITE }) {
+            throw IOException(
+                "The disk is full or shut",
+            )
+        }
         if (packed.getOrNull() == null) return false
         val report = root.resolve("build/reports/titles/$id/played")
         // The search of every road (P55.15) takes the place of this one line.

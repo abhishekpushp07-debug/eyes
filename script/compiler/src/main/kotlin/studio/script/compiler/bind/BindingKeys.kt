@@ -114,7 +114,7 @@ internal fun validValue(
             raw is JsonPrimitive && raw.isString
         }
 
-        "onTimeout", "lockKeeps", "idleTurn", "kept", "loop", "asked" -> {
+        in switches -> {
             boolean(raw)
         }
 
@@ -122,7 +122,7 @@ internal fun validValue(
             raw is JsonArray && raw.all(::number)
         }
 
-        "hints", "targets", "assets", "pages", "pinned", "bank", "compare", "kinds", "columns", "cells" -> {
+        in lists -> {
             raw is JsonArray &&
                 raw.all(::text)
         }
@@ -130,6 +130,36 @@ internal fun validValue(
         else -> {
             scalar(key, raw)
         }
+    }
+
+private val switches = setOf("onTimeout", "lockKeeps", "idleTurn", "kept", "loop", "asked")
+private val lists =
+    setOf("hints", "targets", "assets", "pages", "pinned", "bank", "compare", "kinds", "columns", "cells")
+private val numbers =
+    setOf("yaw", "pitch", "distance", "nearest", "farthest", "bottom", "top", "radiusMm", "hold", "pause", "tension")
+private val counts = setOf("missLimit", "deadline", "seconds", "ring", "nth", "forwardedCount")
+
+private const val WHOLE = ", a whole number without quotes"
+private val ofTheirOwn =
+    mapOf(
+        "coords" to "coords = [0.1, 0.2, 0.3, 0.4]",
+        "optionDelayMs" to "optionDelayMs = 12$WHOLE",
+        "missCost" to "missCost = 1$WHOLE",
+        "index" to "index = 1$WHOLE",
+        "visibleFrom" to "visibleFrom = 1$WHOLE",
+        "typing" to "typing = 1.5 or typing = \"none\"",
+        "optionPolicy" to "optionPolicy = \"always\" or optionPolicy = \"never\"",
+        "say" to "say = true or say = \"...\"",
+    )
+
+/** How a value of this key looks, for a writer who has forgotten a bracket or a quote. */
+internal fun example(key: String): String =
+    ofTheirOwn[key] ?: when (key) {
+        in switches -> "$key = true"
+        in lists -> "$key = [\"...\"], nothing in it empty"
+        in numbers -> "$key = 1.5"
+        in counts -> "$key = 12$WHOLE"
+        else -> "$key = \"...\", in quotes and not empty"
     }
 
 private fun scalar(
@@ -141,9 +171,7 @@ private fun scalar(
             text(raw) || boolean(raw)
         }
 
-        "yaw", "pitch", "distance", "nearest", "farthest", "bottom", "top", "radiusMm",
-        "hold", "pause", "tension",
-        -> {
+        in numbers -> {
             number(raw)
         }
 
@@ -155,7 +183,7 @@ private fun scalar(
             choiceRule(key, raw)
         }
 
-        "missLimit", "deadline", "seconds", "ring", "nth", "forwardedCount" -> {
+        in counts -> {
             positiveInteger(raw)
         }
 

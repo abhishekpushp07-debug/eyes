@@ -1,0 +1,1595 @@
+base 93f876e254aea13c17ac21d1bfac187de1077b55 half work of the reader's breaker (P51.06, 08, 10, 11, 12, 23), stopped 20:47 UTC, 30 December; not compiled as a whole, whole tests never ran
+diff --git a/docs/bindings.md b/docs/bindings.md
+index 33acddcd4..3b673179f 100644
+--- a/docs/bindings.md
++++ b/docs/bindings.md
+@@ -10,7 +10,7 @@ Place `e<N>.bind.toml` beside its episode. Use `[[block]]` for each entry. Strin
+ - A message anchor uses thread ID, clock and a text prefix. Use `at = 'message(contact, 06:05, "I found it")'` and omit the clock when a prefix already identifies one message.
+ - A pin anchor uses the stable ID. Use `at = 'pin(P01)'`.
+ 
+-Each anchor must match exactly once. Extend the prefix when several items match. Staging also accepts a system line prefix through `event("The bell rings")`.
++Each anchor must match exactly once. Extend the prefix when several items match. An item that reads exactly so wins over a longer one that begins like it. Staging also accepts a system line prefix through `event("The bell rings")`.
+ 
+ ## Keys
+ 
+diff --git a/docs/bindings/needs.md b/docs/bindings/needs.md
+index aea882580..3f2925c89 100644
+--- a/docs/bindings/needs.md
++++ b/docs/bindings/needs.md
+@@ -9,17 +9,17 @@ What the studio can do and only a binding can say. The first column is the name
+ 
+ | What | What you type |
+ |---|---|
+-| an answer inside a film | `tool = "film"` in its `[[choice]]`, with targets |
+-| a question that runs out | `deadline = 12` in its `[[choice]]` |
+-| a hint | `hints = ["..."]` in its `[[choice]]` |
++| an answer inside a film | `tool = "film"` and `artifact = "film(yard)"` in its `[[choice]]`, with targets |
++| a question that runs out | `deadline = 12` in its `[[choice]]`, and `onTimeout = true` in the `[[choice.option]]` that comes then |
++| a hint | `hints = ["..."]` in its `[[choice]]`, one for each `HINT` note |
+ | by phone or face to face | `tool = "channel"` in its `[[choice]]`, with targets |
+ | an answer on an object | `targets = ['hotspot(...)']` in its `[[choice.option]]` |
+ | an answer by searching | `tool = "search"` in its `[[choice]]`, with targets |
+ | a search in one paper, or with a stated number | `tool = "search"` in its `[[choice]]`, with targets |
+-| a lock that opens in this chapter | a `[[lock]]` |
+-| the file for a picture, sound or film | an `[[art]]` for a message, a `[[pin]]` or `[[model]]` for a paper |
++| a lock that opens in this chapter | a `[[lock]]` for each of them |
++| the file for a picture, sound or film | an `[[art]]` for a message, a `[[model]]` for a paper, or a `[[pin]]` whose `source` is the message with the picture |
+ | a stretch in real time | `realtime = { until = "21:15" }` in a `[[stage]]` at its first line |
+-| what silence means | `onTimeout = true` in the `[[choice.option]]` that silence is |
++| what silence means | `onTimeout = true` in the `[[choice.option]]` that silence is, with a `deadline` in its `[[choice]]` |
+ 
+ Write a row when you have decided something:
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/Anchors.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/Anchors.kt
+index 05d91b1fd..4f11249dd 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/Anchors.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/Anchors.kt
+@@ -136,7 +136,9 @@ public class Anchors internal constructor(
+             val identical = matched.filter { it.second == start }.ifEmpty { matched }
+             occurrence(identical, nth, ref)?.let { return it }
+         }
+-        matched.singleOrNull()?.let { return Outcome.Ok(it.first) }
++        // "What now" is one question and "What now, Ona?" another, and no more words could tell the first from the second.
++        val found = matched.singleOrNull() ?: matched.singleOrNull { it.second == start }
++        if (found != null) return Outcome.Ok(found.first)
+         val miss = matched.isEmpty()
+         val possible =
+             if (miss) {
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/ArtBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/ArtBinding.kt
+index 6410bbd67..a6c4f3448 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/ArtBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/ArtBinding.kt
+@@ -1,8 +1,10 @@
+ package studio.script.compiler.bind
+ 
++import studio.kernel.AssetId
+ import studio.kernel.Outcome
+ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
++import studio.kernel.Slug
+ import studio.script.compiler.ast.Item
+ import studio.script.model.ir.Target
+ 
+@@ -47,6 +49,15 @@ public data class ArtBinding(
+             if (art.assets.isEmpty() || art.aspect?.matches(ASPECT) == false) {
+                 return Outcome.Err(listOf(invalid(block.ref, "Expected assets and a positive aspect ratio")))
+             }
++            // The pack holds a name in this one form. With any other the whole chapter could not be read back.
++            val strange = art.assets.firstOrNull { AssetId.of(it).getOrNull() == null }
++            if (strange != null) {
++                val name = Slug.of(strange.substringAfterLast('/').removeSuffix(".webp"))
++                val form = "\"$strange\" cannot be the name of a picture. Small letters, digits and single dashes can"
++                return Outcome.Err(
++                    listOf(invalid(block.at("assets"), "$form, without a folder or an ending: \"$name\"")),
++                )
++            }
+             val issue = Geometry.validate(regions)
+             if (issue != null) return Outcome.Err(listOf(invalid(block.ref, "Check region bounds and overlap", issue)))
+             return Outcome.Ok(art)
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
+index 02a10368c..24254c0e6 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
+@@ -15,6 +15,7 @@ import studio.kernel.Severity
+ import studio.kernel.SourceRef
+ import studio.script.compiler.read.TomlSource
+ import studio.script.model.ir.RealtimeSpan
++import studio.script.model.nearestKey
+ import java.io.IOException
+ import java.nio.file.Files
+ import java.nio.file.Path
+@@ -26,6 +27,9 @@ public class BindingBlock internal constructor(
+ ) {
+     public operator fun get(key: String): String? = (data[key] as? JsonPrimitive)?.content
+ 
++    /** The line of one key, for whoever has to mend it. */
++    internal fun at(key: String): SourceRef = ref.copy(line = line(key))
++
+     public fun strings(key: String): List<String> =
+         (data[key] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }
+ 
+@@ -92,14 +96,12 @@ public class BindingFile private constructor(
+             val entries =
+                 tables.mapValues { (kind, value) ->
+                     val ref = SourceRef(name, source.line(kind))
+-                    val blocks = value is JsonArray && value.all { it is JsonObject }
+-                    if (kind !in typed && (kind !in keys || !blocks)) {
+-                        problems.add(invalid(ref, "Expected a known array of binding blocks for $kind"))
+-                    }
++                    val fault = if (kind in typed) null else blockFault(kind, value, typed)
++                    fault?.let { problems.add(invalid(ref, it)) }
+                     (value as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapIndexed { i, data ->
+                         val at = "$kind[$i]"
+                         val block = BindingBlock(data, SourceRef(name, source.line(at))) { source.line("$at.$it") }
+-                        if (kind !in typed) validate(kind, block, problems)
++                        if (kind !in typed && kind in keys) validate(kind, block, problems)
+                         block
+                     }
+                 }
+@@ -107,6 +109,40 @@ public class BindingFile private constructor(
+             return if (problems.isEmpty()) Outcome.Ok(file) else Outcome.Err(problems)
+         }
+ 
++        /** Null for `[[choice]]` and every other block that is known here and stands in two brackets. */
++        private fun blockFault(
++            kind: String,
++            value: JsonElement,
++            typed: Set<String>,
++        ): String? {
++            val known = keys.keys.filter { '.' !in it } + typed
++            return when {
++                kind !in keys -> "No block here is called '$kind'. Did you mean [[${nearestKey(kind, known)}]]?"
++
++                value !is JsonArray ||
++                    value.any {
++                        it !is JsonObject
++                    }
++                -> "Write [[$kind]] with two brackets, one for each"
++
++                else -> null
++            }
++        }
++
++        /** In TOML a line belongs to the last table above it, so a hint below the first option is lost on that option. */
++        private fun rightPlace(
++            kind: String,
++            key: String,
++        ): String {
++            val above = kind.substringBeforeLast('.', "")
++            val inner = keys.keys.find { it.substringBeforeLast('.', "") == kind && key in keys.getValue(it) }
++            return when {
++                key in keys[above].orEmpty() -> "It belongs to its [[$above]], above the first [[$kind]]"
++                inner != null -> "It belongs below a [[$inner]]"
++                else -> "Did you mean '${nearestKey(key, keys[kind].orEmpty())}'?"
++            }
++        }
++
+         private fun validate(
+             kind: String,
+             block: BindingBlock,
+@@ -116,8 +152,11 @@ public class BindingFile private constructor(
+                 problems.add(invalid(block.ref, "Choose just one list rule per question"))
+             }
+             for (key in block.data.keys) {
+-                if (key !in keys[kind].orEmpty()) problems.add(invalid(block.ref, "Unknown key $kind.$key"))
+                 val child = "$kind.$key"
++                if (key !in keys[kind].orEmpty()) {
++                    problems.add(invalid(block.at(key), "Unknown key $child. ${rightPlace(kind, key)}"))
++                    continue
++                }
+                 if (child in keys) {
+                     val raw = block.data[key]
+                     if (raw !is JsonArray ||
+@@ -127,7 +166,8 @@ public class BindingFile private constructor(
+                     }
+                     block.children(key).forEach { validate(child, it, problems) }
+                 } else if (!clockValue(key, block.data.getValue(key)) { validValue(key, it) }) {
+-                    problems.add(invalid(block.ref, "Check the TOML value type for $child"))
++                    val message = "This cannot be read. $child is written like ${example(key)}"
++                    problems.add(invalid(block.at(key), message))
+                 }
+             }
+         }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingKeys.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingKeys.kt
+index 82d52ffdf..97e07d8e8 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingKeys.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingKeys.kt
+@@ -113,7 +113,7 @@ internal fun validValue(
+             raw is JsonPrimitive && raw.isString
+         }
+ 
+-        "onTimeout", "lockKeeps", "idleTurn", "kept", "loop" -> {
++        in switches -> {
+             boolean(raw)
+         }
+ 
+@@ -121,7 +121,7 @@ internal fun validValue(
+             raw is JsonArray && raw.all(::number)
+         }
+ 
+-        "hints", "targets", "assets", "pages", "pinned", "bank", "compare", "kinds", "columns", "cells" -> {
++        in lists -> {
+             raw is JsonArray &&
+                 raw.all(::text)
+         }
+@@ -131,6 +131,28 @@ internal fun validValue(
+         }
+     }
+ 
++private val switches = setOf("onTimeout", "lockKeeps", "idleTurn", "kept", "loop")
++private val lists =
++    setOf("hints", "targets", "assets", "pages", "pinned", "bank", "compare", "kinds", "columns", "cells")
++private val numbers =
++    setOf("yaw", "pitch", "distance", "nearest", "farthest", "bottom", "top", "radiusMm", "hold", "pause", "tension")
++private val counts = setOf("missLimit", "deadline", "seconds", "ring", "nth", "forwardedCount")
++
++/** How a value of this key looks, for a writer who has forgotten a bracket or a quote. */
++internal fun example(key: String): String =
++    when (key) {
++        in switches -> "$key = true"
++        "coords" -> "$key = [0.1, 0.2, 0.3, 0.4]"
++        in lists -> "$key = [\"...\"], nothing in it empty"
++        in numbers -> "$key = 1.5"
++        in counts, "optionDelayMs" -> "$key = 12, a whole number without quotes"
++        "missCost", "index", "visibleFrom" -> "$key = 1, a whole number without quotes"
++        "typing" -> "$key = 1.5 or $key = \"none\""
++        "optionPolicy" -> "$key = \"always\" or $key = \"never\""
++        "say" -> "$key = true or $key = \"...\""
++        else -> "$key = \"...\", in quotes and not empty"
++    }
++
+ private fun scalar(
+     key: String,
+     raw: JsonElement,
+@@ -140,9 +162,7 @@ private fun scalar(
+             text(raw) || boolean(raw)
+         }
+ 
+-        "yaw", "pitch", "distance", "nearest", "farthest", "bottom", "top", "radiusMm",
+-        "hold", "pause", "tension",
+-        -> {
++        in numbers -> {
+             number(raw)
+         }
+ 
+@@ -154,7 +174,7 @@ private fun scalar(
+             choiceRule(key, raw)
+         }
+ 
+-        "missLimit", "deadline", "seconds", "ring", "nth", "forwardedCount" -> {
++        in counts -> {
+             positiveInteger(raw)
+         }
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+index 71af3e41e..8b5a2bbbe 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+@@ -48,8 +48,8 @@ internal fun InteractionBinding.onThePhone(problems: MutableList<Problem>): Inte
+     val rings = block[RING]?.toInt()
+     if (marks.isEmpty() && rings == null) return this
+     val roles =
+-        item.options.map { option ->
+-            val mark = marks.firstOrNull { option.label.startsWith(it["at"].orEmpty()) }
++        item.options.indices.map { index ->
++            val mark = marks.firstOrNull { item.option(it["at"].orEmpty()) == index }
+             CallRole.entries.firstOrNull { it.written == mark?.get(ROLE) }
+         }
+     val issue = issue(roles, rings)
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/InteractionBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/InteractionBinding.kt
+index 018f84e39..8b4ab4be1 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/InteractionBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/InteractionBinding.kt
+@@ -36,7 +36,7 @@ public data class InteractionBinding(
+     internal val onTimeout: Int?
+         get() {
+             val marker = block.children("option").singleOrNull { it["onTimeout"] == "true" } ?: return null
+-            return options.keys.single { item.options[it].label.startsWith(marker["at"].orEmpty()) }
++            return item.option(marker["at"].orEmpty())
+         }
+ 
+     public companion object {
+@@ -58,12 +58,17 @@ public data class InteractionBinding(
+             val block = given.inOneSpelling()
+             val present = Presentation.entries.find { it.name.lowercase() == block["present"] }
+             val resolve = Resolution.entries.find { it.name.lowercase() == block["resolve"] }
+-            if ((present == null && block["present"] != null) || (resolve == null && block["resolve"] != null) ||
+-                !validRoute(anchors, block)
+-            ) {
+-                return Outcome.Err(
+-                    listOf(invalid(block.ref, "Invalid choice presentation, resolution, route or weight")),
+-                )
++            val wrong =
++                listOfNotNull(
++                    "present".takeIf { present == null && it in block.data }?.to(Presentation.entries.words()),
++                    "resolve".takeIf { resolve == null && it in block.data }?.to(Resolution.entries.words()),
++                    "weight".takeIf { block[it] !in setOf(null, "normal", "heavy") }?.to("normal or heavy"),
++                    "route".takeIf { !validRoute(anchors, block) }?.to("scene, app(id) or thread(id)"),
++                ).firstOrNull()
++            if (wrong != null) {
++                val (key, words) = wrong
++                val message = "Invalid choice: $key = \"${block[key]}\". Write $words"
++                return Outcome.Err(listOf(invalid(block.ref, message)))
+             }
+             val until = block["until"]?.let { anchors.at(it, block.ref) }
+             if (until is Outcome.Err) return until
+@@ -76,11 +81,13 @@ public data class InteractionBinding(
+             return options(item, block).map { InteractionBinding(item, present, resolve, it, end, block) }
+         }
+ 
++        private fun List<Enum<*>>.words(): String =
++            dropLast(LAST).joinToString { it.name.lowercase() } + " or " + last().name.lowercase()
++
+         private fun validRoute(
+             anchors: Anchors,
+             block: BindingBlock,
+         ): Boolean {
+-            if (block["weight"] !in setOf(null, "normal", "heavy")) return false
+             val route = block["route"] ?: return true
+             return route == "scene" ||
+                 anchors.tree.apps.any { route == "app($it)" } ||
+@@ -102,12 +109,11 @@ public data class InteractionBinding(
+             val result = mutableMapOf<Int, OptionBinding>()
+             for (child in block.children("option")) {
+                 val start = child["at"].orEmpty()
+-                val index = item.options.indices.singleOrNull { item.options[it].label.startsWith(start) }
++                val index = item.option(start)
+                 if (index == null || index in result || start.isBlank()) {
+-                    val code = ProblemCode.BIND_OPTION_NOT_FOUND
+-                    return Outcome.Err(
+-                        listOf(invalid(child.ref, "Expected one unbound option starting with $start", code)),
+-                    )
++                    val labels = item.options.joinToString { "\"${it.label}\"" }
++                    val message = "Expected one unbound option starting with $start. The answers are $labels"
++                    return Outcome.Err(listOf(invalid(child.ref, message, ProblemCode.BIND_OPTION_NOT_FOUND)))
+                 }
+                 when (val option = optionBinding(child, item.options[index].label)) {
+                     is Outcome.Ok -> result[index] = option.value
+@@ -139,3 +145,10 @@ public data class InteractionBinding(
+         }
+     }
+ }
++
++/** The option a row means by its first words. One that reads exactly so comes before a longer one that begins like it. */
++internal fun Item.Choice.option(start: String): Int? =
++    options.indices.singleOrNull { options[it].label == start }
++        ?: options.indices.singleOrNull { options[it].label.startsWith(start) }
++
++private const val LAST = 1
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/NamedNothing.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/NamedNothing.kt
+new file mode 100644
+index 000000000..7bf3bab25
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/NamedNothing.kt
+@@ -0,0 +1,102 @@
++package studio.script.compiler.bind
++
++import studio.kernel.SourceRef
++import studio.script.compiler.ast.Item
++import studio.script.model.lettersApart
++import studio.script.model.nearestKey
++
++private const val PAIR = 2
++private const val SHOWN = 8
++private val AMOUNT = Regex("""^\d{1,3} of """)
++
++/** An answer is not found because of one thing in it. In `set(pin(P01), contact(anna))` that is anna, and no other word. */
++internal tailrec fun TargetScope.culprit(
++    raw: String,
++    ref: SourceRef,
++): String {
++    val parts = TargetCall(raw, ref, this, 0).parts.map { it.replace(AMOUNT, "") }
++    val wrong = parts.find { it != raw && it.substringBefore('(', "") in TargetHeads.all && target(it, ref) == null }
++    return if (wrong == null) raw else culprit(wrong, ref)
++}
++
++/** What to say of an answer whose form is right while the thing it names is nowhere. Null when the form itself is wrong. */
++internal fun TargetScope.namesNothing(
++    raw: String,
++    ref: SourceRef,
++): String? {
++    val call = TargetCall(raw, ref, this, 0)
++    if (!raw.endsWith(')') || call.arg.isEmpty()) return null
++    val first = call.parts.first()
++    return when (raw.substringBefore('(')) {
++        "contact" -> nobody("Nobody in the cast is", first, anchors.tree.contacts.map { it.value })
++        "thread" -> nobody("No chat is", first, chats())
++        "app" -> nobody("No app of this phone is", first, apps.map { it.value })
++        "pin" -> nobody("No paper is", first, pins.keys.map { it.value })
++        "file" -> nobody("No file is", first, papers { true })
++        "line" -> nobody("No file with pages is", first, papers { it == "doc" })
++        "row" -> nobody("No file with rows is", first, papers { it == "log" })
++        "hotspot" -> nobody("No place in a picture is", call.parts.joinToString(), places())
++        "message" -> message(raw, first, ref)
++        "phrase" -> phrase(call)
++        else -> null
++    }
++}
++
++private fun nobody(
++    who: String,
++    name: String,
++    known: List<String>,
++): String? {
++    if (name in known) return null
++    val near = nearestKey(name, known)
++    val help =
++        when {
++            near == null -> "There is none here yet."
++            lettersApart(name.lowercase(), near.lowercase()) <= name.length / PAIR -> "Did you mean '$near'?"
++            else -> "Known here: ${known.take(SHOWN).joinToString()}${if (known.size > SHOWN) " and more" else ""}."
++        }
++    return "$who called '$name'. $help"
++}
++
++private fun TargetScope.chats() =
++    anchors.tree.resolved.threads.threads.keys
++        .map { it.value }
++
++private fun TargetScope.papers(holds: (String) -> Boolean): List<String> {
++    val directory = anchors.directory ?: return listOf("doc", "log").filter(holds).flatMap { file.ids(it) }
++    return directory.byId
++        .filterValues { holds(it.link.key) }
++        .keys
++        .map { it.value }
++}
++
++private fun BindingFile.ids(kind: String) = blocks(kind).mapNotNull { it["id"] }
++
++private fun TargetScope.places(): List<String> =
++    file.blocks("art").flatMap { art ->
++        art.strings("assets").flatMap { asset -> art.children("regions").map { "$asset, ${it["id"]}" } }
++    } +
++        file.blocks("model").flatMap { model ->
++            model.children("hotspots").map { "${model["asset"]}, ${it["region"]}" }
++        }
++
++/** The chat is there and the words are not, or the chat itself is not. */
++private fun TargetScope.message(
++    raw: String,
++    chat: String,
++    ref: SourceRef,
++): String? {
++    if (anchors.threads(chat).isEmpty()) return nobody("No chat is", chat, chats())
++    val problem = anchors.at(raw, ref).problemsOrEmpty().singleOrNull { it.message.lines().size == PAIR }
++    return problem?.message?.replace("\n", ": ")?.plus(".")
++}
++
++/** The message is there, and what he shall mark in it is not. */
++private fun phrase(call: TargetCall): String? {
++    if (call.parts.size != PAIR || call.anchored(call.parts.first()) == null) return null
++    val words = call.parts.last()
++    if (words == words.removeSurrounding("\"")) return "The words to mark stand in straight quotes."
++    return "The words $words do not stand in that message, letter by letter and whole."
++}
++
++private fun TargetCall.anchored(raw: String): Item.Message? = scope.anchors.at(raw, ref).getOrNull() as? Item.Message
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/PointedAt.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/PointedAt.kt
+index 7880c7640..8185b3533 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/PointedAt.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/PointedAt.kt
+@@ -201,7 +201,7 @@ private class AnswerRow(
+ 
+     private fun chosen(option: BindingBlock): Int? {
+         val start = option["at"].orEmpty()
+-        return question.options.indices.singleOrNull { question.options[it].label.startsWith(start) }
++        return question.option(start)
+     }
+ 
+     /** What the other options of this question already take. */
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/ShortWords.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/ShortWords.kt
+index 8c4f21f89..71e56d348 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/ShortWords.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/ShortWords.kt
+@@ -19,7 +19,7 @@ internal class ShortWords(
+         index: Int,
+     ): String? =
+         question.options[index].label.starts().firstOrNull { start ->
+-            question.options.indices.singleOrNull { question.options[it].label.startsWith(start) } == index
++            question.option(start) == index
+         }
+ 
+     private fun tries(item: Item): Sequence<String> =
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryAssets.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryAssets.kt
+index 43284fe68..9016a3fd5 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryAssets.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryAssets.kt
+@@ -32,7 +32,7 @@ internal fun StoryToml.named(): List<NamedAsset> =
+         table.written(source.data)?.let { (data, path) -> table.named(file, source, data, path) }.orEmpty()
+     } +
+         source.data.filterKeys { it !in tables.keys }.flatMap { (key, value) ->
+-            value.answers(key).map { (id, kind, at) ->
++            value.answers(key, false).map { (id, kind, at) ->
+                 NamedAsset(id, kind, SourceRef(file, source.line(at)), key, answer = true)
+             }
+         }
+@@ -67,12 +67,31 @@ private const val CLIP = "clip"
+ private val SPOKEN = Regex("\"[^\"]*\"")
+ private val ANSWER = Regex("""\b(moment|stretch|thing|detail)\(\s*(?:clip\(\s*)?([\w-]+)""")
+ 
+-/** An older block says nowhere which of its words are answers, so every one that looks like an answer counts. */
+-private fun JsonElement.answers(path: String): List<Triple<String, String, String>> =
++/** The keys of the older blocks under which an answer stands. "Which thing(s) did he move?" is a hint and names no file. */
++private val ANSWERING = setOf("targets", "source")
++
++private fun JsonElement.answers(
++    path: String,
++    answering: Boolean,
++): List<Triple<String, String, String>> =
+     when (this) {
+-        is JsonPrimitive -> if (isString) content.answer().map { (id, kind) -> Triple(id, kind, path) } else emptyList()
+-        is JsonArray -> flatMapIndexed { index, child -> child.answers("$path[$index]") }
+-        is JsonObject -> flatMap { (key, child) -> child.answers(path.key(key)) }
++        is JsonPrimitive -> {
++            if (answering) {
++                content.answer().map { (id, kind) ->
++                    Triple(id, kind, path)
++                }
++            } else {
++                emptyList()
++            }
++        }
++
++        is JsonArray -> {
++            flatMapIndexed { index, child -> child.answers("$path[$index]", answering) }
++        }
++
++        is JsonObject -> {
++            flatMap { (key, child) -> child.answers(path.key(key), key in ANSWERING) }
++        }
+     }
+ 
+ /** Follows what is written along its type. What does not fit the type is reported by [StoryReader] and passed over here. */
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt
+index 5967c524f..e16c01a12 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetHeads.kt
+@@ -13,6 +13,9 @@ import studio.script.model.nearestKey
+ private const val TOP = 0
+ private const val MAX_DEPTH = 16
+ private const val ONE = 1
++
++/** Whoever asks for advice has the line already. */
++private val NOWHERE = SourceRef("", ONE)
+ private const val WITH_ROW = " for a film with its [[film]]"
+ 
+ /** One form of answer: what a writer reads when he misses it, and how it is read. Null for words it cannot use. */
+@@ -96,10 +99,12 @@ internal class TargetScope(
+         }
+         val phones = anchors.threads(raw.removePrefix("thread(").removeSuffix(")"))
+         if (phones.size > ONE) return "Several phones have this conversation. Say which: ${phones.joinToString()}"
+-        val word = raw.substringBefore('(').trim()
++        val wrong = culprit(raw, NOWHERE)
++        val word = wrong.substringBefore('(').trim()
+         val head = TargetHeads.all[word]
+         if (head != null) {
+-            return "Unknown or malformed target $raw. Such an answer looks like ${head.example}${head.hint}"
++            val missing = namesNothing(wrong, NOWHERE)?.let { "$it " }.orEmpty()
++            return "Unknown or malformed target $raw. ${missing}Such an answer looks like ${head.example}${head.hint}"
+         }
+         val near = TargetHeads.all[nearestKey(word, TargetHeads.all.keys)]?.example
+         return "Unknown or malformed target $raw. The nearest form is $near"
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/read/ManifestRules.kt b/script/compiler/src/main/kotlin/studio/script/compiler/read/ManifestRules.kt
+index 0734fde58..d87b78fce 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/read/ManifestRules.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/read/ManifestRules.kt
+@@ -63,10 +63,15 @@ public object ManifestRules {
+         }
+         for (path in disk - listed) {
+             warn(false, ProblemCode.SEMANTIC_SCRIPT_UNLISTED, SourceRef(path, FIRST_LINE)) {
+-                "Script '$path' is absent from title.toml"
++                if (HIDDEN_END in path) {
++                    "'$path' ends in .txt, so nobody reads its bindings. Windows hides that end: take it away"
++                } else {
++                    "Script '$path' is absent from title.toml"
++                }
+             }
+         }
+     }
+ 
+     private const val FIRST_LINE = 1
++    private const val HIDDEN_END = ".bind.toml."
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/read/TitleWalker.kt b/script/compiler/src/main/kotlin/studio/script/compiler/read/TitleWalker.kt
+index 6fa6a0f61..842e9cf97 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/read/TitleWalker.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/read/TitleWalker.kt
+@@ -26,6 +26,9 @@ public object TitleWalker {
+ 
+     /** What a tool or a writer keeps beside a file. The game never reads it. */
+     private val records = listOf(".md", ".paper.toml", Missing.RECORD_FILE)
++
++    /** What a computer leaves in a folder by itself, as Word leaves `~$` while a page is open. Nobody has put it there. */
++    private val leavings = setOf("thumbs.db", "ehthumbs.db", "desktop.ini", "icon\r")
+     private const val SLUG = "[a-z0-9]+(?:-[a-z0-9]+)*"
+ 
+     /** One line per road. The packager's list in StudioTitlePackPlugin must name the same roads. */
+@@ -97,7 +100,8 @@ public object TitleWalker {
+         return selected.sortedBy { titleDir.relativize(it).invariantSeparatorsPathString }
+     }
+ 
+-    private fun hidden(name: String): Boolean = name.startsWith('.') || name.startsWith('_')
++    private fun hidden(name: String): Boolean =
++        name.startsWith('.') || name.startsWith('_') || name.startsWith("~$") || name.lowercase() in leavings
+ 
+     private fun allowed(path: String): Boolean = path in manifests || roads.any { it.matches(path) }
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/read/TomlSource.kt b/script/compiler/src/main/kotlin/studio/script/compiler/read/TomlSource.kt
+index e330026ef..47d8ce4b4 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/read/TomlSource.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/read/TomlSource.kt
+@@ -23,6 +23,10 @@ private const val FIRST_LINE = 1
+ private const val BOM = '\uFEFF'
+ private const val BOM_FOUND = "An invisible mark stands before the first line. Save the file as UTF-8 without it"
+ 
++/** The quotes a word processor bends, as they are and as the reader of the file names them. */
++private val BENT = "“”„‟‘’".flatMap { listOf("$it", "\\u%04x".format(it.code), "\\u%04X".format(it.code)) }
++private const val STRAIGHT = "Only straight quotes count here, and a word processor bends them"
++
+ /** A typed value tree with one-based positions for fields and array items, e.g. seasons[0].id. */
+ internal interface TomlSource {
+     val data: JsonObject
+@@ -63,7 +67,8 @@ internal interface TomlSource {
+                 val issues =
+                     result.errors().map { error ->
+                         val at = error.position()
+-                        failure(error.message.orEmpty(), SourceRef(name, at.line(), at.column()))
++                        val bent = if (BENT.any(error.message.orEmpty()::contains)) ". $STRAIGHT" else ""
++                        failure(error.message.orEmpty() + bent, SourceRef(name, at.line(), at.column()))
+                     }
+                 return Outcome.Err(issues)
+             }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/NoteNeeds.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/NoteNeeds.kt
+index 23ae87424..2a6c3ca17 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/NoteNeeds.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/NoteNeeds.kt
+@@ -1,5 +1,6 @@
+ package studio.script.compiler.report
+ 
++import kotlinx.serialization.json.JsonArray
+ import studio.kernel.SourceRef
+ import studio.script.compiler.bind.InteractionBinding
+ import studio.script.compiler.bind.Overrides
+@@ -18,12 +19,24 @@ internal class NoteNeeds(
+ ) {
+     private val overrides = episode.bindings.overrides
+ 
+-    /** The first lock of this chapter. It asks for its code here, so one that opens in another chapter is not met by it. */
+-    private val lock: SourceRef? =
+-        overrides.file?.story?.let { story ->
+-            val key = LockTable.TABLE.name
+-            SourceRef(story.file, story.source.line(key)).takeIf { key in story.source.data }
+-        }
++    /** The locks of this chapter in their order. Each asks for its code here, so none meets a note of another chapter. */
++    private val locks: List<SourceRef> =
++        overrides.file
++            ?.story
++            ?.let { story ->
++                val key = LockTable.TABLE.name
++                val rows = (story.source.data[key] as? JsonArray).orEmpty().indices
++                rows.map { SourceRef(story.file, story.source.line("$key[$it]")) }
++            }.orEmpty()
++
++    /** What opens in this chapter by its notes. Two locked things want two locks. */
++    private val locked =
++        episode.story
++            .notes<StoryNote.Locked>()
++            .map { it.note }
++            .filterNot(::opensLater)
++            .map { it.id }
++            .distinct()
+ 
+     /** Null for a note that asks for nothing. */
+     fun ability(note: StoryNote): Pair<NeedKind, String>? =
+@@ -41,7 +54,8 @@ internal class NoteNeeds(
+         when (note) {
+             is StoryNote.How -> overrides.says(place) ?: stage(place, HAND)
+             is StoryNote.RealTime -> stage(place, RealtimeSpan.FIELD)
+-            is StoryNote.Locked -> lock
++            is StoryNote.Locked -> lock(note)
++            is StoryNote.Media -> overrides.shown(place)
+             else -> overrides.choices[place]?.block?.ref ?: overrides.picture(place)
+         }
+ 
+@@ -51,22 +65,24 @@ internal class NoteNeeds(
+     ): Boolean {
+         val question = overrides.choices[place]
+         return when (note) {
+-            is StoryNote.Media -> overrides.picture(place) != null
++            is StoryNote.Media -> overrides.shown(place) != null
+             is StoryNote.How -> question?.let { meets(it, note.way) } ?: placed(note.way, place)
+             is StoryNote.RealTime -> stage(place, RealtimeSpan.FIELD) != null
+-            is StoryNote.Locked -> lock != null && !opensLater(note)
++            is StoryNote.Locked -> lock(note) != null
+             else -> question?.says(note) ?: false
+         }
+     }
+ 
+     private fun InteractionBinding.says(note: StoryNote) =
+         when (note) {
+-            is StoryNote.Hint -> hints.isNotEmpty()
++            is StoryNote.Hint -> hints.size >= note.step
+             is StoryNote.Fuse -> block["deadline"] != null
+             is StoryNote.NoAnswer -> onTimeout != null
+             else -> false
+         }
+ 
++    private fun lock(note: StoryNote.Locked): SourceRef? = locks.getOrNull(locked.indexOf(note.id))
++
+     private fun opensLater(note: StoryNote.Locked) = (note.chapter ?: episode.number) > episode.number
+ 
+     /** A `[[stage]]` that says [key] of the line itself: his hand on the button of a call, or a stretch in real time. */
+@@ -91,8 +107,12 @@ internal class NoteNeeds(
+     ): Boolean =
+         when (way) {
+             is Way.Search -> question.block["tool"] == "search"
+-            is Way.Film -> question.block["tool"] == "film"
++
++            // Without what it opens the phone has no film to show, and the answers stand there as a list.
++            is Way.Film -> question.block["tool"] == "film" && question.block["artifact"] != null
++
+             is Way.Thing -> question.options.values.any { row -> row.targets.any { it.startsWith("hotspot") } }
++
+             else -> question.options.values.any { row -> row.targets.isNotEmpty() }
+         }
+ 
+@@ -153,3 +173,9 @@ internal fun Overrides.pointsNowhere(question: SourceRef): Boolean = question in
+ 
+ internal fun Overrides.picture(item: SourceRef): SourceRef? =
+     (pins[item]?.block ?: art[item]?.block ?: models[item]?.block)?.ref
++
++/** The block that brings a picture to [item]. A `[[pin]]` shows the one of the message it comes from, and its `card` nobody. */
++private fun Overrides.shown(item: SourceRef): SourceRef? {
++    val pin = pins[item]?.takeIf { it.source != null || it.model != null }
++    return (pin?.block ?: art[item]?.block ?: models[item]?.block)?.ref
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/MediaTags.kt b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/MediaTags.kt
+index 5ddaab7e0..b469584a5 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/MediaTags.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/MediaTags.kt
+@@ -56,17 +56,22 @@ public object MediaTags {
+     private const val SUPPORTED =
+         "[photo], [3 photos], [screenshot], [scan], [video, 1.24], [video loop], [location pin], [voice note, 0.38] " +
+             "and [forwarded]"
+-    private val bracketed = Regex("""\[([^\[\]]+)]""")
++
++    /** The last bracket of a line may have lost its end. It is no tag then, and is named like one that is misspelt. */
++    private val bracketed = Regex("""\[([^\[\]]+)(]|$)""")
+     private val counted = Regex("""(?:([0-9]+) )?(photos?|screenshots?|scans?)""")
+     private val duration = Regex("""(voice note|video), ([0-9]+)\.([0-5][0-9])""")
+ 
+     /** Begins with the word of a tag, however the rest is written. */
+     private val nearTag =
+         Regex(
+-            """[0-9 ]*(?:(?:photo|screenshot|scan|video)s?|location|voice|forwarded|audio|document|file|gif|""" +
+-                """image|jpeg|mp3|pdf|png|sticker)(?![\p{L}\p{M}]).*""",
+-            RegexOption.IGNORE_CASE,
++            """(?:[\p{Nd} ]*|(?:an?|one|two|three|four|five|six) )""" +
++                """(?:(?:photo|screenshot|scan|video|picture|selfie)s?|location|voice|forwarded|audio|document|""" +
++                """file|gif|image|jpeg|mp3|pdf|png|sticker)(?![\p{L}\p{M}]).*""",
++            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+         )
++    private val comma = Regex(""" *, *""")
++    private val clock = Regex("""([0-9]):([0-9])""")
+ 
+     public fun extract(episode: EpisodeAst): Checked<Map<SourceRef, MediaMessage>> {
+         val warnings = mutableListOf<Problem>()
+@@ -84,15 +89,15 @@ public object MediaTags {
+         val warnings = mutableListOf<Problem>()
+         val caption =
+             bracketed.replace(message.text) { match ->
+-                val (tag) = match.destructured
+-                val value = parse(tag)
++                val (tag, end) = match.destructured
++                val value = if (end.isEmpty()) null else parse(tag)
+                 if (value == null) {
+                     if (nearTag.matches(tag)) {
+                         warnings.add(
+                             Problem(
+                                 ProblemCode.SEMANTIC_MEDIA_TAG_UNKNOWN,
+                                 Severity.WARNING,
+-                                "Unsupported media tag '${match.value}'. Supported tags are $SUPPORTED.",
++                                "Unsupported media tag '${match.value}'.${near(tag)} Supported tags are $SUPPORTED.",
+                                 message.ref,
+                             ),
+                         )
+@@ -107,6 +112,17 @@ public object MediaTags {
+         return Checked(MediaMessage(if (media.isEmpty()) caption else caption.trim(), media.toList()), warnings)
+     }
+ 
++    /** The tag that differs only in a capital, a blank or the mark between minutes and seconds. */
++    private fun near(tag: String): String {
++        val tidy =
++            tag
++                .trim()
++                .lowercase()
++                .replace(comma, ", ")
++                .replace(clock, "$1.$2")
++        return if (parse(tidy) == null) "" else " Did you mean '[$tidy]'?"
++    }
++
+     /** A film comes out of `tools/video/intake.py`, which lets none in that is longer. A draft may promise one. */
+     private fun tooLong(
+         tag: String,
+@@ -146,7 +162,7 @@ public object MediaTags {
+         val (kind, minutesText, secondsText) = duration.matchEntire(tag)?.destructured ?: return null
+         val minutes = minutesText.toIntOrNull() ?: return null
+         val seconds = minutes.toLong() * SECONDS_PER_MINUTE + secondsText.toInt()
+-        if (seconds > Int.MAX_VALUE) return null
++        if (seconds !in MIN_COUNT..Int.MAX_VALUE) return null
+         return if (kind == "video") Media.Video(seconds.toInt()) else Media.Voice(seconds.toInt())
+     }
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/Present.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/Present.kt
+index 43422aa76..c31c77395 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/Present.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/Present.kt
+@@ -43,7 +43,7 @@ private val quotation = Regex(": \"([^\"]+)\"")
+ 
+ /** The words of an answer that stands wholly in double quotes. */
+ internal fun speech(label: String): String? =
+-    label.trim().unquoted()?.takeIf { it.isNotEmpty() && '"' !in it.straight() }
++    label.trim().unquoted()?.takeIf { it.isNotBlank() && '"' !in it.straight() }
+ 
+ private fun soundsSpoken(
+     label: String,
+diff --git a/script/compiler/src/main/resources/abilities.tsv b/script/compiler/src/main/resources/abilities.tsv
+index 9b9aa202f..24a1605aa 100644
+--- a/script/compiler/src/main/resources/abilities.tsv
++++ b/script/compiler/src/main/resources/abilities.tsv
+@@ -83,7 +83,7 @@ PICTURE	screenshot	ready	a picture of a screen
+ PICTURE	video.loop	ready	a picture that moves
+ SOUND	stage	ready	a sound for a moment
+ SOUND	voice	ready	a voice note
+-FILM	answer	ready	an answer inside a film	tool = "film" in its [[choice]], with targets
++FILM	answer	ready	an answer inside a film	tool = "film" and artifact = "film(yard)" in its [[choice]], with targets
+ FILM	video	ready	a film with its length
+ PHONE	away	ready	what came while a phone lay away
+ PHONE	change	ready	the phone goes to another hand
+@@ -93,18 +93,18 @@ PAPER	info	ready	the page about a contact or group
+ PAPER	ledger	ready	a line on the day page
+ PAPER	pin	ready	a paper to keep
+ NOTE	draft	52	a draft kept on one phone
+-NOTE	fuse	ready	a question that runs out	deadline = 12 in its [[choice]]
+-NOTE	hint	ready	a hint	hints = ["..."] in its [[choice]]
++NOTE	fuse	ready	a question that runs out	deadline = 12 in its [[choice]], and onTimeout = true in the [[choice.option]] that comes then
++NOTE	hint	ready	a hint	hints = ["..."] in its [[choice]], one for each HINT note
+ NOTE	how.call	64	the player places the call
+ NOTE	how.channel	ready	by phone or face to face	tool = "channel" in its [[choice]], with targets
+ NOTE	how.object	ready	an answer on an object	targets = ['hotspot(...)'] in its [[choice.option]]
+ NOTE	how.search	ready	an answer by searching	tool = "search" in its [[choice]], with targets
+ NOTE	how.search.exact	ready	a search in one paper, or with a stated number	tool = "search" in its [[choice]], with targets
+-NOTE	locked	ready	a lock that opens in this chapter	a [[lock]]
++NOTE	locked	ready	a lock that opens in this chapter	a [[lock]] for each of them
+ NOTE	locked.later	58	a folder that opens later
+-NOTE	media	ready	the file for a picture, sound or film	an [[art]] for a message, a [[pin]] or [[model]] for a paper
++NOTE	media	ready	the file for a picture, sound or film	an [[art]] for a message, a [[model]] for a paper, or a [[pin]] whose source is the message with the picture
+ NOTE	realtime	ready	a stretch in real time	realtime = { until = "21:15" } in a [[stage]] at its first line
+ NOTE	seen	29	when a message was read
+-NOTE	silence	ready	what silence means	onTimeout = true in the [[choice.option]] that silence is
++NOTE	silence	ready	what silence means	onTimeout = true in the [[choice.option]] that silence is, with a deadline in its [[choice]]
+ NOTE	ticks	29	the ticks beside a message
+ TABLE	log	ready	a paper with rows of times
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/AppKindsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/AppKindsTest.kt
+index 2b4e69e0b..57817b7b1 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/AppKindsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/AppKindsTest.kt
+@@ -2,8 +2,12 @@ package studio.script.compiler
+ 
+ import studio.kernel.ProblemCode
+ import studio.kernel.Severity
++import studio.script.compiler.check.appKinds
+ import studio.script.compiler.emit.Emitter
+ import studio.script.compiler.read.ManifestReader
++import studio.script.compiler.report.Abilities
++import studio.script.compiler.report.NeedKind
++import studio.script.compiler.report.NeedState
+ import studio.testkit.Fixtures
+ import java.nio.file.Path
+ import kotlin.io.path.createTempDirectory
+@@ -28,6 +32,16 @@ internal class AppKindsTest {
+         }
+     }
+ 
++    /** The studio knows the word already and has not built it, so the maker hears when it comes and no other word. */
++    @Test fun aKindThatIsStillToComeSaysItsPhase() {
++        for (row in Abilities.rows.filter { it.kind == NeedKind.SCREEN && it.state is NeedState.Planned }) {
++            val app = "[[apps]]\nid = \"later\"\nkind = \"${row.name}\"\nlabel = \"Later\"\n"
++            val stop = told(release = true) { it.replace("[phone]\n", "$app[phone]\n") }.single()
++            assertEquals(Severity.ERROR to ProblemCode.STORY_NEED_PLANNED, stop.severity to stop.code)
++            assertContains(stop.message, "Phase ${(row.state as NeedState.Planned).phase} brings it")
++        }
++    }
++
+     @Test fun picturesWithoutAGalleryStopARelease() {
+         val changed = { text: String -> text.replace(GALLERY, "") }
+         val stop = told(release = true, changed).single { "[[photo]]" in it.message }
+@@ -35,6 +49,14 @@ internal class AppKindsTest {
+         assertEquals(TITLE, stop.ref?.file)
+     }
+ 
++    /** Only the chapters of this release count. The gallery of a later one may come with it. */
++    @Test fun picturesOfAChapterThatIsNotInTheBuildAskForNoGallery() {
++        val source = assertNotNull(ManifestReader.read(copy { it.replace(GALLERY, "") }).getOrNull())
++        val seasons = source.manifest.seasons.map { checkSeason(source, it) }
++        assertEquals(emptyList(), appKinds(source, seasons, release = true) { false })
++        assertEquals(1, appKinds(source, seasons, release = true) { true }.size)
++    }
++
+     @Test fun aDraftIsOnlyWarned() {
+         val found = told(release = false) { it.replace(GALLERY, "").replace("\"files\"", "\"flies\"") }
+         assertEquals(listOf(Severity.WARNING), found.map { it.severity }.distinct())
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/ArtBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/ArtBindingTest.kt
+index 7bedf15c3..d838acef9 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/ArtBindingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/ArtBindingTest.kt
+@@ -3,8 +3,10 @@ package studio.script.compiler
+ import studio.kernel.ProblemCode
+ import studio.script.compiler.bind.ArtBinding
+ import kotlin.test.Test
++import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
++import kotlin.test.assertNull
+ import kotlin.test.assertTrue
+ 
+ internal class ArtBindingTest {
+@@ -33,4 +35,27 @@ internal class ArtBindingTest {
+         val bad = ArtBinding.read(firstAnchors, block("art", late.replace("0.08", "1.2")))
+         assertEquals(ProblemCode.BIND_REGION_BOUNDS, bad.problemsOrEmpty().single().code)
+     }
++
++    /** Such a name used to end in a chapter that nobody could read back, without a word of the line. */
++    @Test
++    fun aNameThatIsNoneOfAPictureIsRefusedAtItsLine() {
++        fun read(name: String): ArtBinding? {
++            val text = "at='message(rhea-dmello,16.05,\"[photo]\")'\nassets=[\"$name\"]"
++            val art = ArtBinding.read(firstAnchors, block("art", text))
++            art.problemsOrEmpty().forEach {
++                assertEquals(3, it.ref?.line, name)
++                assertContains(it.message, "\"$name\" cannot be the name of a picture")
++            }
++            if (name ==
++                "img/e1/Front Yard.webp"
++            ) {
++                assertContains(art.problemsOrEmpty().single().message, ": \"front-yard\"")
++            }
++            return art.getOrNull()
++        }
++        for (name in listOf("yard.webp", "Yard", "the yard", "yard: one", "गेट", "img/e1/Front Yard.webp")) {
++            assertNull(read(name), name)
++        }
++        assertNotNull(read("front-yard-2"))
++    }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/ContinuityTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/ContinuityTest.kt
+index f55571b95..afd6be41f 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/ContinuityTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/ContinuityTest.kt
+@@ -10,6 +10,7 @@ import kotlin.io.path.createDirectories
+ import kotlin.io.path.deleteRecursively
+ import kotlin.io.path.writeText
+ import kotlin.test.Test
++import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
+ 
+@@ -35,6 +36,19 @@ internal class ContinuityTest {
+         assertEquals(emptyList(), find(often + other))
+     }
+ 
++    /** One spelling is one finding, however often he writes it. A short word is close to every short name. */
++    @Test
++    fun aSpellingIsNamedOnceAndAnAliasIsANameToo() {
++        assertEquals(
++            listOf(NAME to 5),
++            find(listOf("10:05 ME: Is Marlov in?", "10:06 ME: Ask Marlov.")),
++        )
++        assertEquals(listOf(NAME to 5), find(listOf("10:05 ME: Is Marli in?")))
++        assertEquals(emptyList(), find(listOf("10:05 ME: Is Marly in? Is it Ner?")))
++        val call = "* Missed voice call · Marlow · 10.14"
++        assertEquals(listOf(DATE to 6), find(listOf(call, "10:50 ME: Marly rang at 10:40.")))
++    }
++
+     /** Without its marks this name would be the same word twice, so nothing would be found. */
+     @Test
+     fun aMarkOfAnotherAlphabetCountsAsALetter() {
+@@ -65,6 +79,20 @@ internal class ContinuityTest {
+         for (words in right) assertEquals(emptyList(), find(listOf("10:05 Marlow: $words")), words)
+     }
+ 
++    /** The player reads all of these, so a wrong day is wrong in each. */
++    @Test
++    fun aWeekdayIsReadWhereverThePlayerReads() {
++        val day = "Monday, 3 January 2030"
++        for (line in listOf("+ P01 | Slip | $day.", "+ P01 | $day | A slip.", "! 10:05 · Marlow · $day")) {
++            assertEquals(listOf(DATE to 5), find(listOf(line)), line)
++        }
++        assertEquals(listOf(DATE to 6), find(listOf("? Which day?", "- [ok] That one => $day.", "- [x] No => No.")))
++        assertEquals(listOf(DATE to 5), find(listOf("? Is it $day?", "- [ok] That one => Yes.", "- [x] No => No.")))
++        // Two wrong days in one line are two findings, and a number that is no day is none.
++        assertEquals(listOf(DATE to 5, DATE to 5), find(listOf("10:05 ME: Mon 3 Jan or Fri 5 Jan?")))
++        assertEquals(emptyList(), find(listOf("10:05 ME: Is Monday 30 February a day?")))
++    }
++
+     @Test
+     fun aTimeToldAboutACallThatItsOwnLineContradictsIsFound() {
+         val call = "* Missed voice call · Marlow · 10.14"
+@@ -83,6 +111,11 @@ internal class ContinuityTest {
+         // Two of them ask nobody which one he means.
+         val twice = listOf(call, "* Missed voice call · Marlow · 10.20", "10:50 Marlow: I called you at 10.40.")
+         assertEquals(emptyList(), find(twice))
++        // Two in the same minute name one time.
++        assertEquals(listOf(DATE to 7), find(listOf(call, call, "10:50 Marlow: I called you at 10.40.")))
++        // Ten in the evening is ten by the clock on the wall, a minute more or less.
++        val early = "* Missed voice call · Marlow · 10.01"
++        assertEquals(emptyList(), find(listOf(early, "10:50 Marlow: I called you at 22.00.")))
+         // What he wrote the day before speaks of a call of that day, and the one of today is no witness against him.
+         assertEquals(emptyList(), find(listOf(call, "31 Dec 2029 Marlow: I called you at 10.40.")))
+     }
+@@ -92,6 +125,8 @@ internal class ContinuityTest {
+         fun lent(vararg lines: String) =
+             find(listOf("# PHONE: Marlow, from 10:04") + lines, first = NERA, phones = PHONES)
+         assertEquals(listOf(HELD to 8), lent("@ Marlow", "10:05 Nera: I am on my way."))
++        // The minute in which he takes it is his.
++        assertEquals(listOf(HELD to 8), lent("@ Marlow", "10:04 Nera: I am on my way."))
+         assertEquals(emptyList(), lent("@ Marlow", "10:05 ME: I have her phone."))
+         assertEquals(emptyList(), lent("@ Marlow", "02 Jan 2029 Nera: I am on my way."))
+         // What she sent before he took it is in the block of what happened meanwhile.
+@@ -135,11 +170,13 @@ internal class ContinuityTest {
+                 .substringAfterLast('(')
+                 .substringBefore(')')
+         assertEquals("seasons/s1/e1.story:7", other("10:05 ME: Is Marlew in?"))
+-        assertEquals("cast.toml:9", other("10:05 ME: Is Neraa in?"))
++        assertEquals("cast.toml:10", other("10:05 ME: Is Neraa in?"))
+         assertEquals("seasons/s1/e1.story:1", other("10:05 ME: Come on Mon 3 Jan."))
+         val call = "* Missed voice call · Marlow · 10.14"
+         assertEquals("seasons/s1/e1.story:6", other(call, "10:50 Marlow: I called you at 10.40."))
+         assertEquals("seasons/s1/e1.story:6", other("# PHONE: Marlow, from 10:04", "@ Marlow", "10:05 Nera: Hello."))
++        val lower = problems(listOf(OPEN + "10:05 ME: Come on Mon 3 Jan."), null, listOf("", " "))
++        assertContains(lower.single { it.code in CODES }.message, "seasons/s1/e1.story:3")
+     }
+ 
+     /** [first] stands above the first line of each episode. */
+@@ -158,6 +195,7 @@ internal class ContinuityTest {
+     private fun problems(
+         episodes: List<List<String>>,
+         phones: String?,
++        above: List<String> = emptyList(),
+     ): List<Problem> {
+         val folder = Files.createTempDirectory("continuity")
+         try {
+@@ -175,7 +213,7 @@ internal class ContinuityTest {
+             }
+             for ((number, lines) in list.zip(episodes)) {
+                 val all =
+-                    listOf("= EP $number | Desk | $number Jan 2030 | A short day at the front desk, made up.") + lines +
++                    above + "= EP $number | Desk | $number Jan 2030 | A short day at the front desk, made up." + lines +
+                         END
+                 season.resolve("e$number.story").writeText(all.joinToString("\n", postfix = "\n"))
+             }
+@@ -218,6 +256,7 @@ kind = "ME"
+ [[contacts]]
+ id = "marlow"
+ name = "Marlow"
++aliases = ["Marly"]
+ kind = "PERSON"
+ [[contacts]]
+ id = "nera"
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/ManifestRulesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/ManifestRulesTest.kt
+index bd76c5aa6..192eade4e 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/ManifestRulesTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/ManifestRulesTest.kt
+@@ -12,6 +12,7 @@ import studio.script.compiler.read.TitleSource
+ import studio.testkit.Fixtures
+ import java.nio.file.Files
+ import kotlin.test.Test
++import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+ import kotlin.test.assertIs
+ import kotlin.test.assertNotNull
+@@ -62,6 +63,21 @@ class ManifestRulesTest {
+         assertEquals(SourceRef("seasons/s1/e1.story", FIRST_LINE), warning.ref)
+     }
+ 
++    /** The editor of Windows saves `e1.bind.toml.txt` and shows `e1.bind.toml`. Then every binding of the chapter is lost. */
++    @Test
++    fun aBindingFileWithAHiddenEndIsNamedAsOne() {
++        val dir = checkFixture("valid.title").getOrNull()?.titleDir ?: error("a title without a fault")
++        Files.createFile(dir.resolve("seasons/s1/e1.bind.toml.txt"))
++        val told =
++            ManifestReader
++                .read(dir)
++                .flatMap(ManifestRules::validate)
++                .problemsOrEmpty()
++                .single()
++        assertEquals("seasons/s1/e1.bind.toml.txt", told.ref?.file)
++        assertContains(told.message, "nobody reads its bindings")
++    }
++
+     private fun checkFixture(fixture: String): Outcome<TitleSource> {
+         val root = Fixtures.repoRoot().resolve("titles/_fixtures/bad-manifests")
+         val dir = temporary.newFolder().toPath()
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/MediaTagsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/MediaTagsTest.kt
+index 0d4216d25..1a10a3a5f 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/MediaTagsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/MediaTagsTest.kt
+@@ -124,7 +124,13 @@ class MediaTagsTest {
+     /** The first two would send an empty message. The last two only begin like a tag, and nobody wants to read a warning there. */
+     @Test
+     fun aNumberNobodyMeansIsNamedAndAnOrdinaryWordIsNot() {
+-        for (tag in listOf("[voice note, 99999999.00]", "[0 photos]")) {
++        for (tag in listOf(
++            "[voice note, 99999999.00]",
++            "[0 photos]",
++            "[voice note, 0.00]",
++            "[video, 0.00]",
++            "[forwarded: ]",
++        )) {
+             val result = read("$tag Look.")
+             assertEquals("$tag Look." to emptyList<Media>(), result.value.run { caption to media })
+             assertEquals(listOf(ProblemCode.SEMANTIC_MEDIA_TAG_UNKNOWN), result.warnings.map { it.code }, tag)
+@@ -136,6 +142,37 @@ class MediaTagsTest {
+         }
+     }
+ 
++    /** Somebody who writes stories puts a colon into a time and a capital at the start. */
++    @Test
++    fun aTagThatIsNearlyRightIsShownAsItShouldBe() {
++        val near =
++            mapOf(
++                "[video, 1:24]" to "[video, 1.24]",
++                "[Voice note,0.38]" to "[voice note, 0.38]",
++                "[ Photo ]" to "[photo]",
++                "[2 PHOTOS]" to "[2 photos]",
++            )
++        for ((typed, right) in near) {
++            val says = read("$typed Look.").warnings.single().message
++            assertContains(says, "Unsupported media tag '$typed'. Did you mean '$right'? Supported tags are [photo]")
++        }
++        for (typed in listOf("[two photos]", "[a photo]", "[selfie]", "[picture of the gate]", "[२ photos]")) {
++            assertEquals("$typed Look.", read("$typed Look.").value.caption)
++            assertContains(read("$typed Look.").warnings.single().message, "tag '$typed'. Supported tags are")
++        }
++    }
++
++    /** The bracket that closes a tag is lost easily, and the player would read the rest of it. */
++    @Test
++    fun aTagWithoutItsEndIsNamed() {
++        val result = read("See [photo of the gate")
++        assertEquals("See [photo of the gate" to emptyList<Media>(), result.value.run { caption to media })
++        assertContains(result.warnings.single().message, "Unsupported media tag '[photo of the gate'.")
++        assertContains(read("[photo").warnings.single().message, "Did you mean '[photo]'?")
++        assertEquals(emptyList(), read("See [the gate").warnings)
++        assertEquals("See [the gate", read("See [the gate").value.caption)
++    }
++
+     private fun read(text: String) = MediaTags.extract(message(text))
+ 
+     private fun message(text: String) = Item.Message("09:00", "ME", text, true, SourceRef("fixture.story", MEDIA_LINE))
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/NeedsTableTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/NeedsTableTest.kt
+index 2dedd58a7..d6ccc857e 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/NeedsTableTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/NeedsTableTest.kt
+@@ -13,6 +13,7 @@ import studio.script.compiler.report.Need
+ import studio.script.compiler.report.NeedKind
+ import studio.script.compiler.report.NeedState
+ import studio.script.compiler.report.NeedsTable
++import studio.script.compiler.report.unsaid
+ import studio.script.compiler.sem.EventKinds
+ import studio.script.model.story.StoryTable
+ import studio.testkit.Fixtures
+@@ -126,6 +127,21 @@ internal class NeedsTableTest {
+             assertTrue("| an object to turn |  | 1 | 1 | e1.bind.toml: $line |" in page, page)
+         }
+ 
++    /** Whoever goes through the story from its top wants the notes and the lines in one order. */
++    @Test
++    fun theNeedsOfAChapterStandInItsOrder() {
++        val lines = needs(storySource("_fixtures/big")).filter { it.ref.file.endsWith(".story") }.map { it.ref.line }
++        assertTrue(lines.size > TICKS)
++        assertEquals(lines.sorted(), lines)
++    }
++
++    /** A line of the chat plays from its words alone, so nobody reads that it waits for a binding. */
++    @Test
++    fun whatNeedsNoBindingIsNotSaidToLackOne() {
++        val small = SmallTitle("@ Tove\n06:05 Tove: Look [photo]\n? Who?\n- [ok] Tove => Yes.")
++        assertEquals(emptyList(), needs(small.source).filter { it.unsaid }.map { it.name })
++    }
++
+     /** The maker looks the lines up one by one, and one that stands there twice looks like a slip. */
+     @Test
+     fun twoPicturesOfOneLineNameItOnce() {
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/NoteNeedsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/NoteNeedsTest.kt
+index 78f06a0f1..c9417d578 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/NoteNeedsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/NoteNeedsTest.kt
+@@ -28,11 +28,13 @@ internal class NoteNeedsTest : WaitsForSample() {
+             Triple("HINT 1: Who was here?" to "hint", "[[choice]]\nat = \"FIND\"\npresent = \"card\"\n", hints),
+             Triple("HOW: search \"key\"" to "how.search", clock, WHERE),
+             Triple("HOW: search \"key\", finds 1" to "how.search.exact", clock, WHERE),
++            Triple("HOW: search \"key\" in P01" to "how.search.exact", clock, WHERE),
+         )) {
+             val how = Abilities.row(NeedKind.NOTE, note.second)?.how
+             val says = told(null, true, search("# ${note.first}\n", other)).single()
+             assertContains(says, "STOP e1.story:4: Nothing says yet how this plays")
+             assertContains(says, "Write its binding: $how.", message = note.first)
++            assertContains(says, "${Abilities.row(NeedKind.NOTE, note.second)?.words}. It plays as plain text")
+             assertEquals(emptyList(), told(null, true, search("# ${note.first}\n", right)), note.first)
+         }
+     }
+@@ -41,13 +43,48 @@ internal class NoteNeedsTest : WaitsForSample() {
+     @Test
+     fun aFilmIsAnsweredByAFilmOnly() {
+         val says = told(null, true, search("# HOW: film V0101, second 9 to 11\n", WHERE)).single()
+-        assertContains(says, "Write its binding: tool = \"film\" in its [[choice]], with targets.")
++        assertContains(
++            says,
++            "Write its binding: tool = \"film\" and artifact = \"film(yard)\" in its [[choice]], with targets.",
++        )
+         // The word film alone shows nothing, so a row that calls this bound is wrong.
+         val row = "[[need]]\nwhat = \"an answer inside a film\"\nmet = \"binding\"\n"
+         val bare = told(row, story = search("# HOW: film V0101, second 9 to 11\n", FIND.replace("search", "film")))
+         assertContains(bare.first(), "book/needs.toml:1: Nothing says how it plays at e1.story:5. Write its binding")
+     }
+ 
++    /** Without `artifact` the phone opens no film, and the answers stand there as a list. */
++    @Test
++    fun aFilmThatNamesNoFileIsNotYetBound() {
++        val note = "# HOW: film V0101, second 4 to 5"
++        val at = "? When has the man with the hat"
++        assertEquals(emptyList(), noted("p54", at, note))
++        val says = noted("p54", at, note) { it.replace(Regex("(?m)^artifact = .*\n"), "") }.single()
++        assertContains(says, "Write its binding: tool = \"film\" and artifact = ")
++    }
++
++    /** Three hints are promised and one is written. */
++    @Test
++    fun everyHintOfTheStoryWantsItsOwnWords() {
++        val notes = "# HINT 1: Who was here?\n# HINT 2: Look at the pot\n"
++
++        fun hints(words: String) = told(null, true, search(notes, WHERE.replace(FIND, "${FIND}hints = [$words]\n")))
++        assertContains(hints("\"Look up.\"").single(), "STOP e1.story:5: Nothing says yet how this plays")
++        assertEquals(emptyList(), hints("\"Look up.\", \"Look down.\""))
++    }
++
++    /** A pin with a name and no picture shows words, however many files the story has promised. */
++    @Test
++    fun aPaperShowsAPictureOnlyWhereSomethingBringsIt() {
++        val story = "@ Tove\n06:05 Tove: [photo] The pot\n# MEDIA: P0101\n+ P01 | Slip | A slip."
++        val bare = "[[pin]]\nid = \"P01\"\ngrant = \"auto\"\n"
++        val says = told(null, false, SmallTitle(story).bind(FIRST, bare)).single()
++        assertContains(says, "e1.story:4: Nothing says yet how this plays")
++        val sent = "${bare}source = 'message(tove, 06:05, \"[photo]\")'\n"
++        assertEquals(emptyList(), told(null, false, SmallTitle(story).bind(FIRST, sent)))
++        assertEquals(emptyList(), told(null, false, SmallTitle(story).bind(FIRST, "${bare}model = \"box\"\n")))
++    }
++
+     @Test
+     fun aStretchIsBoundWhereItsStageSaysHowLong() {
+         val lines = "@ Tove\n# REAL TIME: from 06:05 to 06:07\n06:05 Tove: The key is gone\n06:07 Tove: And the cup"
+@@ -56,6 +93,10 @@ internal class NoteNeedsTest : WaitsForSample() {
+         assertContains(told(null, true, SmallTitle(lines).bind(FIRST, "${stage}pause = 1.5")).single(), how)
+         val bound = SmallTitle(lines).bind(FIRST, "${stage}realtime = { until = \"06:07\" }")
+         assertEquals(emptyList(), told(null, true, bound))
++        // Whoever wants it as text is sent to the line that says otherwise.
++        val row = "[[need]]\nwhat = \"a stretch in real time\"\nmet = \"text\"\nwhy = \"No hurry\"\nby = \"writer\"\n"
++        val again = SmallTitle(lines).bind(FIRST, "${stage}realtime = { until = \"06:07\" }")
++        assertContains(told(row, story = again).single(), "e1.bind.toml:1 says already how it plays")
+     }
+ 
+     /** A lock asks for its code in its own chapter. A folder that opens in a later one is built by nobody yet. */
+@@ -64,6 +105,11 @@ internal class NoteNeedsTest : WaitsForSample() {
+         fun locked(opens: String) = noted("p58", "? UNLOCK", "# LOCKED: F01, $opens")
+         assertEquals(emptyList(), locked("opens in chapter 1"))
+         assertContains(locked("opens in chapter 9").single(), "Phase 58 brings this: a folder that opens later")
++        val third = listOf("F01", "F02", "F03").joinToString("\n") { "# LOCKED: $it, opens in chapter 1" }
++        // The folder is written of twice and has one lock.
++        val twice = listOf("F01", "F01", "F02").joinToString("\n") { "# LOCKED: $it, opens in chapter 1" }
++        assertEquals(emptyList(), noted("p58", "? UNLOCK", twice))
++        assertContains(noted("p58", "? UNLOCK", third).single(), "Write its binding: a [[lock]] for each of them")
+         val bare = told(null, true, search("# LOCKED: F01, opens in chapter 1\n", WHERE)).single()
+         assertContains(bare, "a lock that opens in this chapter. It plays as plain text. Write its binding: a [[lock]]")
+     }
+@@ -81,6 +127,7 @@ internal class NoteNeedsTest : WaitsForSample() {
+         name: String,
+         start: String,
+         note: String,
++        bind: (String) -> String = { it },
+     ): List<String> {
+         val root = Files.createTempDirectory("noted").also { it.toFile().deleteOnExit() }
+         val title = Fixtures.repoRoot().resolve("titles/_fixtures/$name")
+@@ -88,9 +135,15 @@ internal class NoteNeedsTest : WaitsForSample() {
+         val script = root.resolve("seasons/s1/e1.story")
+         val lines = script.readLines()
+         val at = lines.indexOfFirst { it.startsWith(start) }
+-        Files.write(script, lines.take(at) + note + lines.drop(at))
++        Files.write(script, lines.take(at) + note.lines() + lines.drop(at))
++        val bindings = root.resolve("seasons/s1/e1.bind.toml")
++        Files.writeString(bindings, bind(Files.readString(bindings)))
+         val source = assertNotNull(ManifestReader.read(root).getOrNull())
+         val problems = Emitter.prepare(source, CompileOptions(release = true)).compilation.problems
+-        return problems.filter { it.ref?.line == at.inc() && it.code.name.startsWith("STORY_NEED_") }.map { it.message }
++        return problems
++            .filter {
++                it.ref?.line in at.inc()..at + note.lines().size &&
++                    it.code.name.startsWith("STORY_NEED_")
++            }.map { it.message }
+     }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/QuotedSpeechTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/QuotedSpeechTest.kt
+index 8c49d1a11..e49d76fd6 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/QuotedSpeechTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/QuotedSpeechTest.kt
+@@ -49,6 +49,31 @@ internal class QuotedSpeechTest {
+         }
+     }
+ 
++    /** In a title without the switch a quote behind a colon is what he says, however the keyboard bends it. */
++    @Test
++    fun aBentQuoteBehindAColonIsSaidToo() {
++        for (quote in listOf("\"Good day.\"", "“Good day.”", "„Good day.“", "‟Good day.”")) {
++            val story = STORY.replace("Put the phone away", "Answer: $quote")
++            assertEquals(listOf(null, "Good day."), compile("", story).interactions[1].options.map { it.say }, quote)
++        }
++    }
++
++    /** One quote is lost in typing, and nobody knows where the speech ends. */
++    @Test
++    fun aQuoteThatNeverEndsIsNobodysSpeech() {
++        for (half in listOf("\"Good day.", "Good day.\"", "\"")) {
++            val said = compile("quotedSpeech = true", STORY.replace("\"Good day.\"", half)).interactions.last()
++            assertEquals(listOf(null, null), said.options.map { it.say }, half)
++        }
++    }
++
++    /** Two quotes with a blank between them would send an empty bubble. */
++    @Test
++    fun blankWordsInQuotesAreNobodysSpeech() {
++        val said = compile("quotedSpeech = true", STORY.replace("\"Good day.\"", "\"  \"")).interactions.last()
++        assertEquals(listOf(null, null), said.options.map { it.say })
++    }
++
+     private fun said(pack: EpisodePack) =
+         pack.interactions.map { question ->
+             question.present to question.options.map { it.say }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/StoryAssetsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/StoryAssetsTest.kt
+index 7fbca9129..80396bd45 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/StoryAssetsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/StoryAssetsTest.kt
+@@ -18,10 +18,14 @@ import studio.kernel.Severity
+ import studio.script.compiler.bind.Binder
+ import studio.script.compiler.bind.SeedBinding
+ import studio.script.compiler.bind.StoryTables
++import studio.script.compiler.bind.StoryToml
+ import studio.script.compiler.bind.WriterTable
++import studio.script.compiler.bind.assets
+ import studio.script.compiler.emit.AssetManifest
++import studio.script.compiler.emit.Emitter
+ import studio.script.compiler.emit.Placeholders
+ import studio.script.compiler.read.ManifestReader
++import studio.script.compiler.read.TomlSource
+ import studio.script.compiler.resolve.SeasonAssembler
+ import studio.script.model.ir.AssetRef
+ import studio.script.model.story.Shows
+@@ -167,6 +171,26 @@ internal class StoryAssetsTest {
+         assertEquals(1, assertIs<Outcome.Err>(resolve(root, true)).problems.count { it.message.endsWith(" attic") })
+     }
+ 
++    /** Each answer stands on a line of its own, and he is sent to the one whose film is missing. */
++    @Test
++    fun aFilmThatOnlyAnAnswerNamesIsMissedAtTheLineOfThatAnswer() {
++        val rows = "targets = [\n  'moment(gate, 3)',\n  'moment(yard, 3)',\n]\n"
++        val answer = "[[choice]]\nat = \"What\"\n[[choice.option]]\nat = \"A step\"\n$rows"
++        val named =
++            StoryToml("e1.bind.toml", assertNotNull(TomlSource.parse("e1.bind.toml", answer).getOrNull()), tables)
++        assertEquals(listOf("gate" to 6, "yard" to 7), named.assets().map { it.id to it.ref.line })
++    }
++
++    /** "Which thing(s)" is a hint in plain words. The file that somebody would look for is called s. */
++    @Test
++    fun aHintThatLooksLikeAnAnswerAsksForNoFile() {
++        val hints = "hints = [\"Which thing(s) did he move?\", \"The detail(s) matter\"]\nmissLine = \"Not thing(1)\"\n"
++        val story = "@ Tove\n06:05 Tove: A step\n? What is heard?\n- [ok] A step => Yes."
++        val source = SmallTitle(story).bind(1, "[[choice]]\nat = \"What\"\n$hints").source
++        assertEquals(emptyList(), Emitter.prepare(source, CompileOptions()).compilation.problems)
++        assertEquals(emptyList(), assertNotNull(resolve(source.titleDir, false).getOrNull()))
++    }
++
+     @Test
+     fun whatAnEpisodeOrTheTitleNamesIsUsed() {
+         val root = title()
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/TitleWalkerTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/TitleWalkerTest.kt
+index 62dca35ff..6d43d0989 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/TitleWalkerTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/TitleWalkerTest.kt
+@@ -57,6 +57,20 @@ class TitleWalkerTest {
+         assertEquals((allowed + roads).sorted(), inventory(allowed + excluded + roads + strays))
+     }
+ 
++    /** Windows, a Mac and Word leave these in a folder. Nobody has put them there, and nobody knows them. */
++    @Test
++    fun whatAComputerLeavesInAFolderIsNoFileOfTheTitle() {
++        val folder = temporary.newFolder().toPath()
++        val left = listOf("Thumbs.db", "ehthumbs.db", "desktop.ini", "Desktop.ini", ".DS_Store", "~\$plan.docx")
++        val places = listOf("assets/img/e1", "assets", "book", "seasons/s1")
++        for (place in places) {
++            val home = Files.createDirectories(folder.resolve(place))
++            for (name in left + "door.xyz") Files.createFile(home.resolve(name))
++        }
++        val told = TitleWalker.strays(folder).mapTo(mutableSetOf()) { it.fileName.toString() }
++        assertEquals(setOf("door.xyz"), told)
++    }
++
+     @Test
+     fun ignoresLinksToFilesAndDirectoriesOutsideTheTitle() {
+         val title = temporary.newFolder().toPath()
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt
+index aade47c9d..88257d09f 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt
+@@ -143,8 +143,11 @@ internal class WaitsForTest : WaitsForSample() {
+         // Only searched and never timed: then both notes are open, and each says what to type.
+         val says = told(null, true, search(notes, WHERE))
+         assertEquals(listOf(4, 5), says.map { it.substringAfter("e1.story:").substringBefore(':').toInt() })
+-        assertContains(says.first(), "Write its binding: deadline = 12 in its [[choice]].")
+-        assertContains(says.last(), "Write its binding: onTimeout = true in the [[choice.option]] that silence is.")
++        assertContains(says.first(), "Write its binding: deadline = 12 in its [[choice]], and onTimeout = true in the")
++        assertContains(
++            says.last(),
++            "Write its binding: onTimeout = true in the [[choice.option]] that silence is, with a deadline",
++        )
+     }
+ 
+     /** What a crew sets to `ready` must be able to be ready: some notes have no binding that anybody could write. */
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/WriterAdviceTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/WriterAdviceTest.kt
+new file mode 100644
+index 000000000..c079b692a
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/WriterAdviceTest.kt
+@@ -0,0 +1,144 @@
++package studio.script.compiler
++
++import studio.kernel.ContactId
++import studio.kernel.Severity
++import studio.kernel.SourceRef
++import studio.script.compiler.emit.Emitter
++import studio.script.compiler.read.TomlSource
++import studio.script.model.ir.ContactTarget
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++
++/** What the compiler says to somebody who writes a story and knows no code. The message names the word to mend. */
++internal class WriterAdviceTest {
++    private val ref = SourceRef("e1.bind.toml", 1)
++
++    /** The form is right and the name is not. Whoever reads "looks like contact(anna)" has typed just that. */
++    @Test
++    fun anAnswerWhoseFormIsRightHearsWhichNameIsUnknown() {
++        val told =
++            mapOf(
++                "contact(tov)" to "Nobody in the cast is called 'tov'. Did you mean 'tove'?",
++                "thread(toev)" to "No chat is called 'toev'. Did you mean 'tove'?",
++                "contact(instagram)" to "Nobody in the cast is called 'instagram'. Known here: ona, tove, rask, runa.",
++                "app(chats)" to "No app of this phone is called 'chats'. Did you mean 'chat'?",
++                "pin(P09)" to "No paper is called 'P09'. Did you mean 'P01'?",
++                "hotspot(shelf, cupp)" to "No place in a picture is called 'shelf, cupp'. Did you mean 'shelf, cup'?",
++                "message(tov, 06:05, \"The key\")" to "No chat is called 'tov'. Did you mean 'tove'?",
++                "phrase(message(tove, 06:05, \"The key\"), \"cup\")" to
++                    "The words \"cup\" do not stand in that message, letter by letter and whole.",
++                "phrase(message(tove, 06:05, \"The key\"), key)" to "The words to mark stand in straight quotes.",
++            )
++        for ((typed, words) in told) {
++            assertContains(
++                answer(typed),
++                "Unknown or malformed target $typed. $words Such an ",
++            )
++        }
++    }
++
++    /** Of an answer in an answer the inner one is wrong, so the outer form is no help. */
++    @Test
++    fun theInnerAnswerIsNamedWhereItIsTheWrongOne() {
++        assertContains(answer("set(pin(P01), contact(tov))"), "Nobody in the cast is called 'tov'")
++        assertContains(answer("set(1 of pin(P09), contact(tove))"), "No paper is called 'P09'")
++        assertContains(answer("phrase(message(tov, 06:05, \"The key\"), \"key\")"), "No chat is called 'tov'")
++    }
++
++    @Test
++    fun aFormThatIsWrongShowsTheFormAndBlamesNoName() {
++        for (typed in listOf("contact()", "contact(tove", "pin(P01, P02)", "message(tove)")) {
++            val says = answer(typed)
++            assertContains(says, "Such an answer looks like ", message = typed)
++            assertEquals(false, "called" in says, says)
++        }
++    }
++
++    /** "Wait" is an answer and so is "Wait for him". No further word could tell the first from the second. */
++    @Test
++    fun aShortAnswerBesideALongerOneCanBeMeant() {
++        val rows = listOf("Wait" to "tove", "Wait for him" to "rask")
++        val typed =
++            rows.joinToString("", "[[choice]]\nat = \"Who?\"\nresolve = \"commit\"\ndeadline = 12\n") {
++                "[[choice.option]]\nat = \"${it.first}\"\ntargets = [\"contact(${it.second})\"]\n"
++            } + "onTimeout = true\n"
++        val story = SmallTitle("@ Tove\n06:05 Tove: Hm\n? Who?\n- [ok] Wait => Yes.\n- [x] Wait for him => No.")
++        assertEquals(emptyList(), faults(story.bind(1, typed)))
++        val choice =
++            story.episodes
++                .single()
++                .pack.interactions
++                .single()
++        assertEquals(rows.map { ContactTarget(ContactId(it.second)) }, choice.options.map { it.targets.single() })
++    }
++
++    /** He copies the rows of an answer and forgets to change the name. One of the two would be lost without a word. */
++    @Test
++    fun twoRowsForOneAnswerAreRefused() {
++        val row = "[[choice.option]]\nat = \"Tove\"\ntargets = [\"contact(tove)\"]\n"
++        val story = SmallTitle("@ Tove\n06:05 Tove: Hm\n? Who?\n- [ok] Tove => Yes.\n- [x] Rask => No.")
++        val says = faults(story.bind(1, "[[choice]]\nat = \"Who?\"\npresent = \"card\"\n$row$row")).single()
++        assertEquals("7: Expected one unbound option starting with Tove. The answers are \"Tove\", \"Rask\"", says)
++    }
++
++    @Test
++    fun aQuestionThatBeginsLikeALongerOneCanBeMeant() {
++        val story = "@ Tove\n06:05 Tove: Hm\n? Who\n- [ok] Tove => Yes.\n? Who else\n- [ok] Rask => Yes."
++        assertEquals(emptyList(), faults(SmallTitle(story).bind(1, "[[choice]]\nat = \"Who\"\nhints = [\"Look.\"]\n")))
++        val twice = SmallTitle("$story\n? Who\n- [ok] Runa => Yes.").bind(1, "[[choice]]\nat = \"Who\"\n")
++        assertEquals(1, faults(twice).size)
++    }
++
++    @Test
++    fun aWordThatNoBlockKnowsIsNamedAtItsOwnLine() {
++        val choice = "[[choice]]\nat = \"Who?\"\n"
++        val told =
++            mapOf(
++                "${choice}hint = [\"Look.\"]" to "3: Unknown key choice.hint. Did you mean 'hints'?",
++                "${choice}onTimeout = true" to "3: Unknown key choice.onTimeout. It belongs below a [[choice.option]]",
++                "$choice[[choice.option]]\nat = \"Tove\"\nhints = [\"Look.\"]" to
++                    "5: Unknown key choice.option.hints. It belongs to its [[choice]], above the first [[choice.option]]",
++                "${choice}hints = \"Look.\"" to
++                    "3: This cannot be read. choice.hints is written like hints = [\"...\"], nothing in it empty",
++                "${choice}deadline = \"12\"" to
++                    "3: This cannot be read. choice.deadline is written like deadline = 12, a whole number without quotes",
++                "[[choices]]\nat = \"Who?\"" to "1: No block here is called 'choices'. Did you mean [[choice]]?",
++                "[choice]\nat = \"Who?\"" to "1: Write [[choice]] with two brackets, one for each",
++                "${choice}present = \"list\"" to "present = \"list\". Write card, reply, proof, tool, action or dialog",
++                "${choice}resolve = \"again\"" to "resolve = \"again\". Write commit, retry, patience or optional",
++                "${choice}weight = \"big\"" to "weight = \"big\". Write normal or heavy",
++                "${choice}route = \"tove\"" to "route = \"tove\". Write scene, app(id) or thread(id)",
++            )
++        for ((typed, words) in told) {
++            val story = SmallTitle("@ Tove\n06:05 Tove: Hm\n? Who?\n- [ok] Tove => Yes.")
++            assertContains(faults(story.bind(1, typed)).single(), words)
++        }
++    }
++
++    /** Word and Pages bend the quotes of a file, and the reader of the file only knows their number. */
++    @Test
++    fun aBentQuoteInAFileIsNamed() {
++        val says = TomlSource.parse("e1.bind.toml", "[[choice]]\nat = “Who?”\n").problemsOrEmpty().first()
++        assertContains(says.message, "Only straight quotes count here")
++        assertEquals(2, says.ref?.line)
++        val other = TomlSource.parse("e1.bind.toml", "[[choice]]\nat = Who?\n").problemsOrEmpty()
++        assertEquals(emptyList(), other.filter { "straight" in it.message })
++    }
++
++    private fun answer(target: String): String {
++        val region = "[[art.regions]]\nid = \"cup\"\ncoords = [0.1, 0.1, 0.2, 0.2]\n"
++        val art = "[[art]]\nat = \"pin(P01)\"\nassets = [\"shelf\"]\n$region"
++        val option = "[[choice.option]]\nat = \"Tove\"\ntargets = ['$target']\n"
++        val ask = "[[choice]]\nat = \"Who?\"\npresent = \"card\"\n$option"
++        val story = "@ Tove\n06:05 Tove: The key is gone\n+ P01 | Slip | A slip.\n? Who?\n- [ok] Tove => Yes."
++        return faults(SmallTitle(story).bind(1, art + ask)).single()
++    }
++
++    private fun faults(story: SmallTitle): List<String> =
++        Emitter
++            .prepare(story.source, CompileOptions())
++            .compilation.problems
++            .filter { it.severity == Severity.ERROR }
++            .map { "${it.ref?.line}: ${it.message}" }
++}

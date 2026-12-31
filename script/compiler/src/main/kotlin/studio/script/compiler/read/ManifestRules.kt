@@ -63,10 +63,15 @@ public object ManifestRules {
         }
         for (path in disk - listed) {
             warn(false, ProblemCode.SEMANTIC_SCRIPT_UNLISTED, SourceRef(path, FIRST_LINE)) {
-                "Script '$path' is absent from title.toml"
+                if (HIDDEN_END in path) {
+                    "'$path' ends in .txt, so nobody reads its bindings. Windows hides that end: take it away"
+                } else {
+                    "Script '$path' is absent from title.toml"
+                }
             }
         }
     }
 
     private const val FIRST_LINE = 1
+    private const val HIDDEN_END = ".bind.toml."
 }

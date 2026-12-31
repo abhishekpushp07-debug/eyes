@@ -19,6 +19,7 @@ import studio.script.compiler.check.TableMaker
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TitleSource
 import studio.script.model.ir.Op
+import studio.script.model.pack.StructureHash
 import studio.script.model.story.StoryLine
 import studio.script.model.story.StoryTable
 import studio.script.model.story.WriterOnly
@@ -33,6 +34,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -54,6 +56,7 @@ internal class SeasonRulesTest {
 
     private val cellar = StoryTable("cellar", Cellar.serializer())
     private val labels = StoryTable("labels", Cellar.serializer())
+    private val shelf = Shelf("made", StoryLine(SeasonId("s1"), 2, 0))
 
     private fun title(book: String?): Path {
         val root = temporary.newFolder().toPath()
@@ -207,16 +210,15 @@ internal class SeasonRulesTest {
 
     @Test
     fun aTableThatIsWorkedOutStandsBesideTheWrittenOnes() {
-        val made = Shelf("made", StoryLine(SeasonId("s1"), 2, 0))
         val glow = StoryTable("glow", Cellar.serializer(), picture = true)
         val maker =
             TableMaker { _, into ->
-                into.put(2, labels, Cellar(listOf(made)))
+                into.put(2, labels, Cellar(listOf(shelf)))
                 into.put(2, glow, Cellar(emptyList()))
             }
         val (first, second) = finish(title(null), SeasonRules(emptyList(), listOf(maker))).single().episodes
         assertEquals(emptyMap(), first.pack.tables)
-        assertEquals(listOf(made), labels.of(second.pack)?.shelf)
+        assertEquals(listOf(shelf), labels.of(second.pack)?.shelf)
         assertEquals(setOf("labels"), second.pack.tables.keys)
         assertEquals(Cellar(emptyList()), glow.of(second.pack))
 
@@ -226,7 +228,7 @@ internal class SeasonRulesTest {
                 emptyList<Problem>().also { seen += labels.of(input.episodes.last().pack) }
             }
         finish(title(null), SeasonRules(listOf(reader), listOf(maker)))
-        assertEquals(listOf<Cellar?>(Cellar(listOf(made))), seen, "a rule sees what was worked out")
+        assertEquals(listOf<Cellar?>(Cellar(listOf(shelf))), seen, "a rule sees what was worked out")
 
         val twice = SeasonRules(emptyList(), listOf(maker, maker))
         val broken = finish(title(null), twice).single()
@@ -237,6 +239,25 @@ internal class SeasonRulesTest {
                 .pack.tables,
         )
         assertTrue(broken.problems.any { it.code == ProblemCode.STORY_RULE_FAILED })
+    }
+
+    /** What was worked out is story like a written table, so an episode in the middle of it begins again. A picture is not. */
+    @Test
+    fun aTableThatIsWorkedOutProtectsTheSavedGamesOfItsEpisodeOnly() {
+        val glow = StoryTable("glow", Cellar.serializer(), picture = true)
+
+        fun shapes(table: StoryTable<Cellar>?): List<String> {
+            val maker = TableMaker { _, into -> table?.let { into.put(2, it, Cellar(listOf(shelf))) } }
+            return finish(
+                title(null),
+                SeasonRules(emptyList(), listOf(maker)),
+            ).single().episodes.map { StructureHash.of(it.pack) }
+        }
+        val plain = shapes(null)
+        val made = shapes(labels)
+        assertEquals(plain.first(), made.first())
+        assertNotEquals(plain.last(), made.last())
+        assertEquals(plain, shapes(glow))
     }
 
     @Test

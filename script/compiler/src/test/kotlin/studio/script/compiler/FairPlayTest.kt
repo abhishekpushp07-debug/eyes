@@ -72,6 +72,16 @@ internal class FairPlayTest {
         )
     }
 
+    /** The phone takes a message by its words as they stand. A vowel sign or a full stop makes other words there. */
+    @Test
+    fun aMessageThatThePhoneWouldNotTakeIsNoAnswer() {
+        for ((early, answer) in listOf("I know nothing." to "No.", "वह मिल गया।" to "मेल गया।")) {
+            val bind = BIND.replace(MESSAGE, """message(guest,10:05,"$answer")""")
+            val found = find(listOf("10:02 Guest: $early") + FIND + "10:05 Guest: $answer", bind)
+            assertEquals(1, found.size, "\"$early\" is not \"$answer\"")
+        }
+    }
+
     /** The script itself cannot name a paper before it comes. A binding can. */
     @Test
     fun aPaperThatComesLaterInTheSameEpisodeIsTooLate() {

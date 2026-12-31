@@ -35,34 +35,50 @@ internal data class Ask(
 )
 
 /**
- * Turns doubts into questions, those that stop the evening first. [line] gives the text a question stands on. Words take none of
+ * Turns doubts into questions, those that stop the evening first. [text] gives the file a question stands in. Words take none of
  * those away, only the cure does.
  */
 internal class Questions(
-    private val line: (SourceRef) -> String?,
+    private val text: (SourceRef) -> List<String>?,
 ) {
+    /**
+     * Without those whose mark is among the [answered]. Where he can only guess, "I show it to him earlier" is a promise and
+     * not yet a cure: there the mark has to be among the [meant].
+     */
     fun of(
         doubts: List<Doubt>,
         answered: Set<String> = emptySet(),
+        meant: Set<String> = answered,
     ): List<Question> {
-        val seen = mutableMapOf<String, Int>()
-        return doubts
-            .distinct()
+        val open = doubts.distinct()
+        val beside = open.groupingBy { it.code to it.ref }.eachCount()
+        return open
             .sortedWith(compareBy({ it.ref.file }, { it.ref.line }))
             .mapNotNull { doubt -> rows[doubt.code]?.let { row -> doubt to row } }
             .map { (doubt, row) ->
-                // A line further down is the same question. The same words twice are two of them.
-                val mark =
-                    listOf(
-                        doubt.code,
-                        doubt.ref.file,
-                        line(doubt.ref)?.trim() ?: doubt.ref.line,
-                    ).joinToString("\n")
-                val times = seen.merge(mark, ONE, Int::plus)
-                val id = Hash.sha256("$mark\n$times".encodeToByteArray()).hex.take(MARK)
-                Question(id, doubt, row)
-            }.filterNot { it.id in answered && !it.ask.stops }
+                // Of several on one line, each is known by its other line as well.
+                val alone = beside.getValue(doubt.code to doubt.ref) == ONE
+                val places = listOfNotNull(doubt.ref, doubt.also.takeUnless { alone }).map(::known)
+                val mark = (listOf(doubt.code) + places).joinToString("\n")
+                Question(Hash.sha256(mark.encodeToByteArray()).hex.take(MARK), doubt, row)
+            }.filterNot { !it.ask.stops && it.id in (if (it.doubt.code in Moved.guesses) meant else answered) }
             .sortedByDescending { it.ask.stops }
+    }
+
+    /**
+     * By what a line is known: its text, so one that moves is the same. Where others read the same it is known by the line behind
+     * it too, and by how many they are. So none of them takes over the answer to one that was mended or taken out.
+     */
+    private fun known(ref: SourceRef): String {
+        val lines = text(ref).orEmpty().map(String::trim)
+        val at = ref.line.dec()
+        val own = lines.getOrNull(at) ?: return "${ref.file}\n${ref.line}\n$ONE"
+        val alike = lines.indices.filter { lines[it] == own }
+        if (alike.size == ONE) return "${ref.file}\n$own\n$ONE"
+
+        fun behind(line: Int) = lines.drop(line.inc()).firstOrNull(String::isNotEmpty).orEmpty()
+        val these = alike.filter { behind(it) == behind(at) }
+        return listOf(ref.file, own, behind(at), these.indexOf(at), these.size).joinToString("\n")
     }
 
     companion object {
@@ -87,14 +103,22 @@ internal class Questions(
                 }
         }
 
-        /** The marks that book/answers.toml of a title names. A row without words is no answer yet. */
-        fun answered(title: Path): Set<String> {
+        /** The marks that book/answers.toml of a title names, with an answer that holds [word]. A row without words is none yet. */
+        fun answered(
+            title: Path,
+            word: String = "",
+        ): Set<String> {
             val file = title.resolve("book/answers.toml").takeIf { it.exists() } ?: return emptySet()
             val rows = Toml.parse(file.readText()).get("answer") as? TomlArray ?: return emptySet()
             return List(rows.size(), rows::get)
                 .filterIsInstance<TomlTable>()
-                .filter { !it.get("say")?.toString().isNullOrBlank() }
-                .mapNotNull { it.get("id")?.toString() }
+                .filter { row ->
+                    row
+                        .get("say")
+                        ?.toString()
+                        .orEmpty()
+                        .let { it.isNotBlank() && it.contains(word, ignoreCase = true) }
+                }.mapNotNull { it.get("id")?.toString() }
                 .toSet()
         }
     }

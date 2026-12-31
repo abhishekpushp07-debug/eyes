@@ -139,8 +139,34 @@ fragment = "$fragment"
         val page = Files.readString(directory.resolve("clues.md"))
         assertEquals(Clues.markdown(clues, words = true), page)
         assertTrue(page.lines().any { it.startsWith("| P01 | ") && it.endsWith(" | Printed \\| twice |") }, page)
+        Files.writeString(list, "${row}truth = \"\"\"\nPrinted\n  once |\r\ntwice\n\"\"\"\n")
+        val rows = Clues.markdown(Clues.of(source, listOf(assembled(source))), words = true).lines()
+        assertTrue(rows.any { it.startsWith("| P01 | ") && it.endsWith(" | Printed once \\| twice |") }, "$rows")
+        assertEquals(rows.indexOfFirst { it.startsWith("| P01 ") }.inc(), rows.indexOfFirst { it.startsWith("| P02 ") })
         Files.writeString(list, "[[clues]]\nepisode =")
         assertFailsWith<IOException> { Clues.of(source, listOf(assembled(source))) }
+    }
+
+    /** No pack is searched for a few letters. The writer hears it, without the words, and a longer truth is watched. */
+    @Test
+    fun aTruthThatIsTooShortToBeWatchedIsNamed() {
+        val source = mini("e1.story")
+
+        fun page(vararg truths: Pair<String, String>): String {
+            val rows =
+                truths.joinToString("\n") { (pin, truth) ->
+                    "[[clues]]\nepisode = 1\nfragment = \"x\"\nlabel = \"y\"\npin = \"$pin\"\ntruth = \"$truth\""
+                }
+            Files.writeString(source.titleDir.resolve("clues.toml"), rows)
+            return Clues.markdown(Clues.of(source, listOf(assembled(source))))
+        }
+        val told = "Too short to be watched, so keep it out of the chapters yourself: the truth about "
+        val page = page("P01" to "Nell did it", "P02" to TRUTH, "P03" to "", "P04" to "a".repeat(SHORT))
+        assertTrue("${told}P01, P04." in page, page)
+        assertFalse("Nell did it" in page)
+        assertFalse(told in page("P01" to TRUTH, "P04" to "a".repeat(SHORT.inc())))
+        // The space at its ends and between its words is not what makes it long.
+        assertTrue("${told}P01." in page("P01" to "  Nell      did        it  "))
     }
 
     @Test
@@ -193,6 +219,7 @@ fragment = "$fragment"
         const val TARGET = 17
         const val EPISODE = 4
         const val TRUTH_LINE = 6
+        const val SHORT = 23
         const val ASKS_FOR_P03 = 58
         const val TRUTH = "The receipt was printed twice by a hand nobody saw."
         const val HAND_MADE = """

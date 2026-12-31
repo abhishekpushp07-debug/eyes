@@ -46,12 +46,17 @@ private fun intake(
     return runCatching {
         val chapters = root.draftFolder(folder)
         val intake = readIntake(chapters)
+        val aside = intake.aside(chapters)
         if (report == null) {
-            output.print(intakePage(intake))
+            output.print(intakePage(intake, aside))
         } else {
             val page = root.resolve(report).toAbsolutePath().normalize()
-            publish(chapters, page, intakePage(intake))
-            publish(chapters, page.resolveSibling("${page.fileName}".removeSuffix(PAGE) + ".json"), intakeJson(intake))
+            publish(chapters, page, intakePage(intake, aside))
+            publish(
+                chapters,
+                page.resolveSibling("${page.fileName}".removeSuffix(PAGE) + ".json"),
+                intakeJson(intake, aside),
+            )
             output.appendLine(headline(intake))
         }
         SUCCESS

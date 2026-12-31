@@ -9,17 +9,17 @@ What the studio can do and only a binding can say. The first column is the name 
 
 | What | What you type |
 |---|---|
-| an answer inside a film | `tool = "film"` in its `[[choice]]`, with targets |
-| a question that runs out | `deadline = 12` in its `[[choice]]` |
-| a hint | `hints = ["..."]` in its `[[choice]]` |
+| an answer inside a film | `tool = "film"` and `artifact = "film(yard)"` in its `[[choice]]`, with targets |
+| a question that runs out | `deadline = 12` in its `[[choice]]`, and `onTimeout = true` in the `[[choice.option]]` that comes then |
+| a hint | `hints = ["..."]` in its `[[choice]]`, one for each `HINT` note |
 | by phone or face to face | `tool = "channel"` in its `[[choice]]`, with targets |
 | an answer on an object | `targets = ['hotspot(...)']` in its `[[choice.option]]` |
 | an answer by searching | `tool = "search"` in its `[[choice]]`, with targets |
 | a search in one paper, or with a stated number | `tool = "search"` in its `[[choice]]`, with targets |
-| a lock that opens in this chapter | a `[[lock]]` |
-| the file for a picture, sound or film | an `[[art]]` for a message, a `[[pin]]` or `[[model]]` for a paper |
+| a lock that opens in this chapter | a `[[lock]]` for each of them |
+| the file for a picture, sound or film | an `[[art]]` for a message, a `[[model]]` for a paper, or a `[[pin]]` whose `source` is the message with the picture |
 | a stretch in real time | `realtime = { until = "21:15" }` in a `[[stage]]` at its first line |
-| what silence means | `onTimeout = true` in the `[[choice.option]]` that silence is |
+| what silence means | `onTimeout = true` in the `[[choice.option]]` that silence is, with a `deadline` in its `[[choice]]` |
 
 Write a row when you have decided something:
 

@@ -24,6 +24,10 @@ private const val FIRST_LINE = 1
 private const val BOM = '\uFEFF'
 private const val BOM_FOUND = "An invisible mark stands before the first line. Save the file as UTF-8 without it"
 
+/** The quotes a word processor bends, as they are and as the reader of the file names them. */
+private val BENT = "“”„‟‘’".flatMap { listOf("$it", "\\u%04x".format(it.code), "\\u%04X".format(it.code)) }
+private const val STRAIGHT = "Only straight quotes count here, and a word processor bends them"
+
 /** A typed value tree with one-based positions for fields and array items, e.g. seasons[0].id. */
 internal interface TomlSource {
     val data: JsonObject
@@ -65,7 +69,9 @@ internal interface TomlSource {
                     result.errors().map { error ->
                         val at = error.position()
                         val line = text.lines().getOrNull(at.line().dec()).orEmpty()
-                        failure(copied(line) ?: error.message.orEmpty(), SourceRef(name, at.line(), at.column()))
+                        val bent = if (BENT.any(error.message.orEmpty()::contains)) ". $STRAIGHT" else ""
+                        val told = copied(line) ?: (error.message.orEmpty() + bent)
+                        failure(told, SourceRef(name, at.line(), at.column()))
                     }
                 return Outcome.Err(issues)
             }

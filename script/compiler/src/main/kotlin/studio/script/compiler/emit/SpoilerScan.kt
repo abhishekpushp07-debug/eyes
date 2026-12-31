@@ -27,6 +27,9 @@ import kotlin.io.path.invariantSeparatorsPathString
 internal object SpoilerScan {
     private const val MIN_LENGTH = 24
 
+    /** A few letters stand in every chapter by chance, so no pack is searched for them. */
+    fun watches(text: String): Boolean = Fold.normalize(text).length >= MIN_LENGTH
+
     fun check(
         source: TitleSource,
         seasons: List<CheckedSeason>,
@@ -40,8 +43,7 @@ internal object SpoilerScan {
             text: String,
             ref: SourceRef,
         ) {
-            val key = Fold.normalize(text)
-            if (key.length >= MIN_LENGTH) blocked.putIfAbsent(key, ref)
+            if (watches(text)) blocked.putIfAbsent(Fold.normalize(text), ref)
         }
         val branches = mutableMapOf<String, SourceRef>()
         val prompts = mutableSetOf<String>()
@@ -79,8 +81,8 @@ internal object SpoilerScan {
                 }
 
                 is Item.BranchOpen -> {
-                    val key = Fold.normalize(item.description)
-                    if (key.length >= MIN_LENGTH) branches.putIfAbsent(key, item.ref)
+                    val text = item.description
+                    if (watches(text)) branches.putIfAbsent(Fold.normalize(text), item.ref)
                 }
 
                 else -> {

@@ -1,492 +1,313 @@
-base 21e0e46d2 · head of the worker 591938403 · takes the place of the older s01-desk.patch; single classes ran green, no module whole · git apply --3way after leaving out the lines that begin with base or #
-# e52530e45 P51.14: A message that goes by itself is no time to answer, and a proof put aside counts on the map
-# d38320c05 P51.15: The page no longer says that every passage is reached above one that nobody reaches
-# 960cd4642 P51.16: The search knows a proof that was put aside and messages that go by themselves
-# 1d0aca060 P51.20: A picture with two rows lies on the table once, and a new place joins the others
-# 591938403 WIP: P51.19 the pen with cells in braces, and the breaks of the desk
-diff --git a/docs/book3/wip/s01-breaks/b2/DeskEverywhere.kt.txt b/docs/book3/wip/s01-breaks/b2/DeskEverywhere.kt.txt
-new file mode 100644
-index 000000000..bd420db29
---- /dev/null
-+++ b/docs/book3/wip/s01-breaks/b2/DeskEverywhere.kt.txt
-@@ -0,0 +1,33 @@
-+package studio.sim
-+
-+import org.junit.Test
-+import studio.testkit.Fixtures
-+import java.nio.file.Files
-+import kotlin.streams.toList
-+
-+/** Throwaway: every line of every practice title, asked for at the desk. */
-+internal class DeskEverywhere {
-+    @Test
-+    fun all() {
-+        val studio = SimStudio(Fixtures.repoRoot())
-+        val titles = Files.list(Fixtures.repoRoot().resolve("titles/_fixtures")).toList().map { "${it.fileName}" }.sorted()
-+        for (title in titles) {
-+            for (episode in 1..3) {
-+                val book = studio.desk(title, episode).getOrNull() ?: break
-+                val run = book.run
-+                val file = run.frame.lines.now
-+                val tally = mutableMapOf<DeskRoad, MutableList<Int>>()
-+                var slow = 0L to 0
-+                for (line in 1..run.script.size) {
-+                    val at = System.nanoTime()
-+                    val end = runCatching { run.to(file.copy(line = line)) }
-+                    val took = (System.nanoTime() - at) / 1_000_000
-+                    if (took > slow.first) slow = took to line
-+                    end.onSuccess { tally.getOrPut(it) { mutableListOf() } += line }
-+                    end.onFailure { println("$title $episode line $line THROWS $it") }
-+                }
-+                println("EVERY $title $episode lines ${run.script.size} there ${tally[DeskRoad.THERE]?.size} none ${tally[DeskRoad.NONE]} gaveUp ${tally[DeskRoad.GAVE_UP]} refused ${run.refused} slowest $slow")
-+            }
-+        }
-+    }
-+}
-diff --git a/docs/book3/wip/s01-breaks/b2/PenFuzz.kt.txt b/docs/book3/wip/s01-breaks/b2/PenFuzz.kt.txt
-new file mode 100644
-index 000000000..5c68ea4f5
---- /dev/null
-+++ b/docs/book3/wip/s01-breaks/b2/PenFuzz.kt.txt
-@@ -0,0 +1,51 @@
-+import kotlinx.serialization.json.*
-+import studio.script.compiler.bind.*
-+import studio.script.compiler.read.TomlSource
-+import java.util.Random
-+
-+val tops = listOf(
-+    "a = 1", "b.c = 2", "b.d.e = 'x'", "\"q k\" = 3", "'l.m' = 4", "g = { h = 1, i = { j = [1, 2] } }", "k = [ { l = 1 }, { l = 2 }, ]",
-+    "m = '''\nline\n'''", "n = \"\"\"\nx \\\n  y\"\"\"", "o = 1979-05-27T07:32:00Z", "p = 07:32:00", "r = [\n  1, # one\n  2\n]", "s = 0x1F", "t = -1.5e3", "u = [[1, 2], ['a']]",
-+    "v = []", "w = {}", "x = [\n]", "y = [ # n\n ]", "z = \"é ٤ हि 🪟\"", "aa = 'c:\\d'", "ab = \"\\u00e9 \\\"q\\\"\"", "ac=1", "ad   =   2   # tail", "\tae = 3", "af = { \"x y\" = 1, z = 'a, b # c' }",
-+    "ag = true", "ah = [1,\n2,\n\n# mid\n3]", "ai = \"\"", "aj = 1979-05-27 07:32:00", "ak = \"\"\"\"\"\"", "# a note", "", "  # indented",
-+)
-+val blocks = listOf(
-+    "[[ch]]\nat = \"Q\"\n[[ch.op]]\nat = 1\n[[ch.op]]\nat = 2", "[[ch]]\nat = 'R' # r\n\n  [[ch.op]]\n  at = 3 # c", "[t.one]\na = 1", "[t.two.three]\nb = 2", "[t]\nz = 1", "[ sp . \"a b\" ] # h\nc = 1",
-+    "[[ar]]", "[[ar]]\nr = [{ id = 'a', c = [0.10, 0.2] }, { id = 'b' }]", "[em]", "[[ar.sub]]\nx = 1", "[ch.nope]\nx = 1", "[[dd.ee]]\nf = 1\n[dd.ee.gg]\nh = 1", "[\"x.y\"]\nk = 1",
-+)
-+fun main(args: Array<String>) {
-+    val random = Random(args[0].toLong()); val runs = args[1].toInt()
-+    fun <T> one(l: List<T>) = l[random.nextInt(l.size)]
-+    var parsed = 0; var edits = 0; var ok = 0
-+    val refused = sortedMapOf<String, Int>(); val examples = mutableMapOf<String, String>(); var thrown = 0
-+    fun value(): JsonElement = one(listOf(JsonPrimitive(7), JsonPrimitive("it's \"x\"\\ \n\r\u0001 é"), JsonArray(listOf(JsonPrimitive("p"), JsonPrimitive(2))), JsonObject(mapOf("k 1" to JsonPrimitive(1), "l" to JsonArray(emptyList()))), JsonArray(listOf(JsonObject(mapOf("id" to JsonPrimitive(1))))), JsonArray(emptyList()), JsonObject(emptyMap()), JsonPrimitive(false), JsonPrimitive("")))
-+    fun paths(e: JsonElement, p: String): List<Pair<String, JsonObject>> = when (e) {
-+        is JsonObject -> listOf(p to e) + e.flatMap { (k, v) -> paths(v, if (p.isEmpty()) k else "$p.$k") }
-+        is JsonArray -> e.flatMapIndexed { i, v -> paths(v, "$p[$i]") }
-+        else -> emptyList()
-+    }
-+    repeat(runs) {
-+        val t = List(random.nextInt(8)) { one(tops) }.distinct() + List(random.nextInt(6)) { one(blocks) }
-+        val feed = if (random.nextBoolean()) "\n" else "\r\n"
-+        val text = t.joinToString("\n").replace("\n", feed) + if (random.nextBoolean()) feed else ""
-+        val data = runCatching { TomlSource.parse("x", text).getOrNull()?.data }.getOrNull() ?: return@repeat
-+        parsed++
-+        repeat(12) {
-+            val (path, row) = one(paths(data, ""))
-+            val key = if (row.isEmpty() || random.nextInt(3) == 0) one(listOf("new", "new key", "a.b", "")) else one(row.keys.toList())
-+            val old = row[key]
-+            val v = if (old is JsonArray && random.nextBoolean()) JsonArray(old.filter { random.nextInt(3) > 0 } + if (random.nextBoolean()) listOf(value()) else emptyList()) else value()
-+            val edit = BindingEdit(path, mapOf(key to v)); edits++
+base 2c0be206822f632bad78ddcbf1b994f84383210e half work of the desk's breaker (P51.14, 15, 19, 20 and the desk), holds the older s01-desk.patch too; stopped 20:47 UTC, 30 December; not compiled as a whole
+diff --git a/desk/src/main/kotlin/studio/desk/DeskPen.kt b/desk/src/main/kotlin/studio/desk/DeskPen.kt
+index 9e87e3f71..57775df20 100644
+--- a/desk/src/main/kotlin/studio/desk/DeskPen.kt
++++ b/desk/src/main/kotlin/studio/desk/DeskPen.kt
+@@ -5,6 +5,7 @@ import studio.kernel.Severity
+ import studio.kernel.SourceRef
+ import studio.script.compiler.bind.Stroke
+ import studio.sim.DeskBook
++import java.io.IOException
+ 
+ /** The hand that binds: it shows the words it would write, writes them after a yes, and takes them back. */
+ internal class DeskPen(
+@@ -38,8 +39,13 @@ internal class DeskPen(
+         private set
+ 
+     fun point(touch: Touch) {
+-        text = file.read()
+-        val refusal = table.refusal(touch.on)
++        val refusal =
 +            try {
-+                val o = BindingWriter.put(text, edit); val w = o.getOrNull()
-+                if (w != null) { ok++
-+                    val s = Stroke.between(text, w)
-+                    if (s.undo(w).getOrNull() != text) { thrown++; println("UNDO $edit\n$text\n---") }
-+                    val back = if (old != null) BindingWriter.put(w, BindingEdit(path, mapOf(key to old))).getOrNull() else ""
-+                    if (back == null) refused.merge("back again refused", 1, Int::plus)
-+                } else { val m = o.problemsOrEmpty().first().message.replace(Regex("'[^']*'"), "'..'"); refused.merge(m, 1, Int::plus); if (m !in examples || random.nextInt(50) == 0) examples[m] = "$edit\n${text.replace("\r", "\\r")}" }
-+            } catch (e: Throwable) { thrown++; if (thrown < 6) println("THROWS $e at ${e.stackTrace.take(4)}\n$edit\n${text.replace("\r", "\\r")}\n---") }
-+        }
++                text = file.read()
++                table.refusal(touch.on)
++            } catch (fault: IOException) {
++                fault.message
++            }
+         if (refusal != null) {
+             pointing = Pointing(touch, null, refusal)
+             return
+@@ -59,7 +65,13 @@ internal class DeskPen(
+     fun write(): String {
+         val now = pointing?.takeIf { it.refusal.isEmpty() } ?: return ""
+         val old = text
+-        if (!file.write(old, drawn())) {
++        val fits =
++            try {
++                file.write(old, drawn())
++            } catch (fault: IOException) {
++                return fault.words()
++            }
++        if (!fits) {
+             val words = turned("Nothing was written, because the file has changed on disk since you pointed")
+             point(now.touch)
+             return "$words. Look again"
+@@ -71,12 +83,24 @@ internal class DeskPen(
+     /** Takes the last change back. What somebody typed below it in the meantime stays. */
+     fun undo(): String {
+         val last = written.lastOrNull() ?: return ""
++        val refusal =
++            try {
++                takeBack(last)
++            } catch (fault: IOException) {
++                fault.words()
++            }
++        if (refusal != null) return refusal
++        written.removeLast()
++        return turned("Taken back")
 +    }
-+    println("parsed $parsed edits $edits ok $ok thrown $thrown"); refused.forEach { (m, n) -> println("$n x $m") }; examples.forEach { (m, e) -> println("== $m\n$e") }
-+}
-diff --git a/docs/book3/wip/s01-breaks/b2/README.txt b/docs/book3/wip/s01-breaks/b2/README.txt
-new file mode 100644
-index 000000000..fdfe67630
---- /dev/null
-+++ b/docs/book3/wip/s01-breaks/b2/README.txt
-@@ -0,0 +1,18 @@
-+Breaker B of S01, 30 December 2026, brought on by worker C the same day, stopped by the CTO's pause.
-+s01-desk.patch is applied in full, but for its split of RoadsTest: S15 had split it already (RoadDraws.kt), 9 tests before and 9 after.
-+sw.py              puts 111 breaks as switches into the checkout named in M (BRK=N), all fit the code of today: 1-16 P51.14, 20-34 P51.15,
-+                   40-61 P51.19, 70-92 P51.20, 100-121 P51.16, 130-143 the desk. Afterwards: git checkout the files, delete kernel/.../Brk.kt.
-+br.sh              br.sh <checkout> <module> "0 1 2 .." <classes>: runs them two at a time.
-+results-*.txt      1-34 against BranchMapTest, BranchPageTest, RoadsTest: 19 red. Green there: 1 7 8 9 10 12 13 14 16 32 33 34. The next step for
-+                   1 to 16 is BranchRoadsTest in :sim, which plays the engine beside the map. 32 to 34 (words on the page) want a test.
-+NEVER RAN          40-61, 70-92, 100-121, 130-143. A run of 40-61 was stopped by the pause before it wrote a line.
-+DeskEverywhere     asks the desk for every line of every practice title. Ran on head 7625ae472: OK. Not since.
-+PenFuzz            throws odd TOML at the pen. Stopped before it printed anything.
-+page.js, play1/2.js, desk.sh, qdesk.sh   the desk and the page in Chromium. The paths name a scratch folder of that evening. Not run by worker C.
 +
-+THE HAND (Vm.Hand), read and not begun. RoadSearch and DeskRun ask VmMoves.valid without a hand, so an answer that lies in a shut file is offered.
-+A plan: DeskRun keeps a hand beside each step (Vm.hand(title, pack, start).after(step)), each node of RoadSearch its own, and AllRoads in the
-+tests the same. Then two nodes at one place can differ by their hands: RoadAhead must also keep the pins that open an asked file
-+(FileVisibility.Granted), the conditional lines that open one (AtAnchor, Photo.after, a picture in a chat) and the locks that were answered.
-+Else the search merges them and says NONE where there is a road. RoadAhead.parts() does not look into SetOf, Grounds, Phrase and Details,
-+studio.script.model.ir.parts does: a pin inside such a set is forgotten today. DeskBook gets its carry from carryInto, which plays without a hand too.
-diff --git a/docs/book3/wip/s01-breaks/b2/br.sh b/docs/book3/wip/s01-breaks/b2/br.sh
++    /** Null when it is done. */
++    private fun takeBack(last: Written): String? {
+         val now = file.read()
+         val outcome = last.stroke.undo(now.orEmpty())
+         val before = outcome.getOrNull() ?: return outcome.reason()
+-        if (!file.write(now, before.takeUnless { last.first && it.isEmpty() })) return "The file is changing. Try again"
+-        written.removeLast()
+-        return turned("Taken back")
++        val done = file.write(now, before.takeUnless { last.first && it.isEmpty() })
++        return if (done) null else "The file is changing. Try again"
+     }
+ 
+     /** Compiles the title as it is now. While it does not compile, the desk plays the last one that did. */
+@@ -120,6 +144,8 @@ internal class DeskPen(
+             .copy(line = number, column = null)
+ }
+ 
++private fun IOException.words() = "Nothing was written. $message"
++
+ private fun Outcome<*>.errors() = problemsOrEmpty().filter { it.severity == Severity.ERROR }
+ 
+ private fun Outcome<*>.reason(): String = errors().firstOrNull()?.message.orEmpty()
+diff --git a/desk/src/main/kotlin/studio/desk/PenFile.kt b/desk/src/main/kotlin/studio/desk/PenFile.kt
+index b662fb65b..fa11f674e 100644
+--- a/desk/src/main/kotlin/studio/desk/PenFile.kt
++++ b/desk/src/main/kotlin/studio/desk/PenFile.kt
+@@ -1,24 +1,37 @@
+ package studio.desk
+ 
+ import java.io.IOException
++import java.nio.channels.FileChannel
++import java.nio.charset.CharacterCodingException
+ import java.nio.file.Files
+ import java.nio.file.LinkOption.NOFOLLOW_LINKS
+ import java.nio.file.Path
+ import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
++import java.nio.file.StandardOpenOption.CREATE_NEW
++import java.nio.file.StandardOpenOption.WRITE
+ 
+-/** The one file the desk ever writes. A link in its place would lead somewhere else, so it is refused. */
++/**
++ * The one file the desk ever writes. A link in its place would lead somewhere else, so it is refused. Whatever keeps the
++ * desk from the file is an [IOException] with a sentence for the writer.
++ */
+ internal class PenFile(
+     private val file: Path,
+     title: Path,
+ ) {
+     private val home = title.toRealPath().resolve(title.relativize(file.parent))
++    private val name = file.fileName
+ 
+     /** Null while there is no such file. */
+     fun read(): String? {
+         if (!Files.exists(file, NOFOLLOW_LINKS)) return null
+-        if (!Files.isRegularFile(file, NOFOLLOW_LINKS)) throw IOException("${file.fileName} is no file of this title")
+-        return Files.readString(file)
++        if (!Files.isRegularFile(file, NOFOLLOW_LINKS)) throw IOException("$name is no file of this title")
++        return try {
++            Files.readString(file)
++        } catch (fault: CharacterCodingException) {
++            val words = "$name is not saved as UTF-8, so the desk cannot read it. Save it as UTF-8 in your editor"
++            throw IOException(words, fault)
++        }
+     }
+ 
+     /** Puts [new] in the place of [old]. False when the file reads otherwise by now: then nothing is written. */
+@@ -26,16 +39,32 @@ internal class PenFile(
+         old: String?,
+         new: String?,
+     ): Boolean {
+-        if (file.parent.toRealPath() != home) throw IOException("${file.parent.fileName} lies outside the title")
++        val folder = file.parent.fileName
++        if (file.parent.toRealPath() != home) throw IOException("$folder lies outside the title")
+         if (read() != old) return false
+-        if (new == null) {
+-            Files.delete(file)
+-        } else {
+-            // The game's own tools pass by a name that begins so. A power cut leaves the old file or the new one, never half.
+-            val fresh = file.resolveSibling("._${file.fileName}")
+-            Files.writeString(fresh, new)
+-            Files.move(fresh, file, ATOMIC_MOVE, REPLACE_EXISTING)
++        try {
++            if (new == null) Files.delete(file) else replace(new)
++        } catch (fault: IOException) {
++            val words =
++                "This computer does not let the desk write in the folder $folder. " +
++                    "Is it shut, is the disk full, or does another program hold $name?"
++            throw IOException(words, fault)
+         }
+         return true
+     }
++
++    /**
++     * The game's own tools pass by a name that begins so. A desk that is stopped or a power cut leaves the old file or the new
++     * one, never half. What an earlier desk left there goes first, for a link would lead somewhere else.
++     */
++    private fun replace(new: String) {
++        val fresh = file.resolveSibling("._$name")
++        Files.deleteIfExists(fresh)
++        FileChannel.open(fresh, CREATE_NEW, WRITE).use { disk ->
++            val bytes = Charsets.UTF_8.encode(new)
++            while (bytes.hasRemaining()) disk.write(bytes)
++            disk.force(true)
++        }
++        Files.move(fresh, file, ATOMIC_MOVE, REPLACE_EXISTING)
++    }
+ }
+diff --git a/desk/src/test/kotlin/studio/desk/DeskFileTest.kt b/desk/src/test/kotlin/studio/desk/DeskFileTest.kt
 new file mode 100644
-index 000000000..1fbe8317a
+index 000000000..58453101a
 --- /dev/null
-+++ b/docs/book3/wip/s01-breaks/b2/br.sh
-@@ -0,0 +1,6 @@
-+#!/usr/bin/env bash
-+# br.sh <checkout> <module> "<numbers>" classes...
-+W=$1; M=$2; N=$3; shift 3; cd $W
-+one(){ BRK=$1 bash docs/book3/wip/s01-quick/run.sh "$W" "$M" "${@:2}"; }
-+export -f one; export W M
-+printf '%s\n' $N | xargs -P 2 -I{} bash -c 'one {} '"$*"
-diff --git a/docs/book3/wip/s01-breaks/b2/desk.sh b/docs/book3/wip/s01-breaks/b2/desk.sh
-new file mode 100755
-index 000000000..69c1306f8
---- /dev/null
-+++ b/docs/book3/wip/s01-breaks/b2/desk.sh
-@@ -0,0 +1,7 @@
-+#!/usr/bin/env bash
-+# desk.sh <dir with titles/> <args>: the desk from the classes in $DCP or of the last Gradle build
-+QC=/tmp/claude-0/s/586396668877/scratchpad/qb; E=/home/user/eyes
-+S=/home/user/s01-b/docs/book3/wip/s01-quick; eval "$(sed -n '/^M=/,/^LIBS=/p' $S/qc.sh)"
-+LIBS=$LIBS:$(find $M -name "kotlinx-coroutines-core-jvm-1.11*.jar" | grep -v sources | head -1)
-+CP=$DCP:$(for m in kernel script/model script/compiler engine sim testkit desk; do echo $E/$m/build/classes/kotlin/main:$E/$m/build/resources/main:$E/$m/src/main/resources; done | paste -sd:)
-+cd $1; shift; exec java -Xmx700m -Djava.awt.headless=true $JOPT -cp "$CP:$LIBS" studio.desk.MainKt "$@"
-diff --git a/docs/book3/wip/s01-breaks/b2/page.js b/docs/book3/wip/s01-breaks/b2/page.js
-new file mode 100644
-index 000000000..655e055be
---- /dev/null
-+++ b/docs/book3/wip/s01-breaks/b2/page.js
-@@ -0,0 +1,23 @@
-+const {chromium}=require('playwright')
-+const Q='/tmp/claude-0/s/586396668877/scratchpad/qb/'
-+;(async()=>{
-+ const b=await chromium.launch()
-+ for(const [t,w,h,scheme] of [['mini',1280,900,'light'],['big',1280,900,'dark'],['big',390,844,'light']]){
-+  const p=await b.newPage({viewport:{width:w,height:h},colorScheme:scheme});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>errs.push(m.text()))
-+  await p.goto('file://'+Q+'desk/build/reports/titles/'+t+'/branches-s1.html')
-+  await p.screenshot({path:Q+`shots/br-${t}-${w}.png`})
-+  const r=await p.evaluate(()=>{
-+   const all=[...document.querySelectorAll('button[data-flag]')],nav=[...document.querySelectorAll('nav button')]
-+   const first=nav.map(b=>b.dataset.flag).sort((x,y)=>all.filter(a=>a.dataset.flag===y).length-all.filter(a=>a.dataset.flag===x).length)[0]
-+   nav.find(b=>b.dataset.flag===first).click()
-+   const lit=all.filter(b=>b.classList.contains('lit'))
-+   const same=lit.every(b=>b.dataset.flag===first)&&lit.length===all.filter(a=>a.dataset.flag===first).length
-+   return {first,lit:lit.length,same,forks:document.querySelectorAll('details').length,wide:document.documentElement.scrollWidth>innerWidth,links:document.querySelectorAll('.look a').length,depth:Math.max(...[...document.querySelectorAll('details')].map(d=>{let n=0;for(;d;d=d.parentElement.closest('details'))n++;return n}))}})
-+  console.log(t,w,JSON.stringify(r),errs.join(' '))
-+  // a second click takes the light away; a link to a fork opens a closed one
-+  await p.evaluate(()=>document.querySelector('nav button.lit').click());console.log('lit after second click',await p.locator('.lit').count())
-+  await p.evaluate(()=>{document.querySelectorAll('details').forEach(d=>d.open=false);document.querySelector('nav button').click()})
-+  console.log('opened by a flag',await p.locator('details[open]').count())
-+  await p.screenshot({path:Q+`shots/br2-${t}-${w}.png`})
-+  await p.close()}
-+ await b.close()})()
-diff --git a/docs/book3/wip/s01-breaks/b2/play1.js b/docs/book3/wip/s01-breaks/b2/play1.js
-new file mode 100644
-index 000000000..ac6ef29c0
---- /dev/null
-+++ b/docs/book3/wip/s01-breaks/b2/play1.js
-@@ -0,0 +1,36 @@
-+const {chromium}=require('playwright'),fs=require('fs')
-+const Q='/tmp/claude-0/s/586396668877/scratchpad/qb/',B=Q+'desk/titles/mini/seasons/s1/e1.bind.toml',S=Q+'desk/titles/mini/seasons/s1/e1.story'
-+const url=fs.readFileSync(Q+'desk.log','utf8').match(/http:\S+/)[0]
-+;(async()=>{
-+ const b=await chromium.launch(),p=await b.newPage({viewport:{width:1400,height:900}})
-+ const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message));p.on('console',m=>m.type()!=='log'&&errs.push('CONSOLE '+m.type()+' '+m.text()))
-+ await p.goto(url);await p.waitForSelector('#script .line')
-+ const idle=async()=>{await p.waitForTimeout(120);await p.waitForFunction(()=>document.querySelector('main').getAttribute('aria-busy')==='false'&&waiting===0,null,{timeout:60000})}
-+ const st=async l=>{await idle();const s=await p.evaluate(()=>({msg:message.textContent,now:document.querySelector('#script .now')?.innerText.replace(/\n/g,' '),q:question.textContent,ans:[...answers.children].map(x=>x.innerText.replace(/\n/g,' ')),point:!document.getElementById('point').hidden,opts:[...options.children].map(x=>x.innerText.replace(/\n/g,' ')),refusal:document.querySelector('.refusal')?.textContent,words:document.getElementById('draft').hidden?null:words.textContent,open:document.getElementById('open').textContent,thing:thing()?.key}));console.log(l,JSON.stringify(s));return s}
-+ const shot=n=>p.screenshot({path:Q+'shots/'+n+'.png'})
-+ await st('open');await shot('1-open')
-+ await p.keyboard.press('ArrowDown');await st('down')
-+ await p.keyboard.press('1');await st('key 1')
-+ await p.keyboard.press('9');await st('key 9')
-+ await p.keyboard.press('ArrowUp');await st('up')
-+ await p.keyboard.press('ArrowDown');await st('down again')
-+ await p.locator('#script .line',{hasText:'? DIFF'}).click();await st('go DIFF')
-+ await p.click('#aim');await st('aim');await shot('2-aim')
-+ await p.selectOption('#thing','picture return-gate');await p.waitForTimeout(300);await st('picture');await shot('3-picture')
-+ const bx=await p.locator('.picture').boundingBox()
-+ const drag=async(x1,y1,x2,y2)=>{await p.mouse.move(bx.x+x1*bx.width,bx.y+y1*bx.height);await p.mouse.down();await p.mouse.move(bx.x+(x1+x2)/2*bx.width,bx.y+(y1+y2)/2*bx.height);await p.mouse.move(bx.x+x2*bx.width,bx.y+y2*bx.height);await p.mouse.up()}
-+ await drag(.1,.18,.13,.22);await st('small');await shot('4-small')
-+ await drag(.1,.18,.38,.57);await st('hatch');await shot('5-hatch')
-+ await p.click('#write');await st('write');await shot('6-written')
-+ console.log(fs.readFileSync(B,'utf8').split('[[film]]')[0].slice(-600))
-+ await p.locator('#options .line').nth(1).click();await st('choose cart')
-+ await drag(.3,.4,.8,.8);await st('over');await shot('7-over')
-+ await drag(.58,.4,.88,.8);await st('cart')
-+ fs.appendFileSync(B,'\n# typed meanwhile\n')
-+ await p.click('#write');await st('write after edit')
-+ await p.click('#write');await st('write again')
-+ await p.click('#undo');await st('undo');await p.click('#undo');await st('undo2')
-+ console.log('undo hidden',await p.evaluate(()=>undo.hidden))
-+ console.log(errs.join('\n'))
-+ await b.close()
-+})().catch(e=>{console.error('FAIL',e.message);process.exit(1)})
-diff --git a/docs/book3/wip/s01-breaks/b2/play2.js b/docs/book3/wip/s01-breaks/b2/play2.js
-new file mode 100644
-index 000000000..8ad9887aa
---- /dev/null
-+++ b/docs/book3/wip/s01-breaks/b2/play2.js
-@@ -0,0 +1,55 @@
-+const {chromium}=require('playwright'),fs=require('fs')
-+const Q='/tmp/claude-0/s/586396668877/scratchpad/qb/',B=Q+'desk/titles/mini/seasons/s1/e1.bind.toml',S=Q+'desk/titles/mini/seasons/s1/e1.story'
-+const url=fs.readFileSync(Q+'desk.log','utf8').match(/http:\S+/)[0]
-+;(async()=>{
-+ const b=await chromium.launch(),p=await b.newPage({viewport:{width:1400,height:900}})
-+ const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message));p.on('console',m=>m.type()!=='log'&&errs.push('CONSOLE '+m.type()+' '+m.text()))
-+ await p.goto(url);await p.waitForSelector('#script .line')
-+ const idle=async()=>{await p.waitForTimeout(120);await p.waitForFunction(()=>document.querySelector('main').getAttribute('aria-busy')==='false'&&waiting===0,null,{timeout:60000})}
-+ const st=async l=>{await idle();const s=await p.evaluate(()=>({msg:message.textContent,now:document.querySelector('#script .now')?.innerText.replace(/\n/g,' '),point:!document.getElementById('point').hidden,opts:[...options.children].map(x=>x.innerText.replace(/\n/g,' ')),refusal:document.querySelector('.refusal')?.textContent,words:document.getElementById('draft').hidden?null:words.textContent,open:document.getElementById('open').textContent,thing:thing()?.key,name:document.getElementById('name').value}));console.log(l,JSON.stringify(s));return s}
-+ const shot=n=>p.screenshot({path:Q+'shots/'+n+'.png'})
-+ const text=()=>fs.readFileSync(B,'utf8'),before=text()
-+ // from the list of what is still open: a word in a paper
-+ await p.locator('#waiting .line',{hasText:/^55/}).click();await st('waiting hatch')
-+ await p.selectOption('#thing','paper slip');await st('paper');await shot('8-paper')
-+ const span=p.locator('.sheet p').nth(3).locator('span');const r=await span.boundingBox()
-+ await span.dblclick({position:{x:45,y:8}});await st('dblclick word');await shot('9-word')
-+ await p.locator('#drop').isVisible()&&await p.click('#drop');await st('no')
-+ await span.click({position:{x:5,y:8}});await st('whole line')
-+ await p.click('#write');await st('write paper')
-+ // Hindi name on a place, outline
-+ await p.locator('#waiting .line',{hasText:/^51/}).click();await st('waiting DIFF')
-+ await p.selectOption('#thing','picture return-gate');await st('pic')
-+ await p.fill('#name','खिड़की 🪟');await p.check('#outline')
-+ const pic=async()=>p.locator('.picture').boundingBox()
-+ const path=async pts=>{const bx=await pic();const at=([x,y])=>[bx.x+x*bx.width,bx.y+y*bx.height];await p.mouse.move(...at(pts[0]));await p.mouse.down();for(const q of pts.slice(1))await p.mouse.move(...at(q),{steps:4});await p.mouse.up()}
-+ await path([[.1,.18],[.38,.2],[.36,.57],[.12,.55],[.1,.18]]);await st('outline hindi');await shot('10-outline')
-+ await p.click('#write');await st('write hindi');console.log(text().match(/\[\[art\.regions\]\][^\[]*\[[^\]]*\][^\[]*/g)?.join('\n'))
-+ // scribble
-+ await p.locator('#options .line').nth(1).click();await st('cart option')
-+ await path([[.6,.7],[.7,.7],[.8,.7]]);await st('straight scribble');await shot('11-scribble')
-+ await path([[.62,.5],[.622,.502]]);await st('tap outside')
-+ await path([[.2,.3],[.2,.3]]);await st('tap on marked')
-+ await p.click('#write');await st('two answers same place')
-+ // film
-+ await p.locator('#waiting .line',{hasText:/^26/}).click();await st('waiting CLOCK')
-+ await p.selectOption('#thing','film hall');await st('film')
-+ await p.waitForTimeout(800);await shot('12-film')
-+ await p.locator('.film button',{hasText:'▶'}).click();await p.waitForTimeout(300)
-+ console.log(await p.locator('.film output').textContent())
-+ await p.locator('.film button',{hasText:'This moment'}).click();await st('moment')
-+ if(await p.locator('#write').isVisible()){await p.click('#write');await st('write moment')}
-+ // a script that changed under the desk
-+ const s0=fs.readFileSync(S,'utf8');fs.writeFileSync(S,s0.replace('@ Nell\n','# a new note\n# two of them\n@ Nell\n'))
-+ await p.locator('#waiting .line').first().click();await st('after script edit: waiting first')
-+ await p.selectOption('#thing','talk 0');await st('talk')
-+ await shot('13-talk')
-+ await p.locator('#stage [data-line]').first().click();await st('touch a message');
-+ if(await p.locator('#write').isVisible()){await p.click('#write');await st('write with a new script')}
-+ await shot('14-after')
-+ for(let i=0;i<8&&await p.locator('#undo').isVisible();i++){await p.click('#undo');await st('undo '+i)}
-+ fs.writeFileSync(S,s0)
-+ console.log('same file again',text()===before)
-+ console.log(errs.join('\n'))
-+ await b.close()
-+})().catch(e=>{console.error('FAIL',e.message);process.exit(1)})
-diff --git a/docs/book3/wip/s01-breaks/b2/qdesk.sh b/docs/book3/wip/s01-breaks/b2/qdesk.sh
-new file mode 100755
-index 000000000..ead59685f
---- /dev/null
-+++ b/docs/book3/wip/s01-breaks/b2/qdesk.sh
-@@ -0,0 +1,11 @@
-+#!/usr/bin/env bash
-+# qdesk.sh <root> <test classes..>: desk main and test of <root> against qc-w-d, qsim/main and the last engine/testkit
-+export QC=/tmp/claude-0/s/586396668877/scratchpad/qb; S=$QC; W=$1; shift; R=/home/user/eyes
-+[ -n "$QCLOCK" ] || { exec 9>$QC/qc.lock; flock 9; export QCLOCK=1; }
-+eval "$(sed -n '/^M=/,/^LIBS=/p' $S/qc.sh)"; export JAVA_TOOL_OPTIONS= _JAVA_OPTIONS=
-+LIBS=$LIBS:$(find $M -name "kotlinx-coroutines-core-jvm-1.11*.jar" | grep -v sources | head -1); D=$S/qc-w-d
-+CP=$LIBS:$S/qsim/main:$D/kernel:$D/model:$D/compiler:$(for m in kernel script/model script/compiler engine testkit sim; do echo $R/$m/build/classes/kotlin/main:$W/$m/src/main/resources:$R/$m/build/resources/main; done | paste -sd:)
-+c(){ out=$1; shift; rm -rf $out; java -Xmx1000m -cp "$KC" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Xplugin=$PL -jvm-target 17 -no-stdlib -no-reflect -nowarn -d $out "$@" 2>&1 | grep -E "error:|xception" | head -30; [ -d $out ]; }
-+[ -n "$RUNONLY" ] || { c $S/qdesk/main -module-name desk -cp "$CP" $W/desk/src/main/kotlin || exit 1
-+c $S/qdesk/test -module-name desk_test -Xfriend-paths=$S/qdesk/main,$S/qsim/main,$D/compiler,$D/model -cp "$S/qdesk/main:$CP" $W/desk/src/test/kotlin || exit 1; }
-+cd $W/desk; java -Xmx1000m $JOPT -cp "$S/qdesk/test:$S/qdesk/main:$W/desk/src/main/resources:$W/desk/src/test/resources:$CP" org.junit.runner.JUnitCore "$@" 2>&1 | grep -v "^\s*at \(org.junit\|java\|jdk\|kotlin\)\|Picked" | cut -c1-600 | head -${LINES_MAX:-60}
-diff --git a/docs/book3/wip/s01-breaks/b2/results-p51.14-p51.15.txt b/docs/book3/wip/s01-breaks/b2/results-p51.14-p51.15.txt
-new file mode 100644
-index 000000000..f4ffe2789
---- /dev/null
-+++ b/docs/book3/wip/s01-breaks/b2/results-p51.14-p51.15.txt
-@@ -0,0 +1,32 @@
-+0 GREEN OK (17 tests) 
-+1 GREEN OK (17 tests) 
-+2 red Tests run: 17,  Failures: 1 aPassageBehindAFlagNobodySetsAndAFlagNobodyAsksForStandAtTheirLines
-+3 red Tests run: 17,  Failures: 1 aPassageBehindAFlagNobodySetsAndAFlagNobodyAsksForStandAtTheirLines
-+4 red Tests run: 17,  Failures: 1 aPassageBehindAFlagNobodySetsAndAFlagNobodyAsksForStandAtTheirLines
-+5 red Tests run: 17,  Failures: 1 whatStandsBehindTheLastEndingIsNeverReached
-+6 red Tests run: 17,  Failures: 1 aPassageBehindAFlagNobodySetsAndAFlagNobodyAsksForStandAtTheirLines
-+7 GREEN OK (17 tests) 
-+8 GREEN OK (17 tests) 
-+9 GREEN OK (17 tests) 
-+10 GREEN OK (17 tests) 
-+11 red Tests run: 17,  Failures: 1 aMessageThatGoesByItselfIsNoTimeToAnswer
-+12 GREEN OK (17 tests) 
-+13 GREEN OK (17 tests) 
-+14 GREEN OK (17 tests) 
-+15 red Tests run: 17,  Failures: 1 aMessageThatGoesByItselfIsNoTimeToAnswer
-+16 GREEN OK (17 tests) 
-+20 red Tests run: 17,  Failures: 1 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
-+21 red Tests run: 17,  Failures: 1 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
-+22 red Tests run: 17,  Failures: 1 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
-+23 red Tests run: 17,  Failures: 1 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
-+24 red Tests run: 17,  Failures: 1 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
-+25 red Tests run: 17,  Failures: 2 whatStandsBehindTheLastEndingIsNeverReached,aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
-+26 red Tests run: 17,  Failures: 1 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
-+27 red Tests run: 17,  Failures: 1 whatStandsBehindTheLastEndingIsNeverReached
-+28 red Tests run: 17,  Failures: 1 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
-+29 red Tests run: 17,  Failures: 1 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
-+30 red Tests run: 17,  Failures: 2 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt,everyRoadOfMiniAndBigStandsOnItsPageOnceWithoutASentenceOfTheStory
-+31 red Tests run: 17,  Failures: 2 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt,everyRoadOfMiniAndBigStandsOnItsPageOnceWithoutASentenceOfTheStory
-+32 GREEN OK (17 tests) 
-+33 GREEN OK (17 tests) 
-+34 GREEN OK (17 tests) 
-diff --git a/docs/book3/wip/s01-breaks/b2/sw.py b/docs/book3/wip/s01-breaks/b2/sw.py
-new file mode 100644
-index 000000000..b6520a3ee
---- /dev/null
-+++ b/docs/book3/wip/s01-breaks/b2/sw.py
-@@ -0,0 +1,145 @@
-+import subprocess,os,sys,shutil
-+M='/home/user/s01-c'
-+R='script/compiler/src/main/kotlin/studio/script/compiler/report/'
-+B='script/compiler/src/main/kotlin/studio/script/compiler/bind/'
-+S='sim/src/main/kotlin/studio/sim/'
-+D='desk/src/main/kotlin/studio/desk/'
-+sw=[]
-+def x(n,f,right,broken,pre='',post='',name=''): # expression switch: pre+right+post -> pre+(if..)+post
-+    sw.append((n,f,pre+right+post,pre+f'(if (studio.kernel.Brk.on({n})) {{ {broken} }} else {{ {right} }})'+post))
-+def r(n,f,old,new): sw.append((n,f,old,new.replace('BRK',f'studio.kernel.Brk.on({n})')))
-+O='studio.script.model.ir.Resolution.OPTIONAL'
-+# P51.14
-+r(1,R+'BranchMap.kt','if (!def.canWait()) return emptyList()',f'if (if (BRK) def.resolve != {O} else !def.canWait()) return emptyList()')
-+x(2,R+'BranchMap.kt','endings().map(sources.refs::get)','endings().map { sources.refs.first() }')
-+x(3,R+'BranchMap.kt','episode.sources.refs[it]','episode.sources.refs.first()',pre='flatMap { episode -> episode.setters(flag).map { ')
-+x(4,R+'BranchMap.kt','episode.sources.refs[it.index]','episode.sources.refs.first()')
-+r(5,R+'RoadStates.kt','is Op.Lock -> if (op.endsEpisode)','is Op.Lock -> if (op.endsEpisode && !BRK)')
-+r(6,R+'RoadStates.kt','        states = walk.end()\n','        if (!BRK) states = walk.end()\n')
-+r(7,R+'RoadStates.kt','def.passes(fields))','(def.passes(fields) && !BRK))')
-+r(8,R+'RoadStates.kt','settles(it) || it === late','settles(it) || (it === late && !BRK)')
-+x(9,R+'RoadStates.kt','def.mistakes()','emptyList<OptionDef>()')
-+r(10,R+'BranchMap.kt','&& found.size < most)','&& found.size < most && !BRK)')
-+K='script/compiler/src/main/kotlin/studio/script/compiler/check/Openings.kt'
-+r(11,K,'&& !meta.sendsItself','&& (BRK || !meta.sendsItself)')
-+r(12,K,'&& !meta.dated','&& (BRK || !meta.dated)')
-+r(15,K,'&& PhoneTurns.TABLE.of(this)?.away(pc) == null','&& (BRK || PhoneTurns.TABLE.of(this)?.away(pc) == null)')
-+r(16,K,'player == null || from','(player == null && !BRK) || from')
-+r(13,R+'BranchMap.kt','setters + setters.flatMap { chances(it, player) } + endings() +','setters + setters.flatMap { chances(it, player) } + (if (BRK) emptyList() else endings()) +')
-+r(14,R+'RoadStates.kt','open.ways.map { (state or it) and open.bit.inv() }','open.ways.map { if (BRK) state or it else (state or it) and open.bit.inv() }')
-+# P51.15
-+P=R+'BranchPage.kt'
-+r(20,P,'<summary>${road.condition.html()} ")','<summary>${if (BRK) "" else road.condition.html()} ")')
-+x(21,P,'road.ref.line','1',pre='line ${',post='}</small>$mark')
-+r(22,P,'val flags = option.flags.joinToString(" ") { it.html() }','val flags = if (BRK) "" else option.flags.joinToString(" ") { it.html() }')
-+r(23,P,'val mark = state?.let','val mark = state.takeUnless { BRK }?.let')
-+r(24,P,'if (term.negated) "not "','if (term.negated && !BRK) "not "')
-+r(25,P,'if (roads.isEmpty() && flags.isEmpty()) return ""','if (BRK || (roads.isEmpty() && flags.isEmpty())) return ""')
-+r(26,P,'} else if (road.open) {','} else if (road.open != BRK) {')
-+r(27,P,'into.values.count { !it.open }','into.values.count { !it.open && !(BRK && !past.getValue(it.at).open) }')
-+r(28,P,'set ${use.set.size}, asked ${use.read.size}','set ${if (BRK) use.read.size else use.set.size}, asked ${use.read.size}')
-+r(29,P,'if (option.result == ChoiceResult.WRONG)','if (option.result == ChoiceResult.WRONG && !BRK)')
-+r(30,P,'if (words && said != null)','if ((words || BRK) && said != null)')
-+r(31,P,'val label = if (words) option','val label = if (words || BRK) option')
-+r(32,P,'val name = if (words) "','val name = if (words || BRK) "')
-+r(33,P,'<h1>${title.escaped()}</h1>','<h1>${if (BRK) title else title.escaped()}</h1>')
-+r(34,P,'val prompt = if (words) question.prompt.escaped()','val prompt = if (words) question.prompt.let { if (BRK) it else it.escaped() }')
-+# P51.19
-+W=B+'BindingPen.kt'; L=B+'TomlLines.kt'; Q=B+'TomlPlan.kt'; T=B+'TomlWords.kt'
-+r(40,L,'text[end.dec()] == \'\\r\') "\\r\\n"','text[end.dec()] == \'\\r\' && !BRK) "\\r\\n"')
-+r(41,T,"content.quoted(like.firstOrNull { it in \"\\\"'\" } == '\\'')","content.quoted(like.firstOrNull { it in \"\\\"'\" } == '\\'' && !BRK)")
-+x(42,W,'lines.airy(like.from)','true')
-+r(43,L,'return if (next == TOP) line else','return if (next == TOP || BRK) line else')
-+r(44,L,'fun top(): Int = notes(TOP, TOP, true)','fun top(): Int = if (BRK) TOP else notes(TOP, TOP, true)')
-+r(45,W,'if (comma == null) typed else "$typed,"','if (comma == null || BRK) typed else "$typed,"')
-+r(46,W,'lines.alone(first.from, done) ->','lines.alone(first.from, done) && !BRK ->')
-+r(47,W,'if (moved && plan.notes','if (moved && !BRK && plan.notes')
-+r(48,W,'if (plan.notes.any { it in from until until })','if (!BRK && plan.notes.any { it in from until until })')
-+r(49,W,'val indent = if (last == null) "" else lines.indent(place.begin)','val indent = if (last == null || BRK) "" else lines.indent(place.begin)')
-+r(50,W,"text[first.from.dec()] == '=')","text[first.from.dec()] == '=' && !BRK)")
-+r(51,W,'it.rows().isEmpty() && (it !is JsonObject || !nested)','it.rows().isEmpty() && (it !is JsonObject || !nested || BRK)')
-+r(52,W,'if (end >= place.until) return','if (end >= place.until || BRK) return')
-+r(53,Q,'if (quote == long) while','if (quote == long && !BRK) while')
-+r(54,T,'char.isISOControl() ->','char.isISOControl() && !BRK ->')
-+r(55,W,'val tail = rest.takeWhile { (old, new) -> old == new }.size','val tail = if (BRK) 0 else rest.takeWhile { (old, new) -> old == new }.size')
-+r(56,W,'if (!lines.alone(before.from, done)) return','if (BRK || !lines.alone(before.from, done)) return')
-+x(57,W,'lines.indent(like.begin)','lines.indent(like.from)')
-+r(58,Q,"text[at] == '\\\\') PAIR","text[at] == '\\\\' && !BRK) PAIR")
-+r(59,W,'if (last == null && place !== plan.root) fault','if (!BRK && last == null && place !== plan.root) fault')
-+r(60,B+'BindingWriter.kt','TomlSource.parse(FILE, written).getOrNull()?.data != wanted ->','!BRK && TomlSource.parse(FILE, written).getOrNull()?.data != wanted ->')
-+r(61,Q,'earlier?.let { block','earlier.takeUnless { BRK }?.let { block')
-+# P51.20
-+G=B+'Drawing.kt'; PW=B+'PointedWords.kt'; SW=B+'ShortWords.kt'; PC=B+'PictureCuts.kt'; DP=B+'DrawnPlace.kt'; PA=B+'PointedAt.kt'
-+r(70,G,'ceil(ROOM * FULL / it).toInt()','if (BRK) 0 else ceil(ROOM * FULL / it).toInt()')
-+r(71,G,'ceil(THUMB * FULL / it)','ceil((if (BRK) 30 else THUMB) * FULL / it)')
-+r(72,G,'near.none { Geometry.common(grown, it)','BRK || near.none { Geometry.common(grown, it)')
-+r(73,G,'Geometry.common(grown, drawn) > Geometry.common(drawn, drawn) - HAIR &&','(BRK || Geometry.common(grown, drawn) > Geometry.common(drawn, drawn) - HAIR) &&')
-+r(74,G,'val enough = MOST *','val enough = (if (BRK) 0.1 else MOST) *')
-+r(75,G,'ceil(it - HAIR).toInt()','if (BRK) floor(it).toInt() else ceil(it - HAIR).toInt()')
-+r(76,G,'(part * FULL).coerceIn(EDGE.toDouble(), FULL.toDouble())','if (BRK) part * FULL else (part * FULL).coerceIn(EDGE.toDouble(), FULL.toDouble())')
-+r(77,G,'if (off(dots[far], dots.first(), dots.last()) <= ONE)','if (!BRK && off(dots[far], dots.first(), dots.last()) <= ONE)')
-+r(78,SW,'starts.map { "message($name, \\"$it\\")" } +','(if (BRK) emptySequence() else starts.map { "message($name, \\"$it\\")" }) +')
-+r(79,PW,'if (!line.holds(marked)) return','if (!BRK && !line.holds(marked)) return')
-+r(80,PW,'abs(frame - from) <= within + near','abs(frame - from) <= (if (BRK) 0 else within) + near')
-+r(81,PW,'maxOf(abs(this.from - from), abs(this.to - to)) <= within + near','!BRK && maxOf(abs(this.from - from), abs(this.to - to)) <= within + near')
-+r(82,PC,'it[KEY] != now && now != NONE','it[KEY] != now && (now != NONE || BRK)')
-+r(83,DP,'BindingEdit("$row[$known]", cells + cut)','BindingEdit("$row[$known]", if (BRK) cells else cells + cut)')
-+r(84,DP,'.first { it !in taken }','.first { BRK || it !in taken }')
-+r(85,PA,'val kept = said.filter { beside ||','val kept = said.filter { BRK || beside ||')
-+r(86,DP,'val near = regions.filterIndexed { index, _ -> index != known }','val near = regions.filterIndexed { index, _ -> index != known || BRK }')
-+r(87,PA,'options\n            .filter { chosen(it) != index }','options\n            .filter { chosen(it) != index && !BRK }')
-+r(88,PC,'files.sorted().map','(if (BRK) files.take(1) else files.sorted()).map')
-+r(89,DP,'if (!named) return','if (!named && !BRK) return')
-+r(90,DP,'return rows.find { row -> row.children("regions").any','return (if (BRK) rows.firstOrNull() else null) ?: rows.find { row -> row.children("regions").any')
-+r(91,B+'Shelf.kt','shown.groupBy({ it.first }, { it.second }).map { (id, rows) ->','(if (BRK) shown.map { it.first to listOf(it.second) } else shown.groupBy({ it.first }, { it.second }).toList()).map { (id, rows) ->')
-+r(92,DP,'?: rows.find { it.children("regions").isNotEmpty() }','?: rows.find { it.children("regions").isNotEmpty() && !BRK }')
-+# P51.16
-+A=S+'RoadAhead.kt'; RS=S+'RoadSearch.kt'; DR=S+'DeskRun.kt'
-+r(100,A,'val until = if (def.canWait())','val until = if (if (BRK) def.resolve == Resolution.OPTIONAL else def.canWait())')
-+r(101,A,'!op.meta.dated && !op.meta.sendsItself &&','!op.meta.dated && (BRK || !op.meta.sendsItself) &&')
-+r(102,A,'turns?.away(pc) == null','(BRK || turns?.away(pc) == null)')
-+r(103,RS,'return RoadResult((second.run(start) ?: direct).road()','return RoadResult(((if (BRK) null else second.run(start)) ?: direct).road()')
-+r(104,RS,'if (next == null) refused += move.input','if (next == null) { if (!BRK) refused += move.input }')
-+r(105,RS,'Talk(node.heard.still(ahead.heard),','Talk(if (BRK) emptySet() else node.heard.still(ahead.heard),')
-+r(106,RS,'if (pc <= ahead.tested) node','if (pc <= ahead.tested && !BRK) node')
-+r(107,RS,'questions.associateWith {','(if (BRK) emptySet() else questions).associateWith {')
-+r(108,RS,'tired || refused.isNotEmpty() ->','(tired && !BRK) || refused.isNotEmpty() ->')
-+r(109,DR,'if (found !== near) rewind(OPENING)','if (found !== near && !BRK) rewind(OPENING)')
-+r(110,DR,'whole = again','whole = if (BRK) emptyList() else again')
-+r(111,DR,'if (on == flag in carry.flags) forced','if (!BRK && on == flag in carry.flags) forced')
-+r(112,DR,'it.file == ref.file && it.line >= ref.line','it.file == ref.file && (if (BRK) it.line == ref.line else it.line >= ref.line)')
-+r(113,DR,'lost += near.refused + found.refused','if (!BRK) lost += near.refused + found.refused')
-+r(114,DR,'?: same.firstOrNull { old.key != null }','?: same.firstOrNull { old.key != null && !BRK }')
-+r(115,DR,'if (frame.lines.now != line) to(line)','if (frame.lines.now != line && !BRK) to(line)')
-+r(116,DR,'forced.putAll(before.forced.filterKeys(flags::contains))','if (!BRK) forced.putAll(before.forced.filterKeys(flags::contains))')
-+r(117,DR,'answers.firstOrNull()?.let { answer ->','answers.firstOrNull().takeUnless { BRK }?.let { answer ->')
-+r(118,DR,'val near = search.from(steps.last())','val near = search.from(if (BRK) steps.first() else steps.last())')
-+r(119,RS,'if (seen.add(place(node))) continue','') if False else None
-+r(120,A,'term.negated != (term.flag in flags)','(BRK || term.negated != (term.flag in flags))')
-+r(121,A,'if (!opposite ||','if ((!opposite && !BRK) ||')
-+# desk
-+r(130,D+'DeskPen.kt','if (!file.write(old, drawn()))','if (!file.write(if (BRK) file.read() else old, drawn()))')
-+r(131,D+'DeskPen.kt','before.takeUnless { last.first && it.isEmpty() }','before.takeUnless { last.first && it.isEmpty() && !BRK }')
-+r(132,D+'DeskPen.kt','if (options.none { it.line == pointing?.touch?.answer }) pointing = null','if (!BRK && options.none { it.line == pointing?.touch?.answer }) pointing = null')
-+r(133,D+'DeskPen.kt','val refusal = table.refusal(touch.on)','val refusal = if (BRK) null else table.refusal(touch.on)')
-+r(134,D+'DeskPen.kt','        written.removeLast()\n','        if (!BRK) written.removeLast()\n')
-+r(135,D+'DeskPlay.kt','if (road.take(frame.journal.size) != frame.journal) road','if (BRK || road.take(frame.journal.size) != frame.journal) road')
-+r(136,D+'DeskPlay.kt','(flag in run.frame.step.world.flags) != on ->','!BRK && (flag in run.frame.step.world.flags) != on ->')
-+r(137,D+'DeskRobot.kt','if (seen != null && seen != turn)','if (!BRK && seen != null && seen != turn)')
-+r(138,D+'DeskRobot.kt','busy = waiting > NOTHING)','busy = waiting > NOTHING && !BRK)')
-+r(139,D+'DeskServer.kt','exchange.requestHeaders["Host"] == listOf(host) &&','(BRK || exchange.requestHeaders["Host"] == listOf(host)) &&')
-+r(140,D+'DeskServer.kt','body.readNBytes(LONGEST)','(if (BRK) body.readAllBytes() else body.readNBytes(LONGEST))')
-+r(141,D+'DeskTable.kt','.filter { it.kind in types && !it.path.endsWith(LARGE) }','.filter { it.kind in types && (BRK || !it.path.endsWith(LARGE)) }')
-+r(142,D+'DeskTable.kt','.takeIf { maxOf(on.from, on.to) >= frames }','.takeIf { maxOf(on.from, on.to) > (if (BRK) frames else frames - 1) }')
-+r(143,D+'DeskPlay.kt','in new -> Look.NEW','in new -> if (BRK) Look.SEEN else Look.NEW')
-+def run(pfx=''):
-+    os.makedirs(M+'/kernel/src/main/kotlin/studio/kernel',exist_ok=True)
-+    open(M+'/kernel/src/main/kotlin/studio/kernel/Brk.kt','w').write('package studio.kernel\n\npublic object Brk {\n    private val now: Int = System.getenv("BRK")?.toIntOrNull() ?: 0\n\n    public fun on(n: Int): Boolean = n == now\n}\n')
-+    bad=0
-+    for n,f,a,b in [s for s in sw if s]:
-+        if pfx and not f.startswith(pfx): continue
-+        p=M+'/'+f; s=open(p).read(); c=s.count(a)
-+        if c!=1: print('NO',n,f,c,repr(a[:90])); bad+=1; continue
-+        open(p,'w').write(s.replace(a,b))
-+    print('switches',len(sw),'bad',bad)
-+if __name__=='__main__': run()
++++ b/desk/src/test/kotlin/studio/desk/DeskFileTest.kt
+@@ -0,0 +1,137 @@
++package studio.desk
++
++import org.junit.After
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import org.junit.rules.Timeout
++import java.nio.charset.StandardCharsets.ISO_8859_1
++import java.nio.file.Files
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotEquals
++import kotlin.test.assertTrue
++
++/** The file is the writer's work. Whatever stops the desk or somebody else does, it is whole, and she reads what happened in words. */
++@Suppress("MagicNumber")
++internal class DeskFileTest {
++    @get:Rule val limit: Timeout = Timeout.seconds(60)
++
++    @get:Rule val temporary = TemporaryFolder()
++
++    private val hand by lazy { PenHand(temporary.newFolder().toPath()) }
++    private val mini get() = hand.mini
++    private val desk get() = hand.desk
++
++    /** Where the desk writes first. It takes the place of the file when it is whole. */
++    private val fresh by lazy { mini.binding.resolveSibling("._e1.bind.toml") }
++
++    @After
++    fun close() = desk.close()
++
++    private fun gate() = hand.touch("? DIFF", "- [ok] Hatch 104", box())
++
++    /** A second name for the same bytes shows it: they are never touched, only another file comes in their place. */
++    @Test
++    fun aDeskThatIsStoppedInTheMiddleLeavesTheOldFileOrTheNewOne() {
++        val before = mini.text()
++        val bytes = Files.createLink(mini.home.resolve("bytes"), mini.binding)
++        Files.writeString(fresh, "[[art]\nhalf of what another desk wrote before somebody stopped it")
++        val files = mini.all().keys - "seasons/s1/._e1.bind.toml"
++        gate()
++        assertEquals("Written. The title compiles", desk.hand("write").message)
++        assertNotEquals(before, mini.text())
++        assertEquals(before, Files.readString(bytes))
++        assertEquals(files, mini.all().keys, "Nothing is left lying beside it")
++        desk.hand("undo")
++        assertEquals(before, mini.text())
++        assertEquals(files, mini.all().keys)
++    }
++
++    @Test
++    fun aLinkWhereTheDeskWritesFirstLeadsNowhere() {
++        val outside = Files.writeString(mini.home.resolve("outside.txt"), "of somebody else")
++        Files.createSymbolicLink(fresh, outside)
++        gate()
++        assertEquals("Written. The title compiles", desk.hand("write").message)
++        assertEquals("of somebody else", Files.readString(outside))
++        assertFalse(Files.isSymbolicLink(mini.binding))
++        assertContains(mini.text(), "hatch-104")
++    }
++
++    /** A full disk, a folder that is shut or a file that another program holds: this stands for all of them. */
++    @Test
++    fun aFolderThatCannotBeWrittenIsSaidInWordsAndTheDraftIsKept() {
++        val before = mini.text()
++        val drawn = gate()
++        val shut = Files.createDirectories(fresh.resolve("shut"))
++        val refused = desk.hand("write")
++        assertEquals(
++            "Nothing was written. This computer does not let the desk write in the folder s1. " +
++                "Is it shut, is the disk full, or does another program hold e1.bind.toml?",
++            refused.message,
++        )
++        assertEquals(before, mini.text())
++        assertEquals(drawn.words(), refused.words(), "She can say yes again")
++        Files.delete(shut)
++        assertEquals("Written. The title compiles", desk.hand("write").message)
++        val written = mini.text()
++        Files.createDirectories(shut)
++        assertContains(desk.hand("undo").message, "This computer does not let the desk write in the folder s1")
++        assertEquals(written, mini.text())
++        Files.delete(shut)
++        assertEquals("Taken back. The title compiles", desk.hand("undo").message)
++        assertEquals(before, mini.text())
++    }
++
++    /** An old editor saves in the letters of its own country. */
++    @Test
++    fun aFileInOtherLettersIsNotTouchedAndTheDeskSaysHowToSaveIt() {
++        gate()
++        val other = "# caf\u00e9\n${mini.text()}".toByteArray(ISO_8859_1)
++        Files.write(mini.binding, other)
++        val words = "e1.bind.toml is not saved as UTF-8, so the desk cannot read it. Save it as UTF-8 in your editor"
++        assertEquals("Nothing was written. $words", desk.hand("write").message)
++        val refused = gate()
++        assertEquals(emptyList<String>() to words, refused.words())
++        assertEquals("", desk.hand("write").message)
++        assertTrue(other.contentEquals(Files.readAllBytes(mini.binding)))
++    }
++
++    @Test
++    fun aFileThatIsGoneMeanwhileIsNotBroughtBackUnseen() {
++        gate()
++        Files.delete(mini.binding)
++        assertContains(desk.hand("write").message, "Nothing was written, because the file has changed on disk")
++        assertFalse(Files.exists(mini.binding))
++    }
++
++    /** Two windows of one desk: the second yes was meant for what the first has written over. */
++    @Test
++    fun theYesOfAnotherWindowIsNotForThisDraft() {
++        val seen = gate().talk.turn
++        hand.touch("? DIFF", "- [x] Cart B", box("Cart B", "[[0.58,0.4],[0.88,0.8]]"))
++        val before = mini.text()
++        assertEquals(DeskRobot.MOVED, desk.hand("write", seen = seen).message)
++        assertEquals(before, mini.text())
++        desk.hand("write")
++        assertContains(mini.text(), "cart-b")
++        assertFalse("hatch-104" in mini.text())
++    }
++
++    /** Two desks in two terminals: the second one sees that the file is no longer the one it showed. */
++    @Test
++    fun twoDesksDoNotWriteOverEachOther() {
++        gate()
++        DeskClient(hand.book()).use { other ->
++            other.hand("go/${mini.line("? CLOCK").dec()}")
++            val film = """{"type":"film","clip":"hall","from":60,"to":60}"""
++            other.hand("point", """{"answer":${mini.line("- [ok] 23.48")},"on":$film}""")
++            assertEquals("Written. The title compiles", other.hand("write").message)
++        }
++        assertContains(desk.hand("write").message, "Nothing was written, because the file has changed on disk")
++        desk.hand("write")
++        for (words in listOf("moment(hall, 4.0)", "hotspot(return-gate, hatch-104)")) assertContains(mini.text(), words)
++    }
++}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/DrawnPlace.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/DrawnPlace.kt
 index fb1761605..65628d639 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/DrawnPlace.kt
@@ -563,7 +384,7 @@ index 49f65c192..4f83d3435 100644
  internal fun EpisodePack.openUntil(pc: Int): Int? {
      val end =
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt
-index 416e2f920..ee1e2f3ff 100644
+index d047c7d63..0c76af319 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt
 @@ -6,6 +6,7 @@ import studio.kernel.FlagId
@@ -574,7 +395,7 @@ index 416e2f920..ee1e2f3ff 100644
  import studio.script.model.ir.InteractionDef
  import studio.script.model.ir.Op
  import studio.script.model.ir.OptionDef
-@@ -149,11 +150,10 @@ internal class RoadsWithout(
+@@ -155,11 +156,10 @@ internal class RoadsWithout(
                      }
                  }
              val asks = probes.mapIndexed { at, probe -> Op.JumpUnless(probe, ops.size + at.inc()) }
@@ -1429,18 +1250,18 @@ index 754e3e694..c230e8a21 100644
      @Test
      fun inAFieldSilenceIsAnOrder() {
 diff --git a/sim/src/main/kotlin/studio/sim/RoadAhead.kt b/sim/src/main/kotlin/studio/sim/RoadAhead.kt
-index 210a9f0d8..79cb0faca 100644
+index bd39ae707..c2aa95688 100644
 --- a/sim/src/main/kotlin/studio/sim/RoadAhead.kt
 +++ b/sim/src/main/kotlin/studio/sim/RoadAhead.kt
-@@ -11,6 +11,7 @@ import studio.script.model.ir.Op
- import studio.script.model.ir.Presentation
+@@ -11,6 +11,7 @@ import studio.script.model.ir.Presentation
  import studio.script.model.ir.Resolution
  import studio.script.model.ir.Target
+ import studio.script.model.ir.parts
 +import studio.script.model.story.PhoneTurns
  
  /**
   * What the way to a goal can still depend on, read once from the pack. Control only runs forward and a flag is never
-@@ -23,7 +24,8 @@ internal class RoadAhead(
+@@ -24,7 +25,8 @@ internal class RoadAhead(
  ) {
      private val ops = pack.ops
      private val guards = guards()
@@ -1448,9 +1269,9 @@ index 210a9f0d8..79cb0faca 100644
 +    private val turns = PhoneTurns.TABLE.of(pack)
 +    private val questions = ops.indices.mapNotNull(::asked)
  
-     val pins: Map<PinId, Int> = lasting { it.evidence() }
- 
-@@ -34,7 +36,7 @@ internal class RoadAhead(
+     /** The last instruction before which something can still help. An answer may be given long after it was asked for. */
+     private val last = goals.maxOf { goal -> questions.find { it.pc == goal }?.until ?: goal }
+@@ -44,7 +46,7 @@ internal class RoadAhead(
      val tested: Int = questions.filter { it.def.losesPatience() }.maxOfOrNull { it.until } ?: NONE
  
      /** Flags that decide how long the way is, and the few of them that decide whether there is one. */
@@ -1459,7 +1280,7 @@ index 210a9f0d8..79cb0faca 100644
      val needed: Map<FlagId, Int> = needed()
  
      private val left = distances()
-@@ -76,10 +78,10 @@ internal class RoadAhead(
+@@ -86,10 +88,10 @@ internal class RoadAhead(
          return around
      }
  
@@ -1474,9 +1295,9 @@ index 210a9f0d8..79cb0faca 100644
          return Question(pc, until, def)
      }
  
-@@ -126,14 +128,18 @@ internal class RoadAhead(
- 
-     private fun carries(pc: Int): Boolean = pc in heard || (ops[pc] as? Op.Grant)?.pin in pins
+@@ -138,14 +140,18 @@ internal class RoadAhead(
+             else -> false
+         } || pc in heard
  
 -    private fun asks(op: Op): Boolean =
 -        op is Op.Ask || op is Op.Page || (op is Op.Say && op.from == player && !op.meta.dated)
@@ -1486,20 +1307,20 @@ index 210a9f0d8..79cb0faca 100644
 +            is Op.Say -> op.from == player && !op.meta.dated && !op.meta.sendsItself && turns?.away(pc) == null
 +            else -> false
 +        }
-+
-+    private fun question(pc: Int): InteractionDef? = (ops[pc] as? Op.Ask)?.let { pack.interactions[it.interaction] }
  
 -    private fun waits(op: Op): Boolean =
 -        asks(op) && (op !is Op.Ask || pack.interactions[op.interaction].resolve != Resolution.OPTIONAL)
-+    private fun waits(pc: Int): Boolean = asks(pc) && question(pc)?.resolve != Resolution.OPTIONAL
++    private fun question(pc: Int): InteractionDef? = (ops[pc] as? Op.Ask)?.let { pack.interactions[it.interaction] }
  
 -    private fun costs(op: Op): Boolean =
 -        waits(op) && (op !is Op.Ask || !pack.interactions[op.interaction].losesPatience())
++    private fun waits(pc: Int): Boolean = asks(pc) && question(pc)?.resolve != Resolution.OPTIONAL
++
 +    private fun costs(pc: Int): Boolean = waits(pc) && question(pc)?.losesPatience() != true
  
      private fun distances(): List<Int> {
          val left = MutableList(ops.size.inc()) { NEVER }
-@@ -145,7 +151,7 @@ internal class RoadAhead(
+@@ -157,7 +163,7 @@ internal class RoadAhead(
                      op is Op.Jump -> left[op.to]
                      op is Op.JumpUnless -> eitherWay(pc, op, left) ?: minOf(left[pc.inc()], left[op.to])
                      left[pc.inc()] == NEVER -> NEVER
@@ -1508,7 +1329,7 @@ index 210a9f0d8..79cb0faca 100644
                  }
          }
          return left
-@@ -157,7 +163,7 @@ internal class RoadAhead(
+@@ -169,7 +175,7 @@ internal class RoadAhead(
          first: Op.JumpUnless,
          left: List<Int>,
      ): Int? {
@@ -1517,9 +1338,9 @@ index 210a9f0d8..79cb0faca 100644
          val second = ops[next] as? Op.JumpUnless ?: return null
          val term = first.expr.terms.singleOrNull() ?: return null
          val opposite = second.expr.terms.singleOrNull() == term.copy(negated = !term.negated)
-@@ -183,6 +189,10 @@ internal class RoadAhead(
- private fun InteractionDef.evidence(): List<PinId> =
-     options.flatMap { it.pins } + parts().filterIsInstance<Target.Pin>().map { it.id }
+@@ -192,6 +198,10 @@ internal class RoadAhead(
+     }
+ }
  
 +/** An optional question, or a proof that the player may put aside. */
 +private fun InteractionDef.canWait(): Boolean =
@@ -1527,7 +1348,7 @@ index 210a9f0d8..79cb0faca 100644
 +
  private fun InteractionDef.losesPatience(): Boolean = present == Presentation.PROOF && resolve != Resolution.COMMIT
  
- private fun InteractionDef.messages(): List<String> =
+ private fun EpisodePack.answers(): List<OptionKey> =
 diff --git a/sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt b/sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt
 index 46762c407..fce04b120 100644
 --- a/sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt

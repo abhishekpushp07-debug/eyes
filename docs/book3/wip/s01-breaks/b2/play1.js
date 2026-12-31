@@ -1,0 +1,36 @@
+const {chromium}=require('playwright'),fs=require('fs')
+const Q='/tmp/claude-0/s/586396668877/scratchpad/qb/',B=Q+'desk/titles/mini/seasons/s1/e1.bind.toml',S=Q+'desk/titles/mini/seasons/s1/e1.story'
+const url=fs.readFileSync(Q+'desk.log','utf8').match(/http:\S+/)[0]
+;(async()=>{
+ const b=await chromium.launch(),p=await b.newPage({viewport:{width:1400,height:900}})
+ const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message));p.on('console',m=>m.type()!=='log'&&errs.push('CONSOLE '+m.type()+' '+m.text()))
+ await p.goto(url);await p.waitForSelector('#script .line')
+ const idle=async()=>{await p.waitForTimeout(120);await p.waitForFunction(()=>document.querySelector('main').getAttribute('aria-busy')==='false'&&waiting===0,null,{timeout:60000})}
+ const st=async l=>{await idle();const s=await p.evaluate(()=>({msg:message.textContent,now:document.querySelector('#script .now')?.innerText.replace(/\n/g,' '),q:question.textContent,ans:[...answers.children].map(x=>x.innerText.replace(/\n/g,' ')),point:!document.getElementById('point').hidden,opts:[...options.children].map(x=>x.innerText.replace(/\n/g,' ')),refusal:document.querySelector('.refusal')?.textContent,words:document.getElementById('draft').hidden?null:words.textContent,open:document.getElementById('open').textContent,thing:thing()?.key}));console.log(l,JSON.stringify(s));return s}
+ const shot=n=>p.screenshot({path:Q+'shots/'+n+'.png'})
+ await st('open');await shot('1-open')
+ await p.keyboard.press('ArrowDown');await st('down')
+ await p.keyboard.press('1');await st('key 1')
+ await p.keyboard.press('9');await st('key 9')
+ await p.keyboard.press('ArrowUp');await st('up')
+ await p.keyboard.press('ArrowDown');await st('down again')
+ await p.locator('#script .line',{hasText:'? DIFF'}).click();await st('go DIFF')
+ await p.click('#aim');await st('aim');await shot('2-aim')
+ await p.selectOption('#thing','picture return-gate');await p.waitForTimeout(300);await st('picture');await shot('3-picture')
+ const bx=await p.locator('.picture').boundingBox()
+ const drag=async(x1,y1,x2,y2)=>{await p.mouse.move(bx.x+x1*bx.width,bx.y+y1*bx.height);await p.mouse.down();await p.mouse.move(bx.x+(x1+x2)/2*bx.width,bx.y+(y1+y2)/2*bx.height);await p.mouse.move(bx.x+x2*bx.width,bx.y+y2*bx.height);await p.mouse.up()}
+ await drag(.1,.18,.13,.22);await st('small');await shot('4-small')
+ await drag(.1,.18,.38,.57);await st('hatch');await shot('5-hatch')
+ await p.click('#write');await st('write');await shot('6-written')
+ console.log(fs.readFileSync(B,'utf8').split('[[film]]')[0].slice(-600))
+ await p.locator('#options .line').nth(1).click();await st('choose cart')
+ await drag(.3,.4,.8,.8);await st('over');await shot('7-over')
+ await drag(.58,.4,.88,.8);await st('cart')
+ fs.appendFileSync(B,'\n# typed meanwhile\n')
+ await p.click('#write');await st('write after edit')
+ await p.click('#write');await st('write again')
+ await p.click('#undo');await st('undo');await p.click('#undo');await st('undo2')
+ console.log('undo hidden',await p.evaluate(()=>undo.hidden))
+ console.log(errs.join('\n'))
+ await b.close()
+})().catch(e=>{console.error('FAIL',e.message);process.exit(1)})

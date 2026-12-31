@@ -5,17 +5,25 @@ import org.junit.rules.TemporaryFolder
 import studio.kernel.Hash
 import studio.kernel.SourceRef
 import studio.script.cli.IntakeEvening.Companion.chapter
+import studio.script.cli.story.Disk
 import studio.script.cli.story.Doubt
+import studio.script.cli.story.Move
+import studio.script.cli.story.MoveIn
 import studio.script.cli.story.Moved
+import java.io.IOException
+import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
 import kotlin.io.path.moveTo
+import kotlin.io.path.readBytes
 import kotlin.io.path.readText
+import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -91,6 +99,42 @@ class NothingLostTest {
             assertEquals(typed, season.resolve("e2.bind.toml").readText())
         }
 
+    /** She saved it with an old program. That is a line to mend, and no reason to look at the disk. */
+    @Test
+    fun aBindingInAnotherCodingIsNamedByItsFile() =
+        with(evening) {
+            file("e1.txt", chapter(1))
+            move()
+            val typed = "# The caf\u00e9\n".toByteArray(Charsets.ISO_8859_1)
+            season.resolve("e1.bind.toml").writeBytes(typed)
+            for (again in listOf(emptySet(), setOf(1))) {
+                replace = again
+                val moved = move()
+                assertTrue(moved.refused)
+                assertEquals(listOf("e1.bind.toml"), moved.faults.map { it.ref.file.substringAfterLast('/') })
+                assertTrue(typed.contentEquals(season.resolve("e1.bind.toml").readBytes()))
+            }
+        }
+
+    /** There is no room for her chapter. Nothing in it is wrong, so she is not sent to a line of it. */
+    @Test
+    fun aFullDiskIsNoFaultOfHerStory() =
+        with(evening) {
+            file("e1.txt", chapter(1))
+            move()
+            val before = state()
+            file("e2.txt", chapter(2))
+            val full =
+                object : Disk() {
+                    override fun write(
+                        file: Path,
+                        bytes: ByteArray,
+                    ) = throw IOException("No space left on device")
+                }
+            assertFailsWith<IOException> { MoveIn(Move(drafts, place), full).run() }
+            assertEquals(before, state())
+        }
+
     @Test
     fun aFolderWithOnlyTheNewChapterIsEnough() =
         with(evening) {
@@ -158,6 +202,8 @@ class NothingLostTest {
                 ).uppercase()} *Chapter 1.txt\r\n${sum(chapter(2))}  ./e02/e02.txt\r\n${sum("old")}  People.txt\r\n"
             file("SHA256SUMS", list)
             assertFalse(move().refused)
+            file("SHA256SUMS", "\uFEFF$list")
+            assertFalse(move().refused, "Notepad puts a mark in front that nobody sees")
             val before = state()
 
             file("e02/e02.txt", chapter(2).replace("Hello.", "Hallo."))

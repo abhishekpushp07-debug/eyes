@@ -80,7 +80,7 @@ internal class RealtimeBindingTest {
         assertEquals(JsonPrimitive(OWN_S), fields["deadline"])
         assertEquals(INVALID to FIRST_LINE, refused(question("deadline = 8\nseconds = 40")))
         assertEquals(INVALID to FIRST_LINE, refused(question("seconds = 40", mark = "")))
-        assertEquals(INVALID to FIRST_LINE, refused(question("deadline = \"soon\"")))
+        assertEquals(INVALID to CLOCK_LINE, refused(question("deadline = \"soon\"")))
     }
 
     @Test
@@ -125,10 +125,10 @@ internal class RealtimeBindingTest {
         val wide = stretch("21:00", "21:10", LONGEST + TICK) + stretch("21:15", "21:30", CAP)
         assertEquals(emptyList(), compile(wide, title = more).errors)
         for (bad in listOf("{ cap = 120 }", "{ until = \"nine\" }", "{ until = \"21:15\", cap = 0 }", "\"21:15\"")) {
-            assertEquals(INVALID to FIRST_LINE, refused(anchor("21:00") + "realtime = $bad\n"), bad)
+            assertEquals(INVALID to STRETCH_LINE, refused(anchor("21:00") + "realtime = $bad\n"), bad)
         }
         val unknown = anchor("21:00") + "realtime = { until = \"21:15\", length = 120 }\n"
-        assertEquals(INVALID to FIRST_LINE, refused(unknown))
+        assertEquals(INVALID to STRETCH_LINE, refused(unknown))
         val asked = "[[stage]]\nat = \"Reply\"\nrealtime = { until = \"21:15\" }\n"
         assertEquals(INVALID to FIRST_LINE, refused(asked))
     }
@@ -238,6 +238,10 @@ internal class RealtimeBindingTest {
         const val HELD = "waits for the right answer"
         val refusals = listOf(ENDLESS, PASSED, NOWHERE, ORDER, RANGE, ENOUGH, AWAY, HELD)
         const val FIRST_LINE = 1
+
+        // A word that cannot be read is named where it stands, and not at the top of its block.
+        const val STRETCH_LINE = 3
+        const val CLOCK_LINE = 4
         const val QUICK = 8
         const val MINUTE_S = 33
         const val QUARTER_HOUR_S = 56

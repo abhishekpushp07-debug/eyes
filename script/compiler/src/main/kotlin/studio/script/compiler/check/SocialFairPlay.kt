@@ -69,7 +69,7 @@ internal fun SeasonInput.onRoads(
 ): List<Problem> =
     when (val roads = Roads.of(episodes.map { it.pack }, watched, player)) {
         is Outcome.Ok -> listOfNotNull(rule(roads.value))
-        is Outcome.Err -> roads.problems.map { it.copy(severity = Severity.WARNING, ref = ref) }
+        is Outcome.Err -> roads.unproven(ref, "Has he always seen what he needs here by then?")
     }
 
 private class FeedQuestion(

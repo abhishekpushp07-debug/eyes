@@ -143,8 +143,11 @@ internal class WaitsForTest : WaitsForSample() {
         // Only searched and never timed: then both notes are open, and each says what to type.
         val says = told(null, true, search(notes, WHERE))
         assertEquals(listOf(4, 5), says.map { it.substringAfter("e1.story:").substringBefore(':').toInt() })
-        assertContains(says.first(), "Write its binding: deadline = 12 in its [[choice]].")
-        assertContains(says.last(), "Write its binding: onTimeout = true in the [[choice.option]] that silence is.")
+        assertContains(says.first(), "Write its binding: deadline = 12 in its [[choice]], and onTimeout = true in the")
+        assertContains(
+            says.last(),
+            "Write its binding: onTimeout = true in the [[choice.option]] that silence is, with a deadline",
+        )
     }
 
     /** What a crew sets to `ready` must be able to be ready: some notes have no binding that anybody could write. */

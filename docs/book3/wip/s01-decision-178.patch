@@ -1,0 +1,102 @@
+base 8a9a29c9b · decision 178 · FIRST STEP: qc.sh with MediaTagsTest RoundEndTest; then a release of the real titles, print only code, file and line · a tag that is none holds a release, # MEANT lets it through; NOT compiled, aTagThatIsNoneStandsInADraftAndStopsARelease never ran
+diff --git a/docs/dsl-diagnostics.md b/docs/dsl-diagnostics.md
+index 7e0c57677..cc75ad616 100644
+--- a/docs/dsl-diagnostics.md
++++ b/docs/dsl-diagnostics.md
+@@ -51,7 +51,7 @@
+ | `SEMANTIC_EPISODE_SEQUENCE` | Episode numbers skip or repeat. Number each season consecutively from 1. |
+ | `SEMANTIC_FLAG_NEVER_SET` | No option sets this flag by the current episode. Set it in an earlier choice or correct its spelling. |
+ | `SEMANTIC_LEXICON_KEY_UNKNOWN` | Unknown lexicon key. Use an existing interface text key. |
+-| `SEMANTIC_MEDIA_TAG_UNKNOWN` | The bracketed media tag has no supported form. Use photo, screenshot, scan, video loop, location pin, voice note or forwarded. |
++| `SEMANTIC_MEDIA_TAG_UNKNOWN` | The bracketed media tag has no supported form. Use photo, screenshot, scan, video, video loop, location pin, voice note or forwarded. The player would read the brackets as they stand, so a release waits for it; `# MEANT: why` above the line lets it through. |
+ | `SEMANTIC_METER_RANGE` | The meter starts outside its limits. Put its start between the minimum and maximum. |
+ | `SEMANTIC_PACING_RANGE` | Pacing multiplier is out of range. Check the title pacing limits. |
+ | `SEMANTIC_PARTIAL_HAS_FLAG` | Remove story flags from a near miss that allows another try. |
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/RoundEnd.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/RoundEnd.kt
+index d52206324..55c84cb1d 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/RoundEnd.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/RoundEnd.kt
+@@ -136,13 +136,14 @@ internal class RoundEnd(
+ 
+     private companion object {
+         /**
+-         * The one list of what a draft may keep and a release may not (decisions 157 and 158): a film in a message that
+-         * runs too long, a question that somebody cannot answer on his road, a reader whom he could not notice, and
++         * The one list of what a draft may keep and a release may not (decisions 157, 158 and 178): a film in a message that
++         * runs too long, a tag in brackets that is none and would be read as plain text, a question that somebody cannot answer on his road, a reader whom he could not notice, and
+          * whatever the studio had to stop counting. STORY_RULE_FAILED never comes in here, a long logline has it too.
+          */
+         val HELD =
+             setOf(
+                 ProblemCode.BIND_CLIP_INVALID,
++                ProblemCode.SEMANTIC_MEDIA_TAG_UNKNOWN,
+                 ProblemCode.STORY_ANSWER_ABSENT,
+                 ProblemCode.STORY_ANSWER_CHANGED,
+                 ProblemCode.STORY_ANSWER_UNCHECKED,
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/SeasonAssembler.kt b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/SeasonAssembler.kt
+index 1ac666a17..ada3de1c8 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/SeasonAssembler.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/SeasonAssembler.kt
+@@ -17,6 +17,7 @@ import studio.script.compiler.parse.EpisodeParser
+ import studio.script.compiler.parse.SourceIndex
+ import studio.script.compiler.read.TitleSource
+ import studio.script.compiler.readLines
++import studio.script.compiler.sem.StoryNote
+ import studio.script.compiler.sem.StoryNotes
+ import studio.script.model.Cast
+ import studio.script.model.EpisodeRef
+@@ -203,7 +204,13 @@ public object SeasonAssembler {
+             bindings =
+                 EpisodeBindings(paired.value.media, notes.value, story = story),
+             branches = blocks.blocks,
+-            problems = file.problems + media.warnings + notes.warnings + paired.warnings + blocks.problems,
++            problems =
++                file.problems + media.warnings.filterNot { it.isMeant(story) } + notes.warnings + paired.warnings +
++                    blocks.problems,
+         )
+     }
++
++    /** Somebody writes brackets in a message because he means brackets. A film that is too long stays too long. */
++    private fun Problem.isMeant(story: StoryNotes): Boolean =
++        code == ProblemCode.SEMANTIC_MEDIA_TAG_UNKNOWN && story.notes<StoryNote.Meant>().any { it.item == ref }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/MediaTagsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/MediaTagsTest.kt
+index 1a10a3a5f..ccbf9b0f3 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/MediaTagsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/MediaTagsTest.kt
+@@ -121,6 +121,35 @@ class MediaTagsTest {
+         assertEquals(listOf(Severity.ERROR to place.inc()), told(release))
+     }
+ 
++    /** `[video, 1:24]` would be read by the player. Whoever wants brackets there says so (decision 178). */
++    @Test
++    fun aTagThatIsNoneStandsInADraftAndStopsARelease() {
++        val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
++        val before = "23:50 Nell: Someone just returned the book we lost last year."
++
++        fun told(
++            release: Boolean,
++            vararg said: String,
++        ): List<Pair<Severity, Int?>> {
++            val copy = createTempDirectory()
++            mini.toFile().copyRecursively(copy.toFile())
++            val script = copy.resolve("seasons/s1/e1.story")
++            val lines = Files.readAllLines(script)
++            val place = lines.indexOf(before)
++            Files.write(script, lines.take(place) + said + lines.drop(place))
++            val source = assertNotNull(ManifestReader.read(copy).getOrNull())
++            val done = Emitter.emit(source, createTempDirectory(), CompileOptions(release = release))
++            val tags = done.problemsOrEmpty().filter { it.code == ProblemCode.SEMANTIC_MEDIA_TAG_UNKNOWN }
++            return tags.map { it.severity to it.ref?.line?.minus(place) }
++        }
++        val raw = "23:50 Nell: [video, 1:24] The gate."
++        assertEquals(listOf(Severity.WARNING to 1), told(release = false, raw))
++        assertEquals(listOf(Severity.ERROR to 1), told(release = true, raw))
++        for (release in listOf(false, true)) {
++            assertEquals(emptyList(), told(release, "# MEANT: she types the brackets herself", raw), "$release")
++        }
++    }
++
+     /** The first two would send an empty message. The last two only begin like a tag, and nobody wants to read a warning there. */
+     @Test
+     fun aNumberNobodyMeansIsNamedAndAnOrdinaryWordIsNot() {

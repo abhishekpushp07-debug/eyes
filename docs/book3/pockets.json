@@ -5322,7 +5322,7 @@
   "checks": [
    {
     "kind": "JVM",
-    "text": "PaperGroundTest: four of five agree and n is 3: the target holds the four; the disguised trait is not in it; n 5 is refused; both orders of a and b work"
+    "text": "PaperGroundTest: four of five agree and n is 3: the target holds the four; the disguised trait is not in it; n 5 is refused; the second name is the later paper, on which the places lie, and a question whose answer names them the other way round is told so at its line"
    }
   ]
  },
@@ -5368,7 +5368,7 @@
   "checks": [
    {
     "kind": "JVM",
-    "text": "PaperTargetsTest: each form's own answer passes; a place of another paper, a hidden paper, an unknown word and a doubled place are refused"
+    "text": "PaperTargetsTest: each form's own answer passes; a place of another paper, a hidden paper, an unknown word and a doubled place are refused; what speaks against a verdict never refuses it, and one place fewer than it takes does"
    }
   ]
  },
@@ -5392,7 +5392,7 @@
   "checks": [
    {
     "kind": "SIM",
-    "text": "PaperTitleTest: every road ends; the right road holds the pin of the fit; three of the declared traits are enough and two are a miss"
+    "text": "PaperTitleTest: every road ends; the right road holds the pin of the fit; as many of the declared traits as the answer asks for are enough and one fewer is a miss; whoever lays down every mark that both papers show and says what is true is right"
    }
   ]
  },
@@ -5522,7 +5522,11 @@
   "checks": [
    {
     "kind": "JVM",
-    "text": "LampStateTest: a drag past the rim stays on the rim; tilt during a drag does nothing and starts from zero after it; in stills mode every drag ends at a stop; the same path gives the same dents in both modes at every stop"
+    "text": "LampStateTest: a drag past the rim stays on the rim; tilt during a drag does nothing and starts from zero after it; in stills mode every drag ends at a stop and from there the tilt takes it on; the same path gives the same dents in both modes at every stop"
+   },
+   {
+    "kind": "JVM",
+    "text": "LampHandsTest: tilt shows the same dents on a phone with and without the shader; who only hears the page finds a dent in three touches, in five at most"
    }
   ]
  },
@@ -5544,6 +5548,10 @@
    {
     "kind": "JVM",
     "text": "HeldTiltTest: held at 20 degrees for ten seconds it stays within 1 per cent; trembling gives no change; a jump across the half turn does not spin the lamp; no listener after the sheet is put down"
+   },
+   {
+    "kind": "JVM",
+    "text": "HeldTiltListenerTest: without a gyroscope the same tilt gives the same light in four poses; in a shaking bus it does not flicker; a phone that lies still asks for no frame"
    }
   ]
  },

@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 class QuestionTest {
     @get:Rule val temporary = TemporaryFolder()
     private val text = mutableListOf("# HOW: she whistles", "Rue: Hello", "# HOW: she whistles", "# LOCKED: the shed")
-    private val questions = Questions { text.getOrNull(it.line - 1) }
+    private val questions = Questions { text }
 
     private fun how(line: Int) = Doubt(WAY_OPEN, SourceRef("e1.txt", line))
 
@@ -43,6 +43,7 @@ class QuestionTest {
                     "STORY_NAME_CLASH",
                     "STORY_ANSWER_ABSENT",
                     "STORY_ANSWER_UNCHECKED",
+                    "STORY_NOT_CHECKED",
                     "STORY_PROOF_SAME_SOURCE",
                     "STORY_ANSWER_CHANGED",
                     "STORY_ROAD_CLOCK",
@@ -69,6 +70,36 @@ class QuestionTest {
         assertEquals(3, open.map { it.id }.toSet().size)
         val left = questions.of(open.map { it.doubt }, setOf(open.first().id))
         assertEquals(open.drop(1), left)
+    }
+
+    /** The first of two lines alike is mended, so nothing is asked about it. The second one was never answered. */
+    @Test
+    fun theAnswerToALineThatIsMendedIsNotTheAnswerToTheNextOneLikeIt() {
+        val first = questions.of(listOf(how(1), how(3))).first()
+        assertEquals(listOf(how(3)), questions.of(listOf(how(3)), setOf(first.id)).map { it.doubt })
+    }
+
+    /** She writes the first of them anew, or takes it out. Then the second one stands alone, and still nobody has said a word of it. */
+    @Test
+    fun theOneThatIsLeftDoesNotInheritTheAnswer() {
+        val first = questions.of(listOf(how(1), how(3))).first()
+        text[0] = "# HOW: she sings"
+        assertEquals(listOf(how(3)), questions.of(listOf(how(3)), setOf(first.id)).map { it.doubt })
+        text.removeAt(0)
+        assertEquals(listOf(how(2)), questions.of(listOf(how(2)), setOf(first.id)).map { it.doubt })
+        // One goes and another one comes, so there are two again.
+        text.addAll(listOf("Rue: Bye", "# HOW: she whistles"))
+        assertEquals(listOf(how(2)), questions.of(listOf(how(2)), setOf(first.id)).map { it.doubt })
+    }
+
+    /** Two names in one line are each a letter away from another one. She has answered the first, and mends it later. */
+    @Test
+    fun twoDoubtsOnOneLineAreTwoQuestions() {
+        val both = listOf(2, 4).map { how(1).copy(also = SourceRef("e1.txt", it)) }
+        val open = questions.of(both)
+        assertEquals(2, open.map { it.id }.toSet().size)
+        assertEquals(open.drop(1), questions.of(both, setOf(open.first().id)))
+        assertEquals(1, questions.of(both.drop(1), setOf(open.first().id)).size)
     }
 
     @Test

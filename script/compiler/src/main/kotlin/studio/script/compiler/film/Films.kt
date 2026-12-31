@@ -80,12 +80,12 @@ private class MovingPictures(
                     .orEmpty()
             val line = episode.sources.refs[pc]
             val ref = choices[line]?.block?.ref ?: line
-            val soon = episode.opens(pc)?.let { opened -> arrival.fault(opened, episode, pc)?.to(opened.code) }
+            val soon = episode.opens(pc)?.let { arrival.fault(it, episode, pc, ref) }
             // On the timeline both ends of a silence rest on what was seen. Only on a wall is one drawn by hand.
             val drawn = options.takeIf { episode.opens(pc) != null } ?: options.filterNot(OptionDef::isSilence)
             val unfair = fair.of(drawn).map { (option, fault) -> "option '${option.label}': $fault" to fault.code }
             val frames = rowless.faults(options).map { it to ProblemCode.BIND_CLIP_INVALID }
-            (unfair + frames + listOfNotNull(soon)).map { (told, code) -> invalid(ref, told, code) }
+            (unfair + frames).map { (told, code) -> invalid(ref, told, code) } + listOfNotNull(soon)
         }
     }
 }

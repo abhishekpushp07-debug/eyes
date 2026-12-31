@@ -159,6 +159,7 @@ internal class CustodyCheck(
             } else {
                 when (val seen = lines.seen(paper.against, asked)) {
                     Reach.Yes -> return null
+                    Reach.Unknown -> return notChecked(lines.at("${read.path}.forged"), LIES)
                     Reach.No -> "The player sees only after the question that this line lies"
                     is Reach.Unless -> "The player never sees that this line lies${seen.lack()}"
                 }
@@ -167,6 +168,7 @@ internal class CustodyCheck(
     }
 
     private companion object {
+        const val LIES = "Has the player always seen by then that this line lies?"
         const val ONE = 1
     }
 }

@@ -3,7 +3,6 @@ package studio.script.compiler.book
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
-import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.invalid
 import studio.script.compiler.check.Fact
@@ -11,6 +10,7 @@ import studio.script.compiler.check.Road
 import studio.script.compiler.check.RoadWords
 import studio.script.compiler.check.Roads
 import studio.script.compiler.check.SeasonInput
+import studio.script.compiler.check.unproven
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.player
 import studio.script.model.ir.ChoiceResult
@@ -77,7 +77,7 @@ internal class TimelineAnswerCheck(
             }
 
             is Outcome.Err -> {
-                roads.problems.map { it.copy(severity = Severity.WARNING, ref = ref) }
+                roads.unproven(ref, "Does every answer always stand on his timeline by then?")
             }
         }
     }
