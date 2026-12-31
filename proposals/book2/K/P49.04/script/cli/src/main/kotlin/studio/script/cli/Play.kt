@@ -2,18 +2,27 @@ package studio.script.cli
 
 /** Local writer streams only. Replay a candidate against one pinned episode before changing the journal. */
 internal class PlayDraft(
+    private val selected: (String, Int) -> Revision?,
     private val replay: (String, Int, List<String>) -> Frame?,
     private val load: (String) -> List<String>?,
     private val save: (String, List<String>) -> Boolean,
 ) {
+    // A fresh occurrence owns the checked map, even when an earlier pack has identical bytes.
+    class Revision(val generation: String, val packDigest: String, instructionLines: List<Int?>) {
+        private val lines = instructionLines.toList()
+        val valid = digest.matches(generation) && digest.matches(packDigest)
+        fun line(instruction: Int?) = instruction?.let(lines::getOrNull)?.takeIf { it > 0 }
+    }
+
     data class Arrival(val storyTime: String, val speaker: String, val text: String)
 
     // One opaque serialized Input, with an optional typed form visible to the writer.
     data class Move(val label: String, val token: String, val typed: String? = null)
 
     class Frame(
+        val revision: Revision,
         arrivals: List<Arrival>,
-        val lastItemLine: Int?,
+        val lastItemInstruction: Int?,
         flags: Set<String> = emptySet(),
         open: Set<String> = emptySet(),
         val prompt: String? = null,
@@ -24,7 +33,7 @@ internal class PlayDraft(
         val pending = open.sorted().joinToString().ifEmpty { "(none)" }
         private val choices = moves.toList()
 
-        fun show(write: (String) -> Unit) {
+        inline fun show(write: (String) -> Unit) {
             for (item in delivered) write("[${item.storyTime}] ${item.speaker}: ${item.text}")
             prompt?.let(write)
             choices.forEachIndexed { index, move ->
@@ -47,43 +56,68 @@ internal class PlayDraft(
         if (args.size != 2 || args.first().isBlank()) return 2
         val title = args.first()
         val episode = args.last().toIntOrNull()?.takeIf { it > 0 } ?: return 2
+        val pinned = selected(title, episode)?.takeIf { it.valid } ?: return 1
+        fun live() = selected(title, episode) === pinned
+        fun present(next: Frame): Boolean {
+            if (!live() || next.revision !== pinned) return false
+            next.show {
+                write(it)
+                if (!live()) return false
+            }
+            return true
+        }
+
         var journal = emptyList<String>()
         var frame = replay(title, episode, journal) ?: return 1
-        frame.show(write)
+        if (!present(frame)) return 1
 
-        fun replace(candidate: List<String>?) {
+        fun replace(candidate: List<String>?): Boolean {
+            if (!live()) return false
             val lines = candidate?.toList()
+            if (!live()) return false
             val next = if (lines != null && lines.all(::isInputLine)) replay(title, episode, lines.toList()) else null
-            if (lines == null || next == null) {
+            if (!live()) return false
+            if (lines == null || next == null || next.revision !== pinned) {
                 write("Input or route rejected. The current position is unchanged.")
-                return
+                return true
             }
             journal = lines
             frame = next
-            next.show(write)
+            return present(next)
         }
 
-        while (true) {
-            val command = read()?.trim() ?: return 0
+        while (live()) {
+            val command = read()?.trim()
+            if (!live()) return 1
             when {
-                command == ":quit" -> return 0
-                command == ":where" -> write(frame.lastItemLine?.let { "Line $it" } ?: "No mapped item")
+                command == null || command == ":quit" -> return 0
+                command == ":where" -> {
+                    val line = pinned.line(frame.lastItemInstruction)
+                    write(line?.let { "Line $it" } ?: "No mapped item")
+                }
                 command == ":flags" -> write(frame.held)
                 command == ":open" -> write(frame.pending)
-                command == ":restart" -> replace(emptyList())
-                command == ":route" -> journal.forEach(write)
-                command.startsWith(":load ") -> replace(load(command.substringAfter(' ').trim()))
+                command == ":restart" -> if (!replace(emptyList())) return 1
+                command == ":route" -> journal.forEach {
+                    write(it)
+                    if (!live()) return 1
+                }
+                command.startsWith(":load ") -> if (!replace(load(command.substringAfter(' ').trim()))) return 1
                 command.startsWith(":save ") -> {
-                    if (!save(command.substringAfter(' ').trim(), journal.toList())) write("Route was not saved.")
+                    val saved = save(command.substringAfter(' ').trim(), journal.toList())
+                    if (!live()) return 1
+                    if (!saved) write("Route was not saved.")
                 }
                 else -> {
                     val token = frame.answer(command)
                     if (token == null) write("Choose one listed answer or enter a command.")
-                    else replace(journal + token)
+                    else if (!replace(journal + token)) return 1
                 }
             }
         }
+        return 1
     }
 }
 
+private val digest = Regex("[a-f0-9]{64}")
 private fun isInputLine(value: String): Boolean = value.isNotBlank() && value.none { it.isISOControl() }
