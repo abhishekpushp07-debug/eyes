@@ -183,7 +183,7 @@ public class RevealLoop(
     internal fun forgetClock() {
         mailbox.trySend {
             interrupt()
-            clocks.keep(null)
+            clocks.forget()
         }
     }
 

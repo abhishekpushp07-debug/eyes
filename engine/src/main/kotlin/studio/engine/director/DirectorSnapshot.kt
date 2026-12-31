@@ -54,7 +54,7 @@ public data class DirectorSnapshot(
         /** The question he has seen, by its interaction. One at 0 has run out and says so as soon as it is back. */
         val question: Int? = null,
         val questionMs: Long = 0,
-        /** Shorter than the written time when a stretch ended sooner. */
+        /** Shorter than the written time when a stretch ended sooner. 0: he has seen it, and it has no clock. */
         val questionTotalMs: Long = 0,
         /** The stretch in real time, by the story minutes of its beginning and its end. */
         val stretch: Long? = null,

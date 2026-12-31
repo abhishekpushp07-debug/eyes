@@ -12,7 +12,6 @@ private const val SECOND_MS = 1_000L
 private data class Fuse(
     val interaction: Int,
     val clock: Countdown,
-    val closesAt: StoryInstant? = null,
     val rings: Boolean = false,
     val seen: Boolean = false,
     val called: Boolean = false,
@@ -42,6 +41,14 @@ internal class ClockTrack {
         private set
     private var asking = false
 
+    /** The open question, also one without a clock, and whether he has stood before it since it was asked last. */
+    private var open: Int? = null
+    var met = false
+        private set
+
+    /** What a save has to know of a question that has no clock. */
+    val metQuestion: Int? get() = open.takeIf { met }
+
     /** The end of the stretch, while it is one that comes by itself. */
     private val limit: Countdown? get() = span?.clock.takeIf { policy != TimePolicy.Untimed }
 
@@ -65,20 +72,18 @@ internal class ClockTrack {
     fun ask(
         interaction: Int,
         ms: Long,
-        closesAt: StoryInstant? = null,
         rings: Boolean = false,
     ) {
-        if (fuse?.interaction != interaction) fuse = Fuse(interaction, Countdown(ms), closesAt, rings)
+        if (fuse?.interaction != interaction) fuse = Fuse(interaction, Countdown(ms), rings)
     }
 
     /** The phone was put away with this question in front of him. */
     fun resume(
         interaction: Int,
         clock: Countdown,
-        closesAt: StoryInstant?,
         rings: Boolean,
     ) {
-        fuse = Fuse(interaction, clock, closesAt, rings, seen = true)
+        fuse = Fuse(interaction, clock, rings, seen = true)
     }
 
     /** What the open question will have left. One he has not seen has all its time and is nothing to keep. */
@@ -102,6 +107,18 @@ internal class ClockTrack {
     /** A clock ends with its question. */
     fun keep(interaction: Int?) {
         if (fuse?.interaction != interaction) fuse = null
+        open = interaction
+        met = false
+    }
+
+    /** The question stays, and from now on it waits. */
+    fun forget() {
+        fuse = null
+    }
+
+    /** The phone was put away after he had stood before this question. */
+    fun returnsTo(interaction: Int) {
+        met = open == interaction
     }
 
     /** The rows of its last minute still belong to a spent stretch, also behind a question that ends with it. */
@@ -116,6 +133,7 @@ internal class ClockTrack {
     ) {
         this.live = live
         asking = live && asked
+        met = met || asking
         if (asking) fuse = fuse?.let { if (it.seen) it else it.copy(seen = true, clock = it.clock.within(last)) }
     }
 
@@ -139,11 +157,20 @@ internal class ClockTrack {
         return index
     }
 
-    fun deadline(now: Long): TimePolicy.Deadline? {
+    fun deadline(
+        now: Long,
+        closesAt: (Int) -> StoryInstant?,
+    ): TimePolicy.Deadline? {
         val open = fuse?.takeIf { it.seen } ?: return null
         val clock = open.clock.copy(left = minOf(open.clock.left, last?.left ?: open.clock.left))
         val left = clock.remaining(policy)
-        return TimePolicy.Deadline(open.interaction, clock.total(policy), left, open.closesAt, now.end(left, asking))
+        return TimePolicy.Deadline(
+            open.interaction,
+            clock.total(policy),
+            left,
+            closesAt(open.interaction),
+            now.end(left, asking),
+        )
     }
 
     fun stretch(now: Long): TimePolicy.Span? {
@@ -170,7 +197,7 @@ private fun Countdown.within(limit: Countdown?): Countdown =
 /** Registered when the last row before it has been shown. */
 internal fun Playback.enqueueDeadline(interaction: Int) {
     val seconds = secondsFor(interaction) ?: return
-    queue.add { clocks.ask(interaction, seconds * SECOND_MS, pack.closesAt(interaction), lastsAsTheRing(interaction)) }
+    queue.add { clocks.ask(interaction, seconds * SECOND_MS, lastsAsTheRing(interaction)) }
 }
 
 /** Behind a ring he sees no question before he takes the call. The evening may end meanwhile, and his time does not. */
@@ -222,7 +249,7 @@ internal fun Playback.endClocks() {
 /** The screen moves its clocks by itself. It is told only what it cannot know. */
 internal fun Playback.showClocks() {
     val now = clock.monotonicMs()
-    val deadline = current.deadline.unless(clocks.deadline(now)) { copy(remainingMs = it.remainingMs) }
+    val deadline = current.deadline.unless(clocks.deadline(now, pack::closesAt)) { copy(remainingMs = it.remainingMs) }
     val span = current.span.unless(clocks.stretch(now)) { copy(remainingMs = it.remainingMs) }
     if (deadline === current.deadline && span === current.span && clocks.policy == current.timePolicy) return
     current = current.copy(timePolicy = clocks.policy, deadline = deadline, span = span)

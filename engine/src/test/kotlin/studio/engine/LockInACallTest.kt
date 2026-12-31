@@ -103,11 +103,12 @@ internal class LockInACallTest {
     fun whoeverIsAskedFirstOnTheLineIsNotRungAgain() {
         val rows = listOf(atHome, event("incoming"), onTheLine, Op.Ask(ASKED), ravi.says("Good"), ended())
         val night = CallStory(rows, listOf(option("Hello", "HELLO"), option("Not now", "SILENT")))
-        for (taken in listOf(true, false)) {
+        for (seen in listOf(emptyList(), listOf(CallLoop.line), listOf(CallLoop.line, CallLoop.home))) {
+            val taken = seen.isNotEmpty()
             val (point, step) =
                 CallLoop(night).use { v ->
                     v.until { call is CallState.Ringing && mode == DirectorMode.IDLE }
-                    if (taken) v.answer()
+                    seen.forEach { v.now { focus(it) } }
                     v.loop.snapshot() to v.step
                 }
             CallLoop(night, point, step).use { v ->

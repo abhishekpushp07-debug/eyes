@@ -141,7 +141,7 @@ internal fun Playback.enqueueHangUp() {
 /** After a restore the closed line, or her last sentence, begins again. Whoever was on the line still is. */
 internal fun Playback.resumeCall() {
     calls.speech.restart()
-    if (calls.asksBehindTheRing && (current.focus == calls.line || clocks.seen)) calls.pickUp()
+    if (calls.asksBehindTheRing && (current.focus == calls.line || clocks.met)) calls.pickUp()
     when {
         current.lockText == null -> enqueueHangUp()
         calls.state is CallState.Ended -> calls.free(current.focus)
