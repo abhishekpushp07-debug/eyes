@@ -1,6 +1,7 @@
 package studio.script.compiler.check
 
 import org.junit.Test
+import studio.kernel.Severity
 import studio.script.compiler.bind.story.ExamTitle
 import studio.script.compiler.bind.story.errors
 import kotlin.test.assertEquals
@@ -112,10 +113,35 @@ class RightLockTest {
 
     /**
      * Whoever comes here has opened the garage. The studio cannot follow so many flags, so it refuses nothing. It says that
-     * it has not looked, for silence would read like a yes.
+     * it has not looked, for silence would read like a yes, and a release waits until the writer has.
      */
     @Test
     fun `a question that hangs on more flags than the studio follows is not refused`() {
+        val many = "Not checked: this question hangs on 14 flags, more than the studio can follow"
+        val way = "If it is meant, write '# MEANT: why' above it."
+        val told = "[[lock]] $many. Is garage always open by then? $way"
+        assertRight(manyFlags())
+        assertEquals(listOf(Severity.WARNING to told), manyFlags().locks(release = false))
+        assertEquals(listOf(Severity.ERROR to told), manyFlags().locks(release = true))
+    }
+
+    /** The way out that the warning names. Above another question it says nothing about this one. */
+    @Test
+    fun `the writer who has looked himself is heard`() {
+        val meant = "# MEANT: he said yes each time\n"
+        for (release in listOf(false, true)) {
+            assertEquals(emptyList(), manyFlags().script(QUESTION, "$meant$QUESTION").locks(release))
+            assertEquals(1, manyFlags().script("? Is it F1?", "$meant? Is it F1?").locks(release).size)
+        }
+        // What is sure to hold him for good has no way out.
+        val sure = tool().script(QUESTION, "$meant$QUESTION")
+        for (release in listOf(false, true)) assertEquals(Severity.ERROR, sure.locks(release).single().first)
+    }
+
+    private fun ExamTitle.locks(release: Boolean) =
+        compile(release).problems.filter { it.message.startsWith("[[lock]]") }.map { it.severity to it.message }
+
+    private fun manyFlags(): ExamTitle {
         val flags = (FIRST..MANY).map { "F$it" }
         val asked = flags.joinToString("") { "? Is it $it?\n- [ok] Yes => So be it. {$it}\n- [ok] No => So be it.\n" }
         val must =
@@ -126,16 +152,7 @@ class RightLockTest {
                 ).bind("at = \"Never\"\nonTimeout = true\n", "at = \"Never\"\n")
         val on = "% IF ${flags.joinToString("+")} | He said yes each time\n"
         val apart = must.script("? UNLOCK", "$asked$on? UNLOCK").script(QUESTION, "% END\n$on$QUESTION")
-        val title = apart.script("! 11:05", "% END\n! 11:05")
-        assertRight(title)
-        val many = "Not checked: this question hangs on 14 flags, more than the studio can follow"
-        val told =
-            title
-                .compile()
-                .problems
-                .map { it.message }
-                .filter { it.startsWith("[[lock]]") }
-        assertEquals(listOf("[[lock]] $many. Is garage always open by then?"), told)
+        return apart.script("! 11:05", "% END\n! 11:05")
     }
 
     private fun tool() = ExamTitle(script = SCRIPT, bind = lock("folder", "garage") + ASKED + PAPERS)

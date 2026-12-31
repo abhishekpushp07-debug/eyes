@@ -30,6 +30,7 @@ internal class ShutLocks(
     private val episode = input.episodes.indexOf(story.episode)
     private val doors = story.locks.map { it.before }
     private val roads by lazy { RoadsWithout(input.episodes, input.source.player) }
+    private val meant by lazy { input.tree.episodes.flatMapTo(mutableSetOf()) { it.meant() } }
 
     /** Something an answer needs. Any of these [locks] gives it to him, and so does any line that shows it [elsewhere]. */
     private data class Kept(
@@ -78,11 +79,12 @@ internal class ShutLocks(
         val left = things.filterValues { roads.find(here, listOf(listOf(it))) != null }.keys
         val locks = left.flatMap { it.locks }.distinct().sortedBy { it.ask }
         val names = locks.joinToString { it.id }
-        // The road may not be there at all, so nothing is refused. But he hears that nobody has looked.
+        // The road may not be there at all, so nothing is refused. But the writer hears that nobody has looked, until he has.
         if (open.tooMany != null) {
             val many = "this question hangs on ${open.tooMany} flags, more than the studio can follow"
-            val text = "[[lock]] Not checked: $many. Is $names always open by then?"
-            return Problem(STORY_ANSWER_UNCHECKED, Severity.WARNING, text, story.ref(asked.pc))
+            val text = "[[lock]] Not checked: $many. Is $names always open by then? $MEANT"
+            val ref = story.ref(asked.pc)
+            return Problem(STORY_ANSWER_UNCHECKED, Severity.WARNING, text, ref).takeIf { ref !in meant }
         }
         val them = if (locks.size == ONE) "it" else "them"
         val text = "[[lock]] $names can have stayed shut here$on, and without $them nobody gets on: $ASK_LATER"

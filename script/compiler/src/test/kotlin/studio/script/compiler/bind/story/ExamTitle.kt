@@ -13,14 +13,14 @@ internal data class ExamTitle(
     /** Whole episodes before this one. */
     val before: List<Pair<String, String>> = emptyList(),
 ) {
-    fun compile(): CheckedSeason {
+    fun compile(release: Boolean = false): CheckedSeason {
         val episodes = before + (script to bind)
         val beside =
             episodes.withIndex().associate { (index, texts) ->
                 "seasons/s1/e${index + 1}.bind.toml" to
                     texts.second
             }
-        return smallTitle(episodes.map { it.first }, files + beside)
+        return smallTitle(episodes.map { it.first }, files + beside, release)
     }
 
     fun script(

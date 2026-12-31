@@ -5,10 +5,12 @@ import studio.kernel.PhoneId
 import studio.kernel.Problem
 import studio.kernel.Severity
 import studio.script.compiler.CheckedSeason
+import studio.script.compiler.CompileOptions
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.WriterTable
 import studio.script.compiler.bindSeason
 import studio.script.compiler.checkBoundSeason
+import studio.script.compiler.emit.Emitter
 import studio.script.compiler.finishSeasons
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.ManifestReader
@@ -28,12 +30,13 @@ import kotlin.test.assertNotNull
 
 /**
  * An invented title of a few people and a found phone, compiled whole from texts inside a test. [scripts] are its
- * episodes, [files] everything that lies beside them, by path.
+ * episodes, [files] everything that lies beside them, by path. A [release] says what is held back until it is settled.
  */
 @Suppress("MagicNumber")
 internal fun smallTitle(
     scripts: List<String>,
     files: Map<String, String>,
+    release: Boolean = false,
 ): CheckedSeason {
     val folder = Files.createTempDirectory("small-title")
     try {
@@ -50,7 +53,8 @@ internal fun smallTitle(
             folder.file("seasons/s1/e${index + 1}.story", text.told("book/phones.toml" in files) + "\n")
         }
         files.forEach { (path, text) -> folder.file(path, text.trimIndent() + "\n") }
-        return checkedTitle(folder)
+        val season = checkedTitle(folder)
+        return if (release) season.copy(problems = releaseProblems(folder)) else season
     } finally {
         @OptIn(ExperimentalPathApi::class)
         folder.deleteRecursively()
@@ -64,6 +68,11 @@ internal fun checkedTitle(folder: Path): CheckedSeason {
     val tree = bindSeason(source, source.manifest.seasons.single(), false)
     val bound = checkBoundSeason(source, tree, SeedBinding.compileTitle(source, listOf(tree)))
     return finishSeasons(source, listOf(bound)).single()
+}
+
+private fun releaseProblems(folder: Path): List<Problem> {
+    val source = assertNotNull(ManifestReader.read(folder).getOrNull())
+    return Emitter.prepare(source, CompileOptions(release = true)).compilation.problems
 }
 
 internal val CheckedSeason.errors: List<Problem> get() = problems.filter { it.severity == Severity.ERROR }

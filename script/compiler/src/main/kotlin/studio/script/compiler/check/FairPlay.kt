@@ -67,9 +67,12 @@ internal object FairPlay : SeasonCheck {
     }
 }
 
-/** A release waits for a question that nobody can answer on some road. */
+/** A release waits for a question that nobody can answer on some road, or whose roads nobody could count. */
 internal fun List<Problem>.heldFor(known: KnownFindings): List<Problem> =
-    map { if (it.code == ProblemCode.STORY_ANSWER_ABSENT) known.held(it) else it }
+    map { if (it.code in SETTLED_BY_THE_WRITER) known.held(it) else it }
+
+/** Every rule that says one of these hears `# MEANT: why` above the question. */
+private val SETTLED_BY_THE_WRITER = setOf(ProblemCode.STORY_ANSWER_ABSENT, ProblemCode.STORY_ANSWER_UNCHECKED)
 
 /** An instruction of an episode of the season, or one answer of the question that stands there. */
 internal data class Spot(
