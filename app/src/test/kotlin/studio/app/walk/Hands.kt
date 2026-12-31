@@ -21,7 +21,7 @@ import studio.script.model.ir.Target
 
 /** Every hand there is, one line for each. A crew that brings a tool brings its hand and adds its line. */
 internal class Hands(
-    private val all: List<Hand>,
+    val all: List<Hand>,
 ) {
     init {
         val twice =

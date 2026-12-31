@@ -31,6 +31,9 @@ internal class RobolectricGlass(
 ) : Glass {
     private var nodes: Map<Int, SemanticsNode> = emptyMap()
 
+    /** What happens on the phone by itself while a finger is down. */
+    var meanwhile: () -> Unit = {}
+
     override val shown: List<Seen>
         get() {
             val visible = player.root.sliceNodes().filter { it.visibleAtCheckpoint() }
@@ -198,6 +201,7 @@ internal class RobolectricGlass(
             frames.step()
         }
         touch(MotionEvent.ACTION_DOWN, at)
+        meanwhile()
         pause(hold)
         path.forEach { touch(MotionEvent.ACTION_MOVE, it) }
         touch(MotionEvent.ACTION_UP, path.lastOrNull() ?: at)
