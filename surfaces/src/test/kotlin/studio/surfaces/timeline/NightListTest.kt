@@ -10,6 +10,8 @@ import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.script.model.Words
+import studio.script.model.words.P67Words
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -28,6 +30,7 @@ internal class NightListTest {
             assertTrue(
                 rows.all {
                     it.config.getOrNull(SemanticsProperties.Role) == Role.Button &&
+                        it.config[SemanticsActions.OnClick].label == Words.of("en").text(P67Words.HOLD) &&
                         it.size.height >= LEAST
                 },
             )

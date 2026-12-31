@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.script.model.ir.Target
 import studio.surfaces.search.SearchFeedback
@@ -195,6 +196,21 @@ internal class TimelinePluginTest {
     fun aTitleThatShowsNoGestureShowsNone() =
         tool(still = true, plugin = timelineSurface(story.session, story.pack, coached = false)) {
             assertTrue(!says(COACH))
+        }
+
+    /** He had pressed, and the story could not hear him yet. Then he began anew, and the same question stands there again. */
+    @Test
+    fun anAnswerThatStillWaitsDoesNotGoIntoTheNextPlayback() =
+        tool {
+            press(RIGHT)
+            silence()
+            story.tell(Intent.Pause)
+            press(SHOW)
+            assertTrue(given.isEmpty())
+            story.begin()
+            pass()
+            assertEquals(NONE, story.frame.interaction?.index)
+            assertTrue(given.isEmpty() && misses.isEmpty() && "did not go in" !in told(), told())
         }
 
     private fun tool(

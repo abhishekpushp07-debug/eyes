@@ -1,6 +1,12 @@
 package studio.surfaces.timeline
 
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
@@ -9,6 +15,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.script.model.Words
+import studio.script.model.words.P67Words
 import studio.ui.testkit.audit.readAloud
 import kotlin.math.abs
 import kotlin.test.AfterTest
@@ -83,6 +90,27 @@ internal class NightToolTest {
             }
         }
 
+    /** Who does not see the clock hears what a touch on it does: it shows where somebody told him. */
+    @Test
+    fun aClockSaysThatItLeadsToWhereHeWasTold() =
+        tool {
+            val clock = nodes(merged = true).first { it.isCalled("Gate book, 7 minutes fast") }
+            assertEquals(Words.of("en").text(P67Words.CLOCK_TOLD), clock.config[SemanticsActions.OnClick].label)
+        }
+
+    /** The phone takes the tool away from under his finger. What is new must not wait for a finger that is gone. */
+    @Test
+    fun aFingerThatWasTakenAwayHoldsNothing() {
+        var open by mutableStateOf(true)
+        Glass(still = true).show({ if (open) nightTool(book, question = null, NightDeeds()) }) {
+            at(MotionEvent.ACTION_DOWN, screen.width / HALF, screen.height / HALF, SystemClock.uptimeMillis())
+            assertTrue(book.touched)
+            open = false
+            pass()
+            assertTrue(!book.touched)
+        }
+    }
+
     @Test
     fun oneThingOrTheSameTwiceIsNoAnswer() {
         val things = view.plan.lanes.flatMap { it.things }
@@ -128,5 +156,6 @@ internal class NightToolTest {
     private companion object {
         const val ONE = 1
         const val MANY = 12
+        const val HALF = 2f
     }
 }

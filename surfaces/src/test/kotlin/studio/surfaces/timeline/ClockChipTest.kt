@@ -85,6 +85,16 @@ internal class ClockChipTest {
         }
 
     @Test
+    fun howeverFarHePullsItGoesPastNeitherOfItsTimes() =
+        TouchedBoard(view).play {
+            val down = hold()
+            for ((way, end) in listOf(-FAR to FULL, FAR to STANDS)) {
+                slide(way, down)
+                assertEquals(end, view.turns.part)
+            }
+        }
+
+    @Test
     fun plusMinusAndADoubleTapReachTheSameTwoTimes() =
         TouchedBoard(view).play {
             for ((x, right) in listOf(PLUS to false, MINUS to true, MINUS to true, PLUS to false)) {

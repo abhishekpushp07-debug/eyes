@@ -57,11 +57,11 @@ internal fun nightPage(
     over: @Composable (NightDesk) -> Unit = {},
 ) {
     BoxWithConstraints(modifier.clipToBounds()) {
-        val tallest = maxHeight * LOW
+        val (tallest, clocks) = maxHeight * LOW to maxHeight * CLOCKS
         val desk = rememberDesk(view.night, maxWidth.value.toDouble(), nightStyle())
         SideEffect { onDesk(desk) }
         Column(Modifier.fillMaxSize()) {
-            clockChips(view)
+            clockChips(view, clocks)
             nightHeads(view, desk)
             Box(Modifier.fillMaxWidth().weight(REST)) {
                 nightCanvas(view, desk, Modifier.fillMaxSize().then(hand(desk)))
@@ -76,3 +76,6 @@ private const val REST = 1f
 
 /** More than half of the night stays in sight. */
 internal const val LOW = 0.45f
+
+/** Of the board, for the clocks over it. */
+internal const val CLOCKS = 0.33f
