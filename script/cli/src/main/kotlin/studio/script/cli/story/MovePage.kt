@@ -23,6 +23,7 @@ import studio.script.cli.strange
 import studio.script.cli.table
 import studio.script.cli.tell
 import studio.script.cli.waiting
+import studio.script.cli.words
 
 private const val STUCK =
     "It has moved in, but a robot that played it did not come to its end. Look first at what you have answered: " +
@@ -88,14 +89,9 @@ internal class MovePage(
         get() {
             val read = moved.found.chapters ?: return null
             val chapters = read.singleOrNull()?.let { "chapter $it" } ?: "chapters ${read.joinToString()}"
-            val aside =
-                listOf(
-                    tell(moved.found.aside.files, "file", "files"),
-                    tell(moved.found.aside.folders, "folder", "folders"),
-                )
-            val left = aside.filterNotNull().joinToString(" and ") { it.removeSuffix(".") }
+            val left = moved.found.aside.words()
             val first = if (read.isEmpty()) "No chapter was read." else "Read from the folder: $chapters."
-            return if (left.isEmpty()) first else "$first Left aside and not played: $left."
+            return if (left == null) first else "$first Left aside and not played: $left."
         }
 
     fun text(): String =
@@ -202,12 +198,6 @@ internal class MovePage(
         val needs = this?.unbound.orEmpty()
         return JsonArray(needs.map { it.json() })
     }
-
-    private fun Aside.json() =
-        buildJsonObject {
-            put("files", files)
-            put("folders", folders)
-        }
 
     private fun Doubt.json(more: JsonObjectBuilder.() -> Unit = {}): JsonObject =
         buildJsonObject {

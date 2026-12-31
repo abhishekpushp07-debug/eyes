@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import studio.script.cli.story.Aside
 import studio.script.compiler.check.RuleResult
 import studio.script.compiler.report.Need
 import studio.script.compiler.report.NeedKind
@@ -13,9 +14,13 @@ import studio.script.compiler.report.unsaid
 import studio.script.compiler.report.words
 
 /** For the writer. It starts with what to do and prints fixed sentences, chapters and lines, never a word of the story. */
-internal fun intakePage(intake: Intake): String =
+internal fun intakePage(
+    intake: Intake,
+    aside: Aside,
+): String =
     buildString {
         appendLine("# What to do").appendLine().appendLine(headline(intake))
+        aside.words()?.let { appendLine().appendLine("Left aside and not read: $it. $ONLY_THERE") }
         findings("Lines I cannot read", intake.unread)
         if (intake.unread.isNotEmpty() && intake.doubtful.isNotEmpty()) {
             appendLine().appendLine("Mend those first. Some of the next places may be right once they can be read.")
@@ -60,6 +65,14 @@ internal fun headline(intake: Intake): String {
         )
     return if (parts.isEmpty()) "Everything plays." else parts.joinToString(" ") + " The rest plays."
 }
+
+private const val ONLY_THERE = "Chapter 2 is read from e02/e02.txt and from nowhere else, and so on for the others."
+
+/** "2 files and 1 folder", or null when nothing was left aside. */
+internal fun Aside.words(): String? =
+    listOfNotNull(tell(files, "file", "files"), tell(folders, "folder", "folders"))
+        .joinToString(" and ") { it.removeSuffix(".") }
+        .ifEmpty { null }
 
 internal fun tell(
     count: Int,
@@ -156,10 +169,14 @@ private fun numbers(counts: LooseCounts): Map<String, Int> =
     }
 
 /** The same for a program: every single place, under the same six heads. */
-internal fun intakeJson(intake: Intake): String {
+internal fun intakeJson(
+    intake: Intake,
+    aside: Aside,
+): String {
     val result =
         buildJsonObject {
             put("headline", headline(intake))
+            put("aside", aside.json())
             put("unread", JsonArray(intake.unread.map { it.json() }))
             put("doubtful", JsonArray(intake.doubtful.map { it.json() }))
             put("new", JsonArray(intake.fresh().map { (need, thing) -> need.json("thing" to thing) }))
@@ -171,6 +188,12 @@ internal fun intakeJson(intake: Intake): String {
         }
     return pageJson.encodeToString(JsonObject.serializer(), result) + "\n"
 }
+
+internal fun Aside.json() =
+    buildJsonObject {
+        put("files", files)
+        put("folders", folders)
+    }
 
 private fun Finding.json() =
     buildJsonObject {

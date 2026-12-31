@@ -109,6 +109,7 @@ studioc story intake book --report intake.md
 `intake.md` starts with what to do: lines nobody can read, places that need a look, things nobody has built, questions
 only you can answer. What waits for a later phase plays as plain text until then. The page names chapters and lines and
 never repeats a word of the story, so it can be sent to anybody. `intake.json` beside it holds the same for a program.
+When something in the folder was not read, such as `e02/e02.txt.txt`, it says how many files and folders those are.
 
 `book/RULES.md` is optional. `Places: Office, Courtyard` names where people meet face to face, and
 `Tools: FIND search, CLOCK clock` names the words your questions use for the tools of the phone. `rules.toml`,

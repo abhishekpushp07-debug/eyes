@@ -2,6 +2,9 @@ package studio.script.cli
 
 import studio.kernel.Fold
 import studio.kernel.SourceRef
+import studio.script.cli.story.Aside
+import studio.script.cli.story.ChapterFile
+import studio.script.cli.story.ChapterFiles
 import studio.script.compiler.Draft
 import studio.script.compiler.check.ClueLedger
 import studio.script.compiler.check.Guards
@@ -73,6 +76,10 @@ internal fun intakeOf(
         OwnRules(folder, sources.associate { it.number to it.raw.joinToString("\n") }).broken(draft),
     )
 }
+
+/** What lies in the folder and is none of the chapters that were read. */
+internal fun Intake.aside(folder: Path): Aside =
+    ChapterFiles.aside(folder, chapters.map { ChapterFile(it.number, folder.script(it.number)) })
 
 /** Free words after HOW are a question for the writer, so they are not also a thing that nobody has built. */
 private fun Need.isAsked(questions: Set<Finding>) =
