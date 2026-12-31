@@ -46,7 +46,7 @@ internal class LampGripTest {
                 up()
             }
             advance(LONG)
-            assertTrue("Nothing was chosen", nodes().any { it.clickable && it.label() == "Use this place" })
+            assertTrue("Nothing was chosen", nodes().any { it.clickable && it.label() == "Use this mark" })
             assertEquals(LEFT, stop())
         }
 

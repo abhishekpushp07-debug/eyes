@@ -16,6 +16,7 @@ import org.robolectric.annotation.Config
 import studio.script.model.Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.description
+import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
@@ -79,9 +80,11 @@ internal class HandGripTest {
             advance(LONG)
             val before = drawn()
             tap(alone(LATER, "dot").second)
-            assertTrue("It leaves its page", before.changes(drawn()).any(window(LATER)::contains))
+            // The slip that says why it does not stay lies over the foot of the page.
+            val slip = nodes().single { "First the same one" in it.label }.boundsInRoot
+            assertTrue("It leaves its page", before.changes(drawn()).any { it in window(LATER) && it !in slip })
             advance(LONG)
-            assertEquals(0, before.changes(drawn()).size)
+            assertEquals(0, before.changes(drawn()).count { it !in slip })
         }
 
     /** Whoever listens has to choose a letter before he has it. Its name alone does not tell how it is written here. */

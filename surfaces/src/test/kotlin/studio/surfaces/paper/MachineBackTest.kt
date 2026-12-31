@@ -49,12 +49,12 @@ internal class MachineBackTest {
             assertEquals(0, before.changes(drawn()).size)
         }
 
-    /** The pages have less room than a sheet is long. Their last lines are as much a proof as the first ones. */
+    /** A page has less room than a sheet is long. Its last lines are as much a proof as the first ones. */
     @Test
-    fun aFingerPushesThePagesUpToTheirLastLine() =
+    fun aFingerPushesAPageUpToItsLastLine() =
         play {
             val before = drawn()
-            val place = pages()
+            val place = page("Letter")
             PaperHand(view).run {
                 down(listOf(place.center))
                 move(listOf(place.center - Offset(0f, 400f)))
@@ -63,7 +63,7 @@ internal class MachineBackTest {
             advance(LONG)
             val moved = before.changes(drawn())
             assertTrue("${moved.size} points", moved.count(place::contains) > 1_000)
-            assertTrue("Only the pages move", moved.all(place.inflate(1f)::contains))
+            assertTrue("Only this page moves", moved.all(place.inflate(1f)::contains))
         }
 
     private fun play(game: SpokenScreen.() -> Unit) =
@@ -78,12 +78,12 @@ internal class MachineBackTest {
 
     /** What can be seen of both pages. */
     private fun SpokenScreen.pages(): Rect {
-        val (first, second) =
-            listOf("Letter. 1", "Statement. 1").map { name ->
-                nodes().single { it.description.startsWith(name) }.boundsInRoot
-            }
+        val (first, second) = listOf("Letter", "Statement").map { page(it) }
         return Rect(first.left, first.top, second.right, maxOf(first.bottom, second.bottom))
     }
+
+    private fun SpokenScreen.page(title: String): Rect =
+        nodes().single { it.description.startsWith("$title. 1") }.boundsInRoot
 
     private companion object {
         const val LONG = 600L
