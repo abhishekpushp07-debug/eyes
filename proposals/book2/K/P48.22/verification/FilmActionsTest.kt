@@ -12,48 +12,71 @@ import studio.app.film.FilmPhase
 import studio.app.film.FilmSave
 import studio.app.film.FilmView
 import studio.apps.evidence.clip.ClipActions
+import studio.apps.evidence.clip.ClipButton
 
 private val sampleFilm = FilmEdition("v1", "intro", "words", "description", 10_000)
 
 // Test-only host semantics for the app. Evidence must never depend on the app.
-private class FilmRoute(
-    saved: FilmSave? = null,
-    private var edition: FilmEdition? = sampleFilm,
-    initiallyBlocked: Set<FilmInterruption> = emptySet(),
+private class FilmRoute private constructor(
+    saved: FilmSave?,
+    private var edition: FilmEdition?,
+    initiallyBlocked: Set<FilmInterruption>,
 ) {
+    constructor() : this(null, sampleFilm, emptySet())
+
     private val owner = FilmGate.Host("sample", saved)
     private val actions = ClipActions()
+    private var retired = false
     private val blockers = initiallyBlocked.toMutableSet()
     private var delivered = saved?.visit?.delivered == true
-    var film = checkNotNull(owner.open(edition, interruptions = blockers))
-        private set
+    private var film = checkNotNull(owner.open(edition, interruptions = blockers))
+    val phase get() = film.phase
+    val view get() = film.view
+    val wordsOn get() = film.wordsOn
 
-    fun save() = checkNotNull(owner.save(film))
+    fun position(ms: Long) {
+        if (!retired) film.position(ms)
+    }
+
+    fun save() = if (retired) null else owner.save(film)
+
+    // Only the receiving route may publish controls, refresh the save or deliver the pending exit.
+    fun handoff(next: FilmEdition? = edition): FilmRoute {
+        val saved = checkNotNull(save())
+        retired = true
+        actions.invalidate()
+        return FilmRoute(saved, next, blockers)
+    }
 
     fun restore(next: FilmEdition? = edition) {
+        if (retired) return
         actions.invalidate()
         film = checkNotNull(owner.replaceFilm(film.checkpoint(), next))
         edition = next
     }
 
     fun interrupt(reason: FilmInterruption, active: Boolean) {
+        if (retired) return
         actions.invalidate()
         if (active) blockers.add(reason) else blockers.remove(reason)
         film.interrupt(reason, active)
     }
 
-    fun takeExit() = film.takeExit()?.also {
+    fun takeExit() = if (retired) null else film.takeExit()?.also {
         actions.invalidate()
         delivered = true
     }
 
-    fun queueControls() = actions.queue { add ->
-        if (blockers.isNotEmpty()) return@queue
-        if (film.canSkip) add("Skip", film::skip)
-        if (film.phase == FilmPhase.OFFER) add("Resume", film::resume)
-        if (delivered && edition != null) add("Replay") {
-            film = checkNotNull(owner.open(edition, replayRequested = true))
-            delivered = false
+    fun queueControls(): () -> List<ClipButton>? {
+        if (retired) return { null }
+        return actions.queue { add ->
+            if (blockers.isNotEmpty()) return@queue
+            if (film.canSkip) add("Skip", film::skip)
+            if (film.phase == FilmPhase.OFFER) add("Resume", film::resume)
+            if (delivered && edition != null) add("Replay") {
+                film = checkNotNull(owner.open(edition, replayRequested = true))
+                delivered = false
+            }
         }
     }
 
@@ -63,15 +86,96 @@ private class FilmRoute(
 }
 
 class FilmActionsTest {
-    private fun saveReplay(): FilmSave = with(FilmRoute()) {
+    private fun replayOffer(): FilmRoute = with(FilmRoute()) {
         button("Skip").activate()
         assertEquals(FilmExit.BEGIN_EPISODE, takeExit())
         button("Replay").activate()
-        film.position(1_234)
-        save()
+        position(1_234)
+        handoff()
     }
 
-    @Test fun aLateDrawCannotSkipTheReplacementOrConsumeItsResume() = with(FilmRoute(saveReplay())) {
+    @Test fun handingOffAnOfferRetiresBothPressesAndItsDraw() {
+        for (name in listOf("Skip", "Resume")) with(replayOffer()) {
+            val old = button(name)
+            val late = queueControls()
+            val fresh = handoff()
+            val offer = fresh.controls()
+            old.activate()
+            assertEquals(FilmPhase.OFFER, phase)
+            assertNull(late())
+            assertEquals(listOf("Skip", "Resume"), offer.map { it.name })
+            findButton(offer, "Resume").activate()
+            assertEquals(FilmPhase.PLAYING, fresh.phase)
+            assertEquals(FilmView.InProgress(1_234, true), fresh.view)
+            val skip = fresh.button("Skip")
+            assertEquals(fresh.view, checkNotNull(fresh.save()).visit.view)
+            skip.activate()
+            assertEquals(FilmExit.RETURN_TO_TITLE, fresh.takeExit())
+            assertNull(fresh.takeExit())
+        }
+    }
+
+    @Test fun aPendingReturnTransfersOnceEvenIfTheOldHostDrainsItsQueue() = with(replayOffer()) {
+        button("Skip").activate()
+        val drain = ::takeExit
+        val fresh = handoff()
+        assertEquals(listOf(null, FilmExit.RETURN_TO_TITLE, null), listOf(drain(), fresh.takeExit(), fresh.takeExit()))
+    }
+
+    @Test fun aBlockedReturnSurvivesMissingMediaAndDeliverySurvivesRestoration() = with(replayOffer()) {
+        button("Skip").activate()
+        interrupt(FilmInterruption.CALL, true)
+        interrupt(FilmInterruption.BACKGROUND, true)
+        val fresh = handoff(null)
+        assertNull(fresh.takeExit())
+        fresh.interrupt(FilmInterruption.CALL, false)
+        assertNull(fresh.takeExit())
+        fresh.interrupt(FilmInterruption.BACKGROUND, false)
+        assertTrue(fresh.controls().isEmpty())
+        assertEquals(FilmExit.RETURN_TO_TITLE, fresh.takeExit())
+        assertNull(fresh.takeExit())
+        val replay = fresh.handoff(sampleFilm)
+        assertNull(replay.takeExit())
+        replay.button("Replay").activate()
+        assertEquals(FilmView.InProgress(0, true), replay.view)
+    }
+
+    @Test fun anInterruptedOfferTransfersWithBothBlockers() {
+        for (first in FilmInterruption.entries) with(replayOffer()) {
+            val second = FilmInterruption.entries.single { it != first }
+            interrupt(first, true)
+            interrupt(second, true)
+            val fresh = handoff()
+            interrupt(first, false)
+            assertTrue(fresh.controls().isEmpty())
+            fresh.interrupt(first, false)
+            assertEquals(FilmPhase.INTERRUPTED, fresh.phase)
+            assertTrue(fresh.controls().isEmpty())
+            fresh.interrupt(second, false)
+            val offer = fresh.controls()
+            assertEquals(listOf("Skip", "Resume"), offer.map { it.name })
+            findButton(offer, "Skip").activate()
+            assertEquals(FilmExit.RETURN_TO_TITLE, fresh.takeExit())
+        }
+    }
+
+    @Test fun aDeliveredVisitCanOnlyReplayOnTheReceivingRoute() = with(FilmRoute()) {
+        button("Skip").activate()
+        assertEquals(FilmExit.BEGIN_EPISODE, takeExit())
+        val stale = button("Replay")
+        val next = handoff()
+        val replay = next.button("Replay")
+        stale.activate()
+        restore()
+        assertNull(save())
+        assertNull(queueControls()())
+        assertEquals(FilmPhase.CLOSED, phase)
+        assertNull(next.takeExit())
+        replay.activate()
+        assertEquals(FilmView.InProgress(0, true), next.view)
+    }
+
+    @Test fun aLateDrawCannotSkipTheReplacementOrConsumeItsResume() = with(replayOffer()) {
         val oldSkip = button("Skip")
         val late = queueControls()
         restore()
@@ -79,26 +183,26 @@ class FilmActionsTest {
         assertEquals(listOf("Skip", "Resume"), offer.map { it.name })
         assertNull(late())
         oldSkip.activate()
-        assertEquals(FilmPhase.OFFER, film.phase)
+        assertEquals(FilmPhase.OFFER, phase)
         findButton(offer, "Resume").activate()
-        assertEquals(FilmPhase.PLAYING, film.phase)
-        assertEquals(FilmView.InProgress(1_234, true), film.view)
+        assertEquals(FilmPhase.PLAYING, phase)
+        assertEquals(FilmView.InProgress(1_234, true), view)
         button("Skip").activate()
         assertEquals(FilmExit.RETURN_TO_TITLE, takeExit())
         assertNull(takeExit())
     }
 
     @Test fun changedOrMissingMediaRetainsThePendingReturnAndOnlyFreshReplayCanStart() {
-        for (next in listOf(sampleFilm.copy(version = "v2"), null)) with(FilmRoute(saveReplay())) {
+        for (next in listOf(sampleFilm.copy(version = "v2"), null)) with(replayOffer()) {
             val resume = button("Resume")
             val late = queueControls()
             restore(next)
             resume.activate()
             assertNull(late())
             assertTrue(controls().isEmpty())
-            val pending = save()
-            assertEquals(FilmPhase.CLOSED, film.phase)
-            with(FilmRoute(pending, next, FilmInterruption.entries.toSet())) {
+            assertEquals(FilmPhase.CLOSED, phase)
+            FilmInterruption.entries.forEach { interrupt(it, true) }
+            with(handoff()) {
                 interrupt(FilmInterruption.CALL, false)
                 assertNull(takeExit())
                 interrupt(FilmInterruption.BACKGROUND, false)
@@ -107,8 +211,7 @@ class FilmActionsTest {
                 assertNull(beforeExit())
                 assertNull(takeExit())
                 if (next == null) assertTrue(controls().isEmpty())
-                val delivered = save()
-                val fresh = FilmRoute(delivered, sampleFilm.copy(version = "v3"))
+                val fresh = handoff(sampleFilm.copy(version = "v3"))
                 assertNull(fresh.takeExit())
                 val stale = fresh.button("Replay")
                 val draw = fresh.queueControls()
@@ -116,14 +219,14 @@ class FilmActionsTest {
                 val replay = fresh.button("Replay")
                 stale.activate()
                 assertNull(draw())
-                assertEquals(FilmPhase.CLOSED, fresh.film.phase)
+                assertEquals(FilmPhase.CLOSED, fresh.phase)
                 replay.activate()
-                assertEquals(FilmView.InProgress(0, true), fresh.film.view)
+                assertEquals(FilmView.InProgress(0, true), fresh.view)
             }
         }
     }
 
-    @Test fun aNewDrawOrPressRetiresOnlyOlderRequests() = with(FilmRoute(saveReplay())) {
+    @Test fun aNewDrawOrPressRetiresOnlyOlderRequests() = with(replayOffer()) {
         val early = queueControls()
         val latest = queueControls()
         assertNull(early())
@@ -137,7 +240,7 @@ class FilmActionsTest {
         val beforeReplay = queueControls()
         first.activate()
         assertNull(beforeReplay())
-        assertEquals(FilmPhase.PLAYING, film.phase)
+        assertEquals(FilmPhase.PLAYING, phase)
     }
 
     @Test fun skipFirstThenReplayFromTheTitle() = with(FilmRoute()) {
@@ -145,8 +248,8 @@ class FilmActionsTest {
         button("Skip").activate()
         assertEquals(FilmExit.BEGIN_EPISODE, takeExit())
         button("Replay").activate()
-        assertEquals(FilmPhase.PLAYING, film.phase)
-        assertTrue(film.wordsOn)
+        assertEquals(FilmPhase.PLAYING, phase)
+        assertTrue(wordsOn)
         button("Skip").activate()
         assertEquals(FilmExit.RETURN_TO_TITLE, takeExit())
     }
@@ -154,21 +257,21 @@ class FilmActionsTest {
     @Test fun anOldOfferCannotSkipOrResumeAfterBothInterruptionsClear() {
         for (first in FilmInterruption.entries) for (name in listOf("Skip", "Resume")) with(FilmRoute()) {
             val second = FilmInterruption.entries.single { it != first }
-            film.position(1_234)
+            position(1_234)
             restore()
             val old = button(name)
             interrupt(first, true)
             interrupt(second, true)
             interrupt(first, false)
-            assertEquals(FilmPhase.INTERRUPTED, film.phase)
+            assertEquals(FilmPhase.INTERRUPTED, phase)
             interrupt(second, false)
             old.activate()
-            assertEquals(FilmPhase.OFFER, film.phase)
-            assertEquals(FilmView.InProgress(1_234, false), film.view)
+            assertEquals(FilmPhase.OFFER, phase)
+            assertEquals(FilmView.InProgress(1_234, false), view)
             assertEquals(listOf("Skip", "Resume"), controls().map { it.name })
             button("Resume").activate()
-            assertEquals(FilmPhase.PLAYING, film.phase)
-            assertTrue(film.wordsOn)
+            assertEquals(FilmPhase.PLAYING, phase)
+            assertTrue(wordsOn)
         }
     }
 
@@ -178,7 +281,7 @@ class FilmActionsTest {
         val stale = button("Replay")
         restore()
         stale.activate()
-        assertEquals(FilmPhase.CLOSED, film.phase)
+        assertEquals(FilmPhase.CLOSED, phase)
         button("Replay").activate()
         val before = button("Skip")
         interrupt(FilmInterruption.BACKGROUND, true)
@@ -188,8 +291,8 @@ class FilmActionsTest {
         assertTrue(controls().isEmpty())
         interrupt(FilmInterruption.BACKGROUND, false)
         before.activate()
-        assertEquals(FilmPhase.OFFER, film.phase)
-        assertTrue(film.wordsOn)
+        assertEquals(FilmPhase.OFFER, phase)
+        assertTrue(wordsOn)
         assertEquals("Skip", controls().first().name)
         button("Skip").activate()
         assertEquals(FilmExit.RETURN_TO_TITLE, takeExit())
@@ -210,7 +313,7 @@ class FilmActionsTest {
         button("Skip").activate()
         assertEquals(FilmExit.RETURN_TO_TITLE, takeExit())
         replay.activate()
-        assertEquals(FilmPhase.CLOSED, film.phase)
+        assertEquals(FilmPhase.CLOSED, phase)
         assertNull(takeExit())
     }
 }

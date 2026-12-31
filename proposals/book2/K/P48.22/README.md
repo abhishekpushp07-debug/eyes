@@ -84,8 +84,19 @@ A press cancels any waiting or in-progress draw before dispatch.
 Invalidate on replacement, exit delivery and every call or background transition, even between
 renders. Wait for both blockers to clear, then offer Skip first and Resume second. A changed
 or missing edition closes a saved replay with its return to title still pending. Offer Replay
-only after delivery and with verified media. A new replay starts at zero. The test fixture
-passes in-memory saves across owners. Durable storage and navigation are still open.
+only after delivery and with verified media. A new replay starts at zero.
+
+In this fixture, save() checkpoints a live visit without consuming a displayed button.
+Use restore() to replace a gate on the same owner. Use handoff() to move the visit to a
+new owner. Saving and constructing a second route without retiring the first used to let
+both routes deliver RETURN_TO_TITLE. A handoff takes a fresh save, retires the old route
+and its buttons and draws, then opens the replacement with a copy of both active blockers.
+A retired route cannot save, replace, navigate or publish. Drop a null draw. Read controls
+and request a handoff only on the live route. Never give navigation the raw gate.
+
+This is a serialized in-memory verification host. Production must enforce one live owner,
+supply current interruptions on restart and persist the latest title record and delivery.
+Stale records, crashes, durable navigation and Android lifecycle wiring remain open.
 
 Actual film traversal, timed captions, guidance, time policy, host wiring, device and screenshot
 checks remain open. Preserve P48.15/.21, P41.09/.11/.12/.16, P40.05, level 0, CAST-01,
