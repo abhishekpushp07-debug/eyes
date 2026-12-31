@@ -75,6 +75,14 @@ internal class StandStillTest {
         for (story in listOf(LATE.replace(COMES, line), some)) {
             assertEquals(listOf(ERROR to STORY_ANSWER_WAITS), told(story, ACTION, first = kit, release = true))
         }
+        for ((begins, first) in listOf(
+            false to "* 10:02 · Reminder · \"The tablet\"",
+            true to "* Missed voice call · Kit · 10:02",
+        )) {
+            val row = "@ SMS · Kit\n$first\n@ Nell\n"
+            val waits = if (begins) emptyList() else listOf(ERROR to STORY_ANSWER_WAITS)
+            assertEquals(waits, told(EARLY.replace(COMES, row), ACTION, first = kit, release = true), first)
+        }
         val early = EARLY.replace(COMES, line)
         assertEquals(emptyList(), told(early, ACTION, first = kit, release = true))
     }

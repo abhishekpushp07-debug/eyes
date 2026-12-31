@@ -49,7 +49,7 @@ internal class PhotoAnswerTest {
         for ((ask, right) in asked) {
             val picture = if ("gate" in right) "gate" else "lamp"
             // The list of a search opens after some misses. An action has none, so there he never gets on.
-            val stands =
+            val past =
                 if (ask ==
                     ACTION
                 ) {
@@ -57,18 +57,15 @@ internal class PhotoAnswerTest {
                 } else {
                     "this question can come before its answer"
                 }
-            val late = "On every road $stands: the picture $picture comes later or not at all."
+            val late = "On every road $past: the picture $picture comes later or not at all."
             for ((release, severity) in LEVELS) {
                 assertEquals(emptyList(), told(ask, right, release).late(), right)
-                val told = told(ask, right, release, STORY.photoLast(), lamp).late()
-                assertEquals(
-                    listOf(severity to late),
-                    told.map { (level, text) ->
-                        level to
-                            text.substringBefore(". ") + "."
-                    },
-                    right,
-                )
+                val told =
+                    told(ask, right, release, STORY.photoLast(), lamp).late().map {
+                        it.first to
+                            it.second.firstSentence()
+                    }
+                assertEquals(listOf(severity to late), told, right)
             }
         }
     }
@@ -82,6 +79,20 @@ internal class PhotoAnswerTest {
         for (right in listOf("file(lamp)", "details(file(lamp))")) {
             val told = told(ACTION, right, release = true, story, sent.replace("[[art]]", "\n[[art]]"))
             assertEquals(emptyList(), told.late() + told.hands(), right)
+        }
+    }
+
+    /** What was thrown away lies in the bin for some days, and then nowhere. The tale begins on 3 March. */
+    @Test
+    fun whatTheBinHasThrownOutIsNowhere() {
+        for ((day, there) in listOf("1 Mar 2031" to true, "2 Jan 2031" to false)) {
+            val bin =
+                THINGS.replace(
+                    "made = \"2 Mar 2031, 08.02\"\n",
+                    "made = \"1 Jan 2031, 08.02\"\ndeleted = \"$day, 09.00\"\n",
+                )
+            val told = told(ACTION, "file(lamp)", release = true, things = bin).late()
+            assertEquals(there, told.isEmpty(), "$day $told")
         }
     }
 
@@ -115,6 +126,8 @@ internal class PhotoAnswerTest {
     private fun List<Problem>.hands() = said { it.message.startsWith("No hand can give") }
 
     private fun List<Problem>.late() = said { it.message.startsWith("On every road ") }
+
+    private fun String.firstSentence() = substringBefore(". ") + "."
 
     private fun List<Problem>.said(which: (Problem) -> Boolean) = filter(which).map { it.severity to it.message }
 
