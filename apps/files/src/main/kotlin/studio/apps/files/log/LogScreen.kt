@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.IntOffset
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.launch
+import studio.apps.files.answerBar
 import studio.apps.files.evidenceButton
 import studio.apps.files.readerColumn
 import studio.apps.files.record.recordScreen
@@ -241,8 +242,7 @@ private fun selectionBar(
         gap?.let {
             Studio.lexicon.text(LexKeys.CLOCK_RANGE, "start" to it.first.format(), "end" to it.second.format())
         } ?: entry.time.format()
-    Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
-        Text(value, Modifier.weight(FILL), Studio.type.mono)
+    answerBar(value) {
         val attach = if (gap == null) LocalArgumentLinks.current?.offer(target) else null
         evidenceButton(attach, rememberAnswer(target, submit), if (gap == null) entry.text else value, current)
     }

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.serialization.json.JsonPrimitive
+import studio.apps.files.answerBar
 import studio.apps.files.evidenceButton
 import studio.apps.files.readerColumn
 import studio.apps.files.rememberAnswer
@@ -46,7 +47,6 @@ import studio.ui.kit.Studio
 import studio.ui.kit.components.PaperGaps
 import studio.ui.kit.components.PaperLines
 import studio.ui.kit.components.PaperMargin
-import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.LocalArgumentLinks
 
 /** The writer says of a register that a person kept it: `form = "book"`. Lists of machines keep the printed form. */
@@ -110,7 +110,7 @@ private fun lineBar(
 ) {
     val line = marks.line ?: return
     val row = marks.rows[line]
-    answerBar("${row.time}", row.text, LogRowTarget(file, line.inc()), submit) { marks.line == line }
+    takenBar("${row.time}", row.text, LogRowTarget(file, line.inc()), submit) { marks.line == line }
 }
 
 @Composable
@@ -121,7 +121,7 @@ private fun spaceBar(
     val space = marks.space ?: return
     val gap = marks.rows.between(space) ?: return
     val words = Studio.lexicon.text(LexKeys.CLOCK_RANGE, "start" to "${gap.from}", "end" to "${gap.to}")
-    answerBar(words, words, gap, submit) { marks.space == space }
+    takenBar(words, words, gap, submit) { marks.space == space }
 }
 
 /** The stretch after line [at]. Null when both were written in one minute. */
@@ -178,15 +178,14 @@ private fun cells(
 }
 
 @Composable
-private fun answerBar(
+private fun takenBar(
     shown: String,
     preview: String,
     target: Target,
     submit: ((Target) -> Unit)?,
     current: () -> Boolean,
 ) {
-    Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
-        Text(shown, Modifier.weight(WHOLE), Studio.type.mono)
+    answerBar(shown) {
         val attach = if (target is LogRowTarget) LocalArgumentLinks.current?.offer(target) else null
         evidenceButton(attach, rememberAnswer(target, submit), preview, current)
     }
