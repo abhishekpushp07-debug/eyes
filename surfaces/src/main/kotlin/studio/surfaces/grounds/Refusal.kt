@@ -5,9 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -19,7 +22,8 @@ import studio.ui.phone.plugin.TitlePictures
 
 /**
  * The listener's line in his own bubble. It stands where the button stood: a conversation goes on downwards, and nothing
- * on the table moves. Whatever changes on the table gives the button back.
+ * on the table moves. Whatever changes on the table gives the button back, so the papers stay in reach: a long line has at most
+ * half of the glass and scrolls there.
  */
 @Composable
 internal fun Refusal(
@@ -34,7 +38,7 @@ internal fun Refusal(
     val spoken = listOfNotNull(sight.listener.name, line, meant).joinToString(PAUSE)
     val colors = Studio.colors
     Row(
-        modifier.heightIn(min = Studio.dimens.minTouchTarget).clearAndSetSemantics {
+        Modifier.atMostHalf().then(modifier).heightIn(min = Studio.dimens.minTouchTarget).clearAndSetSemantics {
             contentDescription = spoken
             liveRegion = LiveRegionMode.Assertive
         },
@@ -46,6 +50,7 @@ internal fun Refusal(
             line,
             Modifier
                 .background(colors.bubbleIn, Studio.shapes.bubble)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space12),
             style = Studio.type.body,
             color = colors.onBubbleIn,
@@ -53,4 +58,12 @@ internal fun Refusal(
     }
 }
 
+private fun Modifier.atMostHalf(): Modifier =
+    layout { words, room ->
+        val half = words.measure(room.copy(minHeight = NONE, maxHeight = room.maxHeight / HALVES))
+        layout(half.width, half.height) { half.place(NONE, NONE) }
+    }
+
 private const val PAUSE = ". "
+private const val HALVES = 2
+private const val NONE = 0

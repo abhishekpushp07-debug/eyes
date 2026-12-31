@@ -177,10 +177,8 @@ private fun Suspect(
             .clearAndSetSemantics {
                 contentDescription = choice.label
                 role = Role.Button
-                onClick {
-                    choose?.invoke()
-                    true
-                }
+                // Before he sees the faces nothing happens, and the screen reader says so.
+                onClick { choose?.invoke() != null }
             },
         Arrangement.spacedBy(Studio.dimens.space8),
         Alignment.CenterHorizontally,

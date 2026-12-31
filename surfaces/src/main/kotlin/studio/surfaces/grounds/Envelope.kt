@@ -104,23 +104,31 @@ internal fun OpenedEnvelope(
     away: () -> Unit = {},
 ) {
     val said = envelope?.said
+    val edge = Studio.dimens.space24
     Column(
-        Modifier
-            .fillMaxSize()
-            .background(Studio.colors.surface0)
-            .verticalScroll(rememberScrollState())
-            .padding(Studio.dimens.space24),
-        Arrangement.spacedBy(Studio.dimens.space24, Alignment.Bottom),
-        Alignment.CenterHorizontally,
+        Modifier.fillMaxSize().background(Studio.colors.surface0),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(ask, Modifier.fillMaxWidth(), style = Studio.type.body.copy(textAlign = TextAlign.Center))
-        Box(Modifier.semantics { if (said != null) text = AnnotatedString(said) }) {
-            Envelope(envelope?.day(), if (said == null) SHUT else progress, words = said)
+        Column(
+            Modifier.weight(FILL).verticalScroll(rememberScrollState()).padding(edge),
+            Arrangement.spacedBy(edge, Alignment.Bottom),
+            Alignment.CenterHorizontally,
+        ) {
+            Text(ask, Modifier.fillMaxWidth(), style = Studio.type.body.copy(textAlign = TextAlign.Center))
+            Box(Modifier.semantics { if (said != null) text = AnnotatedString(said) }) {
+                Envelope(envelope?.day(), if (said == null) SHUT else progress, words = said)
+            }
         }
-        PrimaryButton(Studio.lexicon.text(P72Words.AWAY), away)
+        // The way out keeps its place, however much he once said.
+        PrimaryButton(
+            Studio.lexicon.text(P72Words.AWAY),
+            away,
+            Modifier.padding(start = edge, end = edge, bottom = edge),
+        )
     }
 }
 
+private const val FILL = 1f
 private val SHUT = { Seal.CLOSED }
 private const val AS_LONG = 1f
 
