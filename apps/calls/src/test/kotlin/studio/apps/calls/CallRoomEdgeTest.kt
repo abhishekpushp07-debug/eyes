@@ -16,6 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.script.model.CallRole
 import studio.script.model.Contact
@@ -99,6 +100,17 @@ internal class CallRoomEdgeTest {
         val caller = CallTale().title.caller(contact)
         assertEquals("••••", caller.contact.name)
         assertEquals(null, caller.photo)
+    }
+
+    /** The face that the story has for somebody. Without one there is the first letter of the name, and no hole. */
+    @Test
+    fun whoeverHasAFaceCallsWithIt() {
+        val face = Contact(ContactId("ravi"), "Ravi", avatar = AssetId("face"))
+        val title = CallTale().title
+        assertEquals(null, title.caller(face).photo)
+        val shown = title.copy(assets = mapOf("face" to "a1")).caller(face)
+        assertEquals(face, shown.contact)
+        assertEquals("face" to "a1", shown.photo?.ref?.run { id to hash })
     }
 
     /** Somebody else is in the room with her, and what the room itself did stands there when it is over. */
