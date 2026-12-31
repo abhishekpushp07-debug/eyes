@@ -140,7 +140,7 @@ private class Timeline(
             val warnings = path.warnings.iterator()
             for ((ref, time) in stretch.zip(path.value.drop(ONE))) {
                 if (ref in clocks) {
-                    if (time < latest) warn(warnings.next().copy(ref = ref))
+                    if (time < latest) warn(back(warnings.next(), ref))
                     phones.check(ref, time, latest, floor)
                     floors.clear()
                 }
@@ -149,6 +149,18 @@ private class Timeline(
                 if (phones.changes(ref) && !phones.sets(ref)) floors.add(unsaid())
                 branches[ref]?.let { visit(ref, time, it) }
             }
+        }
+
+        /** Where phones change hands there are two ways to go back, and both are written. */
+        private fun back(
+            told: Problem,
+            ref: SourceRef,
+        ): Problem {
+            if (!phones.used) return told.copy(ref = ref)
+            val ways =
+                "What came before the phone was taken up stands under '# AWAY: 09:00 to 09:20', and an earlier part " +
+                    "of the day under a '# PHONE:' note that ends in 'the same day again'."
+            return told.copy(ref = ref, message = "${told.message}. $ways")
         }
 
         private fun unsaid() =
@@ -167,7 +179,7 @@ private class Timeline(
             val end = Road(time, { if (phones.used) warn(it) }, floors.filter { it.standsOn(expr) }).walk(road)
             if (road.none(phones::changes)) return
             val words = "The IF in line ${open.line} runs until ${end.clock} on another phone."
-            floors.add(PhoneClock.Floor(end, words, expr))
+            floors.add(PhoneClock.Floor(end, words, expr, "Go on at ${end.clock} or later."))
         }
     }
 

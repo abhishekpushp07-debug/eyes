@@ -6,6 +6,7 @@ import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.resolve.BuilderNote
 import studio.script.model.Cast
+import studio.script.model.ContactKind
 import studio.script.model.nearestKey
 
 /**
@@ -115,7 +116,8 @@ private class NotePlacer(
         val message =
             when (note) {
                 is StoryNote.Phone -> {
-                    unknown(note.who, phones) ?: note.holder?.let { unknown(it) }
+                    listOfNotNull(note.who, note.holder).firstNotNullOfOrNull { comma(it) }
+                        ?: unknown(note.who, phones) ?: note.holder?.let { unknown(it) }
                 }
 
                 is StoryNote.Same -> {
@@ -142,14 +144,32 @@ private class NotePlacer(
         others: Collection<String> = emptyList(),
     ): String? {
         if (cast.resolve(who) != null || who in others) return null
-        val near = nearestKey(who, cast.contacts.flatMap { it.aliases + it.name })
+        // ME is whoever holds the phone, so that name helps nobody here.
+        val people = cast.contacts.filter { it.kind != ContactKind.ME }.ifEmpty { cast.contacts }
+        val near = nearestKey(who, others + people.flatMap { it.aliases + it.name })
         return "Nobody in the cast is called '$who'. Did you mean '$near'?"
+    }
+
+    /** "Kit from 09:20" is Kit, and what follows the name would be lost with a name that is only near to it. */
+    private fun comma(who: String): String? {
+        val name =
+            (phones + cast.contacts.flatMap { it.aliases + it.name })
+                .filter { who.startsWith(it) && rest.matchesAt(who, it.length) }
+                .maxByOrNull { it.length } ?: return null
+        return "Put a comma after '$name' and nothing else, as in '# PHONE: Kit, held by Ash, from 09:20'."
     }
 
     private fun checkAway(notes: StoryNotes) {
         val (open, closed) = notes.notes<StoryNote.Away>().partition { it.lines.first == it.lines.last }
         val ends = closed.map { it.lines.last }
-        open.mapTo(problems) { noteProblem("Close this stretch with '# AWAY END' on the same phone.", it.note.ref) }
+        open.mapTo(problems) {
+            val message = "Close this stretch with '# AWAY END' on the same phone. All of it stands"
+            noteProblem("$message under its '# PHONE:' note.", it.note.ref)
+        }
+        val phones = notes.notes<StoryNote.Phone>().map { it.lines }
+        closed.filter { block -> phones.isNotEmpty() && phones.none { block.lines.first in it } }.mapTo(problems) {
+            noteProblem(HIGHER, it.note.ref)
+        }
         notes.notes<StoryNote.AwayEnd>().filterNot { it.note.ref.line in ends }.mapTo(problems) {
             noteProblem("There is no '# AWAY:' above this AWAY END.", it.note.ref)
         }
@@ -172,5 +192,11 @@ private class NotePlacer(
 
     private companion object {
         const val ITSELF = 1
+
+        /** What belongs to the note and follows a name of it without a comma. */
+        val rest = Regex(""" *(?:[;(:]|(?:from|at|held by)\b|\d{1,2}[:.]\d\d)""", RegexOption.IGNORE_CASE)
     }
 }
+
+/** Said of a block by whoever reads it first. */
+internal const val HIGHER = "Put the AWAY block right under its '# PHONE:' note, above every line of this phone."

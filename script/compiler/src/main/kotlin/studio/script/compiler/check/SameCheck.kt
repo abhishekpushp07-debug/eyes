@@ -153,7 +153,7 @@ internal object SameCheck : SeasonCheck {
             .orEmpty()
             .toSet()
 
-    /** What the player sees of a picture, a film or a voice note, and what its details say. */
+    /** What the player sees of a picture, a film or a voice note, with its details. */
     private fun ArtBinding.shown(): Map<String, String> =
         mapOf(
             "assets" to assets.joinToString(),
@@ -166,7 +166,8 @@ internal object SameCheck : SeasonCheck {
     private fun fault(marked: List<Placed>): Problem? {
         val first = marked.first()
         if (marked.size == ALONE) {
-            return problem("Only this message is marked '# SAME: ${first.copy.id}'. Mark the other one too.", first)
+            val alone = "Only this message is marked '# SAME: ${first.copy.id}'. Mark the other one too"
+            return problem("$alone, or take this one out where the player gave it as an answer.", first)
         }
         val phones = mutableSetOf<Any>()
         return marked.firstNotNullOfOrNull { copy ->

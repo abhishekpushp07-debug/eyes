@@ -67,19 +67,6 @@ public object NoteReader {
         return NoteReading(word, words, note, problem)
     }
 
-    /** Without an hour a date is a remark. Whoever meant one is told that the clock stays where it is. */
-    private fun idleDate(
-        words: String,
-        note: StoryNote,
-        ref: SourceRef,
-    ): Problem? {
-        if (note !is StoryNote.Phone || note.from != null) return null
-        val said = words.split(',').drop(ONE).map(String::trim)
-        val date = said.firstOrNull { DayPhrase.read(it) != null } ?: return null
-        val told = "'$date' has no hour, so it is for people and the clock stays where it is."
-        return noteProblem("$told To set a time write 'from 09:00, the next day'.", ref, Severity.WARNING)
-    }
-
     private fun slip(
         line: String,
         ref: SourceRef,
@@ -198,6 +185,7 @@ private fun days(clauses: List<String>): List<DayPhrase> =
         .mapNotNull { (place, words) ->
             DayPhrase.read(words)?.takeIf { place == NONE || it.isClear || it.kind == DayWord.OTHER }
         }.distinct()
+        .let { all -> all.filterNot { it.isSameDay }.ifEmpty { all.take(ONE) } }
 
 private fun clocks(words: String): Pair<StoryClock, StoryClock>? {
     val (from, to) = span.matchEntire(words)?.destructured ?: return null
