@@ -2,6 +2,7 @@ package studio.apps.chat
 
 import android.os.SystemClock
 import android.view.MotionEvent
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -11,9 +12,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import studio.kernel.ContactId
 import studio.script.model.ir.Body
+import studio.script.model.ir.Op
 import studio.ui.kit.StudioTheme
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -55,6 +59,25 @@ internal class WatcherVisitTest {
         val button = chatNodes().single { SemanticsActions.OnClick in it.config && words in it.words() }
         assertTrue(checkNotNull(button.config[SemanticsActions.OnClick].action)())
         layoutChat()
+    }
+
+    /** What comes in while the page lies over the chat is read when he is back, and not before. */
+    @Test
+    fun whatComesInMeanwhileIsReadWhenHeIsBack() {
+        val talk = WatchedConversation(later = listOf(Op.Say(ContactId("player"), Body.Text("And my boots?"))))
+        talk.play { time ->
+            val read = { time.director.state.value.readThrough[talk.chat] }
+            val before = talk.pill(time).seq
+            assertEquals(before, read(), "so far he has seen all of it")
+            press(WatchedConversation.LINE)
+            time.sendNext()
+            look(time)
+            assertEquals(before, read(), "he looks at the other page")
+            (context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
+            layoutChat()
+            look(time)
+            assertEquals(before + 2, read(), "his own words and her answer")
+        }
     }
 
     /** A real finger, and not only the reader's press. */

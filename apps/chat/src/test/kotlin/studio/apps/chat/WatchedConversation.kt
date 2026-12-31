@@ -28,6 +28,8 @@ internal class WatchedConversation(
     third: Body = Body.Text("My left shoe drinks the whole street."),
     /** What else stands there before the row about the laptop. */
     more: List<Op> = emptyList(),
+    /** What he has still to say at the end. The evening is not over before that. */
+    later: List<Op> = emptyList(),
 ) {
     private val me = ContactId("player")
     private val tove = ChannelFixture.TOVE
@@ -46,6 +48,7 @@ internal class WatchedConversation(
             Op.Sys(SysEvent("watch.seen", fields)),
             Op.Say(me, Body.Text("Shut it.")),
             Op.Say(tove, Body.Text("He was there the whole time.")),
+            *later.toTypedArray(),
             Op.Lock("Done", true),
         )
     private val rules =
