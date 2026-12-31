@@ -29,7 +29,7 @@ cache of at most 80 MiB, at most 28 iterations take up to two proposals each, pl
 restore. Each decoder attempt may rebuild and sort its eviction candidates. UI cost is
 unmeasured. Prefer a direct partial-trim operation if the decoder supplies one later.
 
-Run the 39 memory, 14 tier and five viewport tests together with the existing jars and H
+Run the 39 memory, 15 tier and five viewport tests together with the existing jars and H
 P36.17 at `8d50f3e933f49c47b9a7dd2da1645892ed2218c4`. Set KERNEL_HASH to the kernel
 Hash.kt from technical reference 5318a2bce38e7d2a08aaed51390d89613e977155. The runner
 checks both files and the P47.04 wrapper and test sources by SHA-256. The P47.02
@@ -38,7 +38,9 @@ viewer request. Charge the original packed source to its owning pool and include
 in the peer total. P47.04 reserves the verification copy separately before reading.
 A 1,024-byte source and copy plus a 256-byte output fit exactly in 2,304 bytes.
 One extra peer byte blocks the read. Additional decoder allocations still require grow.
-Physical allocation peaks remain unverified by these charge checks.
+The verification copy cannot pay for 32 extra bytes of raster backing. A decoder that
+allocates those bytes without approval can still cause a 2,336-byte transient under a
+2,304-byte limit. Its result is discarded and refunded. Keep physical peaks open.
 
 ```bash
 bash K/P47.05/viewport.sh lib build-viewport \

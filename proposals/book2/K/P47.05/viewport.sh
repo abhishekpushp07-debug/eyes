@@ -15,9 +15,9 @@ verify() {
 }
 verify aade71d12d43742bf4e44932a137c2aec442554d211f4f4a56ed5d0acaa9680f "$decoder"
 verify 52505351318c192ed77c73275c7f56d11299fec9f12d6df216f5849c95b1a691 "$kernel"
-verify 5564c72674cef02df40da335dadf2f8b0903ee722bb6a83484a4b2b30c7e6538 \
+verify f697d2b8dbb023da84e572568bc9c98e9b87522aa2a500852ee9b2499de18f9f \
     "$buckets/main/kotlin/studio/media/image/TierBuckets.kt"
-verify 9a9e3a4848985014be52d8173207c5601082480f18d0e002704925d2ab9528d8 \
+verify 0821b46de93fc8786ada03e882c70155a1352320bf3c9862ebe966d88669a4fa \
     "$buckets/test/kotlin/studio/media/TierBucketsTest.kt"
 mkdir "${2:?Fresh output directory}"
 out=$(cd "$2" && pwd)
