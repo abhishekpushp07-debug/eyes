@@ -31,6 +31,8 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -101,6 +103,10 @@ internal class HandOverPlay(
     /** What the last change says, from its first moment until the phone is unlocked. */
     var line by mutableStateOf<String?>(null)
         private set
+
+    /** What a phone says that he finds open in his hand. It is told once, as the name of the page. */
+    var found by mutableStateOf<String?>(null)
+        private set
     private var changes = NONE
 
     fun follow(
@@ -114,12 +120,23 @@ internal class HandOverPlay(
         if (next.turn.row != now.turn.row) {
             changes++
             line = say(next.from?.hour)
+            found = null
         }
         state = next
     }
 
     fun taken() {
         line = null
+    }
+
+    /** He came back, or he begins, and nothing has changed hands. Behind a lock the words wait where it is unlocked. */
+    fun finds(
+        open: Boolean,
+        say: (now: StoryInstant?) -> String?,
+    ) {
+        if (changes > NONE) return
+        val words = say(state.turn.hour)
+        if (open) found = words else line = words
     }
 
     suspend fun run() {
@@ -159,7 +176,8 @@ internal fun handOverPicture(
 ) {
     // Below STARTED the waiting page takes no Back, starts nothing and counts nothing as read.
     val waiting = rememberLifecycleOwner(if (play.moving) Lifecycle.State.CREATED else Lifecycle.State.RESUMED)
-    Box(Modifier.fillMaxSize().onPreviewKeyEvent { play.moving }) {
+    val page = play.found?.let { Modifier.semantics { paneTitle = it } } ?: Modifier
+    Box(page.fillMaxSize().onPreviewKeyEvent { play.moving }) {
         // Below the page: a place that covers it would hide it from a reader.
         handOverVoice(play)
         if (play.moving) laidDown(play)

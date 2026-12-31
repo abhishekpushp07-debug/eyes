@@ -71,4 +71,29 @@ internal class PhoneDateAttackTest {
         val problems = Emitter.prepare(rig.chapters("$MORNING! Later", second), CompileOptions()).compilation.problems
         assertEquals(emptyList(), problems.filter { it.severity == Severity.ERROR })
     }
+
+    /** Copied text brings spaces that do not break. Nobody sees one, and the chapter goes on under the wrong date or hour. */
+    @Test
+    fun aSpaceThatDoesNotBreakIsASpace() {
+        fun taken(note: String) =
+            assertNotNull(
+                rig
+                    .played(taken("17:30", note) + "\n")
+                    .second.ops
+                    .filterIsInstance<Op.Sys>()
+                    .last { it.event.kind == StoryEvents.HANDOVER }
+                    .at,
+            ).let { "${it.date}, ${it.clock}" }
+        assertEquals("2 Jan 2030, 18:00", taken("from 18:00, the\u00a0next day"))
+        assertEquals("1 Jan 2030, 18:00", taken("from\u00a018:00"))
+    }
+
+    /** "End the note with 'the same day again'" is what the refusal says, and then it says so again. */
+    @Test
+    fun whoeverDoesWhatTheRefusalSaysIsDone() {
+        val note = "from 09:05, in the kitchen"
+        val told = rig.errors(taken("17:30", note)).single().message
+        assertContains(told, "End the note with 'the same day again'")
+        assertEquals(emptyList(), rig.errors(taken("17:30", "$note, the same day again")).map { it.message })
+    }
 }

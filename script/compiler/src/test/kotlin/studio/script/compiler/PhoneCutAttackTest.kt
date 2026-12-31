@@ -2,9 +2,13 @@ package studio.script.compiler
 
 import org.junit.Rule
 import org.junit.Test
+import studio.kernel.Severity
+import studio.script.compiler.emit.Emitter
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.pack.PackCodec
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /** P52.10: the owner becomes You on the own phone, and nobody else does. */
 @Suppress("MagicNumber")
@@ -76,5 +80,57 @@ internal class PhoneCutAttackTest {
                 .filterIsInstance<Op.Say>()
                 .single()
         assertEquals(words, (said.body as Body.Text).text)
+    }
+
+    /** Most writing tools bend the quotes, and every other name may speak in them. */
+    @Test
+    fun theOwnerSpeaksInBentQuotesToo() {
+        val (_, pack) =
+            rig.played(
+                PhoneRig.MORNING + "? Reply\n- [ok] Yes => Ash: “Good.”\n- [ok] No => Kit: “No.”\n! Later",
+            )
+        val said =
+            pack.interactions
+                .single()
+                .options
+                .map { it.outcome.filterIsInstance<Op.Say>().map { say -> say.from.value } }
+        assertEquals(listOf(listOf("self"), listOf("kit")), said, "His own reply is read out as a line of the story")
+    }
+
+    /** The words between bent quotes are the words of the story as well. */
+    @Test
+    fun whatStandsBetweenBentQuotesStaysAsWritten() {
+        val words = "She wrote. Ash is typing… all day"
+        val (_, pack) =
+            rig.played(PhoneRig.MORNING + "? Reply\n- [ok] Yes => Kit: “$words”\n- [ok] No => Kit: “No.”\n! Later")
+        val said =
+            pack.interactions
+                .single()
+                .options
+                .first()
+                .outcome
+                .filterIsInstance<Op.Say>()
+                .single()
+        assertEquals(words, (said.body as Body.Text).text)
+    }
+
+    /** The player holds the phone for her, so nobody on it can see her type. */
+    @Test
+    fun aGuestIsNotSeenTyping() {
+        val ash = "[[phone]]\nid = \"ash\"\nowner = \"ash\"\nguests = [\"nana\"]\n"
+        val script = PhoneRig.MORNING.replace("PHONE: Ash", "PHONE: Nana") + "* Nana is typing…\n! Later"
+        val typing =
+            Emitter.prepare(rig.source(script, ash), CompileOptions()).let { title ->
+                val told = title.compilation.problems.filter { it.severity == Severity.ERROR }
+                told.map { it.ref?.line } to
+                    PackCodec.V1.decode(title.files["s1/e01.pack"] ?: byteArrayOf()).getOrNull()
+            }
+        val shown =
+            typing.second
+                ?.ops
+                .orEmpty()
+                .filterIsInstance<Op.Sys>()
+                .map { it.event.fields }
+        assertFalse(mapOf("who" to "Nana") in shown, "The chat says 'Nana is typing…' to Nana herself")
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import studio.engine.phone.Phones
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.social.Social
 import studio.kernel.PhoneId
 import studio.kernel.WallClock
 import studio.script.model.AppDef
@@ -92,6 +93,9 @@ public class PhoneInstallation(
 
     /** Null as long as the app's own sounds are right. */
     internal var cues by mutableStateOf<ShellCueOverrides?>(null)
+
+    /** The evenings that are over, for whoever asks whom he has met. Empty until they are read. */
+    internal var past by mutableStateOf(Social.Past.None)
 
     /** The title as the phone in hand shows it, with the names that are saved there. */
     internal val title: TitlePack get() = held.title

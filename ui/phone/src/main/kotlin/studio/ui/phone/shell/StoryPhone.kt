@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import studio.kernel.StoryInstant
 import studio.kernel.WallClock
@@ -103,7 +104,9 @@ private fun InstalledSurfaces.pages(
 ) {
     val image = phone.home
     val palette = phoneWallpaperPalette()
-    val theme = rememberNoticeTheme(installation.book) { wallpaper(image, palette, WallpaperLayer.Locked) }
+    // The lock darkens its own ground. Where phones change hands their walls must differ in a glance, so it is dark once.
+    val behind = if (installation.isOnePhone) palette else palette.copy(dim = Color.Transparent)
+    val theme = rememberNoticeTheme(installation.book) { wallpaper(image, behind, WallpaperLayer.Locked) }
     val desktop = rememberDesktop(installation, mount.host, mount.controller)
     val slots =
         phoneSlots(theme, notices, minute) { route ->

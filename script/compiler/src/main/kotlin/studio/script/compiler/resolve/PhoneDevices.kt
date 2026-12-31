@@ -14,6 +14,7 @@ import studio.script.compiler.read.TomlSource
 import studio.script.compiler.sem.NoteWord
 import studio.script.compiler.sem.StoryNote
 import studio.script.compiler.sem.StoryNotes
+import studio.script.compiler.sem.plain
 import studio.script.model.Cast
 import studio.script.model.story.Device
 import studio.script.model.story.PhonesTable
@@ -84,13 +85,13 @@ internal object PhoneDevices {
     private fun Path.changesPhones(): Boolean =
         letters().lineSequence().any { line ->
             val note = if (NoteWord.PHONE.text in line) Lexer.lex(line, FIRST) as? RawLine.Note else null
-            note != null && NoteWord.PHONE.opens(note.text.trim())
+            note != null && NoteWord.PHONE.opens(note.text.plain().trim())
         }
 
-    /** One byte is one letter here. A file that is no text is reported where it is read as a script. */
+    /** A file that is no text is reported where it is read as a script. */
     private fun Path.letters(): String =
         try {
-            Files.readString(this, Charsets.ISO_8859_1)
+            Files.readAllBytes(this).decodeToString()
         } catch (_: IOException) {
             ""
         }

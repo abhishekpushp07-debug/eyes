@@ -24,6 +24,8 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.social.Social
 import studio.engine.vm.Input
+import studio.kernel.ContactId
+import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
 import studio.script.model.Words
 import studio.script.model.ir.ChoiceResult
@@ -32,10 +34,13 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.PhonesTable
 import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
 import studio.ui.phone.ThreePhones.Companion.SETTLE
 import studio.ui.phone.phone.handOver
+import studio.ui.phone.phone.phoneName
+import studio.ui.phone.shell.look
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -78,6 +83,27 @@ internal class HandOverVoiceTest {
         assertEquals("This is Nell's phone. It is 06:30.", night.last())
     }
 
+    /** A question that no app asks stands under the name of the phone. In the second episode alone Ash is a stranger. */
+    @Test
+    fun aQuestionNamesThePhoneByAnOwnerHeHasMetAndByNobodyElse() {
+        fun night(
+            words: Lexicon,
+            known: (Social.Past) -> Social.Past,
+        ) = season(
+            episodes,
+            { frame, past, _ ->
+                val phone = Phones.inHand(frame)?.phone
+                val held = PhonesTable.TABLE.of(title)?.devices?.single { it.id == phone }?.look(title)?.title
+                words.phoneName(title, checkNotNull(held), frame, past)
+            },
+            known,
+        ).last()
+        assertEquals(listOf("Ash’s phone", "Nell’s phone"), night(words) { it })
+        assertEquals(listOf("Phone", "Nell’s phone"), night(words) { Social.Past.None })
+        assertEquals(listOf("Ash ka phone", "Nell ka phone"), night(Words.of("hi-Latn")) { it })
+        assertEquals("फ़ोन", night(Words.of("hi")) { Social.Past.None }.first())
+    }
+
     @Test
     fun oneLineIsHeardInTheDarkAndADoubleTapWhereItStandsTakesThePhone() =
         changed(reduced = false) { time, view ->
@@ -101,11 +127,80 @@ internal class HandOverVoiceTest {
             take(time, view)
         }
 
+    /** He begins, or comes back to a lock. Nothing changes hands, so only the phone itself can tell him whose it is. */
+    @Test
+    fun aLockedPhoneThatHeFindsInHisHandSaysWhoseItIsWhereItIsUnlocked() {
+        enableAccessibility(touchExploration = true)
+        val rig = ThreePhones()
+        rig.onPhone(rig.devices.first().id, rig.his()) { time, view ->
+            time.readsThePast(view)
+            repeat(WHOLE) {
+                view.settleShell(1)
+                assertEquals(listOf(HIS), view.reads(), "Frame $it")
+            }
+            assertEquals(1, told())
+            assertEquals(emptyList(), panes(), "It is said once")
+            take(time, view, HIS)
+        }
+    }
+
+    /** He comes back within the hour, or out of the settings, and the page stands where he left it. */
+    @Test
+    fun anOpenPhoneThatHeFindsInHisHandSaysItAsThePageComes() {
+        enableAccessibility(touchExploration = true)
+        val rig = ThreePhones()
+        rig.onPhone(rig.devices.first().id, rig.his(), before = { time -> time.unlock() }) { time, view ->
+            time.readsThePast(view)
+            assertEquals(listOf(HIS), panes())
+            assertEquals(0, told(), "The focus is his")
+            time.advanceUntilIdle()
+            view.settleShell(WHOLE)
+            assertEquals(1, told(), "The change is said")
+            assertEquals(listOf(HIS), panes(), "And only as a change")
+            assertEquals(1, view.reads().size)
+        }
+    }
+
+    @Test
+    fun aStrangersPhoneThatHeFindsInHisHandNamesNobody() {
+        enableAccessibility(touchExploration = true)
+        for (open in listOf(false, true)) {
+            val rig = ThreePhones()
+            rig.onPhone(rig.devices[1].id, before = { if (open) it.unlock() }) { time, view ->
+                time.readsThePast(view)
+                assertEquals(emptyList(), view.reads())
+                assertEquals(0 to emptyList<String>(), told() to panes())
+            }
+        }
+    }
+
+    private fun ThreePhones.his() = title.with(devices.map { it.copy(owner = ContactId("player")) })
+
+    private fun VirtualDirector<TitleSession, SessionState>.unlock() {
+        director.intent(Intent.Unlock(director.state.value.director.notices.lastOrNull()))
+        advance(1)
+    }
+
+    /** Whom he met on the evenings before is read from the disc, and only then the phone knows whose name it may say. */
+    private fun VirtualDirector<TitleSession, SessionState>.readsThePast(view: ComposeView) {
+        advance(0)
+        view.settleShell(READER)
+    }
+
+    /** The names of the pages that a reader hears because they came. */
+    private fun panes(): List<String> =
+        shadowOf(RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java))
+            .sentAccessibilityEvents
+            .filter { it.contentChangeTypes and (PANE_CAME or PANE_CHANGED) != 0 }
+            .flatMap { it.text }
+            .map(CharSequence::toString)
+
     private fun take(
         time: VirtualDirector<TitleSession, SessionState>,
         view: ComposeView,
+        line: String = LINE,
     ) {
-        val place = view.shellNodes().single { it.says(LINE) }
+        val place = view.shellNodes().single { it.says(line) }
         assertEquals(listOf("Unlock"), view.actions(place))
         val reader = view.getChildAt(0).accessibilityNodeProvider
         assertTrue(assertNotNull(reader.createAccessibilityNodeInfo(place.id)).isFocused)
@@ -113,7 +208,7 @@ internal class HandOverVoiceTest {
         time.advance(1)
         view.settleShell(SETTLE)
         assertFalse(time.director.state.value.director.locked)
-        assertEquals(emptyList(), view.shellNodes().filter { it.says(LINE) })
+        assertEquals(emptyList(), view.shellNodes().filter { it.says(line) })
         assertEquals(1, told())
     }
 
@@ -154,7 +249,8 @@ internal class HandOverVoiceTest {
                     it in
                         node.config
                 }
-            List(announced + if (focused) 1 else 0) { node.config[SemanticsProperties.ContentDescription].single() }
+            val name = node.config.getOrNull(SemanticsProperties.PaneTitle)
+            List(announced + if (focused) 1 else 0) { name ?: node.config[SemanticsProperties.ContentDescription].single() }
         }
 
     private fun ComposeView.actions(node: SemanticsNode): List<String> =
@@ -169,6 +265,9 @@ internal class HandOverVoiceTest {
     /** Both episodes with the first reply each time. The line of each change, as it is said the moment the phone is there. */
     private fun season(
         packs: List<EpisodePack>,
+        say: (SessionState, Social.Past, StoryInstant?) -> String = { frame, past, hour ->
+            words.handOver(title, frame, past, hour)
+        },
         known: (Social.Past) -> Social.Past,
     ): List<List<String>> =
         OpeningSlot(title, *packs.toTypedArray()).use { slot ->
@@ -179,7 +278,7 @@ internal class HandOverVoiceTest {
                 slot.timer.advance(NOW)
                 slot.timer.scope.launch { past = Social.past(session) }
                 slot.timer.advance(NOW)
-                slot.episode(session, pack) { frame, hour -> words.handOver(title, frame, known(past), hour) }
+                slot.episode(session, pack) { frame, hour -> say(frame, known(past), hour) }
             }
         }
 
@@ -234,6 +333,9 @@ internal class HandOverVoiceTest {
     private companion object {
         const val THREE = "build/titles/three"
         const val LINE = "This is another phone. It is 09:05. One message came."
+        const val HIS = "This is your own phone. It is 09:00."
+        const val PANE_CAME = AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_APPEARED
+        const val PANE_CHANGED = AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_TITLE
         const val FIRST = 1
         const val NOW = 0L
         const val STEPS = 60

@@ -19,6 +19,7 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
 - On Asha's phone her own name means the same: `09:04 Asha: Yes.`, `=> Asha: "Yes."`, `* Asha is typing…`, `* Asha added Ravi`.
   A line that only others could see is refused there: `* Asha · online`, or a lock line from Asha.
 - A guest speaks as `ME` too, because the player holds the phone. The guest's own name is refused there: `09:31 ME: This is Joe.`
+  So is a line that shows them typing, online or sending something. What they wrote long ago keeps their name (`01 May 2029 Joe: …`).
 
 **Which chat**
 - Each heading `@ Name` under a note is a conversation of that phone. The same two people have one on each of their phones. Its id is
@@ -31,9 +32,13 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
 - After `# AWAY END` the last heading goes on. After a new note, and after the `% END` of an `% IF` with a note, write the heading again;
   a question without one is refused. Only the glass of a shut phone asks for its code (`unlock`) before any chat is open.
 - A message is on two phones only when it is written on both. `# SAME: M0101` above each copy says that they are one, and an answer that
-  points at one copy takes the other of the same chapter. Copies have the same date, minute, letters, pictures, sender and app. One
-  behind an `% IF` needs the other behind the same one. One between two people lies on their two phones, one to a group in this group
+  points at one copy takes the other of the same chapter. Copies have the same date, minute, letters, pictures, sender and app, and
+  the same files, words and hours in their `[[art]]`. One between two people lies on their two phones, one to a group in this group
   on every phone.
+- One copy behind an `% IF` needs the other behind the same one. That holds for a whole visit behind an `% IF` as well, if its phone is
+  taken up again later: whoever was not there finds the message missing. Put both behind the same `% IF`, or the visit behind none.
+- One answer may take 64 mixtures of copies: six messages on two phones, three on three. With more, only all of them on one phone are
+  right, and the compiler warns.
 - A question is asked where its answer lies: on Ravi's phone nobody can point at `message(asha-ravi, …)`, nor at a paper in a folder of
   Asha's phone.
 
@@ -43,8 +48,15 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
 - A phone is never taken up before the last minute it has shown itself, in this chapter or one before, by whatever road
   the player comes. `again` goes back against the other phone: after 09:20 on Ravi's phone Asha's may go on at 09:05, if it has shown
   nothing later than 09:05. A second note for the phone in the hand may skip hours and never go back.
+- **To look back on the same phone.** With its hours a phone never goes back. The refusal names the later minute it has shown and the
+  line of it, which may stand a chapter before. Begin at that minute or later, or take one of two ways, which both go back as far as you like:
+  - *As old messages.* Write no early hour in the note, or no note at all, and a day in place of the minute: `31 Dec 2029 Ravi: Early.`
+    It may be the day of the chapter too.
+  - *Lived through once more, with its hours.* Give the phone from then its own `[[phone]]` in this file, `id = "then"` with the same
+    `owner`, and write `# PHONE: then, from 16:00, the same day again`. It has its own chats, and everybody else needs a phone in this file too.
+    Inside a chapter it goes ten hours back at most; a chapter of its own takes any date in its first line.
 - A later hour is the same day. An hour more than ten hours back is the next day. An hour that lies just before, over midnight too, needs
-  a word right after it, or the note is refused:
+  a word for it behind the hour, or the note is refused:
 
 | Above it is | The note | It is then |
 |---|---|---|
@@ -54,7 +66,12 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
 | 17:30 | `# PHONE: Asha, from 18:05, the next day` | 18:05 of the next day, whatever the hour is |
 | 00:30 | `# PHONE: Asha, from 07:00, the next morning` | 07:00 of this day: the night belonged to the day before |
 
-- Only these three forms count, with any word for the time of day, and only there. All other words are for people.
+- Only these three forms count, with any word for the time of day, right after the hour or behind other words, each after its comma:
+  `from 09:05, in the kitchen, the same morning again`. `tomorrow` and `the following day` are `the next day`, `tomorrow morning` is
+  `the next morning`.
+- All other words are for people. Behind an hour, a date that a note cannot set is refused: `the next week`, `two days later`,
+  `yesterday`, `3 Jan 2030`, `at home the next day`. A later date begins a chapter of its own. A note without an hour moves no clock:
+  `two days later` in it is for people, and a warning says so.
 - Where the words could mean two dates, the note is refused and both are named: `from 20:00, the next evening` after 00:30.
   `later the same day` and `the next day` always mean one.
 - An `% IF` that goes to another phone may run long. The next line after it, or the next note, may not lie before its last minute, and
@@ -65,6 +82,13 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
   under the note, begins no earlier than the last minute this phone has shown, and may begin the evening before: `# AWAY: 23:00 to 07:30`.
 - A message with a day in place of a minute (`01 May 2031 Rosa: …`) lies on the phone when it is taken up, without any note. It never plays
   as if it came now, also not inside an `% IF`.
+
+## Copied text
+
+- Bent quotes, long dashes between two hours, and spaces that do not break are read like those of the keyboard, in the notes, in the
+  marks of the script and in answers. In this file quotes and spaces have to be those of the keyboard, and the compiler says in which
+  line they are not.
+- A message copied from one phone to the other with its `ME` is from somebody else there. Write the name before both: `09:04 Asha: Yes.`
 
 ## The file
 
@@ -96,7 +120,7 @@ skin = "KEYPAD"
 | `phone` | `folders` | Folders of `files.toml` that lie on this phone, each on one only. With several phones every folder is named by one: a draft warns at the line of one that is not, and shows it on the first phone of this file until then, and a release stops. A title on one phone needs no line. |
 | `phone` | `threads` | Worked out from the script. Leave it out. |
 | `phone.profile` | `owner` | The name the phone shows for its owner. |
-| `phone.profile` | `wallpaper` | Picture behind the apps. |
+| `phone.profile` | `wallpaper` | Picture behind the apps, and on the lock screen unless that has its own. It is the first the player sees of a phone: give each its own, or you are warned. |
 | `phone.profile` | `lockWallpaper` | Picture on the lock screen. |
 | `phone.profile` | `dark` | Dark or light. A light phone in a dark title begins with the plain light colours, not with the title's. |
 | `phone.profile` | `tokens` | Colours by role, as in `title.toml`. |

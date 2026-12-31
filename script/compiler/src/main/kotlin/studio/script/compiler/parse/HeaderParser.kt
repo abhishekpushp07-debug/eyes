@@ -7,6 +7,7 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.StoryDate
 import studio.script.compiler.lex.RawLine
+import studio.script.compiler.sem.plain
 
 public data class RawHeader(
     val n: Int,
@@ -34,7 +35,8 @@ public object HeaderParser {
         if (fields.size != PARTS) {
             return parseFailure(ProblemCode.PARSE_HEADER, ref, "Expected = EP number | title | date | logline")
         }
-        val (number, title, date, logline) = fields
+        val (number, title, day, logline) = fields
+        val date = day.plain()
         val n = number.toIntOrNull() ?: return parseFailure(ProblemCode.PARSE_HEADER, ref, "Expected an episode number")
         if (StoryDate.parse(date) is Outcome.Err) {
             return parseFailure(ProblemCode.PARSE_TIME, ref, "Expected a valid episode date in D Mon YYYY form")

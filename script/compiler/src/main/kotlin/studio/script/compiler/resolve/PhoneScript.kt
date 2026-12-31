@@ -4,8 +4,12 @@ import studio.kernel.ContactId
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.read.TitleSource
+import studio.script.compiler.sem.DOUBLE
 import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
+import studio.script.compiler.sem.STOPS
+import studio.script.compiler.sem.plain
+import studio.script.compiler.sem.roles
 import studio.script.model.Cast
 import studio.script.model.ContactKind
 import studio.script.model.groupContact
@@ -42,7 +46,7 @@ internal class PhoneScript(
             }
 
             is Item.Event -> {
-                item.copy(text = event(device, item.text))
+                item.copy(text = event(device, item.text.replace(dots, "$1…")))
             }
 
             is Item.Choice -> {
@@ -60,9 +64,9 @@ internal class PhoneScript(
         text: String,
     ): String {
         val names = names(device).ifEmpty { return text }.joinToString("|", transform = Regex::escape)
-        return text.replace(Regex("$QUOTED|$BEGINS(?:$names)(?:(?=: \")|$TYPING)")) {
+        return text.replace(Regex("$QUOTED|$BEGINS(?:$names)(?:(?=: [$DOUBLE])|$TYPING)")) {
             when {
-                it.value.startsWith('"') -> it.value
+                it.value.first() in DOUBLE -> it.value
                 it.value.endsWith(TYPING) -> YOU_TYPE
                 else -> YOU
             }
@@ -77,11 +81,11 @@ internal class PhoneScript(
         val event = grammar.classify(text)
         val people = event.fields.people()
         if (names(device).isEmpty() || people.none { cast.means(it, device.owner) }) return text
-        if (event.kind == EventKinds.TYPING_START) return text.replace(people.first() + TYPING, YOU_TYPE)
+        if (event.kind == EventKinds.TYPING_START) return text.plain().replace(people.first() + TYPING, YOU_TYPE)
         if (!event.kind.startsWith("group.")) return text
         // All names at once and the longest first, so that a name within another one stays whole.
         val names = people.sortedByDescending { it.length }.joinToString("|", transform = Regex::escape)
-        return text.replace(Regex("(?<!$LETTER)(?:$names)(?!$LETTER)")) {
+        return text.plain().replace(Regex("(?<!$LETTER)(?:$names)(?!$LETTER)")) {
             if (cast.means(it.value, device.owner)) YOU else it.value
         }
     }
@@ -97,10 +101,13 @@ internal class PhoneScript(
         const val YOU = "You"
         const val TYPING = " is typing…"
         const val YOU_TYPE = "$YOU are typing…"
-        const val QUOTED = "\"[^\"]*\""
+
+        /** A keyboard has no key for the one sign. */
+        val dots = Regex("( (?:is|are) typing)\\.\\.\\.$")
+        const val QUOTED = "[$DOUBLE][^$DOUBLE]*[$DOUBLE]"
 
         /** Where a line within an answer begins, as [studio.script.compiler.sem.Beats] reads it. */
-        const val BEGINS = "(?<=^|[·*.!?…] {1,3})"
+        const val BEGINS = "(?<=^|[·*$STOPS] {1,3})"
 
         /** A vowel sign of Hindi is a mark and no letter, and it makes another name. */
         const val LETTER = "[\\p{L}\\p{M}\\p{N}]"
@@ -116,5 +123,3 @@ internal fun Cast.means(
     name: String,
     contact: ContactId,
 ): Boolean = groupContact(name)?.id == contact
-
-private val roles = setOf("who", "who2", "actor", "target", "member", "members", "contact")

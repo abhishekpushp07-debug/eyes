@@ -18,7 +18,7 @@ public enum class NoteWord(
     internal val read: (String, SourceRef) -> StoryNote?,
     internal val limit: String = "",
 ) {
-    PHONE("PHONE", "name, from 09:00 / name, held by another name, from 09:00", ::readPhone),
+    PHONE("PHONE", "name, from 09:00 / name, held by another name, from 09:00, the next day", ::readPhone),
     AWAY("AWAY", "09:00 to 09:20", ::readAway),
     AWAY_END("AWAY END", "", { _, ref -> StoryNote.AwayEnd(ref) }),
     SAME("SAME", "M0101", { words, ref -> readId(words)?.let { StoryNote.Same(it, ref) } }),
@@ -57,13 +57,13 @@ public object NoteReader {
         text: String,
         ref: SourceRef,
     ): NoteReading {
-        val line = text.trim()
+        val line = text.plain().trim()
         val word =
             NoteWord.entries.firstOrNull { it.opens(line) } ?: return NoteReading(null, line, null, slip(line, ref))
         val words = line.removePrefix(word.text).removePrefix(":").trim()
         val note = word.read(words, ref)
         val form = "'# ${word.text}: ${word.form}'${word.limit}"
-        val problem = if (note == null) noteProblem("Write it as $form.", ref) else null
+        val problem = if (note == null) noteProblem("Write it as $form.", ref) else idleDate(words, note, ref)
         return NoteReading(word, words, note, problem)
     }
 
@@ -128,13 +128,14 @@ private const val NONE = 0
 private const val ONE_CLAUSE = 1
 private const val TWO_CLAUSES = 2
 private const val HELD_BY = "held by"
+private val spaces = Regex(" +")
 private val identifier = Regex(ID)
-private val span = Regex("""(?:from )?([0-9:.]+) ?(?:to|-|–) ?([0-9:.]+)(?:,.*)?""")
+private val span = Regex("""(?:from )?([0-9:.]+) ?(?:to|[-‑–—]) ?([0-9:.]+)(?:,.*)?""")
 private val length = Regex("""([0-9]{1,4}) ?(?:(min|minutes?)|s|sec|seconds?)?(?:,.*)?""")
 private val answer = Regex("""([1-9][0-9]?)(?:,.*)?""")
 
 // Words for people may follow a comma, but not something that looks like the rest of the note and cannot be read.
-private val timed = Regex("""(?:from |at )?[0-9]{1,4}(?:[:.][0-9].*| ?(?:h|am|pm|o.clock)\b.*)?""")
+private val timed = Regex("""(?:from |at )?\p{Nd}{1,4}(?: ?(?:h|am|pm|o.clock)\b.*)?|.*\p{Nd}[:.]\p{Nd}.*""")
 private const val CHAPTER = """(?i:chapter|episode)"""
 private val lock =
     Regex("""($ID)(?:,(?i: opens in )$CHAPTER ([0-9]{1,2})(?:,.*)?|,(?!(?i: *opens?\b)|.*\b$CHAPTER ?[0-9]).*)?""")
@@ -156,22 +157,35 @@ private fun readPhone(
     words: String,
     ref: SourceRef,
 ): StoryNote? {
-    val clauses = words.split(',').map(String::trim)
+    val clauses = words.split(',').map { it.replace(spaces, " ").trim() }
     val holder =
         clauses
             .getOrNull(ONE_CLAUSE)
-            ?.takeIf { it.startsWith(HELD_BY) }
-            ?.removePrefix(HELD_BY)
+            ?.takeIf(::isHeld)
+            ?.drop(HELD_BY.length)
             ?.trim()
     val said = clauses.drop(if (holder == null) ONE_CLAUSE else TWO_CLAUSES)
-    val hour = said.firstOrNull().orEmpty()
+    val hour = said.firstOrNull().orEmpty().lowercase()
     val from = clock(hour.removePrefix("from "))
-    // An hour in the wrong place, or a date without one, would leave the clock where it is without a word.
-    val astray = said.any { DayPhrase.read(it) != null || timed.matches(it) }
-    if (clauses.first().isEmpty() || holder?.isEmpty() == true || said.any { it.startsWith(HELD_BY) }) return null
+    // An hour in the wrong place, or one of the three forms without one, would leave the clock where it is without a word.
+    val dated = said.mapNotNull(DayPhrase::read).any { it.kind != DayWord.OTHER }
+    val astray = dated || said.any { timed.matches(it.lowercase()) }
+    if (clauses.first().isEmpty() || holder?.isEmpty() == true || said.any(::isHeld)) return null
     if (from == null && (astray || hour.startsWith("from "))) return null
-    return StoryNote.Phone(clauses.first(), from, ref, said.getOrNull(ONE_CLAUSE)?.let(DayPhrase::read), holder)
+    val days = days(said.drop(ONE_CLAUSE))
+    return StoryNote.Phone(clauses.first(), from, ref, days.firstOrNull(), holder).takeIf { days.size <= ONE }
 }
+
+private fun isHeld(clause: String): Boolean = clause.startsWith(HELD_BY, ignoreCase = true)
+
+/** Words for people may stand between the hour and its date. Behind them "the next town" is one of theirs. */
+private fun days(clauses: List<String>): List<DayPhrase> =
+    clauses
+        .withIndex()
+        .mapNotNull { (place, words) ->
+            DayPhrase.read(words)?.takeIf { place == NONE || it.isClear || it.kind == DayWord.OTHER }
+        }.distinct()
+        .let { all -> all.filterNot { it.isSameDay }.ifEmpty { all.take(ONE) } }
 
 private fun clocks(words: String): Pair<StoryClock, StoryClock>? {
     val (from, to) = span.matchEntire(words)?.destructured ?: return null

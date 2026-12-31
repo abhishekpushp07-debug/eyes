@@ -131,6 +131,7 @@ internal class ThreePhones(
         title: TitlePack = this.title,
         button: (@Composable () -> Unit)? = null,
         reduced: Boolean = false,
+        before: (VirtualDirector<TitleSession, SessionState>) -> Unit = {},
         check: (VirtualDirector<TitleSession, SessionState>, ComposeView) -> Unit,
     ) {
         val turns =
@@ -140,6 +141,7 @@ internal class ThreePhones(
         val episode = if (turns == null) program.episode else program.episode.withTables(turns)
         program.session(episode, title).use { time ->
             time.advanceUntilIdle()
+            before(time)
             val shown = listOf(Icons.ChatBubble, Icons.Send, Icons.Folder, Icons.Grid)
             val plugins = Plugins(apps.zip(shown) { app, icon -> Talk(app.value, icon) }, listOf(Card))
             val tools = PhoneTools(time.clock, button = button)

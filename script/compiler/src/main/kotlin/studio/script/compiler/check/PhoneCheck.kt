@@ -45,7 +45,8 @@ internal object PhoneCheck : SeasonCheck {
             val message =
                 when {
                     turn == null -> {
-                        "'${note.who}' has no phone in book/phones.toml: ${known.joinToString()}."
+                        "'${note.who}' has no phone in book/phones.toml: ${known.joinToString()}. " +
+                            "Give them a '[[phone]]' with id and owner there, or take one of these."
                     }
 
                     turn.device.owner == player && known.size > ALONE -> {
@@ -64,9 +65,14 @@ internal object PhoneCheck : SeasonCheck {
         }
 
     private fun beginning(scene: PhoneScene): List<Problem> {
-        val first = scene.items.firstOrNull { it.isOnAPhone() } ?: return emptyList()
-        if (scene.turn(first.ref) != null) return emptyList()
-        val message = "Say above this line whose phone the chapter begins with: '# PHONE: name, from 09:00'."
+        val first = scene.items.firstOrNull { it.isOnAPhone() && !scene.isHeld(it.ref) } ?: return emptyList()
+        val message =
+            if (scene.notes.none { it.ref.line < first.ref.line }) {
+                "Say above this line whose phone the chapter begins with: '# PHONE: name, from 09:00'."
+            } else {
+                "The '# PHONE:' note above stands in an '% IF' and ends with it, so nobody holds a phone here. " +
+                    "Say above this line whose it is: '# PHONE: name, from 09:00'."
+            }
         return listOf(fault(ProblemCode.STORY_PHONE_UNSURE, message, first.ref))
     }
 
@@ -102,6 +108,9 @@ internal class PhoneScene(
     fun turn(ref: SourceRef): Turn? = phones.turnAt(episode.story, ref.line)
 
     fun isAway(ref: SourceRef): Boolean = away.any { ref.line in it }
+
+    /** Whether a note names the phone of this line, be it right or wrong. */
+    fun isHeld(ref: SourceRef): Boolean = episode.story.phoneAt(ref.line) != null
 
     /** Every instruction with the turn it belongs to. */
     fun <T> rows(

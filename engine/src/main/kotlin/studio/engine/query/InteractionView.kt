@@ -31,9 +31,9 @@ import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Nothing
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PostTarget
-import studio.script.model.ir.Presentation as Present
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
+import studio.script.model.ir.Presentation as Present
 
 public data class OptionView(
     val index: Int,

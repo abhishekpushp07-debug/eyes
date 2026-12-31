@@ -19,6 +19,7 @@ import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.Op
 import studio.script.model.ir.SeedHistory
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.Device
 import studio.script.model.story.EndingTable
 import studio.script.model.story.PhoneTurns
 import studio.script.model.story.PhonesTable
@@ -44,6 +45,8 @@ internal class TitleCut(
     private val pins = split((kept + gone).flatMap { it.pins })
     private val endings = EndingTable.TABLE.of(whole)
     private val phones = PhonesTable.TABLE.of(whole)
+
+    /** The phones that a released episode puts into his hand. */
     private val held = phones?.let { all -> kept.flatMapTo(mutableSetOf()) { it.phones(all) } }.orEmpty()
     private val ended =
         endings != null && endings.areReached(kept.map { it.number }, gone.map { it.number })
@@ -113,15 +116,23 @@ internal class TitleCut(
     private fun JsonObject.number() = getValue("number").jsonPrimitive.int
 
     /**
-     * The tables with only those phones that a released episode puts into his hand or tells of. The owner of another one may be
-     * known from the first evening, but that he will hold it, and what it looks like, is a thing of its own evening. A folder
-     * that went with its last file is not named by its phone either.
+     * The tables with only those phones that he holds in a released episode. The owner of another one may be known from the
+     * first evening, but that he will hold it, and what it looks like, is a thing of its own evening. When an episode names a
+     * chat of it, the row says no more than where that chat lies: without it the chat would lie on every phone. A folder that
+     * went with its last file is not named by its phone either.
      */
     private fun phones(files: FileDirectory?): Map<String, JsonObject> {
-        val devices = phones?.devices?.filter { it.id in held } ?: return whole.tables
-        if (devices.isEmpty()) return whole.tables - PHONES
+        val devices = phones?.devices ?: return whole.tables
         val there = files?.folders.orEmpty().mapTo(mutableSetOf()) { it.id }
-        val rows = devices.map { it.copy(folders = it.folders.filter(there::contains)) }
+        val rows =
+            devices.mapNotNull { phone ->
+                when {
+                    phone.id in held -> phone.copy(folders = phone.folders.filter(there::contains))
+                    phone.threads.any { it.value in said } -> Device(phone.id, phone.owner, phone.threads)
+                    else -> null
+                }
+            }
+        if (rows.isEmpty()) return whole.tables - PHONES
         return whole.tables + (PHONES to PhonesTable.TABLE.encode(PhonesTable(rows)))
     }
 
@@ -250,7 +261,7 @@ private fun JsonObject.with(
     value: JsonElement,
 ): JsonObject = JsonObject(this + (key to value))
 
-/** Every phone of this episode: the first one, one that lay away, one that is handed over, and one whose chat is told. */
+/** Every phone that he holds in this episode: the first one, one that lay away, and one that is handed over. */
 private fun EpisodeFile.phones(all: PhonesTable): Set<PhoneId> {
     val turns = PhoneTurns.TABLE.of(pack) ?: return all.devices.mapTo(mutableSetOf()) { it.id }
     val handed =
@@ -259,8 +270,7 @@ private fun EpisodeFile.phones(all: PhonesTable): Set<PhoneId> {
             .filter { it.event.kind == StoryEvents.HANDOVER }
             .mapNotNull { it.event.fields["phone"] }
             .map(::PhoneId)
-    val told = all.devices.filter { device -> device.threads.any { it.value in words } }.map { it.id }
-    return (turns.away.map { it.phone } + turns.phone + handed + told).toSet()
+    return (turns.away.map { it.phone } + turns.phone + handed).toSet()
 }
 
 private val PHONES = PhonesTable.TABLE.name

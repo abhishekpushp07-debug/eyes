@@ -4,7 +4,6 @@ import org.junit.Test
 import studio.kernel.ProblemCode
 import studio.script.compiler.bind.story.ExamTitle
 import studio.script.compiler.bind.story.ExamTitle.Refusal
-import studio.script.compiler.bind.story.PHONES
 import studio.script.compiler.bind.story.errors
 import kotlin.test.assertEquals
 
@@ -34,7 +33,7 @@ class ExamCheckTest {
     fun `the phone must be known, and somebody must hand it to the player`() {
         fun phone(id: String) = good.bind("[[exam]]\nphone = \"found\"", "[[exam]]\nphone = \"$id\"")
         assertRefused(phone("lost"), ROW, "$ROW phone = \"lost\" is unknown, write one of mine, found")
-        val spare = PHONES + SPARE
+        val spare = good.files.getValue("book/phones.toml") + SPARE
         assertRefused(
             phone("spare").copy(files = good.files + ("book/phones.toml" to spare)),
             ROW,

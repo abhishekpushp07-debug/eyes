@@ -47,4 +47,11 @@ internal class PhoneFileAttackTest {
     fun somebodyMayBeHiddenUnderAnotherName() {
         assertEquals(emptyList(), faults("${ash}names = { kit = \"Nana\" }\n"))
     }
+
+    /** The first answer to "Ash" offers hyphens, and the second one refuses them: he corrects the same line twice. */
+    @Test
+    fun aWrongIdIsNotAnsweredWithAnotherWrongForm() {
+        val fault = faults("[[phone]]\nid = \"Ash\"\nowner = \"ash\"\n").single()
+        assertFalse("hyphen" in fault.message || "gate-cam" in fault.message, fault.message)
+    }
 }

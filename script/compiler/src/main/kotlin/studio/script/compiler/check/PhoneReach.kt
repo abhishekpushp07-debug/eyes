@@ -4,6 +4,7 @@ import studio.kernel.AssetId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
+import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.resolve.PhoneCast
@@ -54,7 +55,7 @@ internal object PhoneReach {
 
         fun has(target: Target): Boolean =
             when (target) {
-                is Target.Message -> target.thread in chats
+                is Target.Message -> reads(target.thread)
                 is Target.Thread -> target.id in chats
                 is InfoTarget -> target.thread in chats
                 is SetOf -> target.items.count(::has) >= target.enough
@@ -64,6 +65,8 @@ internal object PhoneReach {
                 is DetailTarget -> lies(target.asset)
                 else -> target.parts().all(::has)
             }
+
+        private fun reads(chat: ThreadId): Boolean = phones.reading(chat)?.contains(device.id) ?: (chat in chats)
 
         private fun lies(file: AssetId): Boolean = phones.holding(file)?.let { it.id == device.id } != false
     }

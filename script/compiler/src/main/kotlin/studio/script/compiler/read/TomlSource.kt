@@ -14,6 +14,7 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
+import studio.script.compiler.sem.plain
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -63,12 +64,26 @@ internal interface TomlSource {
                 val issues =
                     result.errors().map { error ->
                         val at = error.position()
-                        failure(error.message.orEmpty(), SourceRef(name, at.line(), at.column()))
+                        val line = text.lines().getOrNull(at.line().dec()).orEmpty()
+                        failure(copied(line) ?: error.message.orEmpty(), SourceRef(name, at.line(), at.column()))
                     }
                 return Outcome.Err(issues)
             }
             return Outcome.Ok(ParsedToml(result))
         }
+
+        /** Text from a word processor brings its own quotes and spaces, and the reader of the file calls them by number. */
+        private fun copied(line: String): String? {
+            val rest = line.replace(strings, "").substringBefore('#')
+            return when {
+                bent in rest -> "This line has bent quotes from a word processor. Type straight ones: \"\""
+                rest != rest.plain() -> "This line has a copied space that only looks like one. Type it again"
+                else -> null
+            }
+        }
+
+        private val strings = Regex("\"[^\"]*\"|'[^']*'")
+        private val bent = Regex("[“”„‟‘’‚‛]")
 
         private fun failure(
             message: String,

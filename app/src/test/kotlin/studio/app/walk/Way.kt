@@ -80,7 +80,8 @@ internal class Way(
         if (state().director.focus == OpContext.InThread(id)) return
         val thread = title.thread(id)
         toApp(thread.host)
-        if (title.isPage(thread)) return
+        // The app opens where he left it, and that can be this very conversation. Its head is no row of the list.
+        if (title.isPage(thread) || state().director.focus == OpContext.InThread(id)) return
         val shown = title.shownName(thread)
         glass.press(
             glass.find("the row of the conversation \"$shown\"") { row ->
