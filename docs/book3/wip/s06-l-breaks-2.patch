@@ -1,0 +1,109 @@
+base: c2c581051, never merge; nine switches, -Dstudio.break=seat|minute|grid|top|gone|finger|call|isread|back
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/PhotoRows.kt b/apps/photos/src/main/kotlin/studio/apps/photos/PhotoRows.kt
+index c14932c76..c85d7f33c 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/PhotoRows.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/PhotoRows.kt
+@@ -124,7 +124,7 @@ internal class PhotoRows(
+      * Whoever stood at the very top had left no row: the newest picture is what he opens the app for.
+      */
+     fun start(left: Spot?): Spot? {
+-        if (left == null || rows.isEmpty() || (left.index == TOP && left.offset == TOP)) return null
++        if (left == null || rows.isEmpty() || (!(System.getProperty("studio.break") == "top") && left.index == TOP && left.offset == TOP)) return null
+         val index = places[left.key] ?: return left.copy(offset = TOP, index = left.index.coerceIn(rows.indices))
+         return left.copy(index = index)
+     }
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/PhotosPlugin.kt b/apps/photos/src/main/kotlin/studio/apps/photos/PhotosPlugin.kt
+index 556b35eff..c8ec67f1f 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/PhotosPlugin.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/PhotosPlugin.kt
+@@ -105,6 +105,6 @@ internal class Seats {
+     ): Seat {
+         if (playback != run) seats.clear()
+         playback = run
+-        return seats.getOrPut(phone to visit, ::Seat)
++        return seats.getOrPut(phone to visit.takeUnless { (System.getProperty("studio.break") == "seat") }, ::Seat)
+     }
+ }
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt b/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt
+index c404fb1ff..24c611f67 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt
+@@ -53,7 +53,7 @@ internal class Seat {
+     var grid: Tiles? = null
+ 
+     /** Where he stands this moment. */
+-    fun now(): Visit = visit.keep(visit.place, grid?.spot())
++    fun now(): Visit = visit.keep(visit.place, grid?.spot().takeUnless { (System.getProperty("studio.break") == "grid") })
+ 
+     fun move(step: (Visit) -> Visit) {
+         visit = step(visit)
+@@ -69,7 +69,7 @@ internal fun photosScreen(
+ ) {
+     val here = gallery.admit(seat.visit)
+     // What is gone is left for good. Else it would open by itself when it comes back.
+-    SideEffect { if (here != seat.visit) seat.move(gallery::admit) }
++    SideEffect { if (!(System.getProperty("studio.break") == "gone") && here != seat.visit) seat.move(gallery::admit) }
+     val back = { seat.move { gallery.admit(it).back() ?: it } }
+     if (here.back() != null) PageBackHandler(back)
+     val rows = gallery.rows(here.place)
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/view/PictureDeck.kt b/apps/photos/src/main/kotlin/studio/apps/photos/view/PictureDeck.kt
+index c029f4aef..2885c68d1 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/view/PictureDeck.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/view/PictureDeck.kt
+@@ -95,7 +95,7 @@ internal fun pictureDeck(
+     OverlayHost(sheet, { details = false }) {
+         val ground = Studio.colors.surface0
+         // The page under it lies there still, and no finger falls through to it.
+-        val whole = Modifier.fillMaxSize().pointerInput(Unit) {}
++        val whole = (if ((System.getProperty("studio.break") == "finger")) Modifier.fillMaxSize() else Modifier.fillMaxSize().pointerInput(Unit) {})
+         Column(whole.drawBehind { drawRect(ground, alpha = flight.cover) }) {
+             deckBar(flight) {
+                 details = true
+diff --git a/engine/src/main/kotlin/studio/engine/phone/PhoneContents.kt b/engine/src/main/kotlin/studio/engine/phone/PhoneContents.kt
+index 98617461c..f671ea5a7 100644
+--- a/engine/src/main/kotlin/studio/engine/phone/PhoneContents.kt
++++ b/engine/src/main/kotlin/studio/engine/phone/PhoneContents.kt
+@@ -79,7 +79,7 @@ internal class PhoneContents(
+ 
+     /** Which time this is that he examines this phone. With its minute: every episode counts its rows from one. */
+     val visit: Phones.Hand?
+-        get() = Phones.inHand(frame)?.takeIf { it.phone == phone }?.let { examination?.run { it.copy(at = since) } }
++        get() = Phones.inHand(frame)?.takeIf { it.phone == phone }?.let { examination?.run { it.copy(at = since.takeUnless { (System.getProperty("studio.break") == "minute") }) } }
+ 
+     /**
+      * Whether it lies open to him for nothing: whatever is on his own phone, and on one he examines only what he has
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt
+index 026dccc73..81c99436b 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt
+@@ -52,7 +52,7 @@ internal class ExamGate(
+     fun leave(thing: Target) {
+         if (open != thing) return
+         open = null
+-        if (covered()) back = listOf(thing)
++        if (covered() && !(System.getProperty("studio.break") == "back")) back = listOf(thing)
+     }
+ }
+ 
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
+index 4af1d7236..146bad1ff 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
+@@ -113,7 +113,7 @@ private fun tapedPhone(
+ private fun top(): WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)
+ 
+ /** Nobody opens a call, and nothing of it is there to be read: it costs no minutes, and the page under it stays open. */
+-private fun Cast.isRead(thread: ThreadId): Boolean = threads.any { it.id == thread && it.kind != ThreadKind.CALL }
++private fun Cast.isRead(thread: ThreadId): Boolean = (System.getProperty("studio.break") == "isread") || threads.any { it.id == thread && it.kind != ThreadKind.CALL }
+ 
+ /** A conversation is on the screen when the phone has its focus there, whichever way led to it. */
+ @Composable
+@@ -153,7 +153,7 @@ private fun phoneTaken(
+  */
+ private val SessionState.covered: Boolean
+     get() =
+-        director.mode == DirectorMode.PAUSED || call != CallState.Idle || restoredRecap != null ||
++        director.mode == DirectorMode.PAUSED || (!(System.getProperty("studio.break") == "call") && call != CallState.Idle) || restoredRecap != null ||
+             director.recap?.page == true
+ 
+ /** For the first frame, which must not draw a shut phone open. An overtaken state is no answer, so it asks again. */
