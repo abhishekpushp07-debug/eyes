@@ -183,7 +183,7 @@ internal class TapeTest {
     fun aReaderHearsThatItIsKeptAndHearsItInTheListInThreeLanguages() {
         val said =
             listOf(
-                Triple("hi-Latn", "Rakh liya", "Jagah nahi bachi. Rakhi hui koi cheez hatao"),
+                Triple("hi-Latn", "Rakh liya", Words.of("hi-Latn").text(P68Words.FULL)),
                 Triple("hi", "रख लिया", "जगह नहीं बची। रखी हुई कोई चीज़ हटाओ"),
                 Triple("en", "Kept", "No place left. Remove something you kept"),
             )

@@ -176,11 +176,15 @@ internal class GlassWindowTest {
         }
 
     @Test
-    fun itClosesWithTheEvening() =
+    fun theEveningDoesNotEndBehindItAndEndsWhenHeHasClosedIt() =
         withPaper(hello + Op.Lock("End", true)) {
+            pass(A_MINUTE_MS)
+            assertNull(state.director.ending)
+            assertTrue(inFront, "He did not ask for it to be closed")
+            open = false
+            settle()
             until { state.status == SessionStatus.EPISODE_ENDED }
             settle()
-            assertFalse(open)
             assertFalse(paper.isShowing)
         }
 

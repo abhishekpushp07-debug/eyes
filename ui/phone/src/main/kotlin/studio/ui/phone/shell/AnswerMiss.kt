@@ -79,7 +79,7 @@ internal class AnswerMiss(
         val tool: String?,
         val line: String?,
         val at: Float?,
-        /** No miss at all: what else there is to say of his answer. */
+        /** No miss at all: what else there is to say to him. */
         val other: String? = null,
     ) {
         /** The author's own line, then the word of this tool, and only then the one that serves them all. */
