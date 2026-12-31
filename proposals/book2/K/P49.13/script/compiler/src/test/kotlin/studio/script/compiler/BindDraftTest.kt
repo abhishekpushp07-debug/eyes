@@ -36,6 +36,25 @@ class BindDraftTest {
         assertTrue(hints.drop(1).all { it.proposal == "? target" && it.confidence == Confidence.GUESS })
     }
 
+    @Test fun anUnlistedTagIsAQuestionEvenIfTheMapIgnoresCase() {
+        val tags = sortedMapOf(String.CASE_INSENSITIVE_ORDER, "t1" to "one")
+        val hints = BindDraft.suggest(listOf(Site(2, Kind.PROMPT, "t1"), Site(3, Kind.PROMPT, "T1")), tags)
+        assertEquals("instrument one from tag t1", hints.first().proposal)
+        assertEquals("? instrument", hints.last().proposal)
+        assertEquals(Confidence.GUESS, hints.last().confidence)
+    }
+
+    @Test fun theQuotedEvidenceMustStillIdentifyTheSameRowAfterRendering() {
+        val rows = listOf(Visible(1, "a b"), Visible(2, "a\u00a0b"), Visible(3, "a\\u00a0b"))
+        val sites = rows.map { Site(4, Kind.OPTION, quote = it.text, visible = rows) }
+        assertEquals(
+            "# line 4 | option | sure | target line 1 from quote a b\n" +
+                "# line 4 | option | sure | target line 2 from quote a\\u00a0b\n" +
+                "# line 4 | option | sure | target line 3 from quote a\\\\u00a0b\n",
+            BindDraft.render(BindDraft.suggest(sites, instruments)),
+        )
+    }
+
     @Test fun everyPictureAndMediaSiteHasAReviewLine() {
         val sites = listOf(
             Site(1, Kind.PICTURE, note = "note"), Site(2, Kind.PICTURE), Site(3, Kind.CALL),

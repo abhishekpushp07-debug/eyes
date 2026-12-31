@@ -26,6 +26,18 @@ class BindSuggestTest {
         assertEquals(listOf("e1.bind.toml"), folder.root.list()?.toList())
     }
 
+    @Test fun theValidatedFileDistinguishesTabsAndSeparatorsWithoutCreatingKeys() {
+        val quote = "a\tb\u0085c\u2028d\u2029e\r\nkey = 1"
+        val site = BindDraft.Site(9, BindDraft.Kind.OPTION, quote = quote,
+            visible = listOf(BindDraft.Visible(3, quote)))
+        val source = BindSuggest.Input(folder.root.toPath(), listOf(site), emptyMap())
+        val expected = "# line 9 | option | sure | target line 3 from quote " +
+            "a\\u0009b\\u0085c\\u2028d\\u2029e\\u000d\\u000akey = 1\n"
+        val cmd = BindSuggest({ _, _ -> source }) { _, draft -> draft == expected }
+        assertEquals(0, cmd.run(args))
+        assertEquals(expected, folder.root.resolve("e1.bind.toml").readText())
+    }
+
     @Test fun refusesAFileCreatedDuringValidation() {
         val target = folder.root.resolve("e1.bind.toml")
         val cmd = BindSuggest({ _, _ -> input() }) { _, _ ->

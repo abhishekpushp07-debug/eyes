@@ -14,13 +14,16 @@ the exact rendered text if the same episode passes compile with it. Return 2 on 
 on rejection or IO failure, and 0 after successful creation and cleanup.
 
 - Provide source-ordered parsed sites with positive lines. A prompt quote must already be
-  identified as a challenge. Use the exact approved instrument map. For options supply the
-  complete phone rows visible then, excluding hidden and future reveals. Count literal,
+  identified as a challenge. A tag must match one approved spelling exactly, even with a
+  case-insensitive host map. For options supply the complete phone rows visible then,
+  excluding hidden and future reveals. Count literal,
   case-sensitive matches including overlaps. No match, ambiguity or absent quote leaves a
   question. A target line is evidence for review, never an automatic anchor.
 - The writer emits TOML comments only. A line, kind, confidence, suggestion or question
   accompany every site. Keep the draft local. No guessed instruction takes effect. Input
-  controls and line breaks cannot introduce active keys. The real binder owns active blocks,
+  controls, line breaks and non-ASCII whitespace use four-digit escapes such as `\u0009`
+  and `\u00a0`. A literal backslash doubles so those quotes remain distinct. Ordinary spaces
+  stay unchanged. The real binder owns active blocks,
   art schemas, stubs and anchors. Confirm P06.08 level-zero preservation before enabling them.
 - In the trusted directory, write and close a unique temporary sibling before creating
   a hard link at the fixed episode filename. An existing entry wins, even during validation.
@@ -29,7 +32,8 @@ on rejection or IO failure, and 0 after successful creation and cleanup.
   or interruption inspect both names locally. A complete draft may already exist and a
   temporary file can remain. No crash durability or recovery guarantee.
 
-Ten isolated JVM tests include a late encoding failure, retry and unsupported link provider.
+Thirteen isolated JVM tests include exact tags and quoted evidence, a late encoding failure,
+retry and an unsupported link provider.
 P49.02 enrollment and cache, the actual parser and binder, P40.02 closed skills, binding
 coverage, mini compilation, CLI registration, Gradle and release checks remain open.
 Keep CAST-01, LOG_ROW, 2D stills, level 0, P25.25, owner GO, immutable approved P26.01, P26.25,

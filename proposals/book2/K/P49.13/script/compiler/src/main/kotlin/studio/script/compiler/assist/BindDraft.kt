@@ -34,7 +34,9 @@ public object BindDraft {
             when (site.kind) {
                 Kind.PROMPT -> {
                     val tag = site.tag?.takeUnless { it.isBlank() }
-                    val instrument = tag?.let(instruments::get)?.takeUnless { it.isBlank() }
+                    // A caller's map comparator may treat unlisted spellings as equal.
+                    val instrument = instruments.entries.singleOrNull { it.key == tag }
+                        ?.value?.takeUnless { it.isBlank() }
                     if (instrument != null) addHint("instrument $instrument from tag $tag", Confidence.SURE)
                     else addHint("? instrument")
                     if (quote != null) addHint("proof for challenge $quote")
@@ -70,7 +72,13 @@ public object BindDraft {
     public fun render(suggestions: List<Suggestion>): String = buildString {
         for (hint in suggestions) {
             append("# line ${hint.line} | ${hint.kind.name.lowercase()} | ${hint.confidence.name.lowercase()} | ")
-            for (ch in hint.proposal) append(if (ch.isISOControl() || ch.isWhitespace()) ' ' else ch)
+            // Preserve the exact quote without introducing new TOML lines or ambiguous escapes.
+            for (ch in hint.proposal) when {
+                ch == '\\' -> append("\\\\")
+                ch.isISOControl() || (ch != ' ' && ch.isWhitespace()) ->
+                    append("\\u").append(ch.code.toString(16).padStart(4, '0'))
+                else -> append(ch)
+            }
             append('\n')
         }
     }
