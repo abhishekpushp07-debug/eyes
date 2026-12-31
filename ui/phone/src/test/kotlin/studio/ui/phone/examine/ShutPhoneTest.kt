@@ -17,6 +17,8 @@ import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.ThreadId
 import studio.script.model.Words
+import studio.script.model.ir.Body
+import studio.script.model.ir.Op
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
@@ -24,6 +26,7 @@ import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
+import studio.ui.phone.NoticePlayback.Companion.sender
 import studio.ui.phone.NoticePlayback.Companion.sms
 import studio.ui.phone.examine.ShutSample.Companion.HIDDEN
 import studio.ui.phone.examine.ShutSample.Companion.INSIDE
@@ -93,6 +96,21 @@ internal class ShutPhoneTest {
             settle()
             assertEquals(16, session.examination(state, title)?.left, "He has not opened the conversation")
         }
+
+    /** The story tells an hour that lies before, or none. The list behind the glass goes by what came last, and so does the glass. */
+    @Test
+    fun `what came last lies on top whatever hour it has`() {
+        for (hour in listOf(ShutSample.at(535), null)) {
+            play(follow = true, last = Op.Say(sender, Body.Text(HIDDEN), hour)) {
+                touch()
+                back()
+                val lying = view.shellNodes().filter { node -> node.spoken().any { "New message" in it } }
+                val said = lying.sortedBy { it.boundsInRoot.top }.flatMap { it.spoken() }
+                assertEquals(listOf("Texts. New message", "Jo. New message"), said, "$hour")
+                assertTrue("09:00" in spoken(), "The phone has its own hour")
+            }
+        }
+    }
 
     /** The clock of that phone is the price of a mistake, and he sees it where he made the mistake. */
     @Test
@@ -179,9 +197,10 @@ internal class ShutPhoneTest {
         route: String = "app/chat",
         thread: ThreadId? = null,
         follow: Boolean = false,
+        last: Op.Say? = null,
         run: Glass.() -> Unit,
     ) {
-        val sample = ShutSample(follow)
+        val sample = ShutSample(follow, last = last)
         val title = sample.title
         sample.session().use { time ->
             val session = time.director

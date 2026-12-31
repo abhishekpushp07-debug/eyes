@@ -38,7 +38,8 @@ internal class StrangerPhone(
     internal val previews: Boolean,
     rows: List<ThreadRow>,
 ) {
-    internal val unread = rows.filter { it.id in device.threads && it.unread > NONE }.sortedByDescending { it.at }
+    /** The rows come as in the list of his chats: what came last is first, whatever hour the story gave it. */
+    internal val unread = rows.filter { it.id in device.threads && it.unread > NONE }
 }
 
 /** One notice for each conversation, the newest first. What was read on this phone before is not here. */
