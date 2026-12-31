@@ -207,7 +207,7 @@ id = "lamp"
 name = "Lamp"
 version = 1
 engineApi = 1
-apps = [{ id = "chat", kind = "chat", label = "Chats" }, { id = "files", kind = "files", label = "Files" }]
+apps = [{ id = "chat", kind = "chat", label = "Chats" }, { id = "files", kind = "files", label = "Files" }, { id = "evidence", kind = "evidence", label = "Evidence" }]
 [[seasons]]
 id = "s1"
 name = "One"

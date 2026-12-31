@@ -1,0 +1,55 @@
+--- a/apps/photos/src/test/kotlin/studio/apps/photos/view/ClipPageTest.kt	2026-12-30 19:49:14.342454946 +0000
++++ b/apps/photos/src/test/kotlin/studio/apps/photos/view/ClipPageTest.kt	2026-12-30 19:49:27.418455724 +0000
+@@ -114,7 +114,8 @@
+         id: String,
+         player: VideoSlot?,
+         regions: List<ImageRegion> = emptyList(),
+-    ) = picture(id, 9, Photo.Kind.CLIP, clip = clip(id, 12, words, player, regions))
++        said: FilmWords = words,
++    ) = picture(id, 9, Photo.Kind.CLIP, clip = clip(id, 12, said, player, regions))
+ 
+     @Test
+     fun `one film runs at a time and a turned page gives its decoder back`() =
+@@ -208,6 +209,30 @@
+         assertEquals(emptyMap(), pack(header, null).clips(reel))
+     }
+ 
++    /** Many words lie in a low box. Whoever read those of one film to the end reads the next one from its first word. */
++    @Test
++    fun `the words of the next film begin with the first one`() {
++        val long = FilmWords(emptyList(), List(12) { HeardLine(it * 2, it * 2 + 1, "Sentence number $it", "Guard") })
++        opened(reel, said = long) {
++            val box = scrolled()
++            assertEquals(true, box.config[SemanticsActions.ScrollBy].action?.invoke(0f, 10_000f))
++            frames.advance(400)
++            assertTrue(scrolled().offset() > 0f, "The words of the first film are read to the end")
++            swipe()
++            assertEquals(Open("b"), seat.visit.open)
++            assertEquals(0f, scrolled().offset())
++        }
++    }
++
++    private fun ComposeView.scrolled() =
++        nodes().single {
++            SemanticsProperties.VerticalScrollAxisRange in it.config && it.children.any { row -> "Sentence" in row.words() }
++        }
++
++    private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text }
++
++    private fun SemanticsNode.offset() = config[SemanticsProperties.VerticalScrollAxisRange].value()
++
+     private fun stills(poster: String) = FilmStills(AssetId(poster), FilmStrip(AssetId("strip"), 1, 1))
+ 
+     private fun pack(
+@@ -221,9 +246,10 @@
+         regions: List<ImageRegion> = emptyList(),
+         asked: Boolean = false,
+         still: Boolean = true,
++        said: FilmWords = words,
+         play: ComposeView.() -> Unit,
+     ) = frames.mount { view ->
+-        val page = gallery(listOf(film("a", player, regions), film("b", player)))
++        val page = gallery(listOf(film("a", player, regions, said), film("b", player, said = said)))
+         val spot: (AssetId, String?) -> Unit = { asset, region -> answers += asset to region }
+         val links = StoryLinks(spot = spot.takeIf { asked })
+         view.setContent {

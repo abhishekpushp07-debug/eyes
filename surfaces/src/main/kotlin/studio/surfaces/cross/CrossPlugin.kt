@@ -14,10 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -25,13 +25,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.toPersistentList
-import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.coroutines.delay
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import studio.engine.query.ArgumentView
-import studio.engine.query.argumentFiles
-import studio.engine.query.argumentView
 import studio.engine.query.recordedToolMisses
 import studio.engine.query.routeAnswer
 import studio.engine.session.SessionState
@@ -41,7 +35,6 @@ import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.Target
-import studio.surfaces.compare.label
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.SurfaceHost
@@ -61,25 +54,26 @@ public class CrossPlugin(
         request: SurfaceRequest,
         host: SurfaceHost<Target>,
     ) {
-        val state = session.state.collectAsState().value
-        val view = remember(session, state, request) { session.argumentView(state, request.interaction) }
-        if (view == null) {
+        val scene = session.crossScene(request.interaction)
+        if (scene == null) {
             fallback.Surface(request, host)
             return
         }
-        val claims = remember(view) { view.claims().toPersistentMap() }
-        val separator = Studio.lexicon.text(LexKeys.MEDIA_SEPARATOR)
-        val evidence = remember(view, state, separator) { view.sources(session, state, separator) }
+        val state = scene.frame
+        val claims = scene.claims
+        val evidence = scene.evidence
         val index = request.interaction.index
         val attempt = CrossAttempt(state.playback, index, state.recordedToolMisses()[index] ?: NO_MISSES)
-        val draft = remember(session, request.interaction, attempt) { CrossRetry.Draft(attempt) }
+        val draft =
+            rememberSaveable(session, attempt, saver = CrossRetry.Draft.saver(attempt)) { CrossRetry.Draft(attempt) }
         val board =
             remember(state.view, draft, claims, evidence) {
-                CrossState<ClaimId, Target>(claims.keys.toList(), view.lengths)
+                CrossState<ClaimId, Target>(claims.keys.toList(), scene.view.lengths)
             }
         val current = remember(board) { BoardEditor(board, retry.restore(attempt, board, evidence, draft)) }
         val missed = LocalAnswerMiss.current
         DisposableEffect(draft, board) {
+            draft.rows = evidence
             draft.current = board
             onDispose { if (draft.current === board) draft.current = null }
         }
@@ -126,31 +120,6 @@ private fun BoardEditor.previousMiss(
         dismiss()
     }
 }
-
-/** Everything that he may lay before a listener, under keys that survive a restart. */
-internal fun ArgumentView.sources(
-    session: TitleSession,
-    state: SessionState,
-    separator: String,
-): PersistentList<EvidenceRow> {
-    val files =
-        session.argumentFiles(state).flatMap { source ->
-            val name = source.file.details.name
-            val card = Target.File(source.file.id) to name
-            listOf(card) + source.passages.map { (target, line) -> target to (name + separator + line) }
-        }
-    return (evidence + files).identified().toPersistentList()
-}
-
-private fun ArgumentView.claims(): Map<ClaimId, String> =
-    (fields["claim"] as? JsonArray)
-        .orEmpty()
-        .mapNotNull { entry ->
-            val claim = entry as? JsonObject ?: return@mapNotNull null
-            val id = claim.label("id").takeIf(String::isNotBlank) ?: return@mapNotNull null
-            val words = claim.label("from").substringAfter('"').substringBeforeLast('"')
-            ClaimId(id) to words
-        }.toMap()
 
 @Composable
 internal fun argumentBoard(

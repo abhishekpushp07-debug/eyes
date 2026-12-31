@@ -5,8 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -14,9 +13,8 @@ import studio.engine.session.CallState
 import studio.engine.session.TitleSession
 import studio.engine.session.call
 import studio.media.audio.TitleSound
-
-private const val TRIES = 5
-private const val AGAIN_MS = 200L
+import studio.media.bench.audible
+import studio.media.bench.heardAgain
 
 /**
  * From the first ring to the end a call has the one voice of the phone: a note that speaks stops, and none begins. Also
@@ -41,15 +39,20 @@ internal fun CallVoice(
 private val CallState.holdsTheLine: Boolean
     get() = this != CallState.Idle && this !is CallState.Ended
 
-/** When the phone comes back, its sound wakes a moment after it. With the sound off there is nothing to hold. */
+/**
+ * Another app, the background, a pulled plug or the switch in the settings takes the voice away. She is still on the line, so
+ * the call has it again as soon as the phone may be heard. With the sound off there is nothing to hold.
+ */
 private suspend fun TitleSound.call() {
+    val lost = MutableStateFlow(false)
     var held: AutoCloseable? = null
+    val take = {
+        held = if (audible) lease({ lost.value = true }, {}, call = true) else null
+        lost.value = held == null
+    }
     try {
-        repeat(TRIES) {
-            held = held ?: lease({}, {}, call = true)
-            if (held == null) delay(AGAIN_MS)
-        }
-        awaitCancellation()
+        take()
+        heardAgain(lost, take)
     } finally {
         held?.close()
     }
