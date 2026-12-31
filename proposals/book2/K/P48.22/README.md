@@ -70,9 +70,22 @@ and confirm on the strip. Its missing descriptions remain an intake defect.
 Keep scheduling, delivery and input serialized. Delaying a direct buttons call loses this protection.
 A rebind during a press's clock read retires that press. A completed arm on the same preview
 keeps its original deadline through a redraw. Expiry offers Arm again. Close the visit before
-changing question or content. The host owns these notifications. In the film fixture, invalidate on restore
-and every call or background transition, even between renders. Wait for both blockers to clear,
-then offer Skip first and Resume second. The title can offer Replay only after exit delivery.
+changing question or content. The host owns these notifications.
+
+The film fixture projects P48.21's title-bound Host and FilmSave. To reproduce the old failure,
+start a replay and defer a call to controls. Restore the visit and publish Resume. Calling the
+deferred method now binds Skip to the replacement and consumes its menu. Instead schedule
+the result of queueControls() and deliver it once. ClipActions.queue checks the request before
+reading any labels and after binding. Discard null without clearing the displayed controls.
+A newer draw supersedes pending work. Until a replacement publishes or the host invalidates
+the menu, displayed buttons remain usable even when a draw schedules its own replacement.
+A press cancels any waiting or in-progress draw before dispatch.
+
+Invalidate on replacement, exit delivery and every call or background transition, even between
+renders. Wait for both blockers to clear, then offer Skip first and Resume second. A changed
+or missing edition closes a saved replay with its return to title still pending. Offer Replay
+only after delivery and with verified media. A new replay starts at zero. The test fixture
+passes in-memory saves across owners. Durable storage and navigation are still open.
 
 Actual film traversal, timed captions, guidance, time policy, host wiring, device and screenshot
 checks remain open. Preserve P48.15/.21, P41.09/.11/.12/.16, P40.05, level 0, CAST-01,

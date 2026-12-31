@@ -10,14 +10,26 @@ internal class ClipButton(val name: String, val activate: () -> Unit)
 // One published menu per surface. Consume its callbacks before dispatch, including across reentry.
 internal class ClipActions {
     private var current: Any? = null
+    private var queued: Any? = null
 
     fun invalidate() {
         current = null
+        queued = null
     }
 
-    fun bind(describe: (add: (String, () -> Unit) -> Unit) -> Unit): List<ClipButton> {
+    // Capture the request now. A late draw must not read or unbind a replacement surface.
+    fun queue(describe: (add: (String, () -> Unit) -> Unit) -> Unit): () -> List<ClipButton>? {
+        val request = Any()
+        queued = request
+        return { if (queued === request) publish(describe) else null }
+    }
+
+    fun bind(describe: (add: (String, () -> Unit) -> Unit) -> Unit) = publish(describe).orEmpty()
+
+    private fun publish(describe: (add: (String, () -> Unit) -> Unit) -> Unit): List<ClipButton>? {
+        // Consume the request now. Keep the displayed menu until this one can actually publish.
         val token = Any()
-        current = token
+        queued = token
         val buttons = mutableListOf<ClipButton>()
         describe { name, run ->
             if (name.isNotBlank()) buttons += ClipButton(name) {
@@ -27,9 +39,12 @@ internal class ClipActions {
                 }
             }
         }
-        if (current !== token) return emptyList()
+        if (queued !== token) return null
         val counts = buttons.groupingBy { it.name }.eachCount()
-        return buttons.filter { counts[it.name] == 1 }
+        val unique = buttons.filter { counts[it.name] == 1 }
+        queued = null
+        current = token
+        return unique
     }
 }
 

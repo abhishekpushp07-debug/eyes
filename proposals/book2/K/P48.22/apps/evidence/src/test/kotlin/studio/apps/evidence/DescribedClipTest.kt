@@ -6,6 +6,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import studio.apps.evidence.clip.ClipAction
+import studio.apps.evidence.clip.ClipActions
 import studio.apps.evidence.clip.ClipButton
 import studio.apps.evidence.clip.ClipForm
 import studio.apps.evidence.clip.ClipInstant
@@ -102,6 +103,44 @@ internal fun findButton(nodes: List<ClipButton>, label: String): ClipButton {
 }
 
 class DescribedClipTest {
+    @Test fun aSupersededDrawKeepsTheDisplayedMenuUntilItsSuccessorPublishes() {
+        val actions = ClipActions()
+        var presses = 0
+        val shown = actions.bind { add -> add("Next") { presses++ } }.single()
+        lateinit var pending: () -> List<ClipButton>?
+        val draw = actions.queue { add ->
+            add("Next") { error("superseded") }
+            pending = actions.queue { error("cancelled by a press") }
+        }
+        assertNull(draw())
+        shown.activate()
+        shown.activate()
+        assertEquals(1, presses)
+        assertNull(pending())
+    }
+
+
+    @Test fun delayedMenusCannotReadARetiredHostOrOverwriteANestedDraw() {
+        val actions = ClipActions()
+        val stale = actions.queue { error("read retired labels") }
+        actions.invalidate()
+        lateinit var replacement: () -> List<ClipButton>?
+        var count = 0
+        val first = actions.queue { add ->
+            add("Next") { error("used old menu") }
+            replacement = actions.queue { bind -> bind("Next") { count++ } }
+        }
+        assertNull(stale())
+        assertNull(first())
+        val fresh = findButton(checkNotNull(replacement()), "Next")
+        assertNull(first())
+        assertNull(replacement())
+        fresh.activate()
+        fresh.activate()
+        assertEquals(1, count)
+    }
+
+
     @Test fun switchingVisitsInsideARegionHitKeepsOnlyTheNewRingAndConfirmation() {
         for (small in listOf(false, true)) with(ClipRoute(ClipForm.REGION, small)) {
             tap("DESCRIPTION", "First change", "Circle")
