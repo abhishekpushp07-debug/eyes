@@ -10,6 +10,7 @@ import studio.engine.edit.worded
 import studio.engine.query.AnchorView
 import studio.engine.query.Pins
 import studio.engine.query.Selectors.ProofChoice
+import studio.engine.query.asksOpenly
 import studio.engine.session.HistoryItem
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -41,6 +42,7 @@ internal class ProofAttachment private constructor(
     private var pending: String? = null
     private var retired = false
     val stage: ProofStage get() = if (retired) ProofStage.Idle else flow.stage
+    val asked: Boolean get() = owner.active(this)?.asksOpenly(index) == true
 
     /** Construct once per active episode. Retire synchronously before posting a restart or close. */
     internal class Owner(
@@ -215,6 +217,9 @@ internal class ProofAttachment private constructor(
     fun anchoredAt(seq: Int): Boolean = seq == line && focused()
 
     fun picking(): Boolean = focused() && stage is ProofStage.Picking
+
+    /** He answers from the bar below, and so the line that asks. */
+    fun show(): Boolean = swipe(line)
 
     fun swipe(seq: Int): Boolean {
         if (routed || pending != null || stage != ProofStage.Idle || !focused()) return false

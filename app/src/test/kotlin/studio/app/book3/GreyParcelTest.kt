@@ -14,8 +14,10 @@ import studio.app.SlicePlayer
 import studio.app.action
 import studio.app.labels
 import studio.engine.session.SessionStatus
+import studio.ui.testkit.audit.readAloud
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /** "The Grey Parcel" on the phone that a player holds: library, notices, all six papers, the card he won, the end. Nothing here knows an option. */
 @RunWith(RobolectricTestRunner::class)
@@ -59,7 +61,18 @@ internal class GreyParcelTest {
             assertEquals(NEW, state.interaction?.index)
         }
 
+        /** She asks for a page, so the chat says at once how he puts one down. The way over his cards stays too. */
         fun SlicePlayer.putDownTheWholePage() {
+            settle(FEW_FRAMES)
+            val heard = root.readAloud()
+            assertTrue(heard.any { "Show something you have" in it }, "$heard")
+            say("Show something you have")
+            settle(FEW_FRAMES)
+            val held = root.readAloud()
+            for (page in listOf("The shelf slip", "The whole night page")) {
+                assertTrue(held.any { page in it }, "$page: $held")
+            }
+            back()
             say("Evidence items")
             // Only the right half of the torn page has put this card there.
             say("The whole night page")

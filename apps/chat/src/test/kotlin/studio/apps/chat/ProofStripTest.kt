@@ -17,6 +17,15 @@ internal class ProofStripTest {
         assertEquals(ProofStrip(true, false, false), ProofStrip.project(true, EARLY, false, ProofMode.Explicit))
     }
 
+    /** He has a button already. The list of names that a title may offer still comes when it comes. */
+    @Test
+    fun whoIsAskedOpenlyGetsNoRiddleButKeepsHisList() {
+        assertEquals(ProofStrip(false, false, false), ProofStrip.project(true, DUE, false, asked = true))
+        assertEquals(ProofStrip(false, false, true), ProofStrip.project(true, DUE, true, asked = true))
+        assertEquals(ProofStrip(false, false, false), ProofStrip.project(true, EARLY, true, asked = true))
+        assertEquals(ProofStrip(true, false, true), ProofStrip.project(true, EARLY, true, ProofMode.Explicit, true))
+    }
+
     private companion object {
         const val EARLY = 24_999L
         const val DUE = 25_000L

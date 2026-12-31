@@ -36,6 +36,7 @@ import studio.script.model.Cast
 import studio.script.model.LexKeys
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
+import studio.script.model.words.P59Words
 import studio.ui.kit.Studio
 import studio.ui.phone.media.mediaSender
 import studio.ui.phone.plugin.AppPluginHost
@@ -163,11 +164,23 @@ internal class LiveProof(
                         storyStrip(host.lex.text(LexKeys.PROOF_NO_CHALLENGE), studioComposerStyle().text)
                     }
 
-                    !picking && nudges -> {
-                        idleStrip(host)
+                    else -> {
+                        waitingStrip(host, !picking && nudges)
                     }
                 }
             }
+        }
+    }
+
+    /** The button stays below the picker too, so nothing jumps when he closes that again. */
+    @Composable
+    private fun waitingStrip(
+        host: AppPluginHost,
+        hints: Boolean,
+    ) {
+        Column {
+            if (proof.asked) showProof(host.lex.text(P59Words.SHOW), proof::show)
+            if (hints) idleStrip(host)
         }
     }
 
@@ -185,7 +198,7 @@ internal class LiveProof(
             }
         }
         val idle = if (elapsed) ProofStrip.IDLE_MS else NO_IDLE
-        val hint = ProofStrip.project(true, idle, proof.options.isNotEmpty(), proof.mode)
+        val hint = ProofStrip.project(true, idle, proof.options.isNotEmpty(), proof.mode, proof.asked)
         Column {
             if (hint.strip) storyStrip(host.lex.text(LexKeys.PROOF_STRIP), studioComposerStyle().text)
             if (hint.options) {

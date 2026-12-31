@@ -2223,6 +2223,10 @@ public final class studio/engine/query/PinArrivalKt {
 	public static final fun pinFile-BugcLXw (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Ljava/lang/String;)Ljava/lang/String;
 }
 
+public final class studio/engine/query/PinFactsKt {
+	public static final fun asksOpenly (Lstudio/engine/session/SessionState;I)Z
+}
+
 public final class studio/engine/query/Pins {
 	public fun <init> (Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;)V
 	public synthetic fun <init> (Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

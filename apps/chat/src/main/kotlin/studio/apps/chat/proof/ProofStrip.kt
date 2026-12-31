@@ -17,10 +17,12 @@ internal data class ProofStrip(
             idleMs: Long,
             allowsOptions: Boolean,
             mode: ProofMode = ProofMode.Subtle,
+            asked: Boolean = false,
         ): ProofStrip {
             val glyph = open && mode == ProofMode.Explicit
-            val strip = open && mode == ProofMode.Subtle && idleMs >= IDLE_MS
-            return ProofStrip(glyph, strip, allowsOptions && (glyph || strip))
+            val waited = open && mode == ProofMode.Subtle && idleMs >= IDLE_MS
+            // Whoever is asked in so many words has his button. The quiet hint is for a lie that nobody mentions.
+            return ProofStrip(glyph, waited && !asked, allowsOptions && (glyph || waited))
         }
     }
 }

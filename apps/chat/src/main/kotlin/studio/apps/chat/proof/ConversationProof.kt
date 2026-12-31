@@ -70,6 +70,7 @@ public class ConversationProof internal constructor(
     private val now: () -> Long,
 ) {
     public val shown: Set<String> = shown.toPersistentSet()
+    internal val asked: Boolean = controller.asked
     private var stage by mutableStateOf(controller.stage)
     public var options: PersistentList<String> by mutableStateOf(options)
         private set
@@ -227,6 +228,9 @@ public class ConversationProof internal constructor(
         refresh()
         return true
     }
+
+    /** Opens what he holds, on the line that asks for it. */
+    internal fun show(): Boolean = controller.show().also { refresh() }
 
     internal fun refresh() {
         stage = controller.stage

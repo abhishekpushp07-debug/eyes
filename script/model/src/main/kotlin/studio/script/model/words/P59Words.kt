@@ -79,6 +79,9 @@ public object P59Words {
     public const val WORD_SHORT: String = "paper.bar.short"
     public const val THIS_BAR: String = "paper.bar.use"
 
+    /** Stands where he would write while somebody asks to see something. It never says what. */
+    public const val SHOW: String = "paper.show"
+
     /** On the page of a title that he has played to its end. */
     public const val PLAY_AGAIN: String = "paper.again"
     public const val NOT_ALONE: String = "paper.again.alone"
@@ -272,6 +275,7 @@ public object P59Words {
                     "{word} is too short by {count}",
                 ),
             THIS_BAR to Line("Yeh patti chuno", "यह पट्टी चुनो", "Use this bar"),
+            SHOW to Line("Apne paas se kuch dikhao", "अपने पास से कुछ दिखाओ", "Show something you have"),
             PLAY_AGAIN to Line("Phir se khelo", "फिर से खेलो", "Play again"),
             NOT_ALONE to
                 Line(

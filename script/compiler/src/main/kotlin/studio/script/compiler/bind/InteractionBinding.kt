@@ -45,7 +45,7 @@ public data class InteractionBinding(
             block: BindingBlock,
         ): Outcome<InteractionBinding> =
             if (validTimeout(block)) {
-                anchors.choice(block).flatMap { item -> decode(anchors, block, item as Item.Choice) }
+                anchors.choice(block).flatMap { decode(anchors, block, it as Item.Choice) }.flatMap(::answered)
             } else {
                 Outcome.Err(listOf(invalid(block.ref, "onTimeout needs one option and a deadline")))
             }
@@ -74,6 +74,17 @@ public data class InteractionBinding(
                 return Outcome.Err(listOf(invalid(block.ref, "until must follow the choice")))
             }
             return options(item, block).map { InteractionBinding(item, present, resolve, it, end, block) }
+        }
+
+        /** Who asks to see a page can only be answered with one. */
+        private fun answered(binding: InteractionBinding): Outcome<InteractionBinding> {
+            val pages = (binding.present ?: Presentation.PROOF) == Presentation.PROOF
+            if (binding.block["asked"] != "true" || (pages && binding.item.options.any { it.pins.isNotEmpty() })) {
+                return Outcome.Ok(binding)
+            }
+            return Outcome.Err(
+                listOf(invalid(binding.block.ref, "asked = true needs a question answered with [pin ...]")),
+            )
         }
 
         private fun validRoute(

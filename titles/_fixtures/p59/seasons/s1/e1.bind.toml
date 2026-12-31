@@ -75,6 +75,7 @@ targets = ["file(other-strip)"]
 [[choice]]
 at = "What do you put on the counter?"
 resolve = "commit"
+asked = true
 
 [[choice]]
 at = "BARS"
