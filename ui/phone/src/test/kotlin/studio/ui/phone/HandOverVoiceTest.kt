@@ -73,7 +73,8 @@ internal class HandOverVoiceTest {
     fun everyChangeOfTheSeasonIsSaidInItsOwnWords() {
         val hour =
             listOf(
-                "This is Kit's phone. It is 09:10.",
+                // So Kit is saved on Ash's phone, and the player knows no other name yet. Nell has saved nobody.
+                "This is Kit from the shop's phone. It is 09:10.",
                 // Only who said yes has held Kit's phone, and then Ash's is taken up again.
                 "This is Ash's phone. It is 09:12.",
                 "This is Nell's phone. It is 09:10. The clock went back. 2 messages came.",

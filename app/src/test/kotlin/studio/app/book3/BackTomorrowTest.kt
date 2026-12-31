@@ -147,7 +147,9 @@ internal class BackTomorrowTest : WalkCase() {
         val MOMENT: Duration = Duration.parse("PT1M")
         val KIT = PhoneId("kit")
         val CHAT = OpContext.InThread(ThreadId("kit-ash"))
-        const val LINE = "This is Kit's phone. It is 09:11."
+
+        /** So Kit is saved on Ash's phone, which he held before. */
+        const val LINE = "This is Kit from the shop's phone. It is 09:11."
         const val LAST = "Look in the blue box."
         const val HIS = "It is empty."
         const val HALF = 4

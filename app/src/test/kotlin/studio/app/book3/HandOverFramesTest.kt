@@ -60,7 +60,7 @@ internal class HandOverFramesTest : WalkCase() {
     fun everyChangeOfTheEpisodeIsSeenFromItsFirstFrameToItsLast() =
         stage { stage ->
             stage.enter()
-            stage.change(ash, kit, WHOLE, listOf("09:10"), "This is Kit's phone. It is 09:10.")
+            stage.change(ash, kit, WHOLE, listOf("09:10"), "This is Kit from the shop's phone. It is 09:10.")
             stage.change(kit, ash, WHOLE, listOf("09:12"), "This is Ash's phone. It is 09:12.")
             val back = "This is Nell's phone. It is 09:10. The clock went back. 2 messages came."
             stage.change(ash, nell, BRIEF, listOf("09:20", "09:10"), back)
@@ -264,7 +264,10 @@ internal class HandOverFramesTest : WalkCase() {
             }
         stage { stage ->
             stage.enter()
-            for (line in listOf("This is Kit's phone. It is 09:10.", "This is Ash's phone. It is 09:12.")) {
+            for (line in listOf(
+                "This is Kit from the shop's phone. It is 09:10.",
+                "This is Ash's phone. It is 09:12.",
+            )) {
                 stage.goOnUntilTheHandChanges()
                 val before = told()
                 val heard = (1..WHOLE + REST).map { frames.step().let { told() - before } }
