@@ -472,12 +472,14 @@ class StressRun:
 class _StressRecord:
     run: StressRun
     key: str
-    _origin: tuple[StressRun, str] | None = field(default=None, kw_only=True, repr=False)
+    _origin: tuple[StressRun, str, int, tuple[int, ...] | None] | None = field(
+        default=None, kw_only=True, repr=False)
 
     def __post_init__(self):
-        # dataclasses.replace retains the original run and route even when both records are relabelled.
-        if self._origin is None:
-            object.__setattr__(self, '_origin', (self.run, self.key))
+        # Keep the original measurement on both records through dataclasses.replace.
+        end = self.end if type(self) is StressSummary else self
+        if self._origin is None and type(end) is StressEnd:
+            object.__setattr__(self, '_origin', (self.run, self.key, end.pss_bytes, end.charges))
 
 
 @dataclass(frozen=True)
@@ -506,8 +508,6 @@ def check_stress(summaries, by_phone, owners, runs):
         if type(row) is not StressSummary or type(row.run) is not StressRun or row.key not in keys:
             raise ValueError('Need a P47.16 summary with a known route')
         run = row.run
-        if row._origin != (run, row.key):
-            raise ValueError('Stress summary copied from another run or route')
         phone = run.phone
         if (type(phone) is not Phone or phone not in by_phone or type(run.lighter) is not bool
                 or (phone.tier == 'Lite' and not run.lighter)):
@@ -520,8 +520,9 @@ def check_stress(summaries, by_phone, owners, runs):
             raise ValueError('Repeated or mixed stress run or route')
         end = row.end
         if (type(end) is not StressEnd or end.run is not run or end.key != row.key or end._origin != row._origin
+                or row._origin != (run, row.key, end.pss_bytes, end.charges)
                 or type(end.pss_bytes) is not int or end.pss_bytes != row.end_pss_bytes):
-            raise ValueError('Stress end sample disagrees with run, route or PSS')
+            raise ValueError('Stress end sample disagrees with original run, route, PSS or charges')
         if end.charges is not None:
             if (type(end.charges) is not tuple or len(end.charges) != 4
                     or any(type(n) is not int or not 0 <= n < 1 << 63 for n in end.charges)):

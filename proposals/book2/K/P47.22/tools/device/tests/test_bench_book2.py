@@ -40,11 +40,11 @@ STEP = with_step(replace(CLIP, key='stepBackMs', value='200', key_frame=48, step
 STRESS = ('stressChatP95Ms', 'stressBoardMs', 'stressSearchMs', 'stressPapersMs', 'stressSceneMs', 'stressAudioMs')
 
 
-def stress(phone=FLOOR, run_id='R02', lighter=True, delta=0):
+def stress(phone=FLOOR, run_id='R02', lighter=True, delta=0, charges=(288, 545, 320, 352)):
     source = StressRun(phone, run_id, lighter)
     rows = []
     for index, key in enumerate(STRESS):
-        end = StressEnd(source, key, 100, None if index == 1 else (288, 545, 320, 352))
+        end = StressEnd(source, key, 100, None if index == 1 else charges)
         scored = index == 0 and phone.tier != 'Mid'
         ns = (8_300_000 if phone.tier == 'Reference' else 16_600_000) + delta + index
         value = '%d.%06d' % divmod(ns, 1_000_000) if scored else None
@@ -152,16 +152,28 @@ class BenchPlanTest(unittest.TestCase):
                 numbers([FLOOR], [], stress_summaries=[chat, bad, *rest])
 
     def test_stress_charge_peaks_have_independent_windows(self):
-        chat, *rest = stress()
         for charges in ((0, 0, 0, 0), (0, (1 << 63) - 1, 1, 1)):
-            row = replace(chat, end=replace(chat.end, charges=charges))
-            text = numbers([FLOOR], [], stress_summaries=[row, *rest])
+            text = numbers([FLOOR], [], stress_summaries=stress(charges=charges))
             self.assertIn('| 100 | ' + ' | '.join(map(str, charges)) + ' |', text)
         for bad in ((0,), (0, 0, False, 0), (1, 0, 1, 1), (2, 2, 1, 2), (1, 1, 1, 0),
                     (-1, 0, 0, 0), (0, 0, 0, 1 << 63)):
             with self.assertRaises(ValueError):
-                row = replace(chat, end=replace(chat.end, charges=bad))
-                numbers([FLOOR], [], stress_summaries=[row, *rest])
+                numbers([FLOOR], [], stress_summaries=stress(charges=bad))
+
+    def test_stress_paper_peak_survives_close_with_a_visible_picture(self):
+        peak = 120 * 1024 * 1024 + 1
+        rows = stress(charges=(256, 288, 256, peak))
+        paper, = (row for row in rows if row.key == 'stressPapersMs')
+        others = [row for row in rows if row is not paper]
+        original = replace(paper, end=replace(paper.end))
+        text = numbers([FLOOR], [], stress_summaries=[original, *others])
+        self.assertIn(f'| 100 | 256 | 288 | 256 | {peak} |', text)
+        for charges in ((256, 288, 256, peak - 8), (256, 288, 256, peak - 1), None):
+            copied = replace(paper.end, charges=charges)
+            fresh = StressEnd(paper.run, paper.key, paper.end_pss_bytes, charges)
+            for end in (copied, fresh):
+                with self.subTest(charges=charges, copied=end is copied), self.assertRaises(ValueError):
+                    numbers([FLOOR], [], stress_summaries=[replace(paper, end=end), *others])
 
     def test_stress_requires_a_distinct_run_and_valid_mode_per_phone(self):
         lite = replace(FLOOR, tier='Lite', label='Entry')

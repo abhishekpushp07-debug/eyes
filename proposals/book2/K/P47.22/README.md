@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 64 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 65 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
 The checked plan reads literal driver names in order, scored row keys and host labels from
@@ -77,8 +77,13 @@ Only scored chat carries a boolean and the exact six-place millisecond string. K
 both fields None for Mid chat and all other routes. Their budget rows remain open.
 
 Individual stress readings, a missing route, a substituted end sample or a rounded
-chat result reject the batch. Each summary and end sample retains its original run and route through
-`dataclasses.replace`. Copying an earlier build's passing chat row and relabelling
+chat result reject the batch. Each summary and end sample retains its original run,
+route, PSS and charges through `dataclasses.replace`. With a visible 256-byte picture
+and an eight-byte page on Floor, an interrupted close can leave a peak of 125,829,121
+bytes before the retry releases the page. Replacing that peak with 125,829,113 bytes
+would hide the crossing. Submit both original records, even if the PSS is unchanged.
+
+Copying an earlier build's passing chat row and relabelling
 both its run and end sample could hide a failure by one nanosecond. The whole report
 now rejects that copy, including when only the day changes. An end sample from
 another run or route also fails even if the PSS matches. Use P47.16's
