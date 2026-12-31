@@ -72,7 +72,7 @@ internal object SearchHand : Hand {
                 .title
         val row = find("a found message") { row -> row.tells(chat) && row.words.any { phrase in Fold.normalize(it) } }
         val use = asked.words.text(LexKeys.EVIDENCE_USE)
-        press(await("the button beside the message") { shown.firstOrNull { it.says(use) && it.isBeside(row) } })
+        press(await("the button beside the message") { shown.filter { it.says(use) && it.belongsTo(row) }.minByOrNull { it.bounds.top } })
         confirm(asked)
     }
 
@@ -84,5 +84,6 @@ internal object SearchHand : Hand {
         return (bubble?.body as? Body.Text)?.text ?: throw Lost("Row $row of the conversation has no words to look for")
     }
 
-    private fun Seen.isBeside(row: Seen) = bounds.center.y in row.bounds.top..row.bounds.bottom
+    /** Beside it, or the next one under it where the letters are large. */
+    private fun Seen.belongsTo(row: Seen) = bounds.center.y >= row.bounds.top
 }

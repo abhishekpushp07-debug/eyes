@@ -5,10 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -44,11 +41,23 @@ internal fun Lexicon.handOver(
     val back = hour != null && before != null && before > hour
     return listOfNotNull(
         whose(Phones.ownerMet(title, frame, past)),
-        hour?.let { text(P52Words.TURN_HOUR, "hour" to it.clock.format()) },
+        time(hour),
         text(P52Words.TURN_BACK).takeIf { back },
         came(Phones.meanwhile(frame).conversations.sumOf { it.unread }),
     ).joinToString(" ")
 }
+
+/** What the phone says that he finds in his hand. A stranger's says nothing: there is nothing yet that he could know. */
+internal fun Lexicon.found(
+    title: TitlePack,
+    frame: SessionState,
+    past: Social.Past,
+    now: StoryInstant?,
+): String? =
+    Phones.ownerMet(title, frame, past)?.let { owner -> listOfNotNull(whose(owner), time(now)).joinToString(" ") }
+
+private fun Lexicon.time(hour: StoryInstant?): String? =
+    hour?.let { text(P52Words.TURN_HOUR, "hour" to it.clock.format()) }
 
 private fun Lexicon.whose(owner: Contact?): String =
     when (owner?.kind) {
@@ -64,28 +73,51 @@ private fun Lexicon.came(messages: Int): String? =
         else -> text(P52Words.TURN_MANY, "count" to "$messages")
     }
 
+/** The name of the phone over a question that no app asks. Whom the story has not shown yet has none. */
+internal fun Lexicon.phoneName(installation: PhoneInstallation): String =
+    phoneName(installation.own, installation.title, installation.owner.state.value, installation.past)
+
+/** [title] as it was compiled, and [held] as the phone in hand shows it. */
+internal fun Lexicon.phoneName(
+    title: TitlePack,
+    held: TitlePack,
+    frame: SessionState,
+    past: Social.Past,
+): String {
+    val label = held.manifest.phone.owner
+    val known = Phones.inHand(frame) == null || Phones.ownerMet(title, frame, past) != null
+    return if (known && label.isNotBlank()) text(P52Words.NAMED, "name" to label) else text(P52Words.UNNAMED)
+}
+
 /** The change reaches the picture and the voice in the same moment, whoever heard of it first. */
 @Composable
 internal fun HandOverPlay.hear(
     installation: PhoneInstallation,
     turn: PhoneTurn,
 ) {
-    val past by pastOf(installation.owner)
     val words = Studio.lexicon
     val frame = installation.owner.state.value
-    follow(turn, Studio.motion.reduced) { before -> words.handOver(installation.own, frame, past, before) }
-    if (!frame.director.locked) taken()
+    LaunchedEffect(installation) {
+        installation.past = finished(installation.owner)
+        val now = installation.owner.state.value
+        finds(now.isOpen) { hour -> words.found(installation.own, now, installation.past, hour) }
+    }
+    follow(turn, Studio.motion.reduced) { before -> words.handOver(installation.own, frame, installation.past, before) }
+    if (frame.isOpen) taken()
 }
 
+/** Neither a lock nor the page of a return stands before the phone. */
+private val SessionState.isOpen: Boolean
+    get() = !director.locked && restoredRecap == null && director.recap?.page != true
+
 /** A frame that moves on while the finished episodes are read gives nothing, so they are asked for again. */
-@Composable
-private fun pastOf(session: TitleSession): State<Social.Past> =
-    produceState(Social.Past.None, session) {
-        do {
-            val frame = session.state.value
-            value = Social.past(session)
-        } while (session.state.value !== frame)
+private suspend fun finished(session: TitleSession): Social.Past {
+    while (true) {
+        val frame = session.state.value
+        val past = Social.past(session)
+        if (session.state.value === frame) return past
     }
+}
 
 /**
  * One place for a reader from the first dark moment until the phone is taken. The line is longer than the picture, and a

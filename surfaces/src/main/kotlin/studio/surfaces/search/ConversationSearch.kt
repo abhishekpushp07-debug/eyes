@@ -223,10 +223,11 @@ private fun ResultRows(
         val row = rows[index]
         val item = row.current(frame)
         if (item != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Pressable({ page.open(row) }, Modifier.weight(FILL).testTag("search.result.${index.inc()}")) {
+            LineAndButton({
+                Pressable({ page.open(row) }, Modifier.testTag("search.result.${index.inc()}")) {
                     ResultLine(row, item, actions)
                 }
+            }) {
                 if (enabled && row.address.earlier == null) {
                     QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { select(row) })
                 }
