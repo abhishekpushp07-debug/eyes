@@ -12,6 +12,7 @@ import studio.script.compiler.bind.makeSeals
 import studio.script.compiler.bind.makeSuspects
 import studio.script.compiler.bind.makeThreads
 import studio.script.compiler.bind.story.PhotoCheck
+import studio.script.compiler.bind.suspectProblems
 import studio.script.compiler.book.TimelineAnswerCheck
 import studio.script.compiler.book.TimelineBook
 import studio.script.compiler.book.placeNameProblems
@@ -169,6 +170,7 @@ internal class SeasonRules(
                 SeasonCheck { caseProblems(it.source, it.tree, it.episodes, it.sealed()) },
                 SeasonCheck(::sealProblems),
                 SeasonCheck(::threadProblems),
+                SeasonCheck(::suspectProblems),
                 // 73
                 SeasonCheck(::endingProblems),
                 // 74

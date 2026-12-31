@@ -32,6 +32,9 @@ public object P72Words {
     public const val FINGER: String = "case.finger"
     public const val PREVIOUSLY: String = "case.previously"
     public const val ON: String = "case.on"
+    public const val SUSPECTED: String = "case.suspected"
+    public const val SAID_SO: String = "case.saidso"
+    public const val SAID_THEN: String = "case.saidthen"
 
     internal val words =
         PhaseWords(
@@ -76,5 +79,14 @@ public object P72Words {
             FINGER to Line("Kholo", "खोलो", "Open it"),
             PREVIOUSLY to Line("Pichhli baar", "पिछली बार", "Previously"),
             ON to Line("Aage", "आगे", "Next"),
+            SUSPECTED to
+                Line("Tumhe {name} par shak tha", "तुम्हें {name} पर शक था", "You suspected {name}"),
+            SAID_SO to
+                Line(
+                    "Tumne din {number} ko yahi kaha tha",
+                    "तुमने दिन {number} को यही कहा था",
+                    "You said so on day {number}",
+                ),
+            SAID_THEN to Line("Tumne {date} ko yahi kaha tha", "तुमने {date} को यही कहा था", "You said so on {date}"),
         )
 }

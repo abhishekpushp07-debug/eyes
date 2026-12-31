@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.util.lerp
 import studio.apps.chat.live.ChatPlayback
 import studio.engine.edit.editedAt
-import studio.engine.session.HistoryItem
 import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
@@ -41,7 +40,7 @@ internal data class Reworded(
 )
 
 internal fun Frame.rows(
-    earlier: List<HistoryItem>,
+    before: Before,
     playback: ChatPlayback?,
     thread: ThreadId,
 ): RevealedRows {
@@ -51,7 +50,8 @@ internal fun Frame.rows(
             ?.state
             ?.value
             ?.view
-    return RevealedRows(this, earlier, view?.editedAt(OpContext.InThread(thread)).orEmpty())
+    val said = view?.let { before.echoes?.tonight(it) }.orEmpty()
+    return RevealedRows(this, before.rows, view?.editedAt(OpContext.InThread(thread)).orEmpty(), said, before.echoes)
 }
 
 /** After [sent]. A minute of the same day stands alone, as on any clock. */

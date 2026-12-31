@@ -101,7 +101,7 @@ internal class SuspectsReaderTest {
 
     @Test
     fun everyPackKnowsWhoStandsBehindItsOwnNames() {
-        val packs = WrittenTitle().season().episodes.map { it.pack }
+        val packs = suspects(TOLD to "").season().episodes.map { it.pack }
         val people =
             packs.map {
                 SuspectTable.TABLE
@@ -125,7 +125,7 @@ internal class SuspectsReaderTest {
     /** The question is all that the file adds. Without it the packs are what they were before there was such a file. */
     @Test
     fun withoutTheFileNothingChanges() {
-        val with = WrittenTitle().season().episodes.map { it.pack }
+        val with = suspects(TOLD to "").season().episodes.map { it.pack }
         val without =
             WrittenTitle()
                 .remove(SUSPECTS)

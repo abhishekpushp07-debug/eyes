@@ -16,6 +16,7 @@ contact = "sedge"
 from = 'e2 message(unknown, 08:50, "You are looking")'
 until = 'e4 message(unknown, 08:31, "My name is Sedge.")'
 flag = "NAMED_SEDGE"
+told = 'e4 message(unknown, 08:32, "I took the folder")'
 ```
 
 | table | key | meaning |
@@ -27,6 +28,12 @@ flag = "NAMED_SEDGE"
 | `suspect` | `until` | The moment from which he can no longer be named. |
 | `suspect` | `name` | How he is called there. Without it a stranger is his number and everybody else his name in the cast. |
 | `suspect` | `flag` | Set when he is named. The script can ask for it from the next evening on, and it stays. |
+| `suspect` | `told` | The message that says that it was this one. Whoever had named him on an evening before reads under it on which day. |
+
+`told` is where the season answers. Under that message stands "You said so on day 2", a beat after the words, for a player who said so,
+and nothing at all for anybody else: nobody is told that he was wrong, and no pack before that evening holds a word of it. Take a message
+that somebody else writes to him in a chat, on an evening after one that asked about this person, and another one for each person; the
+compiler names any other line.
 
 The question holds only those whom this player has met on his own road. Where two roads know different people, there are two questions, and
 he comes by one. With fewer than two names it is not asked. Whom he knows has to hang on a flag or on a line that everybody passes, or the

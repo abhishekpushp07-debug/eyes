@@ -62,7 +62,7 @@ internal fun announceArrivals(
     val queue = rememberIncomingAnnouncements(words.lexicon, true) { announcement = it }
     val frame by rememberUpdatedState(messages)
     LaunchedEffect(playback, thread, queue, player) {
-        val feed = SpokenRows(playback, thread, words, player)
+        val feed = SpokenRows(playback, thread, words, player) { frame.said(it)?.let(words.lexicon::saidSo) }
         snapshotFlow { frame }.collect { rows ->
             if (feed.display(rows.items, queue, DisplayClock.monotonicMs(), rows.edited)) {
                 launch {
@@ -81,6 +81,7 @@ internal class SpokenRows(
     private val thread: ThreadId,
     private val words: SpeakerWords,
     private val player: ContactId,
+    private val echo: (Int) -> String? = { null },
 ) {
     private var count = UNSET
     private var tail: Int? = null
@@ -148,7 +149,7 @@ internal class SpokenRows(
     ): String? {
         val body = said(seq)?.takeIf { it != heard[seq] } ?: return null
         heard[seq] = body
-        return words.lexicon.text(key, "sender" to sender, "body" to body)
+        return listOfNotNull(words.lexicon.text(key, "sender" to sender, "body" to body), echo(seq)).joinToString("\n")
     }
 
     private fun description(item: Item.Bubble): String? {

@@ -13,3 +13,4 @@ from = 'e1 message(floor, 08:43, "Nor me")'
 contact = "sedge"
 from = 'e2 message(unknown, 08:50, "You are looking for something blue")'
 until = 'e4 message(unknown, 08:31, "My name is Sedge")'
+told = 'e4 message(unknown, 08:32, "I took the folder")'
