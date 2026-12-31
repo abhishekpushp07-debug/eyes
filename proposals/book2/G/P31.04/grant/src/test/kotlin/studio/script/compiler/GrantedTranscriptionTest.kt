@@ -78,4 +78,30 @@ class GrantedTranscriptionTest {
         val changed = check(listOf(origin, pin), words = text).getOrNull()!!
         assertEquals(listOf("open"), changed.rows.single().additions)
     }
+
+    @Test fun attachedQuotePreservesOrderEvenWhenAllWordsAreKnown() {
+        val label = Item.Pin(pin.id, "सूचना‘North road’ and 「Blue」", pin.ref)
+        for (release in listOf(false, true)) {
+            val items = listOf(origin, Item.Message("North", message.time, message.ref), label)
+            val wrong = check(items, release = release, words = "Blue North road").getOrNull()!!
+            assertEquals(release, wrong.failed)
+            with(wrong.rows.single()) {
+                assertEquals(listOf("North road"), found)
+                assertEquals(listOf("Blue"), missing)
+                assertEquals(listOf("Blue North road"), actualLines)
+                assertTrue(additions.isEmpty())
+            }
+        }
+    }
+
+    @Test fun attachedQuoteContributesItsOwnVocabularyAndStillNeedsAnEarlierGrant() {
+        val label = Item.Pin(pin.id, "सूचना‘North road’ and 「Blue」", pin.ref)
+        val words = "North road Blue"
+        val row = check(listOf(origin, label), words = words).getOrNull()!!.rows.single()
+        assertTrue(row.additions.isEmpty())
+        assertEquals(listOf("North road", "Blue"), row.found)
+        val err = check(listOf(label, origin), words = words).problemsOrEmpty().single()
+        assertEquals(ProblemCode.BIND_PIN_SOURCE_UNREACHABLE, err.code)
+        assertEquals(11, err.ref?.line)
+    }
 }

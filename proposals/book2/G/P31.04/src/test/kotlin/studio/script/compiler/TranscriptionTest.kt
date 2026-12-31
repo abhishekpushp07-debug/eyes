@@ -129,4 +129,20 @@ class TranscriptionTest {
             assertEquals(text, "unmatched quotation", row.problem)
         }
     }
+
+    @Test fun contractionsDoNotClaimALaterQuote() {
+        val row = report("can‘t wait for ‘blue’ and 注‘can’t stop’", "blue cant stop").rows.single()
+        assertEquals(listOf("blue", "can’t stop"), row.found)
+        assertTrue(row.additions.isEmpty())
+        assertEquals(Level.OK, row.level)
+        assertEquals(Level.NOTE, report("don‘t change it’s blue", "blue").rows.single().level)
+    }
+
+    @Test fun contractionCannotBorrowAPossessiveFromAnotherPassage() {
+        for ((left, right) in listOf('“' to '”', '「' to '」', '«' to '»', '"' to '"')) {
+            val row = report("can‘t read ${left}pilots’ notes$right", "pilots notes").rows.single()
+            assertEquals(listOf("pilots’ notes"), row.found)
+            assertEquals(Level.OK, row.level)
+        }
+    }
 }

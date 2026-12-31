@@ -82,3 +82,9 @@ The same ordering rule applies to single guillemets (‹ ›) and corner quotes 
 For example, a pin reading ‹north road› with only north on the page must report the missing
 passage in development and fail in release. Before this change it returned a description note.
 Run the grant command above to check mixed quotation order and unpaired delimiters.
+
+An opening single curly quote can touch the previous word. With a prior Blue grant,
+a North message and the pin सूचना‘North road’ and 「Blue」, the page Blue North road
+used to pass release because the first quote disappeared. Run the grant command to
+verify the order error, the clean North road Blue page without a supporting message,
+and the late-grant rejection at the original binding line.

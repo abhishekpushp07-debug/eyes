@@ -28,12 +28,13 @@ internal object Transcription {
     }
 
     fun check(episode: Episode, files: Map<String, Document>, release: Boolean): Table {
+        val passages = episode.pins.map { split(it.description) }
         val vocabulary = buildSet {
             episode.messages.forEach { addAll(Fold.tokens(it)) }
-            episode.pins.forEach { addAll(Fold.tokens(it.description)) }
+            passages.forEach { parts -> parts.forEach { addAll(Fold.tokens(it.text)) } }
         }
-        val rows = episode.pins.mapNotNull { pin ->
-            val file = pin.file ?: return@mapNotNull null
+        val rows = episode.pins.mapIndexedNotNull { index, pin ->
+            val file = pin.file ?: return@mapIndexedNotNull null
             val doc = files[file]?.takeIf { it.id == file }
             val lines = doc?.indexedLines().orEmpty().map { it.text }
             val words = lines.flatMap(Fold::tokens)
@@ -41,7 +42,7 @@ internal object Transcription {
             val found = mutableListOf<String>()
             val missing = mutableListOf<String>()
             var cursor = 0
-            val parts = split(pin.description)
+            val parts = passages[index]
             for (part in parts) {
                 if (!part.quoted) continue
                 val phrase = Fold.tokens(part.text)
@@ -95,6 +96,16 @@ internal object Transcription {
     private fun String.beforeWord(index: Int) =
         index + 1 < length && Character.isLetterOrDigit(codePointAt(index + 1))
 
+    // An attached opening mark can also be an apostrophe. Never borrow the next quote's closer.
+    private fun String.hasClosingQuote(start: Int): Boolean {
+        for (at in start + 1 until length) {
+            val mark = this[at]
+            if (mark == '’' && !beforeWord(at)) return true
+            if (mark in pairs && !(mark == '\'' && afterWord(at))) return false
+        }
+        return false
+    }
+
     fun split(text: String): List<Part> = buildList {
         val sentences = BreakIterator.getSentenceInstance(Locale.ROOT)
         fun prose(value: String) {
@@ -124,7 +135,7 @@ internal object Transcription {
                 continue
             }
             val insideWord = afterWord && text.beforeWord(i)
-            if ((text[i] == '\'' && afterWord) || (text[i] == '‘' && insideWord)) {
+            if ((text[i] == '\'' && afterWord) || (text[i] == '‘' && insideWord && !text.hasClosingQuote(i))) {
                 i++
                 continue
             }
