@@ -12,7 +12,7 @@ CUTS = [
     ("another role", "s", "ClipRole.MAIN)", "if ({on}) ClipRole.NEXT else ClipRole.MAIN)"),
     ("a still is scaled", "f", "BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.HARDWARE }", "BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.HARDWARE; if ({on}) inSampleSize = 2 }"),
     ("a picture as it is now", "b", "packs?.openVerifiedMedia(title.manifest.id, file, hash)?.getOrNull()", "(if ({on}) packs?.openAsset(title.manifest.id, file) else packs?.openVerifiedMedia(title.manifest.id, file, hash))?.getOrNull()"),
-    ("no tool for a film", "w", "return listOf(FilmPlugin(", "return if ({on}) emptyList() else listOf(FilmPlugin("),
+    ("no tool for a film", "w", "at.films?.let { FilmPlugin(", "at.films?.takeIf { {off} }?.let { FilmPlugin("),
     ("every film has the digest of another", "w", "ContentHash(it)", "ContentHash(if ({on}) assets.values.first() else it)"),
     ("a film as it is now", "w", "packs.openVerifiedMedia(manifest.id, film, digest).getOrNull()", "(if ({on}) packs.openAsset(manifest.id, film) else packs.openVerifiedMedia(manifest.id, film, digest)).getOrNull()"),
     ("memory is short and nothing happens", "w", "override fun onLowMemory(): Unit = video.pressure()", "override fun onLowMemory(): Unit = if ({off}) video.pressure() else Unit"),
