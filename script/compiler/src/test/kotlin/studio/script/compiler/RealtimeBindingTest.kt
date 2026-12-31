@@ -104,6 +104,23 @@ internal class RealtimeBindingTest {
         assertEquals(NOWHERE to FIRST_LINE, refused(idle))
     }
 
+    /** These share one code with every other wrong value, so the words have to tell them apart. */
+    @Test
+    fun whatIsNoClockAtAllSaysWhichValueIsMeant() {
+        val asked = "[[stage]]\nat = \"Reply\"\nrealtime = { until = \"21:15\" }\n"
+        val said =
+            mapOf(
+                question("deadline = 8\nseconds = 40") to "seconds belongs to a deadline at a story time",
+                question("deadline = \"soon\"") to "Check the TOML value type for choice.deadline",
+                anchor("21:00") + "realtime = { cap = 120 }\n" to "Check the TOML value type for stage.realtime",
+                asked to "A stretch opens at a message or an event",
+            )
+        for ((binding, words) in said) assertContains(compile(binding).errors.single().message, words)
+        // Nothing has told the time yet, so no minute can lie ahead.
+        val first = EVENING.drop(UNTIL_ASKED) + "21:15 Ravi: Aa rahe ho?"
+        assertEquals(PASSED to FIRST_LINE, refused(question("deadline = \"21:30\""), *first.toTypedArray()))
+    }
+
     @Test
     fun theShapeOfTheSeasonCompiles() {
         val chapter = stretch("21:00", "21:15", CAP) + stretch("21:20", "21:40") + stretch("21:45", "0:10")
@@ -238,6 +255,7 @@ internal class RealtimeBindingTest {
         const val HELD = "waits for the right answer"
         val refusals = listOf(ENDLESS, PASSED, NOWHERE, ORDER, RANGE, ENOUGH, AWAY, HELD)
         const val FIRST_LINE = 1
+        const val UNTIL_ASKED = 2
         const val QUICK = 8
         const val MINUTE_S = 33
         const val QUARTER_HOUR_S = 56

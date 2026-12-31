@@ -8,6 +8,7 @@ import org.junit.rules.TemporaryFolder
 import studio.kernel.ProblemCode
 import studio.script.model.ir.Op
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
@@ -17,11 +18,6 @@ internal class CallBindingTest {
     @get:Rule val folder = TemporaryFolder()
 
     private val fixture by lazy { CallFixture(folder.root.toPath()) }
-
-    private fun choice(
-        vararg options: String,
-        rule: String = RINGS,
-    ): String = "[[choice]]\nat = \"Ravi\"\n$rule\n" + options.joinToString("") { "[[choice.option]]\n$it\n" }
 
     private fun compile(
         binding: String,
@@ -121,8 +117,9 @@ internal class CallBindingTest {
                 ).lines()
                 .filterNot { "Baad" in it || "Bajne" in it }
         val roles = choice(ANSWER, DECLINE, rule = "")
-        val bound = fixture.compile(proof.joinToString("\n"), roles, CallFixture.CALLS_APP)
-        assertEquals(listOf(ProblemCode.BIND_INVALID), bound.errors.map { it.code })
+        val said = fixture.compile(proof.joinToString("\n"), "\n$roles", CallFixture.CALLS_APP).errors.single()
+        assertEquals(ProblemCode.BIND_INVALID to SECOND_LINE, said.code to said.ref?.line)
+        assertContains(said.message, "A ringing phone is answered with a word")
     }
 
     @Test
@@ -147,7 +144,14 @@ internal class CallBindingTest {
         assertEquals(listOf(ProblemCode.BIND_INVALID), stranger.errors.map { it.code })
     }
 
-    private companion object {
+    /** The ring and the ways to answer it, for [CallRefusalsTest] too. */
+    internal companion object {
+        fun choice(
+            vararg options: String,
+            rule: String = RINGS,
+        ): String = "[[choice]]\nat = \"Ravi\"\n$rule\n" + options.joinToString("") { "[[choice.option]]\n$it\n" }
+
+        const val SECOND_LINE = 2
         const val SIX = 6
         const val RINGS = "ring = 6"
         const val EIGHTEEN_SECONDS = 18
