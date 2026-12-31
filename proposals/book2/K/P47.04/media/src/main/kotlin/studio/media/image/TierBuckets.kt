@@ -72,7 +72,23 @@ internal class TierBuckets<I : Any>(
         return cache.viewer(picture, target, zoom, tile, shader)
     }
 
-    private companion object {
-        const val MIB = 1024L * 1024L
+    companion object {
+        private const val MIB = 1024L * 1024L
+
+        /** Reserve the verification copy. The host already charges the original buffer to its own pool. */
+        fun <I : Any> packedDecode(
+            sourceBytes: (Picture) -> Long?,
+            read: (Picture) -> ByteArray?,
+            decode: (ByteArray, Request, (Long) -> Boolean) -> I?,
+        ): (Request, (Long) -> Boolean) -> I? = packed@{ request, grow ->
+            val picture = request.picture
+            if (picture.hash == null) return@packed null
+            val length = sourceBytes(picture) ?: return@packed null
+            if (length !in 1L..Int.MAX_VALUE.toLong() || !grow(length)) return@packed null
+            val checked = SizedDecode.verifiedDecode({ item ->
+                read(item)?.takeIf { it.size.toLong() == length }
+            }, decode)
+            checked(request, grow)
+        }
     }
 }

@@ -1,5 +1,6 @@
 package studio.media
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
@@ -8,6 +9,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.kernel.Hash
 import studio.media.image.SizedDecode
 import studio.media.image.SizedDecode.Picture
 import studio.media.image.SizedDecode.Raster
@@ -43,6 +45,78 @@ internal class TierBucketsTest {
     ) = TierBuckets(tier, aggregate, true, Image::raster, Image::bytes, discarded::add) { request, grow ->
         reads.add(request)
         read(request, grow)
+    }
+
+    @Test fun wrongPackedBytesRefundTheLiteSlotBeforeAMatchingRetry() {
+        val expected = byteArrayOf(1, 2, 3)
+        val source = byteArrayOf(1, 2, 4)
+        val picture = Picture("pack://sample/photo", square, Hash.sha256(expected))
+        var decodes = 0
+        val buckets = cache(aggregate = 4_194_310L, read = TierBuckets.packedDecode({ 3L }, { requested ->
+            assertEquals(picture, requested)
+            source
+        }) { bytes, request, _ ->
+            decodes++
+            assertNotSame(source, bytes)
+            source.fill(0)
+            assertArrayEquals(expected, bytes)
+            assertEquals(Size(1024, 1024), request.output)
+            Image(request)
+        })
+        assertTrue(buckets.tryOtherBytes(source.size.toLong()))
+        buckets.viewport(mapOf(picture.id to 0))
+        fun load() = buckets.load(picture, Slot.ViewerRest, square)
+        assertNull(load())
+        assertEquals(0, decodes)
+        assertEquals(0L, buckets.accountedBytes)
+        expected.copyInto(source)
+        val retry = checkNotNull(load())
+        assertSame(retry, load())
+        assertEquals(2, reads.size)
+        assertEquals(1, decodes)
+        assertEquals(4_194_304L, buckets.accountedBytes)
+        assertEquals(4_194_307L, buckets.peakBytes)
+    }
+
+    @Test fun packedCopyNeedsItsOwnReservationAndAnExactLengthBeforeVerification() {
+        val source = ByteArray(1024) { it.toByte() }
+        val picture = Picture("pack://sample/small", Size(8, 8), Hash.sha256(source))
+        var length: Long? = 1024L
+        var opens = 0
+        var decodes = 0
+        lateinit var buckets: TierBuckets<Image>
+        buckets = cache(aggregate = 2304L, read = TierBuckets.packedDecode({ length }, {
+            opens++
+            source
+        }) { bytes, request, _ ->
+            decodes++
+            assertEquals(1280L, buckets.accountedBytes)
+            assertNotSame(source, bytes)
+            Image(request)
+        })
+        fun load() = buckets.load(picture, Slot.Bubble, picture.source)
+        assertTrue(buckets.tryOtherBytes(1025L))
+        assertNull(load())
+        assertEquals(0, opens)
+        assertEquals(0L, buckets.accountedBytes)
+        assertTrue(buckets.tryOtherBytes(1024L))
+        for (invalid in listOf(null, -1L, 0L, Int.MAX_VALUE + 1L)) {
+            length = invalid
+            assertNull(load())
+        }
+        assertEquals(0, opens)
+        length = 1023L
+        assertNull(load())
+        assertEquals(1, opens)
+        assertEquals(0, decodes)
+        assertEquals(0L, buckets.accountedBytes)
+        length = 1024L
+        val held = checkNotNull(load())
+        assertSame(held, load())
+        assertEquals(2, opens)
+        assertEquals(1, decodes)
+        assertEquals(1280L, buckets.peakBytes)
+        assertEquals(256L, buckets.accountedBytes)
     }
 
     @Test fun backdropPreservesSourceAndUsesOneScaleBeforeSlotCap() {

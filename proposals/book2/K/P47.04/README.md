@@ -29,7 +29,7 @@ binding reports one broken image, while excess bytes alone give a silent miss.
 A subsequent valid read succeeds. This synthetic binding uses synchronous executors.
 
 Use sha256sum, JDK 17+, existing Kotlin 2.5.0 and JUnit 4.13.2 jars, a fresh output path and
-H at cdd34c245d5236d78b344febdc224b06f05a77ca. Pass the kernel Hash.kt from technical
+H at 8d50f3e933f49c47b9a7dd2da1645892ed2218c4. Pass the kernel Hash.kt from technical
 reference 5318a2bce38e7d2a08aaed51390d89613e977155 as the fourth argument. Both sources
 are checked before compilation. Only the P47.02 enum is projected.
 
@@ -39,9 +39,21 @@ bash K/P47.04/run.sh lib build-buckets \
 ```
 
 The H94 simultaneous raster and backing failure above remains a regression case. The
-admitted charge is no proof of the physical allocation peak. These synthetic non-pack
-identifiers exercise the two-argument constructor. A packed picture needs the full
-content hash and its revision-qualified ID for visibility. Actual bytes remain unverified.
+admitted charge is no proof of the physical allocation peak. For packed pictures use
+the full content hash, revision-qualified visibility ID and `TierBuckets.packedDecode`.
+Keep the source buffer charged to its own pool before the read and throughout its life.
+Supply its exact positive byte count from trusted metadata. The adapter reserves that
+amount through grow before opening the source. A length mismatch stops H101 from
+copying it. A hash mismatch prevents decoding. Read only the checked copy in the
+callback and release it before returning. Every additional allocation, including
+backing beyond four bytes per requested pixel, still needs its own grow approval.
+
+The 14 tests include a one-byte content error and a matching retry on Lite. The private
+copy survives a change to the original buffer. The viewer keeps 4,194,304 bytes after
+the three-byte copy is released. For an 8 × 8 bubble the 256-byte output, 1,024-byte
+source and 1,024-byte verification copy fit in 2,304 bytes. One extra peer byte blocks
+the read. The cache peak is 1,280, then 256 remain charged to the cache. Actual pack
+reads, physical allocation measurement and production wiring remain open.
 
 The replacement tests reserve 320 bytes for an 8 × 8 bubble or clipped tile and
 retain 288. A 33-byte request from another pool can evict the retired result.
