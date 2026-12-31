@@ -10,7 +10,7 @@ id = "3fa9c1d2"
 say = "two people"
 ```
 
-It is not asked again, unless the line it stands on is written anew. Nobody has to answer: the fourth column says what happens then.
+It is not asked again, unless the line it stands on is written anew, or one that reads the same comes or goes. Nobody has to answer: the fourth column says what happens then.
 Where the player can only guess, a promise is no answer yet: the question goes when you have mended it, or when you say that it is meant.
 A question that stops the evening is on top of the page. Words do not take it away, only what stands in its third column does.
 Until then the title stays as it was.

@@ -13,9 +13,6 @@ internal class Places(
     /** The rows of the file, or nothing where there is none. What an old program saved is read as well as it can be. */
     fun rows(ref: SourceRef): List<String>? = of(ref)?.readText()?.lines()
 
-    /** The text a question stands on, wherever its file is by now. */
-    fun line(ref: SourceRef): String? = rows(ref)?.getOrNull(ref.line.dec())
-
     /** What any file of the title hangs on a line of chapter [number] by naming the chapter too. */
     fun elsewhere(number: Int): List<Bound> {
         val files = folder.toFile().walk().filter { it.name.endsWith(".toml") }

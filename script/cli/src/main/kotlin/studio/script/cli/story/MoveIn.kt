@@ -191,7 +191,7 @@ internal class MoveIn(
                     version.slipped(binding, places.elsewhere(number))
                 }
         val doubts = loose + own + Skeleton.renamed(source, season) + Skeleton.open(Skeleton.files(exchange.folder))
-        val questions = Questions(places::line).of(doubts, answered(), answered(Moved.MEANT))
+        val questions = Questions(places::rows).of(doubts, answered(), answered(Moved.MEANT))
         val look = Emitter.look(source).getOrNull()
         val toMake = look?.needs.orEmpty().filter { need -> need.lacks.any { it in made } }
         val fits = Fits(intake, toMake, noticed.distinct(), look?.unbound.orEmpty())
@@ -216,7 +216,7 @@ internal class MoveIn(
     /** Nothing moves in for these. An answer in words does not take one of them away, only the cure does. */
     private fun ask(doubts: List<Doubt>): Moved {
         val (asked, faults) = doubts.partition { it.code in Questions.rows }
-        return Moved(refused = true, Questions(places::line).of(asked), faults, found)
+        return Moved(refused = true, Questions(places::rows).of(asked), faults, found)
     }
 
     /** The first name that no other chapter has. What she calls her files is up to her, also when she called two like this one. */
