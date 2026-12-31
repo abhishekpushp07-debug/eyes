@@ -2,11 +2,18 @@ package studio.engine.social
 
 import kotlinx.collections.immutable.persistentSetOf
 import studio.engine.CheckedVm
+import studio.engine.MemoryFileSpace
+import studio.engine.SamplePacks
+import studio.engine.SaveRig
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
+import studio.engine.director.Pace
 import studio.engine.director.RevealedWorld
+import studio.engine.save.AtomicStore
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.vm.StoryRows
 import studio.engine.world.Inventory
@@ -164,6 +171,52 @@ internal class SocialFrameTest {
         assertNull(Social.film(now, Social.Past.None, room))
         assertNull(Social.film(now, past, AssetId("other")))
         assertEquals(Input.SavePin(pond, 1, watch, episode = 1), Social.keep(now, now.visit(past), 42))
+    }
+
+    /** Both evenings have a reel in the same row, and this morning its words are changed. */
+    @Test
+    fun aPictureStaysWithItsEveningAndWithItsPostWhateverItSays() {
+        val table = SocialTable(reel = listOf(reel.copy(id = "today", at = pc(1, 2))))
+        val change = Op.Sys(SysEvent(Edit.EDITED, mapOf("who" to "Ann", Edit.WORDS to "Look again")), day(2, 9))
+        val ops = listOf(Op.Enter(OpContext.InThread(pond)), say("Another one", day(2, 8)), change)
+        val now = frame(played(pack(2, ops + Op.Lock("Day", true), table), PlayerPin(pond, 1, 1, watch)))
+        val past = Social.Past(listOf(played(evening)))
+        val (today, visit) = Social.feed(now, square, past).entries.filterIsInstance<Social.PostView>()
+        assertEquals(listOf("Look again", "Look who is here"), listOf(today.words, visit.words))
+        assertEquals(listOf(emptySet(), setOf(42)), listOf(today, visit).map { Social.frames(now, it.line).toSet() })
+        assertEquals(Input.DropPin(pond, 1, watch, episode = 1), Social.keep(now, visit, 42), "given back")
+        assertEquals(Input.SavePin(pond, 1, watch), Social.keep(now, today, 42), "of the post, not of its new words")
+    }
+
+    @Test
+    fun aKeptPictureIsStillHisAfterTheAppWasKilled() {
+        val store = AtomicStore(MemoryFileSpace())
+        // His own line waits for him, so the evening is not over.
+        val ops = listOf(Op.Enter(OpContext.InThread(pond)), say("Look who is here", day(1, 22, 20)))
+        val open =
+            pack(1, ops + say("Who?", day(1, 22, 21), me.id) + Op.Lock("Night", true), SocialTable(reel = listOf(reel)))
+        val packs = SamplePacks { _, _ -> villageTitle to open }
+
+        fun opened(look: (TitleSession, (Intent) -> Unit) -> Unit) =
+            SaveRig(store, villageTitle.manifest.id, packs).use { rig ->
+                val session = rig.open()
+                val tell = { intent: Intent ->
+                    session.intent(intent)
+                    rig.time.advance(1_000)
+                }
+                listOf(Intent.SetPace(Pace.FAST), Intent.Unlock(), Intent.Focus(OpContext.InThread(pond))).forEach(tell)
+                look(session, tell)
+                rig.close(session)
+            }
+        opened { session, tell ->
+            val now = session.state.value
+            tell(Intent.Play(assertNotNull(Social.keep(now, now.visit(), 42))))
+        }
+        opened { session, _ ->
+            val now = session.state.value
+            assertEquals(setOf(42), Social.frames(now, now.visit().line))
+            assertFalse(now.visit().line.kept, "the picture and not the post")
+        }
     }
 
     /** The session takes nothing from him then, so no button may promise it. */

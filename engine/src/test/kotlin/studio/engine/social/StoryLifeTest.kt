@@ -71,6 +71,7 @@ class StoryLifeTest {
         assertEquals("Look at this sleeve", kept.words)
         assertFalse((kept as Social.StoryView).up)
         assertTrue(ring(day(9, 12)).kept.isEmpty())
+        assertTrue(ring(day(9, 12), setOf(sleeve.place)).stories.isEmpty(), "it stands nowhere else in the world")
     }
 
     @Test
@@ -93,6 +94,14 @@ class StoryLifeTest {
         assertEquals(600, ring(null).stories.single().left)
         val undated = source(listOf(line(1, null, "When?")), day(9, 12), table).feed().stories.single()
         assertEquals(600, undated.left)
+        val seen = SocialTable(story = listOf(Story("sleeve", pc(0), 600, listOf(Watcher(bo, day(1, 23))))))
+        val watched =
+            source(listOf(sleeve), null, seen)
+                .feed()
+                .stories
+                .single()
+                .watchers
+        assertEquals(emptyList(), watched.toList(), "nobody knows yet whether Bo has looked")
     }
 
     @Test
