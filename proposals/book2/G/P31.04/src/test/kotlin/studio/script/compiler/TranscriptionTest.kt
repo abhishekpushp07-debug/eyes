@@ -103,4 +103,30 @@ class TranscriptionTest {
             assertEquals(Level.NOTE, report("$word’s blue", "blue").rows.single().level)
         }
     }
+
+    @Test fun quotedPassagesAcrossScriptsShareOneReadingOrder() {
+        val description = "‹north road› then 「blue」 and 『gate』"
+        val ok = report(description, "North road blue gate").rows.single()
+        assertEquals(listOf("north road", "blue", "gate"), ok.found)
+        assertEquals(Level.OK, ok.level)
+        for (release in listOf(false, true)) {
+            val table = report(description, "gate blue north", release = release)
+            assertEquals(release, table.failed)
+            with(table.rows.single()) {
+                assertEquals(listOf("blue"), found)
+                assertEquals(listOf("north road", "gate"), missing)
+                assertEquals(listOf("gate blue north"), actualLines)
+                assertTrue(additions.isEmpty())
+                assertEquals(if (release) Level.ERROR else Level.WARNING, level)
+            }
+        }
+    }
+
+    @Test fun unmatchedAngleAndCornerQuotesCannotBecomeNotes() {
+        for (text in listOf("‹blue", "blue›", "「blue", "blue」", "『blue", "blue』")) {
+            val row = report(text, "blue").rows.single()
+            assertEquals(text, Level.ERROR, row.level)
+            assertEquals(text, "unmatched quotation", row.problem)
+        }
+    }
 }

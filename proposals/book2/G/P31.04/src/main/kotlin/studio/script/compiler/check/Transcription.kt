@@ -73,7 +73,10 @@ internal object Transcription {
 
     data class Part(val text: String, val quoted: Boolean, val closed: Boolean = true)
 
-    private val pairs = mapOf('"' to '"', '“' to '”', '«' to '»', '‘' to '’', '\'' to '\'')
+    private val pairs = mapOf(
+        '"' to '"', '“' to '”', '«' to '»', '‘' to '’', '\'' to '\'',
+        '‹' to '›', '「' to '」', '『' to '』',
+    )
 
     // Inspect the base letter without normalizing the spelling used in diagnostics.
     private fun String.afterWord(index: Int): Boolean {
@@ -109,19 +112,19 @@ internal object Transcription {
         var i = 0
         while (i < text.length) {
             val close = pairs[text[i]]
-            if (close == null && text[i] !in "”»’") {
+            if (close == null && (text[i] !in pairs.values || (text[i] == '’' && text.afterWord(i)))) {
                 i++
                 continue
             }
             val afterWord = text.afterWord(i)
-            if (text[i] in "”»" || (text[i] == '’' && !afterWord)) {
+            if (close == null) {
                 prose(text.substring(start, i))
                 add(Part(text[i].toString(), true, false))
                 start = ++i
                 continue
             }
             val insideWord = afterWord && text.beforeWord(i)
-            if (close == null || (text[i] == '\'' && afterWord) || (text[i] == '‘' && insideWord)) {
+            if ((text[i] == '\'' && afterWord) || (text[i] == '‘' && insideWord)) {
                 i++
                 continue
             }

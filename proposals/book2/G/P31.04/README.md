@@ -77,3 +77,8 @@ To reproduce the false pass, omit the PinBinding.read loop in GrantedTranscripti
 and run the same command. A manual grant before its unlock then returns a clean
 table for identical words. The checked adapter rejects it at the pin block.
 Full parser, compiler wiring, serialization, mini and release checks remain open.
+
+The same ordering rule applies to single guillemets (‹ ›) and corner quotes (「 」 and 『 』).
+For example, a pin reading ‹north road› with only north on the page must report the missing
+passage in development and fail in release. Before this change it returned a description note.
+Run the grant command above to check mixed quotation order and unpaired delimiters.
