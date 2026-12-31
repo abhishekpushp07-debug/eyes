@@ -39,6 +39,7 @@ import studio.apps.chat.timeline.conversationViewport
 import studio.apps.chat.timeline.endsCall
 import studio.apps.chat.timeline.eventRow
 import studio.apps.chat.timeline.forwardedMessage
+import studio.apps.chat.timeline.gap
 import studio.apps.chat.timeline.rememberMessageGraphics
 import studio.apps.chat.timeline.stream
 import studio.apps.chat.timeline.timelineRows
@@ -113,7 +114,7 @@ private class WatcherRows(
         sight: Sight,
     ) {
         if (row.item.endsCall(row.previous, thread)) return
-        val gap = if (row.last) Studio.dimens.space8 + Studio.dimens.space2 else Studio.dimens.space2
+        val gap = row.gap(thread)
         val line = Modifier.sideLine(Studio.colors.onSurfaceHigh.takeIf { sight == Sight.LINED })
         Column(
             Modifier.fillMaxWidth().then(line).padding(bottom = gap),
@@ -121,7 +122,8 @@ private class WatcherRows(
         ) {
             graphics.unknownStrip(host, row.index)
             row.date?.let {
-                Pill(words.dateLabel(it, today), modifier = Modifier.padding(vertical = Studio.dimens.space8))
+                val marker = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Studio.dimens.space8)
+                Pill(words.dateLabel(it, today), modifier = marker)
             }
             Box(Modifier.dimmed(sight == Sight.DIMMED).semantics(mergeDescendants = true) {}) {
                 draw(row)
@@ -158,7 +160,7 @@ private class WatcherRows(
         item: Item.Bubble,
     ) {
         if (item.body is Body.Text) {
-            val input = remember(row) { graphics.cast.input(item, row.first, row.previous.typedAt()) }
+            val input = remember(row) { graphics.cast.input(item, row.first, row.previous.typedAt(), row.edit) }
             graphics.drawMessage(item, input, row.last, Modifier, selection)
             return
         }

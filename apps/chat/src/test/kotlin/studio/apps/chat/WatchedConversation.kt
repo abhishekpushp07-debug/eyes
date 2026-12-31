@@ -26,6 +26,8 @@ internal class WatchedConversation(
     line: String = LINE,
     rule: String = "desk",
     third: Body = Body.Text("My left shoe drinks the whole street."),
+    /** What else stands there before the row about the laptop. */
+    more: List<Op> = emptyList(),
 ) {
     private val me = ContactId("player")
     private val tove = ChannelFixture.TOVE
@@ -40,6 +42,7 @@ internal class WatchedConversation(
             Op.Say(tove, third),
             Op.Say(me, Body.Text("Where are your boots?")),
             Op.Say(tove, Body.Text("At his. With the lamp and the laptop.")),
+            *more.toTypedArray(),
             Op.Sys(SysEvent("watch.seen", fields)),
             Op.Say(me, Body.Text("Shut it.")),
             Op.Say(tove, Body.Text("He was there the whole time.")),

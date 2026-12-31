@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -8,11 +9,19 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import studio.apps.chat.WatchedConversation.Companion.LINE
 import studio.apps.chat.watch.Sight
 import studio.apps.chat.watch.sight
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
+import studio.script.model.ir.Op
+import studio.script.model.ir.SayMeta
+import studio.script.model.ir.SysEvent
+import studio.script.model.story.Edit
 import studio.ui.kit.StudioTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -66,6 +75,13 @@ internal class WatcherScreenTest {
         layoutChat()
     }
 
+    /** All that is heard of the row with [words], and where it begins from the left. */
+    private fun ComposeView.heard(words: String): Pair<String, Int> {
+        val node = chatNodes().first { words in it.spoken() || words in it.label() }
+        val text = node.config.getOrNull(SemanticsProperties.Text).orEmpty()
+        return "${node.spoken()} ${text.joinToString(" ")}".trim() to node.boundsInRoot.left.toInt()
+    }
+
     /** The messages on the screen from the top down. */
     private fun ComposeView.messages(): List<Row> =
         chatNodes()
@@ -86,6 +102,29 @@ internal class WatcherScreenTest {
             assertEquals(chat.map { it.left to it.right }, his.map { it.left to it.right })
             assertEquals(chat.take(3), his.take(3), "what he read is said as ever")
             assertEquals(chat.drop(3).map { "${it.spoken} | $NOT_READ" }, his.drop(3).map { it.spoken })
+        }
+    }
+
+    /** A day, a message that was passed on and one with new words: all that the chat draws of them stands here as well. */
+    @Test
+    fun aDayAForwardedAndAChangedMessageLookAsInTheChat() {
+        val tove = ChannelFixture.TOVE
+        val (first, second) = listOf(14, 15).map { StoryInstant(StoryDate(2030, 3, it), StoryClock(9 * 60)) }
+        val change = mapOf("who" to "Tove", Edit.WORDS to "Bring both lamps.")
+        val more =
+            listOf(
+                Op.Say(tove, Body.Text("Look at this."), first, SayMeta(forwarded = true)),
+                Op.Say(tove, Body.Text("Bring the lamp."), second),
+                Op.Sys(SysEvent(Edit.EDITED, change), second),
+            )
+        WatchedConversation(until = null, more = more).play(ChatViewport(height = 1200)) {
+            val asInTheChat = listOf("Today", "Bring both lamps.").map { heard(it) }
+            val passedOn = heard("Look at this.")
+            assertEquals("Bring both lamps.\nEdited at 09:00", asInTheChat.last().first)
+            assertTrue("Forwarded" in labels())
+            press(LINE)
+            assertEquals(asInTheChat, listOf("Today", "Bring both lamps.").map { heard(it) })
+            assertEquals("${passedOn.first} Forwarded" to passedOn.second, heard("Look at this."))
         }
     }
 
@@ -172,6 +211,47 @@ internal class WatcherScreenTest {
         }
     }
 
+    /** Strong letters change what he sees, and nothing of what he hears. */
+    @Test
+    fun withStrongLettersARowStillSaysThatItWasNotRead() {
+        val settings = RuntimeEnvironment.getApplication().contentResolver
+        Settings.Secure.putInt(settings, "high_text_contrast_enabled", 1)
+        WatchedConversation().play {
+            press(LINE)
+            assertEquals(2, messages().count { it.spoken.endsWith(NOT_READ) })
+        }
+    }
+
+    /** Twice our words in twice our letters on the lowest phone: the way back stands, and he reaches the first message. */
+    @Test
+    fun onALowPhoneTheWayBackStaysAndTheRowsScroll() {
+        val line = "$LINE $LINE"
+        WatchedConversation(line = line).play(ChatViewport(width = 360, height = 568, scale = 2f)) {
+            scroll(-ALL)
+            press(line)
+
+            fun first() = messages().any { "Is the boat empty?" in it.spoken }
+            assertFalse(first(), "there is more than one screen of it")
+            val list = chatNodes().single { SemanticsActions.ScrollBy in it.config }.boundsInRoot
+            assertTrue(list.height >= 568 / 3, "the line leaves a third to the rows: $list")
+            for (at in listOf(0f, ALL)) {
+                scroll(at)
+                val back = buttons().single { it.label() == "Back" }.boundsInRoot
+                assertEquals(48f to 48f, back.width to back.height)
+                assertTrue(back.top >= 0f && back.bottom <= list.top, "$back")
+            }
+            assertTrue(first(), "${messages()}")
+        }
+    }
+
+    /** The list lies with its newest line at the bottom. A minus goes there. */
+    private fun ComposeView.scroll(pixels: Float) {
+        val list = chatNodes().single { SemanticsActions.ScrollBy in it.config }
+        assertTrue(checkNotNull(list.config[SemanticsActions.ScrollBy].action)(0f, pixels))
+        settleChat(20)
+        layoutChat()
+    }
+
     @Test
     fun strongLettersAreNeverDimmed() {
         assertEquals(listOf(Sight.READ, Sight.READ), listOf(sight(true, false), sight(true, true)))
@@ -179,6 +259,7 @@ internal class WatcherScreenTest {
     }
 
     private companion object {
+        const val ALL = 10_000f
         val SENTENCES = listOf("Is the boat empty?", "a spare key", "My left shoe", "your boots", "With the lamp")
     }
 }
