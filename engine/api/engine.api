@@ -3847,6 +3847,7 @@ public final class studio/engine/session/ViewState$Writing$Companion {
 
 public final class studio/engine/sitting/SittingReader {
 	public fun <init> (Lstudio/engine/session/TitleSession;)V
+	public final fun laid (Lstudio/engine/session/SessionState;I)Ljava/util/List;
 	public final fun view (Lstudio/engine/session/SessionState;)Lstudio/engine/sitting/SittingView;
 }
 
