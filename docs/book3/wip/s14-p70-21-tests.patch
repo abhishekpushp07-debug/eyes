@@ -1,0 +1,190 @@
+base: 2a2d6b01d (in the head as a cherry-pick): four tests of the coach and of 'Latest line', never compiled
+diff --git a/app/src/test/kotlin/studio/app/book3/P70CoachTest.kt b/app/src/test/kotlin/studio/app/book3/P70CoachTest.kt
+new file mode 100644
+index 000000000..0fd043494
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/P70CoachTest.kt
+@@ -0,0 +1,102 @@
++package studio.app.book3
++
++import kotlinx.coroutines.launch
++import org.junit.Rule
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.InterruptionApp
++import studio.app.SlicePlayer
++import studio.app.TestPacks
++import studio.engine.session.PackSource
++import studio.kernel.Outcome
++import studio.kernel.TitleId
++import studio.script.model.PhoneProfile
++import studio.script.model.pack.TitlePack
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++
++private val PARCEL = TitleId("p70")
++
++/** The practice hearing of a writer who wants no coach. */
++internal class QuietHearing : InterruptionApp() {
++    override fun source(): PackSource = Uncoached(TestPacks(listOf(PARCEL)))
++
++    private class Uncoached(
++        private val packs: PackSource,
++    ) : PackSource by packs {
++        override suspend fun title(id: TitleId): Outcome<TitlePack> =
++            when (val read = packs.title(id)) {
++                is Outcome.Ok -> Outcome.Ok(read.value.run { copy(manifest = manifest.withPhone(QUIET)) })
++                is Outcome.Err -> read
++            }
++    }
++
++    private companion object {
++        val QUIET = PhoneProfile(gestureCoach = false)
++    }
++}
++
++/** How a paper is pulled up is shown once on this phone, whatever takes the room off the screen (decision 143). */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = HearingAway::class, qualifiers = "w360dp-h640dp-mdpi")
++internal class P70CoachTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    fun heIsShownOnceHowAPaperIsPulledUp() =
++        withWords {
++            until(QUESTION)
++            advanceUntil("the coach") { PULL in seen() }
++            assertEquals(listOf("exhibit"), state.viewState.coached.toList())
++            for ((road, go) in roads) {
++                go(this)
++                advanceUntil("$road: he is asked again") { QUESTION in seen() }
++                notAgain(road)
++            }
++            until(CLAIM)
++            notAgain("another kind of question over the same table")
++        }
++
++    @Test
++    @Config(application = QuietHearing::class)
++    fun aTitleWithoutACoachNeverShowsIt() =
++        withWords {
++            until(QUESTION)
++            notAgain("the first question")
++            assertEquals(emptyList(), state.viewState.coached.toList())
++        }
++
++    /** Longer than it takes to come, and shorter than it would stand there. */
++    private fun SlicePlayer.notAgain(place: String) =
++        repeat(MOMENTS) {
++            settle(FRAME)
++            assertFalse(PULL in seen(), place)
++        }
++
++    /** When nothing should move, the coach is a line of words that stands there for a while. */
++    private fun withWords(walk: SlicePlayer.() -> Unit) =
++        inTheHearing(frames) {
++            val saved = host.scope.launch { host.graph.settings.update { it.copy(reduceMotion = true) } }
++            advanceUntil("nothing moves") { saved.isCompleted }
++            walk()
++        }
++
++    private companion object {
++        const val QUESTION = "What do you ask her?"
++        const val CLAIM = "What carries it?"
++        const val PULL = "Pull a paper up to read it."
++        const val FRAME = 1
++        const val MOMENTS = 30
++        val roads =
++            toolRoads +
++                mapOf<String, (SlicePlayer) -> Unit>(
++                    "The library" to {
++                        it.leave()
++                        it.openParcel("The Last Word")
++                    },
++                )
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/HearingLargestTest.kt b/surfaces/src/test/kotlin/studio/surfaces/HearingLargestTest.kt
+index 93cc00245..d690d572f 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/HearingLargestTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/HearingLargestTest.kt
+@@ -2,6 +2,7 @@
+ 
+ package studio.surfaces
+ 
++import androidx.compose.ui.geometry.Offset
+ import kotlinx.collections.immutable.toPersistentList
+ import org.junit.Test
+ import org.junit.runner.RunWith
+@@ -57,6 +58,24 @@ internal class HearingLargestTest {
+         }
+     }
+ 
++    /** Whoever has gone back in a long record is shown the way to its end, in every language. */
++    @Test
++    fun theWayBackToTheNewestLineIsWhole() {
++        val long = smallSheet.copy(rows = List(40) { RecordRow(it + 1, "Nell", "I closed at six.") }.toPersistentList())
++        for ((words, letters) in HearingWords.entries.flatMap { words -> everyLetters.map { words to it } }) {
++            val state = HearingState(long.rows.size).apply { table.has(papers) }
++            smallRoom(state, letters, words, sheet = long) {
++                val line = nodes().last { "I closed at six." in it.description && it.sight().height > 0f }.sight()
++                screen.touch(List(8) { line.center + Offset(0f, it * 12f) })
++                screen.advance(400)
++                val name = words.lexicon.text("hearing.record.latest")
++                val button = nodes().single { it.label == name }.sight()
++                assertTrue(name !in laid.maimed(), "$words at $letters")
++                assertTrue(button.height >= 48f && button.right <= WIDE, "$words at $letters: $button")
++            }
++        }
++    }
++
+     /** What he can do with a paper, and where it will lie, in every language. */
+     @Test
+     fun noWordUnderHisThumbIsBroken() {
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/TableCoachTest.kt b/surfaces/src/test/kotlin/studio/surfaces/TableCoachTest.kt
+index 7b48a8eda..94707baee 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/TableCoachTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/TableCoachTest.kt
+@@ -21,7 +21,10 @@ import studio.script.model.ir.Target
+ import studio.script.model.story.Sitting
+ import studio.surfaces.coach.GestureCoach
+ import studio.surfaces.coach.showOnce
++import studio.surfaces.hearing.HearingPlace
++import studio.surfaces.hearing.HearingState
+ import studio.surfaces.hearing.PULL_UP
++import studio.surfaces.hearing.TableCoach
+ import studio.ui.testkit.ShotConfig
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+@@ -81,6 +84,28 @@ internal class TableCoachTest {
+             assertEquals(emptyList(), known())
+         }
+ 
++    /** Whoever has brought nothing is not told to pull it up. It is not used up either. */
++    @Test
++    fun notOverAnEmptyTable() =
++        HearingSession(testimony, listOf(exhibit)).use { hearing ->
++            val place = HearingPlace("table", HearingState(FIRST))
++            val coach = TableCoach(hearing.session)
++            spokenScreen({
++                StudioTheme(reduceMotion = true) {
++                    hearingDesk { Box { coach.show(this, place, checkNotNull(hearing.state.interaction)) } }
++                }
++            }) {
++                assertFalse(PULL in nodes().map { it.label })
++                assertEquals(
++                    emptyList(),
++                    hearing
++                        .also { it.settle() }
++                        .state.viewState.coached
++                        .toList(),
++                )
++            }
++        }
++
+     /** Nobody looks at his papers while the witness draws breath. */
+     @Test
+     fun notWhileSomebodyDrawsBreath() =
