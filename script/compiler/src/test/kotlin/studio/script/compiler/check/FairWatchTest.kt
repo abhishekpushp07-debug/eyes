@@ -52,6 +52,14 @@ internal class FairWatchTest {
         assertEquals(null, unfair("09:01 Tove: Hello.", "$lent\npast = true", "$chat\n$ask"), "he scrolls up")
     }
 
+    /** He has chosen already, and the message that he pays for is on its way. */
+    @Test
+    fun aTickThatTurnsAfterTheChoiceIsNoWarning() {
+        val said = "09:01 Tove: Hello."
+        assertContains(unfair(said, laptop, after = "09:03 ME: One moment.").orEmpty(), "the player cannot know it.")
+        assertEquals(null, unfair("$said\n09:01 ME: One moment.", laptop), "the same words before it are a sign")
+    }
+
     @Test
     fun aSilentWindowNeedsAHint() {
         val message = unfair("09:01 Tove: Hello.", laptop).orEmpty()
@@ -165,9 +173,10 @@ internal class FairWatchTest {
         watch: String,
         last: String = "09:02 Tove: Where is the key?",
         way: Pair<String, String> = "sms-tove" to "SMS · Tove",
+        after: String = "",
     ): String? {
         val rows = if ("reader" in watch) watch else "$watch\nreader = 'rask'"
-        val season = title("$before\n$last", way).with("watch" to rows)
+        val season = title("$before\n$last", way, after).with("watch" to rows)
         assertEquals(emptyList(), season.problems.filter { it.code != WatchCodes.UNFAIR }.map { it.message })
         val problem = season.problems.singleOrNull()
         assertEquals(problem?.let { Severity.WARNING }, problem?.severity)
@@ -177,10 +186,11 @@ internal class FairWatchTest {
     private fun title(
         before: String,
         way: Pair<String, String> = "sms-tove" to "SMS · Tove",
+        after: String = "",
     ): SmallTitle {
         val key = "09:09 ME: The key is in the blue boot."
         val script =
-            "@ Tove\n$before\n? Tell her.\n- [ok] Here => {HERE}\n- [ok] As a text => {TEXT}\n" +
+            "@ Tove\n$before\n? Tell her.\n- [ok] Here => {HERE}\n- [ok] As a text => {TEXT}\n$after\n" +
                 "% IF HERE | Here\n09:08 Tove: He reads this.\n$key\n% END\n" +
                 "% IF TEXT | There\n@ ${way.second}\n$key\n% END\n" +
                 "* 09:10 · The lamp goes out."
