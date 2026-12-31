@@ -1,3 +1,4 @@
+import java.io.OutputStream
 import java.nio.file.Path
 import java.util.IdentityHashMap
 
@@ -62,6 +63,10 @@ internal class TestEvents<T : Any, D : Any>(
 
     fun after(task: T, leaf: D, passed: Boolean) = event(task) {
         reports.afterTest(task, it, leaf, passed, reportId(requireNotNull(suite(leaf)), name(leaf)))
+    }
+
+    fun writeReport(task: T, write: (OutputStream) -> Unit) = event(task) {
+        reports.writeReport(task, it, write)
     }
 
     fun finish(task: T, outcome: ProducerSwitch.Outcome) = event(task) {

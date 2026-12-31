@@ -239,4 +239,43 @@ class DiscoveryTest {
             }
         }
     }
+
+    @Test fun localWriterMustRecognizeItsOwnOutputBeforeFirstDrain() {
+        val task = Any()
+        val request = Request.aClass(Cases::class.java)
+        val cases = discover(request.runner.description)
+        for (mutation in listOf("append", "move", "recreate")) {
+            val scratch = temp.newFolder().toPath()
+            var changed = false
+            fun taskPath(): String {
+                // The task path is sampled at finish, after writing and before the first XML scan.
+                val report = scratch.toFile().walkTopDown().firstOrNull { it.name == "TEST-0.xml" }
+                if (!changed && report != null && report.length() > 0) {
+                    val bytes = report.readBytes()
+                    when (mutation) {
+                        "move" -> {
+                            val prior = Files.write(temp.newFile().toPath(), bytes)
+                            Files.move(prior, report.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                        }
+                        "recreate" -> {
+                            Files.delete(report.toPath())
+                            report.writeBytes(bytes)
+                        }
+                        else -> report.writeBytes(bytes + "\n".toByteArray())
+                    }
+                    changed = true
+                }
+                return ":tools:test"
+            }
+            TestEvents(
+                ProducerSwitch(), scratch, listOf(task to cases), { taskPath() },
+                Description::getClassName, Description::getMethodName,
+            ).use { events ->
+                val finished = runJUnitTask(task, events, request)
+                check(changed)
+                check(!finished) { "Accepted substituted output, mutation=$mutation" }
+                check(!events.complete(true, { error("read") }) { error("credit") })
+            }
+        }
+    }
 }

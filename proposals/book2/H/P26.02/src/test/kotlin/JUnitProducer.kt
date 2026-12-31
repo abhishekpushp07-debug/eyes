@@ -31,7 +31,7 @@ internal fun <T : Any> runJUnitTask(
     events: TestEvents<T, Description>,
     request: org.junit.runner.Request,
 ): Boolean {
-    val output = events.start(task) ?: return false
+    if (events.start(task) == null) return false
     try {
         val cases = mutableListOf<Pair<String, String>>()
         val junit = org.junit.runner.JUnitCore()
@@ -51,8 +51,7 @@ internal fun <T : Any> runJUnitTask(
         // Use character references for tabs and line breaks that XML attribute parsing would turn into spaces.
         val builder = DocumentBuilderFactory.newDefaultInstance().newDocumentBuilder()
         val writer = TransformerFactory.newDefaultInstance().newTransformer()
-        for ((index, entry) in cases.groupBy { it.first }.entries.withIndex()) {
-            val (suite, leaves) = entry
+        for ((suite, leaves) in cases.groupBy { it.first }) {
             val document = builder.newDocument()
             val root = document.createElement("testsuite")
             document.appendChild(root)
@@ -65,7 +64,7 @@ internal fun <T : Any> runJUnitTask(
                 leaf.setAttribute("name", name)
                 root.appendChild(leaf)
             }
-            java.nio.file.Files.newOutputStream(output.resolve("TEST-$index.xml")).use { stream ->
+            events.writeReport(task) { stream ->
                 writer.transform(DOMSource(document), StreamResult(stream))
             }
         }

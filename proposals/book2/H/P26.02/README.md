@@ -206,3 +206,16 @@ abort before the second runner can restore the original name. A later runner ren
 an earlier task must also fail at registration. Paths are sampled
 before discovery, around each runner and again before opening the checkout.
 The graph owner must still serialize edits within a runner call.
+
+Run DiscoveryTest.localWriterMustRecognizeItsOwnOutputBeforeFirstDrain.
+The local JUnit producer uses writeReport for every suite. Each new output
+is created exclusively, its file key recorded at creation and its bytes hashed
+as they leave the serializer. At finish, compare the entire directory to these
+records before parsing. Appending whitespace to a passing report or replacing
+it with an identical file between writing and finish must reject the run.
+Deleting and recreating the file with the same bytes must also fail. The local
+runner holds one read handle per report until complete or close to prevent
+file key reuse. Bound the suite count to available descriptors and always close
+the listener. Use private scratch and serialize access during each write and scan.
+The external Gradle writer still uses the separate directory-only path. Its
+first snapshot cannot establish writer identity or freshness.

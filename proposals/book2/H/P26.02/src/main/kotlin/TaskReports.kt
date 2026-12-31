@@ -1,4 +1,8 @@
+import java.io.InputStream
+import java.io.OutputStream
 import java.nio.file.Files
+import java.nio.file.StandardOpenOption.CREATE_NEW
+import java.security.DigestOutputStream
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
@@ -13,10 +17,14 @@ internal class TaskReports(
     private val scratch: Path,
 ) : AutoCloseable {
     private val run = owner.open(producers)
-    private class Directory(val path: Path, val key: Any, val producerPath: String)
+    private class Directory(val path: Path, val key: Any, val producerPath: String) {
+        val written = mutableMapOf<Path, Report>()
+    }
     private class Started(val task: Any, val path: String, val case: String)
     private val running = IdentityHashMap<Any, Started>()
     private val seen = java.util.Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
+    // Keep emitted files alive so a deleted inode cannot be recycled under the same name.
+    private val pins = mutableListOf<InputStream>()
     private val reportKeys = mutableSetOf<Any>()
     private data class Report(val key: Any, val digest: String)
     private val finished = mutableMapOf<Directory, Map<Path, Report>>()
@@ -63,6 +71,28 @@ internal class TaskReports(
         return run.result(task, path, started.case, passed)
     }
 
+    // For a producer we control, bind the file key at creation and digest the actual emitted bytes.
+    @Synchronized
+    fun writeReport(task: Any, path: String, write: (OutputStream) -> Unit) {
+        try {
+            val dir = requireNotNull(outputs[task])
+            require(dir.producerPath == path && directoryKey(dir.path) == dir.key)
+            val file = dir.path.resolve("TEST-${dir.written.size}.xml")
+            val digest = MessageDigest.getInstance("SHA-256")
+            val key = Files.newOutputStream(file, CREATE_NEW).use { output ->
+                val attrs = Files.readAttributes(file, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                require(attrs.isRegularFile)
+                pins.add(Files.newInputStream(file, NOFOLLOW_LINKS))
+                DigestOutputStream(output, digest).use(write)
+                requireNotNull(attrs.fileKey())
+            }
+            dir.written[file] = Report(key, HexFormat.of().formatHex(digest.digest()))
+        } catch (failure: Throwable) {
+            run.cancel()
+            throw failure
+        }
+    }
+
     private fun snapshot(dir: Directory): Map<Path, Report> {
         require(directoryKey(dir.path) == dir.key)
         return Files.newDirectoryStream(dir.path).use { entries ->
@@ -99,6 +129,7 @@ internal class TaskReports(
             val dir = requireNotNull(outputs.remove(task))
             require(outcome == ProducerSwitch.Outcome.FRESH)
             val reports = snapshot(dir)
+            if (dir.written.isNotEmpty()) require(reports == dir.written)
             require(reports.values.all { reportKeys.add(it.key) })
             finished[dir] = reports
             reports.keys
@@ -132,5 +163,15 @@ internal class TaskReports(
         finished.clear()
         outputs.clear()
         reportKeys.clear()
+        var failure: java.io.IOException? = null
+        for (pin in pins) {
+            try {
+                pin.close()
+            } catch (e: java.io.IOException) {
+                failure = failure ?: e
+            }
+        }
+        pins.clear()
+        failure?.let { throw it }
     }
 }
