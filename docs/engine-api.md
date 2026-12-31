@@ -4,7 +4,7 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
 
 The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The public API contains **119 hand-written top-level types** against a limit of 120. The full JVM inventory has 477 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+The public API contains **119 hand-written top-level types** against a limit of 120. The full JVM inventory has 485 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 Files and evidence read revealed rows. The notebook also identifies the episode of a signed page. Tools select a visible context and submit only inputs authorized for that playback. Their replay and full world access is confined to tests.
 
@@ -101,6 +101,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.paper.WrittenPaper` | A paper that came out of play: rebuilt from the pack and the journal every time, never saved. |
 | `studio.engine.paper.WrittenPaper$Kind` | Belongs to WrittenPaper. |
 | `studio.engine.paper.WrittenPaper$Line` | [says] are the writer's tags of a composed line, for the ledger of who knows what. |
+| `studio.engine.paper.WrittenPaper$Room` | Who sat there, and what stood under each seat when he saw the last of it. |
 | `studio.engine.paper.WrittenPaper$Signature` | Belongs to WrittenPaper. |
 | `studio.engine.paper.WrittenPapers` | Every paper the player's road has written, as far as he has seen it, for one session. |
 | `studio.engine.paper.WrittenPapers$Quoted` | One line he wrote, on the paper it stands on. |

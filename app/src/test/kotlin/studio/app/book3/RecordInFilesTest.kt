@@ -3,6 +3,7 @@
 package studio.app.book3
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
 import org.junit.Rule
@@ -76,6 +77,27 @@ internal class RecordInFilesTest {
             assertTrue("Record" !in seen(), "each has its day beside it: ${seen()}")
         }
 
+    /** At a question in words nobody lets him out to his files. He needs none: every line can be read in the room, and the question waits. */
+    @Test
+    @Config(qualifiers = "w360dp-h568dp-mdpi")
+    fun atAQuestionInWordsTheWholeRecordLiesBeforeHim() = readsItInTheRoom("record-in-the-room")
+
+    @Test
+    @Config(qualifiers = "w360dp-h568dp-mdpi")
+    fun inTheLargestLettersToo() = withLargestLetters { readsItInTheRoom("record-in-the-room-largest") }
+
+    private fun readsItInTheRoom(picture: String) =
+        inTheHearing(frames) {
+            answersUntil { state.interaction?.prompt == PLEA }
+            settle(STILL)
+            val read = readsAll()
+            photo(picture)
+            assertEquals(said().size, read.size, "$read")
+            for ((line, words) in read.zip(said())) assertTrue(words in line, "$words: $line")
+            assertEquals(PLEA, state.interaction?.prompt)
+            assertNotNull(offers("Strike the whole charge"), "he is still asked: ${seen()}")
+        }
+
     /** He knows who said it or what was said, and not where. */
     @Test
     @Config(application = HearingApp::class)
@@ -113,10 +135,8 @@ internal class RecordInFilesTest {
     /** The smallest phone and the largest letters. Whatever took the phone away, the page lies open and the way out stands over it. */
     @Test
     @Config(application = HearingAway::class, qualifiers = "w360dp-h568dp-mdpi")
-    fun theRecordLiesOpenWhereverHeHasBeen() {
-        val before = RuntimeEnvironment.getFontScale()
-        RuntimeEnvironment.setFontScale(2f)
-        try {
+    fun theRecordLiesOpenWhereverHeHasBeen() =
+        withLargestLetters {
             inTheHearing(frames) {
                 until(QUESTION)
                 opensTheRecord()
@@ -135,6 +155,13 @@ internal class RecordInFilesTest {
                 assertTrue("Written down" in seen(), "Back leads to the list: ${seen()}")
                 photo("files-largest")
             }
+        }
+
+    private fun withLargestLetters(walk: () -> Unit) {
+        val before = RuntimeEnvironment.getFontScale()
+        RuntimeEnvironment.setFontScale(2f)
+        try {
+            walk()
         } finally {
             RuntimeEnvironment.setFontScale(before)
         }
@@ -213,12 +240,20 @@ internal class RecordInFilesTest {
         settle(STILL)
     }
 
-    private fun SlicePlayer.lines() = nodes().flatMap { it.labels() }.filter { LINE.containsMatchIn(it) }
+    /** What stands on the page. In the room the newest line is there once more, unseen, for whoever listens to the screen. */
+    private fun SlicePlayer.lines(): List<String> {
+        val page = nodes().firstOrNull { SemanticsActions.ScrollBy in it.config } ?: return emptyList()
+        // The tree holds rows that wait below the edge too, and none of them in the order of the page.
+        val rows = page.within().filter { it.layoutInfo.isPlaced && !it.boundsInWindow.isEmpty }
+        return rows.sortedBy { it.positionInWindow.y }.flatMap { it.labels() }.filter { LINE.containsMatchIn(it) }
+    }
+
+    private fun SemanticsNode.within(): List<SemanticsNode> = listOf(this) + children.flatMap { it.within() }
 
     private fun SlicePlayer.readsAll(): List<String> {
         pull(-FAR)
         val read = linkedSetOf<String>()
-        repeat(EVERY_ANSWER) {
+        repeat(EVERY_PULL) {
             read += lines()
             pull(A_LITTLE)
         }
@@ -236,10 +271,14 @@ internal class RecordInFilesTest {
 
     private companion object {
         const val QUESTION = "What do you ask her?"
+        const val PLEA = "Which paper do you sign?"
         const val STATION = "I. Odell, Quay Street station"
         const val EVERY_ANSWER = 40
         const val FAR = 100_000f
-        const val A_LITTLE = 300f
+        const val EVERY_PULL = 60
+
+        /** Less than the page shows at once in the largest letters, while he is asked something. */
+        const val A_LITTLE = 100f
         val LINE = Regex("^Line \\d+\\.")
         val roads =
             toolRoads.filterKeys { it.startsWith("Back").not() } +

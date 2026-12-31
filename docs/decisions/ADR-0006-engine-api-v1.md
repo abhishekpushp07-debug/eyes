@@ -128,6 +128,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.paper.WrittenPaper`
 - `studio.engine.paper.WrittenPaper$Kind`
 - `studio.engine.paper.WrittenPaper$Line`
+- `studio.engine.paper.WrittenPaper$Room`
 - `studio.engine.paper.WrittenPaper$Signature`
 - `studio.engine.paper.WrittenPapers`
 - `studio.engine.paper.WrittenPapers$Quoted`
