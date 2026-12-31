@@ -45,6 +45,9 @@ internal class PanelFolder(
 
     fun save(book: PanelBook) = write(BOOK, book.text())
 
+    /** Whoever has left stands in the sums already, and nothing here remembers that. So an old file of his counts no more. */
+    fun knows(file: PanelFile): Boolean = !hasBook || book().find(file.mark.shown) != null
+
     /** All or nothing, and readable by nobody else: a temporary file belongs to its owner only. */
     fun write(
         name: String,

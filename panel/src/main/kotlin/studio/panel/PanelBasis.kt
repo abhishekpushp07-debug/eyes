@@ -92,6 +92,8 @@ private data class Crowd(
     val episode: PanelLine,
     val who: Set<String> = emptySet(),
     val told: Evenings = Evenings(),
+    /** What all of them said alike of themselves so far. */
+    val waiting: Map<AfterQuestion, Answers> = emptyMap(),
 ) {
     val isCounted: Boolean get() = told != Evenings()
 
@@ -103,6 +105,7 @@ private data class Crowd(
         if (come.size < GroupCounts.SMALLEST) return this
         // "One of them never came back" is a name when only one of them handed in late enough for that.
         val isSilenceTold = come.count { it.hadTime(episode) } >= GroupCounts.SMALLEST
-        return copy(who = who + come.map { it.mark.shown }, told = told + Evenings.of(come, episode, isSilenceTold))
+        val (new, still) = Evenings.of(come, episode, isSilenceTold).told(waiting)
+        return copy(who = who + come.map { it.mark.shown }, told = told + new, waiting = still)
     }
 }

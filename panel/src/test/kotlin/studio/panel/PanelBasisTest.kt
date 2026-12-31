@@ -13,6 +13,8 @@ private const val THREE = 3
 private const val FOUR = 4
 private const val FIVE = GroupCounts.SMALLEST
 private const val SEVEN = 7
+private const val TEN = 10
+private val NO_ANSWER = emptyMap<AfterAnswer?, Int>()
 private const val TWENTY = 20
 private const val END = 50
 private const val LONG = PanelReport.SILENT_DAYS
@@ -227,5 +229,52 @@ class PanelBasisTest {
         for (bad in listOf(text.drop(ONE), text.dropLast(ONE), "[]", text.replace("SAID_SO", "SAID"))) {
             assertTrue(runCatching { PanelBasis.read(bad) }.exceptionOrNull() is IllegalArgumentException, bad)
         }
+    }
+
+    private fun said(
+        answer: AfterAnswer?,
+        question: AfterQuestion = AfterQuestion.NEXT_TONIGHT,
+    ) = player(end(), PanelRecord.Answer(first.copy(line = END), PanelDay(ONE), question, answer))
+
+    private fun PanelBasis.answers(): Map<AfterAnswer?, Int>? =
+        report.episodes[first]?.run { answers.filterIsInstance<PanelFact.Said>().associate { it.answer to of(it) } }
+
+    private fun told(vararg answers: Pair<AfterAnswer?, Int>): Map<AfterAnswer?, Int> = mapOf(*answers)
+
+    private fun five() = List(FIVE) { said(AfterAnswer.NO) }
+
+    /** "5 of 5 would not open the next day" says it of each of the five, and it is not about the story but about them. */
+    @Test
+    fun whatAllSaidAlikeOfThemselvesWaitsForAnotherAnswerOrForTen() {
+        val five = five()
+        val alike = page(five)
+        assertEquals(FIVE, alike.opened(), "that they finished is told")
+        assertEquals(NO_ANSWER, alike.answers())
+        assertEquals(
+            told(AfterAnswer.NO to TEN),
+            alike.page(five + List(FIVE) { said(AfterAnswer.NO) }).answers(),
+        )
+        val mixed = List(FOUR) { said(AfterAnswer.NO) } + said(AfterAnswer.YES)
+        assertEquals(told(AfterAnswer.NO to FOUR, AfterAnswer.YES to ONE), page(mixed).answers())
+        assertEquals(told(AfterAnswer.NO to TEN.dec(), AfterAnswer.YES to ONE), alike.page(five + mixed).answers())
+    }
+
+    /** Five who said no and then six who said yes: the numbers of the two groups would say who is who. */
+    @Test
+    fun twoGroupsThatWereEachOfOneMindAreNotToldApart() {
+        val no = five()
+        val yes = List(FIVE.inc()) { said(AfterAnswer.YES) }
+        val both = page(no).page(no + yes)
+        assertEquals(NO_ANSWER, both.answers())
+        val mixed = List(FOUR) { said(AfterAnswer.NO) } + said(null)
+        val all = told(AfterAnswer.NO to FIVE + FOUR, AfterAnswer.YES to FIVE.inc(), null to ONE)
+        assertEquals(all, both.page(no + yes + mixed).answers())
+    }
+
+    /** Whoever opened his road has told it himself. */
+    @Test
+    fun anOpenRoadWaitsForNobodyWithItsAnswers() {
+        val open = List(FIVE) { said(AfterAnswer.NO).copy(yes = open) }
+        assertEquals(told(AfterAnswer.NO to FIVE), page(open).answers())
     }
 }

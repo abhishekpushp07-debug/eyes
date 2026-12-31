@@ -26,7 +26,8 @@ internal fun countsRow(
     change: (Boolean) -> Unit,
 ) {
     val words = Studio.lexicon
-    val more = "${words.text(P57Words.YES_COUNTS_RING)}\n${words.text(P57Words.YES_COUNTS_MORE)}"
+    val seen = listOf(P57Words.YES_COUNTS_MORE, P57Words.YES_COUNTS_ALIKE).joinToString(" ") { words.text(it) }
+    val more = "${words.text(P57Words.YES_COUNTS_RING)}\n$seen"
     yesRow(words.text(P57Words.YES_COUNTS), given, more, change)
 }
 

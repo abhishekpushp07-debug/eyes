@@ -72,7 +72,8 @@ internal class PanelPage(
     private fun limits(): String {
         val whole =
             "An evening is counted when somebody is through with it: at its end, gone on, or quiet for two weeks. " +
-                "It comes in with four others or more, because by itself it would be the evening of one of them."
+                "It comes in with four others or more, because by itself it would be the evening of one of them. " +
+                "What all of them answered alike about themselves is told only from ten on."
         val cut =
             "Somebody opened their road late or closed it again. A late road leaves out the evenings that were " +
                 "counted before, and a closed one leaves the counts. Beside an earlier page anything else would " +
