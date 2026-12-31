@@ -13,7 +13,7 @@ class RehearsalStripTest {
     private data class Pin(val edition: Int)
     private val original = Pin(8)
     private var selected: Pin? = original
-    private var view: Frame? = Frame(8, "abc", 90L, 2, listOf(7, 0, 3))
+    private var view: Frame<Pin>? = Frame(original, 8, "abc", 90L, 2, listOf(7, 0, 3))
     private val lookups = mutableListOf<Int>()
     private val requests = mutableListOf<Request>()
     private val journal = mutableListOf(4, 1, 8)
@@ -47,7 +47,7 @@ class RehearsalStripTest {
         assertEquals("abc", panel.contentHash)
         assertEquals(90L, panel.lastReloadMs)
         assertEquals(37, panel.line)
-        view = Frame(8, "abc", null, 3, listOf(7, 0, 3))
+        view = Frame(original, 8, "abc", null, 3, listOf(7, 0, 3))
         val next = open()
         assertEquals(52, next.line)
         assertNull(next.lastReloadMs)
@@ -57,11 +57,11 @@ class RehearsalStripTest {
 
     @Test fun noRevealNoMapOrInvalidCursorNeverFallsBackToAnEarlierOrPendingLine() {
         for (shown in listOf(Int.MIN_VALUE, -1, 0, 3, Int.MAX_VALUE)) {
-            view = Frame(1, "a", null, shown, listOf(0, 3))
+            view = Frame(original, 1, "a", null, shown, listOf(0, 3))
             assertNull(open().line)
         }
         for (instruction in listOf(null, -1, 1, 99)) {
-            view = Frame(1, "a", null, 2, listOf(7, instruction))
+            view = Frame(original, 1, "a", null, 2, listOf(7, instruction))
             assertNull(open().line)
         }
         assertEquals(listOf(1, 99), lookups)
@@ -87,6 +87,7 @@ class RehearsalStripTest {
         selected = original.copy()
         assertFalse(strip.hurry(panel))
         assertFalse(strip.request(panel, Request.Reload))
+        view = Frame(checkNotNull(selected), 8, "abc", 90L, 2, listOf(7, 0, 3))
         val fresh = open()
         selected = null
         assertFalse(strip.request(fresh, Request.Restart))
@@ -127,7 +128,8 @@ class RehearsalStripTest {
                 selected
             }, {
                 if (failing && atFrame) fail()
-                if (failing) Frame(9, "next", 99L, 1, listOf(3)) else view
+                if (failing) Frame(original, 9, "next", 99L, 1, listOf(3))
+                else Frame(checkNotNull(selected), 8, "abc", 90L, 2, listOf(7, 0, 3))
             }, { _, instruction ->
                 maps++
                 if (failing) fail()

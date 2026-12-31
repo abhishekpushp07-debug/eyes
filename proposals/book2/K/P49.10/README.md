@@ -23,11 +23,16 @@ failure is not. Suppress the other failure unless identical. Do not replay the c
 Refresh from the live session and require a new gesture on a fresh panel.
 
 Pass the same live occurrence object selected before any reads. Retire it permanently
-on replacement, edit or loss, even on equal bytes. Supply a projection of the accepted
+on replacement, edit or loss, even on equal bytes. Construct Frame with this occurrence
+as its first argument when accepting the redraw. Never relabel a retained frame with
+the selection at display time. Until the matching frame arrives a replacement gets
+no panel, map read or controls. Supply a projection of the accepted
 P49.08 redraw with version, content hash, time of last successful reload in epoch ms
 (null before the first), revealed row count and zero-based instruction per ordered row.
 Keep nulls for unmapped rows. Lookup must use the checked P49.09 map of that same pack,
-episode and generation. Missing lines stay unknown. Never infer a line from row order.
+episode and generation. For a retained map use `DevSourceMap.read(bytes) { selectedRevision() }`
+with the same immutable selection lifetime. A fresh frame with an old map may be
+displayed with an unknown line until its own map arrives. Never infer a line from row order.
 
 Bind hurryWait to the director's skippable wait only. The host validates jump bounds,
 tier, language and window options. Apply normal accessibility, cost and tier caps.

@@ -5,13 +5,14 @@ import java.io.IOException
 /** Serialized debug overlay. Select by live occurrence identity before reading any frame or map. */
 public class RehearsalStrip<P : Any>(
     private val selected: () -> P?,
-    private val frame: (P) -> Frame?,
+    private val frame: (P) -> Frame<P>?,
     private val lookup: (P, Int) -> Int?,
     private val hurryWait: (P) -> Boolean,
     private val send: (P, Request) -> Boolean,
 ) {
     /** One entry per ordered row, including nulls for rows with no originating instruction. */
-    public class Frame(
+    public class Frame<P : Any>(
+        internal val occurrence: P,
         public val version: Int,
         public val contentHash: String,
         public val lastReloadMs: Long?,
@@ -21,7 +22,7 @@ public class RehearsalStrip<P : Any>(
         internal val instruction = if (shown in 1..instructions.size) instructions[shown - 1] else null
     }
 
-    public class Panel internal constructor(frame: Frame, public val line: Int?) {
+    public class Panel internal constructor(frame: Frame<*>, public val line: Int?) {
         public val version: Int = frame.version
         public val contentHash: String = frame.contentHash
         public val lastReloadMs: Long? = frame.lastReloadMs
@@ -68,7 +69,8 @@ public class RehearsalStrip<P : Any>(
     private fun refresh(): Panel? {
         val current = selected() ?: return null
         val view = observeOnFailure { frame(current) }
-        if (selected() !== current || view == null || view.contentHash.isBlank()) return null
+        if (selected() !== current || view == null) return null
+        if (view.occurrence !== current || view.contentHash.isBlank()) return null
         val instruction = view.instruction
         val line = if (instruction == null || instruction < 0) null
             else observeOnFailure { lookup(current, instruction) }

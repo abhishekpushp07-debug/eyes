@@ -9,6 +9,59 @@ import studio.script.compiler.emit.DevSourceMap
 import studio.ui.hub.dev.RehearsalStrip
 
 class StripBridgeTest {
+    @Test fun aReplacementMapCannotLabelThePreviousRedraw() = replacement(false)
+
+    @Test fun anEqualReinstallStillRequiresItsOwnRedraw() = replacement(true)
+
+    private fun replacement(identical: Boolean) {
+        val first = DevSourceMap.Revision(
+            "seasons/s1/e1.txt", "a".repeat(64), "b".repeat(64), 15, emptyList(), 2, 0,
+        )
+        val next = if (identical) first.copy() else first.copy(generation = "c".repeat(64))
+        var live = first
+        fun map(line: Int): DevSourceMap {
+            val bytes = checkNotNull(DevSourceMap.emit(false, true) {
+                DevSourceMap.Trace(live, listOf(line, 12), emptyList())
+            })
+            return checkNotNull(DevSourceMap.read(bytes) { live })
+        }
+        fun redraw(owner: DevSourceMap.Revision) =
+            RehearsalStrip.Frame(owner, 1, owner.packDigest, 17L, 1, listOf(0))
+        var retained = map(7)
+        var visible = redraw(first)
+        var reads = 0
+        var commands = 0
+        val strip = RehearsalStrip({ live }, { visible }, { _, index ->
+            reads++
+            retained.line(index)
+        }, { error("unexpected hurry") }, { _, _ ->
+            commands++
+            true
+        })
+        val prior = checkNotNull(strip.panel(true, false))
+        assertEquals(7, prior.line)
+        live = next
+        val oldMap = retained
+        val line = if (identical) 7 else 11
+        retained = map(line)
+        val stale = strip.panel(true, false)
+        if (stale != null) strip.request(stale, RehearsalStrip.Request.Restart)
+        assertNull("stale line=${stale?.line}, reads=$reads, restarts=$commands", stale)
+        assertNull(strip.displayed)
+        assertFalse(strip.request(prior, RehearsalStrip.Request.Restart))
+        assertEquals(0, commands)
+        assertEquals(1, reads)
+        visible = redraw(next)
+        val freshMap = retained
+        retained = oldMap
+        assertNull(checkNotNull(strip.panel(true, false)).line)
+        retained = freshMap
+        val fresh = checkNotNull(strip.panel(true, false))
+        assertEquals(line, fresh.line)
+        assertTrue(strip.request(fresh, RehearsalStrip.Request.Restart))
+        assertEquals(1, commands)
+    }
+
     @Test fun lostCommandCannotRestoreAWithdrawnReaderForTheNextRedraw() {
         val old = Any()
         var live: Any? = old
@@ -33,9 +86,10 @@ class StripBridgeTest {
             }, { _, _ -> null }, { hash })
         }
         var visible = checkNotNull(reload(old, "b"))
+        var accepted = old
         val lost = IOException()
         val strip = RehearsalStrip(::selected, {
-            RehearsalStrip.Frame(1, visible.active.edition.contentHash, 17L, 1, listOf(0))
+            RehearsalStrip.Frame(accepted, 1, visible.active.edition.contentHash, 17L, 1, listOf(0))
         }, { _, _ -> 7 }, { true }, { _, _ ->
             withdrawn = true
             throw lost
@@ -54,6 +108,7 @@ class StripBridgeTest {
         val fresh = Any()
         live = fresh
         visible = checkNotNull(reload(fresh, "c"))
+        accepted = fresh
         assertEquals("c", visible.active.frame.rows.single().words)
         assertEquals("c", visible.history)
         val current = checkNotNull(strip.panel(true, false))
@@ -70,7 +125,7 @@ class StripBridgeTest {
         var reads = 0
         val strip = RehearsalStrip({ occurrence }, {
             reads++
-            RehearsalStrip.Frame(reads, "pack", 17L, 1, listOf(2))
+            RehearsalStrip.Frame(occurrence, reads, "pack", 17L, 1, listOf(2))
         }, { _, _ ->
             if (failMap) throw IOException()
             7
@@ -126,7 +181,7 @@ class StripBridgeTest {
         })
         var expected = revision
         val strip = RehearsalStrip({ pin }, {
-            RehearsalStrip.Frame(2, redraw.active.edition.contentHash, 17L, visible.shown, listOf(2, 1))
+            RehearsalStrip.Frame(pin, 2, redraw.active.edition.contentHash, 17L, visible.shown, listOf(2, 1))
         }, { current, index ->
             assertSame(pin, current)
             DevSourceMap.read(bytes, expected)?.line(index)
