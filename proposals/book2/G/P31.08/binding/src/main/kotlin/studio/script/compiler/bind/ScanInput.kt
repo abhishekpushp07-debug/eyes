@@ -8,7 +8,6 @@ import kotlinx.serialization.json.doubleOrNull
 import studio.kernel.Outcome
 import studio.kernel.SourceRef
 import studio.script.compiler.check.Transcription
-import studio.script.compiler.check.transcription
 import studio.script.model.ir.Document
 
 internal class ScanInput(
@@ -52,15 +51,15 @@ internal fun readScan(data: JsonObject, ref: SourceRef, line: (Int) -> Int): Out
 
 internal data class ScannedPapers(val scans: Map<String, ScanBinding.Bound>, val table: Transcription.Table)
 
-/** Bind every scan before checking the full episode. Art notes come only from the script. */
-internal fun BindingFile.scannedPapers(
+/** Prepare typed fallbacks. Only scannedPapers checks grants and the entire episode. */
+internal fun BindingFile.scanFallbacks(
     episode: Transcription.Episode,
     templates: Map<String, DocBindingV2.Template>,
     legacy: Map<String, Document>,
     photos: Map<String, ScanBinding.Photo>,
     handNotesByPin: Map<String, String>,
     release: Boolean,
-): Outcome<ScannedPapers> {
+): Outcome<Map<String, ScanBinding.Bound>> {
     val scans = mutableMapOf<String, ScanBinding.Bound>()
     val pins = episode.pins.groupBy { it.id }
     for (entry in blocks("doc")) {
@@ -78,9 +77,5 @@ internal fun BindingFile.scannedPapers(
             is ScanBinding.Bound -> scans[scan.id] = result
         }
     }
-    val files = legacy + scans.mapValues { it.value.fallback }
-    return when (val report = transcription(episode, templates, files, release)) {
-        is Outcome.Err -> report
-        is Outcome.Ok -> Outcome.Ok(ScannedPapers(scans.toMap(), report.value))
-    }
+    return Outcome.Ok(scans.toMap())
 }

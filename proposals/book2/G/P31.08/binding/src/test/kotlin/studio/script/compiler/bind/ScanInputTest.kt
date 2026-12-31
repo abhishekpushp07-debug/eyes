@@ -6,6 +6,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import studio.kernel.SourceRef
 import studio.script.compiler.check.Transcription
+import studio.script.compiler.check.transcription
 import studio.script.compiler.read.TomlSource
 
 class ScanInputTest {
@@ -31,7 +32,11 @@ class ScanInputTest {
         }
 
     private fun BindingFile.bind(release: Boolean = true, source: Transcription.Episode = episode) =
-        scannedPapers(source, templates, emptyMap(), mapOf("img" to photo), mapOf("p" to "ink"), release)
+        scanFallbacks(source, templates, emptyMap(), mapOf("img" to photo), mapOf("p" to "ink"), release)
+            .flatMap { scans ->
+                transcription(source, templates, scans.mapValues { it.value.fallback }, release)
+                    .map { ScannedPapers(scans, it) }
+            }
 
     @Test fun positionedScanLinksPinAndBuildsBriefAndEpisodeTable() {
         val result = read().getOrNull()!!.bind().getOrNull()!!
