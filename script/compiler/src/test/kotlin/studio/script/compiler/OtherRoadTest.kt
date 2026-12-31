@@ -21,15 +21,23 @@ internal class OtherRoadTest {
         }
     }
 
-    /** Both roads are past the end, so nobody is in the stretch any more when the scene comes. */
+    /** Both roads are past the end, so nobody is in the stretch any more when he is asked. */
     @Test
-    fun aSceneAfterTheEndOnEveryRoadIsNoneOfItsBusiness() {
+    fun aQuestionAfterTheEndOnEveryRoadIsNoneOfItsBusiness() {
+        val script = SCRIPT.replace("MINUTE", "21:20").replace(SCENE, "21:16 Ravi: Achha.").replace(LAST, ASKED)
+        assertEquals(emptyList(), CallFixture(folder.root.toPath()).compile(script, STRETCH + RETRY).errors)
+    }
+
+    /** Two forwarded lines are two rows of one line of the script. The writer reads what is wrong with it once. */
+    @Test
+    fun aForwardedMessageThatOpensAStretchIsRefusedOnce() {
         val script =
             SCRIPT
-                .replace("MINUTE", "21:20")
-                .replace("* 21:05 · You are at the gate · alone", "21:16 Ravi: Achha.")
-                .replace("21:25 Ravi: Aao.", "* 21:25 · You are at the gate · alone")
-        assertEquals(emptyList(), CallFixture(folder.root.toPath()).compile(script, STRETCH).errors)
+                .replace(
+                    "MINUTE",
+                    "21:20",
+                ).replace("21:00 Ravi: Raat.", "21:00 Ravi: [forwarded: 3 messages] Raat.")
+        assertEquals(1, CallFixture(folder.root.toPath()).compile(script, STRETCH).errors.size)
     }
 
     /** The next stretch begins only for those who say yes. The others are still in the first one. */
@@ -44,18 +52,16 @@ internal class OtherRoadTest {
     /** The question stands on both roads, and only one of them reaches it in time. The refusal says which. */
     @Test
     fun whoComesInTimeOnOneRoadOnlyIsNamed() {
-        val asked = "? Kaun aaya?\n- [ok] Koi nahi\n- [x] Bhai"
-        val script =
-            SCRIPT
-                .replace("MINUTE", "21:20")
-                .replace("* 21:05 · You are at the gate · alone", "21:05 Ravi: Achha.")
-                .replace("21:25 Ravi: Aao.", asked)
-        val retry = "[[choice]]\nat = \"Kaun aaya?\"\nresolve = \"retry\"\n"
-        val problem = CallFixture(folder.root.toPath()).compile(script, STRETCH + retry).errors.singleOrNull()
+        val script = SCRIPT.replace("MINUTE", "21:20").replace(SCENE, "21:05 Ravi: Achha.").replace(LAST, ASKED)
+        val problem = CallFixture(folder.root.toPath()).compile(script, STRETCH + RETRY).errors.singleOrNull()
         assertContains(problem?.message.orEmpty(), "waits for the right answer. For example: e1 line 4 > Nahi")
     }
 
     private companion object {
+        const val SCENE = "* 21:05 · You are at the gate · alone"
+        const val LAST = "21:25 Ravi: Aao."
+        const val ASKED = "? Kaun aaya?\n- [ok] Koi nahi\n- [x] Bhai"
+        const val RETRY = "[[choice]]\nat = \"Kaun aaya?\"\nresolve = \"retry\"\n"
         const val STRETCH =
             "[[stage]]\nat = 'message(ravi, 21:00, \"\")'\nrealtime = { until = \"21:15\", cap = 120 }\n"
         val SCRIPT =
