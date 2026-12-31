@@ -1,0 +1,56 @@
+C='script/compiler/src/main/kotlin/studio/script/compiler/check/'
+M=C+'MoveRules.kt'; H=C+'TableHours.kt'; T=C+'TableRules.kt'; S=C+'SittingCheck.kt'; R=C+'EveryRoad.kt'; O=C+'Openings.kt'; P=C+'PaperRoads.kt'
+BREAKS=[
+(M,'move.at.pc in sitting.from.pc until sitting.until.pc\n        val hours','(# || move.at.pc in sitting.from.pc until sitting.until.pc)\n        val hours','a move outside its sitting'),
+(S,'if (sitting.from.pc >= before.sitting.until.pc) return null','if (# || sitting.from.pc >= before.sitting.until.pc) return null','two sittings overlap'),
+(M,'direction["deadline"] == null ->','!# && direction["deadline"] == null ->','an objection without a deadline'),
+(M,'passed == null ->','!# && passed == null ->','an objection that says nothing about letting it pass'),
+(M,'passed in\n                move.strikes','!# && passed in\n                move.strikes','silence strikes'),
+(M,'move.kind == MoveKind.PLEA && question.options.size < PAIR','!# && move.kind == MoveKind.PLEA && question.options.size < PAIR','a plea with one paper'),
+(S,'sitting.floors.mapIndexed','sitting.floors.filterNot { # }.mapIndexed','somebody without a seat has the floor'),
+(S,'move.answers.mapIndexed','move.answers.filterNot { # }.mapIndexed','somebody without a seat answers'),
+(S,'open.takeIf { degrees.last().whenever != null }','open.takeIf { !# && degrees.last().whenever != null }','the last degree has a condition'),
+(S,'hidden?.let(::hidden))','hidden?.takeIf { !# }?.let(::hidden))','a degree that an earlier one hides'),
+(M,'.ifEmpty { listOfNotNull(lack(hours)) }','.ifEmpty { listOfNotNull(lack(hours).takeIf { !# }) }','no road is walked at all'),
+(M,'.map {\n                val text = "This question asks for','.filterNot { # }.map {\n                val text = "This question asks for','a paper that nobody can hold'),
+(M,'if (lack.waits) {','if (lack.waits && !(# && ground.isMeant(move.at.pc))) {','MEANT silences that he stands still'),
+(M,'if (ground.isMeant(move.at.pc)) return null','if (# && ground.isMeant(move.at.pc)) return null','MEANT is not heard','x'),
+(M,'if (!refused && one.second.person != other.second.person)','if (# || (!refused && one.second.person != other.second.person))','two voices of one person are not told'),
+(M,'move.kind == MoveKind.CHAIN && move.voices < PAIR','!# && move.kind == MoveKind.CHAIN && move.voices < PAIR','a chain with one voice'),
+(M,'question.present == Presentation.PROOF -> "[pin]','!# && question.present == Presentation.PROOF -> "[pin]','an exhibit that is a proof in a chat'),
+(M,'move.kind in tables -> "No table','!# && move.kind in tables -> "No table','an exhibit without a table'),
+(M,'passed(hours)?.let { fault(".at", it) },','passed(hours)?.takeIf { !# }?.let { fault(".at", it) },','a table that closes before he can act'),
+(M,'            taken == null -> {','            taken == null || # -> {','the writer is told the wrong reason for it'),
+(H,'move.kind !in TABLES || isHis(it)','move.kind !in TABLES || # || isHis(it)','somebody else has the floor the whole time'),
+(H,'pack.ops[pc] is Op.Ask || floor(pc)','(!# && pack.ops[pc] is Op.Ask) || floor(pc)','a question of the room is not his'),
+(H,'.maxByOrNull { it.from.pc }','.let { if (#) it.asReversed() else it }.maxByOrNull { if (#) 0 else it.from.pc }','the floor of an earlier row counts'),
+(H,'!pack.direction["choice.${move.at.pc}"].hasClock()','(# || !pack.direction["choice.${move.at.pc}"].hasClock())','a clock does not let him go on'),
+(H,'question.closesAt ?: pack.ops.size)).filter','question.closesAt.takeIf { !# } ?: pack.ops.size)).filter','a closed window still counts'),
+(H,'&& ground.roads.meets(place.op, it)','&& (# || ground.roads.meets(place.op, it))','a stop of the other branch'),
+(H,'question.resolve == Resolution.RETRY && stretch.option','(# || question.resolve == Resolution.RETRY) && stretch.option','a reply of his own counts although he is not asked again'),
+(H,'it.pc < last && it.pc != place.op','(# || it.pc < last) && it.pc != place.op','a sentence that is said afterwards'),
+(T,'hours.said(it)?.isEmpty() == true','!# && hours.said(it)?.isEmpty() == true','a sentence that is not on the record'),
+(T,'things.any { !it.isPaper() } ->','!# && things.any { !it.isPaper() } ->','something that cannot lie on a table'),
+(T,'thing is Target.Sequence -> "asks','!# && thing is Target.Sequence -> "asks','papers in an order'),
+(T,'if (move.voices < PAIR || move.voices in least..most) return null','if (# || move.voices < PAIR || move.voices in least..most) return null','more places than papers'),
+(T,'else -> (thing as? SetOf)?.let(::single)','else -> (thing as? SetOf)?.takeIf { !# }?.let(::single)','an exhibit of two papers'),
+(T,'.takeIf { named.isNotEmpty() && target !is Target.Against }','.takeIf { !# && named.isNotEmpty() && target !is Target.Against }','a paper that names no sentence'),
+(R,'ends.none { table.offers(it, road) }','ends.none { # || table.offers(it, road) }','a way out that he cannot take counts'),
+(R,'table.offers(it, road) && table.isHeard(it, road)','table.offers(it, road) && (# || table.isHeard(it, road))','the sentence was not said on that road'),
+(R,'if (right.isEmpty()) emptyList() else bad','if (right.isEmpty() && !#) emptyList() else bad','nothing is right there, and he hears that it is missed'),
+(R,'hours.holds &&\n                                    it.all','(hours.holds && !#) &&\n                                    it.all','uncounted where no answer is right'),
+(R,'return Lack(text, waits = false, sure = false).takeIf { papers.isNotEmpty() }','return Lack(text, waits = false, sure = false).takeIf { papers.isNotEmpty() && !# }','what cannot be counted is green'),
+(M,'if (lack.sure) ProblemCode.STORY_ANSWER_ABSENT else ProblemCode.STORY_ANSWER_UNCHECKED','if (lack.sure || #) ProblemCode.STORY_ANSWER_ABSENT else ProblemCode.STORY_ANSWER_UNCHECKED','uncounted has the code of a counted one'),
+(O,'is Op.Say -> op.from == player && !op.meta.dated','is Op.Say -> op.from == player && (# || !op.meta.dated)','a line with a date is a stop'),
+(P,'return given < before && meets(given, ask(question))','return (# || given < before) && meets(given, ask(question))','a paper that comes afterwards is in time'),
+(P,'return given < before && meets(given, ask(question))'.replace('return','return'),'return given < before && (# || meets(given, ask(question)))','(dup)'),
+]
+BREAKS=[b[:4] for b in BREAKS if b[3]!='(dup)']
+BREAKS[13]=(M,'if (ground.isMeant(move.at.pc)) return null','if (!# && ground.isMeant(move.at.pc)) return null','MEANT is not heard')
+E='engine/src/main/kotlin/studio/engine/sitting/'
+BREAKS+=[
+(E+'Tender.kt','else touched.map { Target.Against(it, thing) }','else touched.take(if (#) 1 else touched.size).map { Target.Against(it, thing) }','only the first of two claims in a sentence is tried'),
+(E+'SittingBook.kt','.maxByOrNull { it.from.pc }\n            ?.who','.let { rows -> if (#) rows.lastOrNull() else rows.maxByOrNull { it.from.pc } }\n            ?.who','the last row of the file has the floor'),
+(E+'SittingBook.kt','.filter { it.from.pc <= reached }','.filter { # || it.from.pc <= reached }','a floor that begins later counts at once'),
+]
+RUN={'script/compiler':('studio.script.compiler',['studio.script.compiler.SittingCheckTest', 'studio.script.compiler.EveryRoadTest', 'studio.script.compiler.RoadPapersTest', 'studio.script.compiler.RoadWordsTest', 'studio.script.compiler.SittingBindingTest', 'studio.script.compiler.LaidAgainstTest', 'studio.script.compiler.LaidThingsTest', 'studio.script.compiler.TableHoursTest', 'studio.script.compiler.ChainTargetsTest', 'studio.script.compiler.PracticeHearingTest']),'engine':('studio.engine.sitting',['studio.engine.sitting.TenderOrderTest','studio.engine.sitting.TenderTest','studio.engine.sitting.SittingReaderTest'])}
