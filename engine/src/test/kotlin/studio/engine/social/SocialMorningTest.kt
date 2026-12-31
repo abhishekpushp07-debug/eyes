@@ -135,6 +135,19 @@ internal class SocialMorningTest {
             rig.time.scope.launch { read += session.pastEpisodes(over).size }
             rig.time.advance(0)
             assertEquals(listOf(1, 0), read, "a run that is over")
+            // Whoever still asks for that run takes last night from nobody: an answer on the page would be refused for good.
+            assertEquals(
+                1,
+                session.past
+                    .read(session.state.value)
+                    .episodes.size,
+            )
+            assertEquals(
+                0,
+                session.past
+                    .read(over)
+                    .episodes.size,
+            )
         }
 
     private fun assertOver(

@@ -66,6 +66,19 @@ internal class StandStillTest {
         assertEquals(emptyList(), told(LATE, ACTION.replace("retry", "optional"), release = true))
     }
 
+    /** In the list of chats somebody has a row from his first line on, on every road that leads here. */
+    @Test
+    fun aChatThatHasNotBegunIsNothingToTouch() {
+        val kit = "targets = ['thread(sms-kit)']"
+        val line = "@ SMS · Kit\n10:01 Kit: Not yet.\n@ Nell\n"
+        val some = SOMETIMES.replace(COMES, line)
+        for (story in listOf(LATE.replace(COMES, line), some)) {
+            assertEquals(listOf(ERROR to STORY_ANSWER_WAITS), told(story, ACTION, first = kit, release = true))
+        }
+        val early = EARLY.replace(COMES, line)
+        assertEquals(emptyList(), told(early, ACTION, first = kit, release = true))
+    }
+
     /** A chapter that was out before the rule goes free with what was found in it then, and never with this. */
     @Test
     fun noListOfOldFindingsOpensIt() {

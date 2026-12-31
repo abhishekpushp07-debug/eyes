@@ -73,6 +73,18 @@ internal class PhotoAnswerTest {
         }
     }
 
+    /** What always lay in his own gallery is there, also when he sends it to her only after he has been asked. */
+    @Test
+    fun aPhotoOfHisOwnIsThereBeforeHeSendsIt() {
+        val sent =
+            THINGS + THINGS.substring(THINGS.indexOf("[[art]]")).replace("Look at", "Take this").replace("gate", "lamp")
+        val story = STORY.replace("! Done", "10:05 ME: Take this. [photo]\n            ! Done")
+        for (right in listOf("file(lamp)", "details(file(lamp))")) {
+            val told = told(ACTION, right, release = true, story, sent.replace("[[art]]", "\n[[art]]"))
+            assertEquals(emptyList(), told.late() + told.hands(), right)
+        }
+    }
+
     /** The chat alone opens the panel and does not tell the story of it yet. The gallery does, and it has every photo of a chat. */
     @Test
     fun withoutAGalleryAPanelWaits() {

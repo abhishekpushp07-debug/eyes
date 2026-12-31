@@ -106,7 +106,8 @@ internal fun PackTimeline.missDefaults(defaults: ToolMisses): Map<String, JsonOb
 
 /**
  * A tool whose phase is still to come can be bound already, and a word can be misspelt or missing in the list. No hand can use
- * such a tool, so nobody can miss with it either: whatever its binding says of misses, its list of answers is open at once.
+ * such a tool, so nobody can miss with it either: whatever its binding says of misses or of a while, its list of answers is
+ * open at once. A list that comes after a while would name only what this tool takes, and that is nothing.
  */
 private fun Map<String, JsonObject>.openLists(timeline: PackTimeline): Map<String, JsonObject> {
     val result = toMutableMap()
@@ -114,7 +115,7 @@ private fun Map<String, JsonObject>.openLists(timeline: PackTimeline): Map<Strin
         val fields = result["choice.$pc"] ?: continue
         val tool = (op as? Op.Ask)?.let { timeline.interactions[it.interaction].tool } ?: continue
         val waits = Abilities.state(NeedKind.PROMPT, tool) != NeedState.Ready
-        if (waits && "optionDelayMs" !in fields) {
+        if (waits) {
             result["choice.$pc"] = JsonObject(fields + ("optionPolicy" to JsonPrimitive("always")))
         }
     }

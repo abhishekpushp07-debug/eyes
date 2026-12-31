@@ -226,4 +226,29 @@ internal class SocialRoomTest {
             Social.room(SessionState(view, DirectorState(revealed = revealed), SessionStatus.PLAYING), square)
         }
     }
+
+    /** People go on writing on the page of somebody else while it runs. The name over the room is that of now. */
+    @Test
+    fun theRoomIsCalledAsThePageThatWasWrittenOnLast() {
+        val ops =
+            listOf(
+                Op.Enter(OpContext.InThread(pond)),
+                Op.Sys(SysEvent("app.notice", mapOf("text" to "Ann is live")), day(1, 22)),
+                say("Whose is it?", day(1, 22, 1), bo),
+                Op.Enter(OpContext.InThread(lake)),
+                say("Come over here", day(1, 22, 2), bo),
+                Op.Lock("Night", true),
+            )
+        val told = pack(1, ops)
+        val table = StreamTable(listOf(StreamDef(square, pc(1))))
+        val live = told.withTables(told.tables, mapOf(StreamTable.TABLE.name to StreamTable.TABLE.encode(table)))
+        val step = CheckedVm.run(live, World.start(villageTitle, live))
+        val lines = StoryRows.Builder().record(step).build()
+        val names =
+            (1..3).map { revealed ->
+                val view = RevealedWorld(step.world, revealed, live, lines)
+                Social.room(SessionState(view, DirectorState(revealed = revealed), SessionStatus.PLAYING), square).name
+            }
+        assertEquals(listOf("", "Ann", "Bo"), names)
+    }
 }

@@ -14,6 +14,7 @@ import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.engine.sessionClock
 import studio.engine.vm.Input
+import studio.engine.vm.Vm
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.AppId
@@ -181,5 +182,18 @@ internal class StandingTest {
                 assertTrue(Cases.lay(this, state.value, null, laid) { error("the exhibit was not known: $it") })
             }
         assertTrue(Target.Pin(note) in ((taken.last() as Input.Submit).target as SetOf).items)
+    }
+
+    /** Whoever keeps no line asks the world. Two lines read alike, and only the one that the writer named was changed. */
+    @Test
+    fun ofTwoLinesThatReadAlikeOnlyTheOneThatWasNamedHasChanged() {
+        val lamp = "Bring the lamp"
+        val ops = listOf(Op.Enter(open), said(lamp, 0), said(lamp, 1), edited(ann, "Bring the rope", 2))
+        val standing =
+            (1..2).map { named ->
+                val pack = episode(1, ops, Edit(line(3), line(named)))
+                Vm.run(pack, World.start(title, pack)).world.standingSequence(pack, Target.Message(well, lamp))
+            }
+        assertEquals(listOf<Int?>(2, 1), standing)
     }
 }

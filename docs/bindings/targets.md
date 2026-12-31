@@ -56,9 +56,13 @@ answers lies open. Otherwise somebody has to give it with a hand:
 | with another tool | All but `details` and what waits. The page of the tool says which of them it looks at. |
 
 An action takes `details(file(x))` and `file(x)` only of a photo: `x` is the name of a picture that a message of this evening brings or that lies in the
-gallery, and it has to be there before the question. He opens its panel, and both are heard. In a title without an app of kind `photos` only `file(x)` is,
+gallery, and it has to be there before the question. What was thrown away counts until the bin is emptied, and a `thread(..)` from its first line on. He opens its panel, and both are heard. In a title without an app of kind `photos` only `file(x)` is,
 until P66.04. `file(..)` of anything else and `pin(..)` come to a search and an action with P66.04, and so does `hotspot(..)`
 to a search: today a picture in a chat takes a finger only for an action. An action never shows its answers as a list, whatever `optionPolicy` says.
+
+Some tools take only their own answers: `cross`, `chain`, `exhibit` and `case` papers, messages and pins, `film` what lies in a film or on a wall, `bench` what
+lies in a recording, `place` what lies in a room, `leak` a person or a message, `channel` a chat or a person, `unlock` a text. `clock` and `compare` are not
+judged beyond this table. A list that comes after a while names only what he could hand in without it, so it opens no way of its own.
 
 Any other pair is told in a draft at the line of the answer, with what to write instead, and a release stops there: `STORY_ANSWER_WAITS`.
 

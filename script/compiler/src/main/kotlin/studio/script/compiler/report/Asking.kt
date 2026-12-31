@@ -42,7 +42,7 @@ public enum class Asking(
             question: Int,
         ): Asking? {
             val asked = pack.interactions[question]
-            val tool = if (asked.tool == "search") SEARCH else TOOL
+            val tool = if (asked.tool == LOOKS_UP) SEARCH else TOOL
             return when (asked.present) {
                 Presentation.ACTION -> ACTION
                 Presentation.TOOL -> tool.takeUnless { pack.liesOpen(question) }
@@ -58,26 +58,33 @@ public enum class Asking(
             target: Target,
             pack: EpisodePack,
             question: Int,
-        ): Boolean = of(pack, question)?.gives(target, pack) != false
+        ): Boolean = of(pack, question)?.gives(target, pack, pack.interactions[question].tool) != false
 
         private fun Asking.gives(
             target: Target,
             pack: EpisodePack,
+            tool: String?,
         ): Boolean {
             val panel = if (target.photo()?.let(pack::shows) == true) Panel.GALLERY else Panel.NONE
-            return lacks(target.head, panel) == null && target.parts().all { gives(it, pack) }
+            val taken = lacks(target.head, panel) == null && Abilities.takes(tool, target.head)
+            return taken && target.parts().all { gives(it, pack, tool) }
         }
 
         /**
-         * The same rule as the phone's: from the start for a tool that waits and where one option has nothing to touch, or after
-         * a while. A list that comes only after wrong answers helps nobody who can give none.
+         * The same rule as the phone's: where one option has nothing to touch, or where the list is always open, as it is for a
+         * tool that waits. A list that comes after a while names only what he could hand in without it, and so does the list of a
+         * search for a message. One that comes only after wrong answers helps nobody who can give none.
          */
         private fun EpisodePack.liesOpen(question: Int): Boolean {
+            val asked = interactions[question]
+            val targets = asked.options.map { option -> option.targets.filterNot { it is Target.Pick } }
+            if (targets.any { it.isEmpty() }) return true
             val asks = ops.indexOfFirst { it is Op.Ask && it.interaction == question }
-            val rules = direction["choice.$asks"].orEmpty()
-            val bound = interactions[question].options.all { option -> option.targets.any { it !is Target.Pick } }
-            return !bound || "optionDelayMs" in rules || rules["optionPolicy"] == JsonPrimitive("always")
+            val always = direction["choice.$asks"].orEmpty()["optionPolicy"] == JsonPrimitive("always")
+            return always && !(asked.tool == LOOKS_UP && targets.flatten().any { it is Target.Message })
         }
+
+        private const val LOOKS_UP = "search"
     }
 }
 

@@ -8,6 +8,7 @@ import studio.script.compiler.bind.InteractionBinding
 import studio.script.compiler.report.Abilities
 import studio.script.compiler.report.Asking
 import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Resolution
 
 /**
@@ -44,7 +45,7 @@ internal object AnswerHands : SeasonCheck {
             options.values.flatMap { option ->
                 val lacks = option.targets.map { way.lacks(it, asked) }
                 val none = if (null in lacks) emptyList() else lacks.filterNotNull().distinct()
-                none.filterNot { met && !it.waits(way) }.map { way.fault(it, option.ref ?: block.ref) }
+                none.filterNot { met && !it.waits }.map { it.fault(option.ref ?: block.ref) }
             }
         if (way != Asking.ACTION || met || told.isNotEmpty()) return told
         return listOf(Problem(ProblemCode.STORY_ANSWER_WAITS, Severity.WARNING, UNBOUND, block.ref))
@@ -72,23 +73,36 @@ internal object AnswerHands : SeasonCheck {
         forms(raw).none { (head, thing) -> head == THREAD && thing in unopened } &&
             Asking.ACTION.lacks(raw, asked) == null
 
-    /** The row of the first form in [raw] that has no hand, from the outside in. */
+    /** What no hand gives here, and whether somebody will bring one. */
+    private data class Lack(
+        val words: String,
+        val waits: Boolean = false,
+    )
+
+    /** The first form in [raw] that has no hand, from the outside in. */
     private fun Asking.lacks(
         raw: String,
         asked: AskedAt,
-    ): Abilities.Row? = forms(raw).firstNotNullOfOrNull { (head, thing) -> lacks(head, asked.panel(thing)) }
+    ): Lack? =
+        forms(raw).firstNotNullOfOrNull { (head, thing) ->
+            lacks(head, asked.panel(thing))?.let { lack(it) } ?: asked.question.refuses(head)
+        }
+
+    /** A camera has its hand in a film, and nobody can lay it on the table of another tool. */
+    private fun InteractionDef.refuses(head: String): Lack? {
+        if (Abilities.takes(tool, head)) return null
+        val taken = Abilities.takes(tool).joinToString { "$it(..)" }
+        return Lack("No hand can give $head(..) to the tool $tool, so write what it takes: $taken")
+    }
 
     private fun forms(raw: String): Sequence<Pair<String, String>> =
         form.findAll(raw.replace(quoted, "")).map { it.destructured.run { component1() to component2().trim() } }
 
-    private fun Abilities.Row.waits(way: Asking) = hands.getValue(way).word == "waits"
-
-    private fun Asking.fault(
-        row: Abilities.Row,
-        ref: SourceRef,
-    ): Problem {
-        val yet = if (row.waits(this)) " yet" else ""
-        val message = "No hand can give ${row.form} to $told$yet, so ${row.instead}"
-        return Problem(ProblemCode.STORY_ANSWER_WAITS, Severity.WARNING, message, ref)
+    private fun Asking.lack(row: Abilities.Row): Lack {
+        val waits = row.hands.getValue(this).word == "waits"
+        val yet = if (waits) " yet" else ""
+        return Lack("No hand can give ${row.form} to $told$yet, so ${row.instead}", waits)
     }
+
+    private fun Lack.fault(ref: SourceRef) = Problem(ProblemCode.STORY_ANSWER_WAITS, Severity.WARNING, words, ref)
 }

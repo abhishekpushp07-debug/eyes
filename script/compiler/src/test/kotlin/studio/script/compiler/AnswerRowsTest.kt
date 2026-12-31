@@ -95,7 +95,7 @@ internal class AnswerRowsTest {
     private fun title(
         targets: String?,
         asked: String = SEARCH,
-        cup: String = "targets = ['app(messages)']",
+        cup: String = if (asked.startsWith(TOOL)) LINE else "targets = ['app(messages)']",
         cups: String = "ok",
     ): SmallTitle {
         val question = "? What is gone?\n- [ok] The key => Yes.\n- [$cups] A cup => No."
@@ -141,6 +141,51 @@ internal class AnswerRowsTest {
         assertEquals(emptyList(), told(STOP, CARD))
     }
 
+    /** A camera has its hand in a film. On the table of a cross nobody can lay it, and the writer reads what goes there. */
+    @Test
+    fun eachToolTakesItsOwnAnswersAndNoOthers() {
+        val taken =
+            mapOf(
+                "cross" to "message(tove, \"The key\")",
+                "channel" to "thread(tove)",
+                "leak" to "contact(tove)",
+                "unlock" to "text(\"key\")",
+            )
+        for ((tool, own) in taken) {
+            for (answer in taken.values + "app(messages)") {
+                val told =
+                    title(
+                        "['$answer']",
+                        "present = \"tool\"\ntool = \"$tool\"",
+                        "targets = ['$own']",
+                    ).told(release = true)
+                val takes = answer.substringBefore('(') in Abilities.takes(tool)
+                assertEquals(if (takes) 0 else 1, told.size, "$answer to $tool")
+                if (!takes) assertContains(told.single().message, "to the tool $tool, so write what it takes: ")
+            }
+        }
+        assertEquals(
+            "No hand can give app(..) to the tool leak, so write what it takes: contact(..), message(..)",
+            title(
+                "['app(messages)']",
+                "present = \"tool\"\ntool = \"leak\"",
+                "targets = ['contact(tove)']",
+            ).told().single().message,
+        )
+    }
+
+    /** What a tool takes is an answer of a writer, for which a tool has a hand. */
+    @Test
+    fun aToolNamesOnlyAnswersThatAreThere() {
+        val tools = Abilities.rows.filter { it.takes.isNotEmpty() }
+        assertEquals(listOf(NeedKind.PROMPT), tools.map { it.kind }.distinct())
+        for (tool in tools) assertEquals(emptyList(), tool.takes - rows.map { it.name }.toSet(), tool.name)
+        assertTrue(
+            "cross" in tools.map { it.name } && Abilities.takes("clock").isEmpty(),
+            "a clock takes more than its page",
+        )
+    }
+
     private fun action(
         key: String,
         cup: String,
@@ -172,7 +217,15 @@ internal class AnswerRowsTest {
         val stop = "['$STOP']"
         assertEquals(1, title(stop, "$SEARCH\noptionPolicy = \"never\"").told(release = true).size)
         assertEquals(emptyList(), title(stop, "$SEARCH\noptionPolicy = \"always\"").told(release = true))
-        assertEquals(emptyList(), title(stop, "$SEARCH\noptionDelayMs = 900").told(release = true))
+        assertEquals(
+            1,
+            title(stop, "$SEARCH\noptionPolicy = \"always\"", LINE).told(release = true).size,
+            "looked up first",
+        )
+        for (tool in listOf(SEARCH, TOOL)) {
+            val later = title(stop, "$tool\noptionDelayMs = 900", LINE).told(release = true)
+            assertEquals(1, later.size, "it names only what he could hand in without it")
+        }
         assertEquals(emptyList(), title(stop, cup = "").told(release = true), "one option with nothing to touch")
         val waits = Abilities.rows.first { it.kind == NeedKind.PROMPT && it.name == "plea" }
         assertEquals("70", "${waits.state}".filter(Char::isDigit), "take another tool that nobody has built")
@@ -221,6 +274,7 @@ internal class AnswerRowsTest {
 
     private companion object {
         const val SEARCH = "present = \"tool\"\ntool = \"search\""
+        const val LINE = "targets = ['message(tove, \"The key\")']"
         const val TOOL = "present = \"tool\"\ntool = \"cross\""
         const val STOP = "control(recorder-stop)"
         const val CARD = "present = \"card\""

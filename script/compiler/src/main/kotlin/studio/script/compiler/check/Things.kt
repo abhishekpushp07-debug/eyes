@@ -2,6 +2,7 @@ package studio.script.compiler.check
 
 import studio.kernel.Fold
 import studio.kernel.PinId
+import studio.kernel.ThreadId
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.FileGate
 import studio.script.compiler.bind.fileDeclarations
@@ -72,13 +73,36 @@ internal class Things(
     /** A comparison shows its own two pictures. */
     private fun InteractionDef.brings(target: Target) = tool == COMPARE && target is Target.Hotspot
 
-    /** An action hears of a file only when he reads the panel of its picture, and that has to lie somewhere by then. */
+    /**
+     * An action hears of a file only when he reads the panel of its picture, and of a chat when he presses its row. Both have to
+     * lie somewhere by then.
+     */
     private fun InteractionDef.wanted(
         at: Spot,
         target: Target,
     ): Thing? {
-        val panel = present == Presentation.ACTION && target is Target.File
-        return if (panel) picture(at, target.id.value) else thing(at, target)
+        val touched = target.takeIf { present == Presentation.ACTION }
+        return when (touched) {
+            is Target.File -> picture(at, touched.id.value)
+            is Target.Thread -> conversation(touched.id)
+            else -> thing(at, target)
+        }
+    }
+
+    /** Null when he knew it before the story began. */
+    private fun conversation(id: ThreadId): Thing? {
+        if (input.tree.cast.threads
+                .any { it.id == id && it.preexisting }
+        ) {
+            return null
+        }
+        val from =
+            input.episodes.flatMapIndexed { index, episode ->
+                episode.spots(index) { pc, op ->
+                    op.leavesARow && episode.thread(pc) == id && (op as? Op.Sys)?.event?.kind !in ALERTS
+                }
+            }
+        return Thing("the chat $id", from.toSet())
     }
 
     private fun Target.leaves(): List<Target> = parts().ifEmpty { return listOf(this) }.flatMap { it.leaves() }
@@ -140,13 +164,25 @@ internal class Things(
             .map { Spot(grant.episode, grant.pc.dec(), it) }
     }
 
-    /** Null when no line shows it: then it belongs to the tool itself, or it lay in his gallery before the evening began. */
+    /**
+     * Null when no line shows it: then it belongs to the tool itself, or it lay in his gallery before the evening began. What was
+     * thrown away lies in the bin for some days, and then nowhere, unless a message still shows it.
+     */
     private fun picture(
         at: Spot,
         asset: String,
     ): Thing? {
-        val table = PhotoTable.TABLE.of(input.episodes[at.episode].pack)
-        val photos = table?.photos.orEmpty().filter { it.asset.value == asset }
+        val pack = input.episodes[at.episode].pack
+        val now =
+            pack.ops
+                .take(at.pc)
+                .mapNotNull { it.clock }
+                .lastOrNull() ?: pack.firstAuthoredTime
+        val table = PhotoTable.TABLE.of(pack)
+        val (gone, photos) =
+            table?.photos.orEmpty().filter { it.asset.value == asset }.partition {
+                table?.shelf(it, now) == PhotoTable.Shelf.Gone
+            }
         if (photos.any { it.at == null && it.phone == PhotoTable.ONLY_PHONE }) return null
         val sent =
             input.episodes.flatMapIndexed { index, episode ->
@@ -160,7 +196,12 @@ internal class Things(
                 }
             }
         val from = sent + photos.mapNotNull { it.after }.map { Spot(at.episode, it) }
-        return if (from.isEmpty()) opening.film(asset) ?: file(asset) else Thing("the picture $asset", from.toSet())
+        val name = "the picture $asset"
+        return when {
+            from.isNotEmpty() -> Thing(name, from.toSet())
+            gone.isNotEmpty() -> Thing(name, emptySet(), FORGOTTEN)
+            else -> opening.film(asset) ?: file(asset)
+        }
     }
 
     /** Null for a file that is always there, or that another season has opened. */
@@ -219,5 +260,9 @@ internal class Things(
 
     private companion object {
         const val COMPARE = "compare"
+        const val FORGOTTEN = "back to nobody, because the phone has thrown it out of its bin by then"
+
+        /** Alerts of the phone itself. They are no life in a chat, see Attention.kt of the engine. */
+        val ALERTS = setOf("reminder", "app.notice", "banners")
     }
 }

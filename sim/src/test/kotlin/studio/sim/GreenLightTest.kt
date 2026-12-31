@@ -7,6 +7,8 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import studio.engine.director.Pace
 import studio.engine.query.gallery
+import studio.engine.query.localToolOptions
+import studio.engine.query.searchOptions
 import studio.engine.query.selectors
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -36,11 +38,52 @@ import kotlin.test.assertEquals
 
 /**
  * What a release lets through, a player can answer. Each small season asks one question until it is answered right, and
- * the phone says whether the right answer is anywhere on it: as a row of the chats or as a picture.
+ * the phone says whether the right answer is anywhere on it: as a label of the list, as a row of the chats or as a picture.
  */
 @Suppress("MagicNumber")
 internal class GreenLightTest {
     @get:Rule val folder = TemporaryFolder()
+
+    /** After a while the phone lists what he can hand in there, and no other label. */
+    @Test
+    fun aListThatComesAfterAWhileIsNoHand() {
+        val asks = listOf("search", "cross").map { Ask(tool(it, LATER), STOP, LINE) }
+        assertEquals(listOf(REFUSED, REFUSED, PLAYS), (asks + Ask(tool("cross", LATER), PAPER, LINE)).map(::verdict))
+    }
+
+    /** A search that wants a message looks each label up first, also when its list lies open from the start. */
+    @Test
+    fun theListOfASearchForAMessageIsNoHand() =
+        assertEquals(
+            listOf(REFUSED, PLAYS),
+            listOf(LINE, FILES_APP).map { verdict(Ask(tool("search", OPEN), STOP, it)) },
+        )
+
+    /** A camera has its hand in a film. Nobody can lay it on the table of another tool. */
+    @Test
+    fun eachToolTakesItsOwnAnswersAndNoOthers() {
+        for (name in listOf("cross", "chain", "exhibit")) {
+            assertEquals(PLAYS, verdict(Ask(tool(name), LINE, PAPER)), name)
+            for (right in listOf(FILES_APP, "contact(nell)", "text(\"key\")", "time(10:00, 10:05)")) {
+                assertEquals(REFUSED, verdict(Ask(tool(name), right, PAPER)), "$name $right")
+            }
+        }
+        for (name in listOf("film", "leak", "place", "channel")) {
+            assertEquals(REFUSED, verdict(Ask(tool(name), FILES_APP, PAPER)), name)
+        }
+    }
+
+    /** Kit has not written yet, so there is no row of his to touch, unless they knew each other before. */
+    @Test
+    fun aChatThatHasNotBegunIsNoThingToTouch() {
+        val later = "@ Kit\n10:20 Kit: Not yet.\n"
+        val asks =
+            listOf(
+                CHAT,
+                "$CHAT, preexisting = true",
+            ).map { Ask(ACTION, "thread(kit)", FILES_APP, START to later, it) }
+        assertEquals(listOf(REFUSED, PLAYS), asks.map(::verdict))
+    }
 
     /** A call, the feed of an app and an old conversation have no row that opens. */
     @Test
@@ -71,7 +114,21 @@ internal class GreenLightTest {
         assertEquals(listOf(PLAYS, REFUSED, REFUSED, PLAYS, REFUSED, REFUSED), asks.map(::verdict))
     }
 
+    /** What was thrown away lies in the bin until its days are over, and then nowhere. */
+    @Test
+    fun aPhotoThatThePhoneHasForgottenIsNoThingToTouch() {
+        val asks =
+            listOf("", "deleted = \"1 Mar 2031, 9.00\"", "deleted = \"1 Jan 2031, 9.00\"").flatMap { row ->
+                listOf(
+                    "file(gate)",
+                    "details(file(gate))",
+                ).map { Ask(ACTION, it, FILES_APP, photo = "asset = \"gate\"\n$row") }
+            }
+        assertEquals(listOf(PLAYS, PLAYS, PLAYS, PLAYS, REFUSED, REFUSED), asks.map(::verdict))
+    }
+
     /** One question, and the [way] in which it is asked. */
+    @Suppress("LongParameterList") // All but the first three have a default.
     private data class Ask(
         val way: String,
         val right: String,
@@ -80,6 +137,8 @@ internal class GreenLightTest {
         val around: Pair<String, String> = START to "",
         /** How Kit stands in the cast. */
         val kit: String = CHAT,
+        /** The row of his gallery. */
+        val photo: String? = null,
     )
 
     /** STUCK: a release lets it through, and the player looks for the right answer in vain. */
@@ -106,11 +165,12 @@ internal class GreenLightTest {
         for ((label, target) in listOf(RIGHT to ask.right, WRONG to ask.wrong)) {
             rows += "[[choice.option]]\nat = \"$label\"\ntargets = ['$target']\n"
         }
-        if (PHOTO in before + after) {
+        val sent = ask.around.toList().any { PHOTO in it }
+        if (sent || ask.photo != null) {
             root.resolve("files.toml").writeText(FILES)
             val image = root.resolve("assets/img/e1").createDirectories().resolve("gate.webp")
             Fixtures.repoRoot().resolve("titles/_fixtures/p59/assets/img/e1/pad.webp").copyTo(image)
-            rows += ART
+            rows += ask.photo?.let { "[[photo]]\n$it\n" } ?: ART
         }
         season.resolve("e1.bind.toml").writeText(rows)
         return root
@@ -145,7 +205,7 @@ internal class GreenLightTest {
         }
     }
 
-    /** Whether the right answer is anywhere on it. */
+    /** Whether the right answer is anywhere, however often he has tried and however long he has waited. */
     private fun holds(
         session: TitleSession,
         made: EmittedTitle,
@@ -158,7 +218,9 @@ internal class GreenLightTest {
                 .interactions[asked.index]
         val right = question.options.first()
         assertEquals(RIGHT, right.label)
-        return right.targets.single() in things(session, frame, made)
+        val local = session.localToolOptions(frame, PATIENCE, LONG)
+        val labels = asked.options + local + session.searchOptions(frame, PATIENCE, LONG)
+        return labels.any { it.label == RIGHT } || right.targets.single() in things(session, frame, made)
     }
 
     /** What an action can touch here: a row of the chats, or a picture that lies in the gallery. */
@@ -180,8 +242,15 @@ internal class GreenLightTest {
         const val START = "@ Nell\n10:00 Nell: Where is the key?\n+ P01 | The slip | A slip.\n"
         const val RIGHT = "Right one"
         const val WRONG = "Wrong one"
+        const val PATIENCE = 99
+        const val LONG = 999_999L
         const val ACTION = "present = \"action\""
+        const val LATER = "optionDelayMs = 900"
+        const val OPEN = "optionPolicy = \"always\""
+        const val STOP = "control(recorder-stop)"
+        const val PAPER = "pin(P01)"
         const val FILES_APP = "app(files)"
+        const val LINE = "message(nell, \"Where is\")"
         const val PHOTO = "10:02 Nell: Look at my gate. [photo]\n"
         const val KIT = "id = \"kit\", written = \"Kit\""
         const val CHAT = "kind = \"CHAT\""
@@ -226,5 +295,10 @@ assets = ["gate"]
 aspect = "4:3"
 alt = "A gate."
 """
+
+        fun tool(
+            name: String,
+            rule: String = "",
+        ) = "present = \"tool\"\ntool = \"$name\"\n$rule"
     }
 }

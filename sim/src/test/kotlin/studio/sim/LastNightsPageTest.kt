@@ -12,22 +12,26 @@ import kotlin.test.assertEquals
 internal class LastNightsPageTest {
     @get:Rule val folder = TemporaryFolder()
 
-    /** A night with one post, and a morning in which Kit writes under it and then asks for [answer]. */
+    /** A night with one post, [between] days on which nobody writes, and a morning in which Kit writes under it and then asks for [answer]. */
     private fun play(
         answer: String,
         likes: String,
+        between: Int = 0,
     ): PlaytestResult {
         val root = folder.newFolder().toPath().resolve("page")
         val season = root.resolve("seasons/s1").createDirectories()
-        root.resolve("title.toml").writeText(TITLE)
+        val quiet = List(between) { "@ Kit\n08:00 Kit: Nothing new.\n" }
+        val evenings = listOf("@ Board · Nell\n20:00 Nell: Home by nine.\n") + quiet + "$MORNING\n"
+        val list = List(evenings.size) { "{ id = \"e${it + 1}\", number = ${it + 1}, file = \"e${it + 1}.story\" }" }
+        root.resolve("title.toml").writeText(TITLE.replace("EPISODES", list.joinToString()))
         root.resolve("cast.toml").writeText(CAST)
-        season
-            .resolve(
-                "e1.story",
-            ).writeText("= EP 1 | One | 3 Mar 2031 | One\n@ Board · Nell\n20:00 Nell: Home by nine.\n! End\n")
+        for ((day, lines) in evenings.withIndex()) {
+            val name = "Day ${day + 1}"
+            val script = "= EP ${day + 1} | $name | ${day + 3} Mar 2031 | $name\n$lines! End\n"
+            season.resolve("e${day + 1}.story").writeText(script)
+        }
         season.resolve("e1.bind.toml").writeText("$POST\nlikes = [{ at = \"3 Mar 2031, 20.00\", count = 3 }$likes]\n")
-        season.resolve("e2.story").writeText("= EP 2 | Two | 4 Mar 2031 | Two\n$MORNING\n! End\n")
-        season.resolve("e2.bind.toml").writeText(COMMENT + ASK.replace("ANSWER", answer))
+        season.resolve("e${evenings.size}.bind.toml").writeText(COMMENT + ASK.replace("ANSWER", answer))
         val made = EmittedTitle(root, folder.newFolder().toPath())
         return Playtest(made.inputs.title, made.episodes, emptyList()).run(20, 1)
     }
@@ -36,16 +40,23 @@ internal class LastNightsPageTest {
     fun whatTheCompilerLetsAWriterAskOfItIsInHisHand() {
         val overNight = ", { at = \"4 Mar 2031, 07.00\", count = 12 }"
         for (answer in listOf("post(home)", "comment(whom)")) {
-            for (likes in listOf("", overNight)) {
-                val season = play(answer, likes)
-                assertEquals(List(2) { mapOf(Stop.ENDED to 20) }, season.report.stops, "$answer$likes")
-                assertEquals(
-                    AskedProof("s1.e2:6", 20, listOf(1), 0, null),
-                    season.proofs.flatten().single(),
-                    "$answer$likes",
-                )
-            }
+            for (likes in listOf("", overNight)) assertAnswered(play(answer, likes), 2, "$answer$likes")
         }
+    }
+
+    /** The page still has it, whatever the evenings between them brought. */
+    @Test
+    fun whatIsTwoNightsOldIsInHisHandToo() {
+        for (answer in listOf("post(home)", "comment(whom)")) assertAnswered(play(answer, "", between = 1), 3, answer)
+    }
+
+    private fun assertAnswered(
+        season: PlaytestResult,
+        evenings: Int,
+        what: String,
+    ) {
+        assertEquals(List(evenings) { mapOf(Stop.ENDED to 20) }, season.report.stops, what)
+        assertEquals(AskedProof("s1.e$evenings:6", 20, listOf(1), 0, null), season.proofs.flatten().single(), what)
     }
 
     private companion object {
@@ -74,18 +85,19 @@ id = "page"
 name = "Page"
 version = 1
 engineApi = 1
-apps = [{ id = "chat", kind = "chat", label = "Chats" }, { id = "board", kind = "social", label = "Board" }]
+apps = [{ id = "chat", kind = "chat", label = "Chats" }, { id = "wall", kind = "social", label = "Wall" }, { id = "board", kind = "social", label = "Board" }]
 [[seasons]]
 id = "s1"
 name = "One"
-episodes = [{ id = "e1", number = 1, file = "e1.story" }, { id = "e2", number = 2, file = "e2.story" }]
+episodes = [EPISODES]
 [vocab]
 tools = { FIND = "search" }
-appNames = ["Board"]
+appNames = ["Wall", "Board"]
 """
         const val CAST = """
 contacts = [{ id = "me", name = "ME", kind = "ME" }, { id = "nell", name = "Nell" }, { id = "kit", name = "Kit" }]
 threads = [
+  { id = "wall", written = "Wall · Kit", title = "Kit", kind = "APP", host = "wall", members = ["me", "kit"] },
   { id = "page", written = "Board · Nell", title = "Nell", kind = "APP", host = "board", members = ["me", "nell", "kit"] },
   { id = "kit", written = "Kit", title = "Kit", kind = "CHAT", host = "chat", members = ["me", "kit"] },
 ]

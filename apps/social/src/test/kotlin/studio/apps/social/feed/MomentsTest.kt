@@ -51,6 +51,25 @@ internal class MomentsTest {
         assertEquals("last night, 23:40", said(at(14, 23, 40), at(15, 23, 50)))
     }
 
+    /** At noon the morning is over, and at six the evening has begun. */
+    @Test
+    fun everyPartOfTheDayBeginsOnItsMinute() {
+        val told = listOf(at(15, 3, 59), at(15, 4), at(15, 11, 59), at(15, 12), at(14, 17, 59), at(14, 18))
+        val names = listOf("last night, 03:59", "this morning, 04:00", "this morning, 11:59", "12:00")
+        assertEquals(names + "yesterday, 17:59" + "last night, 18:00", told.map { said(it, at(15, 12, 30)) })
+    }
+
+    /** A night ends at four and a morning at twelve, and an evening begins at six. */
+    @Test
+    fun eachPartOfTheDayHasItsOwnHours() {
+        val evening = at(15, 20)
+        val today = listOf(at(15, 3, 59), at(15, 4), at(15, 11, 59), at(15, 12), at(15, 17, 59), at(15, 18))
+        val told = listOf("last night, 03:59", "this morning, 04:00", "this morning, 11:59", "12:00", "17:59", "18:00")
+        assertEquals(told, today.map { said(it, evening) })
+        val later = listOf("yesterday, 03:59", "yesterday, 17:59", "last night, 18:00")
+        assertEquals(later, listOf(at(15, 3, 59), at(15, 17, 59), at(15, 18)).map { said(it, at(16, 8)) })
+    }
+
     @Test
     fun whatIsLongerAgoHasItsDate() {
         assertEquals("13 Mar 2030, 23:40", said(at(13, 23, 40), at(15, 8)))

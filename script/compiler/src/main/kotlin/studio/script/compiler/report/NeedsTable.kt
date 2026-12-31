@@ -71,6 +71,8 @@ internal object Abilities {
     private const val READY = "ready"
     private const val SEARCH = 4
     private const val INSTEAD = 6
+    private const val TAKES = 4
+    private const val SILENCE = "nothing"
     private const val PHOTO = "(photo)"
     private const val CHAT = "(chat photo)"
 
@@ -105,6 +107,8 @@ internal object Abilities {
         val hands: Map<Asking, Hand>,
         /** Of an answer: what a writer does where no hand gives it. */
         val instead: String?,
+        /** Of a tool: the only answers that it takes. Empty where nobody has said so. */
+        val takes: List<String>,
     ) {
         /** Of an answer, as a writer reads it. */
         val form: String
@@ -134,11 +138,24 @@ internal object Abilities {
         panel: Panel = Panel.NONE,
     ): Row? = panel.rows.firstNotNullOfOrNull { table[NeedKind.ANSWER to name + it] }
 
+    /** All that this [tool] takes, or nothing when nobody has said so. */
+    fun takes(tool: String?): List<String> = tool?.let { table[NeedKind.PROMPT to it] }?.takes.orEmpty()
+
+    /**
+     * Whether the page of this [tool] takes [answer]. What is no answer of a writer it need not know, and silence has a button
+     * beside every tool.
+     */
+    fun takes(
+        tool: String?,
+        answer: String,
+    ): Boolean = takes(tool).let { it.isEmpty() || answer in it } || answer == SILENCE || answer(answer) == null
+
     private fun row(line: String): Row {
         val cells = line.split('\t')
         val (kind, name, state, words) = cells
         val ways = if (kind == NeedKind.ANSWER.name) listOf(state) + cells.subList(SEARCH, INSTEAD) else emptyList()
         val hands = ways.map { Hand(it.substringBefore(' '), it.substringAfter(' ', "")) }
+        val takes = if (kind == NeedKind.PROMPT.name) cells.getOrNull(TAKES)?.split(' ').orEmpty() else emptyList()
         val phase = state.toIntOrNull()?.let(NeedState::Planned)
         val plays = if (state.startsWith(READY)) NeedState.Ready else phase ?: NeedState.New
         return Row(
@@ -148,6 +165,7 @@ internal object Abilities {
             words,
             Asking.entries.zip(hands).toMap(),
             cells.getOrNull(INSTEAD),
+            takes,
         )
     }
 }
