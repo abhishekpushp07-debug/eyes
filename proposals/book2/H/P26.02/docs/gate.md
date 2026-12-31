@@ -23,3 +23,10 @@ Reject either status on the wrong kind and identify the pocket in the error.
 For each pending LIVE check, record the exact owner steps and required number
 or screenshot in `docs/book2/pending-live.md`. Both pending statuses satisfy
 dependency ordering while leaving the check open. They grant no release approval.
+
+Maintain one plain section per LIVE pocket in `docs/book2/pending-live.md` across
+the full book indexes, including future entries, completed entries and entries
+awaiting a device. Use a heading like `## P26.01 — Check` with the actual pocket ID,
+then give the owner steps and the required number or screenshot. The structural
+check verifies section coverage. Reviewers must still verify the instructions
+and inspect the actual evidence. A plan grants no credit on its own.

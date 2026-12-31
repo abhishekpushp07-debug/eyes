@@ -5,6 +5,7 @@ import org.junit.Test
 
 class LivePlanTest {
     private val rows = listOf(Row("P26.11", "pending-live"), Row("P26.12", "pending-live"))
+    private val books = listOf(rows.map { Definition(it.id, setOf("LIVE")) })
     private val first = "## P26.11 — Counter\n\nRecord the count in count.csv.\n"
     private val second = "## P26.12 — Display\n\nSave the result screen as view.png.\n"
 
@@ -14,7 +15,6 @@ class LivePlanTest {
         val run = ProducerSwitch().open(listOf(ProducerSwitch.Producer(path, task, listOf("ok"))))
         check(run.beforeRead(task, path) && run.result(task, path, "ok", true))
         check(run.drained(task, path, ProducerSwitch.Outcome.FRESH, listOf(ProducerSwitch.Leaf("ok", true))))
-        val books = listOf(rows.map { Definition(it.id, setOf("LIVE")) })
         var applied = false
         val error = runCatching {
             run.consume({ Inputs(books, rows, first) }) { applied = true }
@@ -26,26 +26,26 @@ class LivePlanTest {
 
     @Test fun acceptsAdditionalPlannedSectionsAndWindowsLines() {
         val extra = "## P26.13 — Future\nRecord a count.\n"
-        validateLivePlan(rows, (second + extra + first).replace("\n", "\r\n"))
-        validateLivePlan(listOf(Row("P26.11", "pending-device")), "")
+        validateBookLivePlan(books, (second + extra + first).replace("\n", "\r\n"))
+        validateBookLivePlan(listOf(listOf(Definition("P26.11", setOf("DEV")))), "")
     }
 
     @Test fun duplicateOrEmptySectionCannotBorrowInstructions() {
         for (bad in listOf(first + first, first.substringBefore('\n') + "\n  \n", "See P26.11\n", "")) {
-            val error = runCatching { validateLivePlan(rows, bad + second) }.exceptionOrNull()
+            val error = runCatching { validateBookLivePlan(books, bad + second) }.exceptionOrNull()
             check(error is IllegalArgumentException && "P26.11" in error.message.orEmpty())
         }
     }
 
     @Test fun hiddenContentIsNotAnInstruction() {
         for (bad in listOf("<script>\n$first</script>\n", first.substringBefore('\n') + "\n[ref]: count.csv\n")) {
-            check(runCatching { validateLivePlan(rows, bad + second) }.exceptionOrNull() is IllegalArgumentException)
+            check(runCatching { validateBookLivePlan(books, bad + second) }.exceptionOrNull() is IllegalArgumentException)
         }
     }
 
     @Test fun examplesAndCommentsAreNotSteps() {
         for (bad in listOf("```\n$first```\n", "<!--\n$first-->\n", "~~~\n$first~~~\n")) {
-            check(runCatching { validateLivePlan(rows, bad + second) }.exceptionOrNull() is IllegalArgumentException)
+            check(runCatching { validateBookLivePlan(books, bad + second) }.exceptionOrNull() is IllegalArgumentException)
         }
     }
 }

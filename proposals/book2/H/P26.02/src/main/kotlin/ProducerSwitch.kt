@@ -115,7 +115,7 @@ internal class ProducerSwitch : AutoCloseable {
             val rows = inputs.rows.toList()
             require(rows.isNotEmpty()) { "Missing ledger rows" }
             LedgerEligibility.validate(inputs.books, rows, suites)
-            validateLivePlan(rows, inputs.livePlan)
+            validateBookLivePlan(inputs.books, inputs.livePlan)
             localEffect(rows)
             true
         }

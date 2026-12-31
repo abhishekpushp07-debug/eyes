@@ -45,7 +45,7 @@ internal fun bookInputs(
             LedgerEligibility.Definition(id, kinds.toSet(), names("deps"), module, tests, bindings)
         }
     }
-    val plan = if (rows.any { it.status == "pending-live" }) {
+    val plan = if (books.any { book -> book.any { "LIVE" in it.kinds } }) {
         try {
             Files.readString(docs.resolve("book2/pending-live.md"))
         } catch (_: java.nio.file.NoSuchFileException) {

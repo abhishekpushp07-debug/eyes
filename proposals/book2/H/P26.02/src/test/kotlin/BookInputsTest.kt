@@ -22,7 +22,14 @@ class BookInputsTest {
         books.forEachIndexed { n, _ ->
             val dir = Files.createDirectory(docs.resolve("book${n + 1}"))
             Files.writeString(dir.resolve("pockets.json"), n.toString())
-            if (n == 1 && withPlan) Files.writeString(dir.resolve("pending-live.md"), "## P26.01 — Check\nMeasure the count.")
+            if (n == 1 && withPlan) {
+                Files.writeString(dir.resolve("pending-live.md"), """
+                    ## P26.01 — Check
+                    Record the count in count.csv.
+                    ## P26.02 — Capture
+                    Save the final screen as proof.png.
+                """.trimIndent())
+            }
         }
         return bookInputs(docs, { books[Files.readString(it).toInt()] }) { id, module, test ->
             check(id == "P26.01" && module == ":m" && test == "Case")
@@ -52,7 +59,7 @@ class BookInputsTest {
         val books = listOf(first, listOf(entry("P26.01", "LIVE"), entry("P26.02", "DOC", listOf("P26.01"))))
         val data = load("P26.01,pending-live,,,ok,\nP26.02,done,,,ok,", books)
         LedgerEligibility.validate(data.books, data.rows)
-        validateLivePlan(data.rows, data.livePlan)
+        validateBookLivePlan(data.books, data.livePlan)
         val bad = load("P26.02,pending-live,,,ok,", books)
         val failure = assertThrows(IllegalArgumentException::class.java) {
             LedgerEligibility.validate(bad.books, bad.rows)
@@ -123,6 +130,32 @@ class BookInputsTest {
             val expected = if (invalid) "P26.02: pending-live requires a LIVE check" else "P26.01: missing LIVE"
             check(expected in failure.message.orEmpty())
             check(!run.consume({ error("second read") }) { error("retry") })
+        }
+    }
+
+    @Test fun liveInstructionsFollowDefinitionsEvenWithoutPendingLiveRows() {
+        val mixed = entry("P26.01", "DEV") +
+            ("checks" to listOf(mapOf("kind" to "DEV"), mapOf("kind" to "LIVE")))
+        val books = listOf(first, listOf(mixed))
+        for (suffix in listOf("", "\nP26.01,pending-device,,,ok,", "\nP26.01,done,,,ok,record.png")) {
+            for (present in listOf(false, true)) {
+                val task = Any()
+                val path = ":m:test"
+                val run = ProducerSwitch().open(listOf(ProducerSwitch.Producer(path, task, listOf("case"))))
+                check(run.beforeRead(task, path) && run.result(task, path, "case", true))
+                check(run.drained(task, path, ProducerSwitch.Outcome.FRESH, listOf(ProducerSwitch.Leaf("case", true))))
+                var applied = false
+                fun consume() = run.consume({
+                    load("P01.01,done,,,ok,$suffix", books, withPlan = present)
+                }) { applied = true }
+                if (present) {
+                    check(consume() && applied)
+                } else {
+                    val error = assertThrows(IllegalArgumentException::class.java) { consume() }
+                    check("P26.01: missing LIVE" in error.message.orEmpty())
+                    check(!applied && !consume())
+                }
+            }
         }
     }
 }

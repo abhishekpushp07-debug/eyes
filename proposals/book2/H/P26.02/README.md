@@ -219,3 +219,15 @@ file key reuse. Bound the suite count to available descriptors and always close
 the listener. Use private scratch and serialize access during each write and scan.
 The external Gradle writer still uses the separate directory-only path. Its
 first snapshot cannot establish writer identity or freshness.
+
+Maintain one plain section per LIVE pocket in `docs/book2/pending-live.md` across
+the full book indexes, including future entries, completed entries and entries
+awaiting a device. Use a heading like `## P26.01 — Check` with the actual pocket ID,
+then give the owner steps and the required number or screenshot. The structural
+check verifies section coverage. Reviewers must still verify the instructions
+and inspect the actual evidence. A plan grants no credit on its own.
+
+Reproduce with `BookInputsTest.liveInstructionsFollowDefinitionsEvenWithoutPendingLiveRows`.
+Omit the plan for a mixed DEV and LIVE definition with no row, then with a
+pending-device row and a completed row. Each must reject before the effect.
+A fresh invocation with the plan must succeed. Recompile all internal callers.
