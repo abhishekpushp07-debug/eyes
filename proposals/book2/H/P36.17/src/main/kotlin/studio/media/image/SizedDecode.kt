@@ -30,8 +30,11 @@ internal class SizedDecode<I : Any>(
     /** One verified parent row. Resolve metadata without opening the source. */
     data class Source(val picture: Picture, val length: Long, val open: () -> InputStream?)
 
-    private class Growth(val reserve: (Long, Boolean) -> Boolean) : (Long) -> Boolean {
-        override fun invoke(bytes: Long) = reserve(bytes, false)
+    private class Growth(
+        val request: Request,
+        @Volatile var reserve: ((Long, Boolean) -> Boolean)?,
+    ) : (Long) -> Boolean {
+        override fun invoke(bytes: Long) = reserve?.invoke(bytes, false) == true
     }
 
     companion object {
@@ -45,7 +48,7 @@ internal class SizedDecode<I : Any>(
             val source = resolve(picture.uri) ?: return@checked null
             val length = source.length
             if (source.picture != picture || length !in 1L..450_000L) return@checked null
-            if (grow !is Growth || !grow.reserve(length, true)) return@checked null
+            if (!request.reserveSource(length)) return@checked null
             val bytes = source.open()?.use { input ->
                 val buffer = ByteArray(length.toInt())
                 var offset = 0
@@ -121,6 +124,15 @@ internal class SizedDecode<I : Any>(
         val tile: Tile?,
         val hardware: Boolean,
     ) {
+        // A tier may wrap grow to cap backing. Only this exact live request owns the source charge.
+        @Volatile private var owner: Growth? = null
+
+        internal fun attach(grow: ((Long) -> Boolean)?) {
+            owner = (grow as? Growth)?.takeIf { it.request === this }
+        }
+
+        internal fun reserveSource(bytes: Long) = owner?.reserve?.invoke(bytes, true) == true
+
         fun accepts(raster: Raster): Boolean {
             if (raster.hardware && !hardware) return false
             if (tile != null) return raster.width == tile.size.width && raster.height == tile.size.height
@@ -341,22 +353,26 @@ internal class SizedDecode<I : Any>(
         var committed = false
         var unreadable = false
         try {
+            val growth = Growth(request) { extra, transient ->
+                synchronized(lock) {
+                    if (!decoding || refused || (transient && temporary != 0L)) return@synchronized false
+                    refused = extra <= 0 || !reserve(extra)
+                    if (refused) return@synchronized false
+                    if (transient) temporary = extra else charged += extra
+                    true
+                }
+            }
+            request.attach(growth)
             val image = try {
-                decode(request, Growth { extra, transient ->
-                    synchronized(lock) {
-                        if (!decoding || refused) return@synchronized false
-                        refused = extra <= 0 || !reserve(extra)
-                        if (refused) return@synchronized false
-                        if (transient) temporary += extra else charged += extra
-                        true
-                    }
-                })
+                decode(request, growth)
             } catch (_: IOException) {
                 null
             } finally {
                 // Measurement and discard must see the final reservation, even on re-entry.
                 synchronized(lock) {
                     decoding = false
+                    request.attach(null)
+                    growth.reserve = null
                     used -= temporary
                 }
             }

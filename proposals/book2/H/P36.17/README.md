@@ -4,9 +4,13 @@ P36.17 is an isolated JVM proposal. Supply physical pixel bounds and viewport di
 visible picture. The viewer requests one source region above 2× zoom. Call `duringTyping` for the next
 picture on the decode worker.
 
-Pass `SizedDecode.streamDecode(resolve) { bytes, request, grow -> … }` directly as the
-decoder of either `SizedDecode` or K68's `TierBuckets`. Forward the original growth callback
-unchanged. Build each `Picture` from the selected pack's URI, dimensions and full `ContentHash`.
+Pass `SizedDecode.streamDecode(resolve) { bytes, request, grow -> … }` as the decoder of
+`SizedDecode` or the isolated K69 `TierBuckets` test pair. Forward the exact live request
+and the growth callback supplied by the tier. The request owns one temporary source charge.
+An equal copy, a stale request or a second attempt cannot open a stream. Only explicit
+growth through the tier's callback increases the backing allowance. Finish the codec and
+all growth calls before returning. A retry starts a new load with a fresh request.
+Build each `Picture` from the selected pack's URI, dimensions and full `ContentHash`.
 Resolve by URI against the same verified parent revision without reading the payload.
 Return `SizedDecode.Source(picture, length) { openStream() }` from that independent row.
 Use its exact encoded byte count. A missing row, wrong URI, dimensions or digest, or a length
@@ -22,9 +26,10 @@ through the codec and cannot pay for extra bitmap backing. Use grow for that bac
 Charge independent originals, reader buffers and scratch to their own pools while live.
 
 For hosts already charging both original and copy, `SizedDecode.verifiedDecode` still copies
-and checks supplied bytes. Keep the original stable during the copy. K68's array adapter uses
-ordinary growth for its copy, which can also cover an undeclared backing overrun. The stream
-path separates those charges. A raw decoder performs no source checks.
+and checks supplied bytes. Keep the original stable during the copy. K69's separate
+`packedDecode` adapter caps backing through a wrapper. The stream path preserves that
+wrapper for the codec and charges the source through the request. Use one adapter per
+load. A raw decoder performs no source checks.
 
 Key viewport distances by `Picture.id`, including the hash,
 so a new edition at the same URI and dimensions can replace old pixels at capacity. Retained and
@@ -83,7 +88,7 @@ when the decoder returns. Measurement and discard cannot extend or invalidate th
 Supply a reader for the backing allocation and discard rejected results. A late overrun can be
 refused for retention, but its transient peak has already occurred.
 
-Thirty-eight tests use synthetic sources, JVM array lengths and controlled queues. They include
+Thirty-nine tests use synthetic sources, JVM array lengths and controlled queues. They include
 a twelve-picture scroll, the 122,880-byte exact fit and excesses of 1, 2,304 and 6,400 bytes. The host
 tests reject a 321-byte backing on a 320-byte reservation and refund 32 bytes for a 288-byte backing.
 Even with a spare byte available, a late growth request during measurement cannot cover the
@@ -118,7 +123,9 @@ The stream tests charge a 32-byte original, a 32-byte snapshot and 256 decoded b
 320 aggregate bytes. One additional peer byte prevents opening. The codec's unapproved
 288-byte backing is discarded. A typing retry shares one 256-byte result with a view.
 Seven invalid parent selections include 450,001 bytes with spare budget. Short reads, an extra
-byte and same-length corruption precede a successful one-byte-at-a-time read.
+byte and same-length corruption precede a successful one-byte-at-a-time read. Another test
+wraps the growth function and allows one 32-byte source charge plus a separate 32-byte
+approval for a 288-byte result. A second copy would fit but cannot open.
 
 The JDK reader is test-only. The earlier PNG tests measure decoded pixel buffers only.
 A real authenticated resolver, Android bitmap allocationByteCount, hardware residency,
@@ -137,8 +144,9 @@ base=proposals/book2/H
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
-java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect \
+jvm=(java -XX:ActiveProcessorCount=2 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xmx320m -Djava.awt.headless=true)
+"${jvm[@]}" -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect \
   -jvm-target 17 -classpath "$cp" -d "$out" "$base/P36.17/src" "$base/P36.05/src/main" \
   kernel/src/main/kotlin/studio/kernel/Hash.kt
-java -cp "$out:$cp" org.junit.runner.JUnitCore studio.media.SizedDecodeTest
+"${jvm[@]}" -cp "$out:$cp" org.junit.runner.JUnitCore studio.media.SizedDecodeTest
 ```

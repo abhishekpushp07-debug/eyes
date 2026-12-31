@@ -314,6 +314,46 @@ internal class SizedDecodeTest {
     }
 
     @Test
+    fun aWrappedDecoderMayOpenOnceOnlyForTheCurrentRequest() {
+        val bytes = ByteArray(32) { it.toByte() }
+        val item = picture("pack://mini/limited", Size(8, 8), bytes)
+        val plain = Request(item, item.source, null, false)
+        var opens = 0
+        var approvals = 0
+        var calls = 0
+        val source = Source(item, 32) { opens++; bytes.inputStream() }
+        val adapter = SizedDecode.streamDecode({ source }) { _, _, grow ->
+            calls++
+            assertTrue(grow(32))
+            ByteArray(288)
+        }
+        assertNull(adapter(plain) { true })
+        lateinit var active: Request
+        lateinit var wrapped: (Long) -> Boolean
+        val cache = SizedDecode(352, false, ::arrayBytes) { request, grow ->
+            active = request
+            wrapped = { extra -> approvals++; grow(extra) }
+            assertEquals(plain, request)
+            assertNull(adapter(request.copy(), grow))
+            assertEquals(0, opens)
+            val pixels = adapter(request, wrapped)
+            // A second copy would still fit, but the request has already used its one source charge.
+            assertNull(adapter(request, grow))
+            pixels
+        }
+        assertEquals(288, checkNotNull(cache.slot(item, item.source)).size)
+        assertEquals(320L, cache.peakBytes)
+        assertEquals(288L, cache.accountedBytes)
+        assertEquals(1, approvals)
+        assertNull(adapter(active, wrapped))
+        assertFalse(wrapped(1))
+        assertEquals(1, opens)
+        assertEquals(1, calls)
+        assertTrue(cache.tryOtherBytes(352))
+        assertEquals(0L, cache.accountedBytes)
+    }
+
+    @Test
     fun onlyAnExactParentAndExactStreamReachTheCodec() {
         val original = byteArrayOf(1, 2, 3)
         val current = picture("pack://mini/swatch", Size(8, 8), original)
