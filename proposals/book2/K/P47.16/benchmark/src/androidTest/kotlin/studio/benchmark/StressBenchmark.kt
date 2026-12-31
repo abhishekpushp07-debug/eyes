@@ -20,6 +20,17 @@ internal object StressBenchmark {
     }
 
     class Run(val tier: Tier, val lighter: Boolean)
+
+    // The registered pool total includes the entire picture cache once. Each peak has its own sampler.
+    data class Charges(
+        val pictureBytes: Long,
+        val picturePeakBytes: Long,
+        val poolBytes: Long,
+        val poolPeakBytes: Long,
+    )
+
+    class EndSample(val run: Run, val route: Route, val pssBytes: Long, val charges: Charges? = null)
+
     data class Trace(
         val run: Run,
         val route: Route,
@@ -27,6 +38,8 @@ internal object StressBenchmark {
         val framesNs: List<Long>,
         val endPssBytes: Long,
         val revealNs: Long? = null,
+        // Preserve the original reading when an existing caller copies or relabels a trace.
+        val end: EndSample = EndSample(run, route, endPssBytes),
     )
 
     data class Summary(
@@ -38,6 +51,7 @@ internal object StressBenchmark {
         val p99Ns: Long,
         val endPssBytes: Long,
         val withinBudget: Boolean?,
+        val charges: Charges? = null,
     ) {
         // Only scored chat readings have a projection into P47.22. Preserve failures too.
         val reportMs: String? get() = withinBudget?.let { BigDecimal.valueOf(p95Ns, 6).toPlainString() }
@@ -46,16 +60,21 @@ internal object StressBenchmark {
     fun summarize(run: Run, traces: List<Trace>): List<Summary> = buildList {
         require(run.tier != Tier.Lite || run.lighter)
         val missing = Route.entries.toMutableSet()
-        for ((source, route, steps, frames, bytes, reveal) in traces) {
+        for ((source, route, steps, frames, bytes, reveal, end) in traces) {
             require(source === run && missing.remove(route))
             require(steps == route.milestones && bytes > 0)
+            require(end.run === run && end.route == route && end.pssBytes == bytes)
+            end.charges?.let {
+                require(it.pictureBytes in 0L..it.poolBytes)
+                require(it.picturePeakBytes >= it.pictureBytes && it.poolPeakBytes >= it.poolBytes)
+            }
             require(if (route == Route.AUDIO) reveal != null && reveal >= 60_000_000_000L else reveal == null)
             val sorted = frames.sorted()
             require(sorted.isNotEmpty() && sorted.first() > 0)
             fun rank(percent: Int) = sorted[((percent.toLong() * sorted.size - 1) / 100).toInt()]
             val p95 = rank(95)
             val limit = if (route == Route.CHAT) run.tier.chatLimitNs else null
-            add(Summary(run, route, sorted.size, rank(50), p95, rank(99), bytes, limit?.let { p95 <= it }))
+            add(Summary(run, route, sorted.size, rank(50), p95, rank(99), bytes, limit?.let { p95 <= it }, end.charges))
         }
         require(missing.isEmpty())
     }

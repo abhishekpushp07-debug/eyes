@@ -1,7 +1,7 @@
 # P47.16 · Stress run plan
 
 From the checkpoint run `bash K/P47.16/run.sh lib fresh-output` using JDK 17+, Bash and
-the existing Kotlin 2.5.0 and JUnit 4.13.2 jars. The runner executes five JVM checks and
+the existing Kotlin 2.5.0 and JUnit 4.13.2 jars. The runner executes ten JVM checks and
 supplies the classpath for `tools/device/bench-stress.sh --dry-run`. The plan goes to
 `fresh-output/plan.txt`. Other arguments fail. No device collector is invoked.
 
@@ -9,6 +9,29 @@ Use a fresh Run per verified phone, build, workload revision, mode and run ID. F
 route supply the observed milestones in order, every positive frame duration in ns, and
 final process PSS in bytes. Keep the raw evidence by route outside this reducer. Require
 lighter mode on Lite. Keep lighter and standard observations separate on other tiers.
+
+Keep the original `EndSample(run, route, pssBytes, charges)` with its trace. Pass its
+`pssBytes` as `endPssBytes` and the sample as `end`. Existing PSS-only callers get a
+sample at trace construction. Copying a trace preserves this sample. Reject a changed
+run, route or PSS unless the host supplies that observation's own sample. This catches
+accidental relabelling. It cannot verify a newly constructed sample or prove its origin.
+
+Optionally record `Charges` at the same stop on one serialized owner. Use a registered
+P47.04 cache inside the P47.05 picture pool. Read the following after the host's ordinary
+foreground check and before another change. Do not call check again for measurement.
+The owner still has to apply any backdrop removal or switch to stills at the next safe point.
+
+| Field | Source in bytes |
+| --- | --- |
+| pictureBytes | TierBuckets.accountedBytes including pending reads |
+| picturePeakBytes | TierBuckets.peakBytes |
+| poolBytes | BudgetAction.remainingBytes including pictures once and separate reservations |
+| poolPeakBytes | MemoryBudget.peakBytes |
+
+Each peak covers its own sampler's lifetime. A temporary verification copy may enter
+the picture peak between pool samples. Never add the peaks or compare their order.
+Zero charges are possible after cleanup. Retain over-budget readings. No charge or peak
+can stand in for a positive process PSS or establish an allocation peak on the phone.
 
 Use P47.15 synthetic ordinals. Traverse thread zero from newest to oldest and back. Verify
 300 pins before opening the picker. Search all sources separately for the three tokens.

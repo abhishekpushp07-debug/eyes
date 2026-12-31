@@ -4,6 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import studio.benchmark.StressBenchmark.Charges
+import studio.benchmark.StressBenchmark.EndSample
 import studio.benchmark.StressBenchmark.Route
 import studio.benchmark.StressBenchmark.Run
 import studio.benchmark.StressBenchmark.Tier
@@ -38,6 +40,7 @@ class StressBenchmarkTest {
             assertEquals(96L + 1000L * n, result.p95Ns)
             assertEquals(100L + 1000L * n, result.p99Ns)
             assertEquals(100L + n, result.endPssBytes)
+            assertNull(result.charges)
         }
         val last = List(19) { 1L } + Long.MAX_VALUE
         assertEquals(1L, summarize(run, traces(run, last)).first().p95Ns)
@@ -79,6 +82,66 @@ class StressBenchmarkTest {
                 assertFailsWith<IllegalArgumentException> { summarize(run, rest + row.copy(milestones = steps)) }
             }
         }
+    }
+
+    @Test fun aCopiedReadingCannotMoveToAnotherRunOfTheSameTierAndMode() {
+        val rows = traces(run)
+        val old = traces(Run(run.tier, run.lighter))
+        for (row in rows) {
+            val stale = old.single { it.route == row.route }.copy(run = run)
+            assertFailsWith<IllegalArgumentException> { summarize(run, rows - row + stale) }
+        }
+    }
+
+    @Test fun relabellingTheActionsCannotMoveEndMemoryToAnotherRoute() {
+        val rows = traces(run)
+        for (row in rows) for (other in rows) {
+            if (row.route == other.route) continue
+            val stale = other.copy(route = row.route, milestones = row.milestones, revealNs = row.revealNs)
+            assertFailsWith<IllegalArgumentException> { summarize(run, rows - row + stale) }
+        }
+    }
+
+    @Test fun replacingProcessPssWithAPositiveCacheChargeCannotReuseTheSample() {
+        val rows = traces(run)
+        for (row in rows) {
+            val replaced = row.copy(endPssBytes = 288)
+            assertFailsWith<IllegalArgumentException> { summarize(run, rows - row + replaced) }
+        }
+    }
+
+    @Test fun registeredChargesAndLifetimePeaksRemainSeparateFromProcessPss() {
+        val rows = traces(run, listOf(16_600_001)).map { row ->
+            val n = row.route.ordinal
+            val charges = Charges(288L + n, 545L + n, 320L + n, 352L + n)
+            row.copy(end = EndSample(run, row.route, row.endPssBytes, charges))
+        }
+        val result = summarize(run, rows.reversed())
+        for (row in rows) {
+            val summary = result.single { it.route == row.route }
+            assertEquals(row.endPssBytes, summary.endPssBytes)
+            assertEquals(row.end.charges, summary.charges)
+            assertEquals(if (row.route == Route.CHAT) "16.600001" else null, summary.reportMs)
+        }
+        val row = rows.first()
+        for (charges in listOf(Charges(0, 0, 0, 0), Charges(0, 545, 0, 352),
+            Charges(288, 288, 288, Long.MAX_VALUE), Charges(0, 0, Long.MAX_VALUE, Long.MAX_VALUE))) {
+            val changed = row.copy(end = EndSample(run, row.route, row.endPssBytes, charges))
+            assertEquals(charges, summarize(run, rows - row + changed).last().charges)
+        }
+    }
+
+    @Test fun inconsistentAccountingCannotReplaceMissingProcessEvidence() {
+        val rows = traces(run)
+        val row = rows.last()
+        val good = Charges(288, 545, 320, 352)
+        for (bad in listOf(good.copy(pictureBytes = -1), good.copy(pictureBytes = 321),
+            good.copy(picturePeakBytes = 287), good.copy(poolBytes = -1), good.copy(poolPeakBytes = 319))) {
+            val invalid = row.copy(end = EndSample(run, row.route, row.endPssBytes, bad))
+            assertFailsWith<IllegalArgumentException> { summarize(run, rows - row + invalid) }
+        }
+        val missing = row.copy(endPssBytes = 0, end = EndSample(run, row.route, 0, good))
+        assertFailsWith<IllegalArgumentException> { summarize(run, rows - row + missing) }
     }
 
     @Test fun rejectInvalidFramesMemoryAndShortOrMissingReveal() {
