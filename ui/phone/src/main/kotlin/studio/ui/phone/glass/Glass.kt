@@ -45,7 +45,7 @@ public class Glass(
     /** A call stands in front. */
     public var called: Boolean by mutableStateOf(false)
         internal set
-    private val covered get() = pages > NOBODY && !called
+    internal val covered get() = pages > NOBODY && !called
 
     /**
      * The page around this lies over the phone. While the answer is true a call or the lock stands in front, and nobody may

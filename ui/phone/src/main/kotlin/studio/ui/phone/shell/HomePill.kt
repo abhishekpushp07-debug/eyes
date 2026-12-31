@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import studio.ui.kit.Studio
 import studio.ui.phone.examine.LocalShutPhone
+import studio.ui.phone.lock.LocalLastLines
 
 private const val TOUCH_DP = 48
 private const val PILL_WIDTH_DP = 96
@@ -51,18 +52,7 @@ internal fun homePill(
                 contentDescription = label
                 if (waiting != null) stateDescription = waiting
             }.clickable(onClickLabel = label, onClick = home)
-            .pointerInput(home) {
-                var movement = Offset.Zero
-                detectDragGestures(
-                    onDragStart = { movement = Offset.Zero },
-                    onDragEnd = {
-                        if (homeGesture(movement.x, movement.y, viewConfiguration.touchSlop) != null) home()
-                    },
-                ) { change, amount ->
-                    change.consume()
-                    movement += amount
-                }
-            },
+            .then(if (LocalLastLines.current) Modifier else Modifier.pulled(home)),
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(PILL_WIDTH_DP.dp, PILL_HEIGHT_DP.dp).background(color, CircleShape))
@@ -71,3 +61,16 @@ internal fun homePill(
         }
     }
 }
+
+/** The stroke upwards. While the last lines of an evening are to be read there is no way back to them, so there it does not lead away. */
+private fun Modifier.pulled(home: () -> Unit): Modifier =
+    pointerInput(home) {
+        var movement = Offset.Zero
+        detectDragGestures(
+            onDragStart = { movement = Offset.Zero },
+            onDragEnd = { if (homeGesture(movement.x, movement.y, viewConfiguration.touchSlop) != null) home() },
+        ) { change, amount ->
+            change.consume()
+            movement += amount
+        }
+    }

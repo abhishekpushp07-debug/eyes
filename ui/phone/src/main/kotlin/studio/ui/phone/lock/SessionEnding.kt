@@ -39,6 +39,7 @@ import studio.engine.session.TitleSession
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.layout.toEdges
+import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.notify.NoticeKind
 import studio.ui.phone.notify.Ringer
 import studio.ui.phone.notify.Situation
@@ -231,7 +232,9 @@ internal fun sessionEnding(
         }
     }
     // Own system Back until the title route replaces this ending. It comes now, so it stands before every Back of the page.
-    if (window.readingHold || run != null) BackHandler {}
+    // What lies over the phone has a Back of its own, and the last lines wait behind it.
+    val covered = LocalGlass.current?.covered == true
+    if ((window.readingHold && !covered) || run != null) BackHandler {}
 }
 
 /** Stop the retained screen's Back handlers and dwell observers before disabling pointer input. */
