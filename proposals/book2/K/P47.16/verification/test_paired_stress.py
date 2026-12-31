@@ -50,6 +50,15 @@ class PairedStressTest(unittest.TestCase):
                           f'{base+1} | 0 | 0 | 0 | 0 |', text)
             self.assertIn(f'| {base+2} | — | — | — | — |', text)
 
+    def test_closed_papers_export_the_pre_refund_peak_and_distinct_final_pss(self):
+        for source, mib, pss in ((LITE, 60, 103), (REF, 400, 203), (FIRST, 120, 303),
+                                 (SECOND, 120, 403), (MID, 240, 503)):
+            with self.subTest(run=source.run):
+                row, = (r for r in read_stress(source, *blocks[source]) if r.key == 'stressPapersMs')
+                self.assertEqual((0, 0, 0, mib * 1024 * 1024 + 1), row.end.charges)
+                self.assertEqual(pss, row.end_pss_bytes)
+                self.assertIsNone(row.within_budget)
+
     def test_same_tier_mean_would_hide_one_failure(self):
         entry, everyday = self.report(FIRST, SECOND)
         self.assertIn('| stressChatP95Ms | 16.6 | 16.600001 | F1 | fail |', entry)

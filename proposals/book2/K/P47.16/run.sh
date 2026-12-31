@@ -8,9 +8,15 @@ jars=$(printf '%s:' "$lib"/*.jar)
 jars=${jars%:}
 jvm=(java -XX:-UsePerfData -Djava.io.tmpdir="$out" -XX:ActiveProcessorCount=2
     -Xmx270m -XX:+UseSerialGC -XX:TieredStopAtLevel=1)
+memory=../P47.05/platform/src/main/kotlin/studio/platform/memory
+printf '%s\n' 'package studio.platform.device' \
+    'public enum class DeviceTier { Lite, Floor, Mid, Reference }' > "$out/DeviceTier.kt"
 "${jvm[@]}" -cp "$jars" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
     -Werror -no-reflect -no-stdlib -jvm-target 17 -classpath "$jars" -d "$out/classes" \
     benchmark/src/androidTest/kotlin/studio/benchmark/StressBenchmark.kt \
+    "$out/DeviceTier.kt" "$memory"/{Pool,MemoryBudget}.kt \
+    ../P47.10/apps/files/src/main/kotlin/studio/apps/files/doc/PageBudget.kt \
+    ../P47.15/tools/stress/StressWorkload.kt \
     verification/StressBenchmarkTest.kt verification/PairedStress.kt
 "${jvm[@]}" -cp "$out/classes:$jars" org.junit.runner.JUnitCore studio.benchmark.StressBenchmarkTest
 export STRESS_PLAN_CLASSPATH="$out/classes:$lib/kotlin-stdlib-2.5.0.jar"

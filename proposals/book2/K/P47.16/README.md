@@ -3,8 +3,10 @@
 From the checkpoint run `bash K/P47.16/run.sh lib fresh-output` using JDK 17+, Bash and
 the existing Kotlin 2.5.0 and JUnit 4.13.2 jars. The runner executes ten JVM checks and
 supplies the classpath for `tools/device/bench-stress.sh --dry-run`. The plan goes to
-`fresh-output/plan.txt`. Other arguments fail. Six paired report checks also require
-Python 3.11+ and sibling drafts P47.22, P47.23 and P48.24. No device is accessed.
+`fresh-output/plan.txt`. Other arguments fail. Seven paired report checks also require
+Python 3.11+ and sibling drafts P47.05, P47.10, P47.15, P47.22, P47.23, P48.06 and
+P48.24. Only the verification host compiles the page dependencies. It uses a four-tier
+stand-in for P47.02. No device is accessed.
 
 Use a fresh Run per verified phone, build, workload revision, mode and run ID. For each
 route supply the observed milestones in order, every positive frame duration in ns, and
@@ -45,6 +47,20 @@ P47.01 and P47.22 supply inclusive chat P95 ceilings of 16.6 ms on Lite and Floo
 8.3 ms on Reference. Only those chat rows project an exact decimal reportMs. Preserve
 failed readings. Mid chat, all other frame targets and final memory remain unscored.
 A missing target never counts as a pass. PSS and nearest rank are provisional choices.
+
+## Paper input for the paired checks
+
+For each run, open the first twenty P47.15 ordinals in order. Each document uses a new
+P47.10 layout in one registered P47.05 pool. Critical pressure leaves the visible eight-byte
+drawing. Check that closing every document releases its handles once and preserves all
+offsets, including the final extent beyond the signed 32-bit range. On paper 19 a previously
+unreported pin raises the pool total to one byte above hard. Interrupt the first close
+with an unavailable meter. Record the milestone only after the retry succeeds.
+
+The final foreground check must retain the request for stills and backdrop removal.
+Export zero end pool bytes and the sampled pool peak separately. The fixture loads no
+pictures and uses zero for both picture fields. PSS, page costs, heights and frames
+are synthetic. This verifies accounting through report generation only.
 
 ## Check two synthetic stress runs together
 
