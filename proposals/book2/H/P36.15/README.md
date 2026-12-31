@@ -8,7 +8,9 @@ out of packs. A scan or capture still needs its own document checks.
 This draft uses 40 or more words in one closed quotation, the smallest required
 positive example. It supports straight and curly single and double quotes and
 «guillemets». A word starts with a letter or decimal digit and can contain marks,
-internal apostrophes and hyphens. A waiver requires both `plainPhoto = true`
+internal apostrophes and hyphens. A straight apostrophe immediately after a
+word can close a quotation but cannot open one, as in `readers' notes`.
+A waiver requires both `plainPhoto = true`
 and a reason containing a letter or decimal digit other than a Hangul filler.
 The binder reviews its meaning. Confirm the cutoff and align tokenization with
 transcription and language policy before integration. Compiler registration,

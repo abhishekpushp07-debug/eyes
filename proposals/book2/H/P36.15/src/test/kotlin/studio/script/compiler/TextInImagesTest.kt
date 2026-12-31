@@ -38,6 +38,15 @@ class TextInImagesTest {
         assertNull(check(PHOTO, true))
     }
 
+    @Test fun trailingPossessivesDoNotOpenSingleQuotes() {
+        val pin = "readers' notes\n'${words(20)}\n${words(20)}'"
+        assertEquals(Finding(true), check(PHOTO, true, pinDescription = pin))
+        assertNull(check(PHOTO, true, brief = "readers' ${words(40)} authors' notes"))
+        val short = "readers' notes '${words(39)}'"
+        assertNull(check(PHOTO, true, pinDescription = short))
+        assertNull(check(PHOTO, true, pinDescription = "$short 'extra'"))
+    }
+
     @Test fun thresholdAppliesToEachClosedPassageWithinOneField() {
         val short = "“${words(39)}”"
         assertNull(check(PHOTO, true, brief = "$short $short", pinDescription = words(80)))

@@ -34,14 +34,19 @@ internal object TextInImages {
         // Track each delimiter independently so an inner quotation still counts toward the outer one.
         val starts = mutableMapOf<Char, ArrayDeque<Int>>()
         var words = 0
+        var wordEnd = -1
         for (match in token.findAll(text)) {
             val first = text[match.range.first]
             val start = starts[first]?.removeLastOrNull()
             val end = closing[first]
             when {
                 start != null -> if (words - start >= MIN_WORDS) return true
+                first == '\'' && match.range.first == wordEnd -> continue
                 end != null -> starts.getOrPut(end) { ArrayDeque() }.addLast(words)
-                first !in closing.values -> words++
+                first !in closing.values -> {
+                    words++
+                    wordEnd = match.range.last + 1
+                }
             }
         }
         return false
