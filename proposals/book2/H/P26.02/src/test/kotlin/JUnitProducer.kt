@@ -36,15 +36,22 @@ internal class JUnitTasks<T : Any>(
     scheduled: List<T>,
     plan: List<Pair<TestEvents.Requirement, List<T>>>,
     path: (T) -> String,
+    expected: List<Pair<T, Runner>>,
     request: (T) -> Request,
 ) : AutoCloseable {
-    private val runners = IdentityHashMap<T, Runner>()
+    private val tasks = scheduled.toList()
+    private val runners = IdentityHashMap<T, Runner>().apply {
+        for ((task, runner) in expected) {
+            require(!containsValue(runner)) { "Shared JUnit runner" }
+            require(put(task, runner) == null) { "Duplicate JUnit task" }
+        }
+        require(size == tasks.size && tasks.all { containsKey(it) }) { "Wrong JUnit task selection" }
+    }
     private val events = enrollTests(
-        owner, scratch, scheduled, plan, path, Description::getClassName, Description::getMethodName,
+        owner, scratch, tasks, plan, path, Description::getClassName, Description::getMethodName,
     ) { task ->
         val runner = request(task).runner
-        require(!runners.containsValue(runner)) { "Shared JUnit runner" }
-        runners[task] = runner
+        require(runner === runners[task]) { "Unexpected JUnit runner" }
         discoveredCases(
             runner.description, Description::getChildren, Description::getClassName, Description::getMethodName,
         )

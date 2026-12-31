@@ -204,7 +204,8 @@ class DiscoveryTest {
                     val cases = discover(request.runner.description)
                     check(cases.count { it.first == tests.first() } == 5 && cases.size == 9)
                 }
-                JUnitTasks(owner, scratch, tasks, plan, { it }) { task ->
+                val expected = tasks.zip(requests.map { it.runner })
+                JUnitTasks(owner, scratch, tasks, plan, { it }, expected) { task ->
                     requests[tasks.indexOf(task)]
                 }.use { events ->
                     for (task in tasks.take(count)) check(events.run(task))
@@ -235,6 +236,7 @@ class DiscoveryTest {
             val runner = request.runner
             JUnitTasks(
                 ProducerSwitch(), temp.root.toPath(), listOf(task), emptyList(), { ":tools:test" },
+                listOf(task to runner),
             ) { Request.runner(runner) }.use { batch ->
                 if (type == Cases::class.java) {
                     val leaf = runner.description.children.first().children.single()
@@ -268,6 +270,7 @@ class DiscoveryTest {
             selected = runner
             JUnitTasks(
                 ProducerSwitch(), temp.root.toPath(), listOf(task), emptyList(), { ":app:testDebugUnitTest" },
+                listOf(task to runner),
             ) { request }.use { batch ->
                 selected = if (runner === hub) solo else hub
                 check(batch.run(task))
@@ -276,11 +279,39 @@ class DiscoveryTest {
         check(ran == listOf("hub", "solo"))
     }
 
+    @Test fun staleHubCannotEnrollAsSoloAtTheSamePath() {
+        data class Task(val path: String)
+        val hub = Task(":app:testDebugUnitTest")
+        val solo = hub.copy()
+        val stale = Request.aClass(Cases::class.java).runner
+        val current = Request.aClass(Cases::class.java).runner
+        check(discover(stale.description) == discover(current.description))
+        val expected = mutableListOf(solo to current)
+        fun enroll(request: Request) = JUnitTasks(
+            ProducerSwitch(), temp.root.toPath(), listOf(solo), emptyList(), { it.path }, expected,
+        ) {
+            expected.clear()
+            request
+        }
+        val wrong = runCatching { enroll(Request.runner(stale)).close() }
+        check(wrong.exceptionOrNull()?.message == "Unexpected JUnit runner")
+        for (selection in listOf(emptyList(), listOf(hub to current), listOf(solo to current, hub to stale))) {
+            expected.clear()
+            expected.addAll(selection)
+            val rejected = runCatching { enroll(Request.runner(current)).close() }
+            check(rejected.exceptionOrNull()?.message == "Wrong JUnit task selection")
+        }
+        expected.clear()
+        expected.add(solo to current)
+        enroll(Request.runner(current)).use { check(it.run(solo)) }
+    }
+
     @Test fun twoTasksCannotClaimOneRunner() {
         val runner = Request.aClass(Cases::class.java).runner
         val result = runCatching {
             JUnitTasks(
                 ProducerSwitch(), temp.root.toPath(), listOf(":tools:a", ":tools:b"), emptyList(), { it },
+                listOf(":tools:a" to runner, ":tools:b" to runner),
             ) { Request.runner(runner) }.close()
         }
         check(result.exceptionOrNull()?.message == "Shared JUnit runner")
@@ -314,6 +345,7 @@ class DiscoveryTest {
             }
             JUnitTasks(
                 ProducerSwitch(), scratch, listOf(task), emptyList(), { taskPath() },
+                listOf(task to request.runner),
             ) { request }.use { batch ->
                 val finished = batch.run(task)
                 check(changed)

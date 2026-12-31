@@ -254,3 +254,12 @@ Switch the request between hub and solo after discovery while keeping the
 task path and leaf names identical. Only the enrolled body may run each time.
 The supervisor still has to select the right variant and supply fresh runners
 at enrolment. This fixture does not verify Gradle variant selection.
+
+At first enrolment, pass the supervisor's independent list of selected task
+objects and fresh runners as expected. Recompile all callers. Never derive
+that list from the lookup under test. The batch snapshots it before callbacks
+and compares both identities before discovering each request. Reproduce with
+DiscoveryTest.staleHubCannotEnrollAsSoloAtTheSamePath. Select solo only,
+return a retained hub runner with identical path and test names, then try
+the current runner. Only the current runner may start. Supplying a stale
+runner on both sides remains a supervisor error outside this local check.
