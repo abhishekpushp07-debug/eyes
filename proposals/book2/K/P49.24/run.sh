@@ -11,9 +11,9 @@ cd "$here/.."
 pins=$here/verification/inputs.sha256
 sha256sum -c "$pins"
 sha256sum -c - <<CHECK
-3e47e5e1e74b66c84e6fc688873b069102095aa693ab6b26b4a5e72f69e40858  P49.14/run.sh
-6c000fde06bb8041c967d7f9615d82b2ad2649bc909235d5213f45668736f0fb  P49.14/script/cli/src/main/kotlin/studio/script/cli/DiffSince.kt
-9aef90d298d151f9f143d74d5a4fc5c7e321edd0199da834a8fa48db0ffd4175  P49.14/script/cli/src/test/kotlin/studio/script/cli/DiffSinceTest.kt
+5f493a7c17ae450d95221cf478948acac10d620616c3424b6a935cd871fb62dc  P49.14/run.sh
+1724fa8678616b212d6c65ebb1b23c594165a755f63434027b4d09ff7cf71f80  P49.14/script/cli/src/main/kotlin/studio/script/cli/DiffSince.kt
+d0ce669ed45e5ce544e3b5202b909331322e5889e54ea39fb2d68c006ec3f015  P49.14/script/cli/src/test/kotlin/studio/script/cli/DiffSinceTest.kt
 154a49951422e7fbbf203e3435093b61f9e9aa9c094e84b08ae8ef00d0e2f345  P49.23/script/cli/src/main/kotlin/studio/script/cli/Handoff.kt
 CHECK
 bash P49.14/run.sh "$lib" "$out/diff" "$ref"
