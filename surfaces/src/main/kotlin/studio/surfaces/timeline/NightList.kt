@@ -42,6 +42,7 @@ internal fun nightList(
     view: NightView,
     modifier: Modifier = Modifier,
     deeds: NightDeeds = NightDeeds(),
+    said: Said = {},
 ) {
     // A row says all of its paper. Only a clock, and what fell into a silence he had marked, need a slip here.
     LaunchedEffect(view) {
@@ -74,7 +75,7 @@ internal fun nightList(
                 }
             }
         }
-        factPeek(view, tallest, Modifier.align(Alignment.BottomCenter))
+        nightSays(view, tallest, Modifier.align(Alignment.BottomCenter), said)
     }
 }
 

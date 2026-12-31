@@ -10,6 +10,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import studio.kernel.Lexicon
 import studio.script.model.Words
+import studio.script.model.words.P67Words
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -65,6 +66,20 @@ internal class NightRoomTest {
             assertEquals(reach, view.axis?.reach, "Without a place on the glass it stays as he left it")
         }
 
+    /** The refusal takes nothing of what lies in his hand, and all of it can be read. */
+    @Test
+    fun whatDidNotGoInIsSaidAboveWhatHeHolds() =
+        Glass(still = true, words = words).show({ tool() }) {
+            val view = checkNotNull(book.view)
+            view.marks.touch(view.plan.rows().first { it is NightRow.Double })
+            pass()
+            val slip = nodes().filter { node -> node.names.any { SEEN in it } }.minOf { it.boundsInRoot.top }
+            book.refusal = P67Words.PASSED
+            pass()
+            val said = place(twice(PASSED))
+            assertTrue(seesAll(twice(PASSED)) && said.bottom <= slip, "$said over what begins at $slip")
+        }
+
     @Composable
     private fun tool() = nightTool(book, NightQuestion(twice(ASKS)), NightDeeds(give = { given += it }))
 
@@ -78,6 +93,8 @@ internal class NightRoomTest {
     private companion object {
         const val LARGE = 2f
         const val THREE = 3
+        const val SEEN = "ten past nine"
+        const val PASSED = "That question has passed. Your answer did not go in."
         const val NO_PLACE = 0.0
         const val ASKS = "For how long can nobody speak for Tarun?"
 

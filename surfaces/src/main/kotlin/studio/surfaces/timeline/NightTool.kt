@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import studio.script.model.words.P67Words
 import studio.ui.kit.Studio
@@ -101,11 +102,10 @@ private fun night(
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().weight(REST)) {
             if (asList) {
-                nightList(view, deeds = deeds)
+                nightList(view, deeds = deeds, said = { refusal(book, it) })
             } else {
-                key(view) { nightBoard(view, glide = glide, coach = coach) }
+                key(view) { nightBoard(view, glide = glide, coach = coach, said = { refusal(book, it) }) }
             }
-            refusal(book, Modifier.align(Alignment.BottomCenter))
         }
         nightFoot(view, glide, asList, { book.asList = !asList }, deeds)
     }
@@ -127,7 +127,7 @@ private fun Modifier.feels(book: NightBook): Modifier =
         }
     }
 
-/** His answer did not go in. It lies over the foot of the night from side to side, and nothing moves for it. */
+/** His answer did not go in. It lies over the foot of the night, above what he holds, and nothing moves for it. */
 @Composable
 private fun refusal(
     book: NightBook,
@@ -136,7 +136,9 @@ private fun refusal(
     val word = book.refusal ?: return
     val card =
         Modifier
-            .background(Studio.colors.surface3, Studio.shapes.sheet)
+            .padding(Studio.dimens.space8)
+            .background(Studio.colors.surface3, Studio.shapes.card)
+            .atMost(Dp.Unspecified)
             .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space12)
     Text(Studio.lexicon.text(word), modifier.fillMaxWidth().liveRegion(polite = true).then(card), Studio.type.label)
 }

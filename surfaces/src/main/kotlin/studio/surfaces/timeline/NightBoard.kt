@@ -22,11 +22,13 @@ import studio.ui.kit.Studio
 
 /** The names and the threads that hang from them. [onDesk] hears of every new layout of the words. */
 @Composable
+@Suppress("LongParameterList")
 internal fun nightBoard(
     view: NightView,
     modifier: Modifier = Modifier,
     glide: NightGlide = rememberGlide(view),
     coach: NightCoach? = null,
+    said: Said = {},
     onDesk: (NightDesk) -> Unit = {},
 ) {
     val still = Studio.reduceMotion
@@ -37,7 +39,7 @@ internal fun nightBoard(
         snapshotFlow { view.marks.silence }.collectLatest { view.marks.grow(still) { bite.value() } }
     }
     val hand = { desk: NightDesk -> Modifier.pointerInput(view, desk, glide) { nightHand(view, desk, glide) } }
-    nightPage(view, modifier, onDesk, hand) { desk -> if (coach != null) coachOnBoard(view, desk, coach) }
+    nightPage(view, modifier, onDesk, hand, said) { desk -> if (coach != null) coachOnBoard(view, desk, coach) }
 }
 
 @Composable
@@ -49,11 +51,13 @@ internal fun rememberGlide(view: NightView): NightGlide {
 
 /** The same without a hand: it shows what the view says and moves nothing. [over] lies on the threads. */
 @Composable
+@Suppress("LongParameterList")
 internal fun nightPage(
     view: NightView,
     modifier: Modifier = Modifier,
     onDesk: (NightDesk) -> Unit = {},
     hand: (NightDesk) -> Modifier = { Modifier },
+    said: Said = {},
     over: @Composable (NightDesk) -> Unit = {},
 ) {
     BoxWithConstraints(modifier.clipToBounds()) {
@@ -68,7 +72,7 @@ internal fun nightPage(
                 over(desk)
             }
         }
-        factPeek(view, tallest, Modifier.align(Alignment.BottomCenter))
+        nightSays(view, tallest, Modifier.align(Alignment.BottomCenter), said)
     }
 }
 
