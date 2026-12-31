@@ -246,6 +246,39 @@ internal class SocialReaderTest {
         assertEquals("Early trains", page?.about)
     }
 
+    /**
+     * Taken down at 21.00, and somebody counts at 21.05. What he kept stands as in the last minute before, also on the next evening.
+     * Who follows her is no part of the post: that number is the one of this minute (P63.04).
+     */
+    @Test
+    fun whatHeKeptStopsAtTheMinuteItCameDownAndHerPageGoesOn() {
+        fun counted(vararg at: Pair<StoryInstant, Long>) = at.map { (minute, count) -> Tally(minute, count) }
+        val likes = counted(day(1, 20, 30) to 4L, day(1, 21, 5) to 90L)
+        val followers = counted(day(1, 20, 30) to 10L, day(1, 21, 5) to 12L)
+        val ops =
+            listOf(
+                Op.Enter(OpContext.InThread(pond)),
+                say("Home by nine", day(1, 20)),
+                Op.Sys(SysEvent(Edit.DELETED), day(1, 21)),
+                say("Good night", day(1, 21, 10)),
+                Op.Lock("Night", true),
+            )
+        val table =
+            SocialTable(
+                post = listOf(Post("home", pc(1), likes)),
+                account = listOf(Account(ann, followers = followers)),
+            )
+        val night = pack(1, ops, table, EditTable(listOf(Edit(pc(2), pc(1)))))
+        val his = PlayerPin(pond, 1, 1)
+        val tonight = frame(played(night, null, his)) to Social.Past(emptyList())
+        val tomorrow = frame(played(morning, null, his)) to Social.Past(listOf(played(night, null, his)))
+        for ((frame, past) in listOf(tonight, tomorrow)) {
+            val kept = Social.feed(frame, square, past).kept.single() as Social.PostView
+            assertEquals("Home by nine" to 4L, kept.words to kept.likes)
+            assertEquals(12L, Social.account(frame, square, past, ann)?.followers)
+        }
+    }
+
     /** A title may have two such apps. What ended in the second one the phone must not find either. */
     @Test
     fun whatEndedInTheSecondAppIsGoneToo() {

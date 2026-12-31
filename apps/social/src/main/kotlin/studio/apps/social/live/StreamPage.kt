@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.unit.Dp
 import studio.apps.social.Heading
 import studio.apps.social.PictureSlot
 import studio.apps.social.SocialWords
@@ -51,6 +52,9 @@ import studio.ui.kit.components.Text
 private const val FULL = 1f
 private const val WIDE = 16f / 9f
 private const val PART = 0.7f
+
+/** So much stays for what people write, also when his own words stand open below: the heading and two lines in large type. */
+private const val LINES = 3
 private const val TIMES = " × "
 private const val LINE = "line"
 
@@ -75,7 +79,11 @@ internal fun StreamPage(
             Text(words[P63Words.STREAM_IDLE], place, color = Studio.colors.onSurfaceMedium)
         } else {
             BoxWithConstraints(Modifier.weight(FULL)) {
-                val part = maxHeight * PART
+                val part =
+                    minOf(
+                        maxHeight * PART,
+                        maxHeight - Studio.dimens.minTouchTarget * LINES,
+                    ).coerceAtLeast(Dp.Hairline)
                 Column(Modifier.fillMaxSize()) {
                     Show(room, words, Modifier.heightIn(max = part), stage)
                     Said(room, words, keep)
