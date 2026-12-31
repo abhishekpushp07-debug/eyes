@@ -109,7 +109,7 @@ At 95 percent, of the five-hour window or of the week, all agents must stand sti
 
 10. WHAT I ALLOW
 
-Every session may build, run tests, make branches and worktrees and commit inside its own computer, and push to its own book3 branch. You and the keeper may push book3/joined, plain steps forward only, and the keeper his trial branches book3/roundNN-trial and book3/keeper-page. Everything else that asks for a permission comes to me.
+Every session may build, run tests, make branches and worktrees and commit inside its own computer, and push to its own book3 branch. The crews S02 and S14 start no whole test run before I have typed my yes in their own session: ask me for it once, with the exact names. You and the keeper may push book3/joined, plain steps forward only, and the keeper his trial branches book3/roundNN-trial and book3/keeper-page. Everything else that asks for a permission comes to me.
 
 
 11. REPORTS
