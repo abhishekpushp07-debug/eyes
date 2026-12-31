@@ -1,0 +1,65 @@
+package studio.ui.phone
+
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import studio.ui.phone.ThreePhones.Companion.SETTLE
+
+@Suppress("MagicNumber")
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-night-mdpi")
+internal class StrangersPhoneTest {
+    private val rig = ThreePhones()
+
+    private fun ComposeView.dump(name: String) {
+        println("=== $name")
+        val reader = getChildAt(0).accessibilityNodeProvider
+        for (n in shellNodes()) {
+            val c = n.config
+            val info = reader.createAccessibilityNodeInfo(n.id)
+            val say = listOf(c.getOrNull(SemanticsProperties.Text)?.map { it.text }, c.getOrNull(SemanticsProperties.ContentDescription), c.getOrNull(SemanticsProperties.PaneTitle), c.getOrNull(SemanticsProperties.StateDescription), c.getOrNull(SemanticsActions.OnClick)?.label)
+            if (say.all { it == null } && info == null) continue
+            val results = mutableListOf<TextLayoutResult>()
+            c.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+            println("  ${n.id} ${n.boundsInRoot} $say | info ${info?.text} / ${info?.contentDescription} / ${info?.paneTitle} f=${info?.isFocused} | over=${results.firstOrNull()?.let { it.hasVisualOverflow to it.lineCount }}")
+        }
+    }
+
+    @Test
+    fun walk() = go(1f)
+
+    @Test
+    fun large() = go(1.5f)
+
+    private fun go(font: Float) {
+        RuntimeEnvironment.setFontScale(font)
+        enableAccessibility(touchExploration = true)
+        rig.onPhone(rig.devices.first().id) { time, view ->
+            view.dump("$font lock ash")
+            time.open(view, "Are you coming?")
+            view.dump("$font talk ash")
+            time.advanceUntilIdle()
+            view.settleShell(40)
+            view.dump("$font in the dark")
+            view.settleShell(130)
+            view.dump("$font lock kit")
+            time.open(view, "I am here")
+            time.advanceUntilIdle()
+            view.settleShell(SETTLE)
+            view.dump("$font kit talk")
+            view.press("Home")
+            view.settleShell(SETTLE)
+            time.advanceUntilIdle()
+            view.settleShell(SETTLE)
+            view.dump("$font kit home")
+            println("state ${time.director.state.value.director} ${time.director.state.value.interaction}")
+        }
+    }
+}

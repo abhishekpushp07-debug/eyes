@@ -1,0 +1,21 @@
+For apps/files/src/test/kotlin/studio/apps/files/LogSelectionTest.kt. NOT run in the Android build. The class LogViewer alone, compiled and run, gives
+  23:00 to 00:00 on one night        -> hands in 00:00 to 23:00
+  23:00 (night 1) to 22:00 (night 2) -> hands in 22:00 to 23:00
+
+    /** The night goes on after midnight, and the later line stays the later one. */
+    @Test
+    fun aGapOverMidnightKeepsTheOrderOfTheRegister() {
+        val night = LogViewer(listOf(1_380, 0))
+        night.select(1)
+        night.select(2)
+        assertEquals(1_380 to 0, night.gap())
+    }
+
+    /** From the last line of a night to the first of the next one is the day between them, not the hour before. */
+    @Test
+    fun theDayBetweenTwoNightsIsNotAnHourOfTheFirst() {
+        val nights = LogViewer(listOf(1_320, 1_380, 1_320, 240))
+        nights.select(2)
+        nights.select(3)
+        assertEquals(1_380 to 1_320, nights.gap())
+    }

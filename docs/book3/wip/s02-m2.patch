@@ -1,0 +1,2354 @@
+base fb62165df · s02-m 362c3b6d8 · P52.09 to 12, four commits as one patch · 147 named tests, 0 failed · compiler and cli whole, guards: never ran · git apply --3way --binary
+diff --git a/docs/bindings/phones.md b/docs/bindings/phones.md
+index 8008c1924..918f9b831 100644
+--- a/docs/bindings/phones.md
++++ b/docs/bindings/phones.md
+@@ -19,6 +19,7 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
+ - On Asha's phone her own name means the same: `09:04 Asha: Yes.`, `=> Asha: "Yes."`, `* Asha is typing…`, `* Asha added Ravi`.
+   A line that only others could see is refused there: `* Asha · online`, or a lock line from Asha.
+ - A guest speaks as `ME` too, because the player holds the phone. The guest's own name is refused there: `09:31 ME: This is Joe.`
++  So is a line that shows them typing, online or sending something. What they wrote long ago keeps their name (`01 May 2029 Joe: …`).
+ 
+ **Which chat**
+ - Each heading `@ Name` under a note is a conversation of that phone. The same two people have one on each of their phones. Its id is
+@@ -31,9 +32,13 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
+ - After `# AWAY END` the last heading goes on. After a new note, and after the `% END` of an `% IF` with a note, write the heading again;
+   a question without one is refused. Only the glass of a shut phone asks for its code (`unlock`) before any chat is open.
+ - A message is on two phones only when it is written on both. `# SAME: M0101` above each copy says that they are one, and an answer that
+-  points at one copy takes the other of the same chapter. Copies have the same date, minute, letters, pictures, sender and app. One
+-  behind an `% IF` needs the other behind the same one. One between two people lies on their two phones, one to a group in this group
++  points at one copy takes the other of the same chapter. Copies have the same date, minute, letters, pictures, sender and app, and
++  the same files, words and hours in their `[[art]]`. One between two people lies on their two phones, one to a group in this group
+   on every phone.
++- One copy behind an `% IF` needs the other behind the same one. That holds for a whole visit behind an `% IF` as well, if its phone is
++  taken up again later: whoever was not there finds the message missing. Put both behind the same `% IF`, or the visit behind none.
++- One answer may take 64 mixtures of copies: six messages on two phones, three on three. With more, only all of them on one phone are
++  right, and the compiler warns.
+ - A question is asked where its answer lies: on Ravi's phone nobody can point at `message(asha-ravi, …)`.
+ 
+ **What time**
+@@ -42,8 +47,15 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
+ - A phone is never taken up before the last minute it has shown itself, in this chapter or one before, by whatever road
+   the player comes. `again` goes back against the other phone: after 09:20 on Ravi's phone Asha's may go on at 09:05, if it has shown
+   nothing later than 09:05. A second note for the phone in the hand may skip hours and never go back.
++- **To look back on the same phone.** With its hours a phone never goes back. The refusal names the later minute it has shown and the
++  line of it, which may stand a chapter before. Begin at that minute or later, or take one of two ways, which both go back as far as you like:
++  - *As old messages.* Write no early hour in the note, or no note at all, and a day in place of the minute: `31 Dec 2029 Ravi: Early.`
++    It may be the day of the chapter too.
++  - *Lived through once more, with its hours.* Give the phone from then its own `[[phone]]` in this file, `id = "then"` with the same
++    `owner`, and write `# PHONE: then, from 16:00, the same day again`. It has its own chats, and everybody else needs a phone in this file too.
++    Inside a chapter it goes ten hours back at most; a chapter of its own takes any date in its first line.
+ - A later hour is the same day. An hour more than ten hours back is the next day. An hour that lies just before, over midnight too, needs
+-  a word right after it, or the note is refused:
++  a word for it behind the hour, or the note is refused:
+ 
+ | Above it is | The note | It is then |
+ |---|---|---|
+@@ -53,7 +65,12 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
+ | 17:30 | `# PHONE: Asha, from 18:05, the next day` | 18:05 of the next day, whatever the hour is |
+ | 00:30 | `# PHONE: Asha, from 07:00, the next morning` | 07:00 of this day: the night belonged to the day before |
+ 
+-- Only these three forms count, with any word for the time of day, and only there. All other words are for people.
++- Only these three forms count, with any word for the time of day, right after the hour or behind other words, each after its comma:
++  `from 09:05, in the kitchen, the same morning again`. `tomorrow` and `the following day` are `the next day`, `tomorrow morning` is
++  `the next morning`.
++- All other words are for people. Behind an hour, a date that a note cannot set is refused: `the next week`, `two days later`,
++  `yesterday`, `3 Jan 2030`, `at home the next day`. A later date begins a chapter of its own. A note without an hour moves no clock, and
++  `two days later` in it is for people too.
+ - Where the words could mean two dates, the note is refused and both are named: `from 20:00, the next evening` after 00:30.
+   `later the same day` and `the next day` always mean one.
+ - An `% IF` that goes to another phone may run long. The next line after it, or the next note, may not lie before its last minute, and
+@@ -65,6 +82,13 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
+ - A message with a day in place of a minute (`01 May 2031 Rosa: …`) lies on the phone when it is taken up, without any note. It never plays
+   as if it came now, also not inside an `% IF`.
+ 
++## Copied text
++
++- Bent quotes, long dashes between two hours, and spaces that do not break are read like those of the keyboard, in the notes, in the
++  marks of the script and in answers. In this file quotes and spaces have to be those of the keyboard, and the compiler says in which
++  line they are not.
++- A message copied from one phone to the other with its `ME` is from somebody else there. Write the name before both: `09:04 Asha: Yes.`
++
+ ## The file
+ 
+ ```toml
+diff --git a/docs/dsl.md b/docs/dsl.md
+index a66f1ab72..526e2abaf 100644
+--- a/docs/dsl.md
++++ b/docs/dsl.md
+@@ -143,7 +143,7 @@ A line `# WORD: ...` in capitals tells the platform something. One parser reads
+ 
+ | Note | Reads | Stands |
+ |---|---|---|
+-| `PHONE: Asha, from 09:00` | whose phone the player holds, a name or alias of the cast or the id of a phone; the time may be missing. `Asha, held by Ravi, from 09:00` puts it into another hand. Right after the time `the same morning again`, `the next day` and `later the same day` set the date (docs/bindings/phones.md) | from its line to the next `PHONE`. Inside `% IF` it ends at `% END`, and the phone before it is back |
++| `PHONE: Asha, from 09:00` | whose phone the player holds, a name or alias of the cast or the id of a phone; the time may be missing. `Asha, held by Ravi, from 09:00` puts it into another hand. Behind the time `the same morning again`, `the next day` and `later the same day` set the date (docs/bindings/phones.md) | from its line to the next `PHONE`. Inside `% IF` it ends at `% END`, and the phone before it is back |
+ | `AWAY: 09:00 to 09:20` ... `AWAY END` | what came while this phone lay away | right under its `PHONE`, around those lines; an `% IF` block lies wholly inside or outside |
+ | `SAME: M0101` | one message met on two phones; time and words are equal wherever the id stands | right above the message |
+ | `SEEN: 11:06` | when it was read | right **under** the message that was read |
+@@ -164,6 +164,7 @@ A line `# WORD: ...` in capitals tells the platform something. One parser reads
+ - A known word that cannot be read, or stands in the wrong place, is an error at its line with the right form beside it.
+ - A slip of the hand is a warning with the nearest word: another case or space (`Phone :`), no colon (`PHONE Asha`), or one letter wrong, missing, extra or swapped in a word in capitals (`PHNE:`).
+ - Everything else is a note between people and says nothing.
++- Copied text brings bent quotes and spaces that do not break. Marks, headings, minutes, events, notes and answers are read as if they came from the keyboard. Messages, story lines and what stands between quotes keep their spaces. A tab, or a sign that nobody sees, is refused at its line.
+ 
+ # PART 8: Targets
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryForms.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryForms.kt
+index 7c88496dd..167c91e41 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryForms.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryForms.kt
+@@ -11,7 +11,9 @@ import studio.kernel.StoryDate
+ internal object StoryForms {
+     const val MOMENT = "Expected a moment, as in \"28 Feb 2028, 23.49\""
+     private const val NAME = "Expected a name in small letters, digits and single hyphens, as in \"gate-cam\""
+-    private val names = listOf("AssetId", "PlaceId", "PhoneId", "CardId", "FactId", "EndingId", "SeasonId", "EpisodeId")
++
++    /** The id of a phone has no hyphen, so [StoryNames] says how it is written. */
++    private val names = listOf("AssetId", "PlaceId", "CardId", "FactId", "EndingId", "SeasonId", "EpisodeId")
+ 
+     // Every name of this kind has the same form, so one of them stands for all.
+     private val forms: Map<String, Pair<String, (String) -> Outcome<*>>> =
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneCheck.kt
+index 0dd444cdc..fc34afa57 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneCheck.kt
+@@ -45,7 +45,8 @@ internal object PhoneCheck : SeasonCheck {
+             val message =
+                 when {
+                     turn == null -> {
+-                        "'${note.who}' has no phone in book/phones.toml: ${known.joinToString()}."
++                        "'${note.who}' has no phone in book/phones.toml: ${known.joinToString()}. " +
++                            "Give them a '[[phone]]' with id and owner there, or take one of these."
+                     }
+ 
+                     turn.device.owner == player && known.size > ALONE -> {
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneMinutes.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneMinutes.kt
+index b79995bf9..789096cbc 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneMinutes.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneMinutes.kt
+@@ -79,8 +79,10 @@ internal class PhoneMinutes(
+         val before = past[row.turn.device.id].orEmpty().asSequence().takeWhile { it.at > at }
+         val last = (here.asSequence() + before).find { meet(it, row) } ?: return null
+         val message =
+-            "This phone has already shown ${last.at.clock} of ${last.at.date}, so nothing on it can begin " +
+-                "at ${at.clock} of ${at.date}. Give it a later hour, or tell this on the other phone."
++            "This phone has already shown ${last.at.clock} of ${last.at.date}, in ${last.ref.file}:${last.ref.line}, " +
++                "so nothing on it can begin at ${at.clock} of ${at.date}. Begin at that minute or later, write what " +
++                "is older with a day in place of the minute, '${at.date} name: ...', or name a second phone of the " +
++                "same owner from book/phones.toml in the note."
+         return fault(ProblemCode.STORY_PHONE_CLOCK, message, place.ref)
+     }
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneOwner.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneOwner.kt
+index d8b7b5db5..fbfeddf46 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneOwner.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneOwner.kt
+@@ -7,6 +7,9 @@ import studio.kernel.SourceRef
+ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.resolve.means
+ import studio.script.compiler.resolve.people
++import studio.script.compiler.sem.EventKinds
++import studio.script.compiler.sem.STOPS
++import studio.script.compiler.sem.straight
+ import studio.script.model.Cast
+ import studio.script.model.ContactKind
+ import studio.script.model.ir.Op
+@@ -27,12 +30,43 @@ internal object PhoneOwner {
+                 owner == player -> emptyList()
+                 said.any { cast.shows(it, owner) } -> listOf(shown(ref))
+                 scene.isAway(ref) || turn.holder == owner -> emptyList()
+-                said.any { it is Op.Say && it.from == turn.holder } -> listOf(guest(ref))
++                said.any { it.speaks(turn.holder) } || foreign(op, said, cast, turn.holder) -> listOf(guest(ref))
++                said.any { it.comesNow() && cast.shows(it, turn.holder) } -> listOf(seen(ref))
+                 else -> emptyList()
+             }
+         }
+     }
+ 
++    /** What came long ago lies in the chat under the name of whoever wrote it. */
++    private fun Op.speaks(who: ContactId): Boolean = this is Op.Say && from == who && !meta.dated
++
++    /** In a chat without them the words of a guest are no message at all: they would be told as a line of the story. */
++    private fun foreign(
++        op: Op,
++        said: List<Op>,
++        cast: Cast,
++        who: ContactId,
++    ): Boolean {
++        val names = cast.contacts.find { it.id == who }?.let { it.aliases + it.name }
++        if (op !is Op.Ask || names == null) return false
++        val speech = Regex("(?:^|[$STOPS] )(?:${names.joinToString("|", transform = Regex::escape)}): \"")
++        return said.filterIsInstance<Op.Narrate>().any { row ->
++            row.beats.any { speech.containsMatchIn(it.straight()) }
++        }
++    }
++
++    /** What somebody does on a phone in this minute. Who came into a group, left it or rang up may be older than this. */
++    private fun Op.comesNow(): Boolean = this is Op.Lock || (this is Op.Sys && event.kind in now)
++
++    private val now =
++        setOf(
++            EventKinds.TYPING_START,
++            EventKinds.PRESENCE_ONLINE,
++            EventKinds.MSG_MEDIA,
++            EventKinds.MSG_PRIVATE,
++            EventKinds.RIDE_SHARED,
++        )
++
+     private fun Cast.shows(
+         op: Op,
+         owner: ContactId,
+@@ -73,7 +107,8 @@ internal object PhoneOwner {
+     private fun shown(ref: SourceRef) =
+         fault(
+             ProblemCode.STORY_PHONE_UNSURE,
+-            "On this phone its owner is ME, and this line shows them as somebody else. Write ME or You, or take it out.",
++            "On this phone its owner is ME, and this line shows them as only others see them. Take it out, or let ME " +
++                "write it as a message: '09:05 ME: ...'.",
+             ref,
+         )
+ 
+@@ -83,4 +118,12 @@ internal object PhoneOwner {
+             "Whoever holds this phone speaks as ME on it, because the player holds it. Write ME in place of the name.",
+             ref,
+         )
++
++    private fun seen(ref: SourceRef) =
++        fault(
++            ProblemCode.STORY_PHONE_UNSURE,
++            "Whoever holds this phone is the player, so it cannot show them typing, online or sending something. " +
++                "Take the line out, or let ME write it as a message: '09:05 ME: ...'.",
++            ref,
++        )
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SameCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SameCheck.kt
+index 2360f3e26..8ee8c9c2a 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SameCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SameCheck.kt
+@@ -2,14 +2,20 @@ package studio.script.compiler.check
+ 
+ import studio.kernel.FlagExpr
+ import studio.kernel.Graphemes
++import studio.kernel.PhoneId
+ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.kernel.SourceRef
+ import studio.kernel.StoryInstant
+ import studio.script.compiler.ast.Item
++import studio.script.compiler.bind.ArtBinding
+ import studio.script.compiler.lower.SameMessages
+ import studio.script.compiler.resolve.Media
+ import studio.script.compiler.resolve.SeasonEpisode
+ import studio.script.compiler.resolve.Turn
++import studio.script.compiler.sem.StoryNote
++import studio.script.compiler.sem.straight
+ import studio.script.model.ContactKind
+ import studio.script.model.ThreadKind
+ import java.text.Normalizer
+@@ -18,7 +24,8 @@ import java.text.Normalizer
+ internal object SameCheck : SeasonCheck {
+     /**
+      * [people] are the owners of both phones, or for a group its heading in cast.toml. [app] tells a text message from one
+-     * in a chat. [road] is the IF around the message, and [split] says that its phone is in the hand on other roads too.
++     * in a chat. [shown] is what its `[[art]]` says. [road] is the IF around the message, and [hands] is whenever its
++     * phone is in the hand from then on.
+      */
+     @Suppress("LongParameterList") // One flat record of all that two copies must share.
+     private class Placed(
+@@ -29,20 +36,66 @@ internal object SameCheck : SeasonCheck {
+         val people: Any?,
+         val app: String?,
+         val media: List<Media>,
++        val shown: Map<String, String>,
+         val road: Set<FlagExpr.Term>,
+-        val split: Boolean,
++        val hands: List<Hand>,
+     ) {
+         val ref get() = copy.message.ref
++        val name get() = "the one at ${ref.file}:${ref.line}"
+     }
+ 
++    /** A note that puts a phone into the hand, and the IF around it. */
++    private class Hand(
++        val phone: PhoneId?,
++        val ref: SourceRef,
++        val road: Set<FlagExpr.Term>,
++    )
++
+     override fun check(input: SeasonInput): List<Problem> {
+-        val all = input.tree.episodes.flatMap { episode -> placed(input, episode) }
+-        return all.groupBy { it.copy.id }.values.mapNotNull(::fault)
++        val hands = input.tree.episodes.map { hands(input, it) }
++        val all =
++            input.tree.episodes.flatMapIndexed { index, episode ->
++                placed(input, episode, hands[index], hands.drop(index.inc()).flatten())
++            }
++        return all.groupBy { it.copy.id }.values.mapNotNull { fault(it) ?: half(it) } +
++            input.tree.episodes.flatMap { mixed(input, it) }
++    }
++
++    private fun hands(
++        input: SeasonInput,
++        episode: SeasonEpisode,
++    ): List<Hand> =
++        episode.story.notes<StoryNote.Phone>().map { it.note }.map { note ->
++            Hand(
++                input.source.phones
++                    ?.turn(note)
++                    ?.device
++                    ?.id,
++                note.ref,
++                episode.around(note.ref).road(),
++            )
++        }
++
++    /** Every mixture of copies is an answer of its own, and there is an end to what anybody can count. */
++    private fun mixed(
++        input: SeasonInput,
++        episode: SeasonEpisode,
++    ): List<Problem> {
++        val same = SameMessages(episode, input.tree.resolved.contexts)
++        return episode.bindings.overrides.targets.mapNotNull { (ref, targets) ->
++            val most = targets.firstNotNullOfOrNull(same::most) ?: return@mapNotNull null
++            val message =
++                "This answer takes in more messages with copies than can be mixed. Whoever points at some of them " +
++                    "on one phone and at the rest on another is told that he is wrong. Ask for at most $most of them."
++            fault(ProblemCode.STORY_SAME_MESSAGE_DIFFERS, message, ref).copy(severity = Severity.WARNING)
++        }
+     }
+ 
+     private fun placed(
+         input: SeasonInput,
+         episode: SeasonEpisode,
++        here: List<Hand>,
++        after: List<Hand>,
+     ): List<Placed> {
+         val cast = input.source.written
+         val player = cast.contacts.find { it.kind == ContactKind.ME }?.id
+@@ -63,7 +116,11 @@ internal object SameCheck : SeasonCheck {
+                 } else {
+                     chat?.members.orEmpty().toSet() - player + owner
+                 }
+-            val open = episode.around(message)
++            val open = episode.around(message.ref)
++            // Where the phone was in the hand before the IF, whoever does not take that road holds it as well.
++            val before = turn?.note?.ref ?: message.ref
++            val split = open != null && (turn == null || before.line < open.ref.line)
++            val later = (here.filter { it.ref.line > message.ref.line } + after).filter { it.phone == turn?.device?.id }
+             Placed(
+                 copy,
+                 turn,
+@@ -72,24 +129,40 @@ internal object SameCheck : SeasonCheck {
+                 people,
+                 chat?.host?.let { apps[it] ?: it.value },
+                 episode.media[message.ref]?.media.orEmpty(),
+-                open
+-                    ?.expr
+-                    ?.terms
+-                    .orEmpty()
+-                    .toSet(),
+-                open != null && (turn == null || turn.note.ref.line < open.ref.line),
++                episode.bindings.overrides.art[message.ref]
++                    ?.shown()
++                    .orEmpty(),
++                open.road(),
++                listOf(Hand(turn?.device?.id, before, emptySet())).filter { split } + later,
+             )
+         }
+     }
+ 
+-    /** The IF that this message stands in. */
+-    private fun SeasonEpisode.around(message: Item.Message): Item.BranchOpen? =
++    /** The IF that this line stands in. */
++    private fun SeasonEpisode.around(line: SourceRef): Item.BranchOpen? =
+         ast
+             ?.items
+             .orEmpty()
+-            .takeWhile { it !== message }
++            .takeWhile { it.ref != line }
+             .lastOrNull { it is Item.BranchOpen || it is Item.BranchClose } as? Item.BranchOpen
+ 
++    private fun Item.BranchOpen?.road(): Set<FlagExpr.Term> =
++        this
++            ?.expr
++            ?.terms
++            .orEmpty()
++            .toSet()
++
++    /** What the player sees of a picture, a film or a voice note, and what its details say. */
++    private fun ArtBinding.shown(): Map<String, String> =
++        mapOf(
++            "assets" to assets.joinToString(),
++            "alt" to alt,
++            "taken" to taken,
++            "sent" to sent,
++            "device" to device,
++        ).mapValues { it.value.orEmpty() }
++
+     private fun fault(marked: List<Placed>): Problem? {
+         val first = marked.first()
+         if (marked.size == ALONE) {
+@@ -111,23 +184,44 @@ internal object SameCheck : SeasonCheck {
+         first: Placed,
+         copy: Placed,
+     ): String? {
+-        val other = "the one at ${first.ref.file}:${first.ref.line}"
++        val other = first.name
+         return when {
+             copy.at != first.at -> {
+-                "This message came on ${copy.at?.date} at ${copy.at?.clock}, $other on ${first.at?.date} at ${first.at?.clock}."
++                "This message came on ${copy.at?.date} at ${copy.at?.clock}, $other on ${first.at?.date} at " +
++                    "${first.at?.clock}. Give both the same date and minute."
+             }
+ 
+             copy.copy.words != first.copy.words -> {
+                 val (here, there) = marked(copy.copy.words, first.copy.words)
+-                "This message differs from $other. Here: '$here'. There: '$there'."
++                "This message differs from $other. Here: '$here'. There: '$there'. Copy the words of one over the other."
+             }
+ 
+             copy.media != first.media -> {
+                 "This message carries other pictures, sounds or files than $other. Write the same tag before both, such as '[photo]'."
+             }
+ 
++            first.shown.isNotEmpty() && copy.shown.isNotEmpty() && copy.shown != first.shown -> {
++                val key = first.shown.keys.first { copy.shown[it] != first.shown[it] }
++                "The '[[art]]' of this message has $key = '${copy.shown[key]}', that of $other has " +
++                    "'${first.shown[key]}'. One message shows the same on both phones."
++            }
++
++            else -> {
++                apart(first, copy)
++            }
++        }
++    }
++
++    /** Alike in every letter, and still not one message: from somebody else, in another chat, or not there for everybody. */
++    private fun apart(
++        first: Placed,
++        copy: Placed,
++    ): String? {
++        val other = first.name
++        return when {
+             copy.sender != first.sender -> {
+-                "This message is from another person than $other, so it cannot be the same."
++                "This message is from another person than $other, so it cannot be the same. ME is somebody else on " +
++                    "each phone: write the name of whoever sent it before both."
+             }
+ 
+             copy.people != first.people -> {
+@@ -139,21 +233,33 @@ internal object SameCheck : SeasonCheck {
+                 "This message came in '${copy.app}', $other in '${first.app}'. One message lies in the same app on both phones."
+             }
+ 
+-            missing(copy, first) || missing(first, copy) -> {
+-                "Only one of this message and $other is there on some roads. Put both under the same '% IF', or neither."
+-            }
+-
+             else -> {
+-                null
++                (missing(copy, first) ?: missing(first, copy))?.let {
++                    "Only one of this message and $other is there on some roads. Put both under the same '% IF', or " +
++                        "neither. Whoever did not take that road has this phone too, from ${it.file}:${it.line} on."
++                }
+             }
+         }
+     }
+ 
+-    /** On a road that leaves [one] out, although its phone is in the hand, the other must be missing too. */
++    /** Where he holds the phone on a road that leaves [one] out and brings the other. */
+     private fun missing(
+         one: Placed,
+         other: Placed,
+-    ): Boolean = one.split && !other.road.containsAll(one.road)
++    ): SourceRef? =
++        one.hands
++            .find { hand ->
++                val road = hand.road + other.road
++                !road.containsAll(one.road) && road.none { it.copy(negated = !it.negated) in road }
++            }?.ref
++
++    /** Without a file one phone shows a grey card where the other shows the picture. */
++    private fun half(marked: List<Placed>): Problem? {
++        val (bound, bare) = marked.partition { it.shown.isNotEmpty() }
++        val there = bound.firstOrNull()?.ref ?: return null
++        val message = "Only the message at ${there.file}:${there.line} has an '[[art]]'. Give this copy of it the same."
++        return bare.firstOrNull()?.let { problem(message, it).copy(severity = Severity.WARNING) }
++    }
+ 
+     /** Both texts with the first letter that differs in brackets, a letter being what a reader calls one. */
+     private fun marked(
+@@ -170,13 +276,14 @@ internal object SameCheck : SeasonCheck {
+         }
+     }
+ 
+-    /** Nobody sees which space it is, whether a dot is a letter's own, or a sign that only joins. */
+-    private fun looks(letter: String): String =
+-        Normalizer
+-            .normalize(
+-                letter,
+-                Normalizer.Form.NFKC,
+-            ).filterNot { Character.getType(it) == Character.FORMAT.toInt() }
++    /** Nobody sees which space it is, which dash, which quote, whether a dot is a letter's own, or a sign that only joins. */
++    private fun looks(letter: String): String {
++        val plain = Normalizer.normalize(letter, Normalizer.Form.NFKC).straight()
++        val seen = plain.filterNot { Character.getType(it) == Character.FORMAT.toInt() }
++        return twins.fold(seen) { text, (signs, sign) -> text.replace(signs, sign) }
++    }
++
++    private val twins = listOf(Regex("""[\p{Pd}−]""") to "-", Regex("['‘’‚‛`´]") to "'", Regex("[|।]") to "|")
+ 
+     private fun named(letter: String): String =
+         letter.codePoints().toArray().joinToString(" + ") { Character.getName(it).orEmpty().lowercase() }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/lex/Lexer.kt b/script/compiler/src/main/kotlin/studio/script/compiler/lex/Lexer.kt
+index 5e8a9e4d5..61b3f17d5 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/lex/Lexer.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/lex/Lexer.kt
+@@ -1,6 +1,22 @@
+ package studio.script.compiler.lex
+ 
++import studio.script.compiler.sem.plain
++import studio.script.compiler.sem.plainAroundSpeech
++
+ public object Lexer {
++    private const val SPACE = """\p{Z}"""
++    private const val HOUR = "[0-9]{1,2}:[0-9]{2}"
++    private const val AT = "(?:$HOUR$SPACE·$SPACE)?"
++    private const val WHO = "(?:[^:]*:$SPACE)?"
++    private const val DATE = "[0-9]{1,2}$SPACE[A-Z][a-z]{2}$SPACE[0-9]{4}"
++
++    /** Up to where the words of the writer begin. A heading is a name to its end. */
++    private val head =
++        Regex(
++            """^(?:@$SPACE.*|[#+?=-]$SPACE|\*$SPACE$AT|!$SPACE$AT$WHO|K$SPACE\|$SPACE|""" +
++                """%${SPACE}IF$SPACE|%${SPACE}END|(?:$HOUR|$DATE)$SPACE$WHO)""",
++        )
++
+     public fun lines(text: String): List<RawLine> =
+         text.lineSequence().mapIndexedNotNull { index, raw -> lex(raw, index.inc()) }.toList()
+ 
+@@ -8,7 +24,7 @@ public object Lexer {
+         text: String,
+         line: Int,
+     ): RawLine? {
+-        val source = text.trim()
++        val source = text.trim().replace(head) { it.value.plain() }
+         return when {
+             source.isEmpty() -> null
+             source.startsWith("= EP") -> RawLine.Header(line, source.removePrefix("= EP"))
+@@ -26,7 +42,7 @@ public object Lexer {
+         line: Int,
+     ): RawLine =
+         when {
+-            source.startsWith("- [") -> RawLine.Option(line, source.removePrefix("- ["))
++            source.startsWith("- [") -> RawLine.Option(line, source.removePrefix("- [").plainAroundSpeech())
+             source.startsWith("K | ") -> RawLine.Ledger(line, source.removePrefix("K | "))
+             source.startsWith("! ") -> RawLine.Notif(line, source.removePrefix("! "))
+             source.startsWith("% IF ") -> RawLine.BranchOpen(line, source.removePrefix("% IF "))
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/lower/SameMessages.kt b/script/compiler/src/main/kotlin/studio/script/compiler/lower/SameMessages.kt
+index 9f0f59f7a..dc073d646 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/lower/SameMessages.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/lower/SameMessages.kt
+@@ -39,6 +39,13 @@ internal class SameMessages(
+         return overrides.copy(targets = overrides.targets.mapValues { it.value.flatMap(::forms).distinct() })
+     }
+ 
++    /** How many messages with copies an answer may name at most, where [target] has more of them than can be mixed. */
++    fun most(target: Target): Int? {
++        val ways = target.parts().map { forms(it).size }.sortedDescending()
++        val mixed = ways.runningFold(ONE) { all, part -> minOf(all * part, MANY) }
++        return if (mixed.last() == MANY) mixed.indexOf(MANY).dec() else target.parts().firstNotNullOfOrNull(::most)
++    }
++
+     private fun forms(target: Target): List<Target> {
+         if (target is Target.Message) return listOf(target) + others(target).map { Target.Message(it, target.fragment) }
+         val parts = target.parts().map(::forms)
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/parse/HeaderParser.kt b/script/compiler/src/main/kotlin/studio/script/compiler/parse/HeaderParser.kt
+index 11af1933c..0191ae6fa 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/parse/HeaderParser.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/parse/HeaderParser.kt
+@@ -7,6 +7,7 @@ import studio.kernel.Severity
+ import studio.kernel.SourceRef
+ import studio.kernel.StoryDate
+ import studio.script.compiler.lex.RawLine
++import studio.script.compiler.sem.plain
+ 
+ public data class RawHeader(
+     val n: Int,
+@@ -34,7 +35,8 @@ public object HeaderParser {
+         if (fields.size != PARTS) {
+             return parseFailure(ProblemCode.PARSE_HEADER, ref, "Expected = EP number | title | date | logline")
+         }
+-        val (number, title, date, logline) = fields
++        val (number, title, day, logline) = fields
++        val date = day.plain()
+         val n = number.toIntOrNull() ?: return parseFailure(ProblemCode.PARSE_HEADER, ref, "Expected an episode number")
+         if (StoryDate.parse(date) is Outcome.Err) {
+             return parseFailure(ProblemCode.PARSE_TIME, ref, "Expected a valid episode date in D Mon YYYY form")
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/parse/MessageParser.kt b/script/compiler/src/main/kotlin/studio/script/compiler/parse/MessageParser.kt
+index 7f5b79499..43cfa1306 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/parse/MessageParser.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/parse/MessageParser.kt
+@@ -16,6 +16,7 @@ public data class RawMessage(
+ 
+ public object MessageParser {
+     private const val PREVIEW = 80
++    private val stuck = Regex("^[@#*+?!%][\\p{L}\\p{N}]")
+ 
+     // Trimming in the lexer leaves a bare final colon for an empty message.
+     private val syntax = Regex("""(\d{1,2}:\d{2}|\d{1,2} [A-Z][a-z]{2} \d{4}) (.+?):(?: (.*))?""")
+@@ -33,7 +34,9 @@ public object MessageParser {
+                     .limit(PREVIEW.toLong())
+                     .toArray()
+             val detail = String(preview, preview.indices.first, preview.size)
+-            return parseFailure(ProblemCode.PARSE_LINE, SourceRef(file, line.line), "Unrecognized script line $detail")
++            val apart = if (stuck.containsMatchIn(line.text)) ". Put a space behind its first sign" else ""
++            val ref = SourceRef(file, line.line)
++            return parseFailure(ProblemCode.PARSE_LINE, ref, "Unrecognized script line $detail$apart")
+         }
+         val (time, who, text) = match.destructured
+         return Outcome.Ok(RawMessage(time, who, text, who == vocab.me, line.line))
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/read/TextRules.kt b/script/compiler/src/main/kotlin/studio/script/compiler/read/TextRules.kt
+index d2daf4de9..2cad156f7 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/read/TextRules.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/read/TextRules.kt
+@@ -93,7 +93,7 @@ internal class TextInspection(
+         if (text.any { it.isISOControl() && !(script && it == '\t') }) {
+             errorAt(ref, ProblemCode.PARSE_TEXT_CONTROL, "Remove the control character")
+         }
+-        if (hasStrayFormat(text)) errorAt(ref, ProblemCode.PARSE_TEXT_ZERO_WIDTH, "Remove the zero-width character")
++        if (hasStrayFormat(text)) errorAt(ref, ProblemCode.PARSE_TEXT_ZERO_WIDTH, NOBODY_SEES)
+         if (text.codePointCount(START, text.length) > MAX_LINE) {
+             errorAt(ref, ProblemCode.PARSE_TEXT_LINE_LENGTH, "Line exceeds $MAX_LINE characters")
+         }
+@@ -121,6 +121,7 @@ internal class TextInspection(
+     }
+ 
+     private companion object {
++        const val NOBODY_SEES = "Copied text brought a sign here that nobody sees. Type this line again."
+         const val START = 0
+         const val FIRST_LINE = 1
+         const val MAX_LINE = 4000
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/read/TomlSource.kt b/script/compiler/src/main/kotlin/studio/script/compiler/read/TomlSource.kt
+index e330026ef..f60e00c28 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/read/TomlSource.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/read/TomlSource.kt
+@@ -14,6 +14,7 @@ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
+ import studio.kernel.Severity
+ import studio.kernel.SourceRef
++import studio.script.compiler.sem.plain
+ import java.io.IOException
+ import java.nio.file.Files
+ import java.nio.file.LinkOption
+@@ -63,13 +64,27 @@ internal interface TomlSource {
+                 val issues =
+                     result.errors().map { error ->
+                         val at = error.position()
+-                        failure(error.message.orEmpty(), SourceRef(name, at.line(), at.column()))
++                        val line = text.lines().getOrNull(at.line().dec()).orEmpty()
++                        failure(copied(line) ?: error.message.orEmpty(), SourceRef(name, at.line(), at.column()))
+                     }
+                 return Outcome.Err(issues)
+             }
+             return Outcome.Ok(ParsedToml(result))
+         }
+ 
++        /** Text from a word processor brings its own quotes and spaces, and the reader of the file calls them by number. */
++        private fun copied(line: String): String? {
++            val rest = line.replace(strings, "").substringBefore('#')
++            return when {
++                bent in rest -> "This line has bent quotes from a word processor. Type straight ones: \"\""
++                rest != rest.plain() -> "This line has a copied space that only looks like one. Type it again"
++                else -> null
++            }
++        }
++
++        private val strings = Regex("\"[^\"]*\"|'[^']*'")
++        private val bent = Regex("[“”„‟‘’‚‛]")
++
+         private fun failure(
+             message: String,
+             ref: SourceRef,
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneDate.kt b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneDate.kt
+index 7a123718b..d93aaed7d 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneDate.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneDate.kt
+@@ -16,16 +16,10 @@ internal object PhoneDate {
+         val here = StoryInstant(latest.date, from)
+         val before = from.lastBefore(latest)
+         val back = latest - before
++        if (phrase?.isClear == false) return here to unclear(phrase)
+         return when (phrase?.kind) {
+             DayWord.AGAIN -> {
+-                val far =
+-                    if (here > latest) {
+-                        "$from comes after ${latest.clock} above. For this day leave '$phrase' out. " +
+-                            "The day before is too far. Ten hours are the most to go back."
+-                    } else {
+-                        "$from is far before ${latest.clock}. Ten hours are the most to go back."
+-                    }
+-                before to far.takeIf { back > MOST_BACK }
++                before to far(phrase, here, latest).takeIf { back > MOST_BACK }
+             }
+ 
+             DayWord.NEXT -> {
+@@ -36,13 +30,29 @@ internal object PhoneDate {
+                 here to "$from is not later than ${latest.clock} above.".takeIf { here <= latest }
+             }
+ 
+-            null -> {
++            DayWord.OTHER, null -> {
+                 (if (back == NONE) here else before + DAY) to
+                     unsaid(here, latest).takeIf { back in ONE..MOST_BACK }
+             }
+         }
+     }
+ 
++    private fun unclear(phrase: DayPhrase): String =
++        "'$phrase' is no date for a phone. Write just 'the next day' or 'the same day again' between the commas, " +
++            "or take it out. Any other date begins a chapter of its own."
++
++    private fun far(
++        phrase: DayPhrase,
++        here: StoryInstant,
++        latest: StoryInstant,
++    ): String =
++        if (here > latest) {
++            "${here.clock} comes after ${latest.clock} above. For this day leave '$phrase' out. " +
++                "The day before is too far. Ten hours are the most to go back."
++        } else {
++            "${here.clock} is far before ${latest.clock}. Ten hours are the most to go back."
++        }
++
+     /** Before the sun is up the night may still belong to the day before, so its "next evening" could be either one. */
+     private fun next(
+         phrase: DayPhrase,
+@@ -54,7 +64,7 @@ internal object PhoneDate {
+         return when {
+             phrase.word == NIGHT && here.clock.minuteOfDay < DAWN && hour >= NOON -> {
+                 tomorrow to "'$phrase' could be ${tomorrow.date} or ${(tomorrow + DAY).date}. " +
+-                    "Without these words it is ${tomorrow.date}."
++                    "Write 'the next day' for the first. The second needs a chapter of its own."
+             }
+ 
+             phrase.word == ANY_HOUR || here <= latest || hour >= MORNING -> {
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneDevices.kt b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneDevices.kt
+index 47e69145a..00197b2d7 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneDevices.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneDevices.kt
+@@ -14,6 +14,7 @@ import studio.script.compiler.read.TomlSource
+ import studio.script.compiler.sem.NoteWord
+ import studio.script.compiler.sem.StoryNote
+ import studio.script.compiler.sem.StoryNotes
++import studio.script.compiler.sem.plain
+ import studio.script.model.Cast
+ import studio.script.model.story.Device
+ import studio.script.model.story.PhonesTable
+@@ -81,13 +82,13 @@ internal object PhoneDevices {
+     private fun Path.changesPhones(): Boolean =
+         letters().lineSequence().any { line ->
+             val note = if (NoteWord.PHONE.text in line) Lexer.lex(line, FIRST) as? RawLine.Note else null
+-            note != null && NoteWord.PHONE.opens(note.text.trim())
++            note != null && NoteWord.PHONE.opens(note.text.plain().trim())
+         }
+ 
+-    /** One byte is one letter here. A file that is no text is reported where it is read as a script. */
++    /** A file that is no text is reported where it is read as a script. */
+     private fun Path.letters(): String =
+         try {
+-            Files.readString(this, Charsets.ISO_8859_1)
++            Files.readAllBytes(this).decodeToString()
+         } catch (_: IOException) {
+             ""
+         }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneScript.kt b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneScript.kt
+index 25b55e3bd..856a1eb10 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneScript.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneScript.kt
+@@ -4,8 +4,12 @@ import studio.kernel.ContactId
+ import studio.script.compiler.ast.EpisodeAst
+ import studio.script.compiler.ast.Item
+ import studio.script.compiler.read.TitleSource
++import studio.script.compiler.sem.DOUBLE
+ import studio.script.compiler.sem.EventGrammar
+ import studio.script.compiler.sem.EventKinds
++import studio.script.compiler.sem.STOPS
++import studio.script.compiler.sem.plain
++import studio.script.compiler.sem.roles
+ import studio.script.model.Cast
+ import studio.script.model.ContactKind
+ import studio.script.model.groupContact
+@@ -60,9 +64,9 @@ internal class PhoneScript(
+         text: String,
+     ): String {
+         val names = names(device).ifEmpty { return text }.joinToString("|", transform = Regex::escape)
+-        return text.replace(Regex("$QUOTED|$BEGINS(?:$names)(?:(?=: \")|$TYPING)")) {
++        return text.replace(Regex("$QUOTED|$BEGINS(?:$names)(?:(?=: [$DOUBLE])|$TYPING)")) {
+             when {
+-                it.value.startsWith('"') -> it.value
++                it.value.first() in DOUBLE -> it.value
+                 it.value.endsWith(TYPING) -> YOU_TYPE
+                 else -> YOU
+             }
+@@ -77,11 +81,11 @@ internal class PhoneScript(
+         val event = grammar.classify(text)
+         val people = event.fields.people()
+         if (names(device).isEmpty() || people.none { cast.means(it, device.owner) }) return text
+-        if (event.kind == EventKinds.TYPING_START) return text.replace(people.first() + TYPING, YOU_TYPE)
++        if (event.kind == EventKinds.TYPING_START) return text.plain().replace(people.first() + TYPING, YOU_TYPE)
+         if (!event.kind.startsWith("group.")) return text
+         // All names at once and the longest first, so that a name within another one stays whole.
+         val names = people.sortedByDescending { it.length }.joinToString("|", transform = Regex::escape)
+-        return text.replace(Regex("(?<!$LETTER)(?:$names)(?!$LETTER)")) {
++        return text.plain().replace(Regex("(?<!$LETTER)(?:$names)(?!$LETTER)")) {
+             if (cast.means(it.value, device.owner)) YOU else it.value
+         }
+     }
+@@ -97,10 +101,10 @@ internal class PhoneScript(
+         const val YOU = "You"
+         const val TYPING = " is typing…"
+         const val YOU_TYPE = "$YOU are typing…"
+-        const val QUOTED = "\"[^\"]*\""
++        const val QUOTED = "[$DOUBLE][^$DOUBLE]*[$DOUBLE]"
+ 
+         /** Where a line within an answer begins, as [studio.script.compiler.sem.Beats] reads it. */
+-        const val BEGINS = "(?<=^|[·*.!?…] {1,3})"
++        const val BEGINS = "(?<=^|[·*$STOPS] {1,3})"
+ 
+         /** A vowel sign of Hindi is a mark and no letter, and it makes another name. */
+         const val LETTER = "[\\p{L}\\p{M}\\p{N}]"
+@@ -116,5 +120,3 @@ internal fun Cast.means(
+     name: String,
+     contact: ContactId,
+ ): Boolean = groupContact(name)?.id == contact
+-
+-private val roles = setOf("who", "who2", "actor", "target", "member", "members", "contact")
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/Beats.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/Beats.kt
+index e53aebee8..dca06acd3 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/Beats.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/Beats.kt
+@@ -36,7 +36,7 @@ public class Beats(
+             .joinToString("|") { Regex.escape(it) }
+     private val direct = Regex("""($aliases): "([^"]*)"( [^"]+)?""")
+     private val bare = Regex(""""([^"]*)"( [^"]+)?""")
+-    private val after = Regex("""([^"]+[.!?…]) ($aliases): "([^"]*)"""")
++    private val after = Regex("""([^"]+[$STOPS]) ($aliases): "([^"]*)"""")
+     private val later = Regex("""([^":]*\blater\b[^":]*): "([^"]*)"""")
+     private val system =
+         setOf(
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.kt
+index fa7f16b67..80507520f 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.kt
+@@ -24,11 +24,23 @@ public class EventGrammar(
+         val prefix = time.matchEntire(text)
+         val clock = prefix?.destructured?.component1()?.let { StoryClock.parse(it).getOrNull() }
+         val body = prefix?.groupValues?.last() ?: text
++        // Copied text brings other spaces. An event with one of them would be told as a line of the story.
++        val event = listOf(body, body.plain()).distinct().firstNotNullOfOrNull { read(it, clock) }
++        return event ?: EventDef(EventKinds.NARRATION, mapOf("text" to body), clock)
++    }
++
++    private fun read(
++        body: String,
++        clock: StoryClock?,
++    ): EventDef? {
+         for (rule in rules) rule.match(body, clock)?.let { return it }
+-        return EventDef(EventKinds.NARRATION, mapOf("text" to body), clock)
++        return null
+     }
+ }
+ 
++/** Whoever an event speaks of. A name of two words is the same name with any space between them. */
++internal val roles = setOf("who", "who2", "actor", "target", "member", "members", "contact")
++
+ internal class EventRule(
+     private val kind: String,
+     pattern: String,
+@@ -44,7 +56,20 @@ internal class EventRule(
+         val match = regex.matchEntire(body) ?: return null
+         val fields =
+             buildMap {
+-                for (name in names) match.groups[name]?.let { put(name, it.value) }
++                for (name in names) {
++                    match.groups[name]?.let {
++                        put(
++                            name,
++                            if (name in
++                                roles
++                            ) {
++                                it.value.plain()
++                            } else {
++                                it.value
++                            },
++                        )
++                    }
++                }
+                 if (series != null) put("series", series)
+             }
+         return EventDef(kind, fields, clock)
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt
+index 54ab314a3..c77cf1de2 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt
+@@ -18,7 +18,7 @@ public enum class NoteWord(
+     internal val read: (String, SourceRef) -> StoryNote?,
+     internal val limit: String = "",
+ ) {
+-    PHONE("PHONE", "name, from 09:00 / name, held by another name, from 09:00", ::readPhone),
++    PHONE("PHONE", "name, from 09:00 / name, held by another name, from 09:00, the next day", ::readPhone),
+     AWAY("AWAY", "09:00 to 09:20", ::readAway),
+     AWAY_END("AWAY END", "", { _, ref -> StoryNote.AwayEnd(ref) }),
+     SAME("SAME", "M0101", { words, ref -> readId(words)?.let { StoryNote.Same(it, ref) } }),
+@@ -57,7 +57,7 @@ public object NoteReader {
+         text: String,
+         ref: SourceRef,
+     ): NoteReading {
+-        val line = text.trim()
++        val line = text.plain().trim()
+         val word =
+             NoteWord.entries.firstOrNull { it.opens(line) } ?: return NoteReading(null, line, null, slip(line, ref))
+         val words = line.removePrefix(word.text).removePrefix(":").trim()
+@@ -128,13 +128,14 @@ private const val NONE = 0
+ private const val ONE_CLAUSE = 1
+ private const val TWO_CLAUSES = 2
+ private const val HELD_BY = "held by"
++private val spaces = Regex(" +")
+ private val identifier = Regex(ID)
+-private val span = Regex("""(?:from )?([0-9:.]+) ?(?:to|-|–) ?([0-9:.]+)(?:,.*)?""")
++private val span = Regex("""(?:from )?([0-9:.]+) ?(?:to|[-‑–—]) ?([0-9:.]+)(?:,.*)?""")
+ private val length = Regex("""([0-9]{1,4}) ?(?:(min|minutes?)|s|sec|seconds?)?(?:,.*)?""")
+ private val answer = Regex("""([1-9][0-9]?)(?:,.*)?""")
+ 
+ // Words for people may follow a comma, but not something that looks like the rest of the note and cannot be read.
+-private val timed = Regex("""(?:from |at )?[0-9]{1,4}(?:[:.][0-9].*| ?(?:h|am|pm|o.clock)\b.*)?""")
++private val timed = Regex("""(?:from |at )?\p{Nd}{1,4}(?: ?(?:h|am|pm|o.clock)\b.*)?|.*\p{Nd}[:.]\p{Nd}.*""")
+ private const val CHAPTER = """(?i:chapter|episode)"""
+ private val lock =
+     Regex("""($ID)(?:,(?i: opens in )$CHAPTER ([0-9]{1,2})(?:,.*)?|,(?!(?i: *opens?\b)|.*\b$CHAPTER ?[0-9]).*)?""")
+@@ -156,23 +157,35 @@ private fun readPhone(
+     words: String,
+     ref: SourceRef,
+ ): StoryNote? {
+-    val clauses = words.split(',').map(String::trim)
++    val clauses = words.split(',').map { it.replace(spaces, " ").trim() }
+     val holder =
+         clauses
+             .getOrNull(ONE_CLAUSE)
+-            ?.takeIf { it.startsWith(HELD_BY) }
+-            ?.removePrefix(HELD_BY)
++            ?.takeIf(::isHeld)
++            ?.drop(HELD_BY.length)
+             ?.trim()
+     val said = clauses.drop(if (holder == null) ONE_CLAUSE else TWO_CLAUSES)
+-    val hour = said.firstOrNull().orEmpty()
++    val hour = said.firstOrNull().orEmpty().lowercase()
+     val from = clock(hour.removePrefix("from "))
+-    // An hour in the wrong place, or a date without one, would leave the clock where it is without a word.
+-    val astray = said.any { DayPhrase.read(it) != null || timed.matches(it) }
+-    if (clauses.first().isEmpty() || holder?.isEmpty() == true || said.any { it.startsWith(HELD_BY) }) return null
++    // An hour in the wrong place, or one of the three forms without one, would leave the clock where it is without a word.
++    val dated = said.mapNotNull(DayPhrase::read).any { it.kind != DayWord.OTHER }
++    val astray = dated || said.any { timed.matches(it.lowercase()) }
++    if (clauses.first().isEmpty() || holder?.isEmpty() == true || said.any(::isHeld)) return null
+     if (from == null && (astray || hour.startsWith("from "))) return null
+-    return StoryNote.Phone(clauses.first(), from, ref, said.getOrNull(ONE_CLAUSE)?.let(DayPhrase::read), holder)
++    val days = days(said.drop(ONE_CLAUSE))
++    return StoryNote.Phone(clauses.first(), from, ref, days.firstOrNull(), holder).takeIf { days.size <= ONE }
+ }
+ 
++private fun isHeld(clause: String): Boolean = clause.startsWith(HELD_BY, ignoreCase = true)
++
++/** Words for people may stand between the hour and its date. Behind them "the next town" is one of theirs. */
++private fun days(clauses: List<String>): List<DayPhrase> =
++    clauses
++        .withIndex()
++        .mapNotNull { (place, words) ->
++            DayPhrase.read(words)?.takeIf { place == NONE || it.isClear || it.kind == DayWord.OTHER }
++        }.distinct()
++
+ private fun clocks(words: String): Pair<StoryClock, StoryClock>? {
+     val (from, to) = span.matchEntire(words)?.destructured ?: return null
+     return clock(from)?.let { start -> clock(to)?.let { start to it } }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/Quotes.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/Quotes.kt
+index a361594c6..7138741e1 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/Quotes.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/Quotes.kt
+@@ -1,12 +1,26 @@
+ package studio.script.compiler.sem
+ 
+-private const val DOUBLE = "\"“”„‟"
++/** The double quotes of every keyboard and writing tool. */
++internal const val DOUBLE = "\"“”„‟"
++
++/** What ends a sentence, in Hindi too. */
++internal const val STOPS = ".!?…।"
+ private const val PAIR = 2
+ private const val ONE = 1
+ 
+ /** Letter for letter the same, with straight double quotes. A keyboard bends them as it likes, and they mean the same. */
+ internal fun String.straight(): String = String(CharArray(length) { if (this[it] in DOUBLE) '"' else this[it] })
+ 
++/** The same with the space of the keyboard in place of any other one, which copied text brings and nobody sees. */
++internal fun String.plain(): String = replace(space, " ")
++
++/** [plain] in what is told. What stands between double quotes is said, and stays to the last space. */
++internal fun String.plainAroundSpeech(): String =
++    replace(speech) { if (it.value.first() in DOUBLE) it.value else it.value.plain() }
++
++private val speech = Regex("[$DOUBLE][^$DOUBLE]*[$DOUBLE]?|[^$DOUBLE]+")
++private val space = Regex("\\p{Z}")
++
+ /** What stands between the double quotes at both ends, or null. */
+ internal fun String.unquoted(): String? =
+     takeIf { it.length >= PAIR && it.first() in DOUBLE && it.last() in DOUBLE }?.drop(ONE)?.dropLast(ONE)
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNote.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNote.kt
+index 1addf3d43..171ec5c63 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNote.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNote.kt
+@@ -125,41 +125,87 @@ public sealed interface Way {
+     public data object Other : Way
+ }
+ 
+-/** The date a PHONE note means, by the words right after its hour. Any other words there are for people. */
++/** The date a PHONE note means, by the words behind its hour. Any other words there are for people. */
+ public data class DayPhrase(
+     val kind: DayWord,
+     val word: String,
+ ) {
+     override fun toString(): String = kind.form.replace("%s", word)
+ 
++    /** "The next week" is no date for a clock, and nobody knows whether "the next town" is meant for one. */
++    internal val isClear: Boolean
++        get() = time.matches(word) || (kind in listOf(DayWord.AGAIN, DayWord.LATER) && moment.matches(word))
++
+     internal companion object {
+-        /** A capital, a second space, a full stop or a missing "the" leaves the date as clear as it was. */
++        /** A capital, a second space, a full stop, a missing "the" or "tomorrow" leaves the date as clear as it was. */
+         fun read(clause: String): DayPhrase? {
+             val said =
+                 clause
+                     .lowercase()
+                     .replace(spaces, " ")
+                     .removeSuffix(".")
++                    .replace(following, "the next")
++                    .replace(tomorrow) { "the next ${it.groupValues.last().ifEmpty { "day" }}" }
+                     .replace(bare, "$1the $2 $3")
+             return DayWord.entries.firstNotNullOfOrNull { kind ->
+-                kind.words.matchEntire(said)?.let { DayPhrase(kind, it.groupValues.last()) }
++                kind.words.matchEntire(said)?.let { found ->
++                    DayPhrase(kind, if (kind == DayWord.OTHER) clause else found.groupValues.last(String::isNotEmpty))
++                }
+             }
+         }
+ 
+         private val spaces = Regex("\\s+")
++        private val time = Regex(TIME)
++
++        /** They go back or on within a day, and no day has two of them to choose from. */
++        private val moment = Regex("hour|minute|moment|time")
++        private val following = Regex("^(on )?(the )?following\\b|^on the next\\b")
++        private val tomorrow = Regex("^tomorrow\\b(?: ($TIME)\\b)?")
+ 
+         /** "Next door" is no date. */
+-        private val bare = Regex("^(later )?(same|next) (day|morning|noon|afternoon|evening|night)\\b")
++        private val bare = Regex("^(later )?(same|next) ($TIME)\\b")
+     }
+ }
+ 
++private const val BEHIND = """(?:[^\p{L}\p{M}\p{N}'’-].*)?"""
++private const val TIME = "day|dawn|sunrise|morning|noon|midday|afternoon|dusk|sunset|evening|night|midnight"
++
++private const val LONG = "week|weekend|fortnight|month|year|(?:mon|tues|wednes|thurs|fri|satur|sun)day"
++private const val MONTH =
++    "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|" +
++        "oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
++private const val NTH = "\\d{1,2}(?:st|nd|rd|th)?"
++
++/**
++ * What names a date and is none of the three forms: a step in days, a day of the calendar, one of the three behind words
++ * for people, "at home the next day", or the next day in Hindi. It is a whole clause, so "the day before the wedding" is
++ * for people.
++ */
++private const val DATE =
++    ".* (?:the next (?:$TIME)|tomorrow|the same (?:$TIME) again|later the same (?:$TIME))|" +
++        "(?:on |in )?(?:the |a |an )?(?:" +
++        "(?:next|coming|last|previous) (?:$LONG)|(?:last|previous) (?:$TIME)|yesterday(?: (?:$TIME))?|" +
++        "(?:$TIME) (?:before|after)(?: tomorrow| yesterday)?|" +
++        "(?:[a-z0-9]+ )?(?:day|night|week|month|year)s? (?:later|earlier|ago|before|after)|" +
++        "$NTH (?:of )?$MONTH(?:,? \\d{4})?|$MONTH $NTH(?:,? \\d{4})?)|" +
++        "(?:अगले|अगली|agle|agli) [\\p{L}\\p{M}]+|कल|kal"
++
+ public enum class DayWord(
+     internal val form: String,
+ ) {
+     AGAIN("the same %s again"),
+     NEXT("the next %s"),
+     LATER("later the same %s"),
++
++    /** A date that this note cannot set. */
++    OTHER("%s"),
+     ;
+ 
+-    internal val words: Regex = Regex(form.replace("%s", """(\p{L}+)"""))
++    /** Whatever follows a time of day, "the next day at home" says when it is. */
++    internal val words: Regex =
++        if (form == "%s") {
++            Regex("($DATE)")
++        } else {
++            Regex(form.replace("%s", "($TIME)") + BEHIND + "|" + form.replace("%s", """([\p{L}\p{M}]+)"""))
++        }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/FlashbackFormsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/FlashbackFormsTest.kt
+new file mode 100644
+index 000000000..1b4601c20
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/FlashbackFormsTest.kt
+@@ -0,0 +1,97 @@
++package studio.script.compiler
++
++import org.junit.Rule
++import org.junit.Test
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.script.compiler.emit.Emitter
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++
++/** P52.11: how a writer turns the clock back, on this phone and on another, inside a chapter and between two. */
++@Suppress("MagicNumber")
++internal class FlashbackFormsTest {
++    @get:Rule
++    val rig = PhoneRig()
++
++    private val evening = "# PHONE: Ash, from 21:00\n@ Kit\n21:05 Kit: Look.\n"
++    private val early = "@ Kit\n16:01 Kit: Early.\n"
++    private val end = "! Later"
++
++    /** What `NEEDS.md` counts five times. Up to ten hours, over midnight, also behind a flag, and the evening goes on after it. */
++    @Test
++    fun onAnotherPhoneInsideAChapter() {
++        fun kit(from: String) = "# PHONE: Kit, from $from, the same day again\n@ Ash\n* Rain falls.\n"
++        val back = "# PHONE: Ash, from 21:10\n@ Kit\n21:11 Kit: Now.\n$end"
++        assertEquals(emptyList(), rig.errors(evening + kit("16:00") + back))
++        assertEquals(emptyList(), rig.errors(evening + kit("11:05") + back))
++        assertEquals(
++            emptyList(),
++            rig.errors("$evening${PhoneRig.REPLY}% IF SEEN | yes\n${kit("16:00")}% END\n@ Kit\n21:11 Kit: Now.\n$end"),
++        )
++        assertClock(5, "Ten hours are the most", rig.errors(evening + kit("11:04") + back))
++    }
++
++    /** The first line of a chapter says its date, so a phone that has shown nothing later may lie a year back. */
++    @Test
++    fun onAnotherPhoneInALaterChapter() {
++        assertEquals(emptyList(), chapters("# PHONE: Kit, from 16:00\n@ Ash\n16:01 Ash: Early.\n$end", "1 Jan 2029"))
++    }
++
++    /** A day in place of the minute: old messages come back on the same phone, whatever hour it is. */
++    @Test
++    fun asOldMessagesOnTheSamePhone() {
++        for (day in listOf("31 Dec 2028", "1 Jan 2030")) {
++            val old = "@ Nana\n$day Nana: Early.\n$day ME: Yes.\n"
++            assertEquals(emptyList(), rig.errors("$evening${old}21:11 Nana: Now.\n$end"))
++            assertEquals(emptyList(), chapters("# PHONE: Ash, from 09:00\n${old}09:01 Nana: Now.\n$end", "2 Jan 2030"))
++        }
++    }
++
++    /** Lived through once more, with its hours, the phone from then is another phone of the same person. */
++    @Test
++    fun asAnOlderPhoneOfTheSamePerson() {
++        val phones =
++            listOf("ash" to "ash", "then" to "ash", "kit" to "kit").joinToString("") { (id, owner) ->
++                "[[phone]]\nid = \"$id\"\nowner = \"$owner\"\n"
++            }
++        val then = "# PHONE: then, from 16:00, the same day again\n$early"
++        val back = "# PHONE: Ash, from 21:10\n@ Kit\n21:11 Kit: Now.\n$end"
++        assertEquals(emptyList(), rig.errors(evening + then + back, phones))
++    }
++
++    /** Decision 55. What it has shown it has shown, by any words, in this chapter and in the next. */
++    @Test
++    fun neverWithItsHoursOnTheSamePhone() {
++        val again = "# PHONE: Ash, from 16:00, the same day again\n$early$end"
++        assertClock(5, "has already shown 21:05", rig.errors(evening + again))
++        val visit = "# PHONE: Kit, from 21:10\n@ Ash\n21:11 Ash: Now.\n"
++        assertClock(8, "has already shown 21:05", rig.errors(evening + visit + again))
++        for (day in listOf("1 Jan 2030", "1 Jan 2029")) {
++            val next = chapters("# PHONE: Ash, from 16:00\n$early$end", day)
++            assertClock(2, "has already shown 21:05", next)
++            assertEquals("seasons/s1/e2.story", next.single().ref?.file)
++            assertContains(next.single().message, "in seasons/s1/e1.story:4", message = "It stands a chapter back")
++        }
++    }
++
++    private fun chapters(
++        second: String,
++        day: String,
++    ): List<Problem> =
++        Emitter
++            .prepare(rig.chapters(evening + end, "= EP 2 | Two | $day | Again.\n$second"), CompileOptions())
++            .compilation.problems
++            .filter { it.severity == Severity.ERROR }
++
++    private fun assertClock(
++        line: Int,
++        words: String,
++        problems: List<Problem>,
++    ) {
++        val problem = problems.firstOrNull()
++        assertEquals(ProblemCode.STORY_PHONE_CLOCK to line, problem?.code to problem?.ref?.line, "$problems")
++        assertContains(problem?.message.orEmpty(), words)
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PastedTextTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PastedTextTest.kt
+new file mode 100644
+index 000000000..1647fa2ec
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PastedTextTest.kt
+@@ -0,0 +1,251 @@
++package studio.script.compiler
++
++import org.junit.Rule
++import org.junit.Test
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.script.compiler.PhoneRig.Companion.MORNING
++import studio.script.compiler.emit.Emitter
++import studio.script.compiler.read.TitleSource
++import studio.script.compiler.sem.plain
++import studio.script.model.ir.Body
++import studio.script.model.ir.Op
++import studio.script.model.story.PhonesTable
++import studio.script.model.story.StoryEvents
++import java.nio.file.Files
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++
++/** A chapter that was written in a word processor and copied: other spaces, other quotes, long dashes, signs nobody sees. */
++@Suppress("MagicNumber")
++internal class PastedTextTest {
++    @get:Rule
++    val rig = PhoneRig()
++
++    private val script =
++        """
++        # PHONE: Ash, from 09:00
++        @ GROUP · Crew
++        09:01 Kit: Look.
++        * Ash is typing…
++        * 09:02 · Ash added Kit
++        ? Reply
++        - [ok] Yes => You wait. Ash: “Coming.” · Kit is typing… {SEEN}
++        - [x] No => Kit: “Pity.” You wait.
++        % IF SEEN | yes
++        09:03 Kit: Good.
++        % END
++        # PHONE: Kit, held by Nana, from 09:20, the next day
++        # AWAY: 09:00 to 09:10
++        @ Ash
++        01 Jan 2030 Ash: Old.
++        09:06 Ash: Coming.
++        # AWAY END
++        @ Ash
++        09:21 Ash: Now.
++        ! 09:30 · Ash: Up?
++        """.trimIndent()
++
++    private fun rows(
++        written: String,
++        cast: String? = null,
++    ): List<Any> {
++        val pack = rig.played(written, cast = cast).second
++        return (pack.ops + pack.interactions.flatMap { asked -> asked.options.flatMap { it.outcome } }).mapNotNull {
++            when (it) {
++                is Op.Say -> listOf(it.from.value, (it.body as Body.Text).text, "${it.at?.date}, ${it.at?.clock}")
++                is Op.Sys -> listOf(it.event, "${it.at?.date}, ${it.at?.clock}")
++                is Op.Lock -> listOf(it.text, "${it.at?.date}, ${it.at?.clock}")
++                is Op.Narrate -> it.beats
++                else -> null
++            }
++        }
++    }
++
++    /** Every space of the notes, marks, headings, events, answers and minutes, one kind after the other. */
++    @Test
++    fun everySpaceIsASpace() {
++        val right = rows(script)
++        assertEquals(14, right.size, right.joinToString("\n"))
++        for (space in listOf("\u00a0", "\u202f", "\u2009", "\u2007", "\u3000")) {
++            assertEquals(right, rows(script.replace(" ", space)), "U+%04X".format(space.single().code))
++        }
++    }
++
++    /** Whichever space it is that does not break, also the one within a name, the chapter stays the same but for it. */
++    @Test
++    fun eachSpaceAloneIsASpace() {
++        val cast =
++            "contacts = [{ id = 'self', name = 'ME', kind = 'ME' }, { id = 'ash', name = 'Asha Rao' }, " +
++                "{ id = 'kit', name = 'Kit Rao' }, { id = 'nana', name = 'Nana' }]\n" +
++                "threads = [{ id = 'crew', written = 'GROUP · Crew', title = 'Crew', kind = 'GROUP', host = 'chat', " +
++                "members = ['self', 'ash', 'kit', 'nana'] }]"
++        val named = script.replace("Ash", "Asha Rao").replace("Kit", "Kit Rao")
++        val right = rows(named, cast)
++        for (place in named.indices.filter { named[it] == ' ' }) {
++            val copied = named.replaceRange(place, place.inc(), "\u00a0")
++            val line = copied.lines().first { '\u00a0' in it }
++            assertEquals(right.joinToString("\n"), rows(copied, cast).joinToString("\n").plain(), line)
++        }
++    }
++
++    /** The one note of a chapter, or its first line, is all that has such a space. */
++    @Test
++    fun oneSpaceAloneIsASpace() {
++        val (title, _) = rig.played("#\u00a0PHONE: Ash, from 09:00\n@ Kit\n09:01 Kit: Look.\n! Later")
++        assertEquals(
++            listOf("ash"),
++            PhonesTable.TABLE
++                .of(title)
++                ?.devices
++                .orEmpty()
++                .map { it.owner.value },
++        )
++        val first = rig.source("$MORNING! Later")
++        val script = first.titleDir.resolve("seasons/s1/e1.story")
++        Files.writeString(script, Files.readString(script).replace("1 Jan 2030", "1\u00a0Jan 2030"))
++        assertEquals(emptyList(), problems(first).filter { it.severity == Severity.ERROR })
++    }
++
++    /** Nobody can delete what he does not see, so he is told to type the line again. */
++    @Test
++    fun aSignThatNobodySeesIsToldAtItsLine() {
++        for (sign in listOf("\u200b", "\u00ad", "\u200e", "\ufeff")) {
++            val fault = rig.errors("$MORNING# PHONE: Kit, held$sign by Nana, from 09:20\n@ Ash\n! Later").single()
++            assertEquals(ProblemCode.PARSE_TEXT_ZERO_WIDTH to 5, fault.code to fault.ref?.line)
++            assertContains(fault.message, "Type this line again")
++        }
++    }
++
++    /** A sentence of Hindi ends with its own stroke, and somebody speaks behind it. */
++    @Test
++    fun aStrokeEndsASentenceToo() {
++        val told = "वह रुकी।"
++        val (_, pack) =
++            rig.played("$MORNING? Reply\n- [ok] हाँ => $told Ash: “हाँ।”\n- [ok] ना => $told Kit: “ना”\n! Later")
++        val said =
++            pack.interactions.single().options.map { option ->
++                option.outcome.map {
++                    if (it is Op.Say) {
++                        "${it.from}: ${(it.body as Body.Text).text}"
++                    } else {
++                        (it as Op.Narrate)
++                            .beats
++                            .single()
++                    }
++                }
++            }
++        assertEquals(listOf(listOf(told, "self: हाँ।"), listOf(told, "kit: ना")), said)
++        val nana = "[[phone]]\nid = \"ash\"\nowner = \"ash\"\nguests = [\"nana\"]\n"
++        val guest = MORNING.replace("PHONE: Ash", "PHONE: Nana")
++        val script = "$guest? Reply\n- [ok] हाँ => $told Nana: “हाँ।”\n- [ok] ना => $told\n! Later"
++        val fault = rig.errors(script, nana).single()
++        assertEquals(ProblemCode.STORY_PHONE_UNSURE to 5, fault.code to fault.ref?.line)
++    }
++
++    /** What stands in a message, a story line or a label is the writer's to the last space. */
++    @Test
++    fun theWordsOfTheStoryKeepTheirSpaces() {
++        val (_, pack) =
++            rig.played(
++                "${MORNING}09:02 Kit: 10\u00a0km.\n* You walk 10\u00a0km.\n* Reminder · \"Walk 10\u00a0km\"\n! Later",
++            )
++        val said = pack.ops.filterIsInstance<Op.Say>().map { (it.body as Body.Text).text }
++        assertEquals(listOf("Look.", "10\u00a0km."), said)
++        assertEquals(listOf("You walk 10\u00a0km."), pack.ops.filterIsInstance<Op.Narrate>().flatMap { it.beats })
++        val label = pack.ops.filterIsInstance<Op.Sys>().map { it.event.fields["label"] }
++        assertEquals(listOf<String?>("Walk 10\u00a0km"), label)
++        val answer = "Ash:\u00a0“10\u00a0km.” · Kit: \"Only 10\u00a0km?\""
++        val (_, asked) = rig.played("$MORNING? Reply\n- [ok] Yes => $answer\n- [ok] No => You wait.\n! Later")
++        val outcome =
++            asked.interactions
++                .single()
++                .options
++                .first()
++                .outcome
++        val replies = outcome.filterIsInstance<Op.Say>().map { (it.body as Body.Text).text }
++        assertEquals(listOf("10\u00a0km.", "Only 10\u00a0km?"), replies)
++    }
++
++    /** The owner of the phone, in the pairs of quotes that a keyboard, Word and a German Word make. */
++    @Test
++    fun anyDoubleQuotesHoldSpeech() {
++        for ((open, close) in listOf("\"" to "\"", "“" to "”", "”" to "”", "„" to "“", "“" to "\"")) {
++            fun quoted(words: String) = "$open$words$close"
++            val answer = "Ash: ${quoted(
++                "I do.",
++            )} · Kit: ${quoted("She wrote. Ash is typing… Ash: no")} · Ash is typing…"
++            val (_, pack) =
++                rig.played("$MORNING? Reply\n- [ok] Yes => $answer\n- [ok] No => You wait.\n! Later")
++            val told =
++                pack.interactions
++                    .single()
++                    .options
++                    .first()
++                    .outcome
++            val said = told.filterIsInstance<Op.Say>().map { it.from.value to (it.body as Body.Text).text }
++            assertEquals(listOf("self" to "I do.", "kit" to "She wrote. Ash is typing… Ash: no"), said, open + close)
++            assertEquals(listOf(mapOf("me" to "You")), told.filterIsInstance<Op.Sys>().map { it.event.fields })
++        }
++    }
++
++    @Test
++    fun anyDashStandsBetweenTwoHours() {
++        for (dash in listOf("-", "–", "—", "\u2011", " – ", " — ", " to ")) {
++            val away = "# AWAY: 09:00${dash}09:05\n@ Kit\n09:01 Kit: Look.\n# AWAY END\n@ Kit\n09:11 Kit: Now.\n! Later"
++            assertEquals(emptyList(), rig.errors("# PHONE: Ash, from 09:10\n$away"), dash)
++        }
++    }
++
++    /** A capital, two spaces or the digits of Hindi: the hour and the holder count, or the note is refused. */
++    @Test
++    fun nothingInANoteIsPassedOverInSilence() {
++        fun change(note: String) =
++            rig
++                .played("$MORNING# PHONE: Kit, $note\n@ Ash\n! Later")
++                .second.ops
++                .filterIsInstance<Op.Sys>()
++                .single { it.event.kind == StoryEvents.HANDOVER }
++                .let { it.event.fields["holder"] to it.at?.clock.toString() }
++        for (note in listOf(
++            "From 09:20",
++            "from  09:20",
++            "FROM 09.20",
++        )) {
++            assertEquals("kit" to "09:20", change(note), note)
++        }
++        for (note in listOf("Held by Ash, from 09:20", "held  by  Ash,from 09:20")) {
++            assertEquals("ash" to "09:20", change(note), note)
++        }
++        for (hour in listOf("\u0966\u096f:\u0968\u0966", "from \u0966\u096f:\u0968\u0966", "09:20 sharp")) {
++            val fault = rig.errors("$MORNING# PHONE: Kit, $hour\n@ Ash\n! Later").first()
++            assertEquals(ProblemCode.BIND_INVALID to 5, fault.code to fault.ref?.line, hour)
++        }
++    }
++
++    /** The reader of a toml file knows a sign it did not expect by its number only. */
++    @Test
++    fun aCopiedSignInAFileIsCalledByItsName() {
++        val ash = "[[phone]]\nid = \"ash\"\n"
++        for ((line, words) in listOf(
++            "owner = “ash”" to "bent quotes",
++            "owner = \"ash”" to "bent quotes",
++            "owner = ‘ash’" to "bent quotes",
++            "owner\u00a0= \"ash\"" to "copied space",
++        )) {
++            val fault = rig.errors("$MORNING! Later", "$ash$line\n").first()
++            assertEquals(ProblemCode.PARSE_TOML to 3, fault.code to fault.ref?.line, line)
++            assertContains(fault.message, words, message = line)
++        }
++        val name = "names = { kit = \"K “the\u00a0cat” B\" }"
++        assertEquals(emptyList(), rig.errors("$MORNING! Later", "${ash}owner = \"ash\"\n$name\n"))
++        val broken = rig.errors("$MORNING! Later", "${ash}owner = \"“ash”\" x\n").first().message
++        assertContains(broken, "Unexpected", message = "What is quoted is not what is wrong here")
++        val bare = rig.errors("$MORNING! Later", "${ash}owner = ash # “the one”\n").first().message
++        assertContains(bare, "Unexpected", message = "What stands behind a # is not what is wrong here")
++    }
++
++    private fun problems(source: TitleSource): List<Problem> =
++        Emitter.prepare(source, CompileOptions()).compilation.problems
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneClockTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneClockTest.kt
+index 575bd6c51..212c73d7b 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneClockTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneClockTest.kt
+@@ -36,10 +36,112 @@ internal class PhoneClockTest {
+         assertClock(5, "Ten hours are the most", rig.errors(taken("from 17:31, the same evening again")))
+     }
+ 
++    private fun day(words: String) =
++        rig
++            .played(taken("from 18:00, $words"))
++            .second
++            .said()
++            .last()
++            .substringBefore(",")
++
++    /** However a writer puts it, the date is the one he means. */
++    @Test
++    fun theNextDayHasManyWords() {
++        for (words in listOf(
++            "the next day at home",
++            "the next day – at home",
++            "the next evening; at home",
++            "in the kitchen, the next day",
++            "in the kitchen, with Kit, next morning.",
++            "tomorrow",
++            "Tomorrow evening",
++            "the following day",
++            "on the next day",
++            "tomorrow, in the kitchen",
++        )) {
++            assertEquals("2 Jan 2030", day(words), words)
++        }
++    }
++
++    @Test
++    fun wordsThatNameNoDateGoBy() {
++        for (words in listOf(
++            "in the next room",
++            "next door",
++            "the next day's work",
++            "in the kitchen, the next room",
++            "in the kitchen, later the same day",
++            "the day before the wedding",
++            "two hours later",
++            "the last week of school",
++            "10 marbles",
++        )) {
++            assertEquals("1 Jan 2030", day(words), words)
++        }
++    }
++
++    /** What a note cannot set is told, whatever stands before it. */
++    @Test
++    fun aDateIsNeverPassedOver() {
++        for (words in listOf(
++            "the next week",
++            "the next town",
++            "the next \u0938\u0941\u092c\u0939",
++            "next week",
++            "on next Monday",
++            "the day after",
++            "the day after tomorrow",
++            "two days later",
++            "in the kitchen, a week later",
++            "yesterday",
++            "last night",
++            "3 Jan 2030",
++            "January 3rd",
++            "at home the next day",
++            "at home the same evening again",
++            "later the same week",
++            "अगले दिन",
++            "agli subah",
++        )) {
++            val fault = rig.errors(taken("from 18:00, $words"))
++            assertClock(5, "'${words.removePrefix("in the kitchen, ")}' is no date for a phone", fault)
++        }
++    }
++
++    @Test
++    fun oneNoteHasOneDate() {
++        assertClock(5, "'the next year' is no date", rig.errors(taken("from 18:00, the following year")))
++        assertClock(5, "is no date for a phone", rig.errors(taken("from 09:05, the same kitchen again")))
++        assertEquals(emptyList(), rig.errors(taken("from 09:05, the same hour again")))
++        val twice = rig.errors(taken("from 18:00, the next day, later the same day")).first()
++        assertEquals(ProblemCode.BIND_INVALID to 5, twice.code to twice.ref?.line)
++        assertClock(5, "far before", rig.errors(taken("from 07:00, the same day again at home")))
++    }
++
++    /** At half past midnight "tomorrow morning" is what "the next morning" is, and never the day behind it without a word. */
++    @Test
++    fun tomorrowIsWhatTheNextDayIs() {
++        fun night(note: String) =
++            "# PHONE: Ash, from 00:10\n@ Kit\n00:30 Kit: Look.\n# PHONE: Kit, $note\n@ Ash\n07:01 Ash: Now.\n! Later"
++        val days =
++            listOf("tomorrow morning" to "1 Jan 2030", "the next morning" to "1 Jan 2030", "tomorrow" to "2 Jan 2030")
++        for ((words, day) in days) {
++            val said = rig.played(night("from 07:00, $words")).second.said()
++            assertEquals(day, said.last().substringBefore(","), words)
++        }
++        assertClock(5, "could be 1 Jan 2030 or 2 Jan 2030", rig.errors(night("from 20:00, tomorrow evening")))
++    }
++
+     /** The words need the hour, or the clock would not know where to go. */
+     @Test
+     fun aPhraseWithoutItsHourIsRefused() {
+-        for (words in listOf("the same morning again", "the next day", "the same morning, from 09:05")) {
++        for (words in listOf(
++            "the same morning again",
++            "the next day",
++            "the same morning, from 09:05",
++            "around 09:20",
++            "in the kitchen at 09.20",
++        )) {
+             val fault =
+                 rig
+                     .errors(
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneCutAttackTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneCutAttackTest.kt
+index 31c595995..2fa99511d 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneCutAttackTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneCutAttackTest.kt
+@@ -2,9 +2,13 @@ package studio.script.compiler
+ 
+ import org.junit.Rule
+ import org.junit.Test
++import studio.kernel.Severity
++import studio.script.compiler.emit.Emitter
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.Op
++import studio.script.model.pack.PackCodec
+ import kotlin.test.assertEquals
++import kotlin.test.assertFalse
+ 
+ /** P52.10: the owner becomes You on the own phone, and nobody else does. */
+ @Suppress("MagicNumber")
+@@ -77,4 +81,56 @@ internal class PhoneCutAttackTest {
+                 .single()
+         assertEquals(words, (said.body as Body.Text).text)
+     }
++
++    /** Most writing tools bend the quotes, and every other name may speak in them. */
++    @Test
++    fun theOwnerSpeaksInBentQuotesToo() {
++        val (_, pack) =
++            rig.played(
++                PhoneRig.MORNING + "? Reply\n- [ok] Yes => Ash: “Good.”\n- [ok] No => Kit: “No.”\n! Later",
++            )
++        val said =
++            pack.interactions
++                .single()
++                .options
++                .map { it.outcome.filterIsInstance<Op.Say>().map { say -> say.from.value } }
++        assertEquals(listOf(listOf("self"), listOf("kit")), said, "His own reply is read out as a line of the story")
++    }
++
++    /** The words between bent quotes are the words of the story as well. */
++    @Test
++    fun whatStandsBetweenBentQuotesStaysAsWritten() {
++        val words = "She wrote. Ash is typing… all day"
++        val (_, pack) =
++            rig.played(PhoneRig.MORNING + "? Reply\n- [ok] Yes => Kit: “$words”\n- [ok] No => Kit: “No.”\n! Later")
++        val said =
++            pack.interactions
++                .single()
++                .options
++                .first()
++                .outcome
++                .filterIsInstance<Op.Say>()
++                .single()
++        assertEquals(words, (said.body as Body.Text).text)
++    }
++
++    /** The player holds the phone for her, so nobody on it can see her type. */
++    @Test
++    fun aGuestIsNotSeenTyping() {
++        val ash = "[[phone]]\nid = \"ash\"\nowner = \"ash\"\nguests = [\"nana\"]\n"
++        val script = PhoneRig.MORNING.replace("PHONE: Ash", "PHONE: Nana") + "* Nana is typing…\n! Later"
++        val typing =
++            Emitter.prepare(rig.source(script, ash), CompileOptions()).let { title ->
++                val told = title.compilation.problems.filter { it.severity == Severity.ERROR }
++                told.map { it.ref?.line } to
++                    PackCodec.V1.decode(title.files["s1/e01.pack"] ?: byteArrayOf()).getOrNull()
++            }
++        val shown =
++            typing.second
++                ?.ops
++                .orEmpty()
++                .filterIsInstance<Op.Sys>()
++                .map { it.event.fields }
++        assertFalse(mapOf("who" to "Nana") in shown, "The chat says 'Nana is typing…' to Nana herself")
++    }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneDateAttackTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneDateAttackTest.kt
+index 916f871ff..59c2045b0 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneDateAttackTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneDateAttackTest.kt
+@@ -71,4 +71,29 @@ internal class PhoneDateAttackTest {
+         val problems = Emitter.prepare(rig.chapters("$MORNING! Later", second), CompileOptions()).compilation.problems
+         assertEquals(emptyList(), problems.filter { it.severity == Severity.ERROR })
+     }
++
++    /** Copied text brings spaces that do not break. Nobody sees one, and the chapter goes on under the wrong date or hour. */
++    @Test
++    fun aSpaceThatDoesNotBreakIsASpace() {
++        fun taken(note: String) =
++            assertNotNull(
++                rig
++                    .played(taken("17:30", note) + "\n")
++                    .second.ops
++                    .filterIsInstance<Op.Sys>()
++                    .last { it.event.kind == StoryEvents.HANDOVER }
++                    .at,
++            ).let { "${it.date}, ${it.clock}" }
++        assertEquals("2 Jan 2030, 18:00", taken("from 18:00, the\u00a0next day"))
++        assertEquals("1 Jan 2030, 18:00", taken("from\u00a018:00"))
++    }
++
++    /** "End the note with 'the same day again'" is what the refusal says, and then it says so again. */
++    @Test
++    fun whoeverDoesWhatTheRefusalSaysIsDone() {
++        val note = "from 09:05, in the kitchen"
++        val told = rig.errors(taken("17:30", note)).single().message
++        assertContains(told, "End the note with 'the same day again'")
++        assertEquals(emptyList(), rig.errors(taken("17:30", "$note, the same day again")).map { it.message })
++    }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFileAttackTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFileAttackTest.kt
+index 2d49ee861..6db65566b 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFileAttackTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFileAttackTest.kt
+@@ -47,4 +47,11 @@ internal class PhoneFileAttackTest {
+     fun somebodyMayBeHiddenUnderAnotherName() {
+         assertEquals(emptyList(), faults("${ash}names = { kit = \"Nana\" }\n"))
+     }
++
++    /** The first answer to "Ash" offers hyphens, and the second one refuses them: he corrects the same line twice. */
++    @Test
++    fun aWrongIdIsNotAnsweredWithAnotherWrongForm() {
++        val fault = faults("[[phone]]\nid = \"Ash\"\nowner = \"ash\"\n").single()
++        assertFalse("hyphen" in fault.message || "gate-cam" in fault.message, fault.message)
++    }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneGuardsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneGuardsTest.kt
+index d78cd85a5..5ff1bc984 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneGuardsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneGuardsTest.kt
+@@ -3,13 +3,19 @@ package studio.script.compiler
+ import org.junit.Rule
+ import org.junit.Test
+ import studio.kernel.ProblemCode
++import studio.kernel.ThreadId
+ import studio.script.compiler.PhoneRig.Companion.MORNING
+ import studio.script.compiler.PhoneRig.Companion.REPLY
++import studio.script.compiler.bind.Overrides
+ import studio.script.compiler.emit.Emitter
++import studio.script.compiler.lower.SameMessages
+ import studio.script.compiler.read.ManifestReader
++import studio.script.compiler.resolve.SeasonAssembler
+ import studio.script.model.ThreadKind
++import studio.script.model.ir.Body
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.OpContext
++import studio.script.model.ir.Target
+ import studio.script.model.story.PhoneTurns
+ import studio.script.model.story.StoryEvents
+ import java.nio.file.Files
+@@ -121,4 +127,101 @@ internal class PhoneGuardsTest {
+             assertContains(lived.message, "while the phone lies away")
+         }
+     }
++
++    /** P52.10. "Ash Kumar" is not "You Kumar", and what stands between quotes is nobody's name. */
++    @Test
++    fun aNameThatBeginsLikeTheOwnersStaysWhole() {
++        val cast =
++            """
++            contacts = [
++                { id = 'self', name = 'ME', kind = 'ME' },
++                { id = 'ash', name = 'Ash' },
++                { id = 'kumar', name = 'Ash Kumar' },
++            ]
++            threads = [{ id = 'home', written = 'GROUP · Home', title = 'Home', kind = 'GROUP', host = 'chat', members = ['ash', 'kumar'] }]
++            """
++        val words = "She wrote. Ash is typing… all day"
++        val (_, pack) =
++            rig.played(
++                "# PHONE: Ash, from 09:00\n@ GROUP · Home\n* Ash removed Ash Kumar\n* Ash added Ash Kumar\n" +
++                    "? Reply\n- [ok] Yes => Ash Kumar: \"$words\"\n- [ok] No => Ash Kumar: \"No.\"\n$end",
++                cast = cast,
++            )
++        val row = mapOf("actor" to "You", "target" to "Ash Kumar")
++        assertEquals(listOf(row, row), pack.ops.filterIsInstance<Op.Sys>().map { it.event.fields })
++        val said =
++            pack.interactions
++                .single()
++                .options
++                .first()
++                .outcome
++                .filterIsInstance<Op.Say>()
++                .single()
++        assertEquals("kumar" to words, said.from.value to (said.body as Body.Text).text)
++    }
++
++    /** P52.11. Two chapters are compared on the roads that lead through both, and the first one is not forgotten in the third. */
++    @Test
++    fun whatAPhoneHasShownInAnyChapterCountsOnItsRoads() {
++        fun kit(from: String) = "# PHONE: Kit, from $from\n@ Ash\n${from.dropLast(1)}1 Ash: Look.\n"
++        val first = "$MORNING$REPLY% IF SEEN | yes\n${kit("20:00")}% END\n$end"
++
++        fun faults(vararg later: String): List<Pair<String?, Int?>> {
++            val source = rig.chapters(first, "= EP 2 | Two | 1 Jan 2030 | Again.\n${later.first()}$end")
++            val title = source.titleDir.resolve("title.toml")
++            val two = "file = 'e2.story' }"
++            val more = later.drop(1).indices.map { it + 3 }
++            val rows = more.joinToString("") { ", { id = 'e$it', number = $it, file = 'e$it.story' }" }
++            Files.writeString(title, Files.readString(title).replace(two, two + rows))
++            for (number in more) {
++                val script = "= EP $number | More | 1 Jan 2030 | Again.\n${later[number - 2]}$end\n"
++                Files.writeString(source.titleDir.resolve("seasons/s1/e$number.story"), script)
++            }
++            val whole = assertNotNull(ManifestReader.read(source.titleDir).getOrNull())
++            return Emitter
++                .prepare(whole, CompileOptions())
++                .compilation.problems
++                .filter { it.code == ProblemCode.STORY_PHONE_CLOCK }
++                .map { it.ref?.file to it.ref?.line }
++        }
++
++        fun on(
++            road: String,
++            from: String,
++        ) = "# PHONE: Nana, from $from\n@ Ash\n$from Ash: Hi.\n% IF $road | road\n${kit(from)}% END\n"
++        assertEquals(emptyList(), faults(on("-SEEN", "09:30")))
++        assertEquals(listOf<Pair<String?, Int?>>("seasons/s1/e2.story" to 6), faults(on("SEEN", "09:30")))
++        val third = "seasons/s1/e3.story" to 6
++        assertEquals(listOf<Pair<String?, Int?>>(third), faults(on("-SEEN", "09:30"), on("SEEN", "09:40")))
++    }
++
++    /** P52.12. Either copy may be the one that stands behind an IF. A visit behind an IF brings its copy with it. */
++    @Test
++    fun aCopyMayNotBeMissingWhereItsPhoneIsInTheHand() {
++        val mark = "# SAME: M0101\n"
++        val away = "# PHONE: Kit, from 09:10\n# AWAY: 09:00 to 09:09\n@ Ash\n"
++        val back = "# AWAY END\n@ Ash\n09:11 Ash: Now.\n"
++        val got = "$MORNING$REPLY${mark}09:06 Kit: Coming.\n"
++        val sent = "${mark}09:06 ME: Coming.\n"
++        val late = rig.errors("$got$away% IF SEEN | yes\n$sent% END\n$back$end").single()
++        assertEquals(ProblemCode.STORY_SAME_MESSAGE_DIFFERS to 15, late.code to late.ref?.line)
++        assertEquals(emptyList(), rig.errors("$got% IF SEEN | yes\n$away$sent$back% END\n@ Kit\n09:12 Kit: On.\n$end"))
++    }
++
++    /** P52.12. With more forms than anybody counts, all of it may still be pointed at on the other phone. */
++    @Test
++    fun manyCopiesMayAllBePointedAtOnTheOtherPhone() {
++        fun words(who: String) = (1..7).joinToString("") { "# SAME: M%04d\n09:%02d $who: Word $it.\n".format(it, it) }
++        val kit = "# PHONE: Kit, from 09:20\n# AWAY: 09:00 to 09:19\n@ Ash\n${words("ME")}# AWAY END\n@ Ash\n"
++        val source = rig.source("# PHONE: Ash, from 09:00\n@ Kit\n${words("Kit")}${kit}09:21 Ash: Now.\n$end")
++        val tree = SeasonAssembler.assemble(source, source.manifest.seasons.single())
++        val episode = tree.episodes.single()
++        val answer = assertNotNull(episode.ast).items.first().ref
++
++        fun asked(chat: String) =
++            Target.Sequence((1..7).map { Target.Message(ThreadId(chat), "Word $it.") }, openTail = true)
++        val overrides = Overrides(targets = mapOf(answer to listOf(asked("kit-ash"))))
++        val forms = SameMessages(episode, tree.resolved.contexts).widen(overrides).targets[answer]
++        assertEquals(listOf(asked("kit-ash"), asked("ash-kit")), forms)
++    }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneOwnerTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneOwnerTest.kt
+index b20898264..a76ffe87a 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneOwnerTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneOwnerTest.kt
+@@ -106,6 +106,42 @@ internal class PhoneOwnerTest {
+         assertContains(fault.message, "Write ME")
+     }
+ 
++    /** What a guest does in this minute he does on this phone, alone with one person or in a group. The rest is story. */
++    @Test
++    fun aGuestIsSeenOnlyInWhatOthersDidOrWhatIsLongAgo() {
++        val phones = "[[phone]]\nid = \"ash\"\nowner = \"ash\"\nguests = [\"nana\"]\n"
++        for (chat in listOf("Kit", "GROUP · Crew")) {
++            fun line(words: String) =
++                rig
++                    .errors("# PHONE: Nana, from 09:00\n@ $chat\n09:01 Kit: Look.\n$words\n$end", phones)
++                    .map { it.code to it.ref?.line }
++            for (now in listOf(
++                "09:02 Nana: Here.",
++                "* Nana is typing…",
++                "* Nana · online",
++                "* Nana sent a photo · Gate",
++                "* Nana sent you a private message",
++                "* Nana shared a ride with you: \"On the way\"",
++                "! 09:05 · Nana: Up?",
++                "? Reply\n- [ok] Yes => Nana is typing…\n- [ok] No => You wait.",
++                "? Reply\n- [ok] Yes => You wait. Nana: “Good.”\n- [ok] No => You wait.",
++            )) {
++                assertEquals(listOf(ProblemCode.STORY_PHONE_UNSURE to 5), line(now), "$chat: $now")
++            }
++            for (told in listOf(
++                "* Nana · last seen 08:00",
++                "* Kit removed Nana",
++                "* Incoming voice call · Nana",
++                "* Kit is typing…",
++                "* Nana: \"What is this?\"",
++                "01 May 2029 Nana: Old.",
++                "09:02 ME: Here.",
++            )) {
++                assertEquals(emptyList(), line(told), "$chat: $told")
++            }
++        }
++    }
++
+     /** Somebody with a phone of his own takes another one: the phone and its chats stay those of the owner. */
+     @Test
+     fun aPhoneIsHeldBySomebodyElse() {
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/SameAttackTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/SameAttackTest.kt
+index c5d820511..186edeed4 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/SameAttackTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/SameAttackTest.kt
+@@ -4,11 +4,16 @@ import org.junit.Rule
+ import org.junit.Test
+ import studio.kernel.ProblemCode
+ import studio.kernel.Severity
++import studio.kernel.ThreadId
+ import studio.script.compiler.PhoneRig.Companion.MORNING
+ import studio.script.compiler.PhoneRig.Companion.REPLY
+ import studio.script.compiler.emit.Emitter
++import studio.script.model.ir.SetOf
++import studio.script.model.ir.Target
++import studio.script.model.pack.PackCodec
+ import kotlin.test.assertContains
+ import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
+ import kotlin.test.assertTrue
+ 
+ /** P52.12: messages that cannot be one and pass, and blocks that nobody reads. */
+@@ -108,4 +113,62 @@ internal class SameAttackTest {
+         at = "He waits"
+         targets = ['$wrong']
+         """
++
++    /** `[photo]` on both phones and two files behind them: one message that shows a gate here and a dog there. */
++    @Test
++    fun oneMessageShowsOnePicture() {
++        fun art(
++            chat: String,
++            file: String,
++        ) = "[[art]]\nat = 'message($chat, 09:06, \"[photo]\")'\nassets = [\"$file\"]\nalt = \"A $file.\"\n"
++        val script = "$MORNING${mark}09:06 Kit: [photo] Look.\n$away${mark}09:06 ME: [photo] Look.\n$end"
++        val one = art("ash-kit", "gate")
++        assertEquals(emptyList(), rig.errors(script, bind = one + art("kit-ash", "gate")))
++        val two = rig.errors(script, bind = one + art("kit-ash", "dog"))
++        assertTrue(two.any { it.code == ProblemCode.STORY_SAME_MESSAGE_DIFFERS }, "$two")
++    }
++
++    /** Whoever says No never sees the visit. He opens Kit's phone later, and what Ash got was never sent from it. */
++    @Test
++    fun aCopyThatOnlyAVisitBringsIsMissingLater() {
++        val visit = "% IF SEEN | yes\n$away${mark}09:06 ME: Coming.\n# AWAY END\n@ Ash\n09:11 Ash: Now.\n% END\n"
++        val later = "# PHONE: Kit, from 09:30\n@ Ash\n09:31 Ash: Where are you?\n! Later"
++        differs("$MORNING$REPLY${mark}09:06 Kit: Coming.\n$visit$later")
++    }
++
++    /** Three of four words in a group, read on three phones. He points at two here and at one there, and is right. */
++    @Test
++    fun aRightMixtureOfCopiesIsRightOrTheWriterIsTold() {
++        fun words(who: String) = (1..4).joinToString("") { "# SAME: M%04d\n09:%02d $who: Word $it.\n".format(it, it) }
++
++        fun on(
++            who: String,
++            kit: String = "Kit",
++        ) = "# AWAY: 09:00 to 09:09\n@ GROUP · Crew\n${words(kit)}# AWAY END\n@ GROUP · Crew\n$who: On.\n"
++        val script =
++            "# PHONE: Ash, from 09:10\n${on("09:11 Kit")}# PHONE: Nana, from 09:20\n${on("09:21 Kit")}" +
++                "# PHONE: Kit, from 09:30\n${on("09:31 Nana", "ME")}" +
++                "? Which one?\n- [ok] He comes => Nana: \"Yes.\"\n- [x] He waits => Nana: \"No.\"\n! Later"
++        val parts = (1..4).joinToString { "message(kit-crew, 09:%02d, \"Word $it.\")".format(it) }
++        val bind = answer("set(3 of $parts)", "message(kit-crew, 09:31, \"On\")")
++        val result = Emitter.prepare(rig.source(script, bind = bind), CompileOptions())
++        val problems = result.compilation.problems.filter { it.code != ProblemCode.STORY_RULE_FAILED }
++        assertEquals(emptyList(), problems.filter { it.severity == Severity.ERROR })
++        // Only a word about this: other warnings come and go, and one of them kept this test green once.
++        val told = problems.filter { it.code == ProblemCode.STORY_SAME_MESSAGE_DIFFERS }
++        val pack = PackCodec.V1.decode(result.files.getValue("s1/e01.pack")).getOrNull()
++        val right =
++            assertNotNull(pack)
++                .interactions
++                .single()
++                .options
++                .first()
++                .targets
++                .filterIsInstance<SetOf>()
++        val his =
++            listOf("ash-crew" to 1, "ash-crew" to 2, "nana-crew" to 3).map { (chat, word) ->
++                Target.Message(ThreadId(chat), "Word $word.")
++            }
++        assertTrue(told.isNotEmpty() || right.any { it.items.containsAll(his) }, "${right.size} forms, and none is his")
++    }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/SameOnBothPhonesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/SameOnBothPhonesTest.kt
+new file mode 100644
+index 000000000..e93c9d92a
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/SameOnBothPhonesTest.kt
+@@ -0,0 +1,204 @@
++package studio.script.compiler
++
++import org.junit.Rule
++import org.junit.Test
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.script.compiler.PhoneRig.Companion.MORNING
++import studio.script.compiler.PhoneRig.Companion.REPLY
++import studio.script.compiler.emit.Emitter
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++
++/** P52.12: one message shows the same thing everywhere, is missing nowhere, and can be pointed at on any phone. */
++@Suppress("MagicNumber")
++internal class SameOnBothPhonesTest {
++    @get:Rule
++    val rig = PhoneRig()
++
++    private val mark = "# SAME: M0101\n"
++    private val away = "# PHONE: Kit, from 09:10\n# AWAY: 09:00 to 09:09\n@ Ash\n"
++    private val back = "# AWAY END\n@ Ash\n09:11 Ash: Now.\n"
++    private val got = "${mark}09:06 Kit: Coming.\n"
++    private val sent = "${mark}09:06 ME: Coming.\n"
++    private val end = "! Later"
++
++    private fun told(
++        script: String,
++        bind: String? = null,
++    ): List<Problem> =
++        Emitter
++            .prepare(rig.source(script, bind = bind), CompileOptions())
++            .compilation.problems
++            .filter { it.code == ProblemCode.STORY_SAME_MESSAGE_DIFFERS }
++
++    /** Whatever the tag, the file behind it and what is said of it are the same. A copy without a file is only a doubt. */
++    @Test
++    fun whatAMessageCarriesIsTheSameOnBothPhones() {
++        for (tag in listOf("[photo]", "[screenshot]", "[scan]", "[video, 0.10]", "[video loop]", "[2 photos]")) {
++            val script = "$MORNING${mark}09:06 Kit: $tag Look.\n$away${mark}09:06 ME: $tag Look.\n$back$end"
++
++            fun art(
++                chat: String,
++                rest: String,
++            ) = "[[art]]\nat = 'message($chat, 09:06, \"[\")'\n$rest\n"
++            val gate = "assets = [\"gate\", \"yard\"]\nalt = \"A gate.\"\ntaken = \"08:00\"\ndevice = \"Fern 2\""
++            val here = art("ash-kit", gate)
++            assertEquals(emptyList(), told(script, here + art("kit-ash", gate)), tag)
++            for ((was, other) in listOf(
++                "\"gate\"" to "\"dog\"",
++                "\"yard\"" to "\"dog\"",
++                "A gate" to "A dog",
++                "08:00" to "08:30",
++                "Fern" to "Moss",
++            )) {
++                val fault = told(script, here + art("kit-ash", gate.replace(was, other))).single()
++                assertEquals(Severity.ERROR to 11, fault.severity to fault.ref?.line, "$tag $other")
++                assertContains(fault.message, other.trim('"'))
++                assertContains(fault.message, was.trim('"'))
++            }
++            val half = told(script, here).single()
++            assertEquals(Severity.WARNING to 11, half.severity to half.ref?.line, tag)
++            assertContains(half.message, "e1.story:6 has an '[[art]]'")
++            assertEquals(emptyList(), told(script), tag)
++        }
++    }
++
++    /** Signs that look alike are called by their names. */
++    @Test
++    fun aSignThatLooksLikeAnotherIsNamed() {
++        for ((here, there, names) in listOf(
++            Triple("I'm here", "I’m here", "[apostrophe] [right single quotation mark]"),
++            Triple("Now - here", "Now – here", "[hyphen-minus] [en dash]"),
++            Triple("Now – here", "Now — here", "[en dash] [em dash]"),
++            Triple("Say \"yes\"", "Say “yes”", "[quotation mark] [left double quotation mark]"),
++            Triple("\u0939\u093e\u0901 |", "\u0939\u093e\u0901 \u0964", "[vertical line] [devanagari danda]"),
++            Triple("1\u202fkm", "1\u00a0km", "[narrow no-break space] [no-break space]"),
++        )) {
++            val fault = told("$MORNING${mark}09:06 Kit: $here\n$away${mark}09:06 ME: $there\n$back$end").single()
++            for (name in names.split("] [")) assertContains(fault.message, "[${name.trim('[', ']')}]")
++        }
++    }
++
++    /** Kit's phone comes back after a visit behind an IF: in this chapter or the next, on this road, on every one or on the other. */
++    @Test
++    fun aVisitIsMissedByWhoeverOpensThePhoneLater() {
++        val visit = "% IF SEEN | yes\n$away$sent$back% END\n"
++
++        fun kit(
++            road: String? = null,
++            who: String = "Kit",
++        ): String {
++            val turn =
++                "# PHONE: $who, from 09:30\n@ ${if (who == "Kit") "Ash" else "Kit"}\n09:31 * Rain falls.\n"
++                    .replace("09:31 * ", "* ")
++            return if (road == null) turn else "% IF $road | again\n$turn% END\n"
++        }
++
++        val first = "$MORNING$REPLY$got$visit"
++        val rest = "# PHONE: Nana, from 09:40\n@ Ash\n09:41 Ash: Hi.\n$end"
++        for ((later, missing) in listOf(
++            kit() to true,
++            kit("-SEEN") to true,
++            kit("SEEN") to false,
++            kit(who = "Ash") to false,
++        )) {
++            assertEquals(
++                if (missing) listOf<Int?>(15) else emptyList(),
++                told(first + later + rest).map { it.ref?.line },
++                later,
++            )
++            val next = rig.chapters(first + end, "= EP 2 | Two | 1 Jan 2030 | Again.\n$later$rest")
++            val problems = Emitter.prepare(next, CompileOptions()).compilation.problems
++            val faults = problems.filter { it.code == ProblemCode.STORY_SAME_MESSAGE_DIFFERS }
++            assertEquals(if (missing) 1 else 0, faults.size, "in the next chapter: $later")
++            if (missing) assertContains(faults.single().message, "e2.story:")
++        }
++        // Whoever has one road behind him has neither copy, and nothing is missing.
++        val both = "$MORNING$REPLY% IF SEEN | yes\n$got% END\n$visit"
++        assertEquals(emptyList(), told(both + kit("-SEEN") + rest))
++    }
++
++    /** Two visits on two roads. Whoever has Kit's phone later was never on the road of the first, and misses nothing. */
++    @Test
++    fun aRoadThatNobodyTakesMissesNothing() {
++        fun choice(
++            words: String,
++            flag: String,
++        ) = "? $words\n- [ok] Yes => You wait. {$flag}\n- [ok] No => You go.\n"
++
++        fun visit(
++            flag: String,
++            who: String,
++            line: String,
++        ) = "% IF $flag | yes\n# PHONE: $who, from 09:10\n# AWAY: 09:00 to 09:09\n" +
++            "@ ${if (who == "Kit") "Ash" else "Kit"}\n$line# AWAY END\n# PHONE: Nana, from 09:11\n" +
++            "@ Ash\n09:12 Ash: Now.\n% END\n"
++
++        fun chapter(road: String) =
++            "# PHONE: Nana, from 09:00\n@ Ash\n09:01 Ash: Look.\n${choice("One?", "SEEN")}${choice("Two?", "MORE")}" +
++                visit("SEEN", "Ash", got) + visit("MORE", "Kit", sent) +
++                "% IF $road | later\n# PHONE: Kit, from 09:30\n@ Ash\n09:31 Ash: Hi.\n% END\n$end"
++        assertEquals(emptyList(), told(chapter("-SEEN")).map { it.message })
++        assertEquals(1, told(chapter("SEEN")).size)
++    }
++
++    /** Three phones of a group, or two phones and many words: the writer hears it, with the number that still can be mixed. */
++    @Test
++    fun moreMixturesThanAnybodyCountsAreToldToTheWriter() {
++        fun words(
++            who: String,
++            count: Int,
++        ) = (1..count).joinToString("") { "# SAME: M%04d\n09:%02d $who: Word $it.\n".format(it, it) }
++
++        fun on(
++            who: String,
++            hour: Int,
++            count: Int,
++        ): String {
++            val kit = if (who == "Kit") "ME" else "Kit"
++            val other = if (who == "Nana") "Kit" else "Nana"
++            return "# PHONE: $who, from 09:${hour}0\n# AWAY: 09:00 to 09:09\n@ GROUP · Crew\n${words(kit, count)}" +
++                "# AWAY END\n@ GROUP · Crew\n09:${hour}1 $other: On.\n"
++        }
++
++        fun warned(
++            phones: List<String>,
++            count: Int,
++            form: String,
++        ): List<Problem> {
++            val parts = (1..count).joinToString { "message(kit-crew, 09:%02d, \"Word $it.\")".format(it) }
++            val script = phones.withIndex().joinToString("") { (at, who) -> on(who, at.inc(), count) }
++            val bind =
++                """
++                [[choice]]
++                at = "Which one?"
++                present = "tool"
++                tool = "search"
++                [[choice.option]]
++                at = "He comes"
++                targets = ['${form.format(parts)}']
++                [[choice.option]]
++                at = "He waits"
++                targets = ['message(kit-crew, "On")']
++                """
++            val ask = "? Which one?\n- [ok] He comes => Nana: \"Yes.\"\n- [x] He waits => Nana: \"No.\"\n$end"
++            return told(script + ask, bind)
++        }
++        val three = listOf("Ash", "Nana", "Kit")
++        val two = listOf("Ash", "Kit")
++        for (form in listOf("set(%s)", "sequence(%s)")) {
++            assertEquals(emptyList(), warned(three, 3, form))
++            assertEquals(emptyList(), warned(two, 6, form))
++            for ((phones, count, most) in listOf(Triple(three, 4, 3), Triple(two, 7, 6))) {
++                val fault = warned(phones, count, form).single()
++                assertEquals(Severity.WARNING, fault.severity)
++                assertContains(fault.message, "at most $most of them")
++            }
++        }
++        assertEquals(Severity.WARNING, warned(three, 4, "set(3 of %s)").single().severity)
++        val within = warned(two, 7, "sequence(set(%s), message(kit-crew, \"On\"))").single()
++        assertContains(within.message, "at most 6 of them", message = "The set stands inside another form")
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/WhatTheRefusalSaysTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/WhatTheRefusalSaysTest.kt
+new file mode 100644
+index 000000000..e41528b16
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/WhatTheRefusalSaysTest.kt
+@@ -0,0 +1,175 @@
++package studio.script.compiler
++
++import org.junit.Rule
++import org.junit.Test
++import studio.script.compiler.PhoneRig.Companion.MORNING
++import studio.script.compiler.PhoneRig.Companion.REPLY
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++
++/** The writer reads the refusal and nothing else. He does what it says, to the letter, and the chapter compiles. */
++@Suppress("MagicNumber")
++internal class WhatTheRefusalSaysTest {
++    @get:Rule
++    val rig = PhoneRig()
++
++    private val end = "! Later"
++    private val ash = "[[phone]]\nid = \"ash\"\nowner = \"ash\"\n"
++
++    /** [wrong] with [phones] is refused at [line] with every one of the words, and each way they name is right. */
++    private inner class Refused(
++        val line: Int,
++        val wrong: String,
++        vararg val ways: Pair<String, String>,
++        val phones: String? = null,
++    ) {
++        fun check() {
++            val fault = rig.errors(wrong, phones).first()
++            assertEquals(line, fault.ref?.line, "$fault\n$wrong")
++            for ((words, right) in ways) {
++                assertContains(fault.message, words)
++                val (script, file) = right.split(FILE).let { it.first() to it.getOrNull(1) }
++                assertEquals(emptyList(), rig.errors(script, file ?: phones).map { it.message }, "$words\n$right")
++            }
++        }
++    }
++
++    private fun taken(
++        last: String,
++        note: String,
++    ) = "# PHONE: Ash, from 09:00\n@ Kit\n$last Kit: Look.\n# PHONE: Kit, $note\n@ Ash\n$end"
++
++    @Test
++    fun aboutTheDateOfANote() {
++        for (row in listOf(
++            Refused(
++                5,
++                taken("17:30", "from 09:05, in the kitchen, with Joe"),
++                "'the same day again'" to taken("17:30", "from 09:05, in the kitchen, with Joe, the same day again"),
++                "'the next day'" to taken("17:30", "from 09:05, in the kitchen, with Joe, the next day"),
++            ),
++            Refused(
++                5,
++                taken("17:30", "from 18:00, the next town"),
++                "'the next day'" to taken("17:30", "from 18:00, the next day"),
++                "take it out" to taken("17:30", "from 18:00"),
++            ),
++            Refused(
++                5,
++                taken("12:30", "from 03:00, the next night"),
++                "'the next day' for the first" to taken("12:30", "from 03:00, the next day"),
++            ),
++            Refused(
++                5,
++                taken("17:30", "from 17:31, the same evening again"),
++                "leave 'the same evening again' out" to taken("17:30", "from 17:31"),
++            ),
++        )) {
++            row.check()
++        }
++    }
++
++    /** One phone, and an hour that it has shown already: the two ways to look back on it. */
++    @Test
++    fun aboutTheClockOfAPhoneThatGoesBack() {
++        val evening = "# PHONE: Ash, from 21:00\n@ Kit\n21:05 Kit: Look.\n"
++        val two = "$ash[[phone]]\nid = \"then\"\nowner = \"ash\"\n"
++        Refused(
++            5,
++            "$evening# PHONE: Ash, from 16:00, the same day again\n@ Kit\n16:01 Kit: Early.\n$end",
++            "in seasons/s1/e1.story:4" to "$evening# PHONE: Ash, from 21:10\n@ Kit\n21:11 Kit: Early.\n$end",
++            "Begin at that minute or later" to "$evening# PHONE: Ash, from 21:05\n@ Kit\n21:05 Kit: Early.\n$end",
++            "'1 Jan 2030 name: ...'" to "$evening# PHONE: Ash\n@ Kit\n1 Jan 2030 Kit: Early.\n$end",
++            "a day in place of the minute" to "$evening@ Kit\n31 Dec 2029 Kit: Early.\n$end",
++            "a second phone of the same owner from book/phones.toml" to
++                "$evening# PHONE: then, from 16:00, the same day again\n@ Kit\n16:01 Kit: Early.\n$end$FILE$two",
++        ).check()
++        Refused(
++            5,
++            "$evening# PHONE: Kit, from 21:10\n@ Ash\n21:11 Ash: Now.\n$end",
++            "'[[phone]]' with id and owner" to
++                "$evening# PHONE: Kit, from 21:10\n@ Ash\n21:11 Ash: Now.\n$end$FILE$two[[phone]]\nid = \"kit\"\nowner = \"kit\"\n",
++            phones = two,
++        ).check()
++    }
++
++    @Test
++    fun aboutWhoeverHoldsThePhone() {
++        val nana = "${ash}guests = [\"nana\"]\n"
++        val guest = MORNING.replace("PHONE: Ash", "PHONE: Nana")
++
++        fun reply(words: String) = "$guest? Reply\n- [ok] Yes => $words\n- [ok] No => You wait.\n$end"
++        val out = "Take the line out" to guest + end
++        val message = "'09:05 ME: ...'" to "${guest}09:05 ME: Here.\n$end"
++        for (line in listOf(
++            "* Nana · online",
++            "* Nana is typing…",
++            "* Nana sent a photo · Gate",
++            "! 09:05 · Nana: Up?",
++        )) {
++            Refused(5, "$guest$line\n$end", out, message, phones = nana).check()
++        }
++        for (words in listOf("Nana: \"Good.\"", "You wait. Nana: “Good.”")) {
++            Refused(5, reply(words), "Write ME" to reply(words.replace("Nana", "ME")), phones = nana).check()
++        }
++        Refused(
++            5,
++            "$MORNING* Ash · online\n$end",
++            "Take it out" to MORNING + end,
++            "'09:05 ME: ...'" to "${MORNING}09:05 ME: Here.\n$end",
++        ).check()
++    }
++
++    /** He copies the line with its ME from one phone to the other, and there it is somebody else. */
++    @Test
++    fun aboutASentenceCopiedWithItsME() {
++        fun both(who: String) =
++            "$MORNING# SAME: M0101\n09:06 $who: Coming.\n# PHONE: Kit, from 09:10\n# AWAY: 09:00 to 09:09\n@ Ash\n" +
++                "# SAME: M0101\n09:06 $who: Coming.\n# AWAY END\n@ Ash\n09:11 Ash: Now.\n$end"
++        Refused(11, both("ME"), "write the name of whoever sent it before both" to both("Ash")).check()
++        assertEquals(emptyList(), rig.errors(both("Kit")))
++    }
++
++    @Test
++    fun aboutACopyWithAnotherMinuteOrAnotherWord() {
++        fun both(copy: String) =
++            "$MORNING# SAME: M0101\n09:06 Kit: Coming.\n# PHONE: Kit, from 09:10\n# AWAY: 09:00 to 09:09\n@ Ash\n" +
++                "# SAME: M0101\n$copy\n# AWAY END\n@ Ash\n09:11 Ash: Now.\n$end"
++        val good = both("09:06 ME: Coming.")
++        Refused(11, both("09:07 ME: Coming."), "Give both the same date and minute" to good).check()
++        Refused(11, both("09:06 ME: Coming!"), "Copy the words of one over the other" to good).check()
++    }
++
++    @Test
++    fun aboutAMarkWithoutItsSpace() {
++        for (line in listOf("# PHONE: Kit, from 09:20", "@ Kit", "* Kit is typing…", "! 09:20 · Kit: Up?")) {
++            val stuck = "$MORNING${line.replaceFirst(" ", "")}\n@ Ash\n$end"
++            Refused(5, stuck, "a space behind its first sign" to "$MORNING$line\n$end").check()
++        }
++    }
++
++    /** The visit brought his copy, and later his phone is there for everybody. */
++    @Test
++    fun aboutACopyThatIsMissingOnARoad() {
++        val mark = "# SAME: M0101\n"
++        val got = "${mark}09:06 Kit: Coming.\n"
++        val visit =
++            "# PHONE: Kit, from 09:10\n# AWAY: 09:00 to 09:09\n@ Ash\n${mark}09:06 ME: Coming.\n" +
++                "# AWAY END\n@ Ash\n09:11 Ash: Now.\n"
++        val later = "# PHONE: Kit, from 09:30\n@ Ash\n09:31 Ash: Where are you?\n$end"
++
++        fun road(words: String) = "% IF SEEN | yes\n$words% END\n"
++        Refused(
++            15,
++            "$MORNING$REPLY$got${road(visit)}$later",
++            "both under the same '% IF'" to "$MORNING$REPLY${road(got)}${road(visit)}$later",
++            "or neither" to "$MORNING$REPLY$got$visit# PHONE: Nana, from 09:20\n@ Ash\n09:21 Ash: Hi.\n$later",
++            "from seasons/s1/e1.story:20 on" to
++                "$MORNING$REPLY$got${road(visit)}${road(later.removeSuffix(end))}@ Kit\n$end",
++        ).check()
++    }
++
++    private companion object {
++        const val FILE = "\n=== phones.toml\n"
++    }
++}

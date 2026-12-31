@@ -1,12 +1,15 @@
 package studio.script.compiler.resolve
 
 import studio.kernel.AppId
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
+import studio.kernel.SeasonId
 import studio.kernel.Slug
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
+import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.sem.StoryNote
 import studio.script.compiler.sem.StoryNotes
@@ -32,7 +35,7 @@ internal data class Turn(
 internal class PhoneCast private constructor(
     private val source: TitleSource,
     phones: Map<Device, Set<String>>,
-    episodes: List<EpisodeAst>,
+    episodes: Map<SeasonId, List<EpisodeAst>>,
 ) {
     val devices: List<Device> = phones.keys.toList()
     val names: List<String> = devices.map { it.id.value }
@@ -40,11 +43,20 @@ internal class PhoneCast private constructor(
     private val written = source.written
     private val player = written.contacts.find { it.kind == ContactKind.ME }?.id
     private val script by lazy { PhoneScript(source, this) }
+    private val files by lazy {
+        source
+            .fileDeclarations()
+            .getOrNull()
+            ?.files
+            .orEmpty()
+            .associate { it.id to it.details.folder }
+    }
     private val apps = source.manifest.apps.mapTo(mutableSetOf()) { it.label }
 
     /** By phone, in the order in which the script names them, after those that cast.toml gives to this phone itself. */
     private val threads: Map<PhoneId, List<ThreadDef>> =
-        episodes
+        episodes.values
+            .flatten()
             .flatMap(::headings)
             .groupBy({ it.first }, { it.second })
             .let { found ->
@@ -72,6 +84,41 @@ internal class PhoneCast private constructor(
         )
 
     fun conversations(phone: PhoneId): Set<ThreadId> = threads[phone].orEmpty().mapTo(linkedSetOf()) { it.id }
+
+    /** The phone on which this paper lies, in its folder. Null for what is no row of files.toml. */
+    fun holding(file: AssetId): Device? {
+        return lies(files[file] ?: return null)
+    }
+
+    /** Every evening on which he holds a phone, in the order of the story. */
+    private val held: List<Triple<PhoneId, SeasonId, Int>> by lazy {
+        episodes.flatMap { (season, all) ->
+            all.flatMap { episode ->
+                val turns = notes(episode).notes<StoryNote.Phone>().mapNotNull { turn(it.note) }
+                turns.map { Triple(it.device.id, season, episode.number) }
+            }
+        }
+    }
+
+    /**
+     * From which evening of this [season] on he has held the phone on which this folder lies. That is its first one when he held
+     * it in a season before, and null when he takes it up only later or never.
+     */
+    fun heldFrom(
+        season: SeasonId,
+        folder: String,
+    ): Int? {
+        val phone = lies(folder).id
+        val (_, first, evening) = held.find { it.first == phone } ?: return null
+        val order = source.manifest.seasons.map { it.id }
+        return when {
+            first == season -> evening
+            order.indexOf(first) < order.indexOf(season) -> FIRST_EVENING
+            else -> null
+        }
+    }
+
+    private fun lies(folder: String): Device = devices.find { folder in it.folders } ?: devices.first()
 
     /** Null before the first note, and for a name that has no phone. */
     fun turnAt(
@@ -203,10 +250,12 @@ internal class PhoneCast private constructor(
     private val Device.prefix get() = "$id-"
 
     companion object {
+        private const val FIRST_EVENING = 1
+
         /** Null for a title on one phone. */
         fun of(source: TitleSource): PhoneCast? {
-            val episodes by lazy { source.manifest.seasons.flatMap { SeasonAssembler.scripts(source, it) } }
-            val phones = PhoneDevices.of(source) { episodes }
+            val episodes by lazy { source.manifest.seasons.associate { it.id to SeasonAssembler.scripts(source, it) } }
+            val phones = PhoneDevices.of(source) { episodes.values.flatten() }
             return if (phones.isEmpty()) null else PhoneCast(source, phones, episodes)
         }
     }

@@ -123,6 +123,30 @@ internal class PhoneFaultsTest {
         }
     }
 
+    /** A folder that nobody has made, at the word that names it. One folder on two phones is refused with the file. */
+    @Test
+    fun aPhoneHasOnlyFoldersOfTheTitle() {
+        fun told(
+            folders: String,
+            files: String? = null,
+        ) = rig
+            .errors(
+                PhoneRig.HOUR,
+                PHONES.replace("owner = \"kit\"", "owner = \"kit\"\nfolders = $folders"),
+                papers = files,
+            ).map { Triple(it.code, it.ref?.line, it.message) }
+        val (code, line, message) = told("[\"bag\", \"desk\"]", FOLDER).single()
+        assertEquals(ProblemCode.BIND_PHONE_INVALID to 7, code to line)
+        assertContains(message, "'desk' is no folder of files.toml: bag")
+        assertContains(told("[\"bag\"]").single().third, "it has none")
+        assertEquals(emptyList(), told("[\"bag\"]", FOLDER))
+        val twice = PHONES.replace("owner =", "folders = [\"bag\"]\nowner =")
+        assertEquals(
+            setOf(ProblemCode.BIND_INVALID),
+            rig.errors(PhoneRig.HOUR, twice, papers = FOLDER).map { it.code }.toSet(),
+        )
+    }
+
     /** Every phone has its own colours, so each is looked at, and the fault stands in its own row. */
     @Test
     fun theColoursOfEveryPhoneMustBeReadable() {
@@ -176,5 +200,10 @@ internal class PhoneFaultsTest {
         val problem = problems.first()
         assertEquals(ProblemCode.STORY_PHONE_CLOCK, problem.code, problems.toString())
         assertContains(problem.message, words)
+    }
+
+    private companion object {
+        const val FOLDER = "[[folder]]\nid = \"bag\"\nname = \"Bag\"\n"
+        val PHONES = listOf("ash", "kit", "nana").joinToString("\n") { "[[phone]]\nid = \"$it\"\nowner = \"$it\"" }
     }
 }

@@ -1,0 +1,337 @@
+base 348b034aa39aa7e804d7003511fcdd1df6e67ad5 (round sixteen of joined in it) · P52.24 found line: LineAndButton measures, the button stays while the page looks again · ran on this base: 44 named tests of :surfaces, 0 failed; FoundLineStaysTest 2 of 3 red before · not run: :surfaces and :app whole; SliceTools.kt:112 looks only beside the line · git am or git apply --3way
+From dd149b2549f797089408e728c488c0f0e5b39b20 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 20:07:23 +0000
+Subject: [PATCH] P52.24: The button of a found line stays under his finger,
+ and under the line where the letters are large
+
+Every new frame of the story took the answer of the search away until the page had looked again. A finger already on 'Use as answer' fell on the line and he stood in the chat. The answer to the same words stays now until the new one is there. Red before: FoundLineStaysTest 2 of 3.
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y1KhxXZLFx6Bdc7ofaQG6Z
+---
+ .../surfaces/search/ConversationSearch.kt     |  16 ++-
+ .../studio/surfaces/search/LineAndButton.kt   |  26 ++++
+ .../studio/surfaces/search/SearchResults.kt   |   3 +-
+ .../surfaces/search/FoundLineStaysTest.kt     | 129 ++++++++++++++++++
+ .../surfaces/search/LineAndButtonTest.kt      |  79 +++++++++++
+ 5 files changed, 248 insertions(+), 5 deletions(-)
+ create mode 100644 surfaces/src/main/kotlin/studio/surfaces/search/LineAndButton.kt
+ create mode 100644 surfaces/src/test/kotlin/studio/surfaces/search/FoundLineStaysTest.kt
+ create mode 100644 surfaces/src/test/kotlin/studio/surfaces/search/LineAndButtonTest.kt
+
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt b/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
+index bd207a51e..c7488042b 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
+@@ -179,17 +179,24 @@ private fun Results(
+     scope: SearchScope,
+ ) {
+     val words = Studio.lexicon
+-    val enabled = actions.canAnswer(frame) && page.accepting(frame, input.text, scope)
+     val question = page.session.rememberAsked(frame) { it.interaction?.index }
+     // Another question or another search is another asking. A new frame is not: he still thinks about the same row.
+     val control =
+         remember(page, question, input.text.toString(), scope) {
+             Answerable<Int, SearchKind, FoundRow> { it.address.kind }.apply { update(question, MESSAGE_KINDS) }
+         }
++    // A frame that is overtaken before it is drawn takes nothing. The button stays, or the finger on it would open the chat.
++    val asked by rememberUpdatedState(actions)
++    val offered =
++        key(control) {
++            page.session.rememberAsked(frame) { now ->
++                Unit.takeIf { asked.canAnswer(now) && page.accepting(now, input.text, scope) }
++            }
++        }
+     val prompt = key(control) { rememberAnswerPrompt() }
+     val yes = page.session.rememberYes(frame.playback, question)
+     prompt.Show()
+-    ResultRows(page, frame, actions, enabled) { row ->
++    ResultRows(page, frame, actions, offered != null) { row ->
+         val item = row.current(frame) ?: return@ResultRows
+         if (row.address.earlier != null || !control.select(row)) return@ResultRows
+         val ticket = checkNotNull(control.pending)
+@@ -223,10 +230,11 @@ private fun ResultRows(
+         val row = rows[index]
+         val item = row.current(frame)
+         if (item != null) {
+-            Row(verticalAlignment = Alignment.CenterVertically) {
+-                Pressable({ page.open(row) }, Modifier.weight(FILL).testTag("search.result.${index.inc()}")) {
++            LineAndButton({
++                Pressable({ page.open(row) }, Modifier.testTag("search.result.${index.inc()}")) {
+                     ResultLine(row, item, actions)
+                 }
++            }) {
+                 if (enabled && row.address.earlier == null) {
+                     QuietButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), { select(row) })
+                 }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/search/LineAndButton.kt b/surfaces/src/main/kotlin/studio/surfaces/search/LineAndButton.kt
+new file mode 100644
+index 000000000..71db2978a
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/search/LineAndButton.kt
+@@ -0,0 +1,26 @@
++package studio.surfaces.search
++
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.layout.Layout
++import androidx.compose.ui.unit.Constraints
++
++/** The button stands beside the line it belongs to, and under it where the letters are so large that it would take half of the row. */
++@Composable
++internal fun LineAndButton(
++    line: @Composable () -> Unit,
++    button: @Composable () -> Unit,
++) = Layout(listOf(line, button)) { (lines, buttons), limits ->
++    val width = limits.maxWidth
++    val press = buttons.singleOrNull()?.measure(Constraints(maxWidth = width))
++    val taken = press?.width ?: NONE
++    val under = taken > width / HALF
++    val words = lines.single().measure(Constraints.fixedWidth(if (under) width else width - taken))
++    val height = if (under) words.height + (press?.height ?: NONE) else maxOf(words.height, press?.height ?: NONE)
++    layout(width, height) {
++        words.placeRelative(NONE, if (under) NONE else (height - words.height) / HALF)
++        press?.placeRelative(width - taken, if (under) words.height else (height - press.height) / HALF)
++    }
++}
++
++private const val NONE = 0
++private const val HALF = 2
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt b/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
+index 82b7efc9e..c463123d9 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
+@@ -125,7 +125,8 @@ internal class SearchResults(
+     ) {
+         if (!visible(session.state.value)) return
+         val timeOnly = scope.from != null || scope.to != null
+-        response = null
++        // The same words in the next frame of the story are the same search. Its button does not go away under his finger.
++        response = response?.takeIf { it.filters == scope && it.text == text }
+         queries.change(text, scope, nowMs, timeOnly)
+         published = queries.results
+         if (text.isBlank() && !timeOnly) emptyResponse = false
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/search/FoundLineStaysTest.kt b/surfaces/src/test/kotlin/studio/surfaces/search/FoundLineStaysTest.kt
+new file mode 100644
+index 000000000..b39a07b6f
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/search/FoundLineStaysTest.kt
+@@ -0,0 +1,129 @@
++package studio.surfaces.search
++
++import android.os.Handler
++import android.os.Looper
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.AnnotatedString
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.director.Pace
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.script.model.LexKeys
++import studio.script.model.ir.Target
++import studio.surfaces.SpokenScreen
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.testkit.VirtualDirector
++import studio.ui.kit.Studio
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfaceRequest
++import kotlin.coroutines.EmptyCoroutineContext
++import kotlin.test.assertEquals
++import kotlin.test.assertNotSame
++import kotlin.test.assertTrue
++
++/**
++ * He has found the line, and his finger is on the way to the button when the story goes on. The button that went away for a
++ * moment let the finger fall on the line, and he stood in the chat instead of before the question.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
++internal class FoundLineStaysTest : ConversationFixture() {
++    private var use = ""
++    private var yes = ""
++
++    @Test
++    fun aFingerOnTheButtonIsHeardWhileTheStoryGoesOn() =
++        found { run ->
++            Handler(Looper.getMainLooper()).postDelayed({ run.goOn() }, FRAME)
++            touch(listOf(uses().first().center), REST)
++            assertTrue(nodes().any { it.label == yes }, "He pressed and nobody asks: ${nodes().map { it.label }}")
++        }
++
++    @Test
++    fun theButtonStaysWhereItIsWhileThePageLooksAgain() =
++        found { run ->
++            val there = uses()
++            run.goOn()
++            repeat(MOMENTS) {
++                advance(FRAME)
++                assertEquals(there, uses(), "after $it frames")
++            }
++        }
++
++    /** What was found for other words is no answer to these. */
++    @Test
++    fun otherWordsTakeTheButtonAwayAtOnce() =
++        found {
++            type("receipt")
++            assertEquals(emptyList(), uses())
++            advance(SETTLED)
++            assertEquals(ONE, uses().size)
++        }
++
++    private fun found(play: SpokenScreen.(VirtualDirector<TitleSession, SessionState>) -> Unit) =
++        playing(target = TERM).use { run ->
++            val plugin =
++                searchSurface(
++                    run.director,
++                    title(),
++                    EmptyCoroutineContext,
++                    { _, _ -> error("In the chat") },
++                    SearchFeedback(run.director),
++                )
++            val request = SurfaceRequest(plugin.kind, checkNotNull(run.director.state.value.interaction))
++            spokenScreen({
++                use = Studio.lexicon.text(LexKeys.EVIDENCE_USE)
++                yes = Studio.lexicon.text(LexKeys.DECISION_CONFIRM)
++                plugin.Surface(request, NoHost)
++            }) {
++                type(TERM)
++                advance(SETTLED)
++                assertTrue(uses().isNotEmpty(), "nothing is found")
++                play(run)
++            }
++        }
++
++    /** Any news will do. The question is still the same one. */
++    private fun VirtualDirector<TitleSession, SessionState>.goOn() {
++        val before = director.state.value
++        director.intent(Intent.SetPace(Pace.FAST))
++        advanceUntilIdle()
++        assertNotSame(before, director.state.value)
++        assertEquals(
++            before.interaction?.index,
++            director.state.value.interaction
++                ?.index,
++        )
++    }
++
++    private fun SpokenScreen.uses(): List<Rect> = initialNodes().filter { it.label == use }.map { it.boundsInRoot }
++
++    private fun SpokenScreen.type(text: String) {
++        val edit = nodes().mapNotNull { it.config.getOrNull(SemanticsActions.SetText)?.action }.single()
++        assertTrue(edit(AnnotatedString(text)))
++        advance(FRAME)
++    }
++
++    private object NoHost : SurfaceHost<Target> {
++        override fun submit(target: Target) = error("Not yet")
++
++        override fun choose(optionIndex: Int) = error("No list")
++
++        override fun dismiss() = error("The search has gone away")
++    }
++
++    private companion object {
++        const val FRAME = 16L
++        const val REST = 64L
++        const val SETTLED = 500L
++        const val MOMENTS = 40
++        const val ONE = 1
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/search/LineAndButtonTest.kt b/surfaces/src/test/kotlin/studio/surfaces/search/LineAndButtonTest.kt
+new file mode 100644
+index 000000000..42dd9fa86
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/search/LineAndButtonTest.kt
+@@ -0,0 +1,79 @@
++package studio.surfaces.search
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.layout.wrapContentSize
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.dp
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.LexKeys
++import studio.script.model.Words
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.ui.kit.Studio
++import studio.ui.kit.components.Pressable
++import studio.ui.kit.components.QuietButton
++import studio.ui.kit.components.Text
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** A found line and the button that hands it in, on the smallest phone. */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h568dp-mdpi")
++internal class LineAndButtonTest {
++    private val use = Words.of("en").text(LexKeys.EVIDENCE_USE)
++
++    private fun row(
++        letters: Float,
++        button: Boolean = true,
++        check: (line: Rect, press: Rect?) -> Unit,
++    ) = spokenScreen({
++        val pixels = LocalDensity.current.density
++        CompositionLocalProvider(LocalDensity provides Density(pixels, letters)) {
++            Box(Modifier.wrapContentSize(Alignment.TopStart).width(WIDTH.dp)) {
++                LineAndButton({ Pressable({}) { Text(LINE, style = Studio.type.body) } }) {
++                    if (button) QuietButton(use, {})
++                }
++            }
++        }
++    }) {
++        val nodes = nodes()
++        check(nodes.single { it.label == LINE }.boundsInRoot, nodes.singleOrNull { it.label == use }?.boundsInRoot)
++    }
++
++    @Test
++    fun theButtonStandsBesideTheLine() =
++        row(letters = 1f) { line, press ->
++            checkNotNull(press)
++            assertTrue(line.right <= press.left && press.center.y in line.top..line.bottom, "$line $press")
++            assertEquals(WIDTH, press.right)
++        }
++
++    @Test
++    fun withTheLargestLettersItStandsUnderTheLineAndTheWordsKeepTheRow() =
++        row(letters = 2f) { line, press ->
++            checkNotNull(press)
++            assertEquals(WIDTH, line.width)
++            assertTrue(press.top >= line.bottom && press.height >= TARGET, "$line $press")
++            assertEquals(WIDTH, press.right)
++        }
++
++    @Test
++    fun aLineThatNobodyAsksForHasTheWholeRow() =
++        row(letters = 1f, button = false) { line, _ -> assertEquals(WIDTH, line.width) }
++
++    private companion object {
++        const val LINE = "The gate stands open. Who was here last?"
++        const val WIDTH = 336f
++        const val TARGET = 48
++    }
++}
+-- 
+2.43.0
+

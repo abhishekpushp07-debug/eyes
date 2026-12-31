@@ -1,0 +1,288 @@
+base 547731374 (origin/book3/s03) · P61.14 broken by S02: 10 new tests, 2 red on purpose (aWrongAnswerMayStandOnBothNights, aSaveOfAnEarlyFormatKeepsTheAnswerThatItHad) · 18 breaks, 16 seen by S03's tests, 2 more by these · ran: 37 named tests · not run: Android, whole modules · git am or git apply --3way
+From f189d6a328762ffc0f3777e00c95ff3addfaf454 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 19:56:00 +0000
+Subject: [PATCH] P61.14: What a second pair of eyes asks of the empty hour
+
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y1KhxXZLFx6Bdc7ofaQG6Z
+---
+ .../studio/engine/query/GapNightsTest.kt      | 199 ++++++++++++++++++
+ .../test/kotlin/studio/sim/TwoNightsTest.kt   |  57 +++++
+ 2 files changed, 256 insertions(+)
+ create mode 100644 engine/src/test/kotlin/studio/engine/query/GapNightsTest.kt
+ create mode 100644 sim/src/test/kotlin/studio/sim/TwoNightsTest.kt
+
+diff --git a/engine/src/test/kotlin/studio/engine/query/GapNightsTest.kt b/engine/src/test/kotlin/studio/engine/query/GapNightsTest.kt
+new file mode 100644
+index 000000000..83da8204f
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/query/GapNightsTest.kt
+@@ -0,0 +1,199 @@
++package studio.engine.query
++
++import kotlinx.collections.immutable.persistentListOf
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import studio.engine.SessionClock
++import studio.engine.director.Pace
++import studio.engine.perform
++import studio.engine.sample
++import studio.engine.session.Intent
++import studio.engine.sessionClock
++import studio.engine.vm.Input
++import studio.engine.vm.Journal
++import studio.engine.vm.ReplayResult
++import studio.engine.vm.Replayer
++import studio.engine.world.World
++import studio.kernel.AssetId
++import studio.kernel.FlagId
++import studio.kernel.StoryClock
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.FileContent
++import studio.script.model.ir.FileDef
++import studio.script.model.ir.FileDetails
++import studio.script.model.ir.FileDirectory
++import studio.script.model.ir.FileFolder
++import studio.script.model.ir.FileOrigin
++import studio.script.model.ir.FileVisibility
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.Target
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertIs
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** A round goes the same way every night and never to the minute, so on a book of several nights every hour has a twin. */
++@Suppress("MagicNumber")
++internal class GapNightsTest {
++    private val fixture = sample()
++    private val header = fixture.second.header
++    private val answer = "22:10" to "23:05"
++    private val threeNights = listOf("22:00", "23:00", "22:10", "23:05", "22:05", "23:10")
++
++    @Test
++    fun ofThreeNightsOnlyTheOneThatWasAskedAboutIsTaken() =
++        play(ask(threeNights, answer)) {
++            val before = director.state.value.view.raw
++            misses("22:00" to "23:00")
++            misses("22:05" to "23:10")
++            assertEquals(before, director.state.value.view.raw, "the story has heard of none")
++            takes(answer)
++            assertNull(Ledgers.gaps(director, director.state.value), "it is answered")
++        }
++
++    /** What was wrong once is gone from the question. The night beside it is still no answer, and the right one still is. */
++    @Test
++    fun afterAWrongAnswerTheOtherNightIsAMissAndTheRightOneIsTaken() {
++        val right = "03:10" to "05:00"
++        val rows = listOf("22:00", "23:00", "03:00", "22:10", "23:05", "03:10", "05:00")
++        play(ask(rows, answer, right, wrong = 0)) {
++            takes(answer)
++            assertEquals(
++                listOf("WAY0"),
++                director.state.value.view.raw
++                    .ways(),
++            )
++            misses("22:00" to "23:00")
++            takes(right)
++            assertEquals(
++                listOf("WAY0", "WAY1"),
++                director.state.value.view.raw
++                    .ways(),
++            )
++            assertNull(Ledgers.gaps(director, director.state.value), "it is answered")
++        }
++    }
++
++    /** Somebody walked between the same two hours of the next night. Each half of it fits the answer and is none. */
++    @Test
++    fun theSameHoursWithALineBetweenThemAreNoAnswer() =
++        play(ask(listOf("22:00", "23:00", "22:00", "22:30", "23:00"), "22:00" to "23:00")) {
++            misses("22:00" to "22:30")
++            misses("22:30" to "23:00")
++            misses("23:00" to "22:00")
++            takes("22:00" to "23:00")
++            assertEquals(
++                listOf("WAY0"),
++                director.state.value.view.raw
++                    .ways(),
++            )
++        }
++
++    /** Both books are called the same. The one of the evening before has two nights, and today's has one. */
++    @Test
++    fun aRegisterOfTheSameNameOfAnotherEveningIsAnotherPaper() {
++        val before = header.episode - 1
++        val today = ask(answer.toList(), answer)
++        val old = "log.${header.season.value}.$before.desk" to page(listOf("22:00", "23:00") + answer.toList())
++        val pack = EpisodePack(header, today.ops, today.interactions, direction = today.direction + old)
++        play(pack) { assertEquals(1, Ledgers.gaps(director, director.state.value)?.between?.size) }
++        play(pack, episode = before) {
++            assertEquals(3, Ledgers.gaps(director, director.state.value)?.between?.size)
++            misses("22:00" to "23:00")
++            takes(answer)
++        }
++    }
++
++    /** When it was accepted a near hour was enough. A save says so with the option, one of an early format only with the hour. */
++    @Test
++    fun aSaveWhoseAnswerLiesOnTheWrongNightOpensAsItWas() {
++        val pack = ask(threeNights, answer)
++        for (option in listOf(0, null)) {
++            assertEquals(listOf("WAY0"), replayed(pack, "22:00" to "23:00", option), "option $option")
++        }
++    }
++
++    /** Of two answers that fit the first one counted, and the rest of his evening stands on it. */
++    @Test
++    fun aSaveOfAnEarlyFormatKeepsTheAnswerThatItHad() {
++        val pack = ask(listOf("22:00", "23:00", "00:00", "01:00"), "22:00" to "01:00", "23:00" to "00:00")
++        assertEquals(listOf("WAY0"), replayed(pack, "23:00" to "00:00", option = null))
++    }
++
++    private fun replayed(
++        pack: EpisodePack,
++        pair: Pair<String, String>,
++        option: Int?,
++    ): List<String> {
++        val journal = Journal(persistentListOf(Input.Submit(0, stretch(pair), option = option)))
++        val end = Replayer.replay(pack, World.start(fixture.first, pack), journal)
++        assertIs<ReplayResult.Finished>(end)
++        return end.step.world.ways()
++    }
++
++    private fun World.ways(): List<String> = flags.map(FlagId::value).filter { it.startsWith("WAY") }.sorted()
++
++    private fun SessionClock.misses(pair: Pair<String, String>) {
++        var missed = 0
++        assertTrue(Ledgers.name(director, director.state.value, stretch(pair)) { missed++ }, "$pair")
++        advanceUntilIdle()
++        assertEquals(1, missed, "$pair")
++        assertNotNull(Ledgers.gaps(director, director.state.value), "the question still stands")
++    }
++
++    private fun SessionClock.takes(pair: Pair<String, String>) {
++        assertTrue(Ledgers.name(director, director.state.value, stretch(pair)) { error("$pair is an answer") }, "$pair")
++        advanceUntilIdle()
++    }
++
++    private fun stretch(pair: Pair<String, String>) = Target.Time(clock(pair.first), clock(pair.second))
++
++    private fun clock(raw: String): StoryClock = checkNotNull(StoryClock.parse(raw).getOrNull())
++
++    private fun ask(
++        rows: List<String>,
++        vararg answers: Pair<String, String>,
++        wrong: Int? = null,
++    ): EpisodePack {
++        val options =
++            answers.mapIndexed { index, pair ->
++                val result = if (index == wrong) ChoiceResult.WRONG else ChoiceResult.RIGHT
++                val flags = listOf(FlagId("WAY$index"))
++                OptionDef("Label $index", null, result, targets = listOf(stretch(pair)), flags = flags)
++            }
++        val resolve = if (wrong == null) Resolution.COMMIT else Resolution.RETRY
++        val question = InteractionDef(Presentation.TOOL, "clock", resolve, "When?", null, options)
++        val binding = JsonObject(mapOf("artifact" to JsonPrimitive("log(night-book)")))
++        val direction = mapOf("choice.0" to binding, "log.desk" to page(rows))
++        return EpisodePack(header, listOf(Op.Ask(0), Op.Lock("End", true)), listOf(question), direction = direction)
++    }
++
++    private fun page(rows: List<String>): JsonObject {
++        val lines = rows.map { JsonObject(mapOf("time" to JsonPrimitive(it), "text" to JsonPrimitive("Quiet"))) }
++        return JsonObject(mapOf("id" to JsonPrimitive("desk"), "rows" to JsonArray(lines)))
++    }
++
++    private fun play(
++        pack: EpisodePack,
++        episode: Int = header.episode,
++        look: SessionClock.() -> Unit,
++    ) {
++        val details = FileDetails("box", "Night book", header.date)
++        val book = FileContent.Log("desk", FileOrigin(header.season, episode))
++        val paper = FileDef(AssetId("night-book"), details, book, FileVisibility.Always)
++        val files = FileDirectory(listOf(FileFolder("box", "Box")), listOf(paper))
++        (fixture.first.copy(files = files) to pack).sessionClock().use { time ->
++            time.perform(Intent.SetPace(Pace.INSTANT))
++            time.perform(Intent.Unlock())
++            time.look()
++        }
++    }
++}
+diff --git a/sim/src/test/kotlin/studio/sim/TwoNightsTest.kt b/sim/src/test/kotlin/studio/sim/TwoNightsTest.kt
+new file mode 100644
+index 000000000..ca2ffa3f9
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/TwoNightsTest.kt
+@@ -0,0 +1,57 @@
++package studio.sim
++
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++
++/** What the writer reads when he asks about a register of several nights. Written for these tests and compiled. */
++internal class TwoNightsTest {
++    private val twoNights = listOf("22:00", "23:00", "22:00", "23:00", "04:00")
++
++    @Test
++    fun everyPlaceOfHoursThatStandThereAgainIsNamed() {
++        val rows = twoNights + listOf("22:00", "23:00")
++        val (place, message) = faults(rows, wrong = "23:00,04:00", right = "22:00,23:00").single()
++        assertEquals("e2.bind.toml 1", place)
++        assertContains(message, "time(22:00,23:00) stands on log(label) more than once")
++        assertContains(message, "rows 1 to 2 and rows 3 to 4 and rows 6 to 7.")
++    }
++
++    /** From the last line of a night to the first of the next one is a stretch as well. */
++    @Test
++    fun theDayBetweenTwoNightsMayStandThereAgainToo() {
++        val rows = listOf("22:00", "06:00", "22:00", "06:00", "22:00", "04:00")
++        val (_, message) = faults(rows, wrong = "22:00,04:00", right = "06:00,22:00").single()
++        assertContains(message, "rows 2 to 3 and rows 4 to 5.")
++    }
++
++    /** Between the same two hours of the next night somebody walked. Only one empty stretch can be pointed at. */
++    @Test
++    fun hoursWithALineBetweenThemDoNotCount() {
++        val rows = listOf("22:00", "23:00", "22:00", "22:30", "23:00")
++        assertEquals(emptyList(), faults(rows, wrong = "22:30,23:00", right = "22:00,23:00"))
++    }
++
++    /** Somebody walked at ten and at eleven on both nights. Whichever he points at is wrong, and he hears the same of both. */
++    @Test
++    fun aWrongAnswerMayStandOnBothNights() {
++        assertEquals(emptyList(), faults(twoNights, wrong = "22:00,23:00", right = "23:00,04:00"))
++    }
++
++    /** The register lies with the first evening, and the second one asks about it. */
++    private fun faults(
++        rows: List<String>,
++        wrong: String,
++        right: String,
++    ): List<Pair<String, String>> {
++        val lines = rows.joinToString("\n") { "  { time = \"$it\", text = \"Quiet\" }," }
++        val asks =
++            PaperTitle.FILES
++                .getValue("seasons/s1/e2.bind.toml")
++                .replace("time(07:00,08:00)", "time($wrong)")
++                .replace("time(08:00,11:00)", "time($right)")
++        val book = "[[log]]\nid = \"label\"\nrows = [\n$lines\n]"
++        val written = mapOf("seasons/s1/e1.bind.toml" to book, "seasons/s1/e2.bind.toml" to asks)
++        return PaperTitle.compile(PaperTitle.FILES - "book/ledger.toml" + written).second
++    }
++}
+-- 
+2.43.0
+

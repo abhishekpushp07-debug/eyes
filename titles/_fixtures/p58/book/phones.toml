@@ -5,6 +5,7 @@ owner = "ash"
 id = "found"
 owner = "kit"
 guests = ["desk"]
+folders = ["papers", "shed"]
 [phone.profile]
 owner = "Kit"
 carrier = "Northline"

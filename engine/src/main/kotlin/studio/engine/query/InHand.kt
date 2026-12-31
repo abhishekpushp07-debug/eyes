@@ -5,6 +5,7 @@ import studio.engine.bench.broughtFiles
 import studio.engine.director.RevealedWorld
 import studio.engine.edit.onScreen
 import studio.engine.files.FileTimeline
+import studio.engine.phone.Phones
 import studio.engine.phone.shelved
 import studio.engine.phone.shutDoors
 import studio.engine.social.Social
@@ -72,7 +73,7 @@ internal class InHand private constructor(
 
     private val view by lazy { RevealedWorld(world, world.seq, pack, story) }
     private val shut by lazy { world.shutDoors(pack) }
-    private val files by lazy { timeline.at(world.seq, shut) }
+    private val files by lazy { timeline.at(world.seq, shut, setOfNotNull(Phones.handAt(view, world.seq)?.phone)) }
 
     override fun after(step: Step): InHand {
         // Only a changed message, a photo and a post ask which line of the script brought a row.

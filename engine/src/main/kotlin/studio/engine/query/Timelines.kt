@@ -8,6 +8,8 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import studio.engine.phone.Phones
+import studio.engine.phone.on
 import studio.engine.save.SavedList
 import studio.engine.save.SavedSet
 import studio.engine.session.MAX_ENTRIES
@@ -15,6 +17,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.kernel.Lexicon
+import studio.script.model.Cast
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Target
 import studio.script.model.story.Clash
@@ -172,9 +175,10 @@ public class Timelines private constructor(
         val taken = entries.mapTo(mutableSetOf()) { it.fact.lane }
         val told = table.clocks.mapNotNull { clock -> clock.told?.let(kept::read)?.let { clock.id to it } }.toMap()
         val clocks = table.clocks.filter { it.told == null || it.id in told }
+        val cast = Phones.inHand(frame)?.let { session.title.on(it.phone).cast } ?: frame.view.raw.cast
         return Board(
             table,
-            known.filter { it.id in taken }.map { frame.named(it) }.toPersistentList(),
+            known.filter { it.id in taken }.map { it.named(cast) }.toPersistentList(),
             entries.toPersistentList(),
             clocks.toPersistentList(),
             told,
@@ -218,8 +222,8 @@ public class Timelines private constructor(
         kept: Kept,
     ) = Entry(fact, kept.text, kept.from, fact.place?.let(pack.places::get), kept.call, kept.sent?.seq)
 
-    private fun SessionState.named(lane: Lane): Lane =
-        lane.copy(name = lane.name ?: lane.contact?.let(view.raw.cast::shownName))
+    /** As the phone in hand calls that person. A line that the writer has given a name keeps it. */
+    private fun Lane.named(cast: Cast): Lane = copy(name = name ?: contact?.let(cast::shownName))
 
     public companion object {
         private const val RIGHT = 0

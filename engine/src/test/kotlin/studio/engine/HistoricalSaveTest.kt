@@ -3,6 +3,7 @@ package studio.engine
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentMap
+import studio.engine.director.DirectorSnapshot
 import studio.engine.save.AtomicStore
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveCodec
@@ -75,6 +76,20 @@ internal class HistoricalSaveTest {
             val old = json(bytes(FORMAT_THREE.dec(), episode))
             val now = json(SaveCodec.encode(decode(FORMAT_THREE.dec(), episode)))
             assertEquals(old.replace("\"formatVersion\":2", "\"formatVersion\":3"), now)
+        }
+    }
+
+    /** A save says nothing of stretches on other phones until there is one, whether a clock runs or not. */
+    @Test
+    fun aSaveOfThisFormatKeepsEveryByte() {
+        for (episode in listOf(FOUR, SIX)) {
+            val old = decode(FORMAT_THREE, episode)
+            assertEquals(json(bytes(FORMAT_THREE, episode)), json(SaveCodec.encode(old)))
+            val current = assertNotNull(old.current)
+            val clocks = DirectorSnapshot.Clocks(question = FIRST, questionMs = SIX.toLong())
+            val clocked = old.copy(current = current.copy(director = current.director.copy(clocks = clocks)))
+            val now = json(SaveCodec.encode(clocked))
+            assertTrue("\"questionMs\":6" in now && "elsewhere" !in now, now)
         }
     }
 

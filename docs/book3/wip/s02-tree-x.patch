@@ -1,0 +1,132 @@
+base fb62165dfe7f04e89a75510afafbb908fbedb78a · tree s02-x at 49edb9490, wip, not proven · the warning for two equal lock screens, the same as s02-alike · git apply --binary
+diff --git a/docs/bindings/phones.md b/docs/bindings/phones.md
+index 8008c1924..fca5c40dc 100644
+--- a/docs/bindings/phones.md
++++ b/docs/bindings/phones.md
+@@ -94,7 +94,7 @@ skin = "KEYPAD"
+ | `phone` | `names` | How this phone has saved its contacts, where it differs from `cast.toml`. Never blank. The script goes on with the names of `cast.toml`. |
+ | `phone` | `threads` | Worked out from the script. Leave it out. |
+ | `phone.profile` | `owner` | The name the phone shows for its owner. |
+-| `phone.profile` | `wallpaper` | Picture behind the apps. |
++| `phone.profile` | `wallpaper` | Picture behind the apps, and on the lock screen unless that has its own. It is the first the player sees of a phone: give each its own, or you are warned. |
+ | `phone.profile` | `lockWallpaper` | Picture on the lock screen. |
+ | `phone.profile` | `dark` | Dark or light. A light phone in a dark title begins with the plain light colours, not with the title's. |
+ | `phone.profile` | `tokens` | Colours by role, as in `title.toml`. |
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneLooks.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneLooks.kt
+index 51ba681ed..d63a3f6f5 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneLooks.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneLooks.kt
+@@ -1,6 +1,10 @@
+ package studio.script.compiler.check
+ 
++import studio.kernel.PhoneId
+ import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.script.compiler.lower.Written
+ import studio.script.compiler.resolve.PhoneCast
+ import studio.script.model.PhoneProfile
+ import studio.script.model.phoneColorRoles
+@@ -13,6 +17,14 @@ internal object PhoneLooks {
+         phones: PhoneCast,
+     ): List<Problem> {
+         val file = input.books.of(PhonesTable.TABLE) ?: return emptyList()
++        return pale(input, phones, file) + alike(phones, file)
++    }
++
++    private fun pale(
++        input: SeasonInput,
++        phones: PhoneCast,
++        file: Written<PhonesTable>,
++    ): List<Problem> {
+         val manifest = input.source.manifest
+ 
+         fun faults(look: PhoneProfile) =
+@@ -29,4 +41,25 @@ internal object PhoneLooks {
+             }
+         }
+     }
++
++    /** Who takes up another phone sees its wall before he reads a word. Two that are the same leave him in doubt whose it is. */
++    private fun alike(
++        phones: PhoneCast,
++        file: Written<PhonesTable>,
++    ): List<Problem> {
++        val seen = mutableMapOf<Any, PhoneId>()
++        return phones.table(file.value).devices.mapIndexedNotNull { index, device ->
++            val look = device.profile ?: return@mapIndexedNotNull null
++            val ground = look.dark to look.tokens.filterKeys(GROUND::contains)
++            val first = seen.getOrPut(look.lockWallpaper ?: look.wallpaper ?: ground) { device.id }
++            val message =
++                "The phone '${device.id}' has the same lock screen as '$first', so the player cannot see whose phone he " +
++                    "holds. Give it a 'wallpaper' of its own under [phone.profile]"
++            Problem(ProblemCode.STORY_PHONE_UNSURE, Severity.WARNING, message, file.at("phone[$index]"))
++                .takeIf { first != device.id }
++        }
++    }
++
++    /** What stands behind the clock of a phone without a picture. */
++    private val GROUND = setOf("surface0", "surface3")
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt
+index f6c99d339..b3207d0f5 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt
+@@ -3,6 +3,7 @@ package studio.script.compiler
+ import org.junit.Rule
+ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
++import studio.kernel.Severity
+ import studio.script.compiler.emit.Emitter
+ import studio.script.model.ir.Op
+ import kotlin.test.Test
+@@ -132,7 +133,7 @@ internal class PhoneFaultsTest {
+             return Emitter
+                 .prepare(rig.source(PhoneRig.HOUR, phones), CompileOptions())
+                 .compilation.problems
+-                .filter { it.ref?.file == "book/phones.toml" }
++                .filter { it.ref?.file == "book/phones.toml" && it.code != ProblemCode.STORY_PHONE_UNSURE }
+                 .map { it.ref?.line to it.message }
+         }
+         assertEquals(emptyList(), told("case = \"#B8683C\"\ntokens = { accent = \"#8FD3FF\" }"))
+@@ -163,10 +164,39 @@ internal class PhoneFaultsTest {
+         )
+     }
+ 
++    /** The lock screen is the first he sees of another phone. Two that are the same say nothing of whose it is. */
++    @Test
++    fun twoPhonesWithTheSameLockScreenAreToldTheWriterWithWhatToDo() {
++        fun alike(
++            ash: String,
++            kit: String,
++        ) = rig
++            .problems(PhoneRig.HOUR, phone("ash", ash) + phone("kit", kit))
++            .filter { it.code == ProblemCode.STORY_PHONE_UNSURE }
++        val plain = alike("", "carrier = 'Net'").single()
++        assertEquals(Severity.WARNING, plain.severity)
++        assertEquals("book/phones.toml" to 6, plain.ref?.file to plain.ref?.line)
++        assertContains(plain.message, "'kit' has the same lock screen as 'ash'")
++        assertContains(plain.message, "'wallpaper' of its own under [phone.profile]")
++        assertEquals(1, alike("wallpaper = 'sea'", "wallpaper = 'sea'").size)
++        assertEquals(1, alike("wallpaper = 'sea'", "wallpaper = 'hill'\nlockWallpaper = 'sea'").size)
++        assertEquals(1, alike("", "tokens = { accent = '#8FD3FF' }").size, "The accent is not seen on the lock")
++        // What the message asks for, and a light phone beside a dark one.
++        assertEquals(emptyList(), alike("wallpaper = 'sea'", "wallpaper = 'hill'"))
++        assertEquals(emptyList(), alike("", "wallpaper = 'hill'"))
++        assertEquals(emptyList(), alike("", "dark = false"))
++    }
++
++    private fun phone(
++        id: String,
++        look: String,
++    ) = "[[phone]]\nid = '$id'\nowner = '$id'\n[phone.profile]\n$look\n"
++
++    /** But for phones that look alike, which have a test of their own. */
+     private fun faults(phones: String): List<Pair<ProblemCode, Int?>> =
+         rig
+             .problems(PhoneRig.HOUR, phones)
+-            .filter { it.ref?.file == "book/phones.toml" }
++            .filter { it.ref?.file == "book/phones.toml" && it.code != ProblemCode.STORY_PHONE_UNSURE }
+             .map { it.code to it.ref?.line }
+ 
+     private fun assertClock(

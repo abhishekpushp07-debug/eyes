@@ -106,6 +106,7 @@ internal class ExaminedHostTest {
                             listOf(chat.id),
                             names =
                                 mapOf(sender to "Me"),
+                            folders = listOf("papers"),
                         ),
                     ),
                 ).let { mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(it)) },

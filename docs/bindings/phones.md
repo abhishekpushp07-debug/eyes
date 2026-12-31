@@ -34,7 +34,8 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
   points at one copy takes the other of the same chapter. Copies have the same date, minute, letters, pictures, sender and app. One
   behind an `% IF` needs the other behind the same one. One between two people lies on their two phones, one to a group in this group
   on every phone.
-- A question is asked where its answer lies: on Ravi's phone nobody can point at `message(asha-ravi, …)`.
+- A question is asked where its answer lies: on Ravi's phone nobody can point at `message(asha-ravi, …)`, nor at a paper in a folder of
+  Asha's phone.
 
 **What time**
 - The date of the first note is the one in the first line of the episode, so it takes none of the words below. From then on the clock
@@ -92,6 +93,7 @@ skin = "KEYPAD"
 | `phone` | `skin` | `TOUCH`, or `KEYPAD` for a phone with keys and a plain list of messages. |
 | `phone` | `profile` | How the phone looks: the keys of `phone.profile`. What is left out is as `title.toml` has it, but the owner's name. The limits there hold here too. |
 | `phone` | `names` | How this phone has saved its contacts, where it differs from `cast.toml`. Never blank. The script goes on with the names of `cast.toml`. |
+| `phone` | `folders` | Folders of `files.toml` that lie on this phone, each on one only. With several phones every folder is named by one: a draft warns at the line of one that is not, and shows it on the first phone of this file until then, and a release stops. A title on one phone needs no line. |
 | `phone` | `threads` | Worked out from the script. Leave it out. |
 | `phone.profile` | `owner` | The name the phone shows for its owner. |
 | `phone.profile` | `wallpaper` | Picture behind the apps. |

@@ -2,6 +2,7 @@ package studio.engine.sitting
 
 import studio.engine.edit.saying
 import studio.engine.edit.worded
+import studio.engine.phone.hasHeld
 import studio.engine.query.filePage
 import studio.engine.query.sourceLabel
 import studio.engine.query.visibleFragment
@@ -50,6 +51,7 @@ internal class PaperNames(
 
     /** The messages of a chat as they read now. */
     private fun messages(thread: ThreadId): Sequence<Item.Bubble> {
+        if (!frame.view.hasHeld(thread)) return emptySequence()
         val past =
             frame.view.raw.cast.threads
                 .any { it.id == thread && it.kind == ThreadKind.ARCHIVE }
