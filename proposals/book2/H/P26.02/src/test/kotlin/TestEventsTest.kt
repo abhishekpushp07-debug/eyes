@@ -17,11 +17,14 @@ class TestEventsTest {
     )
 
     private fun completeTask(events: TestEvents<Task, Leaf>, task: Task = this.task, leaf: Leaf = this.leaf) {
-        val dir = checkNotNull(events.start(task))
+        checkNotNull(events.start(task))
         check(events.before(task, leaf) && events.after(task, leaf, true))
-        Files.writeString(dir.resolve("TEST-${leaf.className}.xml"),
-            """<testsuite tests="1" skipped="0" failures="0" errors="0">
-            <testcase classname="${leaf.className}" name="item[1]"/></testsuite>""")
+        events.writeReport(task) { stream ->
+            stream.write(
+                """<testsuite tests="1" skipped="0" failures="0" errors="0">
+                <testcase classname="${leaf.className}" name="item[1]"/></testsuite>""".toByteArray()
+            )
+        }
         check(events.finish(task, ProducerSwitch.Outcome.FRESH))
     }
 

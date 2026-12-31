@@ -129,7 +129,8 @@ internal class TaskReports(
             val dir = requireNotNull(outputs.remove(task))
             require(outcome == ProducerSwitch.Outcome.FRESH)
             val reports = snapshot(dir)
-            if (dir.written.isNotEmpty()) require(reports == dir.written)
+            // A fresh directory and matching callbacks cannot identify the XML writer.
+            require(dir.written.isNotEmpty() && reports == dir.written)
             require(reports.values.all { reportKeys.add(it.key) })
             finished[dir] = reports
             reports.keys

@@ -77,11 +77,16 @@ class DiscoveryTest {
             check(result.ignoreCount == if (type == Ignored::class.java) 1 else 0)
             check(result.assumptionFailureCount == if (type == Assumed::class.java) 1 else 0)
             check(result.runCount + result.ignoreCount == if (filtered) 1 else cases.size)
-            Files.writeString(
-                output.resolve("TEST-sample.xml"),
-                """<testsuite tests="${xml.size}" skipped="0" failures="0" errors="0">
-                   ${xml.joinToString("")}</testsuite>""",
-            )
+            val suite = """<testsuite tests="${xml.size}" skipped="0" failures="0" errors="0">
+                   ${xml.joinToString("")}</testsuite>"""
+            if (result.ignoreCount + result.assumptionFailureCount > 0) {
+                // The listener retired the writer. A late external report must not revive it.
+                Files.writeString(output.resolve("TEST-sample.xml"), suite)
+                check(runCatching { events.writeReport(task) { error("retired writer") } }
+                    .exceptionOrNull() is IllegalArgumentException)
+            } else {
+                events.writeReport(task) { it.write(suite.toByteArray()) }
+            }
             check(events.finish(task, ProducerSwitch.Outcome.FRESH) == credit)
             val definition = LedgerEligibility.Definition(
                 key.pocket, setOf("JVM"), module = key.module, tests = listOf(key.test),

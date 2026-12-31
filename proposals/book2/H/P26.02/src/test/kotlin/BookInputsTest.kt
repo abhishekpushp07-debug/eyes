@@ -89,14 +89,15 @@ class BookInputsTest {
         val path = ":m:test"
         val producer = ProducerSwitch.Producer(path, task, listOf(reportId("m.Case", "run")))
         TaskReports(ProducerSwitch(), listOf(producer), temp.root.toPath()).use { run ->
-            val dir = checkNotNull(run.start(task, path))
+            checkNotNull(run.start(task, path))
             val leaf = Any()
             check(run.beforeTest(task, path, leaf, "m.Case", "run"))
             check(run.afterTest(task, path, leaf, true))
-            Files.writeString(dir.resolve("TEST-m.Case.xml"), """
+            val xml = """
                 <testsuite tests="1" skipped="0" failures="0" errors="0">
                 <testcase classname="m.Case" name="run"/></testsuite>
-            """.trimIndent())
+            """.trimIndent()
+            run.writeReport(task, path) { it.write(xml.toByteArray()) }
             check(run.finish(task, path, ProducerSwitch.Outcome.FRESH))
             var count = 0
             check(run.complete(true, { load(rows, books, setOf(path)) }) {

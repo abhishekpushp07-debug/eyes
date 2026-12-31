@@ -29,7 +29,8 @@ class TaskReportsTest {
             val first = checkNotNull(run.start(a, ":a"))
             val second = checkNotNull(run.start(b, ":b"))
             check(first != second)
-            for (dir in listOf(first, second)) Files.writeString(dir.resolve("TEST-Suite.xml"), xml)
+            run.writeReport(a, ":a") { it.write(xml.toByteArray()) }
+            run.writeReport(b, ":b") { it.write(xml.toByteArray()) }
             check(run.beforeTest(b, ":b", b, "Suite", "case"))
             check(run.afterTest(b, ":b", b, true))
             check(run.finish(b, ":b", fresh))
@@ -40,11 +41,28 @@ class TaskReportsTest {
         }
     }
 
+    @Test fun copiedReportWithMatchingCallbacksHasNoWriter() {
+        listener(true).use { run ->
+            val first = checkNotNull(run.start(a, ":a")).resolve("TEST-0.xml")
+            val second = checkNotNull(run.start(b, ":b")).resolve("TEST-0.xml")
+            for ((task, path) in listOf(a to ":a", b to ":b")) {
+                check(run.beforeTest(task, path, task, "Suite", "case"))
+                check(run.afterTest(task, path, task, true))
+            }
+            run.writeReport(a, ":a") { it.write(xml.toByteArray()) }
+            check(run.finish(a, ":a", fresh))
+            Files.copy(first, second)
+            check(!Files.isSameFile(first, second))
+            check(!run.finish(b, ":b", fresh))
+            check(!run.complete(true, { error("read") }) { error("credit") })
+        }
+    }
+
     @Test fun oneXmlFileCannotProveTwoProducers() {
         listener(true).use { run ->
-            val first = checkNotNull(run.start(a, ":a")).resolve("TEST-Suite.xml")
-            val second = checkNotNull(run.start(b, ":b")).resolve("TEST-Suite.xml")
-            Files.writeString(first, xml)
+            val first = checkNotNull(run.start(a, ":a")).resolve("TEST-0.xml")
+            val second = checkNotNull(run.start(b, ":b")).resolve("TEST-0.xml")
+            run.writeReport(a, ":a") { it.write(xml.toByteArray()) }
             Files.createLink(second, first)
             for ((task, path) in listOf(a to ":a", b to ":b")) {
                 check(run.beforeTest(task, path, task, "Suite", "case"))
@@ -62,7 +80,7 @@ class TaskReportsTest {
             val dir = checkNotNull(run.start(a, ":a"))
             check(run.beforeTest(a, ":a", a, "Suite", "case"))
             check(run.afterTest(a, ":a", a, true))
-            val file = dir.resolve("TEST-Suite.xml")
+            val file = dir.resolve("TEST-0.xml")
             when (mode) {
                 0 -> Unit
                 1 -> Files.createSymbolicLink(file, stale)
@@ -72,7 +90,7 @@ class TaskReportsTest {
                     Files.writeString(file, xml)
                 }
                 3 -> {
-                    Files.writeString(file, xml)
+                    run.writeReport(a, ":a") { it.write(xml.toByteArray()) }
                     Files.writeString(dir.resolve("other.xml"), xml)
                 }
             }
@@ -82,7 +100,8 @@ class TaskReportsTest {
 
     @Test fun invalidLeafRetiresEvenAfterSuccessfulDrain() {
         listener().use { run ->
-            Files.writeString(checkNotNull(run.start(a, ":a")).resolve("TEST-Suite.xml"), xml)
+            checkNotNull(run.start(a, ":a"))
+            run.writeReport(a, ":a") { it.write(xml.toByteArray()) }
             check(run.beforeTest(a, ":a", a, "Suite", "case"))
             check(run.afterTest(a, ":a", a, true))
             check(run.finish(a, ":a", fresh))
@@ -97,7 +116,8 @@ class TaskReportsTest {
             xml.replace("<testcase", """<properties><property xmlns="urn:other"/></properties><testcase"""),
             xml.replace("tests=", """disabled="1" tests="""),
         )) listener().use { run ->
-            Files.writeString(checkNotNull(run.start(a, ":a")).resolve("TEST-Suite.xml"), bad)
+            checkNotNull(run.start(a, ":a"))
+            run.writeReport(a, ":a") { it.write(bad.toByteArray()) }
             check(run.beforeTest(a, ":a", a, "Suite", "case"))
             check(run.afterTest(a, ":a", a, true))
             check(!run.finish(a, ":a", fresh) && !consume(run))
@@ -124,7 +144,8 @@ class TaskReportsTest {
 
     @Test fun admitOnlyOneLiveStartPerEnrolledLeaf() {
         for (mode in 0..4) listener().use { run ->
-            Files.writeString(checkNotNull(run.start(a, ":a")).resolve("TEST-Suite.xml"), xml)
+            checkNotNull(run.start(a, ":a"))
+            run.writeReport(a, ":a") { it.write(xml.toByteArray()) }
             when (mode) {
                 0 -> owner.edit {}
                 1 -> check(run.beforeTest(a, ":a", a, "Suite", "case"))
@@ -142,7 +163,8 @@ class TaskReportsTest {
 
     @Test fun unfinishedEnrolledLeafBlocksMatchingXml() {
         listener().use { run ->
-            Files.writeString(checkNotNull(run.start(a, ":a")).resolve("TEST-Suite.xml"), xml)
+            checkNotNull(run.start(a, ":a"))
+            run.writeReport(a, ":a") { it.write(xml.toByteArray()) }
             check(run.beforeTest(a, ":a", a, "Suite", "case"))
             check(!run.finish(a, ":a", fresh) && !consume(run))
         }
@@ -150,7 +172,8 @@ class TaskReportsTest {
 
     @Test fun failedOrPrematureCompletionIsTerminal() {
         for (early in listOf(false, true)) listener().use { run ->
-            Files.writeString(checkNotNull(run.start(a, ":a")).resolve("TEST-Suite.xml"), xml)
+            checkNotNull(run.start(a, ":a"))
+            run.writeReport(a, ":a") { it.write(xml.toByteArray()) }
             check(run.beforeTest(a, ":a", a, "Suite", "case"))
             check(run.afterTest(a, ":a", a, true))
             if (!early) check(run.finish(a, ":a", fresh))
@@ -174,8 +197,8 @@ class TaskReportsTest {
     @Test fun finishedReportsMustSurviveUntilLedgerRead() {
         for (mode in 0..4) listener(true).use { run ->
             fun pass(task: Any, path: String): java.nio.file.Path {
-                val file = checkNotNull(run.start(task, path)).resolve("TEST-Suite.xml")
-                Files.writeString(file, xml)
+                val file = checkNotNull(run.start(task, path)).resolve("TEST-0.xml")
+                run.writeReport(task, path) { it.write(xml.toByteArray()) }
                 check(run.beforeTest(task, path, task, "Suite", "case"))
                 check(run.afterTest(task, path, task, true))
                 check(run.finish(task, path, fresh))
@@ -201,8 +224,8 @@ class TaskReportsTest {
 
     @Test fun lateCopyDuringReadCannotReachEffect() {
         listener().use { run ->
-            val file = checkNotNull(run.start(a, ":a")).resolve("TEST-Suite.xml")
-            Files.writeString(file, xml)
+            val file = checkNotNull(run.start(a, ":a")).resolve("TEST-0.xml")
+            run.writeReport(a, ":a") { it.write(xml.toByteArray()) }
             check(run.beforeTest(a, ":a", a, "Suite", "case"))
             check(run.afterTest(a, ":a", a, true))
             check(run.finish(a, ":a", fresh))

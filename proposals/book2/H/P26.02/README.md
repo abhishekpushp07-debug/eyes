@@ -34,7 +34,7 @@ java -cp "$out:$cp" org.junit.runner.JUnitCore DiscoveryTest ProducerSwitchTest 
 ```
 
 Use TaskReports for default Gradle XML. Supply a private build scratch parent.
-Configure the exact directory returned by start for each task. Keep binary
+Pass each suite directly from the task serializer to writeReport. Keep binary
 results elsewhere. Pass the same leaf descriptor instance to beforeTest
 and afterTest. Forward class and name at start and success at finish. Preserve callback order.
 After all callbacks and writes close call finish with the actual task outcome.
@@ -45,16 +45,16 @@ keys, no external modification and bounded reports. It rejects unexpected
 entries, directory substitution with a different key and symbolic links.
 Keep each task’s XML files in place until completion. On a filesystem with
 hard links, TaskReportsTest.oneXmlFileCannotProveTwoProducers links one report
-into two task directories. The second drain must reject the shared file key
-and retire the build. Separate files with identical bytes still count.
+into two task directories. The second drain must reject the unbound link before checking file keys
+and retire the build. Independent writes of identical bytes still count.
 After finish, retain the directory, filenames, file keys and bytes through consumption.
 TaskReports rechecks these before reading inputs and before applying the effect.
 To reproduce, finish two tasks with identical results and swap their report files.
 The ledger read must never start. An in-place overwrite during the read must abort
 before the effect. See TaskReportsTest.finishedReportsMustSurviveUntilLedgerRead
 and lateCopyDuringReadCannotReachEffect. These checks detect persistent changes
-between observations. They cannot identify copied stale content present at first
-drain, transient edits between observations or who originally wrote a file.
+between observations. Writer binding rejects unregistered files at the first
+drain. It cannot detect replay through a trusted serializer or transient edits between scans.
 Gradle registration and device evidence remain open.
 
 TaskReports admits a leaf under the checkout lock before recording its descriptor.
@@ -217,8 +217,14 @@ Deleting and recreating the file with the same bytes must also fail. The local
 runner holds one read handle per report until complete or close to prevent
 file key reuse. Bound the suite count to available descriptors and always close
 the listener. Use private scratch and serialize access during each write and scan.
-The external Gradle writer still uses the separate directory-only path. Its
-first snapshot cannot establish writer identity or freshness.
+Run TaskReportsTest.copiedReportWithMatchingCallbacksHasNoWriter. Copy a
+successful suite into a second task's empty output directory with matching
+callbacks. Even a distinct file must fail before reading ledger inputs. Two
+independent writers may emit identical bytes. A directory-only Gradle report
+cannot earn credit. A trusted adapter must bind each invocation to its own
+writer at emission, including hub and solo builds sharing a task path. Never
+replay previously saved XML through writeReport. The adapter and production
+registration remain open.
 
 Maintain one plain section per LIVE pocket in `docs/book2/pending-live.md` across
 the full book indexes, including future entries, completed entries and entries
