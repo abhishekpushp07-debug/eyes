@@ -1,0 +1,117 @@
+{
+ "m1": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "comes(asset) && !comes(asset, here)",
+   "!comes(asset, here)"
+  ]
+ ],
+ "m2": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "comes(asset) && !comes(asset, here)",
+   "comes(asset) && !carried(asset, here)"
+  ]
+ ],
+ "m3": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+   "notes.all { shown.late(it, pc) }",
+   "notes.any { shown.late(it, pc) }"
+  ]
+ ],
+ "m4": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "if (question.rooms) keys.beside(about, question.pc) else emptyList()",
+   "keys.beside(about, question.pc)"
+  ]
+ ],
+ "m5": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+   "shown.carried(it.note, pc) || !shown.comes(it.note)",
+   "shown.comes(it.note, pc) || !shown.comes(it.note)"
+  ]
+ ],
+ "m6": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+   "shown.carried(it.note, pc) || !shown.comes(it.note)",
+   "shown.carried(it.note, pc)"
+  ]
+ ],
+ "m7": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+   "it != about && it.bench",
+   "it.bench"
+  ]
+ ],
+ "o1": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+   "it != about && it.bench.layers.any { layer -> layer.kind == LayerKind.ROOM }",
+   "it != about"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+   "import studio.script.model.story.LayerKind\n",
+   ""
+  ]
+ ],
+ "o2": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+   "others(about).none { it.note in notes } ->",
+   "notes.any { note -> others(about).none { it.note == note } } ->"
+  ]
+ ],
+ "o3": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "&& within.none { op.stillHolds(at, it) }",
+   "&& within.none { op.expr == (it.value as Op.JumpUnless).expr }"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "    private fun Op.JumpUnless.stillHolds(\n        since: Int,\n        within: IndexedValue<Op>,\n    ): Boolean =\n        expr == (within.value as Op.JumpUnless).expr &&\n            pack.ops.subList(since, maxOf(since, within.index)).none { op ->\n                op is Op.Ask && pack.interactions[op.interaction].options.any { it.flags.any(expr.flags::contains) }\n            }\n\n",
+   ""
+  ]
+ ],
+ "o4": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "it.flags.any(expr.flags::contains) }",
+   "it.flags.isNotEmpty() }"
+  ]
+ ],
+ "o5": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "options.any { it.flags",
+   "options.all { it.flags"
+  ]
+ ],
+ "o6": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+   "(others(about) - right).none {",
+   "(others(about) - right).isEmpty() && others(about).none {"
+  ]
+ ],
+ "o7": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "if (keys.alone(about, other, question.pc)) {",
+   "if (keys.alone(about, other, pack.ops.size)) {"
+  ]
+ ],
+ "o8": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "val ref = lines[index]?.ref ?: question.ref",
+   "val ref = question.ref.takeIf { index > lines.size } ?: question.ref"
+  ]
+ ]
+}
