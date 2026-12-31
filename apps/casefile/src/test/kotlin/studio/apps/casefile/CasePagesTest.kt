@@ -94,6 +94,19 @@ internal class CasePagesTest {
         assertNull(state.leaf.value)
     }
 
+    /** The paper names the fact and the fact names the paper. He may go round and round, and the way out stays short. */
+    @Test
+    fun `a page that already lies below is not laid twice`() {
+        val state = CaseFileState()
+        state.show(file)
+        for (leaf in listOf(Leaf.Search, tag.leaf, PagesSample.fact.leaf, tag.leaf)) state.turn(leaf)
+        assertEquals(tag.leaf, state.leaf.value)
+        state.back()
+        assertEquals(Leaf.Search, state.leaf.value)
+        state.back()
+        assertNull(state.leaf.value)
+    }
+
     @Test
     fun `proved things carry a clip and sealed ones a closed envelope, and no two kinds look or sound the same`() {
         val kinds = MomentKind.entries

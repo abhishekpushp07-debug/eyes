@@ -97,9 +97,9 @@ internal class NightPluginTest {
         for (still in listOf(true, false)) {
             val said = mutableListOf<Int>()
             spokenScreen({ StudioTheme(reduceMotion = still) { plugin.Surface(asked, Chooses(said::add)) } }) {
-                nodes().first { it.description == "Olm" }.activate()
+                assertEquals(false, nodes().first { it.description == "Olm" }.answers(), "reduced: $still")
                 advance(HALF_SEEN)
-                nodes().first { it.description == "Olm" }.activate()
+                assertEquals(false, nodes().first { it.description == "Olm" }.answers(), "reduced: $still")
                 assertEquals(emptyList(), said, "reduced: $still")
                 // Nobody waits for the last of the dusk either: once he can tell the faces apart, one tap counts.
                 advance(HALF_SEEN)
@@ -117,7 +117,7 @@ internal class NightPluginTest {
         val said = mutableListOf<Int>()
         spokenScreen({ plugin.Surface(asked, Chooses(said::add)) }) {
             stall(DUSK)
-            initialNodes().first { it.description == "Olm" }.activate()
+            assertEquals(false, initialNodes().first { it.description == "Olm" }.answers())
             assertEquals(emptyList(), said)
             advance(DUSK)
             nodes().first { it.description == "Olm" }.activate()
@@ -234,6 +234,9 @@ internal class NightPluginTest {
             assertEquals(ROW, places.map { it.center.x }.distinct().size, "each stands under another: $places")
         }
     }
+
+    /** What the screen reader hears back from its tap: whether anything happened. */
+    private fun SemanticsNode.answers() = config.getOrNull(SemanticsActions.OnClick)?.action?.invoke()
 
     private class Chooses(
         private val say: (Int) -> Unit,
