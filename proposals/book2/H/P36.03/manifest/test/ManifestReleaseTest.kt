@@ -3,8 +3,12 @@ package studio.script.compiler.report
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.script.compiler.emit.AssetFacts
 import studio.script.compiler.emit.AssetFile
+import studio.script.compiler.emit.AssetManifest
 import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.HexFormat
@@ -22,7 +26,13 @@ class ManifestReleaseTest {
         return AssetFile(name, kind, bytes.size.toLong(), hash, AssetFacts(side, side))
     }
 
-    private fun verify(files: List<AssetFile>, image: AssetFile, width: Int = 4, depth: Boolean = false): Boolean {
+    private fun verify(
+        files: List<AssetFile>,
+        image: AssetFile,
+        width: Int = 4,
+        depth: Boolean = false,
+        problems: List<Problem> = emptyList(),
+    ): Boolean {
         val root = temp.root.toPath()
         val sidecar = root.resolve("provenance/img/e2/sample.asset.toml")
         Files.createDirectories(sidecar.parent)
@@ -36,9 +46,19 @@ class ManifestReleaseTest {
         """.trimIndent())
         val row = AssetsLedger.Image(path, "test", image.size, width, 4, image.sha256, true, false, depth)
         return AssetsLedger.verifyManifestRelease(
-            root.resolve("build"), root, listOf(row), files, files.associate { it.id to it.sha256 },
+            root.resolve("build"), root, listOf(row), AssetManifest(files, emptySet(), problems),
+            files.associate { it.id to it.sha256 },
             sequenceOf(mapOf("path" to path)).constrainOnce(),
         )
+    }
+
+    @Test fun rejectedSiblingMustNotDisappearFromTheReleaseDecision() {
+        val image = file(path, "image", 4)
+        val warning = Problem(ProblemCode.ASSET_UNUSED, Severity.WARNING, "Unused image")
+        val error = Problem(ProblemCode.ASSET_INVALID, Severity.ERROR, "Unreadable sibling")
+        check(!verify(listOf(image), image, problems = listOf(warning, error)))
+        check(!Files.exists(temp.root.toPath().resolve("build/assets-ledger.csv")))
+        check(verify(listOf(image), image, problems = listOf(warning)))
     }
 
     @Test fun matchingDigestCannotValidateStaleDimensions() {

@@ -140,9 +140,12 @@ facts. Header parsing, decoded sample checks and pack integration are separate.
 ## Measured manifest boundary
 
 Use the optional manifest/main adapter in the compiler module with src/main.
-Call verifyManifestRelease with the complete AssetManifest.files from one
-successful collection, before reducing paths to IDs. Preserve upstream
-diagnostics. It checks the ledger dimensions against each measured AssetFile
+Call verifyManifestRelease with the original AssetManifest.collect result
+before reducing paths to IDs. Keep reporting the original diagnostics.
+An invalid sibling can be absent from files while its error remains in
+problems. Passing just the surviving files loses that error. An error
+now stops verification before the ledger write or pack traversal.
+A warning by itself leaves the provenance checks enabled. It checks the ledger dimensions against each measured AssetFile
 and takes depth facts directly from that same inventory. The caller still
 owns pack decoding, staging stability and final release wiring.
 

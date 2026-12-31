@@ -1,18 +1,22 @@
 package studio.script.compiler.report
 
-import studio.script.compiler.emit.AssetFile
+import studio.kernel.Severity
+import studio.script.compiler.emit.AssetManifest
 import java.nio.file.Path
 
-/** Supply the complete list from one successful AssetManifest.collect before collapsing pack IDs. */
+/** Pass the original AssetManifest.collect result before collapsing pack IDs. */
 internal fun AssetsLedger.verifyManifestRelease(
     buildDir: Path,
     stage: Path,
     images: List<AssetsLedger.Image>,
-    files: List<AssetFile>,
+    manifest: AssetManifest,
     assets: Map<String, String>,
     decodedImages: Sequence<Map<String, *>>,
     expectedLock: String? = null,
 ): Boolean {
+    // Invalid files may already have been omitted from the measured list.
+    if (manifest.problems.any { it.severity == Severity.ERROR }) return false
+    val files = manifest.files
     val byPath = files.associateBy { it.path }
     if (byPath.size != files.size || images.distinctBy { it.path }.size != images.size) return false
     val depth = mutableMapOf<String, AssetsLedger.DepthHeader>()
