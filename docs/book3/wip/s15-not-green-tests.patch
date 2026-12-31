@@ -1,0 +1,581 @@
+base 56cedeec4 without these five files (book3/s15) · NOT GREEN, run 31 December 06:55 UTC: CasePeopleTest does not compile (Op meta has no 'sendsItself' in copy), CaseFileSmallGlassTest.kt:92 unused return value, EnvelopeSmallGlassTest.kt:43 red, LastSceneGapsTest 2 of 4 red (its two probes), SealRoomTest 3 of 10 red: aLeakThatIsCertainIsNoDoubt and whatIsCertainlyFairIsNoDoubt may be a real fault of P72.09 (a doubt is told where the answer is certain), halfAClockIsRefusedToo hears another message · first step: SealRoomTest
+diff --git a/engine/src/test/kotlin/studio/engine/casefile/CasePeopleTest.kt b/engine/src/test/kotlin/studio/engine/casefile/CasePeopleTest.kt
+new file mode 100644
+index 000000000..123bd67ff
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/casefile/CasePeopleTest.kt
+@@ -0,0 +1,113 @@
++package studio.engine.casefile
++
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import studio.engine.director.RevealedWorld
++import studio.engine.query.CaseFile
++import studio.engine.vm.Vm
++import studio.engine.world.World
++import studio.kernel.ContactId
++import studio.kernel.PinId
++import studio.kernel.ThreadId
++import studio.script.model.Cast
++import studio.script.model.Contact
++import studio.script.model.ContactKind
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.SysEvent
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++
++/** Whom he has met and who gave him his papers, on a first day of a few lines that ends with a paper. */
++internal class CasePeopleTest {
++    private val plain = FourDays().title
++    private val day = FourDays.packs.first()
++
++    private fun enter(chat: String) = Op.Enter(OpContext.InThread(ThreadId(chat)))
++
++    private fun line(words: String) = day.ops[FourDays.op(FourDays.FIRST, words).op] as Op.Say
++
++    /** The pill of the script that says who sent a document. */
++    private fun document(who: String): Op {
++        val sent = day.ops.filterIsInstance<Op.Sys>().first { it.event.fields["who"] == "Olm" }
++        return sent.copy(event = SysEvent(sent.event.kind, sent.event.fields + ("who" to who)))
++    }
++
++    private fun file(
++        vararg lines: Op,
++        source: String? = null,
++        cast: Cast = plain.cast,
++    ): CaseFile {
++        val ops = lines.toList() + Op.Grant(PinId("P04")) + day.ops.last()
++        val direction = source?.let { mapOf("pin.${lines.size}" to JsonObject(mapOf("source" to JsonPrimitive(it)))) }
++        val pack = EpisodePack(day.header, ops, pins = day.pins, direction = direction.orEmpty())
++        val title = plain.copy(cast = cast)
++        val world = Vm.run(pack, World.start(title, pack)).world
++        return Book(title, listOf(Chapter(title, RevealedWorld(world, world.seq, pack))), emptyList(), null).caseFile()
++    }
++
++    /** The script writes him down under a nickname, and the phone shows no name for him. */
++    @Test
++    fun aPaperFromANumberComesFromNoName() =
++        assertEquals(MASKED, file(enter("unknown"), document("+44 072")).exhibits.single().from)
++
++    /** In between he sends something himself. That is not who gave him the paper. */
++    @Test
++    fun whatHeSendsHimselfGivesHimNothing() {
++        val list = line("I will send you the list")
++        val his = list.copy(from = ContactId("ash"), meta = list.meta.copy(sendsItself = true))
++        for (own in listOf(his, document("ME"))) {
++            assertEquals("Tarn", file(enter("tarn"), list, own).exhibits.single().from, "$own")
++        }
++    }
++
++    /** The writer named the message that holds it, and somebody wrote more after that. */
++    @Test
++    fun aPaperLeadsToTheMessageThatHoldsIt() {
++        val lines = arrayOf(enter("tarn"), line("I will send you the list"), line("The bus was late"))
++        val holds = "message(tarn, 08:50, \"I will send\")"
++        val rows = listOf(null, holds).map { file(*lines, source = it).exhibits.single().row }
++        assertEquals(listOf(SECOND, FIRST), rows)
++    }
++
++    /** Somebody speaks in the room where he picks it up. */
++    @Test
++    fun whatHeFindsInARoomComesFromNobody() {
++        val found = file(Op.Enter(OpContext.InScene), line("You were here first.")).exhibits.single()
++        assertNull(found.from)
++        assertNull(found.row)
++    }
++
++    @Test
++    fun theSystemIsNobodyHeHasMet() {
++        val group = arrayOf(enter("floor"), line("The blue folder is gone."), line("Not me."))
++        val contacts = plain.cast.contacts.map { if (it.id == ContactId("olm")) it.system() else it }
++        assertEquals(listOf("Olm", "Tarn"), file(*group).people.map { it.name })
++        assertEquals(listOf("Tarn"), file(*group, cast = Cast(contacts, plain.cast.threads)).people.map { it.name })
++    }
++
++    /** Nobody answers, and he still knows whom he wrote to. */
++    @Test
++    fun whomHeWritesToAloneHeHasMet() {
++        val first = line("You were here first.")
++        val his = first.copy(from = ContactId("ash"), meta = first.meta.copy(sendsItself = true))
++        val file = file(enter("olm"), his)
++        assertEquals(listOf("Olm" to first.at), file.people.map { it.name to it.met })
++        assertEquals(
++            listOf(ContactId("olm")),
++            file.days
++                .single()
++                .people
++                .toList(),
++        )
++    }
++
++    private fun Contact.system() = Contact(id, name, aliases, ContactKind.SYSTEM)
++
++    private companion object {
++        const val FIRST = 1
++        const val SECOND = 2
++    }
++}
+diff --git a/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFileSmallGlassTest.kt b/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFileSmallGlassTest.kt
+new file mode 100644
+index 000000000..d071e9f61
+--- /dev/null
++++ b/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFileSmallGlassTest.kt
+@@ -0,0 +1,130 @@
++package studio.apps.casefile
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.view.View.MeasureSpec
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.node.RootForTest
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.getAllSemanticsNodes
++import androidx.compose.ui.text.TextLayoutResult
++import androidx.compose.ui.unit.Density
++import kotlinx.collections.immutable.toPersistentList
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.query.CaseFile
++import studio.script.model.Words
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.testkit.ViewFrames
++import kotlin.test.assertEquals
++
++/** 360 by 568, letters of 2.0 and every word of the story twice: nothing is cut off, and every control takes a thumb. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Pixels of the small glass.
++internal class CaseFileSmallGlassTest {
++    private val file = PagesSample.file.twice()
++
++    @Test
++    fun theFirstPageHasRoom() {
++        val state = CaseFileState()
++        state.show(file)
++        whole("first") { TonightPage(state.page.value, PageHands(), EveningSample.pictures) }
++        state.choose(EveningSample.tarn)
++        whole("face") { TonightPage(state.page.value, PageHands(), EveningSample.pictures) }
++    }
++
++    @Test
++    fun aPaperAFactAndTheSearchHaveRoom() {
++        whole("paper") { ExhibitPage(file, file.exhibits.first(), LeafHands(), null) }
++        whole("fact") { FactPage(file, file.proved.single(), LeafHands()) }
++        whole("search") { SearchPage(CaseSearch(file), SearchPlace(), LeafHands()) }
++    }
++
++    /** What does not fit on the glass may be scrolled to, but no line that stands there ends in the middle. */
++    private fun whole(
++        name: String,
++        content: @Composable () -> Unit,
++    ) = ViewFrames().run {
++        mount { view ->
++            view.setContent {
++                StudioTheme(dark = true, reduceMotion = true) {
++                    val large = Density(LocalDensity.current.density, TWICE)
++                    CompositionLocalProvider(
++                        LocalStudioLexicon provides Words.of("en"),
++                        LocalDensity provides large,
++                        content = content,
++                    )
++                }
++            }
++            repeat(PASSES) {
++                advance(SETTLE)
++                view.measure(exactly(NARROW), exactly(SHORT))
++                view.layout(EveningSample.NONE, EveningSample.NONE, NARROW, SHORT)
++            }
++            val nodes = view.nodes()
++            assertEquals(emptyList(), nodes.filter { it.isCut() }.map { it.words() }, "$name: words are cut off")
++            val small = nodes.filter { SemanticsActions.OnClick in it.config && it.isSmall() }
++            assertEquals(emptyList(), small.map { "${it.words()} ${it.size}" }, "$name: too small for a thumb")
++        }
++    }
++
++    private fun ComposeView.nodes(): List<SemanticsNode> {
++        val root = getChildAt(EveningSample.NONE) as RootForTest
++        root.measureAndLayoutForTest()
++        return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)
++    }
++
++    /** A folded day shows two lines and no more, and that is meant so. */
++    private fun SemanticsNode.isCut(): Boolean =
++        layout()?.run { hasVisualOverflow && layoutInput.maxLines > FOLDED } == true
++
++    private fun SemanticsNode.layout(): TextLayoutResult? {
++        val found = mutableListOf<TextLayoutResult>()
++        if (SemanticsActions.GetTextLayoutResult !in config) return null
++        config[SemanticsActions.GetTextLayoutResult].action?.run { invoke(found) }
++        return found.firstOrNull()
++    }
++
++    private fun SemanticsNode.words(): String =
++        layout()
++            ?.layoutInput
++            ?.text
++            ?.text
++            .orEmpty()
++
++    private fun SemanticsNode.isSmall() = size.width < THUMB || size.height < THUMB
++
++    private fun CaseFile.twice(): CaseFile =
++        copy(
++            days = days.map { it.copy(moments = it.moments.map(::twice).toPersistentList()) }.toPersistentList(),
++            exhibits = exhibits.map { it.copy(title = twice(it.title), words = twice(it.words)) }.toPersistentList(),
++            proved = proved.map { it.copy(answer = twice(it.answer)) }.toPersistentList(),
++            open = open.map { it.copy(words = twice(it.words)) }.toPersistentList(),
++        )
++
++    private fun twice(moment: CaseFile.Moment) = moment.copy(words = twice(moment.words))
++
++    private fun twice(answer: CaseFile.Answer) = answer.copy(asked = twice(answer.asked), said = twice(answer.said))
++
++    private fun twice(words: String) = "$words $words"
++
++    private fun exactly(size: Int) = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY)
++
++    private companion object {
++        const val NARROW = 360
++        const val SHORT = 568
++        const val TWICE = 2f
++        const val PASSES = 2
++        const val SETTLE = 400L
++        const val FOLDED = 2
++        const val THUMB = 48
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/grounds/EnvelopeSmallGlassTest.kt b/surfaces/src/test/kotlin/studio/surfaces/grounds/EnvelopeSmallGlassTest.kt
+new file mode 100644
+index 000000000..dd5e9dc8e
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/grounds/EnvelopeSmallGlassTest.kt
+@@ -0,0 +1,65 @@
++package studio.surfaces.grounds
++
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.unit.Density
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.query.CaseFile
++import studio.script.model.Words
++import studio.script.model.words.P72Words
++import studio.surfaces.clickable
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.testkit.ShotConfig
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** 360 by 568, letters of 2.0 and every word twice: he reads his whole sentence and can put it away again. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Pixels of the small glass.
++internal class EnvelopeSmallGlassTest {
++    @Test
++    fun heReadsHisSentenceAndPutsItAway() {
++        var away = 0
++        val lexicon = Words.of("en")
++        val said = "Tarn had the second key, and he put it back before anyone came. ".repeat(2).trim()
++        val envelope = CaseFile.Envelope("a", DAY, null, said)
++        spokenScreen(
++            device = ShotConfig(NARROW, SHORT),
++            content = {
++                val large = Density(LocalDensity.current.density, TWICE)
++                CompositionLocalProvider(LocalStudioLexicon provides lexicon, LocalDensity provides large) {
++                    OpenedEnvelope("Who had the second key? ".repeat(2).trim(), envelope) { away++ }
++                }
++            },
++        ) {
++            val page = nodes().first { SemanticsActions.ScrollBy in it.config }
++            assertEquals(SHORT, page.size.height, "the whole glass moves")
++            val put = { nodes().single { it.clickable && it.label == lexicon.text(P72Words.AWAY) } }
++            val left = put().run { positionInRoot.y + size.height - SHORT }
++            assertEquals(true, page.config[SemanticsActions.ScrollBy].action?.invoke(0f, left.coerceAtLeast(0f) + EDGE))
++            advance(SETTLED)
++            assertTrue(
++                put().boundsInRoot.height.toInt() == put().size.height,
++                "the button is whole: ${put().boundsInRoot}",
++            )
++            touch(put().boundsInRoot.center)
++            assertEquals(1, away, "one touch puts it away")
++        }
++    }
++
++    private companion object {
++        const val DAY = 4
++        const val NARROW = 360
++        const val SHORT = 568
++        const val TWICE = 2f
++        const val EDGE = 40f
++        const val SETTLED = 1_000L
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/LastSceneGapsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/LastSceneGapsTest.kt
+new file mode 100644
+index 000000000..730fb6e4c
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/LastSceneGapsTest.kt
+@@ -0,0 +1,65 @@
++package studio.script.compiler.check
++
++import org.junit.Test
++import studio.kernel.Severity
++import studio.script.compiler.bind.WrittenTitle
++import studio.script.compiler.bind.shown
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++
++/** Last scenes that look like one in the file and give him nothing on the phone. */
++internal class LastSceneGapsTest {
++    /** The heading alone opens a chat in which nobody writes. */
++    @Test
++    fun aHeadingAloneIsNoLastScene() {
++        val found = scene("").faults()
++        assertEquals(
++            listOf("endings.toml:17 \"In a museum\" is only a name here"),
++            found.map {
++                it.substringBefore(": the last")
++            },
++        )
++    }
++
++    /** A question speaks of things as well as a message does. */
++    @Test
++    fun whatHeIsAskedAboutHeMayNeverHaveFound() {
++        val asked =
++            "$SAID? Is the late ticket still in your pocket?\n- [ok] It is => Good.\n- [ok] It is not => Good.\n"
++        val title = scene(asked).change(THIRD, "! 21:15" to "% IF BUS | He takes the bus\n$TICKET% END\n! 21:15")
++        val found = title.season().problems.single { "may never have found" in it.message }
++        assertContains(found.shown(), "e4.story:20 The last scene of \"In a museum\" speaks of \"The late ticket\"")
++        assertEquals(Severity.WARNING, found.severity)
++    }
++
++    /** Weeks later he gets the ticket. On the last evening his touch still opens nothing. */
++    @Test
++    fun whatComesInTheEpilogueIsNotInHisHandYet() {
++        val room =
++            "[[place]]\npin = \"P04\"\nid = \"garage\"\nlabel = \"The garage\"\n" +
++                "names = [{ id = \"board\", label = \"Board\", opens = \"pin(P03)\" }]\n"
++        val title =
++            scene("$SAID+ P04 | The garage | Here it stands.\n")
++                .change("seasons/s1/e5.story", "! 09:40" to "$TICKET! 09:40")
++                .write("seasons/s1/e4.bind.toml", room)
++        assertEquals(listOf(""), title.faults())
++    }
++
++    /** Eight seconds, and then the question is gone. */
++    @Test
++    fun aQuestionThatRunsOutProbe() {
++        val asked = "$SAID? Will you come and see it?\n- [ok] I will => Good.\n- [ok] I will not => Good.\n"
++        val clock = "[[choice]]\nat = \"Will you come\"\nresolve = \"commit\"\ndeadline = 8\n"
++        assertEquals(listOf(""), scene(asked).write("seasons/s1/e4.bind.toml", clock).faults())
++    }
++
++    /** What Lodd's scene on the last evening holds. */
++    private fun scene(rows: String) = WrittenTitle("p73").change("seasons/s1/e4.story", SAID to rows)
++
++    private companion object {
++        const val THIRD = "seasons/s1/e3.story"
++        const val TICKET = "+ P03 | The late ticket | Stop four, 23.40.\n"
++        const val SAID =
++            "23:44 Lodd: My mother says they will keep the bus. In a museum, with your letter beside it.\n"
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/bind/SealRoomTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/bind/SealRoomTest.kt
+new file mode 100644
+index 000000000..3da7336e6
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/bind/SealRoomTest.kt
+@@ -0,0 +1,177 @@
++package studio.script.compiler.bind
++
++import org.junit.Test
++import studio.kernel.Severity
++import kotlin.test.assertEquals
++
++/** A hearing beside an envelope, a clock on it, and doubts: what has to be refused, and what the writer may do. */
++internal class SealRoomTest {
++    /** Whoever does not go into the branch never sat in that room, and reads no outcome. */
++    @Test
++    fun aHearingInsideOneBranchIsNotOverForTheOthers() {
++        val title =
++            sealedReply(AT_WROTE to "'e4 $NOBODY'")
++                .change(FOURTH_STORY, TOLD to "$TOLD\n08:50 Olm: Now we sit down.\n08:51 Olm: And that was it.")
++                .room("e4", "message(floor, 08:50, \"Now we sit\")", "message(floor, 08:51, \"And that\")", ASKED)
++        assertEquals(listOf("case.toml:4 On the road -QUIET it never opens."), title.leaks())
++    }
++
++    /** The others have opened theirs by the time the branch is behind them. He has not, and reads the outcome in it. */
++    @Test
++    fun aHearingThatClosesInABranchIsOverInItToo() {
++        val lines = listOf("08:49, \"Here is yours\"", "08:51, \"And here is\"")
++        val opens = lines.joinToString { "'e4 message(floor, $it)'" }
++        val title =
++            sealedReply(AT_WROTE to opens)
++                .change(
++                    FOURTH_STORY,
++                    KEPT to "% IF -QUIET | He talked before\n08:49 Olm: Here is yours.\n% END\n$KEPT",
++                    TOLD to "$TOLD\n08:51 Olm: And here is yours.",
++                ).room("e4", "message(olm, 08:40, \"You wanted\")", NOBODY, ASKED)
++        assertEquals(listOf("case.toml:3 ASKED, $SOME, $CHOOSES at e4 line 29, before it opens. $TELLS"), title.leaks())
++    }
++
++    /** The first degree that holds is the outcome, so each of them can say it. */
++    @Test
++    fun everyOutcomeOfAHearingCanSayIt() {
++        val degrees =
++            "{ id = \"a\", words = \"A\", when = \"QUIET\" }, { id = \"b\", words = \"B\", when = \"SAID_T\" }, $REST"
++        val title = WrittenTitle().room("e2", ASKS, "message(unknown, 08:50, \"You are\")", degrees)
++        assertEquals(
++            listOf("case.toml:3 SAID_T, $SOME, $CHOOSES at e2 line 26, before it opens. $TELLS"),
++            title.leaks(),
++        )
++    }
++
++    /** What happens after every answer says nothing about his. */
++    @Test
++    fun whatFollowsEveryAnswerAlikeIsFair() {
++        assertEquals(emptyList(), moved("strikes = [\"Tarn\", \"Wick\", \"Somebody\"]").leaks())
++        assertEquals(emptyList(), moved(answers("olm", "olm", "olm")).leaks())
++    }
++
++    /** The same paper, but once it is Olm who puts it in and once Tarn. */
++    @Test
++    fun whoPutsThePaperInTellsHimToo() {
++        val fault = "case.toml:3 His answer changes the record of the hearing \"room\" at once."
++        assertEquals(listOf(fault), moved(answers("olm", "tarn", "olm")).leaks())
++    }
++
++    /** One half of a clock is a clock: the writer may add the other half tomorrow. */
++    @Test
++    fun halfAClockIsRefusedToo() {
++        val option = "[[choice.option]]\nat = \"Somebody else\"\nonTimeout = true\n"
++        for (half in listOf("deadline = 10\n", option)) {
++            val clock = "[[choice]]\nat = \"Put a name in the drawer.\"\n$half"
++            val title = WrittenTitle().write("seasons/s1/e2.bind.toml", clock)
++            assertEquals(listOf(RUNS_OUT), title.leaks().map { it.take(RUNS_OUT.length) }, half)
++        }
++    }
++
++    /** The tablet comes in a branch that hangs on so many flags that nobody can walk to it. That is a doubt and no fault. */
++    @Test
++    fun whatNobodyCanProveIsAWarning() {
++        val found = doubted().season().problems.filter { "too many roads" in it.message }
++        assertEquals(listOf(Severity.WARNING), found.map { it.severity }, "$found")
++        assertEquals(listOf("case.toml:3 $DOUBT"), doubted().leaks())
++    }
++
++    /** The doubt comes first. The register behind it says his answer for certain, and only a fault stops the build. */
++    @Test
++    fun aFaultDoesNotHideBehindADoubt() {
++        val hold = "[[held]]\nthing = \"key\"\nby = \"olm\"\nfrom = \"3 Mar 2031, 09.00\"\ngiven = \"SAID_T\"\n"
++        val title = doubted().write("book/ledger.toml", hold)
++        assertEquals(listOf("case.toml:3 SAID_T, $SOME, changes what book/ledger.toml says at once."), title.leaks())
++    }
++
++    /** Where he comes by before the envelope opens needs no flag to be proved. So this is certain, and stops the build. */
++    @Test
++    fun aLeakThatIsCertainIsNoDoubt() {
++        val title = tangled(AT_WROTE to "'e4 message(olm, 08:43, \"And this is\")'")
++        val found = title.season().problems.filter { "SAID_O, $SOME" in it.message }
++        assertEquals(listOf(Severity.ERROR), found.map { it.severity }, "$found")
++    }
++
++    /** And behind the opening line it is certain that nothing is told. */
++    @Test
++    fun whatIsCertainlyFairIsNoDoubt() {
++        assertEquals(emptyList(), tangled().leaks())
++    }
++
++    /** A second question that hangs on every flag sets one of the flags of the sealed one. */
++    private fun tangled(vararg seals: Pair<String, String>): WrittenTitle {
++        val again = "$EVERYTHING? Once more\n- [ok] One => So. {SAID_O}\n- [ok] Two => So.\n% END\n"
++        return sealed(*seals).change(SECOND_STORY, "? Put a name" to "$again? Put a name").manyFlags()
++    }
++
++    /** A tablet stands on the page of his devices from a line on to which nobody can count the roads. */
++    private fun doubted(): WrittenTitle {
++        val line = "${EVERYTHING}08:57 Olm: All of it at once.\n% END\n"
++        val device = "[[device]]\nid = \"tablet\"\nname = \"SM-T510\"\ngiven = \"SAID_T\"\n"
++        return WrittenTitle()
++            .change(THIRD_STORY, "! 08:59" to "$line! 08:59")
++            .manyFlags()
++            .write("book/watch.toml", "${device}from = 'e3 message(olm, 08:57, \"All of it\")'\n")
++    }
++
++    private fun WrittenTitle.manyFlags() =
++        change(FIRST_STORY, "{QUIET}" to MANY.joinToString(" ", "{QUIET} ") { "{$it}" })
++
++    /** The question of the drawer is a move of a hearing. */
++    private fun moved(brings: String): WrittenTitle {
++        val moves = "{ at = \"Put a name in the drawer.\", kind = \"question\", $brings }"
++        return WrittenTitle().room("e2", ASKS, "message(unknown, 08:50, \"You are\")", REST, moves)
++    }
++
++    private fun answers(vararg by: String) =
++        by
++            .zip(listOf("Tarn", "Wick", "Somebody"))
++            .joinToString { (who, option) -> "{ option = \"$option\", by = \"$who\", item = \"pin(P05)\" }" }
++            .let { "answers = [$it]" }
++
++    /** What is said of the envelopes, without the road it is shown on. */
++    private fun WrittenTitle.leaks() =
++        faults().filter { it.startsWith("case.toml") }.map { it.substringBefore(" For example: ") }
++
++    private fun WrittenTitle.room(
++        episode: String,
++        from: String,
++        until: String,
++        degrees: String,
++        moves: String = "",
++    ) = write(
++        "seasons/s1/$episode.bind.toml",
++        """
++        |[sittings.room]
++        |kind = "hearing"
++        |name = "The room"
++        |from = '$from'
++        |until = '$until'
++        |seats = [
++        |  { who = "olm", role = "Chair", side = "bench" }, { who = "tarn", role = "Witness", side = "witness" },
++        |]
++        |moves = [$moves]
++        |degrees = [$degrees]
++        |
++        """.trimMargin(),
++    )
++
++    private companion object {
++        const val SO_MANY = 48
++        val MANY = List(SO_MANY) { "F$it" }
++        val EVERYTHING = "% IF ${MANY.joinToString("+")} | Everything\n"
++        const val CHOOSES = "chooses the outcome of the hearing \"room\""
++        const val SOME = "which only some of the options set"
++        const val TELLS = "What stands there tells him."
++        const val RUNS_OUT = "case.toml:3 Its time can run out"
++        const val DOUBT =
++            "SAID_T, $SOME, changes the page of his devices at e3 line 33. " +
++                "There are too many roads to prove that the envelope is open by then."
++        const val REST = "{ id = \"no\", words = \"No\" }"
++        const val ASKED = "{ id = \"yes\", words = \"Yes\", when = \"ASKED\" }, $REST"
++        const val ASKS = "message(olm, 08:40, \"Do you know yet\")"
++        const val KEPT = "% IF QUIET | He kept his mouth shut"
++        const val TOLD = "08:50 Olm: Nobody told you that I had asked. That was right."
++        const val NOBODY = "message(floor, 08:50, \"Nobody told you\")"
++    }
++}

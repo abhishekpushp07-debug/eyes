@@ -94,7 +94,11 @@ class PictureRoadsTest {
             assertEquals(emptyList(), find(first, ASK to film + tonight))
         }
         val shown = FILM.replace("yard", "gate").replace("still = \"gate\"\n", "")
-        assertEquals(emptyList(), find(first, ASK to question + shown), "tonight's own file declares the film")
+        assertEquals(
+            emptyList(),
+            find(first, ASK to question.replace("310", "60") + shown),
+            "tonight's own file declares the film",
+        )
     }
 
     /** The picture on the card of a clue has places too, and they come with the clue. */
