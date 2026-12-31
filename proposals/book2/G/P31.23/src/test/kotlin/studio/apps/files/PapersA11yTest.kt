@@ -168,6 +168,35 @@ class PapersA11yTest {
     }
 
     @Test
+    fun replacementDuringDetailOfferKeepsTheVisibleScanActive() {
+        lateinit var scan: Node
+        val offers = DetailAnswers("Details") {
+            scan = reader.read(papers).last()
+            null
+        }
+        val abandoned = reader.read(emptyList(), listOf("Name" to "A"), answers = offers)
+        assertTrue(scan.choose("Describe picture"))
+        assertEquals(listOf("Oval stamp"), descriptions)
+        assertTrue(abandoned.isEmpty())
+        assertTrue(received.isEmpty())
+    }
+
+    @Test
+    fun disposalDuringFirstOfferStopsBindingAndCannotReviveAnswers() {
+        val calls = mutableListOf<Int>()
+        val offers = DetailAnswers("Details") { index ->
+            calls.add(index)
+            reader.dispose()
+            ({ received.add("closed" to Action.USE_AS_ANSWER) })
+        }
+        val closed = reader.read(emptyList(), listOf("Name" to "A", "Unit" to "B"), answers = offers)
+        assertFalse(closed.any { node -> node.actions.any { it.invoke() } })
+        assertEquals(listOf(0), calls)
+        assertTrue(closed.isEmpty())
+        assertTrue(received.isEmpty())
+    }
+
+    @Test
     fun retiredAndDisposedNodesCannotSubmitOrAnnounce() {
         val old = reader.read(papers).last()
         val live = reader.read(papers).last()

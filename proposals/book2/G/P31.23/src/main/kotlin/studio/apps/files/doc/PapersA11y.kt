@@ -38,10 +38,10 @@ internal class PapersA11y(
         val actions: List<CustomAction> = emptyList(),
     )
 
-    private var current: Any? = null
+    private var current = Any()
 
     fun dispose() {
-        current = null
+        current = Any()
     }
 
     private fun pair(label: String, value: String) = listOf(label, value.ifBlank { words.blank })
@@ -53,6 +53,7 @@ internal class PapersA11y(
         answers: DetailAnswers? = null,
     ): List<Node> {
         require(unshownPages >= 0)
+        val previous = current
         val ids = mutableSetOf<String>()
         val owner = Any()
         fun command(action: Action, invoke: () -> Boolean): CustomAction {
@@ -98,10 +99,13 @@ internal class PapersA11y(
                 add(Node(listOf(answers.heading), heading = true, actions = answerAction(answers.panel)))
             }
             details.forEachIndexed { index, (label, value) ->
+                if (current !== previous) return emptyList()
                 add(Node(pair(label, value), actions = answerAction(answers?.row?.invoke(index))))
             }
             if (unshownPages > 0) add(Node(listOf(words.unavailablePages(unshownPages))))
         }
+        // A translation or offer can synchronously close this reader or open a newer paper.
+        if (current !== previous) return emptyList()
         require(result.all { node -> node.utterances.all { it.isNotBlank() } })
         // Replace only after validation. Old callbacks cannot operate on a different document with matching text.
         current = owner
