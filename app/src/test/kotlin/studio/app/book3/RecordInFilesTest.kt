@@ -73,6 +73,7 @@ internal class RecordInFilesTest {
                         node.labels().any { it.startsWith("Record") }
                     }.map { it.labels().first() }
             assertEquals(listOf(STATION, STATION, ROOM), rows, "tonight's first")
+            assertTrue("Record" !in seen(), "each has its day beside it: ${seen()}")
         }
 
     /** He knows who said it or what was said, and not where. */
