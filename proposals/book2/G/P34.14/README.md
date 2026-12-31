@@ -56,3 +56,10 @@ by source used to permit the lock. The late deadline now rejects the whole
 schedule with BIND_LOCK_SPAN. Removing the retry fact also rejects it.
 The caller still has to prove the frame inventory complete and dispatch
 the option ref only after its last op. These tests do not run a live VM.
+
+Keep the late deadline in the boundary table but omit its frame from the
+exit inventory. Previously the normal and retry frames alone could authorize
+the lock. The two inputs must now agree exactly for the selected choice and
+option, including the final op index. Any mismatch yields BIND_LOCK_BOUNDARY
+and an empty schedule. Other options remain independent. Omissions shared
+by both inputs still require detection at the lowering source.

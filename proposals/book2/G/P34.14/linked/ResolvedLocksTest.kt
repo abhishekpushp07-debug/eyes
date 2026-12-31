@@ -129,4 +129,19 @@ class ResolvedLocksTest {
             assertEquals("BIND_LOCK_BOUNDARY", result.error)
         }
     }
+
+    @Test fun partialInventoryCannotHideALateDeadline() {
+        val partial = mapOf(ref(181) to setOf(direct, retry))
+        val result = resolve("event(\"alpha\")", "outcome(\"rig\")", exits = partial,
+            returns = facts + (late to LockBoundary.DEADLINE))
+        assertEquals("BIND_LOCK_BOUNDARY", result.error)
+        assertEquals(5, result.at?.line)
+        assertTrue(result.locks.isEmpty())
+    }
+
+    @Test fun evenClearFactsMustDescribeTheSameLowering() {
+        val stale = direct.copy(lastIndex = direct.lastIndex + 1)
+        val result = resolve("outcome(\"rig\")", exits = paths, returns = facts + (stale to LockBoundary.CLEAR))
+        assertEquals("BIND_LOCK_BOUNDARY", result.error)
+    }
 }

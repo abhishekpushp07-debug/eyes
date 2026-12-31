@@ -63,6 +63,10 @@ internal fun LockStageBinding.resolve(
                 val option = item.options.indexOfFirst { it.ref == beat.ref }
                 val frames = exits[beat.ref].orEmpty()
                 val lastIndex = frames.firstOrNull()?.lastIndex ?: return reject("BIND_LOCK_BOUNDARY")
+                // A fact for an omitted retry or late return must not silently disappear.
+                if (returns.keys.any { it.choice == item.ref && it.option == option && it !in frames }) {
+                    return reject("BIND_LOCK_BOUNDARY")
+                }
                 val facts = frames.map { frame ->
                     if (frame.choice != item.ref || frame.option != option || frame.lastIndex != lastIndex ||
                         lastIndex < 0 || frame.resumePc < 0
