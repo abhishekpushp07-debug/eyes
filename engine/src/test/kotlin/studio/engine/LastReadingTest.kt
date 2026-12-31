@@ -118,7 +118,10 @@ internal class LastReadingTest {
     /** The story notes something for itself, and it lies in another chat. Nobody sees it, and the message still needs its time. */
     @Test
     fun aFactThatNobodySeesHidesNoMessage() {
-        val other = title.cast.threads.map { OpContext.InThread(it.id) }.first { it != chat }
+        val other =
+            title.cast.threads
+                .map { OpContext.InThread(it.id) }
+                .first { it != chat }
         val fact = Op.Sys(SysEvent(StoryEvents.silent.first(), mapOf("text" to "z".repeat(LONG))))
         assertEquals(slowly(LONG), stays(evening(said(LONG), fact)))
         assertEquals(slowly(LONG), stays(evening(said(LONG), Op.Enter(other), fact)))
@@ -190,8 +193,7 @@ internal class LastReadingTest {
             rig.close(session)
             val again = rig.open()
             assertEquals("x".repeat(LONG), ((again.state.value.last as Item.Bubble).body as Body.Text).text)
-            val left = rig.time.untilTheLock(again)
-            assertEquals(slowly(LONG) - HOLD_MS, left)
+            assertEquals(slowly(LONG), rig.time.untilTheLock(again))
         }
     }
 

@@ -75,12 +75,16 @@ internal class Playback(
     /** How long the last words of the evening stay, while they do. And how much longer, because he still reads. */
     var lastWordsMs = ZERO_MS
     var readOnMs = ZERO_MS
+    var readsSlowly = false
 
     /** The next in the queue belongs to a scene. */
     var sceneNext = false
 
-    /** No beat begins and none runs out where he cannot see it. It goes on when nothing lies over the phone any more. */
-    val unseenScene: Boolean get() = clocks.hides && (sceneNext || current.scene != null)
+    /**
+     * No beat begins and none runs out where he cannot see it, and the last words of an evening do not either. It goes on when
+     * nothing lies over the phone any more.
+     */
+    val unseenScene: Boolean get() = clocks.hides && (sceneNext || current.scene != null || lastWordsMs > ZERO_MS)
     var examined: (Int) -> Boolean = { false }
     val cueBus = CueBus()
     var lastContext: Ctx? = null

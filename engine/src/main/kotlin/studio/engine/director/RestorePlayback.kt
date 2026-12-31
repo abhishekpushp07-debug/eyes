@@ -82,13 +82,7 @@ internal fun Playback.scheduleEmits(step: Step) {
         context = event.contextOr(context)
         if (alreadyPlayed(event, index < skip)) continue
         if (event !is Emit.ItemAdded || !enqueuePassing(step, event.item)) {
-            scheduleEvent(
-                event,
-                step.emits.subList(START, index),
-                context,
-                reply,
-                alreadyDisplayed = index == lockIndex,
-            )
+            scheduleEvent(event, context, reply) { enqueueLock(it, shownBefore(step, index), index == lockIndex) }
         }
         queue.add { progress.completed = index.inc() }
     }
@@ -113,10 +107,9 @@ private fun Playback.alreadyPlayed(
 
 private fun Playback.scheduleEvent(
     event: Emit,
-    before: List<Emit>,
     ctx: Ctx,
     reply: ProofReply?,
-    alreadyDisplayed: Boolean,
+    lock: (Emit.Locked) -> Unit,
 ) {
     when (event) {
         is Emit.ItemAdded -> {
@@ -124,8 +117,7 @@ private fun Playback.scheduleEvent(
         }
 
         is Emit.Locked -> {
-            if (!alreadyDisplayed) enqueueLastRing()
-            enqueueLock(event, before, alreadyDisplayed)
+            lock(event)
         }
 
         is Emit.Held -> {

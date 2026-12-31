@@ -50,13 +50,16 @@ internal fun Playback.thaw() {
         )
     if (pause.focus != current.focus) changeFocus(pause.focus)
     comeAnyway()
+    readOn()
 }
 
 /** The page and the clocks behind it go together. */
 internal fun Playback.leaveRecap() {
     interrupt()
+    val covered = clocks.covered
     clocks.covered = false
     current = current.copy(recap = null)
+    if (covered) readOn()
 }
 
 internal fun Playback.changePace(pace: Pace) {

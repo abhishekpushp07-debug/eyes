@@ -82,8 +82,8 @@ public class RevealLoop(
             read?.let { this.read = it }
             // A line that sends itself plays nothing.
             if (!composer.alone) leaveRecap()
-            composer.alone = false
             enqueue(step)
+            composer.alone = false
         }
     }
 

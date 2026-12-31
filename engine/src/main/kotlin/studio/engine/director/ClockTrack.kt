@@ -182,6 +182,7 @@ internal fun Playback.cover(behind: Boolean) {
     if (clocks.behind == behind) return
     interrupt()
     clocks.behind = behind
+    readOn()
 }
 
 /** Seen or not, nobody needs to come back for a question whose time is over. */
