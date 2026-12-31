@@ -3,7 +3,8 @@
 From the checkpoint run `bash K/P47.16/run.sh lib fresh-output` using JDK 17+, Bash and
 the existing Kotlin 2.5.0 and JUnit 4.13.2 jars. The runner executes ten JVM checks and
 supplies the classpath for `tools/device/bench-stress.sh --dry-run`. The plan goes to
-`fresh-output/plan.txt`. Other arguments fail. No device collector is invoked.
+`fresh-output/plan.txt`. Other arguments fail. Six paired report checks also require
+Python 3.11+ and sibling drafts P47.22, P47.23 and P48.24. No device is accessed.
 
 Use a fresh Run per verified phone, build, workload revision, mode and run ID. For each
 route supply the observed milestones in order, every positive frame duration in ns, and
@@ -44,6 +45,26 @@ P47.01 and P47.22 supply inclusive chat P95 ceilings of 16.6 ms on Lite and Floo
 8.3 ms on Reference. Only those chat rows project an exact decimal reportMs. Preserve
 failed readings. Mid chat, all other frame targets and final memory remain unscored.
 A missing target never counts as a pass. PSS and nearest rank are provisional choices.
+
+## Check two synthetic stress runs together
+
+`verification/PairedStress.kt` writes five synthetic runs to `fresh-output/paired.txt`
+using the Kotlin reducer and each trace's original end sample. Each block ends before
+the blank line separator. Save the SHA-256 digest of each block with the corresponding
+`collect_clips.bench['StressRun']` before mixing inputs. The Kotlin Run itself carries
+only tier and mode. The host supplies the full phone context and run ID in the header.
+
+Use `verification/stress_inputs.py` with P47.22's `tools/device` on the Python path.
+Call `read_stress(source, digest, raw)` per phone with that saved object, lowercase hex
+digest and original block bytes. Pass both sets of six rows as `stress_summaries` to one
+`collect_clips` call with both pinned clip captures. Only that call validates the complete
+batch and scores it. Inspect each phone separately. Two Floor P95s of 16.600001 and
+16.599999 ms yield a fail and a pass. Their mean would hide the failure. Untargeted
+routes retain their detailed observations while the budget cells stay open. Mid chat
+also stays open at the failing Lite time.
+
+This verification fixture catches accidental changes to saved bytes or phone mappings.
+It cannot authenticate a caller replacing both a capture and its trusted records.
 
 Host verification of provenance, UI progress, frame coverage and timing remains open.
 Preserve P47.04, P47.09, P47.10, P47.15 and P25.07. Real workload, Android Macrobenchmark

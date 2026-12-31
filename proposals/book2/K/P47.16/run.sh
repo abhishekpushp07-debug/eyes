@@ -10,7 +10,8 @@ jvm=(java -XX:-UsePerfData -Djava.io.tmpdir="$out" -XX:ActiveProcessorCount=2
     -Xmx270m -XX:+UseSerialGC -XX:TieredStopAtLevel=1)
 "${jvm[@]}" -cp "$jars" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
     -Werror -no-reflect -no-stdlib -jvm-target 17 -classpath "$jars" -d "$out/classes" \
-    benchmark/src/androidTest/kotlin/studio/benchmark/StressBenchmark.kt verification/StressBenchmarkTest.kt
+    benchmark/src/androidTest/kotlin/studio/benchmark/StressBenchmark.kt \
+    verification/StressBenchmarkTest.kt verification/PairedStress.kt
 "${jvm[@]}" -cp "$out/classes:$jars" org.junit.runner.JUnitCore studio.benchmark.StressBenchmarkTest
 export STRESS_PLAN_CLASSPATH="$out/classes:$lib/kotlin-stdlib-2.5.0.jar"
 script=tools/device/bench-stress.sh
@@ -28,3 +29,7 @@ reject --dry-run extra
 grep -Fxq 'Lite lighter chatP95LimitNs=16600000' "$out/plan.txt"
 grep -Fxq 'Mid standard chatP95LimitNs=unscored' "$out/plan.txt"
 [[ $(grep -c '^stress' "$out/plan.txt") == 6 ]]
+
+"${jvm[@]}" -cp "$out/classes:$jars" studio.benchmark.PairedStressKt > "$out/paired.txt"
+device="$PWD/../P47.22/tools/device"
+PYTHONPATH="$device:$device/tests" python3 -B verification/test_paired_stress.py "$out/paired.txt" -v
