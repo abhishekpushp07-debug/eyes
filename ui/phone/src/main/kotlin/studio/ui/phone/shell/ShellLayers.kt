@@ -28,6 +28,7 @@ import studio.kernel.ThreadId
 import studio.ui.kit.layout.PhoneFrame
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
+import studio.ui.phone.glass.UnderCall
 import studio.ui.phone.scene.withDirector
 
 @Composable
@@ -125,10 +126,12 @@ private fun <R> shellPage(
         slots.lock()
         return
     }
-    if (state.modal?.coversContext != true) {
-        if (state.scene != null) slots.scene(state.scene) else slots.desktop(state.current as? PhoneRoute.App)
+    UnderCall {
+        if (state.modal?.coversContext != true) {
+            if (state.scene != null) slots.scene(state.scene) else slots.desktop(state.current as? PhoneRoute.App)
+        }
+        state.overlay?.let { slots.overlay(it) }
     }
-    state.overlay?.let { slots.overlay(it) }
 }
 
 @Stable

@@ -46,13 +46,18 @@ class RoundCheckTest : RoundFixture() {
             )
         }.flatMap { it.lines() }
 
-    private fun hindi(target: String) =
-        LanguageTable(
-            PanelLanguage.HINDI,
-            listOf(1 to TwinLine("e1.door", "The door is open.", target, "e1.story:4")),
-            Glossary(),
-            SecondReader("aa", emptyList()),
-        )
+    private val words = listOf("missing" to "लापता", "hatch" to "खिड़की")
+
+    private fun hindi(
+        target: String,
+        typed: List<Pair<String, String>> = words,
+    ) = LanguageTable(
+        PanelLanguage.HINDI,
+        listOf(1 to TwinLine("e1.door", "The door is open.", target, "e1.story:4")) +
+            typed.map { (word, twin) -> 1 to TwinLine("e1.$word", word, twin) },
+        Glossary(),
+        SecondReader("aa", emptyList()),
+    )
 
     @Test
     fun fiveFaultsGiveFiveLinesAndFourNames() {
@@ -76,7 +81,7 @@ class RoundCheckTest : RoundFixture() {
                 "robots · the studio · ${stands.says}",
                 "placeholders · the owner · Episode 2: image attic is a stand-in. A yes to it in round.json names the digest $digest",
                 "placeholders · the writer · Episode 2: image attic has no words for somebody who cannot see or hear it",
-                "languages · a translator · hindi is not whole: gaps 1, lines 1. The first: e1.story:4 has no translation",
+                "languages · a translator · hindi is not whole: gaps 1, lines 3. The first: e1.story:4 has no translation",
                 "days · the owner · the last day was ${PanelDay(today.number - 1)}",
             )
         assertEquals(expected, lines)
@@ -91,6 +96,24 @@ class RoundCheckTest : RoundFixture() {
             }
         val none = lines(lastDay, things) { after }
         assertEquals(emptyList(), none)
+    }
+
+    /** The practice title asks for two typed words. Who plays it in Hindi reads them in Hindi, and types what he has read. */
+    @Test
+    fun aTypedAnswerWithoutAWordInTheSecondLanguageHoldsTheRound() {
+        val title = RoundTitle.of(practice.title, "s1/e2")
+        val door = "दरवाज़ा खुला है।"
+
+        fun said(typed: List<Pair<String, String>>) =
+            lines(
+                round(languages = listOf(PanelLanguage.ENGLISH, PanelLanguage.HINDI)),
+                RoundThings(report(title), book(PanelLanguage.HINDI), listOf(hindi(door, typed))),
+            ) { title }.filter { it.startsWith("languages") }
+        val first = "hindi is not whole: gaps 2, lines 1. The first: e1 · question 5 · answer 1"
+        val says = "languages · a translator · $first wants a word that nobody can type in this language"
+        assertEquals(listOf(says), said(emptyList()))
+        assertEquals(1, said(words.take(1)).size, "one of two words is not enough")
+        assertEquals(emptyList(), said(words))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package studio.script.compiler.text
 
+import java.lang.Character.UnicodeScript
 import java.text.Normalizer
 import java.util.Locale
 
@@ -33,6 +34,8 @@ public enum class TwinRule(
     FIXED("changes a word that stays the same in every language"),
     SIGN("does not carry the same emoji"),
     QUOTE("quotes a line in other words than that line has"),
+    TYPED("wants a word that nobody can type in this language"),
+    UNREAD("wants a word that he reads nowhere in this language"),
 }
 
 public data class TwinFault(
@@ -52,12 +55,15 @@ public class Twins(
     private val lines: List<TwinLine>,
     private val glossary: Glossary,
     locale: String,
+    private val answers: List<TypedAnswer> = emptyList(),
 ) {
-    private val devanagari = locale.substringBefore('-') == "hi"
+    private val devanagari = locale.split('-').run { first() == "hi" && LATIN !in this }
+    private val typed = TypedWords(lines, glossary, if (devanagari) UnicodeScript.DEVANAGARI else UnicodeScript.LATIN)
     private val twinsOf = lines.groupBy({ it.source.plain() }, { it.target.plain() })
 
     public fun faults(): List<TwinFault> =
-        lines.flatMap { line -> faults(line).map { (rule, what) -> TwinFault(line, rule, what) } }
+        lines.flatMap { line -> faults(line).map { (rule, what) -> TwinFault(line, rule, what) } } +
+            answers.mapNotNull(typed::fault)
 
     private fun faults(line: TwinLine): List<Pair<TwinRule, String>> {
         val (_, source, target) = line
@@ -148,6 +154,9 @@ public class Twins(
 
     private companion object {
         const val ONE = 1
+
+        /** hi-Latn is Hindi in Latin letters. */
+        const val LATIN = "Latn"
         const val SENTENCE = 3
         const val BEFORE = "(?<![\\p{L}\\p{M}\\p{N}])"
 

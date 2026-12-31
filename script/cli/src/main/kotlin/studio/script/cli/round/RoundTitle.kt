@@ -21,6 +21,8 @@ import studio.script.compiler.emit.Missing
 import studio.script.compiler.emit.Need
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TitleSource
+import studio.script.compiler.text.TypedAnswer
+import studio.script.compiler.text.typedAnswers
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.readBytes
@@ -51,6 +53,12 @@ internal class RoundTitle private constructor(
     ): List<Problem> =
         staged { stage -> Emitter.emit(source, stage, story.release()).problemsOrEmpty() }
             .filter { it.severity == Severity.ERROR && !(said && it.code == ProblemCode.ASSET_MISSING) }
+
+    /** What a player of [season] types as an answer, by its episode. */
+    fun typed(season: Int): List<Pair<Int, TypedAnswer>> =
+        EpisodeFile.all(released.folder).filter { it.season == "s$season" }.flatMap { episode ->
+            episode.pack.typedAnswers().map { episode.number to it }
+        }
 
     private fun mustBe(title: String) {
         val here = released.folder.pack.manifest.id.value

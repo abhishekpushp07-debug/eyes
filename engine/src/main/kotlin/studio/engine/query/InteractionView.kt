@@ -256,7 +256,7 @@ public fun SessionState.isSilent(question: Int): Boolean =
 /** The same for the open question, as long as he has not tried it: a wrong silence is not offered twice. */
 public fun TitleSession.takesSilence(frame: SessionState): Boolean {
     val question = frame.interaction ?: return false
-    return frame.isSilent(question.index) && activeTargets(frame)?.contains(Nothing) == true
+    return frame.isSilent(question.index) && frame.activeTargets()?.contains(Nothing) == true
 }
 
 /** A confirmed, displayed answer enters the journal only if a writer named it, including retry replies. */

@@ -13,6 +13,7 @@ import studio.script.compiler.bind.InfoPages
 import studio.script.compiler.bind.NamedAsset
 import studio.script.compiler.bind.assets
 import studio.script.compiler.bind.fileDeclarations
+import studio.script.compiler.film.ShownFilms
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.TitleSource
 import studio.script.model.LexKeys
@@ -71,6 +72,7 @@ private class MediaRefs(
     private val episode = anchors.episode
     private val overrides = episode.bindings.overrides
     private val refs = mutableListOf<AssetRef>()
+    private val films = ShownFilms(lowered)
 
     /** A picture in [filed] is asked for by its name alone, so the one that a message or a table shows already is enough. */
     fun resolve(filed: List<NamedAsset>): List<AssetRef> {
@@ -121,7 +123,8 @@ private class MediaRefs(
         val kind =
             when (body.kind) {
                 "voice" -> "voice"
-                "photo", "screenshot", "scan" -> "image"
+                "photo", "screenshot", "scan", "video.loop" -> "image"
+                "video" -> return film(pc, ref)
                 else -> return
             }
         val art = overrides.art[ref]
@@ -135,6 +138,16 @@ private class MediaRefs(
             val name = bound ?: unboundName(kind, episode.number, ref.line, index)
             add(name, kind, pc, ref, if (kind == "image" && bound != null) art else null)
         }
+    }
+
+    /** Its row asks for a film, its poster and its strip. Without a row the phone cannot play it, so its line asks. */
+    private fun film(
+        pc: Int,
+        ref: SourceRef,
+    ) {
+        val names = overrides.art[ref]?.assets.orEmpty()
+        if (names.any(films::has)) return
+        add(names.firstOrNull() ?: unboundName(FILM, episode.number, ref.line, FIRST), FILM, pc, ref)
     }
 
     private fun add(
@@ -250,6 +263,8 @@ private class MediaRefs(
     }
 
     private companion object {
+        const val FILM = "clip"
+        const val FIRST = 0
         const val NONE = 0
         const val MIN_COUNT = 1
         const val MAX_COUNT = 1024

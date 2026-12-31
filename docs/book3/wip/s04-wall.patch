@@ -1,299 +1,219 @@
-base 7d2b3b91c, head of s04-a 86b74fb28: the wall mended, 202 tests green; with letters of 1.5 a camera's name has no room, see s04-a-name.patch in it   apply with: tail -n +2 <this file> | git apply -3
-diff --git a/docs/book3/wip/s04-a-name.patch b/docs/book3/wip/s04-a-name.patch
+base c62483470, applies on joined 5a3d0f29a too; apply: tail -n +2 <this file> | git apply   Branch s04-a 96fe23848, 30 Dec 12:22. 1fadf5b09 ran on today's base: 196 tests of the wall and film classes, 0 red. After it only tests, never compiled; LookScratchTest and LookAppScratchTest only save pictures and go away. Mends not applied: s04-a-name.patch, s04-a-plugin.patch.
+diff --git a/app/src/test/kotlin/studio/app/book3/LookAppScratchTest.kt b/app/src/test/kotlin/studio/app/book3/LookAppScratchTest.kt
 new file mode 100644
-index 000000000..4b6f3f9dd
+index 000000000..e8b710908
 --- /dev/null
-+++ b/docs/book3/wip/s04-a-name.patch
-@@ -0,0 +1,39 @@
-+S04 A, 30 December. NEVER COMPILED, found by reading and not seen. A clock he has set now says so also while its lane lies down. With letters of 1.5
-+that leaves the camera's name about 10 of 246 dp (LaneLine.kt, LaneHead). FlowRow puts it under the name instead. Wanted beside it: a test that the name is
-+whole at 1.0, 1.5 and 2.0 with 10 min 59 s set (GetTextLayoutResult of the unmerged nodes), and a picture of the three.
++++ b/app/src/test/kotlin/studio/app/book3/LookAppScratchTest.kt
+@@ -0,0 +1,199 @@
++package studio.app.book3
 +
-+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/LaneLine.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/LaneLine.kt
-+index ae6fc51..e35c02f 100644
-+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/LaneLine.kt
-++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/LaneLine.kt
-+@@ -2,6 +2,7 @@ package studio.surfaces.wall
-+ 
-+ import androidx.compose.foundation.layout.Arrangement
-+ import androidx.compose.foundation.layout.ColumnScope
-++import androidx.compose.foundation.layout.FlowRow
-+ import androidx.compose.foundation.layout.Row
-+ import androidx.compose.foundation.layout.Spacer
-+ import androidx.compose.foundation.layout.fillMaxWidth
-+@@ -131,8 +132,9 @@ internal fun ColumnScope.LaneHead(
-+     // What he has set himself says so for as long as it is set, or tomorrow he takes his own hand for a clue.
-+     val set by remember(state, feed) { derivedStateOf { state.clock.shift(feed) != state.opened.shift(feed) } }
-+     Row(horizontalArrangement = Arrangement.spacedBy(GAP.dp)) {
-+-        Row(Modifier.weight(WHOLE), Arrangement.spacedBy(GAP.dp)) {
-+-            LaneName(feed, color, Modifier.weight(WHOLE, fill = false))
-++        // With large letters both do not fit, and then the name stays whole.
-++        FlowRow(Modifier.weight(WHOLE), Arrangement.spacedBy(GAP.dp)) {
-++            LaneName(feed, color)
-+             if (state.slide.lifted == feed || set) SetBy(state, feed)
-+         }
-+         if (beside) LaneTime(state, face, feed, color)
-+@@ -144,9 +146,8 @@ internal fun ColumnScope.LaneHead(
-+ private fun LaneName(
-+     feed: WallFeed,
-+     color: Color,
-+-    modifier: Modifier,
-+ ) {
-+-    Text(feed.label, modifier, Studio.type.meta, color, maxLines = SINGLE, overflow = TextOverflow.Ellipsis)
-++    Text(feed.label, style = Studio.type.meta, color = color, maxLines = SINGLE, overflow = TextOverflow.Ellipsis)
-+ }
-+ 
-+ /** The time this camera prints, under those of the others and for each of them, so that only comparing tells. */
-diff --git a/docs/book3/wip/s04-a-plugin.patch b/docs/book3/wip/s04-a-plugin.patch
-new file mode 100644
-index 000000000..75ec1507e
---- /dev/null
-+++ b/docs/book3/wip/s04-a-plugin.patch
-@@ -0,0 +1,235 @@
-+S04 A, 30 December. NEVER COMPILED. For the lead, after B's FilmPlugin.kt: `wallMoves(tier)` (decision 95) and `asks = question.asks` for the wall, with their tests.
-+Without it the wall page is never told that a way is wanted, so the words of P54.17 are not shown in the game. WallQuestionTest then needs a strong tier.
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.SlicePlayer
++import studio.app.openTool
++import studio.app.tapAt
++import studio.engine.world.Item
++import studio.script.model.ir.Body
++import studio.script.model.ir.OpContext
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
 +
-+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
-+index 61f137c..5cd6ece 100644
-+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
-++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
-+@@ -23,6 +23,7 @@ import studio.kernel.AssetId
-+ import studio.media.video.api.ClipRef
-+ import studio.media.video.api.PlaybackState
-+ import studio.media.video.api.VideoEngine
-++import studio.media.video.host.rules.wallMoves
-+ import studio.script.model.ir.Target
-+ import studio.script.model.story.FilmDef
-+ import studio.script.model.story.WallClock
-+@@ -32,6 +33,7 @@ import studio.surfaces.wall.WallState
-+ import studio.surfaces.wall.rememberWallLook
-+ import studio.ui.kit.Studio
-+ import studio.ui.kit.components.Text
-++import studio.ui.kit.effects.LocalDeviceTier
-+ import studio.ui.phone.plugin.SurfaceHost
-+ import studio.ui.phone.plugin.SurfacePlugin
-+ import studio.ui.phone.plugin.SurfaceRequest
-+@@ -71,7 +73,7 @@ public class FilmPlugin(
-+         Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
-+             when {
-+                 wall != null -> {
-+-                    Wall(wall, asked, give)
-++                    Wall(wall, asked, WallAnswers(give, asks = question.asks))
-+                 }
-+ 
-+                 question != null && films.isNotEmpty() -> {
-+@@ -114,7 +116,7 @@ public class FilmPlugin(
-+     private fun Wall(
-+         wall: WallClock,
-+         asked: InteractionView,
-+-        give: (Target) -> Unit,
-++        answers: WallAnswers,
-+     ) {
-+         val state =
-+             remember(wall, asked.index) {
-+@@ -125,7 +127,8 @@ public class FilmPlugin(
-+         val stills = remember(wall) { wall.stills() }.associateWith { key(it) { image(it.value) } }
-+         val pictures = remember(stills) { FilmPictures(stills::get) }
-+         CompositionLocalProvider(LocalFilmPictures provides pictures, LocalAsList provides list) {
-+-            WallPage(asked.prompt, state, rememberWallLook(engine), answers = WallAnswers(give))
-++            val moves = wallMoves(LocalDeviceTier.current.name)
-++            WallPage(asked.prompt, state, rememberWallLook(engine.takeIf { moves }), answers = answers)
-+         }
-+     }
-+ }
-+diff --git a/surfaces/src/test/kotlin/studio/surfaces/WallQuestionTest.kt b/surfaces/src/test/kotlin/studio/surfaces/WallQuestionTest.kt
-+index aa86ed4..d3d042f 100644
-+--- a/surfaces/src/test/kotlin/studio/surfaces/WallQuestionTest.kt
-++++ b/surfaces/src/test/kotlin/studio/surfaces/WallQuestionTest.kt
-+@@ -2,6 +2,7 @@ package studio.surfaces
-+ 
-+ import android.os.SystemClock
-+ import androidx.compose.runtime.Composable
-++import androidx.compose.runtime.CompositionLocalProvider
-+ import androidx.compose.runtime.collectAsState
-+ import androidx.compose.runtime.getValue
-+ import androidx.compose.runtime.mutableStateOf
-+@@ -23,6 +24,8 @@ import studio.script.model.ir.SpanTarget
-+ import studio.script.model.ir.Target
-+ import studio.script.model.story.WallTable
-+ import studio.surfaces.film.FilmPlugin
-++import studio.ui.kit.effects.DeviceTier
-++import studio.ui.kit.effects.LocalDeviceTier
-+ import studio.ui.phone.plugin.SurfaceHost
-+ import studio.ui.phone.plugin.SurfacePlugin
-+ import studio.ui.phone.plugin.SurfaceRequest
-+@@ -109,7 +112,9 @@ internal class WallQuestionTest {
-+             val plugin = FilmPlugin(session, engine, nobody) { name -> null.also { shown += name } }
-+             filmPhone(content = {
-+                 val frame by session.state.collectAsState()
-+-                frame.interaction?.takeIf { open }?.let { plugin.Surface(SurfaceRequest("film", it), quiet) }
-++                CompositionLocalProvider(LocalDeviceTier provides DeviceTier.STANDARD) {
-++                    frame.interaction?.takeIf { open }?.let { plugin.Surface(SurfaceRequest("film", it), quiet) }
-++                }
-+             }) {
-+                 play { question ->
-+                     val target = gap.copy(lane = if (question < 2) "north" else "south")
-+diff --git a/surfaces/src/test/kotlin/studio/surfaces/WallWeakPhoneTest.kt b/surfaces/src/test/kotlin/studio/surfaces/WallWeakPhoneTest.kt
-+new file mode 100644
-+index 0000000..080b590
-+--- /dev/null
-++++ b/surfaces/src/test/kotlin/studio/surfaces/WallWeakPhoneTest.kt
-+@@ -0,0 +1,146 @@
-++package studio.surfaces
-++
-++import android.os.SystemClock
-++import androidx.compose.runtime.Composable
-++import androidx.compose.runtime.CompositionLocalProvider
-++import androidx.compose.runtime.collectAsState
-++import androidx.compose.runtime.getValue
-++import androidx.compose.ui.semantics.SemanticsActions
-++import androidx.compose.ui.semantics.SemanticsProperties
-++import androidx.compose.ui.semantics.getOrNull
-++import org.junit.Test
-++import org.junit.runner.RunWith
-++import org.robolectric.RobolectricTestRunner
-++import org.robolectric.annotation.Config
-++import studio.kernel.AssetId
-++import studio.media.video.api.ClipPlayback
-++import studio.media.video.api.ClipRef
-++import studio.media.video.api.ClipRole
-++import studio.media.video.api.VideoEngine
-++import studio.media.video.fake.FakeVideoEngine
-++import studio.script.model.ir.ChoiceResult
-++import studio.script.model.ir.OptionDef
-++import studio.script.model.ir.SpanTarget
-++import studio.script.model.ir.Target
-++import studio.script.model.story.WallTable
-++import studio.surfaces.film.FilmPlugin
-++import studio.ui.kit.effects.DeviceTier
-++import studio.ui.kit.effects.LocalDeviceTier
-++import studio.ui.phone.plugin.SurfaceHost
-++import studio.ui.phone.plugin.SurfacePlugin
-++import studio.ui.phone.plugin.SurfaceRequest
-++import kotlin.test.assertEquals
-++import kotlin.test.assertTrue
-++
-++/** What the wall is told by the tool that opens it: how strong the phone is, and what is asked. */
-++@RunWith(RobolectricTestRunner::class)
-++@Config(sdk = [Config.NEWEST_SDK])
-++@Suppress("MagicNumber") // Minutes of an invented wall.
-++internal class WallWeakPhoneTest {
-++    private val wall = WallSample.wrong().wall
-++    private val hole = wall.span.starts.let { SpanTarget(it + 15, it + 18, wall.id) }
-++    private val opened = mutableListOf<String>()
-++    private val given = mutableListOf<Target>()
-++
-++    @Test
-++    fun aWeakPhoneOpensNoFilmOfAWallAndGivesTheSameAnswer() {
-++        assertEquals(emptyList(), played(DeviceTier.LOW))
-++        assertEquals(listOf("gate-film"), played(DeviceTier.STANDARD))
-++        assertEquals(listOf("gate-film"), played(DeviceTier.HIGH))
-++    }
-++
-++    @Test
-++    fun aQuestionAboutAWaySaysWhereToTouchAndOneAboutAHoleDoesNot() {
-++        val way = Target.Sequence(listOf("yard", "stairs").map { Target.Hotspot(AssetId(wall.id), it) })
-++        for ((target, touch) in listOf(way to true, hole to false)) {
-++            open(DeviceTier.LOW, target) {
-++                assertEquals(touch, nodes().any { it.said == "Tap where somebody leaves the picture" }, "$target")
-++            }
-++        }
-++    }
-++
-++    /**
-++     * Decision 95: on a weak phone no camera takes the free decoder. The first movement of the gate is looked at, its
-++     * clock is set right, the hole is touched and given.
-++     */
-++    private fun played(tier: DeviceTier): List<String> {
-++        opened.clear()
-++        given.clear()
-++        open(tier, hole) {
-++            tap(lane("Gate").boundsInRoot.center)
-++            press("The next movement")
-++            turn(30)
-++            repeat(4) { back("Gate") }
-++            press("22:15 to 22:18: no camera has a picture")
-++            press("This is my answer")
-++            press("Confirm")
-++            assertEquals(listOf<Target>(hole), given, "$tier")
-++        }
-++        return opened.toList()
-++    }
-++
-++    private fun open(
-++        tier: DeviceTier,
-++        wanted: Target,
-++        play: FilmPhone.() -> Unit,
-++    ) {
-++        val walls = mapOf("walls" to WallTable.TABLE.encode(WallTable(listOf(wall))))
-++        val right = OptionDef("This", result = ChoiceResult.RIGHT, targets = listOf(wanted))
-++        val asks = listOf(Asked("wall(${wall.id})", "What did nobody see?", right))
-++        AskedTitle.session(WallSample.films, asks, walls).use { time ->
-++            val session = time.director
-++            val plugin = FilmPlugin(session, video, nobody) { null }
-++            filmPhone(content = {
-++                val frame by session.state.collectAsState()
-++                CompositionLocalProvider(LocalDeviceTier provides tier) {
-++                    frame.interaction?.let { plugin.Surface(SurfaceRequest("film", it), quiet) }
-++                }
-++            }, play = play)
-++        }
-++    }
-++
-++    private fun FilmPhone.lane(name: String) =
-++        nodes().single { it.config.getOrNull(SemanticsProperties.Selected) != null && name in it.said }
-++
-++    private fun FilmPhone.back(name: String) {
-++        val step = lane(name).config[SemanticsActions.CustomActions].single { it.label == "1 min 00 s back" }
-++        assertTrue(step.action())
-++        turn()
-++    }
-++
-++    private fun FilmPhone.press(label: String) {
-++        val all = nodes()
-++        tap((all.firstOrNull { it.said == label } ?: error("no $label in ${all.map { it.said }}")).boundsInRoot.center)
-++    }
-++
-++    private val engine = FakeVideoEngine(SystemClock::uptimeMillis, 1)
-++    private val video =
-++        object : VideoEngine by engine {
-++            override fun open(
-++                clip: ClipRef,
-++                role: ClipRole,
-++            ): ClipPlayback = engine.open(clip, role).also { opened += clip.assetId.value }
-++        }
-++
-++    private val quiet =
-++        object : SurfaceHost<Target> {
-++            override fun submit(target: Target) {
-++                given += target
-++            }
-++
-++            override fun choose(optionIndex: Int) = Unit
-++
-++            override fun dismiss() = Unit
-++        }
-++
-++    private val nobody =
-++        object : SurfacePlugin {
-++            override val kind = "card"
-++
-++            @Composable
-++            override fun Surface(
-++                request: SurfaceRequest,
-++                host: SurfaceHost<Target>,
-++            ) = error("the list was asked for")
-++        }
-++}
++/**
++ * One evening with the title `p54` in the whole app: the shelf, the story, the tool that the phone opens by itself, its
++ * pages and the hand on them. Nothing is replaced but the decoder and the window it draws into.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = FilmApp::class, qualifiers = "w360dp-h568dp-mdpi")
++@Suppress("MagicNumber") // Frames of the films and places in their pictures.
++internal class LookAppScratchTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    fun everyQuestionAboutAFilmAndAWallCanBeAnswered() {
++        org.robolectric.RuntimeEnvironment.setFontScale(2f)
++        frames.filmEvening {
++            org.robolectric.RuntimeEnvironment.getApplication().getSystemService(android.view.accessibility.AccessibilityManager::class.java)
++            aMoment()
++            aStretch()
++            aThing()
++            aThingInTwoTakes()
++            aHole()
++            aWay()
++            reachDecision()
++            val told = told()
++            println("TOLD $told")
++        }
++    }
++
++    private fun SlicePlayer.save(name: String) {
++        settle(30)
++        val drawn = android.graphics.Bitmap.createBitmap(root.width, root.height, android.graphics.Bitmap.Config.ARGB_8888)
++        root.draw(android.graphics.Canvas(drawn))
++        java.io.File("build/look").apply { mkdirs() }.resolve("app-$name.png").outputStream().use {
++            drawn.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
++        }
++        drawn.recycle()
++        println("LOOK $name " + nodes().filter { it.labels().isNotEmpty() }.joinToString("\n   ") { "${it.labels()} ${it.boundsInWindow}" })
++    }
++
++    /** The first film. It stands on its poster, and once there is a window for it, it moves. */
++    private fun SlicePlayer.aMoment() {
++        asked("When has the man with the hat left?")
++        picture("street-poster") { named("A man in a pale coat").boundsInWindow }
++        wait("a word about the stills") { shows(STILLS) }
++        window()
++        wait("a film that moves") { !shows(STILLS) }
++        strip(66)
++        give("This moment")
++    }
++
++    private fun SlicePlayer.aStretch() {
++        asked("For how long is the van there?")
++        strip(90)
++        tap("from", "From here")
++        strip(117)
++        tap("to", "To here")
++        give(ANSWER)
++    }
++
++    private fun SlicePlayer.aThing() {
++        asked("Who carries something?")
++        strip(75)
++        touch("A woman with a yellow box", 0.49f, 0.35f)
++        give(ANSWER)
++    }
++
++    private fun SlicePlayer.aThingInTwoTakes() {
++        asked("What has moved?")
++        assertTrue(shows("The same room and the same man"), "the second take is missing")
++        touch("A room with shelves", 0.66f, 0.73f)
++        give(ANSWER)
++    }
++
++    /** The clock of the store runs four minutes fast and hides the hole. */
++    private fun SlicePlayer.aHole() {
++        asked("Which minutes did nobody film?")
++        save("gap-1")
++        assertTrue(!shows(NOBODY), "the hole is there before anybody has looked for it")
++        repeat(4) { act("Store", "1 min 00 s back") }
++        save("gap-2")
++        press("hole", named(NOBODY))
++        save("gap-3")
++        give(ANSWER)
++    }
++
++    private fun SlicePlayer.aWay() {
++        asked("Where does he go from the street?")
++        save("way-1")
++        tap("out", "Way out: Right")
++        save("way-2")
++        tap("into", "Look in Corridor")
++        save("way-3")
++        settle(400)
++        save("way-4")
++        give(ANSWER)
++        save("way-5")
++        println("TOLD ${told()}")
++        asked("Where does he go from the street?")
++        save("way-6")
++        tap("back", "Take off the last")
++        save("way-7")
++        for ((exit, camera) in listOf("Right" to "Yard", "Door" to "Store")) {
++            tap("out", "Way out: $exit")
++            tap("into", "Look in $camera")
++            settle(400)
++            save("way-$camera")
++        }
++        give(ANSWER)
++    }
++
++    private fun SlicePlayer.asked(question: String) {
++        reachDecision()
++        settle()
++        assertEquals(question, state.interaction?.prompt)
++        openTool()
++        assertTrue(shows(question), "no page asks \"$question\"")
++    }
++
++    /** The touch asks once more, and the second one gives it. */
++    private fun SlicePlayer.give(label: String) {
++        val before = state.committedInputs
++        tap("answer", label)
++        tap("sure", "Confirm")
++        wait("the answer to ${before.inc()}") { state.committedInputs > before || state.lastRejection != null }
++        assertNull(state.lastRejection)
++        settle()
++    }
++
++    private fun SlicePlayer.told(): List<String> {
++        val only = title.cast.threads.single()
++        return state.view
++            .items(OpContext.InThread(only.id))
++            .mapNotNull { ((it as? Item.Bubble)?.body as? Body.Text)?.text }
++    }
++
++    /** The camera in front is larger than its lane. */
++    private fun SlicePlayer.front(camera: String): Rect = all(camera).map { it.boundsInWindow }.maxBy { it.height }
++
++    private fun SlicePlayer.strip(frame: Int) {
++        val strip = nodes().single { SemanticsActions.SetProgress in it.config }
++        assertTrue(checkNotNull(strip.config[SemanticsActions.SetProgress].action)(frame.toFloat()))
++        settle()
++    }
++
++    private fun SlicePlayer.act(
++        camera: String,
++        name: String,
++    ) {
++        val actions = all(camera).firstNotNullOf { it.config.getOrNull(SemanticsActions.CustomActions) }
++        assertTrue(actions.single { it.label == name }.action())
++        settle()
++    }
++
++    /** A finger on this place of a picture. */
++    private fun SlicePlayer.touch(
++        picture: String,
++        x: Float,
++        y: Float,
++    ) {
++        val box = named(picture).boundsInWindow
++        activity.tapAt(Offset(box.left + box.width * x, box.top + box.height * y), "a place in $picture") { settle() }
++        settle()
++    }
++
++    private companion object {
++        const val ANSWER = "This is my answer"
++        const val NOBODY = "17:10 to 17:14"
++        val RIGHT =
++            listOf(
++                "Yes. Out on the right, and nobody looked at him.",
++                "It does not even brake.",
++                "And she never puts it down.",
++                "So it was carried over on Tuesday.",
++                "All four at once. That is no accident.",
++                "So he had a key.",
++            )
++    }
++}
 diff --git a/docs/book3/wip/s04-tools/a/reach.py b/docs/book3/wip/s04-tools/a/reach.py
 new file mode 100644
-index 000000000..fa973fb76
+index 000000000..d10e16f23
 --- /dev/null
 +++ b/docs/book3/wip/s04-tools/a/reach.py
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,26 @@
++"""What a player misreads on the wall. Tests: WallReachTest LaneNameTest WallQuestionTest WallPageTest WayOutTest, all in studio.surfaces."""
 +HOME = "studio/surfaces/wall"
 +W = "studio/surfaces/wall/"
-+FILES = {"o": W+"WayOut.kt", "s": W+"WallState.kt", "l": W+"LaneLine.kt", "p": W+"WallPage.kt", "h": W+"HoleMark.kt", "t": W+"TrailBar.kt"}
++FILES = {"o": W+"WayOut.kt", "s": W+"WallState.kt", "l": W+"LaneLine.kt", "p": W+"WallPage.kt", "h": W+"HoleMark.kt", "t": W+"TrailBar.kt", "f": "studio/surfaces/film/FilmPlugin.kt"}
 +CUTS = [
 + ("the door itself is touched", "o", "it.box()?.contains(at) == true", "it.box()?.contains(at) == true && {off}"),
 + ("beside the door he stays", "o", "?: walk.stay()", "?: run { if ({off}) walk.stay() }"),
@@ -311,6 +231,10 @@ index 000000000..fa973fb76
 + ("only when a way is wanted", "t", "wayWanted && state.front", "(wayWanted || {on}) && state.front"),
 + ("only where one is", "t", "state.front.exits.isNotEmpty()", "(state.front.exits.isNotEmpty() || {on})"),
 + ("what the page is asked for", "t", "wayWanted = Ask.WAY in answers.asks", "wayWanted = (if ({on}) Ask.GAP else Ask.WAY) in answers.asks"),
++ ("the name has its own room", "l", "            LaneName(feed, color)\n", "            if ({on}) Row { SetBy(state, feed); LaneName(feed, color) } else LaneName(feed, color)\n"),
++ ("a weak phone opens no film", "f", "takeIf { moves }", "takeIf { moves || {on} }"),
++ ("a strong one does", "f", "takeIf { moves ||", "takeIf { (moves && {off}) ||"),
++ ("the page is told what is asked", "f", "asks = question.asks)", "asks = question.asks.takeIf { {off} }.orEmpty())"),
 +]
 diff --git a/script/model/src/main/kotlin/studio/script/model/words/P54Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P54Words.kt
 index c51447463..6e5d4fe56 100644
@@ -597,8 +521,198 @@ index cd046f095..c29e4bfef 100644
  private fun DrawScope.mark(
      edge: Edge,
      open: Boolean,
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/LaneNameTest.kt b/surfaces/src/test/kotlin/studio/surfaces/LaneNameTest.kt
+new file mode 100644
+index 000000000..d74a4bf2c
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/LaneNameTest.kt
+@@ -0,0 +1,86 @@
++package studio.surfaces
++
++import android.graphics.Bitmap
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.TextLayoutResult
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.surfaces.WallSample.SECOND
++import studio.surfaces.wall.WallState
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** By its name he tells one lane from the next, and beside it stands how far he has set its clock. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++@Suppress("MagicNumber") // Seconds of an invented wall and sizes of letters.
++internal class LaneNameTest {
++    @Test
++    fun aSetClockLeavesEveryNameWhole() {
++        val cut =
++            listOf("hi-Latn", "hi", "en").flatMap { language ->
++                SIZES.flatMap { letters ->
++                    listOf(LONGEST, -LONGEST).flatMap { seconds ->
++                        cut(language, letters, seconds).map { "$language $letters $seconds: $it" }
++                    }
++                }
++            }
++        assertEquals(emptyList(), cut)
++    }
++
++    /** What of the lanes cannot be read to its end. */
++    private fun cut(
++        language: String,
++        letters: Float,
++        seconds: Long,
++    ): List<String> {
++        var cut = emptyList<String>()
++        hands {
++            val wall = set(seconds)
++            show(wall, language = language, letters = letters)
++            val names = wall.wall.feeds.map { it.label }
++            val head = nodes(merged = false).filter { node -> node.label in names || "10" in node.label && "59" in node.label }
++            assertTrue(head.size >= names.size * 2, "${head.map { it.label }}")
++            cut = head.mapNotNull { it.cut() }
++        }
++        return cut
++    }
++
++    @Test
++    fun atThreeSizes() =
++        sideBySide(
++            "lane-names",
++            SIZES.map { letters ->
++                lateinit var seen: Bitmap
++                hands {
++                    show(set(LONGEST), WallSample.stills, letters = letters)
++                    seen = paint()
++                }
++                seen
++            },
++        )
++
++    private fun set(seconds: Long) =
++        WallState(WallSample.clock(4)).apply {
++            go(404 * SECOND)
++            for (feed in wall.feeds) set(feed, seconds * SECOND)
++        }
++
++    private fun SemanticsNode.cut(): String? {
++        val laid = mutableListOf<TextLayoutResult>()
++        assertTrue(checkNotNull(config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action)(laid))
++        val text = laid.single()
++        return label.takeIf { text.isLineEllipsized(0) || text.size.width == 0 }?.let { "$it in ${text.size.width}" }
++    }
++
++    private companion object {
++        val SIZES = listOf(1f, 1.5f, 2f)
++
++        /** Ten minutes and more are as wide as it gets. */
++        const val LONGEST = 659L
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/LookScratchTest.kt b/surfaces/src/test/kotlin/studio/surfaces/LookScratchTest.kt
+new file mode 100644
+index 000000000..c25703b36
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/LookScratchTest.kt
+@@ -0,0 +1,92 @@
++package studio.surfaces
++
++import android.graphics.Bitmap
++import android.view.MotionEvent
++import android.view.accessibility.AccessibilityManager
++import androidx.compose.ui.geometry.Offset
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import studio.engine.query.FilmQuestion.Ask
++import studio.surfaces.WallSample.MINUTE
++import studio.surfaces.WallSample.SECOND
++import studio.surfaces.wall.WallState
++import java.io.File
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h568dp-mdpi")
++internal class LookScratchTest {
++    private fun WallHands.save(name: String) {
++        val seen = paint()
++        File("build/look").apply { mkdirs() }.resolve("$name.png").outputStream().use {
++            seen.compress(Bitmap.CompressFormat.PNG, 100, it)
++        }
++        println("LOOK $name: " + nodes().filter { it.said.isNotEmpty() }.joinToString("\n   ") { "${it.said} ${it.boundsInRoot}" })
++    }
++
++    private fun WallHands.up(from: Offset, dp: Int) {
++        touch(MotionEvent.ACTION_DOWN, from)
++        for (at in 1..dp) touch(MotionEvent.ACTION_MOVE, from - Offset(0f, at.toFloat()))
++        touch(MotionEvent.ACTION_UP, from - Offset(0f, dp.toFloat()))
++        pass(1_000)
++    }
++
++    private fun scene(kind: String, letters: Float, question: String, asks: Set<Ask>, play: WallHands.(WallState, String) -> Unit) = hands {
++        val state = WallState(WallSample.wrong()).apply { go(408 * SECOND) }
++        show(state, WallSample.stills, letters = letters, bars = 72, give = {}, asks = asks, question = question)
++        play(state, "$kind-$letters")
++    }
++
++    @Test
++    fun way() {
++        for (letters in listOf(1f, 1.5f, 2f)) {
++            scene("way", letters, "Where does he go from the yard?", setOf(Ask.WAY)) { state, name ->
++                save("$name-1")
++                tap("Way out: Door")
++                pass(1_000)
++                save("$name-2")
++                state.walk.choose(state.walk.behind.first())
++                pass(12_000)
++                save("$name-3")
++            }
++        }
++    }
++
++    @Test
++    fun gap() {
++        for (letters in listOf(1f, 2f)) {
++            scene("gap", letters, "Which minutes of this evening did nobody film?", setOf(Ask.GAP)) { state, name ->
++                save("$name-1")
++                state.touch(state.wall.feeds.last())
++                pass(500)
++                state.touch(state.wall.feeds.last())
++                pass(1_000)
++                save("$name-2")
++                state.slide.step(state.wall.feeds.last(), 4 * MINUTE)
++                pass(1_000)
++                save("$name-3")
++                state.mark(state.lanes.holes.single())
++                pass(1_000)
++                save("$name-4")
++            }
++        }
++    }
++
++    @Test
++    fun long() = scene("long", 2f, "Somebody was in the yard at half past ten. Which way did he take from there, camera by camera?", setOf(Ask.WAY)) { _, name -> save(name) }
++
++    @Test
++    fun list() {
++        val manager = RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java)
++        shadowOf(manager).setTouchExplorationEnabled(true)
++        scene("list", 2f, "Where does he go from the yard?", setOf(Ask.WAY)) { state, name ->
++            save("$name-1")
++            state.walk.leave(state.front.exits.single())
++            pass(500)
++            save("$name-2")
++        }
++    }
++}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/WallHands.kt b/surfaces/src/test/kotlin/studio/surfaces/WallHands.kt
-index e6dc16ba6..8f443d864 100644
+index e6dc16ba6..02cc8d7c8 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/WallHands.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/WallHands.kt
 @@ -6,12 +6,15 @@ import android.os.SystemClock
@@ -639,7 +753,7 @@ index e6dc16ba6..8f443d864 100644
      ) {
          view.setContent {
              StudioTheme(dark = true, reduceMotion = reduced) {
-@@ -69,7 +77,9 @@ internal class WallHands(
+@@ -69,18 +77,20 @@ internal class WallHands(
                      LocalFilmPictures provides FilmPictures(stills::get),
                      LocalHapticPlayer provides { tick() },
                  ) {
@@ -650,6 +764,146 @@ index e6dc16ba6..8f443d864 100644
                  }
              }
          }
+         paint()
+     }
+ 
+-    fun nodes(): List<SemanticsNode> {
++    fun nodes(merged: Boolean = true): List<SemanticsNode> {
+         pass(FRAME)
+         val root = view.getChildAt(0) as RootForTest
+         root.measureAndLayoutForTest()
+-        return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
++        return root.semanticsOwner.getAllSemanticsNodes(merged)
+     }
+ 
+     fun find(name: String): SemanticsNode {
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/WallQuestionTest.kt b/surfaces/src/test/kotlin/studio/surfaces/WallQuestionTest.kt
+index aa86ed452..4559a601c 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/WallQuestionTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/WallQuestionTest.kt
+@@ -2,6 +2,7 @@ package studio.surfaces
+ 
+ import android.os.SystemClock
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+@@ -22,7 +23,10 @@ import studio.script.model.ir.OptionDef
+ import studio.script.model.ir.SpanTarget
+ import studio.script.model.ir.Target
+ import studio.script.model.story.WallTable
++import studio.script.model.story.camera
+ import studio.surfaces.film.FilmPlugin
++import studio.ui.kit.effects.DeviceTier
++import studio.ui.kit.effects.LocalDeviceTier
+ import studio.ui.phone.plugin.SurfaceHost
+ import studio.ui.phone.plugin.SurfacePlugin
+ import studio.ui.phone.plugin.SurfaceRequest
+@@ -39,8 +43,10 @@ internal class WallQuestionTest {
+     private val north = WallSample.wrong().wall
+     private val engine = FakeVideoEngine(SystemClock::uptimeMillis, 1)
+     private val shown = mutableSetOf<String>()
++    private val given = mutableListOf<Target>()
+     private var open by mutableStateOf(true)
+     private val gap = north.span.starts.let { SpanTarget(it + 15, it + 18, "north") }
++    private val way = Target.Sequence(north.feeds.take(2).map(north::camera))
+ 
+     @Test
+     fun aClockThatWasSetRightStaysRightAtTheNextQuestionAboutThisWallAndNoOther() =
+@@ -86,6 +92,28 @@ internal class WallQuestionTest {
+             assertEquals(0, engine.at(ClipRole.MAIN)?.frame())
+         }
+ 
++    /** Decision 95. The one decoder stays free, and stills show whole minutes as well. */
++    @Test
++    fun aWeakPhoneShowsItInStillsAndTakesTheSameAnswer() =
++        asked(DeviceTier.LOW) {
++            press("The next movement")
++            turn(30)
++            assertNull(engine.at(ClipRole.MAIN))
++            repeat(4) { act("1 min 00 s back") }
++            press("22:15 to 22:18: no camera has a picture")
++            press("This is my answer")
++            press("Confirm")
++            assertEquals(listOf<Target>(gap), given)
++        }
++
++    @Test
++    fun onlyAQuestionAboutAWaySaysWhereToTouch() =
++        asked { answer ->
++            assertTrue(nodes().none { it.said == TOUCH })
++            answer(0)
++            assertTrue(nodes().any { it.said == TOUCH }, "${nodes().map { it.said }}")
++        }
++
+     private fun FilmPhone.lane(name: String) =
+         nodes().single { it.config.getOrNull(SemanticsProperties.Selected) != null && name in it.said }
+ 
+@@ -103,26 +131,32 @@ internal class WallQuestionTest {
+ 
+     private fun FilmPhone.press(label: String) = tap(nodes().single { it.said == label }.boundsInRoot.center)
+ 
+-    private fun asked(play: FilmPhone.((Int) -> Unit) -> Unit) =
+-        AskedTitle.session(WallSample.films, asks, walls).use { time ->
+-            val session = time.director
+-            val plugin = FilmPlugin(session, engine, nobody) { name -> null.also { shown += name } }
+-            filmPhone(content = {
+-                val frame by session.state.collectAsState()
++    private fun asked(
++        tier: DeviceTier = DeviceTier.STANDARD,
++        play: FilmPhone.((Int) -> Unit) -> Unit,
++    ) = AskedTitle.session(WallSample.films, asks, walls).use { time ->
++        val session = time.director
++        val plugin = FilmPlugin(session, engine, nobody) { name -> null.also { shown += name } }
++        filmPhone(content = {
++            val frame by session.state.collectAsState()
++            CompositionLocalProvider(LocalDeviceTier provides tier) {
+                 frame.interaction?.takeIf { open }?.let { plugin.Surface(SurfaceRequest("film", it), quiet) }
+-            }) {
+-                play { question ->
+-                    val target = gap.copy(lane = if (question < 2) "north" else "south")
+-                    session.intent(Intent.Play(Input.Submit(question, target)))
+-                    time.advanceUntilIdle()
+-                    turn(3)
+-                }
++            }
++        }) {
++            play { question ->
++                val target = gap.copy(lane = if (question < 2) "north" else "south")
++                session.intent(Intent.Play(Input.Submit(question, target)))
++                time.advanceUntilIdle()
++                turn(3)
+             }
+         }
++    }
+ 
+     private val quiet =
+         object : SurfaceHost<Target> {
+-            override fun submit(target: Target) = Unit
++            override fun submit(target: Target) {
++                given += target
++            }
+ 
+             override fun choose(optionIndex: Int) = Unit
+ 
+@@ -143,13 +177,15 @@ internal class WallQuestionTest {
+     private val asks =
+         listOf("north" to "What did nobody see?", "north" to "Where does he go?", "south" to "And in the south?")
+             .map { (wall, prompt) ->
+-                val right = OptionDef("This", result = ChoiceResult.RIGHT, targets = listOf(gap.copy(lane = wall)))
++                val targets = listOf(gap.copy(lane = wall)) + listOf(way).filter { "go" in prompt }
++                val right = OptionDef("This", result = ChoiceResult.RIGHT, targets = targets)
+                 Asked("wall($wall)", prompt, right)
+             }
+     private val walls = mapOf("walls" to WallTable.TABLE.encode(WallTable(listOf(north, north.copy(id = "south")))))
+ 
+     private companion object {
+         const val NOTHING = ""
++        const val TOUCH = "Tap where somebody leaves the picture"
+     }
+ }
+ 
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/WallReachTest.kt b/surfaces/src/test/kotlin/studio/surfaces/WallReachTest.kt
 new file mode 100644
 index 000000000..46c9d70fe

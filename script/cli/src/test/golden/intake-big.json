@@ -1,5 +1,5 @@
 {
-    "headline": "It can be played tonight. 3 questions for the writer. 5 pictures and sounds to make. 18 things play as plain text.",
+    "headline": "It can be played tonight. 3 questions for the writer. 6 pictures and sounds to make. 18 things play as plain text.",
     "playable": true,
     "read": [
         1
@@ -50,6 +50,11 @@
             "kind": "voice",
             "file": "e1.txt",
             "line": 88
+        },
+        {
+            "kind": "clip",
+            "file": "e1.txt",
+            "line": 422
         },
         {
             "kind": "voice",

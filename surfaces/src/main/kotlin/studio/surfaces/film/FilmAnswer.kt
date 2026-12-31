@@ -67,9 +67,9 @@ internal class FilmAnswer(
 
     fun pointed(): Target? {
         val (_, from, to, thing) = marks
-        val take = page.takes.first { it.film.id == (marks.film ?: film.id) }
+        val take = page.takes.firstOrNull { it.film.id == (marks.film ?: film.id) } ?: return null
         return when {
-            thing != null -> RegionAt(take.film.id, page.at(take), thing).takeIf { ringed(take) != null }
+            thing != null -> ringed(take)?.let { RegionAt(take.film.id, page.at(take), thing) }
             from != null && to != null -> Stretch(film.id, from, to)
             else -> null
         }

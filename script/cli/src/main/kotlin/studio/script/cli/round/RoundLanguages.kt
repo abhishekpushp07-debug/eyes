@@ -9,6 +9,7 @@ import studio.script.compiler.text.TwinFault
 import studio.script.compiler.text.TwinLine
 import studio.script.compiler.text.TwinRule
 import studio.script.compiler.text.Twins
+import studio.script.compiler.text.TypedAnswer
 
 /** Every line of a title beside its words in one language, by episode and in the order of the story. */
 internal class LanguageTable(
@@ -38,10 +39,12 @@ internal data class RoundLanguage(
         fun of(
             table: LanguageTable,
             story: RoundStory,
+            typed: List<Pair<Int, TypedAnswer>> = emptyList(),
         ): RoundLanguage {
             val said = table.lines.filter { (episode, _) -> episode <= story.through }.map { it.second }
             val lines = said.filter { it.source.isNotBlank() }
-            val gaps = Twins(lines, table.glossary, table.language.tag).faults()
+            val answers = typed.filter { (episode, _) -> episode <= story.through }.map { it.second }
+            val gaps = Twins(lines, table.glossary, table.language.tag, answers).faults()
             return RoundLanguage(
                 table.language,
                 lines.size,

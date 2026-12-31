@@ -1,0 +1,574 @@
+base: 98ea6b087 with an older state of s04-film-page-2.patch (from bed08677b's history: the one of 82755bddb), so expect small clashes in FilmMemory, WallWritten, FilmUnderCallTest, OneFilmQuestion; apply with git apply --3way or by hand after s04-film-page-2.patch. 30 Dec 17:13. His way from camera to camera and his clocks go into player.laid by Intent.Lay (doubt 3): tests in QuestionKeptTest and FilmWayKeptTest, the mend beside them. NEVER COMPILED, no test of it has run, not seen red.
+diff --git a/app/src/test/kotlin/studio/app/book3/FilmUnderCallTest.kt b/app/src/test/kotlin/studio/app/book3/FilmUnderCallTest.kt
+index 2f67004bf..f00afdd90 100644
+--- a/app/src/test/kotlin/studio/app/book3/FilmUnderCallTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/FilmUnderCallTest.kt
+@@ -12,21 +12,17 @@ import studio.app.ActivityFrames
+ import studio.app.SlicePlayer
+ import studio.app.labels
+ import studio.engine.session.CallState
+-import studio.engine.session.PackSource
+ import studio.engine.session.call
+-import studio.engine.world.EpisodeKey
+ import studio.kernel.AppId
+-import studio.kernel.ContactId
+ import studio.kernel.ThreadId
+-import studio.kernel.TitleId
+ import studio.script.model.Cast
+ import studio.script.model.ThreadDef
+ import studio.script.model.ThreadKind
+ import studio.script.model.ir.Body
+-import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.OpContext
+ import studio.script.model.ir.SysEvent
++import studio.script.model.pack.TitlePack
+ import kotlin.test.assertEquals
+ import kotlin.test.assertTrue
+ 
+@@ -104,54 +100,27 @@ internal class FilmUnderCallTest {
+ 
+     internal class Cameras : Called(question = 4)
+ 
+-    /** The title `p54`, and in place of its evening one call with one of its questions. */
++    /** One of the questions of `p54`, asked by Brae on the phone. */
+     internal abstract class Called(
+-        private val question: Int,
+-    ) : FilmApp() {
+-        override fun source(): PackSource {
+-            val packs = super.source()
+-            return object : PackSource by packs {
+-                override suspend fun title(id: TitleId) =
+-                    packs.title(id).map { title ->
+-                        if (id != FILMS) return@map title
+-                        val call = ThreadDef(LINE.id, "CALL", ThreadKind.CALL, "Brae", AppId("chat"), listOf(BRAE))
+-                        title.copy(cast = Cast(title.cast.contacts, title.cast.threads + call))
+-                    }
+-
+-                override suspend fun episode(key: EpisodeKey) =
+-                    packs.episode(key).map { if (key.title == FILMS) it.called() else it }
+-            }
++        question: Int,
++    ) : OneFilmQuestion(question) {
++        override fun title(title: TitlePack): TitlePack {
++            val call = ThreadDef(LINE.id, "CALL", ThreadKind.CALL, "Brae", AppId("chat"), listOf(BRAE))
++            return title.copy(cast = Cast(title.cast.contacts, title.cast.threads + call))
+         }
+ 
+-        private fun EpisodePack.called(): EpisodePack {
+-            val first = ops.indexOfFirst { it is Op.Ask }
+-            val call =
+-                listOf(
+-                    Op.Sys(SysEvent("call.incoming", mapOf("kind" to "voice", "who" to "Brae"))),
+-                    Op.Enter(LINE),
+-                    Op.Say(BRAE, Body.Text("Look at it for me. I stay on the phone.")),
+-                    Op.Ask(question),
+-                    Op.Sys(SysEvent("call.ended", mapOf("who" to "Brae", "dur" to "0 min 20 sec"))),
+-                    Op.Enter(OpContext.InThread(ThreadId("brae"))),
+-                )
+-            return EpisodePack(
+-                header,
+-                ops.take(first) + call + ops.last(),
+-                interactions,
+-                pages,
+-                pins,
+-                places,
+-                assets,
+-                direction.filterKeys { (it.substringAfterLast('.').toIntOrNull() ?: 0) < first },
+-                infoPages,
+-                tables = tables,
++        override fun around(ask: Op): List<Op> =
++            listOf(
++                Op.Sys(SysEvent("call.incoming", mapOf("kind" to "voice", "who" to "Brae"))),
++                Op.Enter(LINE),
++                Op.Say(BRAE, Body.Text("Look at it for me. I stay on the phone.")),
++                ask,
++                Op.Sys(SysEvent("call.ended", mapOf("who" to "Brae", "dur" to "0 min 20 sec"))),
++                Op.Enter(OpContext.InThread(ThreadId("brae"))),
+             )
+-        }
+     }
+ 
+     private companion object {
+-        val FILMS = TitleId("p54")
+-        val BRAE = ContactId("brae")
+         val LINE = OpContext.InThread(ThreadId("call-brae"))
+         const val PLAY = "Play"
+         const val PAUSE = "Pause"
+diff --git a/app/src/test/kotlin/studio/app/book3/FilmWayKeptTest.kt b/app/src/test/kotlin/studio/app/book3/FilmWayKeptTest.kt
+new file mode 100644
+index 000000000..02052d5e0
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/FilmWayKeptTest.kt
+@@ -0,0 +1,80 @@
++package studio.app.book3
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.Disturbance
++import studio.app.RootState
++import studio.app.SlicePlayer
++import studio.app.disturb
++import studio.app.openTool
++import studio.engine.world.Item
++import studio.kernel.ThreadId
++import studio.kernel.TitleId
++import studio.script.model.ir.Body
++import studio.script.model.ir.OpContext
++import kotlin.test.assertTrue
++
++/** He has followed somebody over two cameras, and the library, the settings or the end of the app come between. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = FilmWayKeptTest.TheWay::class, qualifiers = "w360dp-h640dp-mdpi")
++internal class FilmWayKeptTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    fun hisWayIsStillThereAndIsStillTheAnswer() =
++        frames.filmEvening {
++            reachDecision()
++            settle(REST)
++            openTool()
++            goes("Right" to "Yard")
++            disturb(Disturbance.RECREATE) { opens() }
++            goes("Door" to "Store")
++
++            host.openPlayerSettings()
++            settle(REST)
++            host.settingsVisible.value = false
++            settle(REST)
++            opens()
++
++            host.exit()
++            advanceUntil("the library") { host.state.value is RootState.Hub }
++            settle(REST)
++            host.open(TitleId("p54"))
++            advanceUntil("the title again") { host.state.value is RootState.InTitle && host.title.value != null }
++            settle(REST)
++            opens()
++
++            tap("answer", "This is my answer")
++            tap("sure", "Confirm")
++            wait("her word for the whole way") { RIGHT in told() }
++        }
++
++    private fun SlicePlayer.goes(step: Pair<String, String>) {
++        tap("out", "Way out: ${step.first}")
++        tap("into", "Look in ${step.second}")
++        settle(REST)
++    }
++
++    /** The tool with a way in it: only then there is a last camera to take off. */
++    private fun SlicePlayer.opens() {
++        if (!shows(QUESTION) || !shows(LANES)) openTool()
++        settle(REST)
++        assertTrue(shows("Take off the last"), "his way is gone")
++    }
++
++    private fun SlicePlayer.told() =
++        state.view.items(OpContext.InThread(ThreadId("brae"))).mapNotNull { ((it as? Item.Bubble)?.body as? Body.Text)?.text }
++
++    internal class TheWay : OneFilmQuestion(question = 5)
++
++    private companion object {
++        const val QUESTION = "Where does he go from the street?"
++        const val RIGHT = "So he had a key."
++        const val LANES = "Way out"
++        const val REST = 60
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/OneFilmQuestion.kt b/app/src/test/kotlin/studio/app/book3/OneFilmQuestion.kt
+new file mode 100644
+index 000000000..236da5a90
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/OneFilmQuestion.kt
+@@ -0,0 +1,59 @@
++package studio.app.book3
++
++import studio.engine.session.PackSource
++import studio.engine.world.EpisodeKey
++import studio.kernel.ContactId
++import studio.kernel.TitleId
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.pack.TitlePack
++
++/**
++ * The title `p54` with only one of its six questions. Whatever came before that one stands where it stood, for the
++ * films, the wall and the questions are counted by their place in the evening. A test may put something [around] it.
++ */
++internal abstract class OneFilmQuestion(
++    private val question: Int,
++) : FilmApp() {
++    protected open fun around(ask: Op): List<Op> = listOf(ask)
++
++    protected open fun title(title: TitlePack): TitlePack = title
++
++    override fun source(): PackSource {
++        val packs = super.source()
++        return object : PackSource by packs {
++            override suspend fun title(id: TitleId) =
++                packs.title(id).map { if (id == FILMS) this@OneFilmQuestion.title(it) else it }
++
++            override suspend fun episode(key: EpisodeKey) =
++                packs.episode(key).map { if (key.title == FILMS) it.asksOnce() else it }
++        }
++    }
++
++    private fun EpisodePack.asksOnce(): EpisodePack {
++        val at = ops.indexOfFirst { it is Op.Ask && it.interaction == question }
++        val before = ops.take(at).map { if (it is Op.Ask) Op.Say(BRAE, Body.Text("Look at it.")) else it }
++        val asked = around(ops[at])
++        val artifact = "$CHOICE${at + asked.indexOf(ops[at])}" to checkNotNull(direction["$CHOICE$at"])
++        val told = direction.filterKeys { !it.startsWith(CHOICE) && (it.substringAfterLast('.').toIntOrNull() ?: 0) < at }
++        return EpisodePack(
++            header,
++            before + asked + ops.last(),
++            interactions,
++            pages,
++            pins,
++            places,
++            assets,
++            told + artifact,
++            infoPages,
++            tables = tables,
++        )
++    }
++
++    protected companion object {
++        val FILMS = TitleId("p54")
++        val BRAE = ContactId("brae")
++        private const val CHOICE = "choice."
++    }
++}
+diff --git a/engine/api/engine.api b/engine/api/engine.api
+index ecd4f309b..ce4100931 100644
+--- a/engine/api/engine.api
++++ b/engine/api/engine.api
+@@ -3172,6 +3172,10 @@ public final class studio/engine/session/Intent$Write : studio/engine/session/In
+ 	public fun toString ()Ljava/lang/String;
+ }
+ 
++public final class studio/engine/session/LaidThingsKt {
++	public static final fun laid (Lstudio/engine/session/SessionState;I)Ljava/util/List;
++}
++
+ public final class studio/engine/session/Loader {
+ 	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lstudio/engine/session/PackSource;Lkotlin/jvm/functions/Function1;Lstudio/kernel/WallClock;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlinx/coroutines/CoroutineDispatcher;JZZ)V
+ 	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Lstudio/engine/session/PackSource;Lkotlin/jvm/functions/Function1;Lstudio/kernel/WallClock;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlinx/coroutines/CoroutineDispatcher;JZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+diff --git a/engine/src/main/kotlin/studio/engine/session/LaidThings.kt b/engine/src/main/kotlin/studio/engine/session/LaidThings.kt
+index ef6bbbec7..3211e206f 100644
+--- a/engine/src/main/kotlin/studio/engine/session/LaidThings.kt
++++ b/engine/src/main/kotlin/studio/engine/session/LaidThings.kt
+@@ -22,7 +22,7 @@ private fun List<Target>.byTable(): List<Pair<Int?, Target>> {
+ }
+ 
+ /** The things on the table of [question], as he left them. */
+-internal fun SessionState.laid(question: Int): List<Target> =
++public fun SessionState.laid(question: Int): List<Target> =
+     viewState.player.laid
+         .byTable()
+         .filter { (table, thing) -> table == question && thing !is Target.Pick }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmMemory.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmMemory.kt
+index 09ff866f5..ea77d4ff7 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmMemory.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmMemory.kt
+@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.setValue
+ import studio.kernel.ThreadId
++import studio.script.model.ir.Target
+ import studio.script.model.story.WallClock
+ import studio.surfaces.wall.WallState
+ import studio.ui.phone.plugin.OpenFilm
+@@ -23,17 +24,22 @@ public class FilmMemory {
+     /** The walls of the phone before this one, by question. A wall is built when somebody asks about it. */
+     private var written = emptyMap<Int, List<Any?>>()
+ 
+-    /** The wall at this [question]. The clocks he has set at an earlier one stay set. */
++    /**
++     * The wall at this [question]. The clocks he has set at an earlier one stay set. His work is [laid] in the save of
++     * the title. When nothing else is left of the phone, he stands before the camera he came into last.
++     */
+     internal fun wall(
+         wall: WallClock,
+         question: Int,
++        laid: List<Target>,
+     ): WallState =
+         walls.getOrPut(question) {
+             val earlier = walls.values.lastOrNull { it.wall.id == wall.wall.id }
+             val before = written.values.lastOrNull { earlier == null && it.isAbout(wall.wall) }
+             WallState(wall, earlier).also { state ->
+                 (written[question] ?: before)?.let(state::setClocks)
+-                written[question]?.let(state::standAs)
++                state.stands(laid)
++                written[question]?.let(state::standAs) ?: state.lastOnTheWay()
+             }
+         }
+ 
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
+index adf40a7e3..e07bad5f2 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
+@@ -6,17 +6,26 @@ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.key
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.snapshotFlow
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.ImageBitmap
++import androidx.lifecycle.Lifecycle
++import androidx.lifecycle.compose.LifecycleEventEffect
++import kotlinx.collections.immutable.toPersistentList
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.flow.collectLatest
+ import studio.engine.query.FilmQuestion
+ import studio.engine.query.InteractionView
+ import studio.engine.query.filmQuestion
+ import studio.engine.query.routeAnswer
++import studio.engine.session.Intent
+ import studio.engine.session.TitleSession
++import studio.engine.session.laid
+ import studio.engine.vm.Input
+ import studio.kernel.AssetId
+ import studio.media.video.api.ClipRef
+@@ -27,6 +36,7 @@ import studio.script.model.story.FilmDef
+ import studio.script.model.story.WallClock
+ import studio.surfaces.wall.WallAnswers
+ import studio.surfaces.wall.WallPage
++import studio.surfaces.wall.WallState
+ import studio.surfaces.wall.rememberWallLook
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Text
+@@ -115,14 +125,41 @@ public class FilmPlugin(
+         asked: InteractionView,
+         give: (Target) -> Unit,
+     ) {
+-        val state = remember(wall, asked.index) { pages.memory.wall(wall, asked.index) }
++        val frame = remember(asked.index) { session.state.value }
++        val state = remember(wall, asked.index) { pages.memory.wall(wall, asked.index, frame.laid(asked.index)) }
+         DisposableEffect(state) { onDispose(state::pause) }
++        Written(state) { session.lay(frame.playback, asked.index, it) }
+         pages.Pictured(remember(wall) { wall.stills() }) {
+             WallPage(asked.prompt, state, rememberWallLook(engine), answers = WallAnswers(give))
+         }
+     }
+ }
+ 
++/** His work goes into the save when his hand rests, and at once when the phone goes away. */
++@Composable
++private fun Written(
++    state: WallState,
++    write: (List<Target>) -> Unit,
++) {
++    val now = remember(state) { { write(state.laid()) } }
++    LaunchedEffect(state) {
++        snapshotFlow(state::laid).collectLatest {
++            delay(REST_MS)
++            now()
++        }
++    }
++    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { now() }
++    DisposableEffect(state) { onDispose { now() } }
++}
++
++private fun TitleSession.lay(
++    playback: Long,
++    question: Int,
++    things: List<Target>,
++) {
++    if (things != state.value.laid(question)) intent(Intent.Lay(playback, question, things.toPersistentList()))
++}
++
+ /** While an answer is on its way there is no question for a moment. The page stays as it is. */
+ private class OpenQuestion {
+     private var last: FilmQuestion? = null
+@@ -152,3 +189,4 @@ private fun WallClock.stills(): List<AssetId> =
+     ).distinct()
+ 
+ private const val ONE = 1
++private const val REST_MS = 400L
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/WallWritten.kt b/surfaces/src/main/kotlin/studio/surfaces/film/WallWritten.kt
+index 3a24485f7..f5d5e0e69 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/WallWritten.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/WallWritten.kt
+@@ -1,6 +1,11 @@
+ package studio.surfaces.film
+ 
++import studio.kernel.AssetId
++import studio.script.model.ir.Moment
++import studio.script.model.ir.Stretch
++import studio.script.model.ir.Target
+ import studio.script.model.story.WallSpec
++import studio.script.model.story.camera
+ import studio.surfaces.wall.WallState
+ 
+ /** What he has done at a wall, in values that Android can write down: the clocks he has set, and how he looks at it. */
+@@ -24,5 +29,35 @@ internal fun WallState.standAs(saved: List<Any?>) {
+     lanes.holes.firstOrNull { it.from == hole }?.let(::mark)
+ }
+ 
++/**
++ * His work at a wall for the save of the title, and only [stands] reads it: his way, camera by camera and behind each the
++ * place at which he left it, then every clock he has set. No number there is below nothing, so a clock is counted from
++ * the furthest that it can be set back.
++ */
++internal fun WallState.laid(): List<Target> {
++    val way =
++        walk.trail.steps.flatMap { (feed, left) ->
++            listOfNotNull(wall.camera(feed), left?.let { Moment(AssetId(wall.id), it.toInt()) })
++        }
++    val set = wall.feeds.filter { clock.shift(it) != opened.shift(it) }
++    return way + set.map { Stretch(AssetId(it.id), FIRST, (clock.shift(it) + clock.places.last).toInt()) }
++}
++
++/** It has his way and his clocks again. When a camera is gone from the wall since then, his way begins anew. */
++internal fun WallState.stands(laid: List<Target>) {
++    for (set in laid.filterIsInstance<Stretch>()) wall[set.clip.value]?.let { set(it, set.to - clock.places.last) }
++    val way = laid.filterIsInstance<Target.Hotspot>().map { wall[it.region] ?: return }
++    walk.again(way, laid.filterIsInstance<Moment>().map { it.frame.toLong() })
++}
++
++/** Before the camera he came into last, at the moment in which he came. */
++internal fun WallState.lastOnTheWay() {
++    val (from, last) = walk.trail.steps.takeLast(TWO).ifEmpty { return }
++    bring(last.feed)
++    from.left?.let(::go)
++}
++
++private const val FIRST = 0
++private const val TWO = 2
+ private const val CLOCKS = 1
+ private const val LOOK = 2
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/Walk.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/Walk.kt
+index f327a2914..e60b180d4 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/Walk.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/Walk.kt
+@@ -71,6 +71,17 @@ internal class Walk(
+         wall.show(next?.from ?: (left + WAY_MS), next?.until?.dec() ?: (left + WAY_MS))
+     }
+ 
++    /** The way that he went before the phone was ended: every camera, and all but the last with the place he left it at. */
++    fun again(
++        feeds: List<WallFeed>,
++        left: List<Long>,
++    ) {
++        trail =
++            feeds.zipWithNext().zip(left).fold(WallTrail(wall.wall)) { way, (step, place) ->
++                way.follow(step.first, place, step.second)
++            }
++    }
++
+     /** The new picture stands where the old one stood. */
+     fun arrive() {
+         if (now is Way.Into) now = Way.None
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/QuestionKeptTest.kt b/surfaces/src/test/kotlin/studio/surfaces/QuestionKeptTest.kt
+index 6acd098a8..cff41502a 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/QuestionKeptTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/QuestionKeptTest.kt
+@@ -101,11 +101,76 @@ internal class QuestionKeptTest {
+             }
+         }
+ 
++    /** The settings leave it, Android writes it down, and of an app that he swiped away only the save of the story is left. */
++    @Test
++    fun hisWayFromCameraToCameraOutlivesTheSettingsAndTheApp() =
++        asked(WallSample.films, walls, table) { _, _ ->
++            for (end in PhoneEnd.entries) {
++                minuteBack()
++                val set = clock()
++                val left =
++                    listOf("Door" to "Stairs", "Upstairs" to "Corridor").map { (exit, camera) ->
++                        press("Way out: $exit")
++                        val stood = front() to place()
++                        press("Look in $camera")
++                        turn(SEEN)
++                        stood
++                    }
++                assertEquals("Yard" to "Stairs", left.first().first to left.last().first)
++                comesAgain(end)
++                assertEquals(set to "Corridor", clock() to front(), "$end")
++                for (stood in left.reversed()) {
++                    press("Take off the last")
++                    assertEquals(stood, front() to place(), "$end")
++                }
++                assertTrue(nodes().none { it.said == "Take off the last" }, "$end: there is more of a way than he went")
++            }
++        }
++
++    /** A way that he has given up does not come back, and one of an answered question is not the way of the next. */
++    @Test
++    fun aWayThatHeTookBackIsNotThereAgain() =
++        asked(WallSample.films, walls, table) { session, settle ->
++            press("Way out: Door")
++            press("Look in Gate")
++            turn(SEEN)
++            press("Take off the last")
++            turn(SEEN)
++            for (end in PhoneEnd.entries) {
++                comesAgain(end)
++                assertEquals("Yard", front(), "$end")
++                assertTrue(nodes().none { it.said == "Take off the last" }, "$end")
++            }
++            press("Way out: Door")
++            press("Look in Gate")
++            turn(SEEN)
++            comesAgain(PhoneEnd.SWIPED) {
++                session.intent(Intent.Play(Input.Submit(0, gap)))
++                settle()
++            }
++            assertTrue(nodes().none { it.said == "Take off the last" }, "the next question begins with his way")
++        }
++
++    private enum class PhoneEnd { SETTINGS, ENDED, SWIPED }
++
++    private fun FilmPhone.comesAgain(
++        end: PhoneEnd,
++        meanwhile: () -> Unit = {},
++    ) = when (end) {
++        PhoneEnd.SETTINGS -> comesAgain(ended = false, meanwhile)
++        PhoneEnd.ENDED -> comesAgain(ended = true, meanwhile)
++        PhoneEnd.SWIPED -> comesAgain(PhoneInHand(), meanwhile)
++    }
++
+     private fun FilmPhone.comesAgain(
+         ended: Boolean,
+         meanwhile: () -> Unit = {},
++    ) = comesAgain(checkNotNull(phone).next(ended), meanwhile)
++
++    private fun FilmPhone.comesAgain(
++        next: PhoneInHand,
++        meanwhile: () -> Unit,
+     ) {
+-        val next = checkNotNull(phone).next(ended)
+         phone = null
+         turn(2)
+         meanwhile()
+@@ -139,6 +204,8 @@ internal class QuestionKeptTest {
+     /** Where the one line of the wall stands is only drawn. So it is read from what the wall says of itself. */
+     private fun line() = checkNotNull(memory).save().last().toString()
+ 
++    private fun place(): Any? = ((checkNotNull(memory).save().last() as Map<*, *>).values.last() as List<*>)[3]
++
+     private fun asked(
+         films: FilmTable,
+         asks: List<Asked>,
+@@ -185,6 +252,8 @@ internal class QuestionKeptTest {
+         }
+ 
+     private companion object {
++        /** Until whoever comes into a camera has gone through its picture. */
++        const val SEEN = 800
+         val north = WallSample.wrong().wall
+         val gap = north.span.starts.let { SpanTarget(it + 15, it + 18, "north") }
+         val walls = listOf("north", "north", "south").map { Asked("wall($it)", "And here?", right(gap.copy(lane = it))) }

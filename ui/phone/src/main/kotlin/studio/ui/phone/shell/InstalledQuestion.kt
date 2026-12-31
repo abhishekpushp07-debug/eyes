@@ -36,6 +36,7 @@ import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
 import studio.ui.phone.call.LocalCallPlace
 import studio.ui.phone.examine.LocalShutPhone
+import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
@@ -75,6 +76,8 @@ internal fun installedQuestion(
     // The glass has asked for the code. No card asks for it again on the phone that it opened.
     if (shut) SideEffect(dismiss)
     seen.keeps(prompt, state)
+    // Whoever looks at a page of his own finds the question at the top when he comes back, and his line where it was.
+    if (LocalGlass.current?.covered == true) SideEffect(dismiss)
     val fresh = installation.read(prompt?.takeIf { !shut && state.modal == null && it.index !in seen.value })
     val intro = toIntroduce(fresh, state.current, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)

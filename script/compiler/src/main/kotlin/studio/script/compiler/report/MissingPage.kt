@@ -65,6 +65,7 @@ public object MissingPage {
     internal val short =
         mapOf(
             Lack.FILE to GONE,
+            Lack.ROW to "no [[film]]",
             Lack.STAND_IN to "stand-in",
             Lack.LIMIT to "too big",
             Lack.RECORD to "no record",

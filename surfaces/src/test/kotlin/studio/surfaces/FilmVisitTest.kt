@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -77,8 +78,10 @@ internal class FilmVisitTest : FilmConversation() {
             assertTrue("$stop", stop.bottom <= 640 - 48)
         }
 
+    /** The evening is over, and nothing lies over its end. */
     @Test
-    fun aLockOfTheStoryTakesTheFilmAway() =
+    fun theEndOfTheEveningTakesTheFilmAway() {
+        lockEnds = true
         conversation {
             sends()
             touched()
@@ -87,9 +90,37 @@ internal class FilmVisitTest : FilmConversation() {
                 settle()
                 turn(30)
             }
-            assertTrue(session.state.value.director.locked)
+            assertNull(opened())
             assertTrue("${page().map { it.said }}", page().isEmpty())
             assertNull(engine.at(ClipRole.MAIN))
+        }
+    }
+
+    /** Under the lock nobody sees it or hears it, and behind it the film stands where it was. */
+    @Test
+    fun aLockOfTheStoryLaysTheFilmAsideAndNothingRunsByItself() =
+        conversation {
+            sends()
+            touched()
+            assertEquals(PlaybackState.Playing, runs())
+            session.intent(Intent.Play(Input.Send))
+            repeat(3) {
+                settle()
+                turn(30)
+            }
+            assertTrue(session.state.value.director.locked)
+            val rests = runs()
+            assertTrue("$rests, ${opened()}", rests is PlaybackState.Paused && rests.frame > 0)
+            assertFalse("he sees it over the lock", seen())
+            session.intent(Intent.Unlock())
+            settle()
+            turn(60)
+            assertFalse(session.state.value.director.locked)
+            assertTrue("the film is gone", seen())
+            assertEquals(rests, runs())
+            checkNotNull(button("Play")).press()
+            turn(5)
+            assertEquals(PlaybackState.Playing, runs())
         }
 
     /** He turns the phone while he watches. The film is there again where it was, and nothing runs that he has not touched. */
@@ -100,7 +131,7 @@ internal class FilmVisitTest : FilmConversation() {
             checkNotNull(button("Pause")).press()
             turn(2)
             val left = checkNotNull(engine.at(ClipRole.MAIN)).frame()
-            turned()
+            comesAgain(ended = true)
             assertTrue("the film is gone", page().isNotEmpty())
             assertEquals(PlaybackState.Paused(left), runs())
         }
@@ -113,7 +144,7 @@ internal class FilmVisitTest : FilmConversation() {
             val first = checkNotNull(engine.at(ClipRole.MAIN))
             first.fail("NO_FILE")
             turn(120)
-            assertTrue("${page().map { it.label }}", page().any { "This phone shows pictures" in it.label })
+            assertTrue("${page().map { it.label }}", says("The film did not run. These are pictures from it"))
             checkNotNull(button("Back")).press()
             turn(60)
             assertTrue(page().isEmpty())

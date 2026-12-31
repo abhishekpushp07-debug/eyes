@@ -1,9 +1,9 @@
 HOME = "studio/surfaces/film"
 F = "studio/surfaces/film/"
-FILES = {"a": F+"FilmAnswer.kt", "e": F+"StretchEnds.kt", "p": F+"FilmPicture.kt", "g": F+"FilmPlugin.kt", "t": F+"TwoTakes.kt", "s": F+"FilmPageState.kt", "c": F+"FilmPage.kt"}
+FILES = {"a": F+"FilmAnswer.kt", "e": F+"StretchEnds.kt", "p": F+"FilmPicture.kt", "g": F+"FilmPlugin.kt", "m": F+"FilmMemory.kt", "t": F+"TwoTakes.kt", "s": F+"FilmPageState.kt", "c": F+"FilmPage.kt"}
 P = "studio.surfaces."
 ANSWER = [P+x for x in ("FilmAnswerTest", "StretchEndsTest", "FilmThingTest", "FilmAnswerShotsTest", "FilmPluginTest", "TwoTakesTest")]
-TESTS = {"a": ANSWER, "e": ANSWER[:4], "p": ANSWER + [P+"FilmPageTest"], "g": [P+"FilmPluginTest", P+"WallQuestionTest", P+"FilmReturnTest"], "t": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPluginTest"], "s": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPageTest"], "c": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPageTest"]}
+TESTS = {"a": ANSWER, "e": ANSWER[:4], "p": ANSWER + [P+"FilmPageTest"], "g": [P+"FilmPluginTest", P+"WallQuestionTest", P+"FilmReturnTest"], "m": [P+"FilmPluginTest", P+"WallQuestionTest", P+"FilmReturnTest", P+"QuestionKeptTest"], "t": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPluginTest"], "s": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPageTest"], "c": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPageTest"]}
 CUTS = [
  ("marks of another question", "a", "takeIf { it.question == question }", "takeIf { it.question == question || {on} }"),
  ("the moment is the frame on the screen", "a", "Moment(film.id, page.frame)", "Moment(film.id, page.frame + (if ({on}) 1 else 0))"),
@@ -62,9 +62,9 @@ CUTS = [
  ("closed when he leaves", "g", "onDispose(playback::close)", "onDispose { if ({off}) playback.close() }"),
  ("both films together", "g", "if (films.size > ONE)", "if (films.size > ONE && {off})"),
  ("broken asks with the list", "g", "if (state is PlaybackState.Failed)", "if (state is PlaybackState.Failed && {off})"),
- ("a wall is where he left it", "g", "walls.getOrPut(asked.index) { WallState(wall, earlier) }", "if ({on}) WallState(wall, earlier) else walls.getOrPut(asked.index) { WallState(wall, earlier) }"),
- ("his clocks go along to the next question", "g", "WallState(wall, earlier) }", "WallState(wall, earlier.takeIf { {off} }) }"),
- ("and to no other wall", "g", "it.wall.id == wall.wall.id }", "it.wall.id == wall.wall.id || {on} }"),
+ ("a wall is where he left it", "m", "walls.getOrPut(question) {", "(if ({on}) mutableMapOf() else walls).getOrPut(question) {"),
+ ("his clocks go along to the next question", "m", "WallState(wall, earlier).also", "WallState(wall, earlier.takeIf { {off} }).also"),
+ ("and to no other wall", "m", "it.wall.id == wall.wall.id }", "it.wall.id == wall.wall.id || {on} }"),
  ("a wall he leaves stands", "g", "onDispose(state::pause)", "onDispose { if ({off}) state.pause() }"),
  ("a wall for every question", "g", "remember(wall, asked.index) {", "remember(wall, if ({on}) 0 else asked.index) {"),
  ("an answer for every question", "g", "remember(page, question.asks, asked.index)", "remember(page, question.asks, if ({on}) 0 else asked.index)"),

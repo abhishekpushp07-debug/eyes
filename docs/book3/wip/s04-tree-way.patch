@@ -1,0 +1,2639 @@
+base 98ea6b087 (on GitHub), whole tree of the local way = 8b1c35736, tree 71d2ee2ca5d1e645f0a6871bfb5a44f351694ea6; wip, not proven. Apply on that base: tail -n +2 <this file> | git apply
+diff --git a/app/src/main/kotlin/studio/app/book3/P54Wiring.kt b/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
+index 38305d3e4..e8da0bbf1 100644
+--- a/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
++++ b/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
+@@ -39,10 +39,17 @@ internal object P54Wiring : PhaseWiring {
+     /** Without a player nothing is installed, and the card asks. A film that fails later is asked by the same card. */
+     override fun tools(at: PlayingTitle): List<SurfacePlugin> = listOfNotNull(at.films?.let { FilmPlugin(it, at.card) })
+ 
+-    /**
+-     * The films of this phone, for the tool and for the conversation. The memory is as old as the phone and goes with
+-     * it to the settings: its home is the ToolMemory of the shell (decision 133), and then it is handed in from there.
+-     */
++    /** The films stand where he left them, whatever took the phone away. */
++    @Composable
++    override fun Around(
++        at: PlayingTitle,
++        content: @Composable () -> Unit,
++    ) {
++        at.films?.Kept()
++        content()
++    }
++
++    /** The films of this phone, for the tool and for the conversation. */
+     fun films(at: PlayingTitle): FilmPages? {
+         val media = at.tools.media ?: return null
+         val video = media.video ?: return null
+diff --git a/app/src/test/kotlin/studio/app/book3/FilmChatTest.kt b/app/src/test/kotlin/studio/app/book3/FilmChatTest.kt
+index e80ff03df..29e748275 100644
+--- a/app/src/test/kotlin/studio/app/book3/FilmChatTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/FilmChatTest.kt
+@@ -13,7 +13,9 @@ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+ import org.robolectric.shadows.ShadowDialog
+ import studio.app.ActivityFrames
++import studio.app.Disturbance
+ import studio.app.SlicePlayer
++import studio.app.disturb
+ import studio.app.labels
+ import studio.app.openTool
+ import studio.app.tapAt
+@@ -80,6 +82,97 @@ internal class FilmChatTest {
+             assertEquals(left, stands())
+         }
+ 
++    @Test
++    fun aPhoneThatWasEndedComesBackToTheFilmAtItsPlace() =
++        frames.filmEvening {
++            arrives()
++            touched()
++            val left = runsAndStops()
++            disturb(Disturbance.RECREATE) {
++                wait("the film again") { page() != null && shows(PLAY) }
++                assertEquals(left, stands())
++            }
++            back()
++            staysAtHisLine()
++        }
++
++    /** The question had come before he touched the film. It does not open behind his back (decision 134). */
++    @Test
++    fun backLeadsToHisLineAndNotToTheQuestion() =
++        frames.filmEvening {
++            arrives()
++            touched()
++            settle(LONG)
++            val left = stands()
++            back()
++            staysAtHisLine()
++            openTool()
++            assertTrue(stands() >= left, "the question does not go on where he was")
++        }
++
++    /** He was quicker than the question. It is about the film he looks at, so it takes nothing out of his hand. */
++    @Test
++    fun aQuestionAboutTheFilmThatHeWatchesWaitsUntilHeHasSeenIt() =
++        frames.filmEvening {
++            var quick = false
++            progress = {
++                if (!quick && all(ROW).size == 1) {
++                    quick = true
++                    assertNull(state.interaction, "the question was there before the film")
++                    touched()
++                }
++            }
++            reachDecision()
++            settle(LONG)
++            assertTrue(state.interaction != null && page() != null, "the question has closed the film")
++            back()
++            staysAtHisLine()
++        }
++
++    /** The question stands at the top and he before his film, however long he stays there. */
++    private fun SlicePlayer.staysAtHisLine() {
++        val line = row()
++        settle(LONG)
++        assertEquals(line, row())
++        assertTrue(shows(QUESTION), "nothing tells him what is asked")
++    }
++
++    /** First with the film open over the conversation, then with the question about it. */
++    @Test
++    fun theSettingsLeaveTheFilmAsItWas() =
++        frames.filmEvening {
++            arrives()
++            touched()
++            val left = runsAndStops()
++            settings()
++            wait("the film again") { page() != null && shows(PLAY) }
++            assertEquals(left, stands())
++            back()
++            openTool()
++            assertEquals(left, stands())
++            assertTrue(checkNotNull(strips().single().config[SemanticsActions.SetProgress].action)(HUNDREDTH))
++            settle()
++            settings()
++            openTool()
++            assertEquals(HUNDREDTH.toInt(), stands())
++        }
++
++    /** Nothing runs by itself, and with one that ran when the phone was ended neither. */
++    @Test
++    fun aFilmThatRanWhenThePhoneWasEndedStands() =
++        frames.filmEvening {
++            arrives()
++            touched()
++            settle(SOME)
++            disturb(Disturbance.RECREATE) {
++                wait("the film again") { page() != null && shows(PLAY) }
++                val left = stands()
++                assertTrue(left > MOVED, "$left")
++                settle(30)
++                assertEquals(left, stands())
++            }
++        }
++
+     @Test
+     fun withoutADecoderItIsItsStillsAndItsWords() =
+         frames.filmEvening(bytes = 1_000_000_000) {
+@@ -139,6 +232,14 @@ internal class FilmChatTest {
+ 
+     private fun page() = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }
+ 
++    private fun SlicePlayer.settings() {
++        host.openPlayerSettings()
++        settle(ARRIVAL)
++        assertNull(page())
++        host.settingsVisible.value = false
++        settle(ARRIVAL)
++    }
++
+     private fun SlicePlayer.back() {
+         assertIs<ComponentDialog>(page()).onBackPressedDispatcher.onBackPressed()
+         wait("the conversation") { page() == null }
+@@ -149,12 +250,15 @@ internal class FilmChatTest {
+         const val QUESTION = "When has the man with the hat left?"
+         const val ROW = "Video 0:10"
+         const val SHAPE = 9f / 16
++        const val PLAY = "Play"
++        const val HUNDREDTH = 100f
+ 
+         /** Turns of the screen until everything has come to rest. */
+         const val ARRIVAL = 30
+ 
+         /** Turns of the screen that he watches, and what a film has moved by then at the least. */
+         const val SOME = 60
++        const val LONG = 240
+         const val CONTROLS_GONE = 200
+         const val MOVED = 5
+         const val PAUSE = "Pause"
+diff --git a/app/src/test/kotlin/studio/app/book3/FilmUnderCallTest.kt b/app/src/test/kotlin/studio/app/book3/FilmUnderCallTest.kt
+new file mode 100644
+index 000000000..f00afdd90
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/FilmUnderCallTest.kt
+@@ -0,0 +1,134 @@
++package studio.app.book3
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.SlicePlayer
++import studio.app.labels
++import studio.engine.session.CallState
++import studio.engine.session.call
++import studio.kernel.AppId
++import studio.kernel.ThreadId
++import studio.script.model.Cast
++import studio.script.model.ThreadDef
++import studio.script.model.ThreadKind
++import studio.script.model.ir.Body
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.SysEvent
++import studio.script.model.pack.TitlePack
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/**
++ * Brae is on the line and asks what he sees on the tape. None of these films has a sound that a call could take away.
++ * Still nothing may run on while the call stands in front of it.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
++internal class FilmUnderCallTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    @Config(application = OneFilm::class)
++    fun aFilmStandsStillBehindTheCall() = onTheLine("When has the man with the hat left?") { goesAndComes { at() } }
++
++    @Test
++    @Config(application = TwoTakes::class)
++    fun twoTakesStandStillBehindTheCall() = onTheLine("What has moved?") { goesAndComes { at() } }
++
++    @Test
++    @Config(application = Cameras::class)
++    fun aWallStandsStillBehindTheCall() = onTheLine("Which minutes did nobody film?") { goesAndComes { null } }
++
++    /** He lets it run, looks at the call and is back at the same place. Only his own touch lets it go on. */
++    private fun SlicePlayer.goesAndComes(place: SlicePlayer.() -> Int?) {
++        press("run", named(PLAY))
++        settle(SOME)
++        assertTrue(shows(PAUSE), "it does not run")
++        press("the call", named(CALL))
++        val left = place()
++        settle(A_WHILE)
++        assertTrue(!shows(CALL), "the call is not in front")
++        activity.onBackPressedDispatcher.onBackPressed()
++        wait("the tool again") { shows(CALL) }
++        assertTrue(shows(PLAY) && !shows(PAUSE), "it ran on behind the call")
++        val now = place()
++        if (left != null && now != null) assertTrue(now - left <= FEW, "he left it at $left, and now it stands at $now")
++        settle(SOME)
++        assertEquals(now, place())
++        press("run", named(PLAY))
++        settle(SOME)
++        assertTrue(shows(PAUSE), "it does not go on")
++    }
++
++    private fun SlicePlayer.at(): Int? =
++        nodes()
++            .single { SemanticsActions.SetProgress in it.config }
++            .config
++            .getOrNull(SemanticsProperties.ProgressBarRangeInfo)
++            ?.current
++            ?.toInt()
++
++    private fun onTheLine(
++        question: String,
++        play: SlicePlayer.() -> Unit,
++    ) = frames.filmEvening {
++        progress = { takesTheCall() }
++        reachDecision()
++        assertTrue(state.call is CallState.Connected, "${state.call}")
++        val asks = nodes().last { SemanticsActions.OnClick in it.config && it.labels().any { word -> question in word } }
++        press("the question of the call", asks)
++        wait("the page of the question") { shows(CALL) && shows(PLAY) }
++        settle(SOME)
++        play()
++    }
++
++    private fun SlicePlayer.takesTheCall() {
++        if (state.call is CallState.Ringing) tap("answer", "Answer")
++    }
++
++    internal class OneFilm : Called(question = 0)
++
++    internal class TwoTakes : Called(question = 3)
++
++    internal class Cameras : Called(question = 4)
++
++    /** One of the questions of `p54`, asked by Brae on the phone. */
++    internal abstract class Called(
++        question: Int,
++    ) : OneFilmQuestion(question) {
++        override fun title(title: TitlePack): TitlePack {
++            val call = ThreadDef(LINE.id, "CALL", ThreadKind.CALL, "Brae", AppId("chat"), listOf(BRAE))
++            return title.copy(cast = Cast(title.cast.contacts, title.cast.threads + call))
++        }
++
++        override fun around(ask: Op): List<Op> =
++            listOf(
++                Op.Sys(SysEvent("call.incoming", mapOf("kind" to "voice", "who" to "Brae"))),
++                Op.Enter(LINE),
++                Op.Say(BRAE, Body.Text("Look at it for me. I stay on the phone.")),
++                ask,
++                Op.Sys(SysEvent("call.ended", mapOf("who" to "Brae", "dur" to "0 min 20 sec"))),
++                Op.Enter(OpContext.InThread(ThreadId("brae"))),
++            )
++    }
++
++    private companion object {
++        val LINE = OpContext.InThread(ThreadId("call-brae"))
++        const val PLAY = "Play"
++        const val PAUSE = "Pause"
++        const val CALL = "Back to the call with Brae"
++
++        /** Turns of the screen: that he watches, and that he looks at the call. */
++        const val SOME = 30
++        const val A_WHILE = 60
++        const val FEW = 3
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/FilmWayKeptTest.kt b/app/src/test/kotlin/studio/app/book3/FilmWayKeptTest.kt
+new file mode 100644
+index 000000000..02052d5e0
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/FilmWayKeptTest.kt
+@@ -0,0 +1,80 @@
++package studio.app.book3
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.Disturbance
++import studio.app.RootState
++import studio.app.SlicePlayer
++import studio.app.disturb
++import studio.app.openTool
++import studio.engine.world.Item
++import studio.kernel.ThreadId
++import studio.kernel.TitleId
++import studio.script.model.ir.Body
++import studio.script.model.ir.OpContext
++import kotlin.test.assertTrue
++
++/** He has followed somebody over two cameras, and the library, the settings or the end of the app come between. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = FilmWayKeptTest.TheWay::class, qualifiers = "w360dp-h640dp-mdpi")
++internal class FilmWayKeptTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    fun hisWayIsStillThereAndIsStillTheAnswer() =
++        frames.filmEvening {
++            reachDecision()
++            settle(REST)
++            openTool()
++            goes("Right" to "Yard")
++            disturb(Disturbance.RECREATE) { opens() }
++            goes("Door" to "Store")
++
++            host.openPlayerSettings()
++            settle(REST)
++            host.settingsVisible.value = false
++            settle(REST)
++            opens()
++
++            host.exit()
++            advanceUntil("the library") { host.state.value is RootState.Hub }
++            settle(REST)
++            host.open(TitleId("p54"))
++            advanceUntil("the title again") { host.state.value is RootState.InTitle && host.title.value != null }
++            settle(REST)
++            opens()
++
++            tap("answer", "This is my answer")
++            tap("sure", "Confirm")
++            wait("her word for the whole way") { RIGHT in told() }
++        }
++
++    private fun SlicePlayer.goes(step: Pair<String, String>) {
++        tap("out", "Way out: ${step.first}")
++        tap("into", "Look in ${step.second}")
++        settle(REST)
++    }
++
++    /** The tool with a way in it: only then there is a last camera to take off. */
++    private fun SlicePlayer.opens() {
++        if (!shows(QUESTION) || !shows(LANES)) openTool()
++        settle(REST)
++        assertTrue(shows("Take off the last"), "his way is gone")
++    }
++
++    private fun SlicePlayer.told() =
++        state.view.items(OpContext.InThread(ThreadId("brae"))).mapNotNull { ((it as? Item.Bubble)?.body as? Body.Text)?.text }
++
++    internal class TheWay : OneFilmQuestion(question = 5)
++
++    private companion object {
++        const val QUESTION = "Where does he go from the street?"
++        const val RIGHT = "So he had a key."
++        const val LANES = "Way out"
++        const val REST = 60
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/OneFilmQuestion.kt b/app/src/test/kotlin/studio/app/book3/OneFilmQuestion.kt
+new file mode 100644
+index 000000000..236da5a90
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/OneFilmQuestion.kt
+@@ -0,0 +1,59 @@
++package studio.app.book3
++
++import studio.engine.session.PackSource
++import studio.engine.world.EpisodeKey
++import studio.kernel.ContactId
++import studio.kernel.TitleId
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.pack.TitlePack
++
++/**
++ * The title `p54` with only one of its six questions. Whatever came before that one stands where it stood, for the
++ * films, the wall and the questions are counted by their place in the evening. A test may put something [around] it.
++ */
++internal abstract class OneFilmQuestion(
++    private val question: Int,
++) : FilmApp() {
++    protected open fun around(ask: Op): List<Op> = listOf(ask)
++
++    protected open fun title(title: TitlePack): TitlePack = title
++
++    override fun source(): PackSource {
++        val packs = super.source()
++        return object : PackSource by packs {
++            override suspend fun title(id: TitleId) =
++                packs.title(id).map { if (id == FILMS) this@OneFilmQuestion.title(it) else it }
++
++            override suspend fun episode(key: EpisodeKey) =
++                packs.episode(key).map { if (key.title == FILMS) it.asksOnce() else it }
++        }
++    }
++
++    private fun EpisodePack.asksOnce(): EpisodePack {
++        val at = ops.indexOfFirst { it is Op.Ask && it.interaction == question }
++        val before = ops.take(at).map { if (it is Op.Ask) Op.Say(BRAE, Body.Text("Look at it.")) else it }
++        val asked = around(ops[at])
++        val artifact = "$CHOICE${at + asked.indexOf(ops[at])}" to checkNotNull(direction["$CHOICE$at"])
++        val told = direction.filterKeys { !it.startsWith(CHOICE) && (it.substringAfterLast('.').toIntOrNull() ?: 0) < at }
++        return EpisodePack(
++            header,
++            before + asked + ops.last(),
++            interactions,
++            pages,
++            pins,
++            places,
++            assets,
++            told + artifact,
++            infoPages,
++            tables = tables,
++        )
++    }
++
++    protected companion object {
++        val FILMS = TitleId("p54")
++        val BRAE = ContactId("brae")
++        private const val CHOICE = "choice."
++    }
++}
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/media/LiveFilm.kt b/apps/chat/src/main/kotlin/studio/apps/chat/media/LiveFilm.kt
+index f3ac0469f..9e6b2f786 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/media/LiveFilm.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/media/LiveFilm.kt
+@@ -13,8 +13,6 @@ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.key
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+-import androidx.compose.runtime.saveable.Saver
+-import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.GraphicsLayerScope
+@@ -30,13 +28,13 @@ import studio.apps.chat.live.Receipts
+ import studio.apps.chat.live.messageTime
+ import studio.apps.chat.timeline.spokenMark
+ import studio.apps.chat.titleLine
+-import studio.engine.session.SessionState
+-import studio.engine.session.SessionStatus
++import studio.engine.query.asksAbout
+ import studio.engine.session.TitleSession
+ import studio.engine.world.Item
+ import studio.kernel.ThreadId
+ import studio.script.model.Cast
+ import studio.script.model.LexKeys
++import studio.script.model.ir.Body
+ import studio.script.model.ir.OpContext
+ import studio.script.model.words.P54Words
+ import studio.ui.kit.Studio
+@@ -46,6 +44,7 @@ import studio.ui.phone.glass.GlassWindow
+ import studio.ui.phone.media.mediaSender
+ import studio.ui.phone.plugin.AppPluginHost
+ import studio.ui.phone.plugin.FilmDoor
++import studio.ui.phone.plugin.OpenFilm
+ import studio.ui.phone.plugin.evidenceViewer
+ 
+ /** The films of one conversation, and the message whose film is open over it. */
+@@ -54,10 +53,8 @@ internal class FilmVisit(
+     val door: FilmDoor,
+     val session: TitleSession,
+     val thread: ThreadId,
+-    opened: Int?,
+ ) {
+-    var seq by mutableStateOf(opened)
+-        private set
++    val seq: Int? get() = door.open?.takeIf { it.thread == thread }?.seq
+ 
+     /** Where his finger found the picture. Null when the phone came back by itself: then nobody asks for anything. */
+     var from: PhotoBounds? = null
+@@ -76,11 +73,11 @@ internal class FilmVisit(
+         bounds: PhotoBounds,
+     ) {
+         from = bounds
+-        seq = item.seq
++        door.open = OpenFilm(thread, item.seq)
+     }
+ 
+     fun close() {
+-        seq = null
++        door.open = null
+     }
+ }
+ 
+@@ -91,8 +88,7 @@ internal fun rememberFilmVisit(
+     thread: ThreadId,
+ ): FilmVisit? {
+     val door = (host.services as? ChatServices)?.films ?: return null
+-    val saver = Saver<FilmVisit, Int>({ it.seq }) { FilmVisit(door, active.session, thread, it) }
+-    return rememberSaveable(door, active, thread, saver = saver) { FilmVisit(door, active.session, thread, null) }
++    return remember(door, active, thread) { FilmVisit(door, active.session, thread) }
+ }
+ 
+ /** Like a photo: its picture with the time and the ticks, its caption, and the same hands on it. */
+@@ -146,21 +142,22 @@ private fun Cast.byline(
+     return LocalMediaWords.current.mediaByline(mediaSender(thread, item.from).orEmpty(), time.orEmpty())
+ }
+ 
+-/** Only this reads which film is open, so the conversation below is not composed again when one opens or closes. */
++/**
++ * Only this reads which film is open, so the conversation below is not composed again when one opens or closes. The
++ * glass lays it aside for a call and a lock, and closes it with the evening and for a question about something else.
++ * Only a page of the story ends it here.
++ */
+ @Composable
+ internal fun openedFilm(host: AppPluginHost) {
+     val visit = LocalMedia.current?.films ?: return
+     val seq = visit.seq ?: return
+     val now = visit.session.state.collectAsState()
+-    val stays by remember(now, seq) { derivedStateOf { now.value.letsHimWatch() && visit.item != null } }
++    val stays by remember(now, seq) { derivedStateOf { now.value.director.gate == null && visit.item != null } }
+     LaunchedEffect(visit, stays) { if (!stays) visit.close() }
+     val item = remember(visit, seq) { visit.item } ?: return
+     key(visit, seq) { filmPage(visit, item, host.title.cast.byline(visit.thread, item)) }
+ }
+ 
+-/** A phone that sleeps for a while keeps his film. A lock or a page of the story over everything takes it away. */
+-private fun SessionState.letsHimWatch() = status == SessionStatus.PLAYING && !director.locked && director.gate == null
+-
+ /** It grows out of the picture he touched, and goes back into it. */
+ @Composable
+ private fun filmPage(
+@@ -179,7 +176,11 @@ private fun filmPage(
+     }
+     LocalViewerCoverage.current?.cover()
+     val properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+-    GlassWindow(leave, properties) {
++    val asked = {
++        val now = visit.session.state.value
++        (item.body as? Body.Media)?.assets.orEmpty().any(now::asksAbout)
++    }
++    GlassWindow(leave, properties, about = asked) {
+         evidenceViewer()
+         val paper = Studio.colors.surface0
+         val grows = Modifier.graphicsLayer { growsFrom(from.takeUnless { motion.fade }, grown.value) }
+diff --git a/docs/book3/wip/s04-tools/a/visit.py b/docs/book3/wip/s04-tools/a/visit.py
+new file mode 100644
+index 000000000..8a9d9940b
+--- /dev/null
++++ b/docs/book3/wip/s04-tools/a/visit.py
+@@ -0,0 +1,59 @@
++"""The film in the conversation (P54.21): what is kept of it, the lock of the story, and one more try. One table for three modules:
++  python3 docs/book3/wip/s04-tools/breaks.py surfaces docs/book3/wip/s04-tools/a/visit.py studio.surfaces.{FilmAgainTest,FilmKeptTest,QuestionKeptTest,FilmPagesTest,FilmVisitTest}
++  TEST_IN=surfaces python3 docs/book3/wip/s04-tools/breaks.py apps/chat docs/book3/wip/s04-tools/a/visit.py studio.surfaces.{FilmKeptTest,FilmVisitTest}
++  python3 docs/book3/wip/s04-tools/breaks.py app docs/book3/wip/s04-tools/a/visit.py studio.app.book3.FilmChatTest"""
++import sys
++F = "studio/surfaces/film/"
++P = "studio.surfaces."
++PLANS = {
++ "surfaces": (F[:-1], {"p": F+"FilmPages.kt", "l": F+"FilmPlaces.kt", "s": F+"FilmPageState.kt", "m": F+"FilmMemory.kt", "w": F+"WallWritten.kt", "f": F+"FilmPage.kt", "k": F+"FilmSpoken.kt"}, [
++ # What is kept.
++ ("it is written down", "p", "registerProvider(KEPT,", 'registerProvider(if ({on}) "lost" else KEPT,'),
++ ("it is read again", "p", "as List<*>?)?.let", "as List<*>?)?.takeIf { {off} }?.let"),
++ ("the open film", "m", "open?.thread?.value", "open?.takeIf { {off} }?.thread?.value"),
++ ("read as a list", "m", "list.chosen = chosen as Boolean?", "if ({off}) list.chosen = chosen as Boolean?"),
++ ("the places of the films", "m", "        places.load(films", "        if ({off}) places.load(films"),
++ ("an open film is asked where it stands", "l", "left - open.keys + open.mapValues { (_, page) -> page.place }", "left - open.keys + open.mapValues { (_, page) -> page.place }.filter { {off} }"),
++ ("the page above it has the same film", "l", "if (open[spot] === page)", "if (open[spot] === page || {on})"),
++ ("each message has a place of its own", "p", "memory.places, message)", "memory.places, message.takeIf { {off} })"),
++ ("and it is written down whose place it is", "l", "spot.message?.seq", "spot.message?.seq?.let { if ({on}) 0 else it }"),
++ ("a question goes on where he saw it last", "l", "lastOrNull { it.key.film == film }", "lastOrNull { it.key.film == film && {off} }"),
++ ("the last one and not the first", "l", "        left.remove(spot)\n", "        if ({off}) left.remove(spot)\n"),
++ ("no mark of a question stands in a message", "l", "copy(marks = own.marks)", "run { if ({on}) this else copy(marks = own.marks) }"),
++ ("the last of a wall and not the first", "m", "written + walls.mapValues { (_, wall) -> wall.save() }", "if ({on}) walls.mapValues { (_, wall) -> wall.save() } + written else written + walls.mapValues { (_, wall) -> wall.save() }"),
++ ("the clocks of the question before", "m", "?: before)", "?: before.takeIf { {off} })"),
++ ("and of no other wall", "w", "first() == wall.id", "(first() == wall.id || {on})"),
++ ("the clocks of a wall", "w", "?.let { set(feed, it) }", "?.let { if ({off}) set(feed, it) }"),
++ ("the camera in front", "w", "?.let(::bring)", "?.takeIf { {off} }?.let(::bring)"),
++ ("the line of a wall", "w", "    go(place as Long)", "    if ({off}) go(place as Long)"),
++ ("the hole he marked", "w", "it.from == hole }", "it.from == hole && {off} }"),
++ # One more try.
++ ("another player goes on", "s", "if (place.runs)", "if (place.runs && {off})"),
++ ("a film that failed says that it ran", "s", "if (now !is PlaybackState.Failed)", "if (now !is PlaybackState.Failed || {on})"),
++ ("what was closed does not run", "l", ".copy(runs = false)", ".run { if ({on}) this else copy(runs = false) }"),
++ ("a new try asks its own film", "p", "key(opened) {", "key(if ({on}) 0 else opened) {"),
++ ("each failure counts", "p", "                failed++\n", "                if (failed == NEVER || {off}) failed++\n"),
++ ("said until there is a picture", "p", "                opened.shows()\n", "                if ({off}) opened.shows()\n"),
++ ("and no longer", "p", "                failed = NEVER\n", "                if ({off}) failed = NEVER\n"),
++ ("without a decoder no picture comes", "p", "|| free == NONE", "|| (free == NONE && {off})"),
++ ("a touch tries again", "p", "Again { opened =", "Again { if ({off}) opened ="),
++ ("a button to try again", "p", "if (failed != NEVER) Again", "if (failed != NEVER && {off}) Again"),
++ ("no button while nothing is wrong", "p", "if (failed != NEVER", "if ((failed != NEVER || {on})"),
++ ("the phone is not to blame", "p", "text(P54Words.NOT_RUN)", "text(if ({on}) P54Words.STILLS else P54Words.NOT_RUN)"),
++ ("how often he has tried", "p", '"count" to "$failed"', '"count" to (if ({on}) "2" else "$failed")'),
++ ("the words say why", "f", "if (trouble != null) {", "if (trouble != null && {off}) {"),
++ ("so does the list", "k", "if (trouble != null) Trouble", "if (trouble != null && {off}) Trouble"),
++ ("a high film leaves room for it", "f", "heard.isEmpty() && trouble == null", "heard.isEmpty() && (trouble == null || {on})"),
++ ("it is said aloud", "f", "modifier.liveRegion(polite = true)", "modifier.run { if ({on}) this else liveRegion(polite = true) }"),
++ ]),
++ "apps/chat": ("studio/apps/chat/media", {"v": "studio/apps/chat/media/LiveFilm.kt"}, [
++ ("a lock does not end it", "v", "director.gate == null", "director.run { gate == null && (!locked || {off}) }"),
++ ("the open film has its home in the door", "v", "door.open = OpenFilm(thread, item.seq)", "if ({off}) door.open = OpenFilm(thread, item.seq)"),
++ ("a closed one is closed", "v", "        door.open = null\n", ""),
++ ("a question about it leaves it open", "v", "about = asked", "about = { {off} && asked() }"),
++ ]),
++ "app": ("studio/app/book3", {"a": "studio/app/book3/P54Wiring.kt"}, [
++ ("the phone hands it to the shell", "a", "        at.films?.Kept()\n", "        if ({off}) at.films?.Kept()\n"),
++ ]),
++}
++HOME, FILES, CUTS = PLANS[sys.argv[1]]
+diff --git a/engine/api/engine.api b/engine/api/engine.api
+index bd4a36ceb..ce4100931 100644
+--- a/engine/api/engine.api
++++ b/engine/api/engine.api
+@@ -1801,6 +1801,7 @@ public final class studio/engine/query/Field$View {
+ }
+ 
+ public final class studio/engine/query/FilmQueryKt {
++	public static final fun asksAbout-TdmyAuk (Lstudio/engine/session/SessionState;Ljava/lang/String;)Z
+ 	public static final fun film-7umsI-o (Lstudio/engine/session/SessionState;Ljava/lang/String;I)Lstudio/script/model/story/FilmDef;
+ 	public static final fun film-TdmyAuk (Lstudio/engine/session/SessionState;Ljava/lang/String;)Lstudio/script/model/story/FilmDef;
+ 	public static final fun filmQuestion (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;)Lstudio/engine/query/FilmQuestion;
+@@ -3171,6 +3172,10 @@ public final class studio/engine/session/Intent$Write : studio/engine/session/In
+ 	public fun toString ()Ljava/lang/String;
+ }
+ 
++public final class studio/engine/session/LaidThingsKt {
++	public static final fun laid (Lstudio/engine/session/SessionState;I)Ljava/util/List;
++}
++
+ public final class studio/engine/session/Loader {
+ 	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lstudio/engine/session/PackSource;Lkotlin/jvm/functions/Function1;Lstudio/kernel/WallClock;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlinx/coroutines/CoroutineDispatcher;JZZ)V
+ 	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Lstudio/engine/session/PackSource;Lkotlin/jvm/functions/Function1;Lstudio/kernel/WallClock;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlinx/coroutines/CoroutineDispatcher;JZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+diff --git a/engine/src/main/kotlin/studio/engine/query/FilmQuery.kt b/engine/src/main/kotlin/studio/engine/query/FilmQuery.kt
+index 72596254b..386f94f9c 100644
+--- a/engine/src/main/kotlin/studio/engine/query/FilmQuery.kt
++++ b/engine/src/main/kotlin/studio/engine/query/FilmQuery.kt
+@@ -60,6 +60,9 @@ public fun SessionState.wall(id: String): WallClock? =
+ public fun TitleSession.filmQuestion(frame: SessionState): FilmQuestion? =
+     if (state.value === frame && frame.decisionContext != null) frame.filmQuestion() else null
+ 
++/** Whether the open question is about this film, or a wall with it. True already before he may answer. */
++public fun SessionState.asksAbout(film: AssetId): Boolean = filmQuestion()?.clip(film) != null
++
+ /** Whether the player can point at this on the page. Whether it is right, only the question knows. */
+ internal fun TitleSession.visibleFilmTarget(
+     frame: SessionState,
+diff --git a/engine/src/main/kotlin/studio/engine/session/LaidThings.kt b/engine/src/main/kotlin/studio/engine/session/LaidThings.kt
+index ef6bbbec7..3211e206f 100644
+--- a/engine/src/main/kotlin/studio/engine/session/LaidThings.kt
++++ b/engine/src/main/kotlin/studio/engine/session/LaidThings.kt
+@@ -22,7 +22,7 @@ private fun List<Target>.byTable(): List<Pair<Int?, Target>> {
+ }
+ 
+ /** The things on the table of [question], as he left them. */
+-internal fun SessionState.laid(question: Int): List<Target> =
++public fun SessionState.laid(question: Int): List<Target> =
+     viewState.player.laid
+         .byTable()
+         .filter { (table, thing) -> table == question && thing !is Target.Pick }
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P54Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P54Words.kt
+index c51447463..583992e42 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P54Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P54Words.kt
+@@ -16,6 +16,9 @@ public object P54Words {
+     public const val LIST_HOW: String = "video.list.how"
+     public const val LIST_THING: String = "video.list.thing"
+     public const val STILLS: String = "video.stills"
++    public const val NOT_RUN: String = "video.not.run"
++    public const val NOT_RUN_AGAIN: String = "video.not.run.again"
++    public const val AGAIN: String = "video.again"
+     public const val SAYS: String = "video.says"
+ 
+     // Answering and keeping.
+@@ -81,6 +84,19 @@ public object P54Words {
+                     "यह फ़ोन फ़िल्म की जगह तस्वीरें दिखा रहा है",
+                     "This phone shows pictures in place of the film",
+                 ),
++            NOT_RUN to
++                Line(
++                    "Film nahi chali. Yeh uski tasveerein hain",
++                    "फ़िल्म नहीं चली। ये उसकी तस्वीरें हैं",
++                    "The film did not run. These are pictures from it",
++                ),
++            NOT_RUN_AGAIN to
++                Line(
++                    "{count} baar chalayi, film nahi chali",
++                    "{count} बार चलाई, फ़िल्म नहीं चली",
++                    "Tried {count} times, the film did not run",
++                ),
++            AGAIN to Line("Film dobara chalao", "फ़िल्म दोबारा चलाओ", "Try the film again"),
+             SAYS to Line("{name}: {text}", "{name}: {text}", "{name}: {text}"),
+             MOMENT to Line("Yeh pal", "यह पल", "This moment"),
+             FROM to Line("Yahan se", "यहाँ से", "From here"),
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/AsList.kt b/surfaces/src/main/kotlin/studio/surfaces/film/AsList.kt
+index 8f06bd845..f8267ed00 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/AsList.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/AsList.kt
+@@ -24,7 +24,8 @@ import studio.ui.kit.components.Pressable
+ /** Whether films and walls are read as lists. One for the whole phone: who needs it needs it at the next question. */
+ @Stable
+ internal class AsList {
+-    private var chosen by mutableStateOf<Boolean?>(null)
++    /** Null while he has not chosen. */
++    var chosen: Boolean? by mutableStateOf(null)
+ 
+     /** Without a choice a page opens with it for whoever has the screen read to them. */
+     @Composable
+@@ -33,10 +34,6 @@ internal class AsList {
+         val listens = remember(reader) { reader?.isTouchExplorationEnabled == true }
+         return chosen ?: listens
+     }
+-
+-    fun show(open: Boolean) {
+-        chosen = open
+-    }
+ }
+ 
+ internal val LocalAsList = staticCompositionLocalOf<AsList?> { null }
+@@ -50,7 +47,7 @@ internal fun ListButton(list: AsList) {
+     val open = list.open()
+     val color = if (open) Studio.colors.accent else Studio.colors.onSurfaceHigh
+     Pressable(
+-        { list.show(!open) },
++        { list.chosen = !open },
+         Modifier.semantics { selected = open },
+         description = Studio.lexicon.text(P54Words.LIST),
+     ) {
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmMemory.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmMemory.kt
+index 0b9ddab14..ea77d4ff7 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmMemory.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmMemory.kt
+@@ -1,25 +1,60 @@
+ package studio.surfaces.film
+ 
+ import androidx.compose.runtime.Stable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import studio.kernel.ThreadId
++import studio.script.model.ir.Target
+ import studio.script.model.story.WallClock
+ import studio.surfaces.wall.WallState
++import studio.ui.phone.plugin.OpenFilm
+ 
+ /**
+- * Where he left every film and every wall, for the question's page and for the conversation alike, and whether he reads
+- * them as lists. Whoever makes the [FilmPages] hands it in and says how long it lives. It knows no player.
++ * Where he left every film and every wall, for the question's page and for the conversation alike, whether he reads
++ * them as lists, and the message whose film is open. [FilmPages.Kept] lets it outlive the phone. It knows no player.
+  */
+ @Stable
+ public class FilmMemory {
+     internal val places = FilmPlaces()
+     internal val list = AsList()
++    internal var open by mutableStateOf<OpenFilm?>(null)
+     private val walls = mutableMapOf<Int, WallState>()
+ 
+-    /** The wall at this [question]. The clocks he has set at an earlier one stay set. */
++    /** The walls of the phone before this one, by question. A wall is built when somebody asks about it. */
++    private var written = emptyMap<Int, List<Any?>>()
++
++    /**
++     * The wall at this [question]. The clocks he has set at an earlier one stay set. His work is [laid] in the save of
++     * the title. When nothing else is left of the phone, he stands before the camera he came into last.
++     */
+     internal fun wall(
+         wall: WallClock,
+         question: Int,
+-    ): WallState {
+-        val earlier = walls.values.lastOrNull { it.wall.id == wall.wall.id }
+-        return walls.getOrPut(question) { WallState(wall, earlier) }
++        laid: List<Target>,
++    ): WallState =
++        walls.getOrPut(question) {
++            val earlier = walls.values.lastOrNull { it.wall.id == wall.wall.id }
++            val before = written.values.lastOrNull { earlier == null && it.isAbout(wall.wall) }
++            WallState(wall, earlier).also { state ->
++                (written[question] ?: before)?.let(state::setClocks)
++                state.stands(laid)
++                written[question]?.let(state::standAs) ?: state.lastOnTheWay()
++            }
++        }
++
++    /** All of it in values that Android can write down. */
++    internal fun save(): List<Any?> {
++        val laid = written + walls.mapValues { (_, wall) -> wall.save() }
++        return listOf(list.chosen, open?.thread?.value, open?.seq, places.save(), laid)
++    }
++
++    @Suppress("UNCHECKED_CAST") // What save() wrote, and nobody else.
++    internal fun load(saved: List<*>) {
++        val (chosen, thread, seq, films, laid) = saved
++        list.chosen = chosen as Boolean?
++        open = (thread as String?)?.let { OpenFilm(ThreadId(it), seq as Int) }
++        places.load(films as List<List<Any?>>)
++        written = laid as Map<Int, List<Any?>>
+     }
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPage.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPage.kt
+index 127db981f..7c6fbd4f0 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPage.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPage.kt
+@@ -39,6 +39,7 @@ import studio.script.model.story.FilmSize
+ import studio.script.model.words.P54Words
+ import studio.surfaces.answer.forgets
+ import studio.ui.kit.Studio
++import studio.ui.kit.a11y.liveRegion
+ import studio.ui.kit.components.Icon
+ import studio.ui.kit.components.Pressable
+ import studio.ui.kit.components.Text
+@@ -48,12 +49,15 @@ import kotlin.math.roundToInt
+ /**
+  * One film on a whole page: [above] the question, then the picture as large as it fits, what is heard in words, and
+  * where the thumb is the strip, the controls and [below]. A hand is never on the picture while it looks for a place.
++ * With [trouble] this is no film but its stills, and the words say why.
+  */
+ @Composable
++@Suppress("LongParameterList") // The places of one page. Whoever has nothing for one leaves it out.
+ internal fun FilmPage(
+     state: FilmPageState,
+     modifier: Modifier = Modifier,
+     answer: FilmAnswer? = null,
++    trouble: String? = null,
+     above: @Composable () -> Unit = {},
+     below: @Composable () -> Unit = {},
+ ) {
+@@ -65,14 +69,14 @@ internal fun FilmPage(
+     val film = state.film
+     val list = rememberAsList()
+     val open = list.open()
+-    val words = if (open) MANY else WORDS.takeUnless { film.words.heard.isEmpty() } ?: NONE
++    val words = if (open) MANY else WORDS.takeUnless { film.words.heard.isEmpty() && trouble == null } ?: NONE
+     val plan = remember(state, line, words) { PagePlan(state.takes.map { it.film.size }, line * words) }
+     val whole = if (answer == null) modifier else modifier.forgets(answer.asked)
+     Layout(
+         content = {
+             Box(Modifier.readAt(FIRST)) { above() }
+             Takes(state, answer)
+-            if (open) FilmSpoken(state, answer) else Heard(state)
++            if (open) FilmSpoken(state, answer, trouble) else Heard(state, trouble)
+             Column {
+                 if (!open) FilmStripBar(film, { state.frame }, state::go, runs = { state.playing })
+                 Controls(state, list)
+@@ -126,7 +130,10 @@ private class PagePlan(
+ 
+ /** The newest line stands first, right under the picture, and is there however large the letters are. */
+ @Composable
+-private fun Heard(state: FilmPageState) {
++private fun Heard(
++    state: FilmPageState,
++    trouble: String?,
++) {
+     val stills by produceState(false, state) {
+         val all = combine(state.takes.map { it.playback.live }) { live -> live.all { it } }
+         all.distinctUntilChanged().collectLatest { live ->
+@@ -143,7 +150,11 @@ private fun Heard(state: FilmPageState) {
+         Arrangement.spacedBy(Studio.dimens.space4),
+     ) {
+         val colors = Studio.colors
+-        if (stills) Text(lexicon.text(P54Words.STILLS), style = Studio.type.meta, color = colors.onSurfaceMedium)
++        if (trouble != null) {
++            Trouble(trouble)
++        } else if (stills) {
++            Text(lexicon.text(P54Words.STILLS), style = Studio.type.meta, color = colors.onSurfaceMedium)
++        }
+         heard.forEachIndexed { at, line ->
+             val who = line.who
+             Text(
+@@ -155,6 +166,13 @@ private fun Heard(state: FilmPageState) {
+     }
+ }
+ 
++/** Said aloud each time it is another one. */
++@Composable
++internal fun Trouble(
++    words: String,
++    modifier: Modifier = Modifier,
++) = Text(words, modifier.liveRegion(polite = true), Studio.type.meta, Studio.colors.onSurfaceHigh)
++
+ /**
+  * They leave while a film runs and come back when it stands. Who reads it as a list or is read to keeps them. Play stays
+  * under the line of the strip, so the place before the steps is kept free where there is nothing to lay over.
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPageState.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPageState.kt
+index ab7d4be9a..68313380b 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPageState.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPageState.kt
+@@ -17,11 +17,11 @@ import androidx.compose.runtime.withFrameMillis
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.graphics.GraphicsLayerScope
+ import kotlinx.coroutines.flow.collectLatest
+-import studio.kernel.AssetId
+ import studio.media.video.api.ClipPlayback
+ import studio.media.video.api.PlaybackState
+ import studio.script.model.story.FilmDef
+ import studio.script.model.story.HeardLine
++import studio.ui.phone.plugin.OpenFilm
+ 
+ private const val START = 0
+ private const val WHOLE = 1f
+@@ -74,27 +74,6 @@ internal data class FilmZoom(
+ /** Three times, and never past one pixel of the film for one of the screen: behind that there is nothing to see. */
+ internal fun FilmDef.mostZoom(windowWidth: Float): Float = (size.width / windowWidth).coerceIn(WHOLE, MOST)
+ 
+-/** Where he left a film, and what he had marked in it. */
+-internal data class FilmPlace(
+-    val frame: Int = START,
+-    val zoom: FilmZoom = FilmZoom(),
+-    val marks: FilmMarks = FilmMarks(),
+-)
+-
+-/** What he left behind in every film. It belongs to the phone and outlives its pages. */
+-internal class FilmPlaces {
+-    private val left = mutableMapOf<AssetId, FilmPlace>()
+-
+-    operator fun get(film: AssetId): FilmPlace = left[film] ?: FilmPlace()
+-
+-    operator fun set(
+-        film: AssetId,
+-        place: FilmPlace,
+-    ) {
+-        left[film] = place
+-    }
+-}
+-
+ /**
+  * A film under his hands. [frame] moves with the film and with every finger: read it while drawing and nowhere else,
+  * then neither composes anything.
+@@ -108,6 +87,7 @@ internal class FilmPageState(
+ ) {
+     init {
+         if (playback.frame() != place.frame) playback.seekTo(place.frame)
++        if (place.runs) playback.play()
+     }
+ 
+     var frame by mutableIntStateOf(playback.frame())
+@@ -116,7 +96,7 @@ internal class FilmPageState(
+         private set
+     var zoom by mutableStateOf(place.zoom)
+     var marks by mutableStateOf(place.marks)
+-    val place: FilmPlace get() = FilmPlace(frame, zoom, marks)
++    val place: FilmPlace get() = FilmPlace(frame, zoom, marks, playing)
+ 
+     /** Which of two takes lies over the other. */
+     var over by mutableStateOf<Int?>(null)
+@@ -189,7 +169,9 @@ internal class FilmPageState(
+             playback.seekTo(end)
+         }
+         frame = playback.frame()
+-        playing = playback.state.value == PlaybackState.Playing
++        val now = playback.state.value
++        // Whoever goes on with it in stills asks whether it ran.
++        if (now !is PlaybackState.Failed) playing = now == PlaybackState.Playing
+     }
+ 
+     suspend fun follow(): Unit =
+@@ -206,64 +188,43 @@ internal class FilmPageState(
+         fun saver(
+             playback: ClipPlayback,
+             film: FilmDef,
++            spot: FilmSpot,
+             takes: List<FilmTake>,
+         ): Saver<FilmPageState, Any> =
+             listSaver(
+-                save = { with(it) { listOf(film.id.value) + place.saved() } },
++                save = { it.place.saved(spot) },
+                 restore = { kept ->
+-                    FilmPageState(playback, film, kept.place(), takes).takeIf { kept.first() == film.id.value }
++                    if (kept.spot() == spot) FilmPageState(playback, film, kept.place(), takes) else null
+                 },
+             )
+     }
+ }
+ 
+ /**
+- * The page of a film. It opens where he left it: [places] keeps that when he goes to the conversation, the saved state
+- * when Android takes the window away. The film itself belongs to whoever opened it.
++ * The page of a film that a [message] brought, or that a question is about. It opens where he left it: [places] keeps
++ * that when he goes to the conversation, the saved state when Android takes the window away. The film itself belongs to
++ * whoever opened it.
+  */
+ @Composable
+ internal fun rememberFilmPage(
+     playback: ClipPlayback,
+     film: FilmDef,
+     places: FilmPlaces,
++    message: OpenFilm? = null,
+ ): FilmPageState {
++    val spot = FilmSpot(film.id, message)
+     val takes = remember(playback, film) { (playback as? BothTakes)?.takes ?: listOf(FilmTake(film, playback)) }
+     val state =
+-        rememberSaveable(playback, film, saver = FilmPageState.saver(playback, film, takes)) {
+-            FilmPageState(playback, film, places[film.id], takes)
++        rememberSaveable(playback, film, saver = FilmPageState.saver(playback, film, spot, takes)) {
++            FilmPageState(playback, film, places[film.id, message], takes)
+         }
+     LaunchedEffect(state) { state.follow() }
+     DisposableEffect(state, places) {
++        places.open(state, spot)
+         onDispose {
+             state.stand()
+-            places[film.id] = state.place
++            places.close(state, spot)
+         }
+     }
+     return state
+ }
+-
+-private fun FilmPlace.saved(): List<Any?> =
+-    listOf(
+-        frame,
+-        zoom.scale,
+-        zoom.middle.x,
+-        zoom.middle.y,
+-        marks.question,
+-        marks.from,
+-        marks.to,
+-        marks.thing,
+-        marks.film?.value,
+-    )
+-
+-/** The film's name stands before what [saved] wrote. */
+-private fun List<Any?>.place(): FilmPlace {
+-    val (frame, scale, x, y) = drop(NAME)
+-    val (question, from, to, thing, film) = takeLast(MARKS)
+-    val zoom = FilmZoom(scale as Float, Offset(x as Float, y as Float))
+-    val marks =
+-        FilmMarks(question as Int, from as Int?, to as Int?, thing as String?, (film as String?)?.let(::AssetId))
+-    return FilmPlace(frame as Int, zoom, marks)
+-}
+-
+-private const val NAME = 1
+-private const val MARKS = 5
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPages.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPages.kt
+index bbb5f97c0..483c62933 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPages.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPages.kt
+@@ -1,5 +1,8 @@
+ package studio.surfaces.film
+ 
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.DisposableEffect
+@@ -8,20 +11,31 @@ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.key
++import androidx.compose.runtime.mutableIntStateOf
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+ import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.ImageBitmap
++import kotlinx.coroutines.flow.combine
++import kotlinx.coroutines.flow.first
+ import studio.engine.query.film
+ import studio.engine.session.TitleSession
+ import studio.kernel.AssetId
+ import studio.kernel.ThreadId
++import studio.media.video.api.ClipPlayback
+ import studio.media.video.api.PlaybackState
+ import studio.media.video.api.VideoEngine
+ import studio.media.video.host.stillVideo
+ import studio.script.model.story.FilmDef
++import studio.script.model.words.P54Words
++import studio.ui.kit.Studio
++import studio.ui.kit.components.SecondaryButton
+ import studio.ui.phone.plugin.FilmDoor
++import studio.ui.phone.plugin.OpenFilm
++import studio.ui.phone.shell.LocalToolMemory
+ 
+ /**
+  * The films of one playing phone: the tool asks with them, and the conversation opens what a message brought. Both have
+@@ -34,10 +48,31 @@ public class FilmPages(
+     internal val memory: FilmMemory,
+     private val image: @Composable (String) -> ImageBitmap?,
+ ) : FilmDoor {
++    override var open: OpenFilm? by memory::open
++
+     /** The conversation's page lies over the question's. One film is open at a time, so the one below waits for it. */
+     internal var covered: Boolean by mutableStateOf(false)
+         private set
+ 
++    /**
++     * Hands the [memory] to the shell, which keeps it for the evening. The phone draws it once, before anything that
++     * asks for a film. It is kept under a name: its place lies below the count of the playbacks, and that is another
++     * one in each process.
++     */
++    @Composable
++    public fun Kept() {
++        val shell = LocalToolMemory.current ?: return
++        val evening = remember(session) { session.state.value }
++        shell.Page(evening, KEPT) {
++            val table = LocalSaveableStateRegistry.current ?: return@Page
++            remember(table, memory) { (table.consumeRestored(KEPT) as List<*>?)?.let(memory::load) }
++            DisposableEffect(table, memory) {
++                val entry = table.registerProvider(KEPT, memory::save)
++                onDispose(entry::unregister)
++            }
++        }
++    }
++
+     override fun shape(
+         thread: ThreadId,
+         seq: Int,
+@@ -73,24 +108,44 @@ public class FilmPages(
+             covered = true
+             onDispose { covered = false }
+         }
+-        Pictured(film.stills()) { Opened(film, asked, modifier) }
++        Pictured(film.stills()) { Opened(film, OpenFilm(thread, seq), asked, modifier) }
+     }
+ 
+-    /** A film that cannot run at all is seen in its stills, with all its words. */
++    /**
++     * A film whose file cannot be read is seen in its stills, with all its words, until he has it tried once more. One
++     * page goes on through every try, so nothing jumps, and what is said of the last one stays until this one shows.
++     */
+     @Composable
+     private fun Opened(
+         film: FilmDef,
++        message: OpenFilm,
+         asked: Boolean,
+         modifier: Modifier,
+     ) {
+-        val opened = remember(engine, film) { engine.open(film.clip()) }
++        var opened by remember(engine, film) { mutableStateOf(engine.open(film.clip())) }
+         DisposableEffect(opened) { onDispose(opened::close) }
+-        val state by opened.state.collectAsState()
++        val state = key(opened) { opened.state.collectAsState() }.value
+         val gone = state is PlaybackState.Failed
++        var failed by remember(engine, film) { mutableIntStateOf(NEVER) }
++        LaunchedEffect(opened, gone) {
++            if (gone) {
++                failed++
++            } else {
++                opened.shows()
++                failed = NEVER
++            }
++        }
+         val playback = remember(opened, gone) { if (gone) stillVideo().open(film.clip()) else opened }
+-        val page = rememberFilmPage(playback, film, memory.places)
++        val page = rememberFilmPage(playback, film, memory.places, message)
+         LaunchedEffect(page) { if (asked && page.frame == START && !page.playing) page.toggle() }
+-        FilmPage(page, modifier)
++        FilmPage(page, modifier, trouble = trouble(failed)) {
++            if (failed != NEVER) Again { opened = engine.open(film.clip()) }
++        }
++    }
++
++    /** Until there is a picture, or this phone has no decoder and asks for no file. */
++    private suspend fun ClipPlayback.shows() {
++        combine(live, engine.decoders) { live, free -> live || free == NONE }.first { it }
+     }
+ 
+     /** With the pictures of these assets, each as soon as it is there. */
+@@ -109,5 +164,26 @@ public class FilmPages(
+     }
+ }
+ 
++/** What is true of a film that did not run. The phone is not to blame, so the sentence about the phone is another. */
++@Composable
++private fun trouble(failed: Int): String? =
++    when (failed) {
++        NEVER -> null
++        ONCE -> Studio.lexicon.text(P54Words.NOT_RUN)
++        else -> Studio.lexicon.text(P54Words.NOT_RUN_AGAIN, "count" to "$failed")
++    }
++
++@Composable
++private fun Again(press: () -> Unit) {
++    Box(Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space8), Alignment.Center) {
++        SecondaryButton(Studio.lexicon.text(P54Words.AGAIN), press)
++    }
++}
++
++/** One name for every film and every wall of an evening. */
++private const val KEPT = "films"
+ private const val FLAT = 0f
+ private const val START = 0
++private const val NEVER = 0
++private const val ONCE = 1
++private const val NONE = 0
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlaces.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlaces.kt
+new file mode 100644
+index 000000000..becc0e1b8
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlaces.kt
+@@ -0,0 +1,110 @@
++package studio.surfaces.film
++
++import androidx.compose.ui.geometry.Offset
++import studio.kernel.AssetId
++import studio.kernel.ThreadId
++import studio.ui.phone.plugin.OpenFilm
++
++/** Where he left a film, and what he had marked in it. */
++internal data class FilmPlace(
++    val frame: Int = START,
++    val zoom: FilmZoom = FilmZoom(),
++    val marks: FilmMarks = FilmMarks(),
++    /** Only while it is open: another player under his hands goes on, and nothing that was closed begins by itself. */
++    val runs: Boolean = false,
++)
++
++/** Whose place it is: the message that brought the film, or, without one, the page of a question about it. */
++internal data class FilmSpot(
++    val film: AssetId,
++    val message: OpenFilm? = null,
++)
++
++/**
++ * What he left behind in every film, message by message: the same film sent twice is two moments of his evening. It
++ * outlives the pages, and one that is open is asked where it stands now: a phone that is ended closes no page, and a
++ * player that fails hands over in the middle.
++ */
++internal class FilmPlaces {
++    private val left = mutableMapOf<FilmSpot, FilmPlace>()
++    private val open = mutableMapOf<FilmSpot, FilmPageState>()
++
++    /** The newest stands last. */
++    private val all get() = left - open.keys + open.mapValues { (_, page) -> page.place }
++
++    /** A question goes on where he saw its film last, in whichever message that was, and has marks of its own. */
++    operator fun get(
++        film: AssetId,
++        message: OpenFilm? = null,
++    ): FilmPlace {
++        val own = all[FilmSpot(film, message)] ?: FilmPlace()
++        if (message != null) return own
++        val last = all.entries.lastOrNull { it.key.film == film } ?: return own
++        return last.value.copy(marks = own.marks)
++    }
++
++    fun open(
++        page: FilmPageState,
++        spot: FilmSpot = FilmSpot(page.film.id),
++    ) {
++        open[spot] = page
++    }
++
++    /** The page that lies over this one may have the same film already. */
++    fun close(
++        page: FilmPageState,
++        spot: FilmSpot = FilmSpot(page.film.id),
++    ) {
++        leave(spot, page.place.copy(runs = false))
++        if (open[spot] === page) open.remove(spot)
++    }
++
++    private fun leave(
++        spot: FilmSpot,
++        place: FilmPlace,
++    ) {
++        left.remove(spot)
++        left[spot] = place
++    }
++
++    fun save(): List<List<Any?>> = all.map { (spot, place) -> place.saved(spot) }
++
++    fun load(saved: List<List<Any?>>) {
++        for (place in saved) leave(place.spot(), place.place())
++    }
++}
++
++internal fun FilmPlace.saved(spot: FilmSpot): List<Any?> =
++    listOf(
++        spot.film.value,
++        spot.message?.thread?.value,
++        spot.message?.seq,
++        frame,
++        zoom.scale,
++        zoom.middle.x,
++        zoom.middle.y,
++        marks.question,
++        marks.from,
++        marks.to,
++        marks.thing,
++        marks.film?.value,
++    )
++
++/** Of what [saved] wrote. */
++internal fun List<Any?>.spot(): FilmSpot {
++    val (film, thread, seq) = this
++    return FilmSpot(AssetId(film as String), (thread as String?)?.let { OpenFilm(ThreadId(it), seq as Int) })
++}
++
++internal fun List<Any?>.place(): FilmPlace {
++    val (frame, scale, x, y) = drop(SPOT)
++    val (question, from, to, thing, film) = takeLast(MARKS)
++    val zoom = FilmZoom(scale as Float, Offset(x as Float, y as Float))
++    val marks =
++        FilmMarks(question as Int, from as Int?, to as Int?, thing as String?, (film as String?)?.let(::AssetId))
++    return FilmPlace(frame as Int, zoom, marks)
++}
++
++private const val START = 0
++private const val SPOT = 3
++private const val MARKS = 5
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
+index adf40a7e3..e07bad5f2 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
+@@ -6,17 +6,26 @@ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.key
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.snapshotFlow
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.ImageBitmap
++import androidx.lifecycle.Lifecycle
++import androidx.lifecycle.compose.LifecycleEventEffect
++import kotlinx.collections.immutable.toPersistentList
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.flow.collectLatest
+ import studio.engine.query.FilmQuestion
+ import studio.engine.query.InteractionView
+ import studio.engine.query.filmQuestion
+ import studio.engine.query.routeAnswer
++import studio.engine.session.Intent
+ import studio.engine.session.TitleSession
++import studio.engine.session.laid
+ import studio.engine.vm.Input
+ import studio.kernel.AssetId
+ import studio.media.video.api.ClipRef
+@@ -27,6 +36,7 @@ import studio.script.model.story.FilmDef
+ import studio.script.model.story.WallClock
+ import studio.surfaces.wall.WallAnswers
+ import studio.surfaces.wall.WallPage
++import studio.surfaces.wall.WallState
+ import studio.surfaces.wall.rememberWallLook
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Text
+@@ -115,14 +125,41 @@ public class FilmPlugin(
+         asked: InteractionView,
+         give: (Target) -> Unit,
+     ) {
+-        val state = remember(wall, asked.index) { pages.memory.wall(wall, asked.index) }
++        val frame = remember(asked.index) { session.state.value }
++        val state = remember(wall, asked.index) { pages.memory.wall(wall, asked.index, frame.laid(asked.index)) }
+         DisposableEffect(state) { onDispose(state::pause) }
++        Written(state) { session.lay(frame.playback, asked.index, it) }
+         pages.Pictured(remember(wall) { wall.stills() }) {
+             WallPage(asked.prompt, state, rememberWallLook(engine), answers = WallAnswers(give))
+         }
+     }
+ }
+ 
++/** His work goes into the save when his hand rests, and at once when the phone goes away. */
++@Composable
++private fun Written(
++    state: WallState,
++    write: (List<Target>) -> Unit,
++) {
++    val now = remember(state) { { write(state.laid()) } }
++    LaunchedEffect(state) {
++        snapshotFlow(state::laid).collectLatest {
++            delay(REST_MS)
++            now()
++        }
++    }
++    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { now() }
++    DisposableEffect(state) { onDispose { now() } }
++}
++
++private fun TitleSession.lay(
++    playback: Long,
++    question: Int,
++    things: List<Target>,
++) {
++    if (things != state.value.laid(question)) intent(Intent.Lay(playback, question, things.toPersistentList()))
++}
++
+ /** While an answer is on its way there is no question for a moment. The page stays as it is. */
+ private class OpenQuestion {
+     private var last: FilmQuestion? = null
+@@ -152,3 +189,4 @@ private fun WallClock.stills(): List<AssetId> =
+     ).distinct()
+ 
+ private const val ONE = 1
++private const val REST_MS = 400L
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmSpoken.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmSpoken.kt
+index ffcc29855..a64a5eb00 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmSpoken.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmSpoken.kt
+@@ -156,6 +156,7 @@ internal fun SpokenChoice(
+ internal fun FilmSpoken(
+     state: FilmPageState,
+     answer: FilmAnswer?,
++    trouble: String? = null,
+ ) {
+     val lines = remember(state) { state.spoken() }
+     val words = Studio.lexicon
+@@ -163,6 +164,7 @@ internal fun FilmSpoken(
+     val things = if (answer != null && Ask.THING in answer.asks) lines.withThings() else emptyList()
+     var touched by remember(answer) { mutableStateOf(false) }
+     SpokenList(words.text(P54Words.LIST_FILM, "seconds" to seconds.toString())) {
++        if (trouble != null) Trouble(trouble, Modifier.padding(horizontal = Studio.dimens.space16))
+         if (answer != null && Ask.THING in answer.asks) HowToChoose(gone = touched)
+         for (line in lines) {
+             SpokenRow(line.place, line.text(words), state.playing) { touched = true }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/WallWritten.kt b/surfaces/src/main/kotlin/studio/surfaces/film/WallWritten.kt
+new file mode 100644
+index 000000000..f5d5e0e69
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/WallWritten.kt
+@@ -0,0 +1,63 @@
++package studio.surfaces.film
++
++import studio.kernel.AssetId
++import studio.script.model.ir.Moment
++import studio.script.model.ir.Stretch
++import studio.script.model.ir.Target
++import studio.script.model.story.WallSpec
++import studio.script.model.story.camera
++import studio.surfaces.wall.WallState
++
++/** What he has done at a wall, in values that Android can write down: the clocks he has set, and how he looks at it. */
++internal fun WallState.save(): List<Any?> {
++    val clocks = wall.feeds.filter { clock.shift(it) != opened.shift(it) }.associate { it.id to clock.shift(it) }
++    return listOf(wall.id, clocks, front.id, place, marked?.from)
++}
++
++internal fun List<Any?>.isAbout(wall: WallSpec): Boolean = first() == wall.id
++
++internal fun WallState.setClocks(saved: List<Any?>) {
++    val clocks = saved[CLOCKS] as Map<*, *>
++    for (feed in wall.feeds) (clocks[feed.id] as Long?)?.let { set(feed, it) }
++}
++
++/** It stands as he left it. A hole that he had marked is found by its beginning. */
++internal fun WallState.standAs(saved: List<Any?>) {
++    val (front, place, hole) = saved.drop(LOOK)
++    wall.feeds.firstOrNull { it.id == front }?.let(::bring)
++    go(place as Long)
++    lanes.holes.firstOrNull { it.from == hole }?.let(::mark)
++}
++
++/**
++ * His work at a wall for the save of the title, and only [stands] reads it: his way, camera by camera and behind each the
++ * place at which he left it, then every clock he has set. No number there is below nothing, so a clock is counted from
++ * the furthest that it can be set back.
++ */
++internal fun WallState.laid(): List<Target> {
++    val way =
++        walk.trail.steps.flatMap { (feed, left) ->
++            listOfNotNull(wall.camera(feed), left?.let { Moment(AssetId(wall.id), it.toInt()) })
++        }
++    val set = wall.feeds.filter { clock.shift(it) != opened.shift(it) }
++    return way + set.map { Stretch(AssetId(it.id), FIRST, (clock.shift(it) + clock.places.last).toInt()) }
++}
++
++/** It has his way and his clocks again. When a camera is gone from the wall since then, his way begins anew. */
++internal fun WallState.stands(laid: List<Target>) {
++    for (set in laid.filterIsInstance<Stretch>()) wall[set.clip.value]?.let { set(it, set.to - clock.places.last) }
++    val way = laid.filterIsInstance<Target.Hotspot>().map { wall[it.region] ?: return }
++    walk.again(way, laid.filterIsInstance<Moment>().map { it.frame.toLong() })
++}
++
++/** Before the camera he came into last, at the moment in which he came. */
++internal fun WallState.lastOnTheWay() {
++    val (from, last) = walk.trail.steps.takeLast(TWO).ifEmpty { return }
++    bring(last.feed)
++    from.left?.let(::go)
++}
++
++private const val FIRST = 0
++private const val TWO = 2
++private const val CLOCKS = 1
++private const val LOOK = 2
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/Walk.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/Walk.kt
+index f327a2914..e60b180d4 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/Walk.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/Walk.kt
+@@ -71,6 +71,17 @@ internal class Walk(
+         wall.show(next?.from ?: (left + WAY_MS), next?.until?.dec() ?: (left + WAY_MS))
+     }
+ 
++    /** The way that he went before the phone was ended: every camera, and all but the last with the place he left it at. */
++    fun again(
++        feeds: List<WallFeed>,
++        left: List<Long>,
++    ) {
++        trail =
++            feeds.zipWithNext().zip(left).fold(WallTrail(wall.wall)) { way, (step, place) ->
++                way.follow(step.first, place, step.second)
++            }
++    }
++
+     /** The new picture stands where the old one stood. */
+     fun arrive() {
+         if (now is Way.Into) now = Way.None
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmAgainTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmAgainTest.kt
+new file mode 100644
+index 000000000..6d80e1905
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmAgainTest.kt
+@@ -0,0 +1,209 @@
++package studio.surfaces
++
++import androidx.compose.ui.semantics.LiveRegionMode
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNotSame
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.media.video.api.ClipRole
++import studio.media.video.api.PlaybackState
++import studio.media.video.fake.FakePlayback
++import studio.media.video.fake.FakeVideoEngine
++import studio.script.model.story.FilmSize
++import studio.script.model.story.FilmWords
++import studio.surfaces.film.FilmPageState
++import studio.surfaces.film.FilmPlaces
++import studio.ui.testkit.ShotConfig
++
++/** The file of a film could not be read. He has its pictures and its words, and tries it once more on the same page. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Frames of a made-up film and places on a small phone.
++internal class FilmAgainTest : FilmConversation() {
++    private val main get() = checkNotNull(engine.at(ClipRole.MAIN))
++
++    private fun again() = button("Try the film again")
++
++    /** A phone with a decoder. The film has run into its first words and stands there. */
++    private fun failed(
++        font: Float = 1f,
++        phone: String? = null,
++        play: FilmPhone.(left: Int) -> Unit,
++    ) = conversation(font) {
++        // Before the page opens: its window takes the size that it finds.
++        if (phone != null) RuntimeEnvironment.setQualifiers(phone)
++        engine.permit(1)
++        touched()
++        checkNotNull(button("Pause")).press()
++        turn(2)
++        val left = stands()
++        assertNull("nothing is wrong yet", again())
++        main.fail("NO_FILE")
++        turn(3)
++        play(left)
++    }
++
++    @Test
++    fun whatCouldNotBeReadIsSaidAtOnceAndThePhoneIsNotToBlame() =
++        failed { left ->
++            assertTrue(says(ONCE))
++            assertTrue("$left", left > 12)
++            assertEquals(left, stands())
++            assertTrue("the words of the film", says("The gate is open."))
++            assertTrue("${again()?.boundsInRoot}", checkNotNull(again()).boundsInRoot.height >= 48)
++            turn(200)
++            assertTrue(says(ONCE))
++            assertTrue(!says(PHONE))
++        }
++
++    /** Each turn of the screen between his touch and the answer shows the page as it was. */
++    @Test
++    fun aSecondFailureIsSaidAndNothingJumpsOrFlickers() =
++        failed { left ->
++            val first = main
++            val place = checkNotNull(again()).boundsInRoot
++            checkNotNull(again()).press()
++            assertNotSame(first, main)
++
++            fun same(words: String) =
++                repeat(30) {
++                    turn()
++                    assertTrue("turn $it: ${page().map { node -> node.label }}", says(words))
++                    assertEquals("turn $it", place, again()?.boundsInRoot)
++                    assertEquals("turn $it", left, stands())
++                }
++            same(ONCE)
++            for (count in 2..3) {
++                main.fail("NO_FILE")
++                turn(2)
++                same("Tried $count times, the film did not run")
++                assertTrue("the words of the film", says("The gate is open."))
++                checkNotNull(again()).press()
++            }
++            val line = page().single { "Tried 3 times" in it.label }
++            assertEquals(LiveRegionMode.Polite, line.config.getOrNull(SemanticsProperties.LiveRegion))
++        }
++
++    @Test
++    fun aFilmThatCanBeReadNowStandsWhereHeWasAndRunsWhenHeSaysSo() =
++        failed { left ->
++            checkNotNull(again()).press()
++            turn(2)
++            main.attach()
++            turn(5)
++            assertNull("there is nothing to try", again())
++            assertTrue(!says(ONCE))
++            assertEquals(PlaybackState.Paused(left), runs())
++            checkNotNull(button("Play")).press()
++            turn(10)
++            assertEquals(PlaybackState.Playing, runs())
++            main.fail("NO_FILE")
++            turn(3)
++            assertTrue("it had run, so it is the first time again", says(ONCE))
++        }
++
++    /** He is in the middle of it. The pictures go on where the film was, and so does the film when it is there again. */
++    @Test
++    fun aFilmThatFailsWhileItRunsGoesOnInItsPictures() =
++        conversation {
++            engine.permit(1)
++            touched()
++            val left = stands()
++            main.fail("NO_FILE")
++            turn(30)
++            // The player has failed and cannot say where the pictures are, so he stops them and looks.
++            checkNotNull(button("Pause")).press()
++            turn(1)
++            val pictures = stands()
++            assertTrue("$left, $pictures", pictures in left + 8..left + 16)
++            checkNotNull(button("Play")).press()
++            checkNotNull(again()).press()
++            turn(30)
++            assertEquals(PlaybackState.Playing, runs())
++            assertTrue("$left, ${stands()}", stands() in left + 18..left + 32)
++        }
++
++    /** Without a decoder another try helps nobody: the sentence is about the phone, and there is no button. */
++    @Test
++    fun aPhoneThatCannotShowFilmsSaysThatAndOffersNothing() =
++        conversation {
++            touched()
++            turn(200)
++            assertTrue(says(PHONE))
++            assertNull(again())
++        }
++
++    @Test
++    fun aPhoneThatHasLostItsDecoderSaysThatInstead() =
++        failed {
++            engine.permit(0)
++            checkNotNull(again()).press()
++            turn(200)
++            assertTrue(says(PHONE))
++            assertTrue(!says(ONCE))
++            assertNull(again())
++        }
++
++    /** The picture of a high film would take the whole height. */
++    @Test
++    fun aHighFilmInWhichNobodySpeaksLeavesRoomForTheSentence() =
++        conversation(film = Yard.film.copy(size = FilmSize(240, 24, 1_080, 1_920), words = FilmWords())) {
++            engine.permit(1)
++            touched()
++            main.fail("NO_FILE")
++            turn(60)
++            val line = page().single { it.label == ONCE }.boundsInRoot
++            assertTrue("$line", line.height >= 12)
++        }
++
++    /** The question's page gives way to the plain list when its film fails. The conversation finds it standing. */
++    @Test
++    fun aFilmThatFailedInAnotherPageDoesNotRunByItself() {
++        val places = FilmPlaces()
++        val page = FilmPageState(FakeVideoEngine({ 0 }).open(Yard.clip).also { it.play() }, Yard.film)
++        places.open(page)
++        (page.playback as FakePlayback).fail("NO_FILE")
++        page.stand()
++        assertTrue("whoever goes on with it at once goes on", places[Yard.film.id].runs)
++        places.close(page)
++        assertTrue(!places[Yard.film.id].runs)
++    }
++
++    @Test
++    fun withTheLargestLettersOnTheSmallestPhoneHeReachesEverything() =
++        failed(ShotConfig.ACCESSIBLE_FONT, "w360dp-h568dp-mdpi") {
++            checkNotNull(again()).press()
++            main.fail("NO_FILE")
++            for (list in listOf(false, true)) {
++                if (list) checkNotNull(button("See it as a list")).press()
++                turn(60)
++                assertTrue(says("Tried 2 times, the film did not run"))
++                val strip = page().filter { SemanticsActions.SetProgress in it.config }
++                assertEquals(if (list) 0 else 1, strip.size)
++                val hands = listOf("Back", "Try the film again", "One frame back", "See it as a list")
++                for (one in hands.map { checkNotNull(button(it)) { it } } + strip) {
++                    val place = one.boundsInRoot
++                    val whole = place.top >= 0 && place.bottom <= LOW && place.right <= 360 && place.height >= 48
++                    assertTrue("${one.said} $place", whole)
++                }
++                val picture = page().first { it.said == "Play" }.boundsInRoot
++                assertTrue("$picture", picture.height > if (list) 90 else 120)
++            }
++        }
++
++    private companion object {
++        const val ONCE = "The film did not run. These are pictures from it"
++        const val PHONE = "This phone shows pictures in place of the film"
++
++        /** The lowest line of a small phone, and one line more for how a page is rounded while it grows. */
++        const val LOW = 569
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmConversation.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmConversation.kt
+index 468914ed9..c3d66343c 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/FilmConversation.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmConversation.kt
+@@ -8,14 +8,15 @@ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+-import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+-import androidx.compose.runtime.saveable.SaveableStateRegistry
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.node.RootForTest
+ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getAllSemanticsNodes
++import androidx.compose.ui.semantics.getOrNull
+ import androidx.core.view.allViews
++import androidx.core.view.isVisible
+ import kotlinx.coroutines.CoroutineDispatcher
+ import org.junit.Assert.assertTrue
+ import org.robolectric.shadows.ShadowDialog
+@@ -84,18 +85,26 @@ internal abstract class FilmConversation {
+         )
+     private val day = StoryDate(2031, 10, 7)
+ 
++    /** Whether the phone locks for the night, or only for a while. */
++    protected var lockEnds = false
++
++    /** Whether she sends the first film once more. */
++    protected var twice = false
++
+     private fun pack(
+         film: FilmDef,
+         meta: SayMeta,
+     ) = EpisodePack(
+         PackHeader(manifest.id, SeasonId("s"), 1, "", day, ""),
+-        listOf(
++        listOfNotNull(
+             Op.Enter(chat),
+             Op.Say(other.id, film(film.id, "The yard, last night."), at(41), meta),
++            if (twice) Op.Say(other.id, film(film.id, "Look again."), at(41)) else null,
+             Op.Say(other.id, film(AssetId("lost")), at(42)),
+             Op.Say(self.id, film(Yard.second.id), at(43)),
+             Op.Say(self.id, Body.Text("Did you see it?"), at(44)),
+-            Op.Lock("", true),
++            Op.Lock("", endsEpisode = lockEnds),
++            Op.Say(self.id, Body.Text("I am back."), at(45)),
+         ),
+         emptyList(),
+         direction = mapOf("films" to FilmTable.TABLE.encode(FilmTable(listOf(film, Yard.second)))),
+@@ -106,9 +115,7 @@ internal abstract class FilmConversation {
+     protected var settle: () -> Unit = {}
+     protected lateinit var session: TitleSession
+     private lateinit var glass: Glass
+-    private lateinit var registry: SaveableStateRegistry
+-    private var window by mutableStateOf(true)
+-    private var kept: Map<String, List<Any?>>? = null
++    private var phone by mutableStateOf<Phone?>(null)
+ 
+     private fun film(
+         name: AssetId,
+@@ -157,50 +164,68 @@ internal abstract class FilmConversation {
+             time.director.intent(intent)
+             time.advanceUntilIdle()
+         }
++        val pack = pack(film, meta)
++        phone = Phone(pack)
++        filmPhone(font, dark, { phone?.let { Shown(it) } }) {
++            turn(10)
++            time.advanceUntilIdle()
++            turn(30)
++            play()
++        }
++        phone?.close()
++        phone = null
++    }
++
++    /** Everything that is built when the phone comes into his hand. */
++    private inner class Phone(
++        private val pack: EpisodePack,
++        val hand: PhoneInHand = PhoneInHand(),
++    ) : AutoCloseable {
+         val pages =
+-            FilmPages(time.director, engine, FilmMemory()) { name ->
++            FilmPages(session, engine, FilmMemory()) { name ->
+                 pictures += name
+                 Yard.pictures.of(AssetId(name))
+             }
+-        val services = ChatServices(time.director, pack(film, meta), Services(pages), EpisodeMedia)
+-        SessionPhoneHost(time.director, title, Nowhere, services) {}.use { host ->
+-            val screen = ChatPlugins.forTitle(title).first { it.kind == "chat" }
+-            filmPhone(font, dark, { Phone { screen.Screen(AppRoute(thread.host, thread.id), host) } }) {
+-                turn(10)
+-                time.advanceUntilIdle()
+-                turn(30)
+-                play()
+-            }
+-        }
++        val host =
++            SessionPhoneHost(session, title, Nowhere, ChatServices(session, pack, Services(pages), EpisodeMedia)) {}
++
++        fun next(ended: Boolean) = Phone(pack, hand.next(ended))
++
++        override fun close() = host.close()
+     }
+ 
+-    /** The phone around it. Without its window nothing is there, and the next one is built from what was [kept]. */
+     @Composable
+-    private fun Phone(content: @Composable () -> Unit) {
+-        if (!window) return
+-        registry = remember { SaveableStateRegistry(kept) { true } }
+-        CompositionLocalProvider(
+-            LocalSaveableStateRegistry provides registry,
+-            LocalGlass provides glass,
+-            content = content,
+-        )
+-    }
++    private fun Shown(phone: Phone) =
++        phone.hand.Around {
++            phone.pages.Kept()
++            val screen = remember { ChatPlugins.forTitle(title).first { it.kind == "chat" } }
++            CompositionLocalProvider(LocalGlass provides glass) {
++                screen.Screen(AppRoute(thread.host, thread.id), phone.host)
++            }
++        }
+ 
+-    /** Android takes the window away and makes a new one. */
+-    protected fun FilmPhone.turned() {
+-        kept = registry.performSave()
+-        window = false
++    /** The phone goes and another one comes: out of the settings, or, with [ended], in a new process. */
++    protected fun FilmPhone.comesAgain(ended: Boolean) {
++        val old = checkNotNull(phone)
++        val next = old.next(ended)
++        phone = null
+         turn(2)
+         assertTrue(page().isEmpty())
+-        window = true
++        old.close()
++        phone = next
+         turn(60)
+     }
+ 
++    private fun window() = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView
++
++    /** Whether he sees the page of a film. One that is laid aside is still open. */
++    protected fun seen(): Boolean = window()?.isVisible == true
++
+     /** What stands on the page of a film. Empty while none is open. */
+     protected fun page(): List<SemanticsNode> {
+-        val window = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window ?: return emptyList()
++        val window = window() ?: return emptyList()
+         val roots =
+-            window.decorView.allViews
++            window.allViews
+                 .filterIsInstance<RootForTest>()
+                 .toList()
+         return roots.onEach { it.measureAndLayoutForTest() }.flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
+@@ -208,6 +233,20 @@ internal abstract class FilmConversation {
+ 
+     protected fun button(name: String) = page().firstOrNull { it.said == name && SemanticsActions.OnClick in it.config }
+ 
++    protected fun says(words: String) = page().any { words in it.said || words in it.label }
++
++    /** The picture of the film that the strip points at. While a film runs the strip says no number, and the player knows it. */
++    protected fun stands(): Int {
++        val strip = page().single { SemanticsActions.SetProgress in it.config }
++        val said = strip.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo) ?: return player().frame()
++        return said.current.toInt()
++    }
++
++    private fun player() = checkNotNull(engine.at(ClipRole.MAIN))
++
++    /** The message whose film is open, seen or not. */
++    protected fun opened() = phone?.pages?.open
++
+     protected fun SemanticsNode.press() = assertTrue(checkNotNull(config[SemanticsActions.OnClick].action)())
+ 
+     protected fun FilmPhone.touched() {
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmKeptTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmKeptTest.kt
+new file mode 100644
+index 000000000..858c233e2
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmKeptTest.kt
+@@ -0,0 +1,87 @@
++package studio.surfaces
++
++import androidx.compose.ui.semantics.SemanticsProperties
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.media.video.api.PlaybackState
++
++/** The settings, the library or Android take the phone while a film is open in the conversation (decision 133). */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Frames of a made-up film.
++internal class FilmKeptTest : FilmConversation() {
++    /** Once through the settings, and twice in a new process: what was kept is kept again. */
++    @Test
++    fun aFilmThatRanIsOpenAtItsPlaceAndStands() =
++        conversation {
++            touched()
++            for (ended in listOf(false, true, true)) {
++                val left = stands()
++                assertEquals(PlaybackState.Playing, runs())
++                comesAgain(ended)
++                assertTrue("the film is gone", page().isNotEmpty())
++                val rests = runs()
++                assertTrue("$left, $rests", rests is PlaybackState.Paused && rests.frame in left..left + 2)
++                checkNotNull(button("Play")).press()
++                turn(30)
++            }
++        }
++
++    @Test
++    fun oneThatHeReadAsAListIsAListAndOneThatHeClosedIsClosed() =
++        conversation {
++            touched()
++            checkNotNull(button("See it as a list")).press()
++            for (ended in listOf(false, true)) {
++                comesAgain(ended)
++                val list = checkNotNull(button("See it as a list")) { "ended: $ended" }
++                assertEquals("ended: $ended", true, list.config[SemanticsProperties.Selected])
++            }
++            checkNotNull(button("Back")).press()
++            turn(60)
++            for (ended in listOf(false, true)) {
++                comesAgain(ended)
++                assertTrue("ended: $ended", page().isEmpty())
++            }
++        }
++
++    /** She sends the same film twice, and that is two moments of his evening (decision 133). */
++    @Test
++    fun theSameFilmInTwoMessagesHasTwoPlaces() {
++        twice = true
++        conversation {
++            val left = listOf(40, 20).mapIndexed { message, turns -> watches(message, turns) }
++            assertTrue("$left", left.first() > left.last() && left.last() > 0)
++            for (ended in listOf(false, true)) {
++                for (message in left.indices) {
++                    films()[message].press()
++                    turn(60)
++                    comesAgain(ended)
++                    assertEquals("message $message, ended: $ended", PlaybackState.Paused(left[message]), runs())
++                    checkNotNull(button("Back")).press()
++                    turn(60)
++                }
++            }
++        }
++    }
++
++    /** From its first picture, and he stops it after some [turns] of the screen. */
++    private fun FilmPhone.watches(
++        message: Int,
++        turns: Int,
++    ): Int {
++        films()[message].press()
++        turn(turns)
++        assertEquals("message $message", PlaybackState.Playing, runs())
++        checkNotNull(button("Pause")).press()
++        turn(5)
++        return stands().also {
++            checkNotNull(button("Back")).press()
++            turn(60)
++        }
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmPagesTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmPagesTest.kt
+index 90c464b43..5aeeff6c2 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/FilmPagesTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmPagesTest.kt
+@@ -153,6 +153,19 @@ internal class FilmPagesTest {
+             assertEquals(77, checkNotNull(main).frame())
+         }
+ 
++    /** The phone may be ended while his film lies over the question about it. */
++    @Test
++    fun aFilmOverItsQuestionIsTheOneThatIsAskedWhereItStands() =
++        visit { _, _ ->
++            tool = true
++            turn(5)
++            open = true
++            turn(30)
++            val frame = checkNotNull(main).frame()
++            assertTrue("$frame", frame > 5)
++            assertEquals(frame, memory.places[Yard.film.id].frame)
++        }
++
+     /** The settings bring a new phone. Whoever keeps the memory keeps his place. */
+     @Test
+     fun aNewPhoneWithTheSameMemoryFindsThePlace() =
+@@ -177,7 +190,7 @@ internal class FilmPagesTest {
+             turn(3)
+             checkNotNull(main).fail("NO_FILE")
+             turn(120)
+-            assertTrue(says("This phone shows pictures in place of the film"))
++            assertTrue(says("The film did not run. These are pictures from it"))
+             assertTrue(says("The gate is open."))
+         }
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmVisitTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmVisitTest.kt
+index ccdb08875..e42b6245d 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/FilmVisitTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmVisitTest.kt
+@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.core.graphics.Insets
+ import androidx.core.view.WindowInsetsCompat
+ import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
+ import org.junit.Assert.assertNull
+ import org.junit.Assert.assertTrue
+ import org.junit.Test
+@@ -77,8 +78,10 @@ internal class FilmVisitTest : FilmConversation() {
+             assertTrue("$stop", stop.bottom <= 640 - 48)
+         }
+ 
++    /** The evening is over, and nothing lies over its end. */
+     @Test
+-    fun aLockOfTheStoryTakesTheFilmAway() =
++    fun theEndOfTheEveningTakesTheFilmAway() {
++        lockEnds = true
+         conversation {
+             sends()
+             touched()
+@@ -87,10 +90,38 @@ internal class FilmVisitTest : FilmConversation() {
+                 settle()
+                 turn(30)
+             }
+-            assertTrue(session.state.value.director.locked)
++            assertNull(opened())
+             assertTrue("${page().map { it.said }}", page().isEmpty())
+             assertNull(engine.at(ClipRole.MAIN))
+         }
++    }
++
++    /** Under the lock nobody sees it or hears it, and behind it the film stands where it was. */
++    @Test
++    fun aLockOfTheStoryLaysTheFilmAsideAndNothingRunsByItself() =
++        conversation {
++            sends()
++            touched()
++            assertEquals(PlaybackState.Playing, runs())
++            session.intent(Intent.Play(Input.Send))
++            repeat(3) {
++                settle()
++                turn(30)
++            }
++            assertTrue(session.state.value.director.locked)
++            val rests = runs()
++            assertTrue("$rests, ${opened()}", rests is PlaybackState.Paused && rests.frame > 0)
++            assertFalse("he sees it over the lock", seen())
++            session.intent(Intent.Unlock())
++            settle()
++            turn(60)
++            assertFalse(session.state.value.director.locked)
++            assertTrue("the film is gone", seen())
++            assertEquals(rests, runs())
++            checkNotNull(button("Play")).press()
++            turn(5)
++            assertEquals(PlaybackState.Playing, runs())
++        }
+ 
+     /** He turns the phone while he watches. The film is there again where it was, and nothing runs that he has not touched. */
+     @Test
+@@ -100,7 +131,7 @@ internal class FilmVisitTest : FilmConversation() {
+             checkNotNull(button("Pause")).press()
+             turn(2)
+             val left = checkNotNull(engine.at(ClipRole.MAIN)).frame()
+-            turned()
++            comesAgain(ended = true)
+             assertTrue("the film is gone", page().isNotEmpty())
+             assertEquals(PlaybackState.Paused(left), runs())
+         }
+@@ -113,7 +144,7 @@ internal class FilmVisitTest : FilmConversation() {
+             val first = checkNotNull(engine.at(ClipRole.MAIN))
+             first.fail("NO_FILE")
+             turn(120)
+-            assertTrue("${page().map { it.label }}", page().any { "This phone shows pictures" in it.label })
++            assertTrue("${page().map { it.label }}", says("The film did not run. These are pictures from it"))
+             checkNotNull(button("Back")).press()
+             turn(60)
+             assertTrue(page().isEmpty())
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/PhoneInHand.kt b/surfaces/src/test/kotlin/studio/surfaces/PhoneInHand.kt
+new file mode 100644
+index 000000000..c99e1cb3c
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/PhoneInHand.kt
+@@ -0,0 +1,30 @@
++package studio.surfaces
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.key
++import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
++import androidx.compose.runtime.saveable.SaveableStateRegistry
++import studio.ui.phone.shell.LocalToolMemory
++import studio.ui.phone.shell.ToolMemory
++
++/** What the app holds above a phone, and what Android has [kept] of the process before this one. */
++internal class PhoneInHand(
++    kept: Map<String, List<Any?>>? = null,
++    private val tools: ToolMemory = ToolMemory(),
++) {
++    private val saved = SaveableStateRegistry(kept) { true }
++
++    /** The settings take the phone and leave the [tools]. Of an app that was [ended] there is only what was saved. */
++    fun next(ended: Boolean) = if (ended) PhoneInHand(saved.performSave()) else PhoneInHand(tools = tools)
++
++    /** Its key is another one each time, as the count of the playbacks is above the real one. */
++    @Composable
++    fun Around(phone: @Composable () -> Unit) =
++        key(this) {
++            CompositionLocalProvider(LocalSaveableStateRegistry provides saved, LocalToolMemory provides tools) {
++                tools.SavedWithTheActivity()
++                phone()
++            }
++        }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/QuestionKeptTest.kt b/surfaces/src/test/kotlin/studio/surfaces/QuestionKeptTest.kt
+new file mode 100644
+index 000000000..cff41502a
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/QuestionKeptTest.kt
+@@ -0,0 +1,264 @@
++package studio.surfaces
++
++import android.os.SystemClock
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import kotlinx.serialization.json.JsonObject
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.session.Intent
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.media.video.fake.FakeVideoEngine
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.SpanTarget
++import studio.script.model.ir.Stretch
++import studio.script.model.ir.Target
++import studio.script.model.story.FilmTable
++import studio.script.model.story.WallTable
++import studio.surfaces.film.FilmMemory
++import studio.surfaces.film.FilmPages
++import studio.surfaces.film.FilmPlugin
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
++import studio.ui.phone.plugin.SurfaceRequest
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** What he has marked for a question, in a film and on a wall, when the settings or Android take the phone. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Frames of a made-up film and minutes of an invented wall.
++internal class QuestionKeptTest {
++    private val engine = FakeVideoEngine(SystemClock::uptimeMillis, 0)
++    private var phone by mutableStateOf<PhoneInHand?>(PhoneInHand())
++    private var memory: FilmMemory? = null
++
++    @Test
++    fun halfAStretchInAFilmWaitsForItsOtherEnd() {
++        val ask = Asked("film(yard)", "How long?", right(Stretch(Yard.film.id, 70, 90)))
++        asked(FilmTable(listOf(Yard.film)), listOf(ask)) { _, _ ->
++            assertTrue(checkNotNull(strip().config[SemanticsActions.SetProgress].action)(77f))
++            turn(2)
++            press("From here")
++            assertTrue(checkNotNull(strip().config[SemanticsActions.SetProgress].action)(90f))
++            turn(2)
++            val marked = state("From here")
++            assertTrue(marked.isNotEmpty())
++            for (ended in listOf(false, true, true)) {
++                comesAgain(ended)
++                val at = strip().config[SemanticsProperties.ProgressBarRangeInfo].current
++                assertEquals(90f to marked, at to state("From here"), "ended: $ended")
++            }
++        }
++    }
++
++    /** Each time he sets the clock a little further. What stands there is the last of it and not the first. */
++    @Test
++    fun aWallKeepsItsClocksItsLineItsHoleAndTheCameraInFront() =
++        asked(WallSample.films, walls, table) { _, _ ->
++            tap(lane("Stairs").boundsInRoot.center)
++            press("The next movement")
++            for ((minutes, ended) in listOf(1 to false, 2 to true, 3 to true)) {
++                minuteBack()
++                val line = line()
++                comesAgain(ended)
++                assertEquals("$minutes min 00 s back" to "Stairs", clock() to front(), "ended: $ended")
++                assertEquals(line, line(), "ended: $ended")
++            }
++            minuteBack()
++            hole().activate()
++            turn()
++            for (ended in listOf(false, true)) {
++                comesAgain(ended)
++                assertEquals(true, hole().config[SemanticsProperties.Selected], "ended: $ended")
++            }
++        }
++
++    /** The app was ended before the next question came. It is about the same wall, and the last one is about another. */
++    @Test
++    fun aClockThatWasSetRightStaysRightAtTheNextQuestionAboutThisWallAndNoOther() =
++        asked(WallSample.films, walls, table) { session, settle ->
++            repeat(4) { minuteBack() }
++            tap(lane("Stairs").boundsInRoot.center)
++            for ((question, clock) in listOf(4 to "Yard", 0 to "Yard").withIndex()) {
++                comesAgain(ended = true) {
++                    session.intent(Intent.Play(Input.Submit(question, gap.copy(lane = "north"))))
++                    settle()
++                }
++                val set = if (clock.first == 0) "" else "${clock.first} min 00 s back"
++                assertEquals(set to clock.second, clock() to front(), "after question $question")
++            }
++        }
++
++    /** The settings leave it, Android writes it down, and of an app that he swiped away only the save of the story is left. */
++    @Test
++    fun hisWayFromCameraToCameraOutlivesTheSettingsAndTheApp() =
++        asked(WallSample.films, walls, table) { _, _ ->
++            for (end in PhoneEnd.entries) {
++                minuteBack()
++                val set = clock()
++                val left =
++                    listOf("Door" to "Stairs", "Upstairs" to "Corridor").map { (exit, camera) ->
++                        press("Way out: $exit")
++                        val stood = front() to place()
++                        press("Look in $camera")
++                        turn(SEEN)
++                        stood
++                    }
++                assertEquals("Yard" to "Stairs", left.first().first to left.last().first)
++                comesAgain(end)
++                assertEquals(set to "Corridor", clock() to front(), "$end")
++                for (stood in left.reversed()) {
++                    press("Take off the last")
++                    assertEquals(stood, front() to place(), "$end")
++                }
++                assertTrue(nodes().none { it.said == "Take off the last" }, "$end: there is more of a way than he went")
++            }
++        }
++
++    /** A way that he has given up does not come back, and one of an answered question is not the way of the next. */
++    @Test
++    fun aWayThatHeTookBackIsNotThereAgain() =
++        asked(WallSample.films, walls, table) { session, settle ->
++            press("Way out: Door")
++            press("Look in Gate")
++            turn(SEEN)
++            press("Take off the last")
++            turn(SEEN)
++            for (end in PhoneEnd.entries) {
++                comesAgain(end)
++                assertEquals("Yard", front(), "$end")
++                assertTrue(nodes().none { it.said == "Take off the last" }, "$end")
++            }
++            press("Way out: Door")
++            press("Look in Gate")
++            turn(SEEN)
++            comesAgain(PhoneEnd.SWIPED) {
++                session.intent(Intent.Play(Input.Submit(0, gap)))
++                settle()
++            }
++            assertTrue(nodes().none { it.said == "Take off the last" }, "the next question begins with his way")
++        }
++
++    private enum class PhoneEnd { SETTINGS, ENDED, SWIPED }
++
++    private fun FilmPhone.comesAgain(
++        end: PhoneEnd,
++        meanwhile: () -> Unit = {},
++    ) = when (end) {
++        PhoneEnd.SETTINGS -> comesAgain(ended = false, meanwhile)
++        PhoneEnd.ENDED -> comesAgain(ended = true, meanwhile)
++        PhoneEnd.SWIPED -> comesAgain(PhoneInHand(), meanwhile)
++    }
++
++    private fun FilmPhone.comesAgain(
++        ended: Boolean,
++        meanwhile: () -> Unit = {},
++    ) = comesAgain(checkNotNull(phone).next(ended), meanwhile)
++
++    private fun FilmPhone.comesAgain(
++        next: PhoneInHand,
++        meanwhile: () -> Unit,
++    ) {
++        phone = null
++        turn(2)
++        meanwhile()
++        phone = next
++        turn(10)
++    }
++
++    private fun FilmPhone.strip() = nodes().single { SemanticsActions.SetProgress in it.config }
++
++    private fun FilmPhone.press(label: String) = tap(nodes().single { it.said == label }.boundsInRoot.center)
++
++    private fun FilmPhone.state(label: String) =
++        nodes().single { it.said == label }.config.getOrNull(SemanticsProperties.StateDescription).orEmpty()
++
++    private fun FilmPhone.lane(name: String) =
++        nodes().single { it.config.getOrNull(SemanticsProperties.Selected) != null && name in it.said }
++
++    private fun FilmPhone.clock() = lane("Gate").config.getOrNull(SemanticsProperties.StateDescription).orEmpty()
++
++    private fun FilmPhone.front() =
++        listOf("Yard", "Stairs", "Corridor", "Gate").single { lane(it).config[SemanticsProperties.Selected] }
++
++    private fun FilmPhone.minuteBack() {
++        val moves = lane("Gate").config[SemanticsActions.CustomActions]
++        assertTrue(moves.single { it.label == "1 min 00 s back" }.action())
++        turn()
++    }
++
++    private fun FilmPhone.hole() = nodes().single { "no camera has a picture" in it.said && it.clickable }
++
++    /** Where the one line of the wall stands is only drawn. So it is read from what the wall says of itself. */
++    private fun line() = checkNotNull(memory).save().last().toString()
++
++    private fun place(): Any? = ((checkNotNull(memory).save().last() as Map<*, *>).values.last() as List<*>)[3]
++
++    private fun asked(
++        films: FilmTable,
++        asks: List<Asked>,
++        tables: Map<String, JsonObject> = emptyMap(),
++        play: FilmPhone.(TitleSession, () -> Unit) -> Unit,
++    ) = AskedTitle.session(films, asks, tables).use { time ->
++        filmPhone(content = { phone?.Around { Question(time.director) } }) {
++            play(time.director, time::advanceUntilIdle)
++        }
++    }
++
++    /** Everything of it is as old as the phone. */
++    @Composable
++    private fun Question(session: TitleSession) {
++        val pages =
++            remember {
++                val fresh = FilmMemory().also { memory = it }
++                FilmPages(session, engine, fresh) { null }
++            }
++        val tool = remember { FilmPlugin(pages, nobody) }
++        pages.Kept()
++        val frame by session.state.collectAsState()
++        frame.interaction?.let { tool.Surface(SurfaceRequest("film", it), quiet) }
++    }
++
++    private val quiet =
++        object : SurfaceHost<Target> {
++            override fun submit(target: Target) = Unit
++
++            override fun choose(optionIndex: Int) = Unit
++
++            override fun dismiss() = Unit
++        }
++
++    private val nobody =
++        object : SurfacePlugin {
++            override val kind = "card"
++
++            @Composable
++            override fun Surface(
++                request: SurfaceRequest,
++                host: SurfaceHost<Target>,
++            ) = error("the list was asked for")
++        }
++
++    private companion object {
++        /** Until whoever comes into a camera has gone through its picture. */
++        const val SEEN = 800
++        val north = WallSample.wrong().wall
++        val gap = north.span.starts.let { SpanTarget(it + 15, it + 18, "north") }
++        val walls = listOf("north", "north", "south").map { Asked("wall($it)", "And here?", right(gap.copy(lane = it))) }
++        val table = mapOf("walls" to WallTable.TABLE.encode(WallTable(listOf(north, north.copy(id = "south")))))
++
++        fun right(answer: Target) = OptionDef("This", result = ChoiceResult.RIGHT, targets = listOf(answer))
++    }
++}
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt b/ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt
+index 9deab3fbb..dd47ce0ea 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt
+@@ -45,19 +45,26 @@ public class Glass(
+     /** A call stands in front. */
+     public var called: Boolean by mutableStateOf(false)
+         internal set
+-    private val covered get() = pages > NOBODY && !called
++
++    /** A page of his own lies between him and the phone. */
++    public val covered: Boolean get() = pages > NOBODY && !called
+ 
+     /**
+      * The page around this lies over the phone. While the answer is true a call or the lock stands in front, and nobody may
+      * see, hear or touch the page: draw it inside a [GlassPage]. It has to [close] with the evening, and when a question
+-     * comes that opens a tool by itself. Whoever leaves the title takes the phone away and closes nothing in it.
++     * comes that opens a tool by itself, unless it is [about] this page. Whoever leaves the title takes the phone away and
++     * closes nothing in it.
+      */
+     @Composable
+-    public fun Covered(close: () -> Unit): Boolean {
++    public fun Covered(
++        about: () -> Boolean = { false },
++        close: () -> Unit,
++    ): Boolean {
+         val state = owner.state.collectAsState()
+         val known = remember(this) { state.value.tool() }
++        val asks by rememberUpdatedState(about)
+         val stays by remember(this) {
+-            derivedStateOf { state.value.run { status in open && (tool() ?: known) == known } }
++            derivedStateOf { state.value.run { status in open && ((tool() ?: known) == known || asks()) } }
+         }
+         val leave by rememberUpdatedState(close)
+         LaunchedEffect(stays) { if (!stays) leave() }
+@@ -86,14 +93,15 @@ private fun SessionState.tool(): Int? = interaction?.takeIf { it.present == Pres
+ /** Null where no phone is played, such as in a picture of one page. */
+ public val LocalGlass: ProvidableCompositionLocal<Glass?> = staticCompositionLocalOf { null }
+ 
+-/** The one way to a window of its own over the phone. */
++/** The one way to a window of its own over the phone. A question [about] what it shows does not close it. */
+ @Composable
+ public fun GlassWindow(
+     close: () -> Unit,
+     properties: DialogProperties = DialogProperties(),
++    about: () -> Boolean = { false },
+     page: @Composable () -> Unit,
+ ) {
+-    val aside = LocalGlass.current?.Covered(close) == true
++    val aside = LocalGlass.current?.Covered(about, close) == true
+     Dialog(close, properties) {
+         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+         SideEffect { window?.decorView?.visibility = if (aside) View.GONE else View.VISIBLE }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/FilmDoor.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/FilmDoor.kt
+index 9ec9625c2..e17c05b6d 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/FilmDoor.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/FilmDoor.kt
+@@ -11,6 +11,9 @@ import studio.kernel.ThreadId
+  */
+ @Stable
+ public interface FilmDoor {
++    /** The message whose film lies open over its conversation. Kept with his places, so an ended phone opens it again. */
++    public var open: OpenFilm?
++
+     /** Width over height of the film. Null: this message brought none that can be shown. */
+     public fun shape(
+         thread: ThreadId,
+@@ -37,6 +40,12 @@ public interface FilmDoor {
+     )
+ }
+ 
++/** The film that the message [seq] brought. */
++public data class OpenFilm(
++    val thread: ThreadId,
++    val seq: Int,
++)
++
+ /** Hosts that can open a film include this capability in PhoneHost.services. Null or missing: its message stays a line. */
+ public interface FilmServices {
+     public val films: FilmDoor?
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
+index 2dd682c96..2d709a9a4 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
+@@ -35,6 +35,7 @@ import studio.ui.kit.components.PrimaryButton
+ import studio.ui.kit.components.QuietButton
+ import studio.ui.phone.call.LocalCallPlace
+ import studio.ui.phone.examine.LocalShutPhone
++import studio.ui.phone.glass.LocalGlass
+ import studio.ui.phone.plugin.AppRoute
+ import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
+ 
+@@ -76,6 +77,8 @@ internal fun installedQuestion(
+     seen.keeps(prompt, state)
+     // Under an open call nobody would see it, and it would take the first Back away from the call.
+     val covered = shut || LocalCallPlace.current?.open == true
++    // Whoever looks at a page of his own finds the question at the top when he comes back, and his line where it was.
++    if (LocalGlass.current?.covered == true) SideEffect(dismiss)
+     val fresh =
+         prompt?.takeIf { !covered && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
+     val intro = toIntroduce(fresh, state.current, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt
+index fe78694cf..839404e43 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ShellLayers.kt
+@@ -28,6 +28,8 @@ import studio.kernel.ThreadId
+ import studio.ui.kit.layout.PhoneFrame
+ import studio.ui.kit.layout.safeBottom
+ import studio.ui.kit.layout.safeTop
++import studio.ui.phone.glass.GlassPage
++import studio.ui.phone.glass.LocalGlass
+ import studio.ui.phone.scene.withDirector
+ 
+ @Composable
+@@ -125,10 +127,19 @@ private fun <R> shellPage(
+         slots.lock()
+         return
+     }
+-    if (state.modal?.coversContext != true) {
+-        if (state.scene != null) slots.scene(state.scene) else slots.desktop(state.current as? PhoneRoute.App)
++    underCall {
++        if (state.modal?.coversContext != true) {
++            if (state.scene != null) slots.scene(state.scene) else slots.desktop(state.current as? PhoneRoute.App)
++        }
++        state.overlay?.let { slots.overlay(it) }
+     }
+-    state.overlay?.let { slots.overlay(it) }
++}
++
++/** What runs on a page or in a tool rests while a call stands in front, whether it can be heard or not (decision 139). */
++@Composable
++private fun underCall(page: @Composable () -> Unit) {
++    val glass = LocalGlass.current ?: return page()
++    GlassPage(glass.called, page)
+ }
+ 
+ @Stable
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/CallErrandTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/CallErrandTest.kt
+index 0359081e4..4cda568c1 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/CallErrandTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/CallErrandTest.kt
+@@ -103,6 +103,19 @@ internal class CallErrandTest {
+             assertEquals(before, story())
+         }
+ 
++    /** A tape without a sound does not hear that the call has come back to the front (decision 139). */
++    @Test
++    fun whatRunsInTheToolRestsWhileTheCallStandsInFront() =
++        asked {
++            tapChip(LOOK)
++            assertTrue(TAPE_RUNS in view.shellText())
++            tapChip()
++            assertEquals(listOf(CALL_ROOM), shown())
++            assertFalse(TAPE_RUNS in view.shellText(), "It runs on behind the call")
++            press()
++            assertFalse(TAPE_RUNS in view.shellText(), "Nobody has touched it")
++        }
++
+     /** He puts the tool away and walks through his phone. The question is still hers, and so is the call. */
+     @Test
+     fun whoeverPutsTheToolAwayIsStillOnHisErrand() =
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt b/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt
+index 41a5fec07..eeae380e5 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt
+@@ -7,10 +7,13 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.semantics.SemanticsActions
++import androidx.lifecycle.Lifecycle
++import androidx.lifecycle.compose.LifecycleEventEffect
+ import kotlinx.serialization.json.JsonObject
+ import org.robolectric.android.controller.ActivityController
+ import studio.engine.session.CallState
+@@ -54,6 +57,7 @@ internal const val OPEN_CHAT = "Conversation"
+ internal const val TAPE_STOPS = "It stops here"
+ internal const val TAPE_WRONG = "It never stops"
+ internal const val TAPE_MARK = "Marks:"
++internal const val TAPE_RUNS = "It runs"
+ private const val FIRST = 0
+ private const val TURNS = 6
+ private const val FRAMES = 4
+@@ -212,7 +216,10 @@ private object Tape : SurfacePlugin {
+         host: SurfaceHost<Target>,
+     ) {
+         var marks by remember { mutableIntStateOf(FIRST) }
++        var runs by remember { mutableStateOf(true) }
++        LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { runs = false }
+         Column {
++            if (runs) BasicText(TAPE_RUNS)
+             Pressable({ host.choose(FIRST) }, description = TAPE_STOPS) { BasicText(TAPE_STOPS) }
+             Pressable({ host.choose(FIRST.inc()) }, description = TAPE_WRONG) { BasicText(TAPE_WRONG) }
+             Pressable({ marks++ }, description = "$TAPE_MARK $marks") { BasicText(TAPE_MARK) }

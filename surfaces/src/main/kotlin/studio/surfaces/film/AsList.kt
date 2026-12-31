@@ -24,7 +24,8 @@ import studio.ui.kit.components.Pressable
 /** Whether films and walls are read as lists. One for the whole phone: who needs it needs it at the next question. */
 @Stable
 internal class AsList {
-    private var chosen by mutableStateOf<Boolean?>(null)
+    /** Null while he has not chosen. */
+    var chosen: Boolean? by mutableStateOf(null)
 
     /** Without a choice a page opens with it for whoever has the screen read to them. */
     @Composable
@@ -32,10 +33,6 @@ internal class AsList {
         val reader = LocalContext.current.getSystemService(AccessibilityManager::class.java)
         val listens = remember(reader) { reader?.isTouchExplorationEnabled == true }
         return chosen ?: listens
-    }
-
-    fun show(open: Boolean) {
-        chosen = open
     }
 }
 
@@ -50,7 +47,7 @@ internal fun ListButton(list: AsList) {
     val open = list.open()
     val color = if (open) Studio.colors.accent else Studio.colors.onSurfaceHigh
     Pressable(
-        { list.show(!open) },
+        { list.chosen = !open },
         Modifier.semantics { selected = open },
         description = Studio.lexicon.text(P54Words.LIST),
     ) {

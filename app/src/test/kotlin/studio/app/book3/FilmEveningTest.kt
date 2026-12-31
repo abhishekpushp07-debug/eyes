@@ -34,18 +34,24 @@ internal class FilmEveningTest {
     fun aFilmOpensOnItsPosterMovesAndTakesTheMoment() = frames.filmEvening { aMoment() }
 
     @Test
-    fun everyQuestionAboutAFilmAndAWallCanBeAnswered() =
-        frames.filmEvening {
-            aMoment()
-            aStretch()
-            aThing()
-            aThingInTwoTakes()
-            aHole()
-            aWay()
-            reachDecision()
-            val told = told()
-            for (right in RIGHT) assertTrue(right in told, "\"$right\" is not in $told")
-        }
+    fun everyQuestionAboutAFilmAndAWallCanBeAnswered() = frames.filmEvening { answersAll() }
+
+    /** Nobody may stand still because his phone is small and his letters are large. */
+    @Test
+    @Config(qualifiers = "w360dp-h568dp-mdpi", fontScale = 2f)
+    fun everyQuestionCanBeAnsweredOnTheSmallestPhoneWithTheLargestLetters() = frames.filmEvening { answersAll() }
+
+    private fun SlicePlayer.answersAll() {
+        aMoment()
+        aStretch()
+        aThing()
+        aThingInTwoTakes()
+        aHole()
+        aWay()
+        reachDecision()
+        val told = told()
+        for (right in RIGHT) assertTrue(right in told, "\"$right\" is not in $told")
+    }
 
     /** The first film. It stands on its poster, and once there is a window for it, it moves. */
     private fun SlicePlayer.aMoment() {

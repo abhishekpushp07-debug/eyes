@@ -1,9 +1,11 @@
 package studio.surfaces.film
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -20,11 +22,11 @@ import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.kernel.AssetId
 import studio.media.video.api.ClipRef
-import studio.media.video.api.PlaybackState
 import studio.media.video.api.VideoEngine
 import studio.script.model.ir.Target
 import studio.script.model.story.FilmDef
 import studio.script.model.story.WallClock
+import studio.surfaces.bench.goesOn
 import studio.surfaces.wall.WallAnswers
 import studio.surfaces.wall.WallPage
 import studio.surfaces.wall.rememberWallLook
@@ -35,7 +37,7 @@ import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
 
-/** One tool for films and for walls. Without a film that can be shown, [fallback] asks the same question. */
+/** One tool for films and for walls. When there is no film to speak of, [fallback] asks the same question. */
 public class FilmPlugin(
     private val pages: FilmPages,
     private val fallback: SurfacePlugin,
@@ -75,8 +77,8 @@ public class FilmPlugin(
                     Wall(wall, asked, give)
                 }
 
-                question != null && films.isNotEmpty() -> {
-                    key(films.map { it.id }) { Films(question, asked, give) { fallback.Surface(request, host) } }
+                question != null && films.isNotEmpty() && films.all(FilmDef::runs) -> {
+                    key(films.map { it.id }) { Films(question, asked, give) }
                 }
 
                 question != null || frame.decisionContext != null -> {
@@ -91,21 +93,18 @@ public class FilmPlugin(
         question: FilmQuestion,
         asked: InteractionView,
         give: (Target) -> Unit,
-        broken: @Composable () -> Unit,
     ) {
         val films = question.films
         val film = films.first()
-        val playback =
-            remember(engine) {
-                if (films.size > ONE) BothTakes(engine, film, films.last()) else engine.open(film.clip())
-            }
-        DisposableEffect(playback) { onDispose(playback::close) }
-        val state by playback.state.collectAsState()
-        if (state is PlaybackState.Failed) return broken()
-        val page = rememberFilmPage(playback, film, pages.memory.places)
+        val shown =
+            pages.shown(film) { if (films.size > ONE) BothTakes(it, film, films.last()) else it.open(film.clip()) }
+        val page = rememberFilmPage(shown.playback, film, pages.memory.places)
         val answer = remember(page, question.asks, asked.index) { FilmAnswer(page, question.asks, asked.index) }
         pages.Pictured(remember(films) { films.flatMap(FilmDef::stills) }) {
-            FilmPage(page, answer = answer, above = { Question(asked.prompt) }) { FilmAnswerBar(answer, give) }
+            FilmPage(page, answer = answer, trouble = shown.trouble(), above = { Question(asked.prompt) }) {
+                FilmAnswerBar(answer, give)
+                shown.Again()
+            }
         }
     }
 
@@ -132,9 +131,13 @@ private class OpenQuestion {
 
 @Composable
 private fun Question(words: String) {
+    val scroll = remember(words) { ScrollState(TOP) }
     Text(
         words,
-        Modifier.padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4),
+        Modifier
+            .goesOn(scroll)
+            .verticalScroll(scroll)
+            .padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4),
         style = Studio.type.body,
     )
 }
@@ -152,3 +155,4 @@ private fun WallClock.stills(): List<AssetId> =
     ).distinct()
 
 private const val ONE = 1
+private const val TOP = 0

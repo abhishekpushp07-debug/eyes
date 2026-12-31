@@ -39,10 +39,17 @@ internal object P54Wiring : PhaseWiring {
     /** Without a player nothing is installed, and the card asks. A film that fails later is asked by the same card. */
     override fun tools(at: PlayingTitle): List<SurfacePlugin> = listOfNotNull(at.films?.let { FilmPlugin(it, at.card) })
 
-    /**
-     * The films of this phone, for the tool and for the conversation. The memory is as old as the phone and goes with
-     * it to the settings: its home is the ToolMemory of the shell (decision 133), and then it is handed in from there.
-     */
+    /** The films stand where he left them, whatever took the phone away. */
+    @Composable
+    override fun Around(
+        at: PlayingTitle,
+        content: @Composable () -> Unit,
+    ) {
+        at.films?.Kept()
+        content()
+    }
+
+    /** The films of this phone, for the tool and for the conversation. */
     fun films(at: PlayingTitle): FilmPages? {
         val media = at.tools.media ?: return null
         val video = media.video ?: return null

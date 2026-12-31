@@ -1,4 +1,4 @@
-applies clean on 36a33ab2f: tail -n +2 <this file> | git apply   from s04-c b1ee715ac. K2 engine green, K2 phone part never compiled, K1 test half green, K3 K4 K6 drafts
+base c62483470, applies on joined 5a3d0f29a too: tail -n +2 <this file> | git apply   K2 without S02's half (K1). Ran on it, 30 Dec 12:17: engine 1,824 (1 red, K1's own, S02's now), panel 104/0, surfaces 61 with 1 red (GrowingCardTest.theThirdMiss...), the phone's code compiles; GrowingListTest.kt:86,98 does not (TitleSession.journal is internal), so no test of :ui:phone ran. K3 K4 K6 are drafts under s04-tools/c
 diff --git a/docs/bindings/films.md b/docs/bindings/films.md
 index b195ffc10..9f0042666 100644
 --- a/docs/bindings/films.md
@@ -11,21 +11,6 @@ index b195ffc10..9f0042666 100644
  
  | Answer | What the player does |
  |---|---|
-diff --git a/docs/bindings/targets.md b/docs/bindings/targets.md
-index ace4a7f5a..ca309355f 100644
---- a/docs/bindings/targets.md
-+++ b/docs/bindings/targets.md
-@@ -45,7 +45,8 @@ must exist, and so must the file or picture of `detail`. A clip or recording of
- yet warns at its line and stops a release. Not checked yet, so read them twice: the thing in the clip (`door`), the line of the
- panel (`made`), `post` and `comment`, and whether a paper has that many lines. No table of films or feeds is read yet.
- 
--**In an update** write a new answer below the ones that stand there already. A game that is running remembers by its place in the list what the
--player handed in; which option he took stays true in any case.
-+**In an update** an answer may lie elsewhere: a film that is cut again, an hour that was put right, one more way to say it. Whoever answered
-+before keeps the option he took, and what he missed stays a miss. That goes by the place of the option in the question, so leave the options in
-+their order; one more or one less begins the episode anew. Of an option with several things a running game also remembers which one he handed in.
- 
- **For a crew.** A new answer is one `TargetHead(example, function)` in `bind/TargetHeads.kt`, the function in your own file, and its row here.
 diff --git a/docs/book3/wip/s04-tools/c/k2-breaks.py b/docs/book3/wip/s04-tools/c/k2-breaks.py
 new file mode 100644
 index 000000000..22408d07e
@@ -694,6 +679,20 @@ index 000000000..14990a803
 +    }
 +
 +    /** Three misses open the list, and there every option"""))
+diff --git a/engine/api/engine.api b/engine/api/engine.api
+index 87048310d..9cfacba59 100644
+--- a/engine/api/engine.api
++++ b/engine/api/engine.api
+@@ -1957,7 +1957,9 @@ public final class studio/engine/query/InteractionView {
+ 	public final fun getRoams ()Z
+ 	public final fun getTool ()Ljava/lang/String;
+ 	public fun hashCode ()I
++	public final fun lists (I)Z
+ 	public fun toString ()Ljava/lang/String;
++	public final fun with (Ljava/util/List;)Lstudio/engine/query/InteractionView;
+ }
+ 
+ public final class studio/engine/query/InteractionView$ArgumentView {
 diff --git a/engine/src/main/kotlin/studio/engine/query/ComparisonFeedback.kt b/engine/src/main/kotlin/studio/engine/query/ComparisonFeedback.kt
 index 203479c35..51f9bae1b 100644
 --- a/engine/src/main/kotlin/studio/engine/query/ComparisonFeedback.kt
@@ -709,7 +708,7 @@ index 203479c35..51f9bae1b 100644
      tried: Set<Int>,
  ): PersistentList<OptionView> {
 diff --git a/engine/src/main/kotlin/studio/engine/query/InteractionView.kt b/engine/src/main/kotlin/studio/engine/query/InteractionView.kt
-index 71d1748cc..0603fd246 100644
+index 5033f3b5f..f568471af 100644
 --- a/engine/src/main/kotlin/studio/engine/query/InteractionView.kt
 +++ b/engine/src/main/kotlin/studio/engine/query/InteractionView.kt
 @@ -3,8 +3,6 @@ package studio.engine.query
@@ -731,15 +730,15 @@ index 71d1748cc..0603fd246 100644
  import studio.engine.world.Ctx
  import studio.engine.world.World
  import studio.kernel.PinId
-@@ -27,7 +23,6 @@ import studio.kernel.ThreadId
+@@ -28,7 +24,6 @@ import studio.script.model.ir.CommentTarget
  import studio.script.model.ir.DetailTarget
  import studio.script.model.ir.EpisodePack
  import studio.script.model.ir.InfoTarget
 -import studio.script.model.ir.InteractionDef
  import studio.script.model.ir.LogRowTarget
  import studio.script.model.ir.OpContext
- import studio.script.model.ir.Resolution
-@@ -62,6 +57,18 @@ public data class InteractionView(
+ import studio.script.model.ir.PostTarget
+@@ -64,6 +59,18 @@ public data class InteractionView(
      /** The tool stays open while the player fetches things from other apps. */
      public val roams: Boolean get() = tool in ToolKinds.roaming
  
@@ -755,10 +754,10 @@ index 71d1748cc..0603fd246 100644
 +        return if (more.isEmpty()) this else copy(options = options.addingAll(more))
 +    }
 +
-     /** Clock controls reveal the accepted shapes, never the expected row or endpoints. */
-     public class ClockInputs internal constructor(
-         public val rows: Boolean,
-@@ -151,30 +158,6 @@ public fun World.interactionView(
+     /** The tool is asked in a room and answered there. For every other one the scene gives way to his phone. */
+     public val inRoom: Boolean get() = tool in ToolKinds.inRoom
+ 
+@@ -158,30 +165,6 @@ public fun World.interactionView(
      )
  }
  
@@ -829,217 +828,6 @@ index 000000000..0171ec222
 +/** Only message search needs a revealed row lookup before exposing a fallback label. */
 +private fun InteractionDef.messageSearch(): Boolean =
 +    tool == "search" && options.any { option -> option.targets.any { it is Target.Message } }
-diff --git a/engine/src/test/kotlin/studio/engine/FilmCutAgainTest.kt b/engine/src/test/kotlin/studio/engine/FilmCutAgainTest.kt
-new file mode 100644
-index 000000000..ac66960c1
---- /dev/null
-+++ b/engine/src/test/kotlin/studio/engine/FilmCutAgainTest.kt
-@@ -0,0 +1,205 @@
-+package studio.engine
-+
-+import studio.engine.director.DirectorSnapshot
-+import studio.engine.save.AtomicStore
-+import studio.engine.save.CurrentEpisode
-+import studio.engine.save.SaveFile
-+import studio.engine.session.SessionStatus
-+import studio.engine.vm.Input
-+import studio.engine.vm.Journal
-+import studio.engine.vm.Vm
-+import studio.engine.vm.WorldHash
-+import studio.engine.world.World
-+import studio.kernel.AssetId
-+import studio.kernel.FlagId
-+import studio.script.model.ir.Body
-+import studio.script.model.ir.ChoiceResult
-+import studio.script.model.ir.EpisodePack
-+import studio.script.model.ir.InteractionDef
-+import studio.script.model.ir.Moment
-+import studio.script.model.ir.Op
-+import studio.script.model.ir.OptionDef
-+import studio.script.model.ir.Presentation
-+import studio.script.model.ir.RegionAt
-+import studio.script.model.ir.Resolution
-+import studio.script.model.ir.Stretch
-+import studio.script.model.ir.Target
-+import kotlin.test.Test
-+import kotlin.test.assertEquals
-+import kotlin.test.assertNotNull
-+import kotlin.test.assertNull
-+
-+/** A film is cut again, its answers lie in other frames. What the player gave before stays the option that it was. */
-+@Suppress("MagicNumber")
-+internal class FilmCutAgainTest : UpdateRig() {
-+    private val yard = AssetId("yard")
-+
-+    /** What he [gave] when the two places were [wrong] and [right], and where a new cut puts them. */
-+    private class Case(
-+        val gave: Target,
-+        val wrong: Target,
-+        val right: Target,
-+        val cuts: Map<String, Pair<Target, Target>>,
-+    )
-+
-+    private val cases =
-+        listOf(
-+            Case(
-+                Moment(yard, 104),
-+                Moment(yard, 40, 8),
-+                Moment(yard, 100, 8),
-+                mapOf(
-+                    INSIDE to (Moment(yard, 40, 8) to Moment(yard, 98, 8)),
-+                    OUTSIDE to (Moment(yard, 40, 8) to Moment(yard, 160, 8)),
-+                    OTHER to (Moment(yard, 106, 8) to Moment(yard, 160, 8)),
-+                    SHORTER to (Moment(yard, 10, 3) to Moment(yard, 25, 3)),
-+                ),
-+            ),
-+            Case(
-+                Stretch(yard, 98, 151),
-+                Stretch(yard, 20, 60, 8),
-+                Stretch(yard, 100, 150, 8),
-+                mapOf(
-+                    INSIDE to (Stretch(yard, 20, 60, 8) to Stretch(yard, 95, 155, 8)),
-+                    OUTSIDE to (Stretch(yard, 20, 60, 8) to Stretch(yard, 100, 190, 8)),
-+                    OTHER to (Stretch(yard, 98, 152, 8) to Stretch(yard, 200, 250, 8)),
-+                    SHORTER to (Stretch(yard, 2, 10, 1) to Stretch(yard, 12, 25, 1)),
-+                ),
-+            ),
-+            Case(
-+                RegionAt(yard, 104, "bag"),
-+                RegionAt(yard, 90, "box", 120),
-+                RegionAt(yard, 90, "bag", 120),
-+                mapOf(
-+                    INSIDE to (RegionAt(yard, 80, "box", 104) to RegionAt(yard, 104, "bag", 130)),
-+                    OUTSIDE to (RegionAt(yard, 90, "box", 120) to RegionAt(yard, 160, "bag", 190)),
-+                    OTHER to (RegionAt(yard, 100, "bag", 110) to RegionAt(yard, 100, "box", 110)),
-+                    SHORTER to (RegionAt(yard, 5, "box", 8) to RegionAt(yard, 5, "bag", 8)),
-+                ),
-+            ),
-+        )
-+
-+    @Test
-+    fun theOptionStaysWhereverItsFrameLiesNow() {
-+        for (case in cases) {
-+            val before = film(case.wrong, case.right)
-+            assertEquals(1, settled(before, case.gave))
-+            for ((name, cut) in case.cuts) {
-+                val after = film(cut.first, cut.second)
-+                assertEquals(mapOf(INSIDE to 1, OTHER to 0)[name], settled(after, case.gave), "today: $name")
-+                sameEvening(before, after, "${case.gave} $name", Input.Submit(0, case.gave)) { world ->
-+                    assertEquals(1, world.pending.attempt(0).settled)
-+                    assertEquals(setOf(FlagId("saw-1")), world.flags.toSet())
-+                }
-+            }
-+        }
-+    }
-+
-+    /** He pointed beside it. The new cut puts the right place just there, and he is still told that he has missed. */
-+    @Test
-+    fun aMissStaysAMissWhereverTheAnswerWent() {
-+        for (case in cases) {
-+            val before = film(case.wrong, case.right)
-+            for ((name, cut) in case.cuts) {
-+                val beside = cut.second.takeIf { settled(before, it) == null } ?: continue
-+                val after = film(cut.first, cut.second)
-+                sameEvening(before, after, "$beside $name", Input.Submit(0, beside), Input.Submit(0, case.gave)) { world ->
-+                    assertEquals(1, world.pending.attempt(0).misses)
-+                    assertEquals(1, world.pending.attempt(0).settled)
-+                }
-+            }
-+        }
-+    }
-+
-+    /** The whole way of a phone: the file on its disk, the update of the app, the episode that goes on in the middle. */
-+    @Test
-+    fun aSaveOnTheDiskGoesOnInTheNewCut() {
-+        val case = cases.first()
-+        val old = film(case.wrong, case.right, asksAgain = true)
-+        val (world, journal) = play(old, Input.SavePin(thread.id, FILM_ROW, case.gave), Input.Submit(0, case.gave))
-+        for ((name, cut) in case.cuts) {
-+            val now = film(cut.first, cut.second, asksAgain = true)
-+            reopened(old, world, journal, now) { session ->
-+                assertEquals(WorldHash.of(world), WorldHash.of(session), name)
-+                assertEquals(1, session.pending.attempt(0).settled, name)
-+                val next = assertNotNull(Vm.apply(now, session, Input.Submit(1, cut.first)).getOrNull(), name).world
-+                assertEquals(0, next.pending.attempt(1).settled, "what is asked now is weighed by the new cut")
-+            }
-+        }
-+    }
-+
-+    /** The first two formats wrote no option. Such a journal is weighed by the new cut, which nobody has asked for. */
-+    @Test
-+    fun aJournalWithoutTheOptionIsWeighedAgain() {
-+        val case = cases.first()
-+        val taken =
-+            listOf(INSIDE, OUTSIDE, OTHER).map { name ->
-+                val now = case.cuts.getValue(name).let { film(it.first, it.second) }
-+                val open = Vm.run(now, World.start(title, now)).world
-+                val next = assertNotNull(Vm.applyRecorded(now, open, Input.Submit(0, case.gave)).getOrNull()).world
-+                next.pending.attempt(0).settled
-+            }
-+        assertEquals(listOf(1, null, 0), taken)
-+    }
-+
-+    /** The option that takes [target] in this pack, for somebody who comes to the question now. */
-+    private fun settled(
-+        pack: EpisodePack,
-+        target: Target,
-+    ): Int? {
-+        val open = Vm.run(pack, World.start(title, pack)).world
-+        val next = assertNotNull(Vm.apply(pack, open, Input.Submit(0, target)).getOrNull()).world
-+        return next.pending.attempt(0).settled
-+    }
-+
-+    private fun reopened(
-+        old: EpisodePack,
-+        world: World,
-+        journal: Journal,
-+        now: EpisodePack,
-+        check: (World) -> Unit,
-+    ) {
-+        val point = DirectorSnapshot(world.seq, locked = false)
-+        val header = old.header
-+        val current =
-+            CurrentEpisode(world.episode, header.contentHash, header.structureHash, journal = journal, director = point)
-+        val store = AtomicStore(MemoryFileSpace())
-+        val manifest = title.manifest
-+        assertNotNull(store.save(SaveFile(manifest.id, manifest.version, current = current)).getOrNull())
-+        SaveRig(store, manifest.id, SamplePacks { _, _ -> title to now }).use { rig ->
-+            val session = rig.open()
-+            assertEquals(SessionStatus.PLAYING, session.state.value.status)
-+            assertNull(session.state.value.notice, "the episode began again")
-+            check(session.world)
-+            rig.close(session)
-+        }
-+    }
-+
-+    /** Each answer has words and a flag of its own, so another option is another evening. */
-+    private fun film(
-+        wrong: Target,
-+        right: Target,
-+        asksAgain: Boolean = false,
-+    ): EpisodePack {
-+        val options =
-+            listOf(wrong, right).mapIndexed { number, place ->
-+                OptionDef(
-+                    "Option $number",
-+                    result = if (number == 1) ChoiceResult.RIGHT else ChoiceResult.WRONG,
-+                    targets = listOf(place),
-+                    flags = listOf(FlagId("saw-$number")),
-+                    outcome = listOf(Op.Say(thread.members.last(), Body.Text("So $number"))),
-+                )
-+            }
-+        val question = InteractionDef(Presentation.TOOL, "film", Resolution.COMMIT, "When?", null, options)
-+        val asks = listOf(Op.Ask(0)) + listOf(Op.Ask(1)).filter { asksAgain }
-+        return pack(listOf("alpha one"), listOf(film(yard)) + asks, List(asks.size) { question })
-+    }
-+
-+    private companion object {
-+        const val INSIDE = "still inside"
-+        const val OUTSIDE = "outside"
-+        const val OTHER = "inside the other option"
-+        const val SHORTER = "behind the end"
-+    }
-+}
 diff --git a/engine/src/test/kotlin/studio/engine/InteractionViewTest.kt b/engine/src/test/kotlin/studio/engine/InteractionViewTest.kt
 index 0b8a601b0..14215d3d9 100644
 --- a/engine/src/test/kotlin/studio/engine/InteractionViewTest.kt
@@ -1068,184 +856,11 @@ index 0b8a601b0..14215d3d9 100644
      }
  
      private companion object {
-diff --git a/engine/src/test/kotlin/studio/engine/KeptFrameCutAgainTest.kt b/engine/src/test/kotlin/studio/engine/KeptFrameCutAgainTest.kt
-new file mode 100644
-index 000000000..b676a5d55
---- /dev/null
-+++ b/engine/src/test/kotlin/studio/engine/KeptFrameCutAgainTest.kt
-@@ -0,0 +1,103 @@
-+package studio.engine
-+
-+import kotlinx.serialization.json.JsonObject
-+import kotlinx.serialization.json.JsonPrimitive
-+import studio.engine.vm.Input
-+import studio.engine.vm.evidenceId
-+import studio.engine.world.PlayerPin
-+import studio.kernel.AssetId
-+import studio.kernel.PinId
-+import studio.script.model.ir.ChoiceResult
-+import studio.script.model.ir.EpisodePack
-+import studio.script.model.ir.GrantMode
-+import studio.script.model.ir.InteractionDef
-+import studio.script.model.ir.Moment
-+import studio.script.model.ir.Op
-+import studio.script.model.ir.OptionDef
-+import studio.script.model.ir.PinDef
-+import studio.script.model.ir.Presentation
-+import studio.script.model.ir.Resolution
-+import kotlin.test.Test
-+import kotlin.test.assertEquals
-+import kotlin.test.assertNotNull
-+
-+/** He kept one frame of a film and showed it to somebody. Then the film is cut again, and the frame shows another thing. */
-+@Suppress("MagicNumber")
-+internal class KeptFrameCutAgainTest : UpdateRig() {
-+    private val yard = AssetId("yard")
-+    private val frame = Moment(yard, 104)
-+    private val before = proof(ticket = Moment(yard, 100, 8), key = Moment(yard, 40, 8))
-+    private val kept = PlayerPin(thread.id, FILM_ROW, before.header.episode, frame)
-+    private val inside = proof(ticket = Moment(yard, 98, 8), key = Moment(yard, 40, 8))
-+    private val outside = proof(ticket = Moment(yard, 160, 8), key = Moment(yard, 40, 8))
-+    private val other = proof(ticket = Moment(yard, 160, 8), key = Moment(yard, 106, 8))
-+    private val save = Input.SavePin(thread.id, FILM_ROW, frame)
-+
-+    /** The frame that he kept is the same frame, and what he proved with it stays proven. */
-+    @Test
-+    fun itProvesWhatItProved() {
-+        val cuts =
-+            mapOf(
-+                "still inside" to inside,
-+                "outside" to outside,
-+                "the place of the other pin" to other,
-+                "behind the end" to proof(ticket = Moment(yard, 25, 3), key = Moment(yard, 10, 3)),
-+            )
-+        for ((name, after) in cuts) {
-+            sameEvening(before, after, name, save, Input.Present(0, kept), tomorrow = false) { world ->
-+                assertEquals(listOf(kept), world.inventory.playerPins.toList())
-+                assertEquals(listOf(PinId("ticket")), world.pending.attempt(0).pins.toList())
-+                assertEquals(0, world.pending.attempt(0).settled)
-+            }
-+        }
-+        val gone = proof(ticket = Moment(yard, 100, 8), key = Moment(yard, 40, 8), shows = AssetId("gate"))
-+        readBack(before, gone, save, Input.Present(0, kept)) { world, name ->
-+            assertEquals(listOf(kept), world.inventory.playerPins.toList(), name)
-+            assertEquals(0, world.pending.attempt(0).settled, name)
-+        }
-+        val dropped = assertNotNull(Input.DropPin.of(kept.evidenceId))
-+        sameEvening(before, other, "dropped", save, dropped) { world ->
-+            assertEquals(emptyList(), world.inventory.playerPins.toList())
-+        }
-+    }
-+
-+    /**
-+     * Open for S02: only the answer is kept, not what the frame was. When the episode ends in the new cut, his frame goes
-+     * into the next one as whatever its number shows now, as nothing or as another pin.
-+     */
-+    @Test
-+    fun whatItIsTomorrowIsWeighedAgain() {
-+        val carried =
-+            listOf(before, inside, outside, other).map { after ->
-+                var pins = emptySet<PinId>()
-+                readBack(before, after, save, Input.Present(0, kept)) { world, name ->
-+                    if (name == "running") pins = assertNotNull(world.result).carry.inventory.pins.keys
-+                }
-+                pins.map { it.value }
-+            }
-+        assertEquals(listOf(listOf("ticket"), listOf("ticket"), emptyList(), listOf("key")), carried)
-+    }
-+
-+    /** Two pins of the story are pictures of the film. The ticket is the right proof, the key a wrong one. */
-+    private fun proof(
-+        ticket: Moment,
-+        key: Moment,
-+        shows: AssetId = yard,
-+    ): EpisodePack {
-+        val pins = listOf("ticket", "key").map { PinDef(PinId(it), it, "") }
-+        val options =
-+            pins.zip(listOf(ChoiceResult.RIGHT, ChoiceResult.WRONG)) { pin, result ->
-+                OptionDef(pin.title, result = result, pins = listOf(pin.id))
-+            }
-+        val question = InteractionDef(Presentation.PROOF, null, Resolution.COMMIT, "Which?", null, options)
-+        val ops = listOf(film(shows)) + pins.map { Op.Grant(it.id, GrantMode.MANUAL) } + Op.Ask(0)
-+        val plain = pack(listOf("alpha one"), ops, listOf(question), pins = pins)
-+        val sources =
-+            listOf(ticket, key).mapIndexed { at, it ->
-+                "pin.${FILM_ROW + 1 + at}" to
-+                    JsonObject(mapOf("source" to JsonPrimitive("moment(${it.clip}, ${it.frame}, ${it.within})")))
-+            }
-+        return EpisodePack(plain.header, plain.ops, plain.interactions, pins = pins, direction = sources.toMap())
-+            .withHashes()
-+    }
-+}
-diff --git a/engine/src/test/kotlin/studio/engine/UpdateRig.kt b/engine/src/test/kotlin/studio/engine/UpdateRig.kt
-index eb07af311..f4078bb6b 100644
---- a/engine/src/test/kotlin/studio/engine/UpdateRig.kt
-+++ b/engine/src/test/kotlin/studio/engine/UpdateRig.kt
-@@ -9,9 +9,11 @@ import studio.engine.vm.Journal
- import studio.engine.vm.ReplayResult
- import studio.engine.vm.Replayer
- import studio.engine.vm.Vm
-+import studio.engine.vm.WorldHash
- import studio.engine.vm.history
- import studio.engine.vm.words
- import studio.engine.world.World
-+import studio.kernel.AssetId
- import studio.kernel.StoryClock
- import studio.kernel.StoryInstant
- import studio.script.model.CanonicalJson
-@@ -29,6 +31,7 @@ import studio.script.model.ir.Target
- import studio.script.model.pack.TitlePack
- import kotlin.test.assertEquals
- import kotlin.test.assertIs
-+import kotlin.test.assertNotEquals
- import kotlin.test.assertNotNull
- 
- /** One question on a script and on an update of it. */
-@@ -112,6 +115,30 @@ internal abstract class UpdateRig {
-         return saved
-     }
- 
-+    /** The same evening in the old pack, in the running save and in the finished one. [tomorrow] is what the next episode gets. */
-+    protected fun sameEvening(
-+        before: EpisodePack,
-+        after: EpisodePack,
-+        name: String,
-+        vararg inputs: Input,
-+        tomorrow: Boolean = true,
-+        holds: (World) -> Unit,
-+    ) {
-+        assertNotEquals(before.header.contentHash, after.header.contentHash, name)
-+        val worlds = mutableListOf<World>()
-+        readBack(before, after, *inputs) { world, _ ->
-+            holds(world)
-+            worlds += world
-+        }
-+        assertEquals(3, worlds.size)
-+        val hashes = worlds.map { WorldHash.of(if (tomorrow) it else it.copy(result = null)) }
-+        assertEquals(1, hashes.distinct().size, name)
-+    }
-+
-+    /** The line that shows this film stands in row [FILM_ROW] when one line is before it. */
-+    protected fun film(asset: AssetId) =
-+        Op.Say(thread.members.last(), Body.Media("video", assets = listOf(asset)), at)
-+
-     protected fun assertOption(
-         expected: Int,
-         given: Target,
-@@ -120,4 +147,8 @@ internal abstract class UpdateRig {
-     ) = readBack(before, after, Input.Submit(0, given)) { world, name ->
-         assertEquals(expected, world.pending.attempt(0).settled, "$name $given")
-     }
-+
-+    protected companion object {
-+        const val FILM_ROW: Int = 2
-+    }
- }
 diff --git a/engine/src/test/kotlin/studio/engine/phone/ExamRoadsTest.kt b/engine/src/test/kotlin/studio/engine/phone/ExamRoadsTest.kt
-index 13814fd46..c9f0c9e2a 100644
+index cb9b89ff4..7d0ad3aeb 100644
 --- a/engine/src/test/kotlin/studio/engine/phone/ExamRoadsTest.kt
 +++ b/engine/src/test/kotlin/studio/engine/phone/ExamRoadsTest.kt
-@@ -229,13 +229,9 @@ internal class ExamRoadsTest {
+@@ -261,13 +261,9 @@ internal class ExamRoadsTest {
          asked: InteractionView,
          dice: Dice,
      ): Input {
@@ -1586,7 +1201,7 @@ index 403e11f5d..17e030ecb 100644
          }
      }
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt
-index e44022c80..54e6af7fc 100644
+index 5213821d2..365b4cc20 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt
 @@ -73,7 +73,8 @@ public class HearingPlugin(
@@ -1599,7 +1214,7 @@ index e44022c80..54e6af7fc 100644
          val breath = rememberBreath(state, view, host)
          val rows =
              when {
-@@ -212,6 +213,7 @@ internal val DirectorState.runsOut: Boolean
+@@ -217,6 +218,7 @@ internal val DirectorState.runsOut: Boolean
  private class Answers(
      private val session: TitleSession,
      private val frame: SessionState,
@@ -1607,7 +1222,7 @@ index e44022c80..54e6af7fc 100644
      private val papers: Int?,
      /** While his paper lies on the rail nothing else is said. */
      private val quiet: () -> Boolean,
-@@ -222,7 +224,9 @@ private class Answers(
+@@ -227,7 +229,9 @@ private class Answers(
  
      override fun choose(optionIndex: Int) {
          val asked = frame.interaction?.takeUnless { quiet() } ?: return
@@ -1618,6 +1233,45 @@ index e44022c80..54e6af7fc 100644
      }
  
      /** Nobody leaves the room by a gesture. */
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt
+index 6e1a3fa0e..02d9ec1bb 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt
+@@ -106,12 +106,13 @@ public class PlacePlugin(
+     private fun earned(
+         frame: SessionState,
+         request: SurfaceRequest,
+-    ): Boolean = request.interaction.options.isNotEmpty() || choices?.options(frame).orEmpty().isNotEmpty()
++    ): Boolean =
++        request.interaction
++            .with(choices?.options(frame).orEmpty())
++            .options
++            .isNotEmpty()
+ 
+-    /**
+-     * The card names an answer by its place in the list. The phone knows the published ones by it. What only his misses
+-     * have shown is handed in by the same [choices] that offered it.
+-     */
++    /** The phone knows what the question lists. What only his misses have shown goes in by [choices]. */
+     private fun written(
+         request: SurfaceRequest,
+         host: SurfaceHost<Target>,
+@@ -121,10 +122,13 @@ public class PlacePlugin(
+             override fun choose(optionIndex: Int) =
+                 yes.whenItWaits {
+                     val now = session.state.value
+-                    if (request.interaction.options.isNotEmpty()) {
++                    if (request.interaction.lists(optionIndex)) {
+                         host.choose(optionIndex)
+                     } else {
+-                        choices?.options(now)?.getOrNull(optionIndex)?.let { choices.confirm(now, it) {} }
++                        choices
++                            ?.options(now)
++                            ?.firstOrNull { it.index == optionIndex && !it.tried }
++                            ?.let { choices.confirm(now, it) {} }
+                     }
+                 }
+         }
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/tool/ToolControls.kt b/surfaces/src/main/kotlin/studio/surfaces/tool/ToolControls.kt
 index e87e46be2..b75a05706 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/tool/ToolControls.kt
@@ -1793,7 +1447,7 @@ index 2c8892bc2..eb64c3bdd 100644
  
      public fun dismiss()
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
-index 529c9123a..6a94c5048 100644
+index 2dd682c96..5885c2b8c 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
 @@ -21,6 +21,10 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
@@ -1804,19 +1458,28 @@ index 529c9123a..6a94c5048 100644
 +import androidx.compose.ui.semantics.liveRegion
 +import androidx.compose.ui.semantics.semantics
 +import androidx.compose.ui.semantics.stateDescription
- import kotlinx.coroutines.delay
- import kotlinx.coroutines.flow.collectLatest
  import kotlinx.coroutines.flow.distinctUntilChanged
-@@ -77,7 +81,7 @@ internal fun installedQuestion(
+ import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.flow.map
+@@ -79,7 +83,7 @@ internal fun installedQuestion(
      val fresh =
-         prompt?.takeIf { !shut && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
+         prompt?.takeIf { !covered && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
      val intro = toIntroduce(fresh, state.current, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
 -    val offer = installation.hasOptions(prompt)
 +    val offer = installation.listedAnswers(prompt)
      val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
      reportPhoneFrame(surfaces, intro != null, bar != null)
      PhoneOverlayHost(intro, dismiss) {
-@@ -118,15 +122,21 @@ private fun PhoneInstallation.askedAtTheBar(state: PhoneUiState<AppRoute>): Inte
+@@ -90,7 +94,7 @@ internal fun installedQuestion(
+             CompositionLocalProvider(LocalToolAside provides aside) {
+                 questionFrame(
+                     bar?.takeIf { state.modal == null },
+-                    initiallyExpanded = offer && pulse.earned,
++                    initiallyExpanded = offer > pulse.first,
+                     opened = dismiss,
+                     actions = {
+                         questionActions(tool.takeIf { kind.isNotBlank() }, offer, pulse) { open(it ?: kind) }
+@@ -132,15 +136,21 @@ private fun PhoneInstallation.askedAtTheBar(state: PhoneUiState<AppRoute>): Inte
  @Composable
  private fun questionActions(
      tool: String?,
@@ -1841,7 +1504,7 @@ index 529c9123a..6a94c5048 100644
          }
      }
  }
-@@ -179,7 +189,7 @@ private fun PhoneInstallation.stillReads(frame: SessionState): Long =
+@@ -190,7 +200,7 @@ private val SessionState.hasRead get() = director.readUntilMs == NO_TIME
  @Composable
  private fun rememberOptionPulse(
      index: Int?,
@@ -1850,20 +1513,27 @@ index 529c9123a..6a94c5048 100644
      visible: Boolean,
  ): OptionPulse {
      val pulse = remember(index) { OptionPulse(offer) }
-@@ -187,10 +197,10 @@ private fun rememberOptionPulse(
+@@ -198,28 +208,29 @@ private fun rememberOptionPulse(
      return pulse
  }
  
 -/** A newly earned list entry pulses once, when the question bar is actually visible. */
-+/** The list pulses once for whatever it has newly earned, when the question bar is actually visible. */
++/**
++ * The list pulses once for whatever it has newly earned, when the question bar is actually visible. What is more than the
++ * [first] and came while he was inside the tool lies open when he is back. Folded away, nobody would find it.
++ */
  @Stable
  private class OptionPulse(
 -    initiallyOffered: Boolean,
-+    initiallyOffered: Int,
++    val first: Int,
  ) {
      private val opacity = Animatable(OPAQUE)
-     private var announced = initiallyOffered
-@@ -198,14 +208,14 @@ private class OptionPulse(
+-    private var announced = initiallyOffered
++    private var announced = first
+ 
+-    /** What came while he was inside the tool lies open when he is back. Folded away, nobody would find it. */
+-    val earned = !initiallyOffered
+     val layer = Modifier.graphicsLayer { alpha = opacity.value }
  
      @Composable
      fun update(
@@ -1881,7 +1551,7 @@ index 529c9123a..6a94c5048 100644
                  if (!motion.reduced) {
                      opacity.snapTo(PULSE_ALPHA)
                      opacity.animateTo(OPAQUE, motion.pillIn.spec)
-@@ -215,14 +225,17 @@ private class OptionPulse(
+@@ -229,14 +240,17 @@ private class OptionPulse(
      }
  }
  
@@ -1903,7 +1573,7 @@ index 529c9123a..6a94c5048 100644
  }
  
  @Composable
-@@ -264,6 +277,7 @@ private fun introSheet(
+@@ -278,6 +292,7 @@ private fun introSheet(
  
  private const val CARD = "card"
  private const val NO_TIME = 0L
@@ -1912,10 +1582,10 @@ index 529c9123a..6a94c5048 100644
  private const val OPAQUE = 1f
  private const val PULSE_ALPHA = 0.72f
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InteractionSurface.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InteractionSurface.kt
-index a718c5c5e..5d6d220ec 100644
+index c35e7a416..2d727139e 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InteractionSurface.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InteractionSurface.kt
-@@ -24,7 +24,7 @@ internal fun SurfaceRequest<InteractionView>.interactionSurface(
+@@ -25,7 +25,7 @@ internal fun SurfaceRequest<InteractionView>.interactionSurface(
      dispatch: (PhoneAction<Nothing>) -> Unit,
      accept: (InteractionView, Input) -> Boolean,
  ): SurfaceLayer<Target, InteractionView> =
@@ -1924,8 +1594,8 @@ index a718c5c5e..5d6d220ec 100644
          returnsToQuestion(result) || (view.input(result)?.let { accept(view, it) } ?: false)
      }
  
-@@ -46,11 +46,10 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
-     var bound = owner.state.value
+@@ -52,11 +52,10 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
+     val bound = owner.state.value
      val prompt = request.view
      if (!isMounted(owner, ui) || bound.interaction != prompt) return null
 -    val extra = choices?.forHiddenOptions(bound, prompt)
@@ -1937,18 +1607,28 @@ index a718c5c5e..5d6d220ec 100644
              controller,
              ui,
          ) { result, complete ->
-@@ -61,8 +60,8 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
+@@ -72,8 +71,8 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
              } else if (request.returnsToQuestion(result)) {
                  // Back closes the instrument, never the question in the journal.
                  complete(true)
 -            } else if (result is SurfaceResult.Choose && extra != null) {
--                val choice = extra.getOrNull(result.index)
+-                val choice = extra.getOrNull(result.index)?.takeIf { it.isStillOn(choices.options(current)) }
 +            } else if (result is SurfaceResult.Choose && !prompt.lists(result.index)) {
-+                val choice = choices.opened(current).firstOrNull { it.index == result.index }
++                val choice = choices.opened(current).firstOrNull { it.index == result.index && !it.tried }
                  choices.submitExtra(current, choice, finish::post)
              } else {
-                 owner.submitInput(current, prompt.input(result), finish)
-@@ -150,10 +149,8 @@ private fun TitleSession.submitInput(
+                 owner.submitInput(current, asked.input(result), finish)
+@@ -93,9 +92,6 @@ private fun SessionState.asksTheSame(previous: SessionState): Boolean =
+     playback == previous.playback && episode == previous.episode &&
+         interaction?.index == previous.interaction?.index
+ 
+-private fun OptionView.isStillOn(shown: List<OptionView>): Boolean =
+-    shown.any { it.index == index && it.label == label && !it.tried }
+-
+ /** A message is followed into the conversation it was sent to. Every other answer leads back to its question. */
+ private fun SessionState.goesTo(result: SurfaceResult<Target>): Ctx? =
+     when (result) {
+@@ -149,10 +145,8 @@ private fun TitleSession.submitInput(
      }
  }
  
@@ -1961,7 +1641,7 @@ index a718c5c5e..5d6d220ec 100644
  
  private fun ToolChoices?.submitExtra(
      current: SessionState,
-@@ -167,7 +164,7 @@ private fun InteractionView.input(result: SurfaceResult<Target>): Input? =
+@@ -166,7 +160,7 @@ private fun InteractionView.input(result: SurfaceResult<Target>): Input? =
      when (result) {
          is SurfaceResult.Choose -> {
              options

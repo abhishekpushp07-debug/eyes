@@ -16,6 +16,9 @@ public object P54Words {
     public const val LIST_HOW: String = "video.list.how"
     public const val LIST_THING: String = "video.list.thing"
     public const val STILLS: String = "video.stills"
+    public const val NOT_RUN: String = "video.not.run"
+    public const val NOT_RUN_AGAIN: String = "video.not.run.again"
+    public const val AGAIN: String = "video.again"
     public const val SAYS: String = "video.says"
 
     // Answering and keeping.
@@ -81,6 +84,19 @@ public object P54Words {
                     "यह फ़ोन फ़िल्म की जगह तस्वीरें दिखा रहा है",
                     "This phone shows pictures in place of the film",
                 ),
+            NOT_RUN to
+                Line(
+                    "Film nahi chali. Yeh uski tasveerein hain",
+                    "फ़िल्म नहीं चली। ये उसकी तस्वीरें हैं",
+                    "The film did not run. These are pictures from it",
+                ),
+            NOT_RUN_AGAIN to
+                Line(
+                    "{count} baar chalayi, film nahi chali",
+                    "{count} बार चलाई, फ़िल्म नहीं चली",
+                    "Tried {count} times, the film did not run",
+                ),
+            AGAIN to Line("Film dobara chalao", "फ़िल्म दोबारा चलाओ", "Try the film again"),
             SAYS to Line("{name}: {text}", "{name}: {text}", "{name}: {text}"),
             MOMENT to Line("Yeh pal", "यह पल", "This moment"),
             FROM to Line("Yahan se", "यहाँ से", "From here"),
