@@ -121,6 +121,70 @@ class HotReloadTest {
         assertEquals(0, histories)
     }
 
+    @Test fun lostJournalReadCannotHideAWithdrawal() = retainedRead(journalReader = true)
+
+    @Test fun lostCursorReadCannotHideAWithdrawal() = retainedRead(journalReader = false)
+
+    private fun retainedRead(journalReader: Boolean) {
+        for (withdrawn in listOf(true, false)) {
+            val failure = IOException("reader closed")
+            var lost = false
+            var restored = false
+            var retired = false
+            var checks = 0
+            var loads = 0
+            fun <T> reader(items: List<T>) = object : AbstractList<T>() {
+                override val size = items.size
+                override fun get(index: Int): T {
+                    if (restored) return items[index]
+                    lost = true
+                    throw failure
+                }
+            }
+            val prior = if (journalReader) old.copy(journal = reader(journal))
+                else old.copy(frame = old.frame.copy(rows = reader(old.frame.rows)))
+            fun replay() = HotReload.changed(accepted, {
+                if (lost && !restored) {
+                    checks++
+                    if (withdrawn) retired = true
+                }
+                accepted.takeUnless { retired }
+            }, prior) {
+                loads++
+                pack(text)
+            }
+            assertSame(failure, assertThrows(IOException::class.java) { replay() })
+            assertEquals(0, histories)
+            restored = true
+            val retry = replay()
+            if (withdrawn) {
+                assertNull(retry)
+                assertEquals(1, loads)
+            } else {
+                assertEquals("h2", checkNotNull(retry).history)
+                assertEquals(2, loads)
+            }
+            assertEquals(1, checks)
+        }
+    }
+
+    @Test fun partialReplayReadsEachInputOnceAndLeavesTheUnusedTailClosed() {
+        val reads = mutableListOf<Int>()
+        val entries = object : AbstractList<Entry<Int>>() {
+            override val size = journal.size
+            override fun get(index: Int): Entry<Int> {
+                reads += index
+                return journal[index]
+            }
+        }
+        val redraw = HotReload.changed(accepted, { selected }, old.copy(journal = entries)) {
+            pack(replay = { n, trial -> trial.takeUnless { n == 2 } })
+        }
+        assertEquals(journal.take(1), checkNotNull(redraw).active.journal)
+        assertEquals(listOf(0, 1), reads)
+        assertEquals("h2", redraw.history)
+    }
+
     @Test fun changedResultOnStillLegalOptionStopsBeforeThatInputAndDiscardsItsEffects() {
         val redraw = checkNotNull(apply(pack(replay = { n, trial ->
             if (n == 2) trial.copy(result = "x") else trial

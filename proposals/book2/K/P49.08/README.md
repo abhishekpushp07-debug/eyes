@@ -28,6 +28,11 @@ before mapping the cursor so the reader can reuse its buffer after return. This 
 hidden rows and a restart or partial replay. A lost row read follows the same selection
 check as a lost replay reply. Keep returned lists read-only. Generic worlds, journal
 inputs and finished history must stay immutable for the lifetime of each redraw.
+Keep the retained journal and cursor readable during replay. Read the journal once,
+stopping at the first rejected input. Retain only the entries accepted by that replay.
+Check selection on a lost retained read before the host can restore the reader.
+A withdrawn occurrence stays retired even if the same bytes reappear. Loss alone
+does not retire an unchanged selection or authorize a retry of a consumed marker.
 If output is draining, retain the last good display and the complete pending redraw
 separately. Recheck the exact installation after terminal and drain before applying it.
 Supply the full title, season and episode key.

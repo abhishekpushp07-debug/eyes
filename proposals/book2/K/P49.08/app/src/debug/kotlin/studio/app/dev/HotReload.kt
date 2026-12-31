@@ -58,33 +58,44 @@ internal object HotReload {
         val start = read(selected, pack.start)
         if (selected() !== accepted || start == null) return null
         var frame: Frame<W> = start
-        var kept = 0
-        for (entry in old.journal) {
+        // Retained readers can disappear too. Keep each fitting input without reopening the journal.
+        val reader = read(selected) { old.journal.iterator() }
+        if (selected() !== accepted) return null
+        val journal = mutableListOf<Entry<I>>()
+        var rejected = false
+        while (true) {
+            val entry = read(selected) { if (reader.hasNext()) reader.next() else null }
             if (selected() !== accepted) return null
+            if (entry == null) break
             val trial = read(selected) { pack.advance(frame.world, entry.input) }
             if (selected() !== accepted) return null
             // A still-legal index may now select a different question or give a different result.
-            if (trial == null || trial.site != entry.site || trial.result != entry.result) break
+            if (trial == null || trial.site != entry.site || trial.result != entry.result) {
+                if (compatible) return null
+                rejected = true
+                break
+            }
             frame = trial.frame
-            kept++
+            journal += entry
         }
-        if (compatible && kept < old.journal.size) return null
+        val kept = journal.size
         // The reader may recycle its list while the outgoing renderer is still draining.
         frame = frame.copy(rows = read(selected) { frame.rows.toList() })
         if (selected() !== accepted) return null
         val reason = when {
-            kept == 0 && old.journal.isNotEmpty() -> "Restarted from carry"
-            kept < old.journal.size -> "Stopped before input ${kept + 1}"
+            rejected && kept == 0 -> "Restarted from carry"
+            rejected -> "Stopped before input ${kept + 1}"
             else -> {
                 if (compatible && frame.hash != old.frame.hash) return null
                 // Map the reveal cursor by stable source occurrence, never by a reused sequence number.
                 val shown = old.frame.shown
-                if (shown !in 0..old.frame.rows.size) return null
                 if (shown == 0) {
                     frame = frame.copy(shown = 0)
                 } else {
-                    val anchor = old.frame.rows[shown - 1].anchor
-                    if (anchor.isBlank() || old.frame.rows.count { it.anchor == anchor } != 1) return null
+                    val prior = read(selected) { old.frame.rows.toList() }
+                    if (selected() !== accepted || shown !in 1..prior.size) return null
+                    val anchor = prior[shown - 1].anchor
+                    if (anchor.isBlank() || prior.count { it.anchor == anchor } != 1) return null
                     val index = frame.rows.indexOfFirst { it.anchor == anchor }
                     if (index != frame.rows.indexOfLast { it.anchor == anchor }) return null
                     if (index >= 0) frame = frame.copy(shown = index + 1)
@@ -99,7 +110,7 @@ internal object HotReload {
         }
         val line = frame.line ?: return null
         if (line <= 0 || frame.shown !in 0..frame.rows.size) return null
-        val active = Active(next, old.journal.take(kept), frame)
+        val active = Active(next, journal, frame)
         if (selected() !== accepted) return null
         val history = read(selected, pack.history)
         if (selected() !== accepted || history == null) return null
