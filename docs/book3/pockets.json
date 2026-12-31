@@ -4252,15 +4252,30 @@
   ],
   "files": [
    "panel/src/main/kotlin/studio/panel/PanelReport.kt",
-   "panel/src/test/kotlin/studio/panel/PanelReportTest.kt"
+   "panel/src/main/kotlin/studio/panel/PanelBasis.kt",
+   "panel/src/test/kotlin/studio/panel/PanelReportTest.kt",
+   "panel/src/test/kotlin/studio/panel/PanelBasisTest.kt",
+   "panel/src/test/kotlin/studio/panel/TwoPagesTest.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/PanelNextPageTest.kt"
   ],
   "tests": [
-   "PanelReportTest"
+   "PanelBasisTest",
+   "PanelNextPageTest",
+   "PanelReportTest",
+   "TwoPagesTest"
   ],
   "checks": [
    {
     "kind": "JVM",
     "text": "PanelReportTest: twelve made-up players give known counts; with four there is no number anywhere in the output; one road with the yes is shown, the same without it is not; the same file handed in twice counts once"
+   },
+   {
+    "kind": "JVM",
+    "text": "PanelBasisTest and TwoPagesTest: whatever is taken away from whatever, the parts from the whole, the open roads from the sum, one page from another, what is left is nobody or five and more"
+   },
+   {
+    "kind": "JVM",
+    "text": "PanelNextPageTest (`script/cli/src/test/kotlin/studio/script/cli/PanelNextPageTest.kt`): no two numbers of a page name one of twenty; a newcomer is not hidden by four who play on; no page says that a file is waiting"
    }
   ]
  },
@@ -4435,12 +4450,19 @@
   "files": [
    "ui/settings/src/main/kotlin/studio/ui/settings/panel/AfterEpisode.kt",
    "ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt",
-   "ui/settings/src/test/kotlin/studio/ui/settings/panel/AfterEpisodeTest.kt"
+   "app/src/main/kotlin/studio/app/book3/PanelStepScreen.kt",
+   "ui/settings/src/test/kotlin/studio/ui/settings/panel/AfterEpisodeTest.kt",
+   "app/src/test/kotlin/studio/app/book3/PanelReplyTest.kt"
   ],
   "tests": [
-   "AfterEpisodeTest"
+   "AfterEpisodeTest",
+   "PanelReplyTest"
   ],
   "checks": [
+   {
+    "kind": "JVM",
+    "text": "PanelReplyTest (`app/src/test/kotlin/studio/app/book3/PanelReplyTest.kt`), 360 x 568, letters 2.0, a long answer: the button always stands on the screen and the words scroll; Back puts the card away too; it counts as read when he puts it away, so whoever is torn out of it finds it again"
+   },
    {
     "kind": "JVM",
     "text": "AfterEpisodeTest: never while the ending is on the screen; asked once for an episode; skipped is remembered; a reply is shown once and only to who said it; free text is marked \"stays on this phone\" until ticked"

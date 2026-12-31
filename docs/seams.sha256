@@ -3,11 +3,11 @@ bindings script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile
 body-renderer apps/chat/src/main/kotlin/studio/apps/chat/media/BodyRenderers.kt 70b056f027aaab2bed71002d40e5d5b79fd0218d95a00b84be5e848bbd58702b
 cast script/model/src/main/kotlin/studio/script/model/Cast.kt 8437240196c64ee70b74e4bed0ed2f576e892a3cf90486528daea27871bdaeb2
 cue-ids engine/src/main/kotlin/studio/engine/director/Cues.kt ddd111641cb01502d679eb0dc888520fa4d8bbe463a81aca80d148eaf2a4f11e
-cue-ids ui/kit/src/main/kotlin/studio/ui/kit/tokens/Sounds.kt b1ea1750443d7c4db46ab9d70e4a3a842e2817b1ad2f28b7b62d11c964736fb1
+cue-ids ui/kit/src/main/kotlin/studio/ui/kit/tokens/Sounds.kt a5ecc77e8717631b6dae62f92a0bbb299b9b13d5675cb80ef4181ec284f81e65
 effect render/fx/src/main/kotlin/studio/render/fx/Fx.kt d33f2f8f62f99b9579934c12f66b48b36cae439ad8c885896e3a7865d30fcc2a
 effect render/fx/src/main/kotlin/studio/render/fx/FxRegistry.kt 713504b62e63bc8890df64f390635e4aca7085aace10d7ef36fc3dd3a8ffcdd8
 engine-version kernel/src/main/kotlin/studio/kernel/Versions.kt 558f94195d8eb218ef6ae7144a0bc504e549e6d0f4ab6f9d2266ef5c0b3a0be6
-files script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt 0467858553ac74702356312e8527b84b24a57adab7fdc3344635c351e9d7dfc9
+files script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt e3eb156d7e6e19bfe1cf8fa29b5d4477908b66e67f09f817c3c9e6294bb4e273
 haptic-ids ui/kit/src/main/kotlin/studio/ui/kit/tokens/Haptics.kt 8942ae1af19a2c2cb4e1299c70a3d77bdf4def3927d008181e1519ec1992f403
 lexicon script/compiler/src/main/kotlin/studio/script/compiler/read/LexiconReader.kt 6c954e205b7be20a4d19150b7c9bebac2d0edeb48d9aba01e4f639727d0f35ab
 lexicon script/model/src/main/kotlin/studio/script/model/LexKeys.kt 5a6b8fdc224081ce95e1a8d09cd4b7f03b67067679afefabcf54d167e536a985
@@ -27,11 +27,11 @@ script script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar
 script script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.kt 01b0150a4d7ea1783e624d3179629db0d32e20f2050a1faa848b57dd484cea8f
 script script/model/src/main/kotlin/studio/script/model/Vocab.kt d944e67c857b4a6c26f5da96210e91a500b682a1376d664509e68f86e571d176
 selectors engine/src/main/kotlin/studio/engine/query/Selectors.kt d4dccaf4ed460376884d1a3e6599c9623d9b13bbf23db1b83adf93780d6fb82a
-selectors engine/src/main/kotlin/studio/engine/session/SessionState.kt 84f4a532ac7b1c57168ff8292b0e209bfc73a4422836c9e089fa2d530c14b2c8
+selectors engine/src/main/kotlin/studio/engine/session/SessionState.kt 1d4286374f2023c8349b50a90ef645def6b7a26488ee1edb8f325563362030dc
 session-input engine/src/main/kotlin/studio/engine/vm/Input.kt 96f79e1f7b3d2baa0b09e609ad937c2ef12d9c5fec19eb508361c4842a43d13b
 sounds script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundsBinding.kt 25548ebea15244e8ec56b4e5988bb850aae7334f09db5ac8d53817b673e383c1
 surface-plugin ui/phone/src/main/kotlin/studio/ui/phone/plugin/SurfacePlugin.kt 0d452a7ef3915122b221b9b84eef13be21391f0505cdb8a3c476ec255272b381
-targets script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetBinding.kt 165dca0e4594314b8efe6c55aa7fd1d0a328607e2188f6f4deb364e8f9c48c4c
+targets script/compiler/src/main/kotlin/studio/script/compiler/bind/TargetBinding.kt c7592ff8178ad3e66ec9c46f944286584fedb97f42333b763fa440633dcce345
 targets script/model/src/main/kotlin/studio/script/model/ir/ArgumentTargets.kt bdd2e1c5f4e358fe57cbb253a149205ceb6907970d0682c521faebb1afd6aea6
 targets script/model/src/main/kotlin/studio/script/model/ir/Target.kt b1b83dea2277b62856d7c612529da2c91b03c370c6307098a7cd5216e21be734
 title-manifest script/compiler/src/main/kotlin/studio/script/compiler/read/ManifestSchema.kt 66b0452849ac2a5ae2b58a464fb9b98a0ca30c62019c3a5238ee18a1c183a462

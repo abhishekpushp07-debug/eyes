@@ -4,6 +4,7 @@ import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.Words
+import studio.script.model.words.P63Words
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -28,7 +29,13 @@ internal class MomentsTest {
         val told = listOf(at(14, 8, 10), at(14, 23, 40), at(15, 0, 30), at(15, 8, 10))
         val english = listOf("yesterday, 08:10", "last night, 23:40", "last night, 00:30", "this morning, 08:10")
         assertEquals(english, told.map { said(it, now) })
-        val hinglish = listOf("kal, 08:10", "kal raat, 23:40", "kal raat, 00:30", "aaj subah, 08:10")
+        val hinglish =
+            listOf(
+                P63Words.MOMENT_YESTERDAY to "08:10",
+                P63Words.MOMENT_NIGHT to "23:40",
+                P63Words.MOMENT_NIGHT to "00:30",
+                P63Words.MOMENT_MORNING to "08:10",
+            ).map { (row, time) -> Words.of("hi-Latn").text(row, "time" to time) }
         assertEquals(hinglish, told.map { said(it, now, "hi-Latn") })
         assertEquals(
             listOf("कल, 08:10", "कल रात, 23:40", "कल रात, 00:30", "आज सुबह, 08:10"),

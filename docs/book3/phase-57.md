@@ -302,8 +302,7 @@ Depends on: P57.12
 
 Files:
 - `panel/src/main/kotlin/studio/panel/PanelReport.kt`
-- `panel/src/main/kotlin/studio/panel/PanelBasis.kt`
-- `panel/src/main/kotlin/studio/panel/Evenings.kt`
+- `panel/src/main/kotlin/studio/panel/PanelBasis.kt` with Evenings.kt beside it
 - `panel/src/test/kotlin/studio/panel/PanelReportTest.kt`
 - `panel/src/test/kotlin/studio/panel/PanelBasisTest.kt`
 - `panel/src/test/kotlin/studio/panel/TwoPagesTest.kt`
