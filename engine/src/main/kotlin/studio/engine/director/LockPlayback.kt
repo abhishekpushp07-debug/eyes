@@ -59,6 +59,7 @@ internal fun Playback.fixedWait(
 /** [paidMs] of it are over. A restore does not wait for them again. */
 internal fun Playback.endFixed(paidMs: Long) {
     fixed = false
+    calls.ringsOut = false
     progress.hold = ZERO_MS
     paidHoldMs = paidMs
 }

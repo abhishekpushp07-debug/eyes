@@ -26,7 +26,10 @@ internal class CallFold(
     /** He was asked and did not take the open ring. Then its end changes nothing: only a voice on the line does. */
     private var letGo = false
 
-    /** Rings that he did not take and that no line has told of yet. Somebody else may have rung since. */
+    /**
+     * Rings that he did not take and that no line has told of yet. Somebody else may have rung since. One that he
+     * refused is over with the next call: a line behind that one tells of another ring.
+     */
     private val untold = mutableListOf<Int>()
     private val ops = view.pack?.ops.orEmpty()
     private val scripts by lazy { view.pack?.let { CallScript.of(view.raw.cast, it) }.orEmpty() }
@@ -105,6 +108,7 @@ internal class CallFold(
         way: CallLog.Way,
         contact: ContactId? = contact(event),
     ): Int {
+        if (event.kind != CALL_MISSED) untold.removeAll { calls[it].way == CallLog.Way.Declined }
         val rows = item.seq..item.seq
         val video = event.fields["kind"] == "video"
         val (episode, who, times) = Triple(view.raw.episode.episode, who(event), times(event))
@@ -114,19 +118,25 @@ internal class CallFold(
 
     private fun times(event: SysEvent): Int = event.fields["n"]?.toIntOrNull()?.coerceAtLeast(ONCE) ?: ONCE
 
-    /** A ring that he has heard and the line which says that he missed it are one call. Who rings in vain ends no other. */
+    /**
+     * A ring that he has heard and the line which says that he missed it are one call. A line that counts tells of so
+     * many rings, the last ones, and of what he has not heard besides. Who rings in vain ends no other.
+     */
     private fun miss(
         item: Item,
         event: SysEvent,
     ) {
-        val rang = untold.lastOrNull { calls[it].way in untaken && calls[it].isWith(contact(event), event) }
-        if (rang == null) {
+        val his = untold.filter { calls[it].way in untaken && calls[it].isWith(contact(event), event) }
+        val told = his.takeLast(times(event))
+        val last = told.lastOrNull()
+        if (last == null) {
             add(item, event, CallLog.Way.Missed)
         } else {
-            val call = calls[rang].to(item)
-            calls[rang] = if (call.way == CallLog.Way.Missed) call.copy(times = times(event)) else call
-            untold.remove(rang)
-            if (open == rang) open = null
+            val call = calls[last].to(item)
+            val times = times(event) - told.size + ONCE
+            calls[last] = if (call.way == CallLog.Way.Missed) call.copy(times = times) else call
+            untold.removeAll(told)
+            if (open == last) open = null
         }
     }
 

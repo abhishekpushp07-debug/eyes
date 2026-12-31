@@ -46,6 +46,9 @@ internal class CallTrack(
     /** The phone has rung long enough to be believed. */
     var rung = false
 
+    /** It rings to its end now, whatever is due. */
+    var ringsOut = false
+
     /** The last thing on the screen was a call. It has taken its time already. */
     var freed = false
         private set
@@ -60,6 +63,9 @@ internal class CallTrack(
     private val other: ContactId? get() = state.live
     val line: Ctx? get() = other?.let { cast.lineTo(it, phone) }
     val waits: Boolean get() = state is CallState.Ringing || state is CallState.Dialing
+
+    /** It rings until he takes the call. */
+    val waitsForHim: Boolean get() = (state as? CallState.Ringing)?.answers == true
 
     /** [at] is the instruction that brought the item, and null for what an answer brought. */
     fun reveal(

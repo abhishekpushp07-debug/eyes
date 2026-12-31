@@ -59,13 +59,14 @@ private fun Playback.enqueueWords(lasts: () -> Long) {
     queue.add { calls.speech.heard() }
 }
 
-/** Two whole rings at least. A tap or a faster pace does not hurry them, only a robot does. */
+/** Two whole rings at least. A tap, a faster pace or a row that is due does not hurry them, only a robot does. */
 private fun Playback.enqueueRing(due: () -> Boolean) {
     var rings = false
     queue.add {
         rings = calls.waits && !calls.rung && due()
         if (!rings) return@add
         calls.rung = true
+        calls.ringsOut = true
         current = current.copy(mode = DirectorMode.HOLDING)
         fixedWait(TWO_RINGS_MS, if (rhythm == Pace.INSTANT) Pace.INSTANT else Pace.NORMAL)
     }
@@ -109,7 +110,8 @@ internal fun Playback.enqueueTurn(step: Step) {
     }
 }
 
-private fun Step.asksBehindTheRing(on: Playback): Boolean {
+/** What he is asked on the line, and it has nothing to do with the ring. */
+internal fun Step.asksBehindTheRing(on: Playback): Boolean {
     val asked = (block as? Block.NeedsChoice)?.interaction ?: return false
     val place = world.pending.attempt(asked).context
     return on.calls.book.onTheLine(place) != null && on.pack.callRoles(asked).isEmpty()
@@ -136,10 +138,16 @@ internal fun Playback.enqueueHangUp() {
     }
 }
 
-/** After a restore the closed line, or her last sentence, begins again. */
+/** After a restore the closed line, or her last sentence, begins again. Whoever was on the line still is. */
 internal fun Playback.resumeCall() {
     calls.speech.restart()
-    if (current.lockText != null) calls.free(current.focus) else enqueueHangUp()
+    if (calls.asksBehindTheRing && (current.focus == calls.line || clocks.seen)) calls.pickUp()
+    when {
+        current.lockText == null -> enqueueHangUp()
+        calls.state is CallState.Ended -> calls.free(current.focus)
+        else -> calls.hush()
+    }
+    showCall()
 }
 
 /** What he does with the phone in his hand counts at once, before the story says a word about it. */
