@@ -20,7 +20,7 @@ internal object AssetsLedger {
     data class DepthHeader(val width: Int, val height: Int, val sha256: String)
 
     // JsonObject and JsonArray expose Map and List. Walk the decoded tree without recursing on pack depth.
-    private fun imageKeys(roots: Sequence<Map<String, *>>) = sequence {
+    internal fun decodedKeys(roots: Sequence<Map<String, *>>) = sequence {
         val stack = ArrayDeque<Iterator<*>>()
         stack.addLast(roots.iterator())
         while (stack.isNotEmpty()) {
@@ -54,7 +54,7 @@ internal object AssetsLedger {
         // Match intake and the preview column before accepting or reporting an impossible image.
         if (images.any { it.size !in 1L..450_000L || it.width !in 1..2048 || it.height !in 1..2048 }) return false
         if (images.any { !Provenance.isImagePath(it.path) }) return false
-        val keys = imageKeys(decodedImages).iterator()
+        val keys = decodedKeys(decodedImages).iterator()
         if (images.isNotEmpty() && !keys.hasNext()) return false
         if (Provenance.forbiddenKey(keys.asSequence())) return false
         val findings = try {

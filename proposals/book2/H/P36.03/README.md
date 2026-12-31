@@ -185,3 +185,34 @@ and ASSET_CHECKSUM_MISMATCH respectively in the message of an ASSET_INVALID
 error at the image path. The kernel has no separate codes for these findings.
 A clean release emits neither. Only intake findings use this sink. An invalid
 manifest or forbidden pack field can still stop verification before intake.
+
+## Scan the complete decoded output
+
+Pass the same complete emitter file map used by SpoilerScan to
+AssetsLedger.scanPackFields. Supply a checked decoder returning the entire
+decoded object (JsonObject implements Map), or null on failure. Use TitlePack
+for title.pack and PackCodec.V1 for episodes. Preserve the existing content
+scan and reject any returned problems. Do not pass just an image projection.
+Only decoded keys are reserved. An ordinary string value "maker" is allowed.
+Confirm reserved names against real pack dictionaries before adoption.
+The emitter must provide all expected episodes. This helper cannot detect an
+episode omitted by its caller or keys discarded during typed decoding.
+
+From the checkout with the existing LIB above, run the following.
+
+```bash
+set -eu
+p=proposals/book2/H/P36.03
+k=kernel/src/main/kotlin/studio/kernel
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
+java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
+  -classpath "$cp" -d "$out" "$p/src" "$p/scan" "$k/Problem.kt" "$k/SourceRef.kt"
+java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.ProvenanceTest studio.script.compiler.report.PackFieldsTest
+```
+
+Keep the title and its images clean. Put a maker field under an unrelated
+episode list. A root-only check misses it. Expect PACK_PRIVATE_TEXT for
+e2.pack with no credit value in the diagnostic. The fixture uses synthetic
+decoder results. Actual emission and full compiler wiring remain open.
