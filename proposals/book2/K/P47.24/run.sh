@@ -5,7 +5,11 @@ lib=$(cd "${1:?Existing Kotlin and JUnit jars}" && pwd)
 mkdir "${2:?Fresh output directory}"
 out=$(cd "$2" && pwd)
 exits=${3:?Pass P46.13 ExitReasons.kt}
-test "$(sha256sum < "$exits" | cut -d ' ' -f1)" = 46759a1a5cb20ed4128c29630207571fe3042477ddb3d7b84f22daef440a5419
+expected=4e0a01c790e89e396034cecc4da6b901338b7ce9a88a8fca45075f83dd21cde3
+if [[ $(sha256sum < "$exits" | cut -d ' ' -f1) != "$expected" ]]; then
+    echo "P46.13 ExitReasons.kt must match SHA-256 $expected" >&2
+    exit 1
+fi
 src="$root/app/src"
 cp="$lib/kotlin-stdlib-2.5.0.jar:$lib/junit-4.13.2.jar:$lib/hamcrest-core-1.3.jar"
 jvm=(java -XX:-UsePerfData -Djava.io.tmpdir="$out" -XX:ActiveProcessorCount=1

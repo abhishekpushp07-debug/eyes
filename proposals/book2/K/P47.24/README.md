@@ -21,12 +21,17 @@ actual session matching remain host work. Do not read on the UI thread.
 
 ## Reproduce
 
-From the checkpoint run `bash K/P47.24/run.sh lib build-vitals "$EXITS"` with Bash 4+, JDK 17+,
-existing Kotlin 2.5.0 and JUnit 4.13.2 jars and a fresh output path. EXITS points to L's P46.13
-platform ExitReasons.kt checked by digest in the runner. The runner compiles platform separately,
-builds two synthetic hosts from shared plus variant sources and supplies their directory to the
-test JVM via the variants system property. Only debug contains the rehearsal class. The actual
-Gradle releaseAudit and packaged class scan remain open.
+From the checkpoint run `bash K/P47.24/run.sh lib build-vitals tech/ExitReasons.kt` with Bash 4+,
+JDK 17+, existing Kotlin 2.5.0 and JUnit 4.13.2 jars and a fresh output path.
+Use the exact bytes of L's P46.13 file from commit `46482452947705ff10153bcf6b7eedd57ec6c7d9`
+at `proposals/book2/L/P46.13/platform/src/main/kotlin/studio/platform/exit/ExitReasons.kt`.
+The runner checks its SHA-256 before compiling. This revision adds a diagnostics window
+and retains the same six `ExitKind` values. It cannot associate exits with sessions.
+
+The runner compiles platform separately, builds two synthetic hosts from shared plus variant
+sources and supplies their directory to the test JVM via the variants system property.
+Only debug contains the rehearsal class. The actual Gradle releaseAudit and packaged class
+scan remain open.
 
 The debug menu, real sessions, verified current store thresholds with their own denominators,
 playtests, P43.23 delivery and P47.24 LIVE report remain open. No service or upload ran.
