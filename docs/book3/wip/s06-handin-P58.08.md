@@ -1,0 +1,12 @@
+**P58.08 `[[exam]]`, `[[lock]]` and what they must not allow** | `d1acb8f60` | the writer cannot build a stranger's phone in which the player stands still for good
+- Each refusal with the number found and the number allowed: `ExamBindingTest`, `ExamCheckTest`, `LockCheckTest`, `LockCodesTest`, `LockedAnswerTest`, `ShutLockTest`, `RightLockTest`, `ExamStoryTest`, 68 tests, 0 failed.
+  - no answer for the end: `a question that waits needs an answer for the end` · seen before its lock: `nothing behind the lock was seen before` · marks: `the right answer makes the marks and no others` · a fifth of the codes: `less than a fifth of the codes can be tried` ("5 tries, 4 at most, write 5") · purse: `whoever knows the way still has the time for as many detours` ("9, need 5, give 10") · clues: `a player has two clues, marks on the glass are one of them`, `a clue is read on every road before the question`
+- `:script:compiler` whole on 1ccabdaaf (this and tests of 58.04): 1,584 tests in 300 classes, 0 failed.
+- Two faults found by the breaking and mended, each red before: `an answer that one of two things gives costs one of them` (the purse added up all ways to one answer and asked for 10 minutes where 4 are enough) and `a question that hangs on more flags than the studio follows is not refused` (nothing was said; now he reads a warning).
+- Breaks: 53 switches in `ShutLocks.kt`, `LockCheck.kt` and `ExamCheck.kt`, all noticed, by worker 1, who did not write the rules. (The commit says 54; 53 is right.) Of the first 57, 18 were noticed by nobody: 12 have a test now, 6 stood on conditions that changed nothing, and those are gone. Switches: `wip/s06-w1-p58.08-breaks.patch`.
+- **The two mends are worker 1's own and want another reader.**
+- Who calls it: `SeasonCheck.kt:136`, the list of rules that every compile runs. The app reads the finished pack and none of these rules.
+- Finds nothing: a title without `[[exam]]` or `[[lock]]` reads nothing of all this. More than 13 flags: "[[lock]] Not checked: this question hangs on 14 flags, more than the studio can follow. Is garage always open by then?" A warning; it does not hold a release.
+- 360 x 568, 2.0: nothing is drawn. The words are for the writer, in the compiler's list.
+- Not perfect: the purse takes the cheapest way of each answer by itself. Where two answers share a dearer way, it can still ask for more minutes than needed.
+- Did not run: `compileTitles` of all titles on this commit.

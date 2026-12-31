@@ -1,16 +1,140 @@
-Base 0a0b93bb6. Never to be merged: deliberate breaks for P58.08, each behind -Dbrk=<name>. Compiled; the script that runs them is at the end of s06-w1-p58.08.md.
-
+Base 1ccabdaaf. 53 switches of P58.08 (s, l, e) and 20 of P58.04 (p). Never merge. Run: Breaks.java of s06-l-breaks, -Dstudio.break=<name>.
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/ExamBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/ExamBinding.kt
+index d4442cc4a..06556b418 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/ExamBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/ExamBinding.kt
+@@ -68,9 +68,7 @@ internal class PhoneStory(
+         val needs: List<List<Set<Target>>> =
+             def.options
+                 .filter { it.result == ChoiceResult.RIGHT }
+-                .map { option ->
+-                    option.targets.flatMap { it.ways() }.map { way -> way.flatMap { it.things() }.toSet() }
+-                }
++                .map { option -> option.targets.flatMap { it.ways() }.map { way -> way.flatMap { it.things() }.toSet() } }
+     }
+ 
+     // All roads into a line carry the same phone, or the compiler refuses the hand-over. So one walk is enough.
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt
+index 23bb9a5d7..b492fe20e 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt
+@@ -18,6 +18,7 @@ import studio.script.model.story.Photo
+ import studio.script.model.story.PhotoTable
+ import studio.script.model.story.RowFault
+ import studio.script.model.story.StoryTable
++import studio.script.compiler.check.brk
+ 
+ /** `[[photo]]` and `[[album]]`, as the writer types them. */
+ internal val photoRows: StoryTable<PhotoTable> = PhotoTable.TABLE.rows(PhotoTable.serializer())
+@@ -30,14 +31,14 @@ internal object PhotoCheck : SeasonCheck {
+             val written = episode.tables.of(photoRows) ?: return@flatMap emptyList()
+             val table = written.value
+             val faults =
+-                table.albums.faults(ALBUM) { input.phones.fault(it.phone) } +
++                table.albums.faults(ALBUM) { input.phones.fault(it.phone).unless("p1") } +
+                     table.photos.faults(PHOTO) { photo ->
+-                        input.phones.fault(photo.phone)
+-                            ?: photo.fault(messages)
+-                            ?: input.arrival(episode, photo)
+-                            ?: input.spoiler(episode, photo, messages)
++                        input.phones.fault(photo.phone).unless("p2")
++                            ?: photo.fault(messages).unless("p3")
++                            ?: input.arrival(episode, photo).unless("p4")
++                            ?: input.spoiler(episode, photo, messages).unless("p5")
+                     } +
+-                    table.faults()
++                    (if (brk("p6")) emptyList() else table.faults())
+             written.problems(faults, ProblemCode.BIND_ALBUM_INVALID)
+         }
+     }
+@@ -50,7 +51,7 @@ internal object PhotoCheck : SeasonCheck {
+         val line = photo.after?.let(episode.sources.refs::get) ?: return null
+         val at = tree.resolved.times[line]
+         val deleted = photo.deleted
+-        if (at == null || deleted == null || deleted >= at) return null
++        if (at == null || deleted == null || (if (brk("p7")) deleted > at else deleted >= at)) return null
+         val added = "line ${line.line} adds it at ${at.clock} on ${at.date}"
+         return "deleted is ${deleted.clock} on ${deleted.date}, but $added"
+     }
+@@ -66,10 +67,10 @@ internal object PhotoCheck : SeasonCheck {
+     ): String? {
+         val number = episode.pack.header.episode
+         val device = phones?.device(photo.phone)
+-        val first = messages.firstOrNull { it.brings(photo.asset) && (device == null || it.thread in device.threads) }
+-        if (first == null || first.episode < number || first.from == source.player) return null
+-        if (first.episode == number && (photo.after ?: BEFORE) >= first.row) return null
+-        val place = if (first.episode == number) "at" else "the row into episode ${first.episode} with at"
++        val first = messages.firstOrNull { it.brings(photo.asset) && (device == null || brk("p11") || it.thread in device.threads) }
++        if (first == null || (first.episode < number && !brk("p10")) || (first.from == source.player && !brk("p8"))) return null
++        if (first.episode == number && (photo.after ?: BEFORE) >= first.row + (if (brk("p9")) 1 else 0)) return null
++        val place = if (first.episode == number || brk("p12")) "at" else "the row into episode ${first.episode} with at"
+         return "${photo.asset} would lie there before ${first.line} brings it, write $place = that message"
+     }
+ 
+@@ -81,10 +82,10 @@ internal object PhotoCheck : SeasonCheck {
+             val refs = lowered?.sources?.refs.orEmpty()
+             val sent =
+                 episode.bindings.overrides.art.values
+-                    .filter { it.item !is Item.Pin }
+-            sent.sortedBy { it.item.ref.line }.map { art ->
++                    .filter { it.item !is Item.Pin || brk("p13") }
++            sent.sortedBy { if (brk("p14")) -it.item.ref.line else it.item.ref.line }.map { art ->
+                 val ref = art.item.ref
+-                val row = ops.indices.firstOrNull { refs[it] == ref && ops[it] !is Op.Enter } ?: BEFORE
++                val row = ops.indices.firstOrNull { refs[it] == ref && (ops[it] !is Op.Enter || brk("p19")) } ?: BEFORE
+                 val thread = (tree.resolved.contexts[ref] as? Context.InThread)?.id
+                 Sent(art, tree.resolved.times[ref], episode.number, row, thread, (ops.getOrNull(row) as? Op.Say)?.from)
+             }
+@@ -99,10 +100,10 @@ internal object PhotoCheck : SeasonCheck {
+         val thread: ThreadId?,
+         val from: ContactId?,
+     ) {
+-        fun brings(asset: AssetId) = asset.value in art.assets
++        fun brings(asset: AssetId) = asset.value in (if (brk("p18")) art.assets.take(1) else art.assets)
+ 
+         fun late(shutter: StoryInstant?): String? {
+-            if (shutter == null || at == null || shutter <= at) return null
++            if (shutter == null || at == null || (if (brk("p15")) shutter < at else shutter <= at)) return null
+             return "made is ${shutter.clock} on ${shutter.date}, later than the message that sends it, " +
+                 "$line at ${at.clock} on ${at.date}"
+         }
+@@ -112,16 +113,16 @@ internal object PhotoCheck : SeasonCheck {
+ 
+     /** One file says one thing, in the gallery and in the conversation that carried it. */
+     private fun Photo.fault(messages: List<Sent>): String? =
+-        messages.filter { it.brings(asset) }.firstNotNullOfOrNull { sent ->
++        messages.filter { it.brings(asset) }.let { if (brk("p20")) it.take(1) else it }.firstNotNullOfOrNull { sent ->
+             val taken = sent.art.taken
+             val by = sent.art.device
+             val shutter = made
+             sent.late(shutter) ?: when {
+-                shutter != null && taken != null && taken != shutter.clock.format() -> {
++                shutter != null && taken != null && taken != shutter.clock.format() && !brk("p16") -> {
+                     "made says ${shutter.clock}, but [[art]] for ${sent.line} says taken = $taken, say it once"
+                 }
+ 
+-                device != null && by != null && device != by -> {
++                device != null && by != null && device != by && !brk("p17") -> {
+                     "device says $device, but [[art]] for ${sent.line} says $by, say it once"
+                 }
+ 
+@@ -140,3 +141,5 @@ private fun <T> List<T>.faults(
+     table: String,
+     fault: (T) -> String?,
+ ): List<RowFault> = mapIndexedNotNull { row, value -> fault(value)?.let { RowFault(table, row, it) } }
++
++private fun String?.unless(name: String) = takeUnless { brk(name) }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Brk.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Brk.kt
 new file mode 100644
-index 000000000..7ef20d3d3
+index 000000000..ad9c1cfb5
 --- /dev/null
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Brk.kt
 @@ -0,0 +1,3 @@
 +package studio.script.compiler.check
 +
-+internal fun brk(name: String): Boolean = System.getProperty("brk") == name
++internal fun brk(name: String): Boolean = System.getProperty("studio.break") == name
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/ExamCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/ExamCheck.kt
-index 35e5231f7..718dc884b 100644
+index 6b9a1220f..8b9a6c4f1 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/ExamCheck.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/ExamCheck.kt
 @@ -39,7 +39,7 @@ internal object ExamCheck : SeasonCheck {
@@ -54,19 +178,23 @@ index 35e5231f7..718dc884b 100644
          exam: Exam,
          minutes: Int,
      ): String? {
--        val needed = story.held(exam.phone).maxOf { hand -> needs(hand).sumOf { exam.price(it) } }
+-        val needed = story.held(exam.phone).maxOf { hand -> exam.price(needs(hand)) }
 -        if (needed * ROOM <= minutes) return null
-+        val needed = story.held(exam.phone).map { hand -> needs(hand).sumOf { exam.price(it) } }.let { if (brk("e6")) it.first() else it.max() }
++        val needed = story.held(exam.phone).map { hand -> exam.price(needs(hand)) }.let { if (brk("e6")) it.first() else it.max() }
 +        if ((if (brk("e7")) needed else needed * ROOM) <= minutes && !(brk("e8") && needed * ROOM == minutes)) return null
          return "minutes = $minutes, but the right answers alone need $needed, give ${needed * ROOM} or more"
      }
  
-@@ -108,17 +108,17 @@ private class ExamRows(
+@@ -108,15 +108,11 @@ private class ExamRows(
          val exam = story.exams.first { it.phone == hand.phone }
          val answers =
              story.questions.filter { here(it.pc) }.flatMap { asked ->
--                asked.needs.maxByOrNull { way -> way.sumOf { exam.price(it) } }.orEmpty()
-+                asked.needs.let { all -> if (brk("e9")) all.minByOrNull { way -> way.sumOf { exam.price(it) } } else all.maxByOrNull { way -> way.sumOf { exam.price(it) } } }.orEmpty()
+-                asked.needs
+-                    .mapNotNull { ways ->
+-                        ways.minByOrNull { exam.price(it) }
+-                    }.maxByOrNull { exam.price(it) }
+-                    .orEmpty()
++                asked.needs.mapNotNull { ways -> if (brk("e18")) ways.flatten().toSet() else ways.minByOrNull { exam.price(it) } }.let { all -> if (brk("e9")) all.minByOrNull { exam.price(it) } else all.maxByOrNull { exam.price(it) } }.orEmpty()
              }
          val clues = story.locks.filter { here(it.ask) }.flatMap { it.clues }
          val start = showings.line(story, hand.since)
@@ -74,6 +202,8 @@ index 35e5231f7..718dc884b 100644
 +        return (answers + clues.filterNot { showings.surely(it, start) && !brk("e10") || brk("e11") }.flatMap { it.things() }).toSet()
      }
  
+     private fun Exam.price(things: Set<Target>): Int = things.sumOf { price(it) }
+@@ -124,7 +120,7 @@ private class ExamRows(
      private fun Exam.price(thing: Target): Int =
          when (thing) {
              is Target.Thread -> cost.chat
@@ -82,7 +212,7 @@ index 35e5231f7..718dc884b 100644
              else -> FREE
          }
  
-@@ -142,12 +142,12 @@ private class VisitedLines(
+@@ -148,12 +144,12 @@ private class VisitedLines(
                  ?.let { ON_TIMEOUT !in it } ?: true
          val text =
              when {
@@ -97,7 +227,7 @@ index 35e5231f7..718dc884b 100644
                      "after ${exam.minutes} minutes phone ${exam.phone} is taken away and nobody can answer this, " +
                          "give one option onTimeout = true"
                  }
-@@ -162,7 +162,7 @@ private class VisitedLines(
+@@ -168,7 +164,7 @@ private class VisitedLines(
      private fun sent(pc: Int): Problem? {
          val line = story.ops[pc] as? Op.Say ?: return null
          val exam = story.exam(pc)
@@ -223,10 +353,10 @@ index ac8c15c8b..dcac522e9 100644
          } else {
              "before is in no list yet when the question comes, so nobody looks for its code: " +
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/ShutLocks.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/ShutLocks.kt
-index 64dae7563..b29e19335 100644
+index 45728bbcb..0b9852987 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/ShutLocks.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/ShutLocks.kt
-@@ -42,42 +42,42 @@ internal class ShutLocks(
+@@ -42,28 +42,28 @@ internal class ShutLocks(
      /** Whatever he does, no right answer can be in his hand yet. Whoever only presses one gets on, so that is a warning. */
      private fun late(asked: Question): Problem? {
          val ways = asked.ways { it.result == ChoiceResult.RIGHT }
@@ -246,8 +376,8 @@ index 64dae7563..b29e19335 100644
          )
      }
  
--    private fun Kept.comesAfter(asked: Question) = elsewhere.isEmpty() && locks.all { it.ask > asked.pc }
-+    private fun Kept.comesAfter(asked: Question) = (elsewhere.isEmpty() || brk("s4")) && (if (brk("s3")) locks.any { it.ask > asked.pc } else locks.all { it.ask > asked.pc })
+-    private fun Kept.comesAfter(asked: Question) = locks.all { it.ask > asked.pc }
++    private fun Kept.comesAfter(asked: Question) = if (brk("s3")) locks.any { it.ask > asked.pc } else locks.all { it.ask > asked.pc }
  
      /**
       * On some road every way to an answer is shut. All ways are asked about at once: each may be open while only the lock of
@@ -256,20 +386,12 @@ index 64dae7563..b29e19335 100644
      private fun shut(asked: Question): Problem? {
 -        if (!asked.isFound() || asked.endsItself()) return null
 -        val ways = asked.ways { it.result == ChoiceResult.RIGHT || asked.def.resolve != Resolution.RETRY }
--        if (ways.isEmpty() || ways.any { it.isEmpty() }) return null
 +        if (!asked.isFound() || (asked.endsItself() && !brk("s5"))) return null
 +        val ways = asked.ways { it.result == ChoiceResult.RIGHT || (asked.def.resolve != Resolution.RETRY && !brk("s6")) }
-+        if (ways.isEmpty() || (ways.any { it.isEmpty() } && !brk("s7"))) return null
+         if (ways.isEmpty()) return null
          val kept = ways.flatten().distinct()
          val things = kept.associateWith { Thing("", it.locks.flatMap(::opened).toSet() + it.elsewhere) }
-         val here = Spot(episode, asked.pc)
-         val found = roads.find(here, ways.map { way -> way.map(things::getValue) })
-         // With too many flags the road may not be there at all, and this rule refuses the chapter.
--        val open = found?.takeIf { it.tooMany == null } ?: return null
-+        val open = found?.takeIf { it.tooMany == null || brk("s8") } ?: return null
-         val on =
-             open.roads
-                 .filter(String::isNotEmpty)
+@@ -75,13 +75,14 @@ internal class ShutLocks(
                  .joinToString(" or ")
                  .let { if (it.isEmpty()) "" else " ($it)" }
          // A lock that he had to open to come here is none that he could have left shut.
@@ -277,55 +399,53 @@ index 64dae7563..b29e19335 100644
 +        val left = things.filterValues { brk("s9") || roads.find(here, listOf(listOf(it))) != null }.keys
          val locks = left.flatMap { it.locks }.distinct().sortedBy { it.ask }
          val names = locks.joinToString { it.id }
+         // The road may not be there at all, so nothing is refused. But he hears that nobody has looked.
+-        if (open.tooMany != null) {
+-            val many = "this question hangs on ${open.tooMany} flags, more than the studio can follow"
+-            val text = "[[lock]] Not checked: $many. Is $names always open by then?"
++        if (open.tooMany != null && brk("s21")) return null
++        if (open.tooMany != null && !brk("s8")) {
++            val many = "[[lock]] Not checked: this question hangs on ${open.tooMany} flags, more than the studio can follow"
++            val text = "$many. Is $names always open by then?"
+             return Problem(STORY_ANSWER_UNCHECKED, Severity.WARNING, text, story.ref(asked.pc))
+         }
          val them = if (locks.size == ONE) "it" else "them"
-@@ -86,14 +86,15 @@ internal class ShutLocks(
+@@ -90,14 +91,15 @@ internal class ShutLocks(
      }
  
      /** Only a tool hides its answers. On a card and in a conversation they stand there and are pressed. */
 -    private fun Question.isFound() = def.present == Presentation.TOOL || def.present == Presentation.ACTION
 +    private fun Question.isFound() = def.present == Presentation.TOOL || (def.present == Presentation.ACTION && !brk("s10"))
  
-     /** He may leave it, or a time runs out. So does a purse, and [ExamCheck] asks for the answer it takes then. */
+-    /** He may leave it, or an answer comes by itself when a time runs out. For a purse [ExamCheck] asks for that answer. */
++    /** He may leave it, or a time runs out and an answer comes by itself. A purse runs out too, and [ExamCheck] asks for that answer. */
      private fun Question.endsItself(): Boolean {
          val fields =
              story.episode.pack.direction["choice.$pc"]
                  .orEmpty()
--        return def.resolve == Resolution.OPTIONAL || story.exam(pc)?.minutes != null || CLOCKS.any(fields::containsKey)
+-        return def.resolve == Resolution.OPTIONAL || story.exam(pc)?.minutes != null || ON_TIMEOUT in fields
 +        return (def.resolve == Resolution.OPTIONAL && !brk("s11")) || (story.exam(pc)?.minutes != null && !brk("s12")) ||
-+            CLOCKS.filterNot { brk("s13-$it") }.any(fields::containsKey)
++            (ON_TIMEOUT in fields && !brk("s13"))
      }
  
      /** What each way to one of these answers still needs. Nothing, when he has it all, and for an answer without a place. */
-@@ -102,7 +103,7 @@ internal class ShutLocks(
-             .filter(answers)
-             .flatMap { option ->
-                 option.targets
--                    .filterNot { it is Target.Pick }
-+                    .filterNot { it is Target.Pick && !brk("s14") }
-                     .flatMap { it.ways() }
-                     .ifEmpty { listOf(emptyList()) }
-             }.map { way -> way.flatMap { it.things() }.flatMap { kept(it) }.distinct() }
-@@ -113,8 +114,8 @@ internal class ShutLocks(
+@@ -115,13 +117,13 @@ internal class ShutLocks(
+         val phone = story.hand(pc)?.phone
          val glass = story.locks.filter { (it.before as? Door.Phone)?.id?.let { id -> id == phone } == true }
          val places = story.locks.filter { thing in showings.behind(it.before, story) }
-         val lines = if (places.isEmpty()) emptyList() else elsewhere(thing, this)
--        val open = places.isEmpty() || lines.any { it.pc < FIRST }
 -        return glass.map { Kept(listOf(it)) } +
-+        val open = places.isEmpty() || (lines.any { it.pc < FIRST } && !brk("s16"))
 +        return glass.filterNot { brk("s15") }.map { Kept(listOf(it)) } +
-             if (open) emptyList() else listOf(Kept(places, lines.map(::spot).toSet()))
+             if (places.isEmpty()) emptyList() else listOf(Kept(places, elsewhere(thing)))
      }
  
-@@ -124,7 +125,7 @@ internal class ShutLocks(
-     ): List<StoryLine> {
-         val id = (thing as? Target.File)?.id ?: return emptyList()
-         val question = showings.line(story, asked.pc)
--        return showings.past(doors, id, story.hand(asked.pc)?.phone).filter { it.isBefore(question) }
-+        return showings.past(if (brk("s20")) emptyList() else doors, id, story.hand(asked.pc)?.phone).filter { it.isBefore(question) || brk("s17") }
+     private fun Question.elsewhere(thing: Target): Set<Spot> {
+         val id = (thing as? Target.File)?.id ?: return emptySet()
+-        return showings.past(doors, id, story.hand(pc)?.phone).mapTo(mutableSetOf(), ::spot)
++        return showings.past(if (brk("s20")) emptyList() else doors, id, story.hand(pc)?.phone).mapTo(mutableSetOf(), ::spot)
      }
  
      private fun spot(line: StoryLine) =
-@@ -138,7 +139,7 @@ internal class ShutLocks(
+@@ -135,7 +137,7 @@ internal class ShutLocks(
                  ?.options
                  .orEmpty()
          return options.indices
