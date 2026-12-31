@@ -106,6 +106,52 @@ class PreparedReleaseTest {
             fun issues(output: PreparedTitle, images: List<AssetsLedger.Image> = rows) =
                 output.releaseImageProblems(source, build, images, lock, emptyMap(), evidence)
             val ledger = build.resolve("assets-ledger.csv")
+            val attempts = temp.newFolder().toPath()
+            val target = attempts.resolve("attempt")
+            fun stage(output: PreparedTitle) =
+                output.writeCheckedRelease(source, target, rows, lock, emptyMap(), evidence)
+            if (expected == null) {
+                val bytes = result.files.getValue("title.pack")
+                val text = GZIPInputStream(bytes.inputStream(5, bytes.size - 5)).use {
+                    it.readBytes().decodeToString()
+                }
+                val duplicate = """{"mani\u0066est":{"maker":"hidden"},""" + text.drop(1)
+                val buffer = ByteArrayOutputStream()
+                buffer.write(bytes, 0, 5)
+                GZIPOutputStream(buffer).use { it.write(duplicate.encodeToByteArray()) }
+                val wire = buffer.toByteArray().also { bytes.copyInto(it, 5, 5, 15) }
+                check(TitlePack.decode(wire).getOrNull() == null)
+                check(stage(result.copy(files = result.files + ("title.pack" to wire))).getOrNull() == null)
+                check(Files.list(attempts).use { it.count() } == 0L)
+                val sibling = title.copy(lexicon = mapOf("entry" to "a"), places = mapOf("entry" to "b")).encode()
+                val raw = GZIPInputStream(sibling.inputStream(5, sibling.size - 5)).use {
+                    it.readBytes().decodeToString()
+                }
+                val hidden = """{"lexi\u0063on":{"maker":"hidden"},""" + raw.drop(1)
+                buffer.reset()
+                buffer.write(sibling, 0, 5)
+                GZIPOutputStream(buffer).use { it.write(hidden.encodeToByteArray()) }
+                val repeated = buffer.toByteArray().also { sibling.copyInto(it, 5, 5, 15) }
+                check(stage(result.copy(files = result.files + ("title.pack" to repeated))).getOrNull() == null)
+                check(Files.list(attempts).use { it.count() } == 0L)
+                val control = result.copy(files = result.files + ("title.pack" to sibling))
+                val published = checkNotNull(stage(control).getOrNull())
+                check(control.files.all { (key, value) -> Files.readAllBytes(published.resolve(key)).contentEquals(value) })
+                check(Files.isRegularFile(published.resolve("index.json")))
+                check(Files.isRegularFile(target.resolve("assets-ledger.csv")))
+                check(Files.walk(published).use { files ->
+                    files.noneMatch { it.toString().endsWith(".csv") || it.toString().endsWith(".toml") }
+                })
+                check(stage(result).getOrNull() == null)
+                check(Files.readAllBytes(published.resolve("title.pack")).contentEquals(sibling))
+            } else {
+                if (expected == "ASSET_PROVENANCE_MISSING") {
+                    val bare = Emitter.emit(source, temp.newFolder().toPath(), CompileOptions(release = true))
+                    check(bare.getOrNull() != null)
+                }
+                check(stage(result).problemsOrEmpty().single().message == expected)
+                check(Files.list(attempts).use { it.count() } == 0L)
+            }
             val problems = issues(result)
             if (expected == null) {
                 check(problems.isEmpty())

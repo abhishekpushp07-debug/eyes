@@ -1,6 +1,10 @@
 package studio.script.compiler.report
 
 import java.io.IOException
+import java.io.UncheckedIOException
+import java.nio.file.StandardCopyOption
+import studio.kernel.Outcome
+import studio.script.compiler.emit.writeTitle
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
@@ -110,4 +114,44 @@ private fun PreparedTitle.checkImages(
         problems.add(Problem(ProblemCode.ASSET_INVALID, Severity.ERROR, "Cannot verify release image manifest"))
     }
     return problems
+}
+
+/**
+ * Supply an exclusively owned, existing build parent and a fresh name for each attempt.
+ * Only the returned title directory may be bundled. The report stays outside it.
+ */
+internal fun PreparedTitle.writeCheckedRelease(
+    source: TitleSource,
+    attempt: Path,
+    images: List<AssetsLedger.Image>,
+    lock: String,
+    bindings: Map<String, Map<Int, FileGrant>>,
+    evidence: Map<String, EpisodeEvidence>,
+): Outcome<Path> {
+    val target = attempt.toAbsolutePath().normalize()
+    val failure = Outcome.Err(listOf(Problem(ProblemCode.IO_PACK_WRITE, Severity.ERROR, "Cannot stage image release")))
+    val parent = target.parent ?: return failure
+    if (!Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) return failure
+    return try {
+        val stage = Files.createTempDirectory(parent, ".image-release-")
+        try {
+            val frozen = copy(files = files.mapValues { it.value.copyOf() })
+            val errors = frozen.releaseImageProblems(source, stage, images, lock, bindings, evidence)
+            if (errors.isNotEmpty()) return Outcome.Err(errors)
+            val title = writeTitle(source, stage.resolve("packs"), frozen)
+            val result = target.resolve(stage.relativize(title))
+            Files.move(stage, target, StandardCopyOption.ATOMIC_MOVE)
+            Outcome.Ok(result, compilation.problems)
+        } finally {
+            if (Files.exists(stage, LinkOption.NOFOLLOW_LINKS)) {
+                Files.walk(stage).use { paths ->
+                    paths.sorted(Comparator.reverseOrder()).forEach { Files.delete(it) }
+                }
+            }
+        }
+    } catch (_: IOException) {
+        failure
+    } catch (_: UncheckedIOException) {
+        failure
+    }
 }

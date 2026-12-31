@@ -1,14 +1,19 @@
-# Check prepared release images before writing
+# Stage a checked image release
 
-A missing credit file does not change the pack bytes. After Emitter.prepare,
-call releaseImageProblems on that same result with its original source,
-frozen rows, reviewed tools.lock SHA-256, bound grants and lowering evidence.
-Stop on any diagnostic or I/O failure. Keep inputs immutable through the write.
-Do not replace the compiler's own spoiler checks. This isolated draft registers
-no caller. Use only for locked release batches. Use an exclusively owned build directory.
-The check clears its own previous generated CSV before validation and removes
-a failed report on a normal rejection. Treat any I/O failure as fatal and
-discard the entire build directory. Never use CSV presence as success.
+Use writeCheckedRelease on the unmodified result of Emitter.prepare in release
+mode. Supply the same frozen source, measured rows, reviewed tools.lock SHA-256,
+bound grants and lowering evidence. Keep inputs immutable until return.
+The parent must be private, exclusively owned and already present. Use a new
+attempt name each time. Only consume an Outcome.Ok path. Do not discover outputs
+by scanning the parent. Never bundle the attempt directory.
+
+The draft snapshots pack bytes and runs releaseImageProblems before the compiler's
+writeTitle. A successful same-filesystem atomic rename exposes both the private
+report and packs, with only the returned title under packs eligible for bundling.
+Prior attempts are never replaced. Failure to write, move or clean up is fatal.
+Discard any staging residue after an I/O failure. The lower-level checker alone
+does not publish an output. This isolated proposal does not register a production
+caller or replace the compiler's independent spoiler checks.
 
 PackEnvelope is internal to the model module. The compiler preflight checks
 the exact V1 prefix and header, a single member, 4 MiB bounds, CRC and size.
@@ -53,3 +58,10 @@ before the typed callback. Check malformed and concatenated members at
 the same boundary and a changed value at the typed hash boundary.
 The test also reuses the successful output directory for a stale manifest
 and places a directory at the CSV path to verify failure without deleting it.
+
+The unchecked emitter still writes the missing-credit fixture. The checked
+writer must reject all three credit failures with no attempt directory.
+An escaped duplicate manifest with a malformed first value already fails typed
+decode. Also reject an escaped duplicate lexicon enclosing a private field.
+Two sibling maps may share a key. Verify the exact staged pack bytes, separate
+ledger and index, then refuse a repeated destination without changing it.
