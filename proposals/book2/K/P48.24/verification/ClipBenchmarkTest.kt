@@ -4,11 +4,13 @@ import java.io.File
 import studio.app.film.FilmEdition
 import studio.app.film.FilmExit
 import studio.app.film.FilmGate
+import studio.app.film.FilmInterruption
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import studio.benchmark.ClipBenchmark.Exit
 import studio.benchmark.ClipBenchmark.Opening
@@ -46,33 +48,107 @@ class ClipBenchmarkTest {
     private fun rows(sample: Pair<Run, Opening>) =
         compare(500, 23L, 12, entry, sample.first, first, sample.second).getValue("Everyday").rows
 
+    private val film = FilmEdition("v1", "intro", "words", "seen", 10_000)
+
+    private fun Run.bind(owner: FilmGate.Host, gate: FilmGate) = FilmOpening(owner, gate, phone, run, build)
+
     @Test fun automaticSkipAndReplayReachDifferentDestinations() {
         val owner = FilmGate.Host("fixture")
-        val film = FilmEdition("v1", "intro", "words", "seen", 10_000)
-        fun skip(replay: Boolean): FilmExit? {
-            val gate = checkNotNull(owner.open(film, replayRequested = replay))
-            assertTrue(gate.canSkip)
-            gate.skip()
-            return gate.takeExit()
-        }
-        val start = skip(false)
-        assertEquals(FilmExit.BEGIN_EPISODE, start)
-        val valid = rows(ordinary.observed(exit = start)).getValue("skipToLockMs")
+        val gate = checkNotNull(owner.open(film))
+        val visit = ordinary.bind(owner, gate)
+        visit.skip(1_000_000_000)
+        assertEquals(FilmExit.BEGIN_EPISODE, visit.takeExit(1_010_000_000))
+        visit.responsiveLock(1_020_000_000)
+        val valid = rows(ordinary to visit.forGate(gate)).getValue("skipToLockMs")
         assertEquals(20L, valid.value)
         assertNull(valid.withinTarget)
         val exact = ordinary.copy(skipToLockNs = 20_000_001).observed(
             skipAt = 502_000_000, exitAt = 502_000_000, lockAt = 522_000_001,
         )
         assertEquals(21L, rows(exact).getValue("skipToLockMs").value)
-        val title = skip(true)
-        assertEquals(FilmExit.RETURN_TO_TITLE, title)
-        assertFailsWith<IllegalArgumentException>("A replay returned to the title") {
-            rows(ordinary.observed(replay = true, exit = title))
+        val next = checkNotNull(owner.open(film, replayRequested = true))
+        val replay = ordinary.bind(owner, next)
+        replay.skip(2_000_000_000)
+        assertEquals(FilmExit.RETURN_TO_TITLE, replay.takeExit(2_010_000_000))
+        replay.responsiveLock(2_020_000_000)
+        val title = replay.forGate(next)
+        assertTrue(title.replay)
+        assertNull(title.lockAtNs)
+        assertFailsWith<IllegalArgumentException> { rows(ordinary to title) }
+        assertEquals(second, visit.forGate(gate))
+    }
+
+    @Test fun keepTheFirstAcceptedSkipDeliveredExitAndResponsiveLock() {
+        val owner = FilmGate.Host("fixture")
+        val gate = checkNotNull(owner.open(film))
+        val visit = entry.bind(owner, gate)
+        gate.interrupt(FilmInterruption.CALL, true)
+        visit.skip(900_000_000)
+        gate.interrupt(FilmInterruption.CALL, false)
+        assertNull(visit.takeExit(950_000_000))
+        visit.skip(1_000_000_000)
+        visit.skip(1_006_000_000)
+        gate.interrupt(FilmInterruption.BACKGROUND, true)
+        assertNull(visit.takeExit(1_007_000_000))
+        visit.responsiveLock(1_008_000_000)
+        gate.interrupt(FilmInterruption.BACKGROUND, false)
+        assertEquals(FilmExit.BEGIN_EPISODE, visit.takeExit(1_010_000_000))
+        assertNull(visit.takeExit(1_011_000_000))
+        visit.responsiveLock(1_020_000_000)
+        visit.responsiveLock(1_021_000_000)
+        val seed = 23L + (1L shl 48)
+        val report = compare(500, seed, 12, entry, ordinary, visit.forGate(gate), second).getValue("Entry")
+        assertEquals(first, report.opening)
+        assertSame(visit.forGate(gate), report.opening)
+        assertEquals(seed, report.seed)
+        assertEquals(20L, report.rows.getValue("skipToLockMs").value)
+    }
+
+    @Test fun equalOffsetsOnAnotherGateCannotSupplyThisOpening() {
+        fun capture(): Pair<FilmGate, FilmOpening> {
+            val owner = FilmGate.Host("fixture")
+            val gate = checkNotNull(owner.open(film))
+            assertFailsWith<IllegalArgumentException> { entry.bind(FilmGate.Host("fixture"), gate) }
+            return gate to entry.bind(owner, gate).apply {
+                skip(1_000_000_000)
+                takeExit(1_010_000_000)
+                responsiveLock(1_020_000_000)
+            }
+        }
+        val (gate, original) = capture()
+        val (otherGate, other) = capture()
+        assertEquals(original.forGate(gate), other.forGate(otherGate))
+        assertFailsWith<IllegalArgumentException> { other.forGate(gate) }
+        assertFailsWith<IllegalArgumentException> { original.forGate(otherGate) }
+    }
+
+    @Test fun neverBorrowALockFromAReplacementOrASkipFromAnEnd() {
+        val owner = FilmGate.Host("fixture")
+        val gate = checkNotNull(owner.open(film))
+        val visit = ordinary.bind(owner, gate)
+        visit.skip(1_000_000_000)
+        assertEquals(FilmExit.BEGIN_EPISODE, visit.takeExit(1_010_000_000))
+        checkNotNull(owner.open(film, replayRequested = true))
+        visit.responsiveLock(1_020_000_000)
+        assertNull(visit.forGate(gate).lockAtNs)
+        assertFailsWith<IllegalArgumentException> { rows(ordinary to visit.forGate(gate)) }
+        for (close in listOf(FilmGate::ended, FilmGate::fileMissing)) {
+            val host = FilmGate.Host("fixture")
+            val current = checkNotNull(host.open(film))
+            val ended = ordinary.bind(host, current)
+            close(current)
+            ended.skip(1_000_000_000)
+            assertEquals(FilmExit.BEGIN_EPISODE, ended.takeExit(1_010_000_000))
+            ended.responsiveLock(1_020_000_000)
+            val observed = ended.forGate(current)
+            assertNull(observed.skipAtNs)
+            assertNull(observed.lockAtNs)
+            assertFailsWith<IllegalArgumentException> { rows(ordinary to observed) }
         }
     }
 
     @Test fun responsiveLockCannotSupplyTheMissingExitOrSkip() {
-        val gate = checkNotNull(FilmGate.Host("fixture").open(FilmEdition("v1", "intro", "words", "seen", 10_000)))
+        val gate = checkNotNull(FilmGate.Host("fixture").open(film))
         assertNull(gate.takeExit())
         assertFailsWith<IllegalArgumentException>("A response alone cannot establish an episode exit") {
             rows(ordinary.observed(exit = gate.takeExit()))

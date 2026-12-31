@@ -69,10 +69,20 @@ and build aliases and nanoseconds from the same cold launch throughout each visi
   ≤ responsive lock. The positive lock minus skip interval must equal skipToLockNs
   before rounding. Preserve incomplete raw runs separately. Never substitute a title response.
 
-The regression uses P48.21's host, a synthetic 10-second edition and a 500-frame
-seek plan. Both visits carry a proposed 20 ms interval. Only the first skip can
-supply that diagnostic. The check trusts the event source and pairing. It cannot
-prove that a gesture occurred, navigation succeeded or the lock actually responded.
+For the isolated JVM fixture, bind one `FilmOpening(owner, gate, phone, run, build)`
+to each title-bound P48.21 gate before its first skip. Let the fixture own checkpoint
+refreshes. Its `owner.save(gate)` calls replace the latest checkpoint. On the same
+thread, send skip and exit requests through `skip(atNs)` and `takeExit(atNs)`.
+Deliver the first responsive lock to `responsiveLock(atNs)` on that same visit.
+An ignored second skip at 1,006 ms cannot move a 1,000 ms skip to make a 1,020 ms
+lock look 6 ms faster. An interrupted or repeated exit cannot erase a delivered one.
+
+Keep the gate returned by each original open. Pass `entryVisit.forGate(entryGate)`
+and `everydayVisit.forGate(everydayGate)` directly to `compare`. Two visits can have
+identical observations. Check the original gate while its identity is still available.
+A replacement before the lock response leaves the interval incomplete. Keep that
+run out of the comparison. Supplying raw observations directly still trusts the
+caller. No serialized field proves gate identity, navigation or lock responsiveness.
 
 ## Check a synthetic plan before comparing phones
 
