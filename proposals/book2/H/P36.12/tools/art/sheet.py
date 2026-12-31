@@ -31,6 +31,16 @@ def key(value):
     return value
 
 
+# Match P36.02 intake even for placeholders that have no staged file yet.
+RESERVED = {"source", "maker", "licence", "date", "tool", "model", "input_sha256", "output_sha256", "lock_sha256"}
+
+
+def picture_id(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[a-z0-9]+(?:[-_][a-z0-9]+)*", value) or value in RESERVED:
+        raise ValueError("invalid picture id")
+    return value
+
+
 def embed(image, alt):
     image.thumbnail((960, 960))
     buf = io.BytesIO()
@@ -103,7 +113,7 @@ def sheet(title, episode, output=None, expected_lock=None):
         raise ValueError("expected ordered pictures")
     folder = Path("img") / f"e{episode}"
     assets = stage / "assets" / folder
-    paths = {key(row["id"]): assets / (row["id"] + ".webp") for row in rows}
+    paths = {picture_id(row["id"]): assets / (row["id"] + ".webp") for row in rows}
     if len(paths) != len(rows):
         raise ValueError("duplicate picture")
     heading = f"{title} · Episode {episode}"

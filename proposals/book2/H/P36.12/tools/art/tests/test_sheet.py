@@ -58,6 +58,21 @@ class Review(unittest.TestCase):
         self.assertEqual(6, html.count('data:image/png'))
         self.assertIn('OWED', html)
 
+    def test_invalid_picture_is_not_an_owed_placeholder(self):
+        self.rows = [dict(self.rows[-1], id="tile-2_b")]
+        self.manifest.write_text(json.dumps(self.rows))
+        self.assertEqual(0, self.invoke().returncode)
+        previous = self.page.read_bytes()
+        self.assertIn(b"OWED", previous)
+        for name in ("tile.depth", "Tile", "tile--b", "maker", "lock_sha256"):
+            with self.subTest(name=name):
+                self.rows[0]["id"] = name
+                self.manifest.write_text(json.dumps(self.rows))
+                result = self.invoke()
+                self.assertEqual(2, result.returncode)
+                self.assertIn("invalid picture id", result.stderr)
+                self.assertEqual(previous, self.page.read_bytes())
+
     def test_only_build(self):
         for path in ['docs/page.html', 'titles/mini/page.html', '../page.html']:
             self.assertEqual(2, self.invoke('--output', path).returncode)

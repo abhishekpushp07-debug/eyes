@@ -39,3 +39,10 @@ Check the dimensions beside the byte count before approving the sheet.
 A 2049 × 32 solid WebP fits the byte cap but exceeds the longest side.
 The sheet now shows over budget even when the thumbnail looks small.
 The test command above covers both orientations and a larger file under the pixel limit.
+
+Picture IDs follow the intake rule even for missing files. Use lowercase ASCII
+letters or digits separated by single hyphens or underscores. Leave provenance
+field names reserved. This does not change title IDs. Run the suite above.
+In test_invalid_picture_is_not_an_owed_placeholder the missing tile-2_b is
+owed. Replacing its ID with tile.depth would make a depth companion eligible
+as a picture. That input now exits 2 and preserves the previous sheet.
