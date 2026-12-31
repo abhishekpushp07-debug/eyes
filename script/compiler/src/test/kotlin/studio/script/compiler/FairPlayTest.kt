@@ -80,6 +80,8 @@ internal class FairPlayTest {
             val found = find(listOf("10:02 Guest: $early") + FIND + "10:05 Guest: $answer", bind)
             assertEquals(1, found.size, "\"$early\" is not \"$answer\"")
         }
+        // Capitals it levels, so the same words said louder before are taken.
+        assertEquals(emptyList(), find(listOf("10:02 Guest: THE VAN IS GREY.") + FIND + VAN))
     }
 
     /** The script itself cannot name a paper before it comes. A binding can. */
