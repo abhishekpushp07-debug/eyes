@@ -33,7 +33,8 @@ internal object PhoneDate {
             DayWord.OTHER, null -> {
                 val day = if (back == NONE) here else before + DAY
                 val said = far(phrase ?: return day to near(here, latest), here, latest)
-                day to (near(here, latest) ?: said.takeIf { day.date != latest.date })
+                day to
+                    (near(here, latest) ?: said.takeIf { day.date != latest.date && !nightLong(phrase, here, latest) })
             }
         }
     }
@@ -45,12 +46,16 @@ internal object PhoneDate {
         latest: StoryInstant,
     ): Pair<StoryInstant, String?> {
         if (here > latest) return here to null
-        if (phrase.word == NIGHT && here.clock.minuteOfDay < DAWN && latest.clock.minuteOfDay >= NOON) {
-            return here + DAY to null
-        }
+        if (nightLong(phrase, here, latest)) return here + DAY to null
         val back = if (latest - here <= MOST_BACK) "'the same day again' or " else ""
         return here to "${here.clock} is not later than ${latest.clock} above. End the note with $back'the next day'."
     }
+
+    private fun nightLong(
+        phrase: DayPhrase,
+        here: StoryInstant,
+        latest: StoryInstant,
+    ): Boolean = phrase.isNight && here.clock.minuteOfDay < DAWN && latest.clock.minuteOfDay >= NOON
 
     private fun near(
         here: StoryInstant,

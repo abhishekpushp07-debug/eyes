@@ -150,6 +150,8 @@ public data class DayPhrase(
     /** It says that the date stays, and no more. An hour that lies on another one does not go with it. */
     internal val isSameDay: Boolean get() = kind == DayWord.OTHER && same.matches(word.lowercase())
 
+    internal val isNight: Boolean get() = night.containsMatchIn(word.lowercase())
+
     /** "The next week" is no date for a clock, and nobody knows whether "the next town" is meant for one. */
     internal val isClear: Boolean
         get() =
@@ -177,6 +179,7 @@ public data class DayPhrase(
         private val spaces = Regex("\\s+")
         private val time = Regex(TIME)
         private val same = Regex(SAME)
+        private val night = Regex("(?:night|raat|रात)$")
 
         /** They go back or on within a day, and no day has two of them to choose from. */
         private val moment = Regex("hour|minute|moment|time")

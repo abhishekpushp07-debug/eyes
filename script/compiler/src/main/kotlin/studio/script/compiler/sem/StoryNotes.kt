@@ -152,6 +152,7 @@ private class NotePlacer(
 
     /** "Kit from 09:20" is Kit, and what follows the name would be lost with a name that is only near to it. */
     private fun comma(who: String): String? {
+        if (cast.resolve(who) != null || who in phones) return null
         val name =
             (phones + cast.contacts.flatMap { it.aliases + it.name })
                 .filter { who.startsWith(it) && rest.matchesAt(who, it.length) }

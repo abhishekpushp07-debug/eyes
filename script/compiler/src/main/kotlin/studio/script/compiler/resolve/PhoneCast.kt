@@ -179,8 +179,12 @@ internal class PhoneCast private constructor(
         return all.find { it.kind == chat.kind && it.host == chat.host && it.members == chat.members && isBare(it) }
     }
 
-    /** A chat that is named after its person, and after nothing else of them, as "Ash (old number)" would be. */
-    private fun isBare(chat: ThreadDef): Boolean = written.resolve(chat.title) != null
+    /** A chat that is named after its person. "Ash (old number)" of cast.toml is one of its own, whatever its title says. */
+    private fun isBare(chat: ThreadDef): Boolean {
+        val name = chat.written.substringAfter('/')
+        val free = written.threads.none { it.written == name } || written.resolve(name) != null
+        return free && written.resolve(chat.title) != null
+    }
 
     /** Whether this heading or name is the owner of the phone. */
     fun owns(
