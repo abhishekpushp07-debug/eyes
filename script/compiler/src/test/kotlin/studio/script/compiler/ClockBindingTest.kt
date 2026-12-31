@@ -23,6 +23,7 @@ import studio.script.compiler.bind.OptionBinding
 import studio.script.compiler.bind.TargetBinding
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.lower.Lowering
+import studio.script.compiler.parse.OptionResult
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.resolve.SeasonAssembler
 import studio.script.model.ir.InfoTarget
@@ -35,6 +36,8 @@ import kotlin.test.assertContains
 
 /** Keep failures about binding codes and avoid recording any story text. */
 internal class ClockBindingTest {
+    private var mark = OptionResult.RIGHT
+
     @Test
     fun realPageAndThreeListOptionsReachTheLoweredEpisode() {
         val pages = InfoPages.forEpisode(source.cast, tree, episode).checked()
@@ -152,6 +155,15 @@ internal class ClockBindingTest {
         assertContains(message, "rows 1 to 2 and rows 3 to 4")
     }
 
+    /** Whoever is half right is told so, and on one of the two nights he is not. */
+    @Test
+    fun onlyAWrongAnswerMayStandOnBothNights() =
+        OptionResult.entries.forEach {
+            mark = it
+            val answer = register("22:00", "23:00", "22:00", "23:00", "04:00")("time(22:00,23:00)")
+            if (it == OptionResult.WRONG) answer.checked() else answer.outside()
+        }
+
     @Test
     fun aLabelOfTwoDaysIsClearOnlyBetweenTwoRowsUnderEachOther() {
         val label = register("20:00", "08:00", "21:00", "09:30")
@@ -242,7 +254,8 @@ internal class ClockBindingTest {
     ): Outcome<CheckedChoice> {
         val options = entries.associate { (index, raw) -> index to OptionBinding(false, null, listOf(raw)) }
         val fields = clock.block.data + ("artifact" to JsonPrimitive(artifact))
-        val choice = clock.copy(options = options, block = BindingBlock(JsonObject(fields), clock.block.ref))
+        val item = clock.item.copy(options = clock.item.options.map { it.copy(result = mark) })
+        val choice = clock.copy(item, options = options, block = BindingBlock(JsonObject(fields), clock.block.ref))
         val anchors = Anchors(tree, episode, files)
         val parser = TargetBinding(anchors, file)
         return ClockBinding(anchors, documents).resolve(choice, parser)
