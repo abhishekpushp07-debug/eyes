@@ -5,6 +5,7 @@ import studio.engine.director.Pace
 import studio.engine.query.clockInputs
 import studio.engine.query.infoAt
 import studio.engine.query.interactionView
+import studio.engine.query.routeAnswer
 import studio.engine.query.selectors
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
@@ -28,6 +29,7 @@ import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -82,7 +84,9 @@ internal class InfoEvidenceTest {
                 assertEquals(target == gap, inputs.intervals)
                 session.intent(Intent.Pause)
                 rig.time.advanceUntilIdle()
-                assertNull(session.clockInputs(active))
+                assertEquals(inputs.rows to inputs.intervals, session.clockInputs(active)?.run { rows to intervals })
+                val late = Input.Submit(checkNotNull(active.interaction).index, target)
+                assertFalse(session.routeAnswer(active, late, { error("a miss") }) { error("sent") })
                 assertNull(session.clockInputs(session.state.value))
             }
         }

@@ -157,26 +157,4 @@ internal class CaseTableState(
             )
         }
     }
-
-    /** What survives the process: the sentence and the keys of the rows, never the words of a message. */
-    fun save(rows: List<EvidenceRow>): ArrayList<String> {
-        val keys = rows.associate { it.target to it.key }
-        val now = table.value
-        return ArrayList(listOf(now.sentence?.value.orEmpty()) + now.papers.mapNotNull(keys::get))
-    }
-
-    companion object {
-        private const val SENTENCE = 1
-
-        fun restored(
-            saved: List<String>,
-            rows: List<EvidenceRow>,
-        ): Laid {
-            val papers = rows.associate { it.key to it.target }
-            return Laid(
-                saved.firstOrNull()?.takeIf(String::isNotEmpty)?.let(::ClaimId),
-                saved.drop(SENTENCE).mapNotNull(papers::get).toPersistentList(),
-            )
-        }
-    }
 }

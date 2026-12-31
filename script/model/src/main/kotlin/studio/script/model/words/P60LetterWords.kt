@@ -1,5 +1,6 @@
 package studio.script.model.words
 
+import studio.script.model.Words
 import studio.script.model.Words.form
 
 /**
@@ -23,11 +24,7 @@ public enum class P60LetterWords(
             Jo app mil raha hai, use install karo, kholo, aur yeh poora message paste kar do. Code apne aap mil jaayega.
 
             Code aur kahani apne tak rakhna. Tumhari screen par ek halka nishaan hai, aur uski tasveer se pata chal
-            sakta hai ki phone kiska tha. Aur jahan kahani samajh na aaye, wahin ek tap se bata dena. Taareef se zyada
-            yahi kaam aata hai.
-
-            App apne aap kuch nahi bhejta. Pehle sab kuch dekh lo, phir chaho toh khud bhejo. Rukna ho toh bata dena,
-            mere paas tumhara jo bhi hai, mita diya jaayega.
+            sakta hai ki phone kiska tha.
             """,
             """
             यह सिर्फ़ तुम्हारे लिए है: एक कहानी जो फ़ोन के अंदर चलती है। अभी अधूरी है, सबके लिए नहीं है, और तुमसे पहले
@@ -40,10 +37,7 @@ public enum class P60LetterWords(
             जो ऐप मिल रहा है, उसे इंस्टॉल करो, खोलो, और यह पूरा मैसेज पेस्ट कर दो। कोड अपने आप मिल जाएगा।
 
             कोड और कहानी अपने तक रखना। तुम्हारी स्क्रीन पर एक हल्का निशान है, और उसकी तस्वीर से पता चल सकता है कि फ़ोन
-            किसका था। और जहाँ कहानी समझ न आए, वहीं एक टैप से बता देना। तारीफ़ से ज़्यादा यही काम आता है।
-
-            ऐप अपने आप कुछ नहीं भेजता। पहले सब कुछ देख लो, फिर चाहो तो ख़ुद भेजो। रुकना हो तो बता देना, मेरे पास
-            तुम्हारा जो भी है, मिटा दिया जाएगा।
+            किसका था।
             """,
             """
             This is for you alone: a story that happens inside a phone. It is not finished and not public, and few
@@ -53,13 +47,10 @@ public enum class P60LetterWords(
 
             {code}
 
-            Install the app you are given, open it and paste this whole message. The code is found by itself.
+            Install the app, open it and paste this whole message. The app finds the code by itself.
 
             Please keep the code and the story to yourself. Your screen carries a faint mark, and a picture of it can be
-            traced back to you. And where the story loses you, say so with one tap. That helps more than praise.
-
-            The app sends nothing by itself. You see everything first and then decide. If you want to stop, tell me, and
-            all I have of yours is deleted.
+            traced back to you.
             """,
         ),
     ),
@@ -79,7 +70,7 @@ public enum class P60LetterWords(
             से आगे चलेगी, या ज़्यादा से ज़्यादा उसी दिन की शुरुआत से।
             """,
             """
-            There is a new version of the story. Install it over the old one, and do not remove that first. You go on
+            There is a new version of the story. Install it over the old one. Do not delete the old one first. You go on
             where you stopped, or at worst from the start of that day.
             """,
         ),
@@ -93,15 +84,15 @@ public enum class P60LetterWords(
         Line(
             """
             Tum sab ki baaton se kahani badli hai. Ab itni jagah alag hain: {count}. Unmein se koi tumhari thi, toh
-            kahani khud bata degi.
+            app khud bata dega.
             """,
             """
-            तुम सब की बातों से कहानी बदली है। अब इतनी जगहें अलग हैं: {count}। उनमें से कोई तुम्हारी थी, तो कहानी ख़ुद
-            बता देगी।
+            तुम सब की बातों से कहानी बदली है। अब इतनी जगहें अलग हैं: {count}। उनमें से कोई तुम्हारी थी, तो ऐप ख़ुद
+            बता देगा।
             """,
             """
             What all of you said has changed the story. Places that are different now: {count}. If one of them was
-            yours, the story itself tells you.
+            yours, the app tells you.
             """,
         ),
     ),
@@ -115,33 +106,81 @@ public enum class P60LetterWords(
         ),
     ),
     LINK(Line("App yahan hai: {link}", "ऐप यहाँ है: {link}", "The app is here: {link}")),
-    UNTIL(
+
+    /** The ring says its name to a screen reader and to nobody else, and only whoever is counted has it. See [inApp]. */
+    LOST(
         Line(
             """
-            Yeh round {day} tak hai. Uske baad bhi kahani tumhare phone par khuli rahegi. Par badlaav usi se hoga jo tum
-            tab tak de doge.
+            Jahan kahani samajh na aaye, wahin chhote gole ko tap kar dena: woh screen par sabse upar, beech mein hai. Ek
+            tap kaafi hai, aur taareef se zyada yahi kaam aata hai. Gola na dikhe, toh "{page}" par "{counted}" ko haan
+            kar do.
             """,
             """
-            यह दौर {day} तक है। उसके बाद भी कहानी तुम्हारे फ़ोन पर खुली रहेगी। पर बदलाव उसी से होगा जो तुम तब तक दे
-            दोगे।
+            जहाँ कहानी समझ न आए, वहीं छोटे गोले को टैप कर देना: वह स्क्रीन पर सबसे ऊपर, बीच में है। एक टैप काफ़ी है, और
+            तारीफ़ से ज़्यादा यही काम आता है। गोला न दिखे, तो "{page}" पर "{counted}" को हाँ कर दो।
             """,
             """
-            This round lasts until {day}. The story stays open on your phone after that. But only what you hand over by
-            then can still change something.
+            Where the story loses you, tap the small ring at the very top of the screen, in the middle. One tap is
+            enough, and it helps more than praise. If there is no ring, say yes to "{counted}" on "{page}".
             """,
         ),
     ),
 
-    /** `{page}` and `{leave}` are the words that stand in the app, in whatever language it speaks. */
+    /** The way to his page, and what to do there: without his file nobody hears of his tap. See [inApp]. */
+    SEND(
+        Line(
+            """
+            "{page}" ka raasta: kahani ke andar screen ko upar se neeche kheencho, gear dabao, aur app ki settings mein
+            neeche jao. Jo bhi likha gaya, sab wahin hai.
+
+            App apne aap kuch nahi bhejta. Chaho toh "{page}" par "{save}" dabao aur jo file bane, woh mujhe bhej do.
+            Tabhi mujhe pata chalega.
+            """,
+            """
+            "{page}" का रास्ता: कहानी के अंदर स्क्रीन को ऊपर से नीचे खींचो, गियर दबाओ, और ऐप की सेटिंग्स में नीचे जाओ। जो
+            भी लिखा गया, सब वहीं है।
+
+            ऐप अपने आप कुछ नहीं भेजता। चाहो तो "{page}" पर "{save}" दबाओ और जो फ़ाइल बने, वह मुझे भेज दो। तभी मुझे पता
+            चलेगा।
+            """,
+            """
+            The way to "{page}": inside the story, pull down from the top of the screen, tap the gear, and go down in the
+            app's settings. Everything that was written down is there.
+
+            The app sends nothing by itself. If you like, tap "{save}" on "{page}" and send me the file. Only then do I
+            hear of it.
+            """,
+        ),
+    ),
+    UNTIL(
+        Line(
+            """
+            Ho sake toh {day} tak bhej dena. Uske baad bhi kahani tumhare phone par khuli rahegi. Par badlaav usi se
+            hoga jo tab tak mujhe mil jaaye.
+            """,
+            """
+            हो सके तो {day} तक भेज देना। उसके बाद भी कहानी तुम्हारे फ़ोन पर खुली रहेगी। पर बदलाव उसी से होगा जो तब तक
+            मुझे मिल जाए।
+            """,
+            """
+            Please send it by {day}. The story stays open on your phone after that. But only what reaches me by then can
+            still change something.
+            """,
+        ),
+    ),
+
+    /** Whoever leaves takes away what is on his phone. What lies with the owner only the owner can delete. */
     LEAVE(
         Line(
             """
-            Jo bhi likha gaya, use dekhna ho ya sab mitana ho: settings kholo, "{page}", aur wahan "{leave}".
+            Rukna ho, toh "{page}" par "{leave}" dabao aur mujhe bata do. Mere paas tumhara jo bhi hai, woh bhi mita
+            diya jaayega.
             """,
-            "जो भी लिखा गया, उसे देखना हो या सब मिटाना हो: सेटिंग्स खोलो, \"{page}\", और वहाँ \"{leave}\"।",
             """
-            To see everything that was written down, or to delete it all: open the settings, "{page}", and there
-            "{leave}".
+            रुकना हो, तो "{page}" पर "{leave}" दबाओ और मुझे बता दो। मेरे पास तुम्हारा जो भी है, वह भी मिटा दिया जाएगा।
+            """,
+            """
+            If you want to stop, tap "{leave}" on "{page}" and tell me. All I have of yours is then deleted too.
             """,
         ),
     ),
@@ -151,6 +190,20 @@ public enum class P60LetterWords(
     public fun text(language: String): String {
         val paragraphs = line.form(language).trimIndent().split(PARAGRAPH)
         return paragraphs.joinToString(PARAGRAPH) { it.trim().replace('\n', ' ') }
+    }
+
+    public companion object {
+        /**
+         * The words of the app that a letter quotes, by their places. The app speaks the language of its title, [spoken],
+         * to everybody. Its settings belong to no title, and what belongs to none is English.
+         */
+        public fun inApp(spoken: String?): Map<String, String> =
+            mapOf(
+                "page" to Words.of(null).text(P57PageWords.PAGE_HEAD),
+                "save" to Words.of(spoken).text(P57PageWords.PAGE_SAVE),
+                "leave" to Words.of(spoken).text(P57PageWords.LEAVE_NAME),
+                "counted" to Words.of(spoken).text(P57Words.YES_COUNTS).substringBefore(':'),
+            )
     }
 }
 

@@ -1,0 +1,1 @@
+[{"tests": {":build-logic:convention": ["FileDirectoryInputsTest"]}, "faults": [["P51.02 a clip outside its evening counts", "build-logic/convention/src/main/kotlin/StudioTitlePackPlugin.kt", "(?:img|audio/voice|audio/bench|clip)", "(?:img|audio/voice|audio/bench)"]]}, {"tests": {":build-logic:convention": ["FileDirectoryInputsTest"]}, "faults": []}]

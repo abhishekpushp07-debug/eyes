@@ -7,6 +7,8 @@ import studio.engine.edit.worded
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.session.laid
+import studio.engine.session.words
+import studio.engine.session.wordsOf
 import studio.engine.vm.Input
 import studio.engine.vm.bubblesOf
 import studio.engine.vm.declared
@@ -94,9 +96,18 @@ internal class OpenCase private constructor(
         val papers =
             things.filter { it != said && it != Nothing }.mapNotNull { paper ->
                 val (thread, seq) = paper.messageRow() ?: return@mapNotNull paper
-                owner.visibleArgumentMessage(frame, thread, seq)
+                laid(thread, seq) ?: owner.visibleArgumentMessage(frame, thread, seq)
             }
         return Cases.Table(said?.claim, papers.distinct().toPersistentList())
+    }
+
+    /**
+     * Whether [papers] are the ones that lay there, and a message among them says something else than when he laid it, or
+     * is gone: the writer did that, not he. Other papers are his own doing.
+     */
+    fun isReworded(papers: List<Target>): Boolean {
+        val laid = kept()?.papers.orEmpty()
+        return papers.toSet() == laid.toSet() && frame.wordsOf(index)?.let { it != words(laid) } == true
     }
 
     private fun submissions(): List<Input.Submit> =
@@ -107,9 +118,14 @@ internal class OpenCase private constructor(
     /** The row says the words that he laid. It may be his no longer, and then the message lies there as it reads now. */
     private fun onTable(paper: Target): Target? {
         val (thread, seq) = paper.messageRow() ?: return paper.takeIf(::shows)
-        val laid = frame.held(thread, seq)?.let { Target.Message(thread, it.visibleFragment(), seq) }
-        return laid?.takeIf(::shows) ?: owner.visibleArgumentMessage(frame, thread, seq)
+        return laid(thread, seq)?.takeIf(::shows) ?: owner.visibleArgumentMessage(frame, thread, seq)
     }
+
+    /** The words of then, when he kept the message. */
+    private fun laid(
+        thread: ThreadId,
+        seq: Int,
+    ): Target.Message? = frame.held(thread, seq)?.let { Target.Message(thread, it.visibleFragment(), seq) }
 
     private fun option(answer: Target): Int? = question.matchingOption(heard(answer))
 

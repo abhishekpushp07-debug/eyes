@@ -31,6 +31,10 @@ internal class PanelCall(
         return outsideGit(file)
     }
 
+    /** The panel book, by its own name or by that of its folder, as the panel commands ask for it. */
+    fun privateBook(name: String): Path =
+        privateFile(if (Files.isDirectory(file(name))) "$name/${PanelFolder.BOOK}" else name)
+
     fun privateFolder(name: String): Path {
         val folder = file(name)
         if (!Files.isDirectory(folder)) refuse("There is no such private folder")

@@ -214,6 +214,24 @@ internal class RoadsTest {
         return OptionDef(option.label, targets = option.targets, result = result, flags = option.flags)
     }
 
+    /** A state has 64 places, and what he left open takes one each. One more would wipe out another fact. */
+    @Test
+    fun moreThanAStateCanHoldIsSaidAloud() {
+        val left =
+            InteractionDef(Presentation.CARD, null, Resolution.OPTIONAL, "Which?", null, question("B", "").options)
+        val ops = List(LEFT_OPEN.inc(), Op::Ask) + end
+        val season = listOf(pack(FIRST, ops, listOf(question("A", "")) + List(LEFT_OPEN) { left }))
+        val watched = List(MOST_FACTS) { Fact.Flagged(FlagId(listOf("A", "B").getOrElse(it) { _ -> "F$it" })) }
+        assertTrue(
+            "Not proven" in
+                Roads
+                    .of(season, watched, player)
+                    .problemsOrEmpty()
+                    .single()
+                    .message,
+        )
+    }
+
     @Test
     fun tooManyRoadsAreSaidAloud() {
         val free = List(LIMIT) { question("F$it", "") }
@@ -234,3 +252,5 @@ private const val LINES = 5
 private const val WATCHED = 7
 private const val SEASONS = 600
 private const val LIMIT = 6
+private const val MOST_FACTS = 48
+private const val LEFT_OPEN = 17

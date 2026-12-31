@@ -10,6 +10,7 @@ import studio.panel.round.RoundStory
 import studio.script.model.Words
 import studio.script.model.seal.Invitation
 import studio.script.model.words.P57PageWords
+import studio.script.model.words.P57Words
 import studio.script.model.words.P60LetterWords
 import java.nio.file.Files
 import java.time.LocalDate
@@ -59,10 +60,30 @@ internal class RoundLettersTest {
             val text = first.getValue(guest.door.number)
             val day = if (guest.language == PanelLanguage.HINDI) "9 मार्च 2027" else "9 March 2027"
             assertTrue(day in text, text)
-            val inApp = listOf(null to P57PageWords.PAGE_HEAD, SPOKEN to P57PageWords.LEAVE_NAME)
-            for ((language, key) in inApp) {
-                val said = Words.of(language).text(key)
-                assertTrue("\"$said\"" in text, "he looks for the words that stand in the app")
+        }
+    }
+
+    /** The ring has no name on the screen, and it is missing for whoever is not counted. He hears both, every time. */
+    @Test
+    fun everyLetterSaysWhereToTapAndWhatToDoWhenThereIsNothing() {
+        val inApp =
+            listOf(P57PageWords.PAGE_SAVE, P57PageWords.LEAVE_NAME, P57Words.YES_COUNTS)
+                .map { Words.of(SPOKEN).text(it).substringBefore(':') } + Words.of(null).text(P57PageWords.PAGE_HEAD)
+        val top =
+            mapOf(
+                PanelLanguage.HINGLISH to "sabse upar",
+                PanelLanguage.HINDI to "सबसे ऊपर",
+                PanelLanguage.ENGLISH to "very top",
+            )
+        for (letters in listOf(first, second)) {
+            for (guest in book.guests) {
+                val text = letters.getValue(guest.door.number)
+                assertEquals(
+                    emptyList(),
+                    inApp.filter { "\"$it\"" !in text },
+                    "he looks for the words that stand in the app",
+                )
+                assertEquals(listOf(guest.language), top.filterValues { it in text }.keys.toList(), text)
             }
         }
     }

@@ -25,6 +25,31 @@ the end. Google changes its rules. Open the page before you rely on the line.
 
 The minutes are filled in by the first person who walks this road with a clock. Until then nothing stands there.
 
+### Steps 1 and 2, word for word
+
+Walked on 30 December 2026 with the practice title and a throwaway key, as far as the sealed folder. The app itself and the store
+were not part of that walk. `~/round` is your private folder: any name, outside every repository.
+
+```sh
+mkdir -p ~/round && chmod 700 ~/round
+studioc panel invite ~/round --name store --language english
+studioc panel invite ~/round --name <any name> --phone "<model>" --language hinglish
+studioc panel list ~/round
+```
+
+`invite` prints a letter with the code: copy it whole, one for each person. `list` shows who is in and how many more may come.
+Languages are `hinglish`, `hindi` and `english`.
+
+```sh
+studioc compile <title> --release --out <a new folder>
+studioc seal <that folder>/<title> --through s1/e01 --doors ~/round --out <another new folder>
+studioc seal-check <the sealed folder> --title <the compiled title>
+```
+
+Without `--release`, `seal` stops and says so. The last line must say `No line in clear`. The key and its pass phrase, and how the
+app is made from the sealed folder, stand in `docs/book3/keys.md`, step 3. **Invite everybody first and seal then:** whoever comes later has no door in this
+build.
+
 ## Who has to have twelve people?
 
 - A **personal** developer account made after 13 November 2023 needs a closed test before it may publish for everybody: at least
@@ -59,8 +84,8 @@ The minutes are filled in by the first person who walks this road with a clock. 
 The store's reviewer opens the app like everybody else and stands before a closed door. An app that cannot be looked at can be
 refused. So:
 
-1. Give the reviewer a door of their own, with the sign `store` in your panel book. Never the code of a player: a picture that
-   turns up later would then point at a person who did nothing.
+1. Give the reviewer a door of their own: `studioc panel invite ~/round --name store --language english`. Never the code of a
+   player: a picture that turns up later would then point at a person who did nothing.
 2. In the console, under *App content*, at the question about sign-in, choose that part of the app is restricted, and put in the
    code with these words in English: [6]
 
@@ -107,9 +132,11 @@ Two things that others collect, and we do not:
 You notice it because a picture turns up, or because somebody writes to you whom you do not know.
 
 1. **Ask before you accuse.** A mark says whose invitation it was, not whose hand it was. Phones are lent, lost and stolen.
-2. `studioc trace <picture> --book <your panel book>` says which door it was. Sometimes it says that it cannot tell. Then it cannot.
+2. `studioc trace <picture> --book ~/round` says which door it was. Sometimes it says that it cannot tell. Then it cannot. A
+   picture of a black page names nobody, and on Android 8 and 9 no dark page does. Ask for a picture of a bright page, or for the
+   message with the code.
 3. Take that person's address out of the list on the closed track. From then on the store gives them no new build.
-4. Close the door: `studioc panel leave <your private folder> <door>`. The next build is made without it, and the code opens nothing there.
+4. Close the door: `studioc panel leave ~/round <door>`. The next build is made without it, and the code opens nothing there.
 5. **What cannot be undone:** a build that is already installed keeps opening with its code, without any network. We chose that,
    because the other way would mean asking a server each time somebody wants to play.
 6. If a list with several codes was lost, close all of these doors and invite the people again.

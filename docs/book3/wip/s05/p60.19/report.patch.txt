@@ -1,0 +1,67 @@
+diff --git a/panel/src/main/kotlin/studio/panel/PanelReport.kt b/panel/src/main/kotlin/studio/panel/PanelReport.kt
+index 9523fef22..bfad19b0c 100644
+--- a/panel/src/main/kotlin/studio/panel/PanelReport.kt
++++ b/panel/src/main/kotlin/studio/panel/PanelReport.kt
+@@ -118,9 +118,9 @@ public class PanelReport private constructor(
+ private val PanelLine.whole: PanelEpisode get() = PanelEpisode(season, episode)
+ 
+ /** Everything of one player, from however many files he handed in. */
+-private class Player(
++internal class Player(
+     files: List<PanelFile>,
+-    private val place: (PanelLine) -> PanelLine,
++    val place: (PanelLine) -> PanelLine,
+ ) {
+     val mark = files.first().mark
+     val records = files.flatMap { it.records }.distinct().sortedBy { it.day }
+@@ -130,15 +130,29 @@ private class Player(
+     val yes = files.reversed().maxWith(compareBy({ it.lastDay() }, { it.records.size })).yes
+     private val finished = records.filterIsInstance<PanelRecord.Finished>().map { place(it.at) }
+ 
++    /** Where he was last seen, unless he has finished that episode. */
++    val lastSeen: PanelLine? =
++        records.lastOrNull()?.let { last -> place(last.at).takeIf { at -> finished.none { it.whole == at.whole } } }
++
+     private fun PanelFile.lastDay() = records.maxOfOrNull { it.day.number } ?: Int.MIN_VALUE
+ 
+     /** The story runs forward, so whoever was at a later line of the same edition has come past this one. */
+-    fun reached(at: PanelLine): Boolean =
+-        records.map { place(it.at) }.any { it.copy(line = at.line) == at && (it.line >= at.line || it in finished) }
++    fun reached(at: PanelLine): Boolean = records.any { it.reaches(at) }
++
++    fun PanelRecord.reaches(at: PanelLine): Boolean {
++        val here = place(this.at)
++        return here.copy(line = at.line) == at && (here.line >= at.line || here in finished)
++    }
++
++    fun isSilent(today: PanelDay): Boolean =
++        records.any() && today.number - records.last().day.number >= PanelReport.SILENT_DAYS
+ 
+     fun facts(today: PanelDay): Map<PanelLine, Set<PanelFact>> {
+         val facts = records.groupBy({ place(it.at) }, { it.facts() }).mapValues { it.value.flatten().toMutableSet() }
+-        silentAt(today)?.let { facts.getValue(it).addAll(listOf(PanelFact.Loss.SILENT, PanelFact.Loss.ANY)) }
++        lastSeen
++            ?.takeIf {
++                isSilent(today)
++            }?.let { facts.getValue(it).addAll(listOf(PanelFact.Loss.SILENT, PanelFact.Loss.ANY)) }
+         for (all in facts.values) if (all.isTriedInVain()) all.add(PanelFact.Unsolved)
+         return facts.filterValues { it.isNotEmpty() }
+     }
+@@ -149,16 +163,10 @@ private class Player(
+         return answers.toSet() + setOf(PanelFact.Finished).filter { here.any { it is PanelRecord.Finished } }
+     }
+ 
+-    private fun silentAt(today: PanelDay): PanelLine? {
+-        val last = records.lastOrNull() ?: return null
+-        val silent = today.number - last.day.number >= PanelReport.SILENT_DAYS
+-        return place(last.at).takeIf { at -> silent && finished.none { it.whole == at.whole } }
+-    }
+-
+     private fun Set<PanelFact>.isTriedInVain() = any { it is PanelFact.Missed } && none { it is PanelFact.Solved }
+ }
+ 
+-private fun PanelRecord.facts(): List<PanelFact> =
++internal fun PanelRecord.facts(): List<PanelFact> =
+     when (this) {
+         is PanelRecord.Stop -> {
+             listOf(PanelFact.Loss.ANY, if (away == Away.DAY) PanelFact.Loss.DAY else PanelFact.Loss.LONGER)

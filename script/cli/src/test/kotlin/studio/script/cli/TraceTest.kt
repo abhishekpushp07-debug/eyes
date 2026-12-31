@@ -8,6 +8,7 @@ import studio.panel.PanelFile
 import studio.panel.PanelGuest
 import studio.panel.ScreenMark
 import studio.script.model.seal.BuildMark
+import studio.script.model.seal.SealStatement
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Files
@@ -101,6 +102,25 @@ class TraceTest {
         assertNobody("not sealed for anybody", apk(leaks.resolve("empty")))
     }
 
+    /** Five pictures come as one archive as often as alone. "Not sealed for anybody" would send the owner home. */
+    @Test
+    fun aHeapOfPicturesIsNoBuildAndSaysWhatToDo() {
+        invite("Quartz")
+        val heap = Files.createDirectory(leaks.resolve("heap"))
+        Files.copy(
+            picture(
+                book.guests
+                    .single()
+                    .door.mark
+                    .let(BuildMark::of),
+            ),
+            heap.resolve("1.png"),
+        )
+        for (leak in listOf(heap, apk(heap))) assertNobody("trace each one alone", leak)
+        Files.writeString(heap.resolve(SealStatement.FILE), "{")
+        for (leak in listOf(heap, apk(heap))) assertNobody("seal of this build is damaged", leak)
+    }
+
     @Test
     fun aPictureIsTracedByItsMark() {
         val (quartz, basalt) = invite("Quartz", "Basalt")
@@ -173,6 +193,18 @@ class TraceTest {
             }
         }
         return leaks.resolve("leak.png").also { assertTrue(ImageIO.write(image, "png", it.toFile())) }
+    }
+
+    /** The panel commands ask for the folder and these for the book in it, and nobody remembers which. */
+    @Test
+    fun theFolderOfTheBookIsAsGoodAsTheBook() {
+        val (_, second) = invite("Quartz", "Basalt")
+        assertEquals(trace(second.door.code), studioc("trace", second.door.code, "--book", "$folder"))
+        assertTrue(second.name in trace(second.door.code).second)
+        val out = build(doors = folder)
+        assertTrue("This build has 2 doors" in studioc("trace", "$out", "--book", "$folder").second)
+        val empty = "${temporary.newFolder()}"
+        assertEquals(CONTENT_ERROR, studioc("trace", second.door.code, "--book", empty).first)
     }
 
     private companion object {

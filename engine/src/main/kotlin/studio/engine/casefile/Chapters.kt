@@ -135,6 +135,11 @@ internal class Book(
 
     fun number(pin: PinId): Int? = exhibits[pin]
 
+    fun isOver(evening: Chapter): Boolean = evening.number <= carries.size
+
+    /** The evening on which he received a paper, as the save has it. Null for one that came tonight, or never. */
+    fun received(pin: PinId): Int? = carries.indexOfFirst { pin in it.inventory.pins }.inc().takeIf { it > NONE }
+
     /**
      * The first day of the story is day one. Without its date no day has a number, for a wrong one would move later, and
      * neither has a day before it.

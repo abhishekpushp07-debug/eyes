@@ -1,6 +1,11 @@
 package studio.apps.social
 
 import android.os.Looper
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.CoroutineDispatcher
@@ -8,8 +13,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.session.Intent
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.world.Item
@@ -27,6 +34,7 @@ import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
 import java.time.Duration
+import kotlin.concurrent.thread
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,6 +49,8 @@ internal class SmallTitleTest {
     private val title = checkNotNull(TitlePack.decode(Fixtures.bytes("$PACKS/title.pack")).getOrNull())
     private val evening = checkNotNull(PackCodec.V1.decode(Fixtures.bytes("$PACKS/s1/e01.pack")).getOrNull())
     private val board = AppId("board")
+    private var overtaken by mutableStateOf(false)
+    private val seen = mutableListOf<DirectorMode>()
 
     private fun opened(check: RunningPhone.() -> Unit) {
         val time =
@@ -57,10 +67,31 @@ internal class SmallTitleTest {
             it.advanceUntilIdle()
             val host = SessionPhoneHost(it.director, title, Nowhere, Unit) {}
             val app = socialApp(title, it.director)
-            onScreen({ StudioTheme { app.Screen(AppRoute(board), host) } }) {
+            onScreen({
+                StudioTheme {
+                    Overtaken(it)
+                    app.Screen(AppRoute(board), host)
+                }
+            }) {
                 RunningPhone(it, this) { _, _ -> error("No link leads here") }.check()
             }
         }
+    }
+
+    /** Another thread is faster than the page: the story stops while the page is drawn, and goes on before anybody hears of it. */
+    @Composable
+    private fun Overtaken(time: VirtualDirector<TitleSession, SessionState>) {
+        if (!overtaken) return
+        time.doesBehindThePage(Intent.Pause)
+        SideEffect { time.doesBehindThePage(Intent.Resume) }
+    }
+
+    private fun VirtualDirector<TitleSession, SessionState>.doesBehindThePage(intent: Intent) {
+        thread {
+            director.intent(intent)
+            advance(NOW)
+        }.join()
+        seen += director.state.value.director.mode
     }
 
     private fun episode(number: Int): EpisodePack? = evening.takeIf { number == it.header.episode }
@@ -102,6 +133,25 @@ internal class SmallTitleTest {
             assertTrue(said.any { it.body == Body.Text("On the hook. They are not there.") }, "${said.map { it.body }}")
         }
 
+    @Test
+    fun aPageThatIsAMomentBehindTheStoryStillTakesHisAnswer() =
+        opened {
+            turnTo(OpContext.InApp(board))
+            screen.press("Post")
+            settle()
+            turnTo(OpContext.InThread(ThreadId("tove")))
+            turnTo(OpContext.InApp(board))
+            touch("Shop is shut")
+            assertTrue(sees(USE))
+            turnTo(null)
+            time.director.intent(Intent.Focus(OpContext.InApp(board)))
+            time.advanceUntilIdle()
+            overtaken = true
+            settle()
+            assertEquals(listOf(DirectorMode.PAUSED, DirectorMode.IDLE), seen)
+            assertTrue(sees(USE), "The question is open and nothing on the page takes his answer: ${screen.said()}")
+        }
+
     /** The phone asks once more whether he means it, and does not take a double tap for a yes. */
     private fun RunningPhone.handIn(
         word: String,
@@ -121,6 +171,7 @@ internal class SmallTitleTest {
     private companion object {
         const val USE = "Use as answer"
         const val TAPS = 1_000L
+        const val NOW = 0L
         const val PACKS = "build/titles/p63"
     }
 }

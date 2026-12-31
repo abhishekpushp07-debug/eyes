@@ -162,6 +162,20 @@ class PhotoBindingTest {
     }
 
     @Test
+    fun `a picture whose days are over before the evening begins is told`() {
+        fun row(
+            deleted: String,
+            asset: String = "gate",
+        ) = "[[photo]]\nasset = \"$asset\"\nphone = \"found\"\ndeleted = \"$deleted\""
+        table(row("9 Apr 2031, 00.01"))
+        val over = "deleted on 8 Apr 2031, its 30 days are over before this episode begins, so nobody can see it"
+        assertEquals(1 to "[[photo]] $over, delete it later or raise keepDays", refused(row("8 Apr 2031, 23.59")))
+        assertEquals(emptyList(), compile(row("8 Apr 2031, 23.59"), top = "keepDays = 31\n").errors)
+        // The gallery has lost what the conversation still shows, and only this row says so.
+        table(row("8 Apr 2031, 23.59", asset = "lane"))
+    }
+
+    @Test
     fun `a picture cannot be made after the message that sends it, nor say two things`() {
         fun made(
             asset: String,

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -12,6 +13,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import studio.app.RootHost
 import studio.kernel.TitleId
 import studio.panel.PanelDesk
+import studio.panel.PanelRecord
 import studio.script.model.Words
 import studio.script.model.words.P57PageWords
 import studio.ui.kit.layout.safeTop
@@ -64,8 +66,15 @@ private fun Ring(
     if (page.yes.counts == null) return
     val state =
         remember(panel, desk) {
-            LostMeState({ desk.line.value }) { at, why -> panel.atDesk(id) { it.lost(at, why) } }
+            LostMeState(
+                line = { desk.line.value },
+                keep = { at, why -> panel.atDesk(id) { it.tap(at, why) } },
+                write = { at, why -> panel.atDesk(id) { it.lost(at, why) } },
+            )
         }
+    val line = desk.line.collectAsState()
+    val lost by remember(desk) { derivedStateOf { page.records.any { it is PanelRecord.Lost && it.at == line.value } } }
+    val kept by desk.kept.collectAsState()
     LifecycleStartEffect(state) { onStopOrDispose { state.settle() } }
-    LostMe(state, Modifier.safeTop())
+    LostMe(state, Modifier.safeTop(), lost, kept)
 }

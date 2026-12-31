@@ -1,0 +1,158 @@
+[
+ {
+  "pure": false,
+  "tests": {
+   ":ui:phone": [
+    "GlassWindowTest"
+   ],
+   ":surfaces": [
+    "GlassFilmTest",
+    "BenchDoorTest",
+    "BenchUnderLockTest"
+   ],
+   ":app": [
+    "CoveredGlassTest"
+   ]
+  },
+  "faults": [
+   [
+    "S10 a page in a window does not sleep under a call",
+    "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+    "        GlassPage(aside, page)\n",
+    "        GlassPage(false, page)\n"
+   ],
+   [
+    "S10 two pages let a clock begin",
+    "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+    "pages > NOBODY && !called",
+    "pages == 1 && !called"
+   ],
+   [
+    "S10 Back closes the bench behind the call",
+    "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+    "PageBackHandler(enabled = !aside, close = leave)",
+    "PageBackHandler(enabled = true, close = leave)"
+   ]
+  ]
+ },
+ {
+  "pure": false,
+  "tests": {
+   ":ui:phone": [
+    "GlassWindowTest"
+   ],
+   ":surfaces": [
+    "GlassFilmTest",
+    "BenchDoorTest",
+    "BenchUnderLockTest"
+   ],
+   ":app": [
+    "CoveredGlassTest"
+   ]
+  },
+  "faults": [
+   [
+    "S10 the bench does not sleep under a call",
+    "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+    "GlassPage(aside) { openNote(it, aside) }",
+    "GlassPage(false) { openNote(it, aside) }"
+   ],
+   [
+    "S10 a window lies over the lock",
+    "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+    "return called || locked",
+    "return called"
+   ],
+   [
+    "S10 the phone is mute behind a bench that stands aside",
+    "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+    "if (opened == null || aside) Modifier else",
+    "if (opened == null) Modifier else"
+   ]
+  ]
+ },
+ {
+  "pure": false,
+  "tests": {
+   ":ui:phone": [
+    "GlassWindowTest"
+   ],
+   ":surfaces": [
+    "GlassFilmTest",
+    "BenchDoorTest",
+    "BenchUnderLockTest"
+   ],
+   ":app": [
+    "CoveredGlassTest"
+   ]
+  },
+  "faults": [
+   [
+    "S10 the bench lies over the lock",
+    "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+    "glass?.Covered { opened = null } } } == true",
+    "glass?.Covered { opened = null } } } == true && glass?.called == true"
+   ],
+   [
+    "S10 the upper page takes the cover of the lower one along",
+    "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+    "onDispose { pages-- }",
+    "onDispose { pages = NOBODY }"
+   ]
+  ]
+ },
+ {
+  "pure": false,
+  "tests": {
+   ":ui:phone": [
+    "GlassWindowTest"
+   ],
+   ":surfaces": [
+    "GlassFilmTest",
+    "BenchDoorTest",
+    "BenchUnderLockTest"
+   ],
+   ":app": [
+    "CoveredGlassTest"
+   ]
+  },
+  "faults": [
+   [
+    "S10 the sleeping page only pauses",
+    "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+    "Lifecycle.State.CREATED else",
+    "Lifecycle.State.STARTED else"
+   ]
+  ]
+ },
+ {
+  "pure": false,
+  "tests": {
+   ":ui:phone": [
+    "GlassWindowTest"
+   ],
+   ":surfaces": [
+    "GlassFilmTest",
+    "BenchDoorTest",
+    "BenchUnderLockTest"
+   ],
+   ":app": [
+    "CoveredGlassTest"
+   ]
+  },
+  "faults": [
+   [
+    "S10 what he found is not written down while the page sleeps",
+    "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+    "        memory.keep(played)\n        val glass = LocalGlass.current\n",
+    "        val glass = LocalGlass.current\n        if (glass?.called != true) memory.keep(played)\n"
+   ],
+   [
+    "S10 a film that rested runs after the call",
+    "media/video/src/main/kotlin/studio/media/video/host/ClipSurface.kt",
+    "if (event == Lifecycle.Event.ON_PAUSE) playback.pause() }",
+    "if (event == Lifecycle.Event.ON_PAUSE) playback.pause() else if (event == Lifecycle.Event.ON_RESUME) playback.play() }"
+   ]
+  ]
+ }
+]

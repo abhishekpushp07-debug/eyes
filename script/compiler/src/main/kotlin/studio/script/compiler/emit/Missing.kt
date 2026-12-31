@@ -66,14 +66,15 @@ public data class Need(
 
 /**
  * What keeps a release from being built, in the order of the story. A size is reported where it is measured. A yes of the
- * owner lets one stand-in of the [files] pass, as long as the file is the one he looked at.
+ * owner lets one stand-in of the [files] pass, as long as it is the one he looked at, with everything that belongs to it.
  */
 internal fun List<Need>.stops(
     round: RoundRelease = RoundRelease(),
     files: List<AssetFile> = emptyList(),
 ): List<Problem> =
     flatMap { need ->
-        val seen = files.any { it.kind == need.kind && it.matches(need.id) && it.id to it.sha256 in round.yes }
+        val thing = files.thing(need.kind, need.id)
+        val seen = thing.isNotEmpty() && thing.first().id to thing.digest() in round.yes
         val passed = if (seen) setOf(Lack.LIMIT, Lack.STAND_IN) else setOf(Lack.LIMIT)
         (need.lacks - passed).map { lack ->
             Problem(ProblemCode.ASSET_MISSING, Severity.ERROR, "${lack.says}: ${need.kind} ${need.id}", need.place)
@@ -128,7 +129,10 @@ public class Missing(
                 .map { it.need(this, films) }
         val (opening, later) = tables.partition { films.opens(it.id) }
         val (told, rest) = later.partition { films.line(it.id) != null }
-        val script = messages + cards(bound).filterNot { it.id in films } + told
+        // A binding names the file of a voice note as it names a picture. The message has asked for the note already.
+        val notes = messages.filter { it.kind == "voice" }.map { it.id }
+        val cards = cards(bound).filterNot { it.id in films || it.id in notes }
+        val script = messages + cards + told
         return opening + script.sortedBy { it.place.line } + rest
     }
 
@@ -138,15 +142,13 @@ public class Missing(
         films: ShownFilms,
     ): Need {
         val file = shelf.files.firstOrNull { it.kind == kind && it.matches(id) }
-        // The film for large screens and the views of a place are parts of it.
-        val parts = shelf.files.filter { it == file || (it.serves(id) && !it.matches(id)) }
         val silent = kind == "clip" && films.silent(id, sounds = file != null && file.facts.channels >= FIRST)
         val lacks = setOfNotNull(Lack.FILE.takeIf { file == null }, Lack.WORDS.takeIf { silent })
         return Need(
             pack.header.episode,
             kind,
             id,
-            lacks + parts.flatMap(::lacks),
+            lacks + lacks(kind, file?.id ?: id),
             films.line(id) ?: ref,
             pack.header.season,
         )
@@ -162,9 +164,10 @@ public class Missing(
     private fun title(met: List<Need>): List<Need> {
         val unused = shelf.places(ProblemCode.ASSET_UNUSED)
         val absent = shelf.missing.filter { name -> met.none { it.id == name } }
-        val files = shelf.files.filter { file -> file.path !in unused && met.none { file.serves(it.id) } }
+        val open = shelf.files.filter { file -> file.path !in unused && met.none { file.serves(it.id) } }
+        val files = open.filter { file -> open.none { file.isPartOf(it.kind, it.id) } }
         return absent.map { Need(TITLE, "file", it, setOf(Lack.FILE), asked(it)) } +
-            files.map { Need(TITLE, it.kind, it.id, lacks(it), SourceRef(it.path, FIRST)) }
+            files.map { Need(TITLE, it.kind, it.id, lacks(it.kind, it.id), SourceRef(it.path, FIRST)) }
     }
 
     private fun EpisodePack.need(
@@ -173,7 +176,7 @@ public class Missing(
         bound: Overrides,
     ): Need {
         val file = shelf.files.firstOrNull { it.kind == asset.kind && it.matches(asset.id) }
-        val lacks = if (file == null) setOf(Lack.FILE) else lacks(file) + setOfNotNull(voice(asset, file))
+        val lacks = if (file == null) setOf(Lack.FILE) else lacks(file.kind, file.id) + setOfNotNull(voice(asset, file))
         val still =
             bound.models[place]
                 ?.block
@@ -204,6 +207,15 @@ public class Missing(
             "voice" -> !((asset.op?.let(ops::getOrNull) as? Op.Say)?.body as? Body.Media)?.transcript.isNullOrBlank()
             else -> true
         }
+
+    /** A thing lacks what any of its files lacks. */
+    private fun lacks(
+        kind: String,
+        id: String,
+    ): Set<Lack> =
+        shelf.files
+            .filter { (it.kind == kind && it.id == id) || it.isPartOf(kind, id) }
+            .flatMapTo(mutableSetOf(), ::lacks)
 
     private fun lacks(file: AssetFile): Set<Lack> {
         val told = record(file)

@@ -37,7 +37,7 @@ internal fun traceCommand(call: PanelCall): Int {
         call.output.appendLine("Usage: studioc trace <apk|folder|picture|panel file|code> $BOOK <the panel book>")
         return USAGE
     }
-    val book = book(call.privateFile(file))
+    val book = book(call.privateBook(file))
     val trail = trail(call.file(leak), leak, book.guests.mapNotNull { BuildMark.of(it.door.mark) })
     if (trail is Trail.Cold) refuse("This names nobody. ${trail.why}")
     trail as Trail.Sign
@@ -87,10 +87,13 @@ private fun archived(path: Path): List<ByteArray>? =
 
 /** Everybody holds the same build. Only one that was made for a single door says whose it is. */
 private fun build(statements: List<ByteArray>): Trail {
-    val doors = statements.mapNotNull(SealStatement::read).flatMap { it.doors }.distinctBy { it.mark }
+    val read = statements.map(SealStatement::read)
+    val doors = read.filterNotNull().flatMap { it.doors }.distinctBy { it.mark }
     val only = doors.singleOrNull()?.let { BuildMark.of(it.mark) }
     return when {
+        null in read -> Trail.Cold("The seal of this build is damaged")
         only != null -> Trail.Sign(only.shown, ONE_DOOR)
+        read.isEmpty() -> Trail.Cold(NO_SEAL)
         doors.isEmpty() -> Trail.Cold("There is no door in this build, so it was not sealed for anybody")
         else -> Trail.Cold("This build has ${doors.size} doors and is the same for all of them. $ASK_FOR_MORE")
     }
@@ -135,6 +138,8 @@ private const val NO_MARK =
     "No mark of this book can be read in the picture. That does not clear anybody: a picture of a black page names nobody"
 private const val NO_SIGN =
     "There is no build, picture, panel file, mark or single code in it, and no such file. Of several codes trace each alone"
+private const val NO_SEAL =
+    "No seal lies in it, so it is no build of a round, or one that was not sealed for anybody. If pictures or panel files lie in it, trace each one alone"
 private const val DAMAGED = "The picture is damaged"
 private const val IN_CLEAR = "The mark stands there in clear, so whoever knew it could have written it."
 private const val WHOLE_CODE = "The code is whole. Nobody comes upon one by chance."

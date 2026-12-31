@@ -1,3 +1,4 @@
+import csv
 import io
 import tempfile
 import unittest
@@ -112,6 +113,18 @@ class HandoffTest(unittest.TestCase):
         text = handoff.page(rows, found, faults)
         for key, need in {"P51.05": "the story", "P51.06": "an Android build", "P51.08": "a pocket before it"}.items():
             self.assertIn(f"- **{need}** (1): {key}\n", text)
+
+    def test_the_table_of_marks_is_whole_and_no_mark_is_known_here_alone(self):
+        """The Gradle check reads the same file. A mark that stood twice would mean the last row, and nobody would see it."""
+        with (handoff.ROOT / "docs/book3/marks.csv").open(newline="") as lines:
+            table = list(csv.reader(lines))
+        self.assertEqual(["mark", "check", "ground", "needs"], table[0])
+        for mark, _, ground, needs in table[1:]:
+            self.assertIn(ground, ("yes", "no"), mark)
+            self.assertEqual(mark == "done", needs == "", mark)
+        named = [handoff.FREE if one[0] == handoff.OPEN else one[0] for one in table[1:]]
+        self.assertEqual(named, list(handoff.MARKS))
+        self.assertEqual("done", named[0], "the page counts what is done first")
 
     def test_what_was_built_differently_is_read_from_the_notes(self):
         pockets = [pocket("P51.01", "JVM"), pocket("P51.02", "JVM")]

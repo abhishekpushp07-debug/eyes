@@ -1,0 +1,416 @@
+Base 597e4d3b2dbb0e44ab3cd5dbb0c7342ff93cfecf (branch s15-w-a), `tail -n +2 it | git apply`. NOTHING IN HERE HAS RUN. 1) CaseUpdatesTest.whatHePlayedInTheUpdateItselfIsNeverDoubted: written after the mend for a gap in my own tests (evenings played live in the update), its build was stopped before a test ran, nobody knows its colour. 2) a-c-mends.json: 20 breaks for C's 1fcc4440b 4a08adfa8 f6509d932 0f870b4b3 fc64a4d25, needs fc64a4d25 merged first, every old line was counted once there. 3) a-p7212.json: 9 breaks for 8fc87c651 and 597e4d3b2, for somebody who built neither; 'an evening in his own edition is doubted too' is noticed by nothing but the test of 1), if that one is right.
+diff --git a/engine/src/test/kotlin/studio/engine/casefile/CaseUpdatesTest.kt b/engine/src/test/kotlin/studio/engine/casefile/CaseUpdatesTest.kt
+index d6e0ec3cb..45164d9a5 100644
+--- a/engine/src/test/kotlin/studio/engine/casefile/CaseUpdatesTest.kt
++++ b/engine/src/test/kotlin/studio/engine/casefile/CaseUpdatesTest.kt
+@@ -19,7 +19,8 @@ import kotlin.test.assertTrue
+ 
+ /** He has played all of it, and then an update changes the script behind him. */
+ internal class CaseUpdatesTest {
+-    private val days = FourDays(mapOf(FourDays.ANY to SECOND_OPTION))
++    private val road = mapOf(FourDays.ANY to SECOND_OPTION)
++    private val days = FourDays(road)
+     private val season = days.play()
+ 
+     private val his =
+@@ -105,6 +106,21 @@ internal class CaseUpdatesTest {
+         assertEquals(setOf(opens), runBlocking { history.passed(key, season.file.season, setOf(opens)) })
+     }
+ 
++    /**
++     * He had only the first day behind him when the update came. The days after it he played in the update, down the road
++     * that it took, and that is what he saw.
++     */
++    @Test
++    fun whatHePlayedInTheUpdateItselfIsNeverDoubted() {
++        for (update in updates(FlagId("WICK"))) {
++            val played = FourDays(road, listOf(FourDays.packs.first()) + update.drop(FourDays.FIRST)).play()
++            val history = history { update[it.dec()] }
++            val book = runBlocking { history.book(played.evenings.last().frame(), played.file.season) }
++            val seen = played.evenings.map { Chapter(days.title, it.frame().view) }
++            assertEquals(seen.associate { it.number to it.rows }, book.rows())
++        }
++    }
++
+     /** An update changes something in every evening, and one of them is gone or does not fit. No flag has another name. */
+     @Test
+     fun oneHoleDragsNoOtherEveningWithIt() {
+diff --git a/docs/book3/wip/s15-tools/a-c-mends.json b/docs/book3/wip/s15-tools/a-c-mends.json
+new file mode 100644
+index 0000000..ab2e64c
+--- /dev/null
++++ b/docs/book3/wip/s15-tools/a-c-mends.json
+@@ -0,0 +1,192 @@
++[
++ {
++  "pure": false,
++  "tests": {
++   ":surfaces": [
++    "EnvelopePluginTest",
++    "RefusalTest",
++    "NightPluginTest"
++   ],
++   ":apps:casefile": [
++    "CaseFilePluginTest",
++    "CaseFileStateTest"
++   ]
++  },
++  "faults": [
++   [
++    "E1 the scale of the phone counts again",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
++    "withContext(Steady) { opening.animateTo(Seal.OPEN, MotionTokens.timed(Seal.MS, LinearEasing)) }",
++    "opening.animateTo(Seal.OPEN, MotionTokens.timed(Seal.MS, LinearEasing))"
++   ],
++   [
++    "T1 it scrolls before the ways are laid out",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
++    "        withFrameNanos {}\n        if (still) scroll.scrollTo(scroll.maxValue) else scroll.animateScrollTo(scroll.maxValue)\n",
++    "        if (still) scroll.scrollTo(scroll.maxValue) else scroll.animateScrollTo(scroll.maxValue)\n"
++   ],
++   [
++    "N1 the time counts from the call, not the picture",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
++    "            withFrameNanos {}\n",
++    ""
++   ],
++   [
++    "D1 an empty day folds",
++    "apps/casefile/src/main/kotlin/studio/apps/casefile/Tonight.kt",
++    ".then(if (empty) Modifier else fold)",
++    ".then(fold)"
++   ],
++   [
++    "S1 one person alone keeps the face",
++    "apps/casefile/src/main/kotlin/studio/apps/casefile/CaseFileState.kt",
++    "next.people.size == ALONE || ",
++    ""
++   ]
++  ]
++ },
++ {
++  "pure": false,
++  "tests": {
++   ":surfaces": [
++    "EnvelopePluginTest",
++    "RefusalTest",
++    "NightPluginTest"
++   ],
++   ":apps:casefile": [
++    "CaseFilePluginTest",
++    "CaseFileStateTest"
++   ]
++  },
++  "faults": [
++   [
++    "E2 less motion has no opening",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
++    "withContext(Steady) { opening.animateTo(Seal.OPEN, MotionTokens.timed(Seal.MS, LinearEasing)) }",
++    "if (stills) opening.snapTo(Seal.OPEN) else withContext(Steady) { opening.animateTo(Seal.OPEN, MotionTokens.timed(Seal.MS, LinearEasing)) }"
++   ],
++   [
++    "T2 it waits after the scroll",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
++    "        withFrameNanos {}\n        if (still) scroll.scrollTo(scroll.maxValue) else scroll.animateScrollTo(scroll.maxValue)\n",
++    "        if (still) scroll.scrollTo(scroll.maxValue) else scroll.animateScrollTo(scroll.maxValue)\n        withFrameNanos {}\n"
++   ],
++   [
++    "N2 a face can be named at once",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
++    "host::choose.takeIf { seen.value }",
++    "host::choose"
++   ],
++   [
++    "D2 an empty day shows a crease",
++    "apps/casefile/src/main/kotlin/studio/apps/casefile/Tonight.kt",
++    ".crease(empty || sheet.unfolded)",
++    ".crease(sheet.unfolded)"
++   ],
++   [
++    "S2 only one person alone clears it",
++    "apps/casefile/src/main/kotlin/studio/apps/casefile/CaseFileState.kt",
++    " || next.people.none { it.contact == face }",
++    ""
++   ]
++  ]
++ },
++ {
++  "pure": false,
++  "tests": {
++   ":surfaces": [
++    "EnvelopePluginTest",
++    "RefusalTest",
++    "NightPluginTest"
++   ],
++   ":apps:casefile": [
++    "CaseFilePluginTest",
++    "CaseFileStateTest"
++   ]
++  },
++  "faults": [
++   [
++    "E3 the tap on the way out is lost while it opens",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
++    "if (opening.value == Seal.OPEN) away() else skip()",
++    "if (opening.value == Seal.OPEN) away()"
++   ],
++   [
++    "T3 only a new paper is followed",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
++    "val more = below || count > before.single()",
++    "val more = count > before.single()"
++   ],
++   [
++    "N3 the finger from the dark names somebody",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
++    "if (choose == null) Modifier else Modifier.clickable(role = Role.Button, onClick = choose)",
++    "Modifier.clickable(role = Role.Button) { choose?.invoke() }"
++   ],
++   [
++    "D3 a day with people is not empty",
++    "apps/casefile/src/main/kotlin/studio/apps/casefile/Tonight.kt",
++    "val empty = sheet.day.moments.isEmpty()",
++    "val empty = sheet.day.moments.isEmpty() && sheet.day.people.isEmpty()"
++   ],
++   [
++    "S3 cleared only after the page is laid (1 of 2)",
++    "apps/casefile/src/main/kotlin/studio/apps/casefile/CaseFileState.kt",
++    "        // One person alone has no face at the edge either, and without it nothing brings the other days back.\n        if (next.people.size == ALONE || next.people.none { it.contact == face }) face = null\n",
++    ""
++   ],
++   [
++    "S3 (2 of 2)",
++    "apps/casefile/src/main/kotlin/studio/apps/casefile/CaseFileState.kt",
++    "        lay()\n    }\n\n    fun fold(",
++    "        lay()\n        // One person alone has no face at the edge either, and without it nothing brings the other days back.\n        if (next.people.size == ALONE || next.people.none { it.contact == face }) face = null\n    }\n\n    fun fold("
++   ]
++  ]
++ },
++ {
++  "pure": false,
++  "tests": {
++   ":surfaces": [
++    "EnvelopePluginTest",
++    "RefusalTest",
++    "NightPluginTest"
++   ],
++   ":apps:casefile": [
++    "CaseFilePluginTest",
++    "CaseFileStateTest"
++   ]
++  },
++  "faults": [
++   [
++    "E4 less motion shows the end at once",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
++    "if (stills) Seal.still(opening.value) else opening.value",
++    "if (stills) Seal.OPEN else opening.value"
++   ],
++   [
++    "T4 less motion glides like the rest",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
++    "if (still) scroll.scrollTo(scroll.maxValue)",
++    "if (still) scroll.animateScrollTo(scroll.maxValue)"
++   ],
++   [
++    "N4 the second question of a night is open at once",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
++    "val seen = remember(asked.index) {",
++    "val seen = remember {"
++   ],
++   [
++    "D4 a day with one line cannot be unfolded",
++    "apps/casefile/src/main/kotlin/studio/apps/casefile/Tonight.kt",
++    "val empty = sheet.day.moments.isEmpty()",
++    "val empty = sheet.day.moments.size <= 1"
++   ],
++   [
++    "S4 every new row takes his chosen face away",
++    "apps/casefile/src/main/kotlin/studio/apps/casefile/CaseFileState.kt",
++    "if (next.people.size == ALONE || next.people.none { it.contact == face }) face = null",
++    "face = null"
++   ]
++  ]
++ }
++]
+\ No newline at end of file
+diff --git a/docs/book3/wip/s15-tools/a-p7212.json b/docs/book3/wip/s15-tools/a-p7212.json
+new file mode 100644
+index 0000000..4ad0329
+--- /dev/null
++++ b/docs/book3/wip/s15-tools/a-p7212.json
+@@ -0,0 +1,173 @@
++[
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "CaseUpdatesTest",
++    "ChaptersTest",
++    "CaseFilesTest",
++    "EarlierEditionTest"
++   ]
++  },
++  "faults": [
++   [
++    "P72.12 an old save without an edition is believed",
++    "engine/src/main/kotlin/studio/engine/session/History.kt",
++    "val lost = !his && ",
++    "val lost = edition.isNotEmpty() && !his && "
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "CaseUpdatesTest",
++    "ChaptersTest",
++    "CaseFilesTest",
++    "EarlierEditionTest"
++   ]
++  },
++  "faults": [
++   [
++    "P72.12 a hole takes his files along",
++    "engine/src/main/kotlin/studio/engine/session/History.kt",
++    "places = today?.end, flags",
++    "places = told.end, flags"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "CaseUpdatesTest",
++    "ChaptersTest",
++    "CaseFilesTest",
++    "EarlierEditionTest"
++   ]
++  },
++  "faults": [
++   [
++    "P72.12 a pack that is gone counts as another name",
++    "engine/src/main/kotlin/studio/engine/session/FlagsNow.kt",
++    "pack != null && !offered.containsAll",
++    "!offered.containsAll"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "CaseUpdatesTest",
++    "ChaptersTest",
++    "CaseFilesTest",
++    "EarlierEditionTest"
++   ]
++  },
++  "faults": [
++   [
++    "P72.12 only a flag that his answers leave now counts",
++    "engine/src/main/kotlin/studio/engine/session/FlagsNow.kt",
++    " ||\n                (lost && (before + this).none { flag in it.offered })",
++    ""
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "CaseUpdatesTest",
++    "ChaptersTest",
++    "CaseFilesTest",
++    "EarlierEditionTest"
++   ]
++  },
++  "faults": [
++   [
++    "P72.12 the edition that was brought along speaks for the script",
++    "engine/src/main/kotlin/studio/engine/session/History.kt",
++    "FlagsNow(installed, season",
++    "FlagsNow(played ?: installed, season"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "CaseUpdatesTest",
++    "ChaptersTest",
++    "CaseFilesTest",
++    "EarlierEditionTest"
++   ]
++  },
++  "faults": [
++   [
++    "P72.12 an evening in his own edition is doubted too",
++    "engine/src/main/kotlin/studio/engine/session/History.kt",
++    "val lost = !his && ",
++    "val lost = "
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "CaseUpdatesTest",
++    "ChaptersTest",
++    "CaseFilesTest",
++    "EarlierEditionTest"
++   ]
++  },
++  "faults": [
++   [
++    "P72.13 the first evening that hands it out wins",
++    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
++    "        .sortedBy { received(it.paper.id) != it.evening.number }\n",
++    ""
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "CaseUpdatesTest",
++    "ChaptersTest",
++    "CaseFilesTest",
++    "EarlierEditionTest"
++   ]
++  },
++  "faults": [
++   [
++    "P72.13 a paper that he never had is found",
++    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
++    "        .filter { !isOver(it.evening) || received(it.paper.id) != null }\n",
++    ""
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "CaseUpdatesTest",
++    "ChaptersTest",
++    "CaseFilesTest",
++    "EarlierEditionTest"
++   ]
++  },
++  "faults": [
++   [
++    "P72.13 only the evening of the save may show it",
++    "engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt",
++    ".sortedBy { received(it.paper.id) != it.evening.number }",
++    ".filter { !isOver(it.evening) || received(it.paper.id) == it.evening.number }"
++   ]
++  ]
++ }
++]
+\ No newline at end of file

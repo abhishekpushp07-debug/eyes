@@ -1,9 +1,24 @@
 package studio.surfaces.grounds
 
 import android.graphics.Color
+import android.graphics.Insets
+import android.view.View
+import android.view.WindowInsets
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.Density
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
@@ -22,10 +37,15 @@ import studio.surfaces.activate
 import studio.surfaces.description
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
+import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.layout.safeBottom
+import studio.ui.kit.layout.safeTop
+import studio.ui.kit.layout.toEdges
 import studio.ui.kit.tokens.ColorTokens
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.testkit.ShotConfig
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -78,13 +98,116 @@ internal class NightPluginTest {
             val said = mutableListOf<Int>()
             spokenScreen({ StudioTheme(reduceMotion = still) { plugin.Surface(asked, Chooses(said::add)) } }) {
                 nodes().first { it.description == "Olm" }.activate()
-                assertEquals(emptyList(), said, "reduced: $still")
-                advance(DUSK)
+                advance(HALF_SEEN)
                 nodes().first { it.description == "Olm" }.activate()
-                assertEquals(listOf(FIRST), said)
+                assertEquals(emptyList(), said, "reduced: $still")
+                // Nobody waits for the last of the dusk either: once he can tell the faces apart, one tap counts.
+                advance(HALF_SEEN)
+                nodes().first { it.description == "Olm" }.activate()
+                assertEquals(listOf(FIRST), said, "reduced: $still")
             }
         }
     }
+
+    /** A cheap phone takes its time over the first picture, and until then he still touches the conversation. */
+    @Test
+    fun theTimeCountsFromTheFirstPictureThatHeSees() {
+        val plugin = NightPlugin(CaseSample.pictures)
+        val asked = SurfaceRequest(plugin.kind, question(listOf("Olm", NOBODY)))
+        val said = mutableListOf<Int>()
+        spokenScreen({ plugin.Surface(asked, Chooses(said::add)) }) {
+            stall(DUSK)
+            initialNodes().first { it.description == "Olm" }.activate()
+            assertEquals(emptyList(), said)
+            advance(DUSK)
+            nodes().first { it.description == "Olm" }.activate()
+            assertEquals(listOf(FIRST), said)
+        }
+    }
+
+    /** His finger comes down on the conversation and is lifted when the faces stand under it. */
+    @Test
+    fun aFingerThatCameDownInTheDarkNamesNobody() {
+        val plugin = NightPlugin(CaseSample.pictures)
+        val asked = SurfaceRequest(plugin.kind, question(listOf("Olm", NOBODY)))
+        val said = mutableListOf<Int>()
+        spokenScreen({ plugin.Surface(asked, Chooses(said::add)) }) {
+            val face = nodes().first { it.description == "Olm" }.boundsInRoot.center
+            touch(listOf(face, face), DUSK)
+            assertEquals(emptyList(), said)
+            touch(listOf(face, face))
+            assertEquals(listOf(FIRST), said)
+        }
+    }
+
+    /** The phone lays its own ground under every tool, and by day a strip of it would stand behind the bars. */
+    @Test
+    fun theNightReachesTheEdgesOfTheGlass() {
+        val plugin = NightPlugin(CaseSample.pictures)
+        val asked = SurfaceRequest(plugin.kind, question(listOf("Olm", NOBODY)))
+        spokenScreen({
+            BarsOfThePhone()
+            Box(Modifier.fillMaxSize().safeTop().safeBottom()) {
+                Box(Modifier.toEdges().fillMaxSize().background(Studio.colors.surface0))
+                plugin.Surface(asked, Chooses { error("Nobody touched it") })
+            }
+        }) {
+            advance(DUSK)
+            val seen = drawn()
+            val edges = listOf(FIRST, BAR.dec(), BAR, seen.height - BAR, seen.height - BAR.dec(), seen.height.dec())
+            assertEquals(List(edges.size) { Color.BLACK }, edges.map { seen.getPixel(FIRST, it) })
+            val ask = nodes().first { it.label == ASK }.boundsInRoot
+            assertTrue(ask.bottom <= seen.height - BAR, "$ask stays above the bar")
+        }
+    }
+
+    @Composable
+    private fun BarsOfThePhone() {
+        val glass = LocalView.current.parent as View
+        DisposableEffect(glass) {
+            val bars =
+                WindowInsets
+                    .Builder()
+                    .setInsets(WindowInsets.Type.statusBars(), Insets.of(FIRST, BAR, FIRST, FIRST))
+                    .setInsets(WindowInsets.Type.navigationBars(), Insets.of(FIRST, FIRST, FIRST, BAR))
+                    .build()
+            glass.setOnApplyWindowInsetsListener { _, _ -> bars }
+            glass.dispatchApplyWindowInsets(bars)
+            onDispose { glass.setOnApplyWindowInsetsListener(null) }
+        }
+    }
+
+    /** The smallest phone with the largest letters: nine people and nobody, and the question is before his eyes. */
+    @Test
+    fun onASmallGlassWithLargeLettersEachOfThemCanBeTouched() {
+        val names = List(NINE) { "Number $it" } + NOBODY
+        val plugin = NightPlugin(CaseSample.pictures)
+        val said = mutableListOf<Int>()
+        val asked = SurfaceRequest(plugin.kind, question(names))
+        spokenScreen(device = SMALL, content = { Large { plugin.Surface(asked, Chooses(said::add)) } }) {
+            advance(DUSK)
+            val whole = { node: SemanticsNode -> node.boundsInRoot.height >= node.size.height }
+            assertTrue(nodes().any { it.label == ASK && whole(it) }, "the question")
+            for ((index, name) in names.withIndex().reversed()) {
+                val who = { nodes().first { it.description == name } }
+                val list = nodes().first { SemanticsActions.ScrollBy in it.config }
+                val above = who().positionInRoot.y
+                if (above <
+                    FIRST
+                ) {
+                    assertEquals(true, list.config[SemanticsActions.ScrollBy].action?.invoke(LATER, above))
+                }
+                advance(DUSK)
+                assertTrue(whole(who()) && who().boundsInRoot.width >= FINGER, "$name ${who().boundsInRoot}")
+                touch(listOf(who().boundsInRoot.center))
+                assertEquals(index, said.lastOrNull(), name)
+            }
+        }
+    }
+
+    @Composable
+    private fun Large(content: @Composable () -> Unit) =
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, TWICE), content = content)
 
     /** By day it was the one bright spot in the dark, as if the screen pointed at him. */
     @Test
@@ -143,6 +266,14 @@ internal class NightPluginTest {
         const val LATER = 0f
         const val LAST = 2
         const val DUSK = 1_000L
+        const val HALF_SEEN = 160L
+        const val BAR = 48
+        const val NINE = 9
+        const val FINGER = 48f
+        const val TWICE = 2f
+        const val NARROW = 360
+        const val SHORT = 568
+        val SMALL = ShotConfig(NARROW, SHORT)
         const val INSIDE = 12
         const val WHOLE = 72f
         const val ROW = 4

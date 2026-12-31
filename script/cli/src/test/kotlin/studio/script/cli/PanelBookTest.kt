@@ -11,8 +11,10 @@ import studio.panel.PanelLine
 import studio.panel.PanelRecord
 import studio.panel.PanelWords
 import studio.panel.PanelYes
+import studio.script.cli.round.tag
 import studio.script.model.seal.BuildMark
 import studio.script.model.seal.Invitation
+import studio.script.model.words.P60LetterWords
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Files
@@ -160,6 +162,8 @@ class PanelBookTest {
                     .door.mark in message,
                 message,
             )
+            val ring = P60LetterWords.LOST.text(language.tag).substringBefore('{')
+            assertTrue(ring in message && '{' !in message, message)
         }
         assertEquals(CONTENT_ERROR, invite("Other", "--language", "latin").first)
         assertEquals(CONTENT_ERROR, invite("guest 0").first)
@@ -220,6 +224,16 @@ class PanelBookTest {
             val (_, table) = panel("list", "$folder")
             assertTrue(table.lines().single { "Quartz" in it }.endsWith("yes to nothing yet"), table)
         }
+    }
+
+    /** "0 left" sounds like no room for one more. */
+    @Test
+    fun theListSaysHowManyMoreMayComeAndHowManyHaveGone() {
+        invite("Quartz")
+        invite("Basalt")
+        assertEquals("In: 2 of 30, room for 28 more. Gone: 0", panel("list", "$folder").second.lines().first())
+        assertEquals(SUCCESS, panel("leave", "$folder", "Quartz").first)
+        assertEquals("In: 1 of 30, room for 29 more. Gone: 1", panel("list", "$folder").second.lines().first())
     }
 
     @Test

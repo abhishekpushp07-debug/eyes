@@ -24,7 +24,6 @@ import studio.engine.vm.history
 import studio.engine.vm.pinSources
 import studio.engine.vm.yields
 import studio.engine.world.EpisodeKey
-import studio.engine.world.EpisodeResult
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.engine.world.SeasonState
@@ -217,12 +216,14 @@ internal class History(
         season: SeasonState,
     ): Transcript {
         val installed = load(key)
-        val corrected = edition.isNotEmpty() && installed?.header?.structureHash != edition
-        val played = if (corrected) earlier(key, edition)?.takeIf { it.isEpisode(key) } else null
-        val transcript = played?.let { replay(it, key, season) } ?: installed?.let { replay(it, key, season) }
-        // The title counts the lines of the installed script. An evening of another edition is asked about them there.
-        val places = if (played == null) transcript?.end else installed?.let { replay(it, key, season) }?.end
-        return (transcript ?: EMPTY).copy(date = (played ?: installed)?.header?.date, places = places)
+        val his = installed?.header?.structureHash == edition
+        val played = if (his || edition.isEmpty()) null else earlier(key, edition)?.takeIf { it.isEpisode(key) }
+        // The title counts the lines of the installed script. An evening that is told otherwise is asked about them there.
+        val today = installed?.let { replay(it, key, season) }
+        val flags = FlagsNow(installed, season, key.episode, today?.end?.raw?.flags)
+        val lost = !his && flags.areInDoubt(episodes.mapNotNull { it.flags })
+        val told = played?.let { replay(it, key, season) } ?: today.takeUnless { lost } ?: EMPTY
+        return told.copy(date = (played ?: installed)?.header?.date, places = today?.end, flags = flags)
     }
 
     private fun replay(
@@ -252,6 +253,7 @@ internal class History(
         val chapter: Chapter? = null,
         val places: RevealedWorld? = null,
         val papers: List<WrittenPaper> = emptyList(),
+        val flags: FlagsNow? = null,
     )
 
     private companion object {
@@ -280,22 +282,6 @@ internal fun SeasonState.replay(
     return world?.takeIf { it.result?.tells(result, pack) == true }
 }
 
-/**
- * Whether the script still means the same by what was answered. An option is known by its number alone, so two that changed
- * places show only in what they leave behind. An update may leave more behind than before, but nothing may be missing. A flag
- * that no option leaves any more has got another name or is gone, and tells nothing of his answers. How many hints there were
- * to take is the writer's.
- */
-internal fun EpisodeResult.tells(
-    old: EpisodeResult,
-    pack: EpisodePack,
-): Boolean {
-    val known = pack.interactions.flatMapTo(mutableSetOf()) { question -> question.options.flatMap { it.flags } }
-    return answers() == old.answers() && flags.containsAll(old.flags.filter { it in known })
-}
-
-private fun EpisodeResult.answers() = attempts.map { it.copy(hints = NO_HINTS) }
-
 /** Every finished episode stays in memory, so it keeps only what a row can still lead to. Its operations weigh most. */
 private fun EpisodePack.finished(): EpisodePack {
     val lasting = direction.filterKeys { it.substringBefore('.') !in BY_OPERATION }
@@ -304,5 +290,3 @@ private fun EpisodePack.finished(): EpisodePack {
 
 /** Groups of the direction whose keys end in the place of an operation. */
 private val BY_OPERATION = setOf("art", "choice", "pin", "stage")
-
-private const val NO_HINTS = 0
