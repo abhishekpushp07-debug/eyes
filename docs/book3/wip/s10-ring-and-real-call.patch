@@ -1,4 +1,4 @@
-base f3df24d13, P64.12 P64.16 WIP of a771fc45e, the second breaker, three tests red on purpose; first step: apply, then the last lines of notes/hand-P64.12.md and hand-P64.16.md in it
+base 6b0dd1eeb, P64.12 and P64.16 whole, 8475d2a88: engine 1,869 and sim 399 green, the Android run was still going; first step: apply, then :apps:calls, :ui:phone and :app whole
 diff --git a/app/src/test/kotlin/studio/app/P64RingTest.kt b/app/src/test/kotlin/studio/app/P64RingTest.kt
 new file mode 100644
 index 000000000..ca27af5e1
@@ -932,3 +932,123 @@ index 000000000..fb1437059
 + ]
 +}
 \ No newline at end of file
+diff --git a/engine/src/main/kotlin/studio/engine/director/TimePolicy.kt b/engine/src/main/kotlin/studio/engine/director/TimePolicy.kt
+index 78b412290..fa266498d 100644
+--- a/engine/src/main/kotlin/studio/engine/director/TimePolicy.kt
++++ b/engine/src/main/kotlin/studio/engine/director/TimePolicy.kt
+@@ -65,10 +65,14 @@ internal data class Countdown(
+     fun endingAfter(ms: Long): Countdown =
+         copy(left = (left - (totalMs.contained() - ms.contained()) * THIRDS).coerceAtLeast(NOTHING))
+ 
++    /** A clock that rests has to be given time as well: a new session stands still until it knows what the player wants. */
+     fun atLeast(
+         ms: Long,
+         policy: TimePolicy,
+-    ): Countdown = copy(left = maxOf(left, minOf(ms.contained() * policy.rate, totalMs.contained() * THIRDS)))
++    ): Countdown {
++        val rate = if (policy == TimePolicy.Untimed) TimePolicy.Standard.rate else policy.rate
++        return copy(left = maxOf(left, minOf(ms.contained() * rate, totalMs.contained() * THIRDS)))
++    }
+ 
+     fun spend(
+         ms: Long,
+diff --git a/engine/src/test/kotlin/studio/engine/RealCallTest.kt b/engine/src/test/kotlin/studio/engine/RealCallTest.kt
+index 3132c5c28..71337678c 100644
+--- a/engine/src/test/kotlin/studio/engine/RealCallTest.kt
++++ b/engine/src/test/kotlin/studio/engine/RealCallTest.kt
+@@ -85,6 +85,22 @@ internal class RealCallTest {
+         }
+     }
+ 
++    /** The app was ended meanwhile. He is back before it knows how much time he wants, and no clock runs until it does. */
++    @Test
++    fun fiveSecondsAreThereAlsoBeforeThePhoneKnowsHisSetting() {
++        for (wanted in listOf(TimePolicy.Standard, TimePolicy.Extended)) {
++            session(question).use { v ->
++                v.open()
++                v.advance(FUSE - TICK)
++                v.director.setTimePolicy(TimePolicy.Untimed)
++                v.away(Intent.Return)
++                v.director.setTimePolicy(wanted)
++                v.advance(NOTHING)
++                assertEquals(BACK * wanted.allowance, assertNotNull(v.screen.deadline).remainingMs, "$wanted")
++            }
++        }
++    }
++
+     /** The evening may not end over a question that he has just got back. */
+     @Test
+     fun theEveningWaitsForHimToo() {
+@@ -152,6 +168,7 @@ internal class RealCallTest {
+     }
+ 
+     private companion object {
++        const val NOTHING = 0L
+         const val TICK = 1L
+         const val FUSE_S = 8
+         const val FUSE = 8_000L
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt b/ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt
+index 24f50fc86..7de7dda36 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt
+@@ -55,6 +55,10 @@ internal class CallPlace(
+     var asked by mutableStateOf<InteractionView?>(null)
+         private set
+ 
++    /** Who rings has the glass alone, as on every phone. A banner about something else would lie over the name. */
++    var rings by mutableStateOf(false)
++        private set
++
+     /** The question for which he has put the call down. He is on the line all the time, and it comes back when that is done. */
+     private var errand by mutableStateOf<Int?>(null)
+ 
+@@ -73,16 +77,17 @@ internal class CallPlace(
+         asked = frame.interaction.takeIf { now.call is CallState.Connected }
+         val done = errand != null && errand != asked?.index
+         if (done) errand = null
+-        open = errand == null && ((done && now.call != CallState.Idle) || now.opens(last, open))
++        open = errand == null && now.opens(last, open, back = done)
+         last = now
++        rings = now.call is CallState.Ringing
+         within = now.who
+         small = now.small.takeIf { heard && !open }
+-        // The phone underneath reports its own page when it wakes up. He is still on the line.
+-        if ((open || errand != null) && !now.there && frame.needsHim && now.line != null) {
+-            owner.intent(Intent.Focus(now.line))
+-        }
++        if (open || errand != null) now.line?.takeIf { !now.there && frame.needsHim }?.let(::holds)
+     }
+ 
++    /** The phone underneath reports its own page when it wakes up. He is still on the line. */
++    private fun holds(line: Ctx) = owner.intent(Intent.Focus(line))
++
+     /** Ringing, waiting or in the middle of a call: it goes on being there, and says nothing to an empty room. */
+     fun leave() {
+         if (!open) return
+@@ -117,7 +122,7 @@ internal class CallPlace(
+ 
+     @Composable
+     fun Alerts() {
+-        val now = alerts ?: return
++        val now = alerts?.takeUnless { rings } ?: return
+         CompositionLocalProvider(now.look) { now.content() }
+     }
+ 
+@@ -166,14 +171,15 @@ private class OnLine(
+         frame.callWith,
+     )
+ 
+-    /** It comes to the front by itself when it begins and when he takes it. Then it is his. */
++    /** It comes to the front by itself when it begins, when he takes it and when he is [back]. Then it is his. */
+     fun opens(
+         before: OnLine,
+         open: Boolean,
++        back: Boolean,
+     ): Boolean =
+         when {
+             call == CallState.Idle -> false
+-            before.call == CallState.Idle || (there && !before.there) -> true
++            back || before.call == CallState.Idle || (there && !before.there) -> true
+             call is CallState.Ringing && tired && !before.tired -> false
+             else -> open
+         }
