@@ -52,6 +52,30 @@ class ManifestReleaseTest {
         )
     }
 
+    @Test fun releaseReportsMissingCreditAndChangedBytesAtTheMeasuredPath() {
+        val root = temp.root.toPath()
+        val image = file(path, "image", 4)
+        val row = AssetsLedger.Image(path, "test", image.size, 4, 4, image.sha256, true, false, false)
+        val diagnostics = mutableListOf<Problem>()
+        fun accepts() = AssetsLedger.verifyManifestRelease(
+            root.resolve("build"), root, listOf(row), AssetManifest(listOf(image), emptySet(), emptyList()),
+            mapOf(image.id to image.sha256), sequenceOf(mapOf("path" to path)), report = diagnostics::add,
+        )
+        fun rejects(issue: String) {
+            diagnostics.clear()
+            check(!accepts())
+            val problem = diagnostics.single()
+            check(problem.severity == Severity.ERROR && problem.code == ProblemCode.ASSET_INVALID)
+            check(problem.message == issue && problem.ref?.file == path)
+        }
+        rejects("ASSET_PROVENANCE_MISSING")
+        check(verify(listOf(image), image))
+        diagnostics.clear()
+        check(accepts() && diagnostics.isEmpty())
+        Files.write(root.resolve(path), byteArrayOf(5))
+        rejects("ASSET_CHECKSUM_MISMATCH")
+    }
+
     @Test fun walkerNamesOutsideIntakeFailWithoutThrowing() {
         for (name in listOf("assets/img/e02/sample.webp", "assets/img/e2/Sample.webp")) {
             val image = file(name, "image", 4)

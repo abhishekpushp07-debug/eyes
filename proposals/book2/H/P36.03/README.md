@@ -175,3 +175,13 @@ TitleWalker accepts e02/sample.webp and e2/Sample.webp under assets/img.
 Neither is an intake path. With matching measured facts, release must return
 false before reading pack fields or writing the CSV. Do not normalize either
 name to a credited picture. The original e2/sample.webp still passes.
+
+Pass the compiler diagnostic sink as report to verifyManifestRelease.
+Retain the Boolean gate and the original manifest diagnostics. Run
+releaseReportsMissingCreditAndChangedBytesAtTheMeasuredPath with the manifest
+suite. A missing sidecar and an edit after measurement both reject release.
+Previously the caller received only false. Expect ASSET_PROVENANCE_MISSING
+and ASSET_CHECKSUM_MISMATCH respectively in the message of an ASSET_INVALID
+error at the image path. The kernel has no separate codes for these findings.
+A clean release emits neither. Only intake findings use this sink. An invalid
+manifest or forbidden pack field can still stop verification before intake.

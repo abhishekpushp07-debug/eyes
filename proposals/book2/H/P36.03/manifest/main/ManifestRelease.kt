@@ -1,6 +1,9 @@
 package studio.script.compiler.report
 
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.kernel.SourceRef
 import studio.script.compiler.emit.AssetManifest
 import java.nio.file.Path
 
@@ -13,6 +16,7 @@ internal fun AssetsLedger.verifyManifestRelease(
     assets: Map<String, String>,
     decodedImages: Sequence<Map<String, *>>,
     expectedLock: String? = null,
+    report: (Problem) -> Unit = {},
 ): Boolean {
     // Invalid files may already have been omitted from the measured list.
     if (manifest.problems.any { it.severity == Severity.ERROR }) return false
@@ -34,5 +38,7 @@ internal fun AssetsLedger.verifyManifestRelease(
     }
     return verifyRelease(
         buildDir, stage, images, byPath.mapValues { it.value.sha256 }, assets, decodedImages, expectedLock, depth,
-    )
+    ) { path, finding ->
+        report(Problem(ProblemCode.ASSET_INVALID, Severity.ERROR, finding.issue.name, SourceRef(path, 1)))
+    }
 }

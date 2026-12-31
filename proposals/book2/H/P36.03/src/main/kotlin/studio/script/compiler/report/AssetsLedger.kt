@@ -49,6 +49,7 @@ internal object AssetsLedger {
         decodedImages: Sequence<Map<String, *>>,
         expectedLock: String? = null,
         depthHeaders: Map<String, DepthHeader> = emptyMap(),
+        report: (String, Provenance.Finding) -> Unit = { _, _ -> },
     ): Boolean {
         // Match intake and the preview column before accepting or reporting an impossible image.
         if (images.any { it.size !in 1L..450_000L || it.width !in 1..2048 || it.height !in 1..2048 }) return false
@@ -61,6 +62,7 @@ internal object AssetsLedger {
         } catch (_: java.nio.file.NoSuchFileException) {
             return false
         }
+        findings.forEach { (path, finding) -> report(path, finding) }
         if (findings.isNotEmpty()) return false
         // Classify by format before checking the canonical intake directory and episode.
         val indexed = manifest.filterKeys { it.endsWith(".webp", ignoreCase = true) }
