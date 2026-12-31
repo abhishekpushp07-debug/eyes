@@ -123,3 +123,40 @@ stress records. The separate staged checker uses `clip_inputs.bench`. The two lo
 own record types. Mixing them rejects even phones with identical details. The P47.23 README
 gives an offline example using synthetic records. Leave every physical measurement open
 until the approved phone runs.
+
+## How to read a paired report
+
+Read each phone's table and notes together. A timing marked `fail` missed its target.
+Keep the value and run ID. A dash under Value means no reportable number. Never enter zero
+or copy a time from the other phone. Call a timing withheld only when a note for that
+phone, action and run explains why. Otherwise leave it open. Strict's empty clip rows
+have no such notes because Strict has no clip run.
+
+These excerpts come from one synthetic report. The columns are metric, budget, value,
+run ID and status. In run 11 the last seek counted as a miss. Its time stays blank.
+The step landed correctly but took 201 ms against a 200 ms limit. Keep that failure.
+
+```text
+Entry · Neutral · Floor
+| seekMs | 300 | — | — | not yet measured |
+| stepBackMs | 200 | 201 | 11 | fail |
+| wrongSeeksOf50 | 0 | 1 | 11 | fail |
+Skip time withheld for run 11. No opening observation.
+- Seek 50 of 50 in run 11 requested 46, unreadable print. Timing withheld.
+```
+
+In run 22 all 50 seeks landed correctly. The slowest still exceeded the limit by 1 ms
+after rounding up. The step had no readable print, so its time is withheld. Only this
+run has a verified opening observation. Its 21 ms skip time has no budget and stays unscored.
+
+```text
+Everyday · Neutral · Reference
+| seekMs | 150 | 151 | 22 | fail |
+| stepBackMs | 100 | — | — | not yet measured |
+| wrongSeeksOf50 | 0 | 0 | 22 | pass |
+| skipToLockMs | — | 21 | 22 | unscored |
+Step back in run 22 from frame 49 expected 48, unreadable print. Timing withheld.
+```
+
+An unreadable print records an attempt. If either capture lacks an attempt, the collector
+rejects the pair. Retain both originals and keep any retry under a new run ID.

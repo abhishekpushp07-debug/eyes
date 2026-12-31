@@ -25,6 +25,13 @@ EVERYDAY = accuracy('Everyday', 'Mid'), 48, SEEKS
 STRICT = replace(ENTRY[0].phone, label='Strict', tier='Floor')
 
 
+def pinned_fixtures():
+    device = Path(__file__).resolve().parents[2] / 'P47.22/tools/device'
+    with patch.object(sys, 'path', [str(device), str(device / 'tests'), *sys.path]):
+        import test_collect_clips
+    return test_collect_clips
+
+
 def battery(standard='A', lighter='B', phone=STRICT):
     first = bench['BatterySample']('standard', phone, standard, 100, True, True, True, 2, 12000, 900000)
     pair = first, replace(first, mode='lighter', run=lighter, screen_ms=1800000)
@@ -50,17 +57,13 @@ def stress(record, run_id):
 class ClipInputsTest(unittest.TestCase):
     def test_pinned_report_uses_the_collectors_own_types(self):
         root = Path(__file__).resolve().parents[1]
-        device = root.parent / 'P47.22/tools/device'
-        with patch.object(sys, 'path', [str(device), str(device / 'tests'), *sys.path]):
-            import collect_clips as pinned
-            import test_collect_clips as sample
-
+        sample = pinned_fixtures()
         phone = sample.STRICT
         pair = sample.battery(phone)
         evidence = dict(strict_phone=phone, battery_readings=pair, stress_summaries=sample.stress(phone, 'S'))
 
         def report(**changes):
-            return pinned.collect_clips(PLAN, 3, sample.FIXTURE, sample.ONE, sample.TWO, **(evidence | changes))
+            return sample.collect_clips(PLAN, 3, sample.FIXTURE, sample.ONE, sample.TWO, **(evidence | changes))
 
         text = report()
         self.assertIn('| firstFrameMs | 600 | 601 | 11 | fail |', text)
@@ -76,6 +79,40 @@ class ClipInputsTest(unittest.TestCase):
             for name in ('collect_clips.bench', 'clip_inputs.bench', 'battery_readings', 'stress_summaries'):
                 self.assertTrue(name in content, f'Missing {name} in {guide.name}')
             self.assertNotIn('still covers clips only', content)
+
+    def test_pinned_report_matches_the_guide_on_failed_withheld_and_absent_timings(self):
+        sample = pinned_fixtures()
+        seeks = [[n, n, 150_000_001] for n in ORDER]
+        second = sample.with_opening(sample.capture(sample.EVERYDAY, 2, 22, seeks=seeks, stepPrinted=None,
+                                                    firstMovingNs=300_000_000))
+        first = sample.capture(seeks=seeks[:-1] + [[ORDER[-1], None, 150_000_001]], stepNs=200_000_001)
+        report = sample.collect_clips(PLAN, 3, sample.FIXTURE, first, second, strict_phone=sample.STRICT,
+                                      stress_summaries=sample.stress(sample.ENTRY, 'S1'))
+        entry, everyday, strict, _ = report.split('\n## ')[1:]
+        self.assertIn('| stressChatP95Ms | 16.6 | 16.600001 | S1 | fail |', entry)
+        self.assertIn('| stepBackMs | 200 | 201 | 11 | fail |', entry)
+        self.assertIn('| seekMs | 150 | 151 | 22 | fail |', everyday)
+        self.assertNotIn('| skipToLockMs |', entry)
+        self.assertIn('| seekMs | 300 | — | — | not yet measured |', strict)
+        self.assertNotIn('withheld', strict)
+
+        guide = (Path(__file__).resolve().parents[1] / 'docs/book2/devices.md').read_text()
+        excerpts = re.findall(r'```text\n(.*?)\n```', guide.partition('## How to read a paired report')[2], re.S)
+        self.assertEqual(2, len(excerpts))
+        selected = ('| seekMs |', '| stepBackMs |', '| wrongSeeksOf50 |', '| skipToLockMs |',
+                    'Skip time withheld', 'Step back in run', '- Seek ')
+        for section, excerpt in zip((entry, everyday), excerpts, strict=True):
+            title, *lines = section.splitlines()
+            actual = [title] + [line for line in lines if line.startswith(selected)]
+            self.assertEqual(actual, excerpt.splitlines())
+
+    def test_pinned_report_requires_all_attempts_before_either_phone_can_be_reported(self):
+        sample = pinned_fixtures()
+        for side, phone, alias, run in ((0, sample.ENTRY, 1, 11), (1, sample.EVERYDAY, 2, 22)):
+            pair = [sample.ONE, sample.TWO]
+            pair[side] = sample.capture(phone, alias, run, seeks=[[n, n, 1] for n in ORDER[:-1]])
+            with self.subTest(label=phone.label), self.assertRaisesRegex(ValueError, '50 raw seek'):
+                sample.collect_clips(PLAN, 3, sample.FIXTURE, *pair)
 
     def test_one_report_keeps_the_floor_pair_and_stress_on_strict_only(self):
         pair = battery()
