@@ -30,6 +30,9 @@ internal fun DrawScope.ring(
     drawCircle(ink, POINT.dp.toPx() * closed, middle)
 }
 
+/** Not ticked and not reached yet. A ring with a gap would look like something that is still loading. */
+internal fun DrawScope.empty(ink: Color) = drawCircle(ink, RADIUS.dp.toPx(), style = Stroke(STROKE.dp.toPx()))
+
 internal const val OPEN = 0f
 internal const val CLOSED = 1f
 

@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import studio.apps.chat.list.GroupMentions
+import studio.apps.chat.live.ChatPlayback
 import studio.engine.query.InteractionView
 import studio.engine.query.Selectors
 import studio.engine.session.Intent
@@ -25,14 +26,20 @@ import studio.ui.phone.shell.PhoneNavigator
 
 internal typealias ChatHost = PhoneHost<Selectors, TitlePack, Intent, ChatRoute, *, *>
 
+/** A host that knows the evening it shows, so what stands there now is already in the first frame. */
+internal interface PlayedHost {
+    val playback: ChatPlayback?
+}
+
 /** Thread navigation belongs to the shell. Info and media are sheets scoped to the current route. */
 internal class RouteHost(
     private val source: AppPluginHost,
     private val app: AppId,
     private val sheet: (ChatRoute?) -> Unit,
 ) : PhoneHost<Selectors, TitlePack, Intent, ChatRoute, SurfaceRequest, Any?>,
-    PhoneNavigator<ChatRoute, SurfaceRequest> {
-    val playback get() = source.chatPlayback()
+    PhoneNavigator<ChatRoute, SurfaceRequest>,
+    PlayedHost {
+    override val playback get() = source.chatPlayback()
     val mentions by lazy(LazyThreadSafetyMode.NONE) { GroupMentions(source) }
     override val title get() = source.title
     override val lex get() = source.lex

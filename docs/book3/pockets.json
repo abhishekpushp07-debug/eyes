@@ -5940,6 +5940,599 @@
   ]
  },
  {
+  "id": "P60.01",
+  "phase": 60,
+  "title": "A round is one small file",
+  "tier": "U",
+  "module": ":panel",
+  "deps": [],
+  "files": [
+   "panel/src/main/kotlin/studio/panel/round/Round.kt",
+   "panel/src/test/kotlin/studio/panel/round/RoundTest.kt"
+  ],
+  "tests": [
+   "RoundTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "RoundTest: read and written again it is the same; ten broken files are refused, each with its field; round 2 that ends before round 1 is refused"
+   }
+  ]
+ },
+ {
+  "id": "P60.02",
+  "phase": 60,
+  "title": "Seasons through episode N",
+  "tier": "U",
+  "module": ":sim",
+  "deps": [],
+  "files": [
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "sim/src/test/kotlin/studio/sim/ThroughEpisodeTest.kt"
+  ],
+  "tests": [
+   "ThroughEpisodeTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "ThroughEpisodeTest: 10,000 seasons of the fixture through its second episode of three: zero stuck, nothing of the third counted, the time in the ledger row"
+   },
+   {
+    "kind": "JVM",
+    "text": "a passage nobody can enter, an answer nobody can give and a place without a way out are each found and named by their lines; the same seed gives the same report"
+   }
+  ]
+ },
+ {
+  "id": "P60.03",
+  "phase": 60,
+  "title": "The phone is put down in every episode",
+  "tier": "U",
+  "module": ":sim",
+  "deps": [
+   "P60.02"
+  ],
+  "files": [
+   "sim/src/main/kotlin/studio/sim/PutDown.kt",
+   "sim/src/test/kotlin/studio/sim/PutDownTest.kt"
+  ],
+  "tests": [
+   "PutDownTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "10,000 pairs on the fixture are equal; places are spread over questions, waits and proofs, with the numbers of each"
+   },
+   {
+    "kind": "JVM",
+    "text": "PutDownTest: a save that forgets one meter is found with its seed and its line"
+   }
+  ]
+ },
+ {
+  "id": "P60.04",
+  "phase": 60,
+  "title": "What a day changes in the days after",
+  "tier": "U",
+  "module": ":sim",
+  "deps": [
+   "P60.02"
+  ],
+  "files": [
+   "sim/src/main/kotlin/studio/sim/CarriedOver.kt",
+   "sim/src/test/kotlin/studio/sim/CarriedOverTest.kt"
+  ],
+  "tests": [
+   "CarriedOverTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "CarriedOverTest: read next day, read after the round, never read and overwritten before it was read are four different things"
+   }
+  ]
+ },
+ {
+  "id": "P60.05",
+  "phase": 60,
+  "title": "`studioc sim --through`",
+  "tier": "S",
+  "module": ":script:cli",
+  "deps": [
+   "P60.02",
+   "P60.03",
+   "P60.04"
+  ],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/SimCommand.kt",
+   "script/cli/src/main/kotlin/studio/script/cli/round/ThroughReport.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/round/ThroughReportTest.kt"
+  ],
+  "tests": [
+   "ThroughReportTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "ThroughReportTest: the page of the fixture; a report whose digest is another one is refused by P60.11; `--episode` and `--through` together are refused"
+   }
+  ]
+ },
+ {
+  "id": "P60.06",
+  "phase": 60,
+  "title": "What a correction costs whoever stands in the middle",
+  "tier": "U",
+  "module": ":script:cli",
+  "deps": [],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/round/BuildStep.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/round/BuildStepTest.kt"
+  ],
+  "tests": [
+   "BuildStepTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "BuildStepTest: a corrected spelling costs nothing; a new answer is \"built differently\" and names the episode; a pin that a player may hold and the new build does not know is refused"
+   }
+  ]
+ },
+ {
+  "id": "P60.07",
+  "phase": 60,
+  "title": "He finishes the evening he began",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P60.06"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/session/PackSource.kt",
+   "engine/src/main/kotlin/studio/engine/session/Loader.kt",
+   "engine/src/main/kotlin/studio/engine/session/PackCache.kt",
+   "engine/src/test/kotlin/studio/engine/EarlierEditionTest.kt"
+  ],
+  "tests": [
+   "EarlierEditionTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "EarlierEditionTest: at every operation of an episode a save of the old build is opened in the new one, goes on at the same line with the same journal, ends in the same world, and the following episode is the new edition; without the old edition the episode starts again and says so; an old edition that is damaged is as good as none"
+   }
+  ]
+ },
+ {
+  "id": "P60.08",
+  "phase": 60,
+  "title": "A build carries the evenings that are still open",
+  "tier": "U",
+  "module": ":script:cli :platform",
+  "deps": [
+   "P60.07"
+  ],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/round/OpenEvenings.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/round/OpenEveningsTest.kt",
+   "platform/src/main/kotlin/studio/platform/AssetPackSource.kt",
+   "platform/src/test/kotlin/studio/platform/EarlierEditionSourceTest.kt"
+  ],
+  "tests": [
+   "EarlierEditionSourceTest",
+   "OpenEveningsTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "OpenEveningsTest: unchanged episodes are not taken over; the fourth build no longer holds the first; an episode that names a picture the new title does not know stops the build; the size is said"
+   },
+   {
+    "kind": "JVM",
+    "text": "EarlierEditionSourceTest: opened sealed and unsealed; a file in `earlier/` that the seal does not know is refused"
+   }
+  ]
+ },
+ {
+  "id": "P60.09",
+  "phase": 60,
+  "title": "A yes to each thing that is not the real one",
+  "tier": "U",
+  "module": ":panel :script:cli",
+  "deps": [
+   "P60.01"
+  ],
+  "files": [
+   "panel/src/main/kotlin/studio/panel/round/StandIns.kt",
+   "panel/src/test/kotlin/studio/panel/round/StandInsTest.kt"
+  ],
+  "tests": [
+   "StandInsTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "StandInsTest: a yes counts for its file only; one for an asset that is no longer a placeholder is said to be done with; an asset after the round is not listed"
+   }
+  ]
+ },
+ {
+  "id": "P60.10",
+  "phase": 60,
+  "title": "A language is whole or it is not there",
+  "tier": "S",
+  "module": ":script:cli",
+  "deps": [
+   "P60.01"
+  ],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/round/RoundLanguages.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/round/RoundLanguagesTest.kt"
+  ],
+  "tests": [
+   "RoundLanguagesTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "RoundLanguagesTest: one missing line leaves the language out, with that line; a gap after the last episode of the round does not"
+   }
+  ]
+ },
+ {
+  "id": "P60.11",
+  "phase": 60,
+  "title": "Everything that stands in the way, at once",
+  "tier": "U",
+  "module": ":script:cli",
+  "deps": [
+   "P60.05",
+   "P60.06",
+   "P60.09",
+   "P60.10"
+  ],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/round/RoundCheckTest.kt"
+  ],
+  "tests": [
+   "RoundCheckTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "RoundCheckTest: a title with five faults gives five lines and four names; the same without them gives none and exit zero; without a robots' report it says so"
+   }
+  ]
+ },
+ {
+  "id": "P60.12",
+  "phase": 60,
+  "title": "From folder to build in one line",
+  "tier": "U",
+  "module": "tools",
+  "deps": [
+   "P60.08",
+   "P60.11"
+  ],
+  "files": [
+   "tools/release/build-round.sh",
+   "script/cli/src/main/kotlin/studio/script/cli/round/RoundCommand.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/round/RoundCommandTest.kt"
+  ],
+  "tests": [
+   "RoundCommandTest"
+  ],
+  "checks": [
+   {
+    "kind": "BUILD",
+    "text": "the rehearsal here, from folder to a file that can be installed, with its minutes and its size in the ledger row"
+   },
+   {
+    "kind": "JVM",
+    "text": "RoundCommandTest: no step runs after a red one; a folder inside a repository, a folder that is not empty and an unclean checkout are refused"
+   }
+  ]
+ },
+ {
+  "id": "P60.13",
+  "phase": 60,
+  "title": "The finished file is opened and searched",
+  "tier": "U",
+  "module": ":script:cli",
+  "deps": [
+   "P60.12"
+  ],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/round/RoundFile.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/round/RoundFileTest.kt"
+  ],
+  "tests": [
+   "RoundFileTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "RoundFileTest: nine files with one thing wrong each are refused with that thing; the good one is not"
+   }
+  ]
+ },
+ {
+  "id": "P60.14",
+  "phase": 60,
+  "title": "A letter for each door",
+  "tier": "S",
+  "module": ":script:cli",
+  "deps": [
+   "P60.12"
+  ],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/round/RoundLettersTest.kt"
+  ],
+  "tests": [
+   "RoundLettersTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "RoundLettersTest: twelve doors, twelve letters, each code in exactly one of them; the door finds the code in the whole letter in three languages; no letter names another person"
+   }
+  ]
+ },
+ {
+  "id": "P60.15",
+  "phase": 60,
+  "title": "What the owner does himself",
+  "tier": "S",
+  "module": "docs",
+  "deps": [],
+  "files": [
+   "docs/book3/round-store.md"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "DOC",
+    "text": "walked by somebody who did not write it, with the rehearsal build, as far as the store's door; the rest is `LIVE`"
+   }
+  ]
+ },
+ {
+  "id": "P60.16",
+  "phase": 60,
+  "title": "What broke, and where",
+  "tier": "U",
+  "module": ":panel :app",
+  "deps": [
+   "P57.11",
+   "P57.23"
+  ],
+  "files": [
+   "panel/src/main/kotlin/studio/panel/PanelRecord.kt",
+   "panel/src/test/kotlin/studio/panel/BrokenTest.kt",
+   "app/src/main/kotlin/studio/app/book3/PanelHost.kt",
+   "app/src/test/kotlin/studio/app/book3/PanelScreensTest.kt"
+  ],
+  "tests": [
+   "BrokenTest",
+   "PanelScreensTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "BrokenTest: three kinds, each once for one event, also after two starts; a file of Phase 57 without them is still read"
+   },
+   {
+    "kind": "JVM",
+    "text": "PanelScreensTest: a crash with a sentence of the story in its message leaves the line and not the sentence"
+   }
+  ]
+ },
+ {
+  "id": "P60.17",
+  "phase": 60,
+  "title": "Which phase a place belongs to",
+  "tier": "U",
+  "module": ":panel",
+  "deps": [],
+  "files": [
+   "panel/src/main/kotlin/studio/panel/round/PhaseOf.kt",
+   "panel/src/test/kotlin/studio/panel/round/PhaseOfTest.kt"
+  ],
+  "tests": [
+   "PhaseOfTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "PhaseOfTest: every kind of question and every tool of the registry has a phase that stands in the plan; a kind nobody entered makes the test red; \"who is that\" goes to the writer"
+   }
+  ]
+ },
+ {
+  "id": "P60.18",
+  "phase": 60,
+  "title": "A remark, and what became of it",
+  "tier": "U",
+  "module": ":panel",
+  "deps": [
+   "P60.17"
+  ],
+  "files": [
+   "panel/src/main/kotlin/studio/panel/round/Remark.kt",
+   "panel/src/test/kotlin/studio/panel/round/RemarkTest.kt"
+  ],
+  "tests": [
+   "RemarkTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "RemarkTest: states in every order that makes sense and none that does not; closing without a sentence is refused; a remark that stands on fewer than five and on no ticked sentence cannot be made"
+   },
+   {
+    "kind": "JVM",
+    "text": "the closed ones of a round are exactly the replies of the next build"
+   }
+  ]
+ },
+ {
+  "id": "P60.19",
+  "phase": 60,
+  "title": "Did it help?",
+  "tier": "U",
+  "module": ":panel",
+  "deps": [
+   "P60.18"
+  ],
+  "files": [
+   "panel/src/main/kotlin/studio/panel/round/DidItHelp.kt",
+   "panel/src/test/kotlin/studio/panel/round/DidItHelpTest.kt"
+  ],
+  "tests": [
+   "DidItHelpTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "DidItHelpTest: 6 of 10 and then 1 of 9 is better; 3 of 10 and 2 of 9 is too few to tell; a person who plays the place a second time is not counted; a line that has moved in the script is found again"
+   }
+  ]
+ },
+ {
+  "id": "P60.20",
+  "phase": 60,
+  "title": "The page of the round",
+  "tier": "U",
+  "module": ":panel",
+  "deps": [
+   "P60.18",
+   "P60.19"
+  ],
+  "files": [
+   "panel/src/main/kotlin/studio/panel/round/RoundPage.kt",
+   "panel/src/test/kotlin/studio/panel/round/RoundPageTest.kt"
+  ],
+  "tests": [
+   "RoundPageTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "RoundPageTest: every remark is under exactly one phase; a page over four people holds no number; the file asks for nothing from outside; looked at in a browser, light and dark, at 360 px and wide"
+   }
+  ]
+ },
+ {
+  "id": "P60.21",
+  "phase": 60,
+  "title": "The gate of a round",
+  "tier": "U",
+  "module": ":script:cli",
+  "deps": [
+   "P60.16",
+   "P60.20"
+  ],
+  "files": [
+   "script/cli/src/main/kotlin/studio/script/cli/round/RoundGate.kt",
+   "script/cli/src/test/kotlin/studio/script/cli/round/RoundGateTest.kt"
+  ],
+  "tests": [
+   "RoundGateTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "RoundGateTest: 12 and 6 pass; 12 and 5 is not passed until the reason stands there; 11 files of 12 are waiting; a robot's file changes nothing; one crash is one line with its place"
+   }
+  ]
+ },
+ {
+  "id": "P60.22",
+  "phase": 60,
+  "title": "Episodes 4 to 6 are a season",
+  "tier": "STORY",
+  "module": "",
+  "deps": [
+   "P60.11"
+  ],
+  "files": [],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "STORY",
+    "text": "`studioc round check` on the real six episodes gives nothing that is ours or the writer's"
+   }
+  ]
+ },
+ {
+  "id": "P60.23",
+  "phase": 60,
+  "title": "Twelve strangers, fourteen days",
+  "tier": "LIVE",
+  "module": "",
+  "deps": [
+   "P60.13",
+   "P60.15",
+   "P60.21",
+   "P60.22"
+  ],
+  "files": [],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "LIVE",
+    "text": "`studioc round gate` on their files says passed, or not passed with the reason"
+   }
+  ]
+ },
+ {
+  "id": "P60.24",
+  "phase": 60,
+  "title": "The walk",
+  "tier": "U",
+  "module": "",
+  "deps": [],
+  "files": [
+   "app/src/test/kotlin/studio/app/book3/RoundWalkTest.kt",
+   "docs/book3/phase-60-walk.md"
+  ],
+  "tests": [
+   "RoundWalkTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "RoundWalkTest (`app/src/test/kotlin/studio/app/book3/RoundWalkTest.kt`): the walk through the real screens is green"
+   },
+   {
+    "kind": "DOC",
+    "text": "every stumble is mended or stands in the report"
+   }
+  ]
+ },
+ {
+  "id": "P60.25",
+  "phase": 60,
+  "title": "The gate and the report",
+  "tier": "S",
+  "module": "",
+  "deps": [],
+  "files": [],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "BUILD",
+    "text": "the checks of all pockets that are not `STORY`, `LIVE` or `DEV` ran in one go; the page holds no number that no run gave"
+   }
+  ]
+ },
+ {
   "id": "P61.01",
   "phase": 61,
   "title": "Who was told, who had it, who looked",
@@ -12091,6 +12684,614 @@
    {
     "kind": "DOC",
     "text": "the page for the lawyer and the police officer who will read every sitting: what the kit lets happen, and what it cannot know"
+   }
+  ]
+ },
+ {
+  "id": "P71.01",
+  "phase": 71,
+  "title": "A paper being written",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P70.01"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/paper/Composition.kt",
+   "engine/src/test/kotlin/studio/engine/paper/CompositionTest.kt"
+  ],
+  "tests": [
+   "CompositionTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "CompositionTest: two clauses of a slot shut each other out; pen strikes, pencil erases, the last line written is erased even with a pen; the statement keeps the table's order and the reply his own; every rule that fails gives its sentence and only those; an unknown id in a draft is dropped"
+   }
+  ]
+ },
+ {
+  "id": "P71.02",
+  "phase": 71,
+  "title": "The page and the pen",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P71.01"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/paper/StatementReader.kt",
+   "engine/src/test/kotlin/studio/engine/paper/StatementReaderTest.kt"
+  ],
+  "tests": [
+   "StatementReaderTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "StatementReaderTest: a page that breaks a rule is not sent and leaves the journal as it was; the officer's refusal reopens the page with all its lines; a second tap on a signed page sends nothing; nothing in the public view carries a tag (looked up by reflection over its properties)"
+   }
+  ]
+ },
+ {
+  "id": "P71.03",
+  "phase": 71,
+  "title": "Sent as he put it",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/vm/ComposedReply.kt",
+   "engine/src/test/kotlin/studio/engine/vm/ComposedReplyTest.kt"
+  ],
+  "tests": [
+   "ComposedReplyTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "ComposedReplyTest: the bubble holds his words in his order, live, after a cold start and in a finished episode; the same option chosen from the list keeps the writer's text; the second line of the outcome is untouched; three pages with one fault get his first, his second and again his second answer"
+   }
+  ]
+ },
+ {
+  "id": "P71.04",
+  "phase": 71,
+  "title": "Signed",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P71.01",
+   "P70.22"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/paper/SignedStatements.kt",
+   "engine/src/test/kotlin/studio/engine/paper/SignedStatementsTest.kt"
+  ],
+  "tests": [
+   "SignedStatementsTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "SignedStatementsTest: the paper of the live episode, of a restored one and of a replayed one are equal line by line, struck lines and minute included; two refused attempts and one accepted give one paper; an episode finished through the option list gives the paper of the option's example"
+   }
+  ]
+ },
+ {
+  "id": "P71.05",
+  "phase": 71,
+  "title": "Nothing is lost",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P71.02"
+  ],
+  "files": [
+   "engine/src/test/kotlin/studio/engine/paper/ComposedJournalTest.kt",
+   "engine/src/main/kotlin/studio/engine/paper/HalfWritten.kt"
+  ],
+  "tests": [
+   "ComposedJournalTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "ComposedJournalTest: 500 seeded compositions go through save, load, compaction and history and come back the same; a journal of today keeps its bytes; a table that lost a clause gives the option's example and no crash"
+   }
+  ]
+ },
+ {
+  "id": "P71.06",
+  "phase": 71,
+  "title": "A speech",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P70.03"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/paper/SpeechReader.kt",
+   "engine/src/main/kotlin/studio/engine/paper/SpeechView.kt",
+   "script/model/src/main/kotlin/studio/script/model/story/Speeches.kt",
+   "engine/src/test/kotlin/studio/engine/paper/SpeechReaderTest.kt"
+  ],
+  "tests": [
+   "SpeechReaderTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "SpeechReaderTest: said points leave the card and keep their order; between two questions the floor is the room's; a silence stands in the order as a silence; the last breath closes the card; at level 0 the same journal plays the same speech"
+   }
+  ]
+ },
+ {
+  "id": "P71.07",
+  "phase": 71,
+  "title": "Read out to him",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P71.04"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/paper/Quotes.kt",
+   "script/model/src/main/kotlin/studio/script/model/story/QuoteTable.kt",
+   "engine/src/test/kotlin/studio/engine/paper/QuotesTest.kt"
+  ],
+  "tests": [
+   "QuotesTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "QuotesTest: the sentence written in episode 1 stands in episode 3 letter by letter, for every one of the fixture's compositions; a road on which he left it out shows no quotation; a line not yet revealed has none"
+   }
+  ]
+ },
+ {
+  "id": "P71.08",
+  "phase": 71,
+  "title": "The clause table",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/ClauseBinding.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/ClauseBindingTest.kt",
+   "docs/book3/bind/statement.md"
+  ],
+  "tests": [
+   "ClauseBindingTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "ClauseBindingTest: the example lowers to the record of `ClausesTest`; operations are byte for byte those without the block; a second clause of one id, a rule for a tag nobody says, a missing `why`, more than 12 places, 6 sentences a place or 12 words of a reply are refused with their line"
+   }
+  ]
+ },
+ {
+  "id": "P71.09",
+  "phase": 71,
+  "title": "What an answer asks for",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P71.08"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/ClauseTargets.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/ClauseTargetsTest.kt"
+  ],
+  "tests": [
+   "ClauseTargetsTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "ClauseTargetsTest: each form above; the example matches its own option and not an earlier one; a name that is neither clause nor tag, and one that is both, are refused"
+   }
+  ]
+ },
+ {
+  "id": "P71.10",
+  "phase": 71,
+  "title": "Every page he could write",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P71.09"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/ClauseCheck.kt",
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Compositions.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/ClauseCheckTest.kt"
+  ],
+  "tests": [
+   "ClauseCheckTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "ClauseCheckTest: the count of a table worked out by hand (three places of 3, 2, 1: 23 pages, the empty one left out); 4,096 passes and 4,097 does not; the shortest page without an answer is the one a person finds; 4,096 pages against 8 options stay under 200 ms on this computer"
+   }
+  ]
+ },
+ {
+  "id": "P71.11",
+  "phase": 71,
+  "title": "Binding a speech",
+  "tier": "S",
+  "module": ":script:compiler",
+  "deps": [
+   "P71.08"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SpeechCheck.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/SpeechBindingTest.kt",
+   "docs/bindings/speeches.md"
+  ],
+  "tests": [
+   "SpeechBindingTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "SpeechBindingTest: three breaths of four points lower to one record; each refusal once, with its line"
+   }
+  ]
+ },
+ {
+  "id": "P71.12",
+  "phase": 71,
+  "title": "Binding a quotation",
+  "tier": "S",
+  "module": ":script:compiler",
+  "deps": [
+   "P71.08"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/QuotedBackCheck.kt",
+   "docs/bindings/quotes.md",
+   "script/compiler/src/test/kotlin/studio/script/compiler/QuoteBindingTest.kt"
+  ],
+  "tests": [
+   "QuoteBindingTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "QuoteBindingTest: a paper of a later episode is refused; the warning names the branch; a line behind the right condition gives none"
+   },
+   {
+    "kind": "JVM",
+    "text": "QuoteBindingTest: whoever quotes the paper and could not have seen it on some road (the season's ledger, S03) gives a warning with the road (HOLES G58, G59)"
+   }
+  ]
+ },
+ {
+  "id": "P71.13",
+  "phase": 71,
+  "title": "The key, the two words, the reading",
+  "tier": "U",
+  "module": "titles",
+  "deps": [],
+  "files": [
+   "titles/_fixtures/p71/{title,cast}.toml",
+   "titles/_fixtures/p71/seasons/s1/e{1,2,3}.story",
+   "titles/_fixtures/p71/.bind.toml",
+   "sim/src/test/kotlin/studio/sim/PracticeStatementTest.kt"
+  ],
+  "tests": [
+   "PracticeStatementTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "`sim/src/test/kotlin/studio/sim/PracticeStatementTest.kt`: all three compile without a warning and play at level 0"
+   },
+   {
+    "kind": "SIM",
+    "text": "`sim/src/test/kotlin/studio/sim/PracticeStatementTest.kt`: every option is reached; the count of pages of the statement is printed and under 4,096"
+   }
+  ]
+ },
+ {
+  "id": "P71.14",
+  "phase": 71,
+  "title": "The robot writes every page",
+  "tier": "U",
+  "module": ":sim",
+  "deps": [
+   "P71.10",
+   "P71.13"
+  ],
+  "files": [
+   "sim/src/main/kotlin/studio/sim/ClauseMoves.kt",
+   "sim/src/test/kotlin/studio/sim/ClauseMovesTest.kt"
+  ],
+  "tests": [
+   "ClauseMovesTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "the three exits of the statement, both replies and all orders of the speech (4 x 3 x 2 and the silences) end without a fault; the road report has the number of pages written, refused and answered"
+   }
+  ]
+ },
+ {
+  "id": "P71.15",
+  "phase": 71,
+  "title": "The page",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P71.01"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/statement/StatementPage.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/statement/Ink.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/StatementPageTest.kt"
+  ],
+  "tests": [
+   "StatementPageTest"
+  ],
+  "checks": [
+   {
+    "kind": "SHOT",
+    "text": "StatementPageTest: empty, half, with a struck line, full; Latin and Devanagari letters; 360 dp and tall, dark and light, font 1.0 and 1.5"
+   },
+   {
+    "kind": "JVM",
+    "text": "writing a line recomposes that line only; nothing is allocated while it runs"
+   }
+  ]
+ },
+ {
+  "id": "P71.16",
+  "phase": 71,
+  "title": "The sentence under the thumb",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P71.15",
+   "P71.02"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/statement/PlaceChooser.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/statement/StatementSurface.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/PlaceChooserTest.kt"
+  ],
+  "tests": [
+   "PlaceChooserTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "PlaceChooserTest: the whole fixture statement with taps alone and with a keyboard alone; at font 1.5 on 360 dp every sentence can be read in full before it is chosen; leaving the page and coming back finds it as it was"
+   }
+  ]
+ },
+ {
+  "id": "P71.17",
+  "phase": 71,
+  "title": "Signing",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P71.16"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/statement/SignatureLine.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/SignatureLineTest.kt"
+  ],
+  "tests": [
+   "SignatureLineTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "SignatureLineTest: 599 ms do not sign and 600 do; two taps sign where holding is off; a refusal opens the line it means and is read out"
+   },
+   {
+    "kind": "SHOT",
+    "text": "refused, half signed, signed"
+   }
+  ]
+ },
+ {
+  "id": "P71.18",
+  "phase": 71,
+  "title": "Two words",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P71.02",
+   "P71.03"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/words/WordsSurface.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/WordsSurfaceTest.kt"
+  ],
+  "tests": [
+   "WordsSurfaceTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "WordsSurfaceTest: order of tapping is the order of the message; three words are sent where two were asked for; the bubble that appears is the field's text"
+   },
+   {
+    "kind": "SHOT",
+    "text": "none, two and four words, three languages"
+   }
+  ]
+ },
+ {
+  "id": "P71.19",
+  "phase": 71,
+  "title": "The card in his hand",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P71.06"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/speech/SpeechSurface.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/SpeechSurfaceTest.kt"
+  ],
+  "tests": [
+   "SpeechSurfaceTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "SpeechSurfaceTest: three breaths, one of them silence; a point said is gone; Extended waits three times as long and Untimed for ever"
+   },
+   {
+    "kind": "SHOT",
+    "text": "first breath, the room answering, last breath"
+   }
+  ]
+ },
+ {
+  "id": "P71.20",
+  "phase": 71,
+  "title": "Kept and read out",
+  "tier": "S",
+  "module": ":apps:files :apps:chat",
+  "deps": [
+   "P71.04",
+   "P71.07"
+  ],
+  "files": [
+   "ui/phone/src/main/kotlin/studio/ui/phone/plugin/QuotedPaper.kt",
+   "ui/phone/src/test/kotlin/studio/ui/phone/QuotedPaperTest.kt",
+   "apps/files",
+   "apps/chat"
+  ],
+  "tests": [
+   "QuotedPaperTest"
+  ],
+  "checks": [
+   {
+    "kind": "SHOT",
+    "text": "QuotedPaperTest: a quotation of one line and of three, struck and not; the paper in the file list and open"
+   },
+   {
+    "kind": "JVM",
+    "text": "a tap on the quotation opens that line"
+   },
+   {
+    "kind": "JVM",
+    "text": "two episodes later and after an update that rewords the form, the pin opens the version he signed (HOLES G56)"
+   }
+  ]
+ },
+ {
+  "id": "P71.21",
+  "phase": 71,
+  "title": "His own line as a proof",
+  "tier": "S",
+  "module": ":engine",
+  "deps": [
+   "P71.04"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/paper/WrittenLines.kt",
+   "engine/src/test/kotlin/studio/engine/paper/WrittenLinesTest.kt"
+  ],
+  "tests": [
+   "WrittenLinesTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "WrittenLinesTest: the same clause has the same number on two different pages; a line he did not write cannot be tendered; the bench counts his statement and his message as one voice"
+   }
+  ]
+ },
+ {
+  "id": "P71.22",
+  "phase": 71,
+  "title": "Wired, worded, coached",
+  "tier": "S",
+  "module": ":app :surfaces",
+  "deps": [],
+  "files": [
+   "app/src/main/kotlin/studio/app/book3/P71Wiring.kt",
+   "app/src/test/kotlin/studio/app/book3/P71WiringTest.kt"
+  ],
+  "tests": [
+   "P71WiringTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "P71WiringTest: every tool kind of the phase opens its own surface; no key without its three languages; the coach line is shown once"
+   }
+  ]
+ },
+ {
+  "id": "P71.23",
+  "phase": 71,
+  "title": "The road without eyes, ears or a steady hand",
+  "tier": "S",
+  "module": "",
+  "deps": [],
+  "files": [
+   "surfaces/src/test/kotlin/studio/surfaces/StatementA11yTest.kt"
+  ],
+  "tests": [
+   "StatementA11yTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "StatementA11yTest: the whole of the fixture with semantics actions alone, in each of the three languages"
+   },
+   {
+    "kind": "DEV",
+    "text": "once with TalkBack on a phone"
+   }
+  ]
+ },
+ {
+  "id": "P71.24",
+  "phase": 71,
+  "title": "The player's walk",
+  "tier": "U",
+  "module": "",
+  "deps": [],
+  "files": [
+   "docs/book3/phase-71-walk.md"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "SHOT",
+    "text": "the page at six moments; every fault is closed or listed with its reason"
+   }
+  ]
+ },
+ {
+  "id": "P71.25",
+  "phase": 71,
+  "title": "The gate",
+  "tier": "S",
+  "module": "",
+  "deps": [],
+  "files": [
+   "docs/book3/phase-71-report.md"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "BUILD",
+    "text": "the exit gate above, each line with its number; detekt, ktlint, purity, genericity, mount and module checks on the joined branch"
    }
   ]
  },

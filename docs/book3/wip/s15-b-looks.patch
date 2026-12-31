@@ -1,0 +1,264 @@
+Base a808fea6a241af71e6decce50078bef135a26e1f (branch s15-b). Scratch, never code: ZzLookTest draws the case file, 'Previously' and the night with letters of 2.0 on 360 dp, to be looked at with recordShots. DID NOT RUN, was never compiled.
+diff --git a/apps/casefile/src/test/kotlin/studio/apps/casefile/ZzLookTest.kt b/apps/casefile/src/test/kotlin/studio/apps/casefile/ZzLookTest.kt
+new file mode 100644
+index 000000000..48a077222
+--- /dev/null
++++ b/apps/casefile/src/test/kotlin/studio/apps/casefile/ZzLookTest.kt
+@@ -0,0 +1,77 @@
++package studio.apps.casefile
++
++import androidx.compose.foundation.text.input.TextFieldState
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.unit.Density
++import kotlinx.collections.immutable.persistentListOf
++import kotlinx.collections.immutable.toPersistentList
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.query.CaseFile
++import studio.engine.query.CaseFile.MomentKind
++import studio.kernel.AppId
++import studio.kernel.ContactId
++import studio.script.model.Words
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.plugin.AppRoute
++import studio.ui.testkit.Shot
++import studio.ui.testkit.ShotConfig
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class ZzLookTest {
++    private fun look(name: String, content: @Composable () -> Unit) {
++        for (language in listOf("en", "hi")) {
++            Shot.capture("zz-$name-$language", ShotConfig.PhoneSmall.copy(dark = language == "hi")) {
++                StudioTheme(dark = language == "hi", reduceMotion = true) {
++                    CompositionLocalProvider(
++                        LocalStudioLexicon provides Words.of(language),
++                        LocalDensity provides Density(LocalDensity.current.density, 2f),
++                        content = content,
++                    )
++                }
++            }
++        }
++    }
++
++    private fun tonight(name: String, file: CaseFile, then: CaseFileState.() -> Unit = {}) {
++        val state = CaseFileState()
++        state.show(file)
++        state.then()
++        look(name) { TonightPage(state.page.value, PageHands(), EveningSample.pictures) }
++    }
++
++    private val hindi = "मैंने उस रात तुम्हें बताया था कि दूसरी चाबी किसी और के पास थी।"
++    private val long = "Tarn had the second key, and he put it back under the lamp before anyone came upstairs."
++
++    @Test fun empty() = tonight("empty", CaseFile())
++
++    @Test fun ten() = tonight("ten", EveningSample.file())
++
++    @Test fun quiet() = tonight("quiet", EveningSample.file().run { copy(days = days.map { it.copy(moments = persistentListOf()) }.toPersistentList(), open = persistentListOf()) })
++
++    @Test fun long() {
++        val all = EveningSample.file(open = 0)
++        val day = all.days.last().run { copy(moments = listOf(MomentKind.FOUND to "The workshop's day sheet", MomentKind.PROVED to long, MomentKind.DECIDED to hindi, MomentKind.SEALED to "Who?").map { (k, w) -> CaseFile.Moment(k, w, null) }.toPersistentList()) }
++        val faces = List(16) { CaseFile.Person(ContactId("p$it"), "Person $it", null) }
++        tonight("long", all.copy(people = faces.toPersistentList(), days = all.days.removeAt(9).adding(day)))
++    }
++
++    private val file = PagesSample.file
++
++    @Test fun paper() = look("paper") {
++        val sheet = file.exhibits[1].copy(title = "The workshop's day sheet of last Friday", words = "$long $hindi $long")
++        ExhibitPage(file, sheet, LeafHands(), AppRoute(AppId("files")))
++    }
++
++    @Test fun fact() = look("fact") { FactPage(file, PagesSample.fact.run { copy(answer = answer.copy(asked = hindi, said = long)) }, LeafHands()) }
++
++    @Test fun search() = look("search") { SearchPage(CaseSearch(file), SearchPlace(TextFieldState("")), LeafHands()) }
++
++    @Test fun nothing() = look("nothing") { SearchPage(CaseSearch(CaseFile()), SearchPlace(TextFieldState("")), LeafHands()) }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/grounds/ZzLookTest.kt b/surfaces/src/test/kotlin/studio/surfaces/grounds/ZzLookTest.kt
+new file mode 100644
+index 000000000..de8142d80
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/grounds/ZzLookTest.kt
+@@ -0,0 +1,58 @@
++package studio.surfaces.grounds
++
++import kotlinx.collections.immutable.toPersistentList
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.kernel.ContactId
++import studio.script.model.Contact
++import studio.script.model.ContactKind
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class ZzLookTest {
++    private val names = listOf("Olm", "पिता", "Wick", "मीनू", "Sorrel", "Ash", "Hale", "Quill", "Marlowe")
++
++    @Test
++    fun twoFaces() = look(faces = TWO)
++
++    @Test
++    fun fiveFacesAndOneWithoutAName() = look(faces = FIVE, unknown = "••••")
++
++    @Test
++    fun nineFaces() = look(faces = NINE)
++
++    private fun look(
++        faces: Int,
++        unknown: String? = null,
++    ) {
++        val people = names.take(faces).mapIndexed(::contact).toMutableList()
++        unknown?.let { people[people.lastIndex] = Contact(ContactId("unknown"), it, kind = ContactKind.UNKNOWN_NUMBER) }
++        val choices =
++            people.mapIndexed { index, who -> NightChoice(index, who.name, who) } + NightChoice(faces, NOBODY, null)
++        look2("zz-nightly-$faces") { Nightly(ASK, choices.toPersistentList(), CaseSample.pictures) }
++    }
++
++    private fun look2(name: String, content: @androidx.compose.runtime.Composable () -> Unit) =
++        studio.ui.testkit.Shot.capture(name, studio.ui.testkit.ShotConfig.PhoneSmall) {
++            studio.ui.kit.StudioTheme(dark = false, reduceMotion = true) {
++                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(1f, 2f), content = content)
++            }
++        }
++
++    /** Every second one has a photograph. */
++    private fun contact(
++        index: Int,
++        name: String,
++    ) = Contact(ContactId(name.lowercase()), name, avatar = CaseSample.FACE.takeIf { index % TWO == FIRST })
++
++    private companion object {
++        const val ASK = "Who was it, if you had to say it tonight?"
++        const val NOBODY = "Nobody yet"
++        const val FIRST = 0
++        const val TWO = 2
++        const val FIVE = 5
++        const val NINE = 9
++    }
++}
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/lock/ZzLookTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/lock/ZzLookTest.kt
+new file mode 100644
+index 000000000..c61480462
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/lock/ZzLookTest.kt
+@@ -0,0 +1,110 @@
++package studio.ui.phone.lock
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Color
++import kotlinx.collections.immutable.toPersistentList
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.query.CaseFile
++import studio.kernel.AssetId
++import studio.kernel.StoryDate
++import studio.kernel.StoryInstant
++import studio.script.model.Words
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.lockStyle
++import studio.ui.phone.notify.Arrival
++import studio.ui.phone.notify.NoticeGroup
++import studio.ui.testkit.Shot
++import studio.ui.testkit.ShotConfig
++
++@Suppress("MagicNumber") // The cards are counted, and each has its own day.
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class ZzLookTest {
++    @Test
++    fun oneMoment() = look("one", moments = 1, card = LOCK)
++
++    @Test
++    fun hisAnswerOverTheirQuestion() = look("answer", moments = 3, card = 0)
++
++    @Test
++    fun aPictureLiesBehindIt() = look("picture", moments = 3, card = 1)
++
++    @Test
++    fun whatHePutAwayStaysClosed() = look("sealed", moments = 3, card = 2)
++
++    @Test
++    fun theLongestOfSix() = look("six", moments = 6, card = 3)
++
++    @Test
++    fun whatSomebodyWroteToHim() = look("met", moments = 6, card = 4)
++
++    @Test
++    fun behindTheLastOneLiesTheLock() = look("lock", moments = 3, card = 3)
++
++    private fun look(
++        name: String,
++        moments: Int,
++        card: Int,
++    ) {
++        val small = ShotConfig.PhoneSmall
++        val looks = listOf("en" to small.copy(dark = true), "hi" to small)
++        for ((language, look) in looks) {
++            Shot.capture("zz-prev-$name-$language", look) {
++                StudioTheme(dark = look.dark, reduceMotion = true) {
++                    CompositionLocalProvider(LocalStudioLexicon provides Words.of(language), androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(1f, 2f)) {
++                        Road(moments, card)
++                    }
++                }
++            }
++        }
++    }
++
++    @Composable
++    private fun Road(
++        moments: Int,
++        card: Int,
++    ) {
++        val state = remember { PreviouslyState(ROAD.take(moments).toPersistentList()) }
++        remember { repeat(card - LOCK) { state.turn() } }
++        previouslySurface(state, phone()) { line ->
++            val rows = listOf(NoticeGroup(Arrival(1L, "", "Olm", "Are you there?"), 1))
++            lockSurface(LockScreen(NOW, rows), lockStyle(dark = true), widgets = line) {}
++        }
++    }
++
++    private fun phone() =
++        PreviouslyPhone(lockStyle(dark = true), NOW, {
++            Box(Modifier.fillMaxSize().background(Brush.radialGradient(CORRIDOR)))
++        }) {}
++
++    private companion object {
++        const val LOCK = -1
++        val NOW = StoryInstant(9_000L)
++        val CORRIDOR = listOf(Color.White, Color.Gray, Color.Black)
++        val ROAD =
++            listOf(
++                scene(1, "Who was up here after six?", "Wick had a key."),
++                scene(2, "What do you see at the end?", "The lamp was still on.").copy(media = AssetId("corridor")),
++                scene(4, "Who took the folder?").copy(about = CaseFile.About.SEALED),
++                scene(
++                    7,
++                    "You have seen the sheet, the ticket and the photo. Say it in one sentence, so that I can say it upstairs.",
++                    "Tarn left before the bus came, and the second key went back under the lamp when nobody was there any more.",
++                ),
++                scene(8, "Tell me when you are home.").copy(about = CaseFile.About.MET, from = "Olm"),
++                scene(9, "Do you still trust him?", "Not since Friday."),
++            )
++    }
++}
++

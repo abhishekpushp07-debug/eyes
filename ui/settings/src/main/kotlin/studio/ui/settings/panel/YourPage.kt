@@ -15,12 +15,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import studio.panel.PanelDay
 import studio.panel.PanelFile
 import studio.panel.PanelLine
 import studio.panel.PanelWords
@@ -83,9 +86,7 @@ private fun head(
 
         yesRow(words.text(P57Words.YES_PROMISE), page.yes.promise != null) { state.askToLeave(byPromise = true) }
         if (state.leaving != Leaving.NO && state.byPromise) wayOut(state, leave)
-        yesRow(words.text(P57Words.YES_COUNTS), page.yes.counts != null, words.text(P57Words.YES_COUNTS_MORE)) {
-            state.count(page, it)
-        }
+        countsRow(page.yes.counts != null) { state.count(page, it) }
         if (page.offersToErase) {
             card {
                 Text(words.text(P57PageWords.PAGE_STOPPED), Modifier.liveRegion(polite = true))
@@ -105,7 +106,7 @@ private fun LazyListScope.written(rows: List<PageRow>) =
     items(rows, contentType = { "row" }) { row ->
         val words = Studio.lexicon
         Column(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(Studio.dimens.space2)) {
-            place(row.at, "${row.day}")
+            place(row.at, row.day)
             Text(row.said.joinToString(" ") { words.text(it.key, *it.places.toTypedArray()) })
         }
     }
@@ -113,8 +114,8 @@ private fun LazyListScope.written(rows: List<PageRow>) =
 @Composable
 private fun place(
     at: PanelLine,
-    day: String,
-) = note(P57PageWords.PAGE_PLACE, "date" to day, "day" to "${at.episode}", "line" to "${at.line}")
+    day: PanelDay,
+) = note(P57PageWords.PAGE_PLACE, "date" to day.shown(), "day" to "${at.episode}", "line" to "${at.line}")
 
 @Composable
 private fun ownWords(
@@ -134,7 +135,7 @@ private fun ownWords(
     own: PanelWords,
     tick: (Boolean) -> Unit,
 ) = Column {
-    place(own.at, "${own.day}")
+    place(own.at, own.day)
     Text(own.text, style = Studio.type.narration)
     val words = Studio.lexicon
     yesRow(words.text(P57AfterWords.WORDS_TICK), own.ticked, words.text(wordsFate(own.ticked)), tick)
@@ -149,6 +150,7 @@ private fun foot(
     val words = Studio.lexicon
     Column(verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12)) {
         PrimaryButton(words.text(P57PageWords.PAGE_SAVE), { state.save(page) }, Modifier.fillMaxWidth())
+        note(P57PageWords.PAGE_SAVE_SEND)
         note(P57PageWords.PAGE_SAVE_MORE)
         when {
             state.leaving == Leaving.NO -> QuietButton(words.text(P57PageWords.LEAVE_NAME), { state.askToLeave() })
@@ -182,7 +184,10 @@ private fun gone(onBack: () -> Unit) {
     val words = Studio.lexicon
     val d = Studio.dimens
     val shape = Modifier.widthIn(max = WIDEST.dp).fillMaxWidth().padding(horizontal = d.space24, vertical = d.space32)
-    Column(shape.liveRegion(polite = true), Arrangement.spacedBy(d.space16)) {
+    Column(
+        Modifier.verticalScroll(rememberScrollState()).then(shape).liveRegion(polite = true),
+        Arrangement.spacedBy(d.space16),
+    ) {
         Text(words.text(P57PageWords.GONE_HEAD), Modifier.heading(), Studio.type.title)
         for (sentence in PanelKeys.gone) Text(words.text(sentence), style = Studio.type.narration)
         QuietButton(words.text(P57PageWords.PAGE_BACK), onBack)

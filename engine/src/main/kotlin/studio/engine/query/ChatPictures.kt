@@ -41,7 +41,7 @@ internal fun RevealedWorld.chatPictures(threads: Collection<ThreadId>): List<Cha
 }
 
 /** A delivered message carries the very body of its operation, and the operation names the files. Equal words prove nothing. */
-private fun EpisodePack.pictures(): Map<Body, List<AssetRef>> {
+internal fun EpisodePack.pictures(): Map<Body, List<AssetRef>> {
     val found = IdentityHashMap<Body, List<AssetRef>>()
     for ((pc, files) in header.assetRefs.filter { it.kind == IMAGE }.groupBy { it.op }) {
         val body = (pc?.let(ops::getOrNull) as? Op.Say)?.body as? Body.Media ?: continue

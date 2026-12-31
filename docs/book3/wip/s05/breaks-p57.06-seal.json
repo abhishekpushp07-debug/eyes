@@ -1,0 +1,86 @@
+{
+ "pure": [
+  [
+   [
+    "aPictureHasAnotherNameInEveryBuild",
+    "script/model/src/main/kotlin/studio/script/model/seal/KeyRing.kt",
+    "SecretKeySpec(keys.getValue(SealedPack.TITLE_SLOT), HMAC)",
+    "SecretKeySpec(ASSETS.encodeToByteArray(), HMAC)"
+   ],
+   [
+    "theIndexThatWasCheckedIsTheOneThatIsRead",
+    "script/model/src/main/kotlin/studio/script/model/seal/SealedFolder.kt",
+    "if (it == INDEX) plain else unseal(",
+    "if (plain.isEmpty()) plain else unseal("
+   ],
+   [
+    "everyTamperingMeetsItsOwnWall",
+    "script/model/src/main/kotlin/studio/script/model/seal/SealedFolder.kt",
+    "statement.title != title ->",
+    "statement.title != title && !statement.sealed ->"
+   ],
+   [
+    "noDigestOfAPlainFileStandsInASealedBuild",
+    "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+    "ring.place(path) to sealed",
+    "path to sealed"
+   ],
+   [
+    "whatIsNotFitForPlayersIsSealedOnlyWithAReason",
+    "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+    "options[DRAFT].orEmpty().trim().takeUnless",
+    "options[DRAFT].orEmpty().takeUnless"
+   ]
+  ]
+ ],
+ "logic": [
+  [
+   [
+    "aMissingPartOfTheSealIsRefused",
+    "build-logic/convention/src/main/kotlin/ReleaseSeals.kt",
+    "clear[name] ?: reject(\"a sealed title without ${name.substringAfterLast('/')}\")",
+    "clear[name] ?: byteArrayOf()"
+   ],
+   [
+    "onlyAKeyOfTheListVouchesAndOnlyForWhatItSigned",
+    "build-logic/convention/src/main/kotlin/ReleaseSeals.kt",
+    "if (!signed(statement, held(root + SIGNATURE), keys)) reject",
+    "if (!signed(statement, held(root + SIGNATURE), keys) && keys.isEmpty()) reject"
+   ],
+   [
+    "theStatementIsAboutThisTitleTheseFilesAndTheseEpisodes",
+    "build-logic/convention/src/main/kotlin/ReleaseSeals.kt",
+    "if (said[\"index\"] != files[INDEX]?.sha256) reject",
+    "if (said[\"index\"] == null) reject"
+   ],
+   [
+    "everySignedFileIsThereSealedAndNoOther",
+    "build-logic/convention/src/main/kotlin/ReleaseSeals.kt",
+    "else -> reject(\"an unexpected file in a sealed title\")",
+    "else -> listOf(SLOT)"
+   ],
+   [
+    "eachFileIsSealedWithTheKeyOfItsOwnSlot",
+    "build-logic/convention/src/main/kotlin/ReleaseSeals.kt",
+    "assetPath.matches(path) -> episodes + SLOT",
+    "assetPath.matches(path) -> episodes + SLOT + file.slot"
+   ],
+   [
+    "aSealedBuildHoldsNoOpenTitle",
+    "build-logic/convention/src/main/kotlin/ReleaseSeals.kt",
+    "if (sealedBuild && titles != requested) reject",
+    "if (sealedBuild && titles != requested && prefix.isEmpty()) reject"
+   ]
+  ]
+ ],
+ "android": [
+  [
+   [
+    "aPictureExchangedInItsFolderIsNoLongerGivenOut",
+    "platform/src/main/kotlin/studio/platform/TitleFolders.kt",
+    "File(it, verdict.place(path)).lastModified()",
+    "File(it, path).lastModified()"
+   ]
+  ]
+ ]
+}

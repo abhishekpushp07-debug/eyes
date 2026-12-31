@@ -55,6 +55,61 @@ internal class PanelWordsTest {
     @Test
     fun nonePromisesMoreThanTheSealDoes() = assertEquals(emptyList(), saying(PROMISES))
 
+    /** Sentences that came out of our own workshop. Somebody who only wants to play has to read them twice. */
+    @Test
+    fun noneIsClumsy() = assertEquals(emptyList(), saying(CLUMSY))
+
+    /** One line and three lines are told by the same sentence, so the number stands behind it and bends no word. */
+    @Test
+    fun aCountBendsNoWord() {
+        val counted = (spoken + letters).filter { (_, text) -> "{count}" in text && ": {count}" !in text }
+        assertEquals(List(LANGUAGES.size) { P57Words.CODE_MORE }, counted.map { (key, _) -> key.substringBefore(' ') })
+        val tries = forms(P57PageWords.ROW_MISS_TYPED) + forms(P57PageWords.ROW_MISS_TOOL)
+        assertEquals(emptyList(), tries.filter { " try " in heard(it) }, "he is not told to try again")
+    }
+
+    /** `PanelFile` writes lines for a computer. Whoever is told to read them believes that something is broken. */
+    @Test
+    fun nobodyIsSentToReadTheFile() {
+        for ((text, computer) in forms(P57PageWords.PAGE_SAVE_MORE).zip(listOf("computer", "कंप्यूटर", "computer"))) {
+            assertTrue(" $computer " in heard(text), text)
+            assertFalse(listOf("padh", "khol", "पढ़", "खोल", "read", "open").any { " $it " in heard(text) }, text)
+        }
+    }
+
+    /** A gear in the phone of the story leads to his page. "The settings" alone are those of his own phone. */
+    @Test
+    fun theLetterLeadsHimToTheSettingsOfTheApp() {
+        for ((at, language) in LANGUAGES.withIndex()) {
+            val way = P57Words.WAY[at]
+            val text = heard(P60LetterWords.SEND.text(language))
+            assertEquals(way, way.filter { " $it " in text }.sortedBy(text::indexOf), text)
+            val all = heard(P60LetterWords.entries.joinToString(" ") { it.text(language) })
+            assertEquals(ONCE, all.split(" ${way.last().substringAfterLast(' ')} ").size.dec(), all)
+        }
+    }
+
+    /** The ring bears no name on the screen. The door and the letter say with the same words what it is and where. */
+    @Test
+    fun theDoorAndTheLetterShowHimTheSameRing() {
+        for ((at, language) in LANGUAGES.withIndex()) {
+            for (text in listOf(forms(P57Words.YES_COUNTS_RING)[at], P60LetterWords.LOST.text(language))) {
+                assertEquals(emptyList(), P57Words.RING[at].filterNot { Regex(" $it ") in heard(text) }, text)
+            }
+        }
+    }
+
+    /** What he taps stays on his phone. Whoever is not told what to do with the file believes that he was heard. */
+    @Test
+    fun hisPageAndTheLetterSayWhoTheFileIsFor() {
+        val page = forms(P57PageWords.PAGE_SAVE_SEND).zip(listOf("bhej" to "code", "भेज" to "कोड", "send" to "code"))
+        assertEquals(emptyList(), page.filterNot { (text, to) -> to.toList().all { " $it " in heard(text) } })
+        for ((language, me) in LANGUAGES.zip(P57Words.TO_ME)) {
+            val text = P60LetterWords.SEND.text(language)
+            assertTrue(" $me " in heard(text) && "\"{page}\"" in text && "\"{save}\"" in text, text)
+        }
+    }
+
     private fun saying(words: Set<String>): List<Pair<String, String>> {
         assertTrue(words.isNotEmpty())
         return (spoken + letters).filter { (_, text) -> words.any { " $it " in heard(text) } }
@@ -108,6 +163,12 @@ internal class PanelWordsTest {
 
     private companion object {
         const val GLANCE = 120
+        const val ONCE = 1
+
+        /** "Key" belongs here too: he was given a code, and nobody ever told him of a key. */
+        val CLUMSY =
+            setOf("sign", "signs", "fell over", "passed by", "single clear", "saaf code", "एक साफ़") +
+                setOf("key", "keys", "chaabi", "चाबी")
         val LANGUAGES = listOf("hi-Latn", "hi", "en")
         val place = Regex("""\{[a-z]+}""")
         val gap = Regex("""[^\p{L}\p{M}]+""")

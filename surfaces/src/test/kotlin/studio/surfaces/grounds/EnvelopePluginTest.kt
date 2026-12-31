@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -24,6 +25,7 @@ import studio.script.model.Words
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.Target
 import studio.script.model.words.P72Words
+import studio.surfaces.AS_WRITTEN
 import studio.surfaces.SpokenScreen
 import studio.surfaces.ToolSession
 import studio.surfaces.activate
@@ -94,20 +96,45 @@ internal class EnvelopePluginTest {
             }
         }
 
-    /** The second of two quick taps falls where the way out stands. */
+    /** The second of two quick taps falls where the way out stands, also when his phone has no animations at all. */
     @Test
-    fun nobodyPutsItAwayBeforeHeHasReadIt() =
-        ToolSession("p72").use { phone ->
-            phone.playToTheEnvelope()
-            spokenScreen({ phone.Screen() }) {
-                val asked = assertNotNull(phone.state.interaction)
-                nodes().single { it.spoken.isNotEmpty() || it.clickable }.activate()
-                pick(AWAY)
-                waits(phone)
-                assertEquals(asked, phone.state.interaction)
-                phone.play(Input.Choose(asked.index, ONLY)) { pick(AWAY) }
+    fun nobodyPutsItAwayBeforeHeHasReadIt() {
+        for (motion in listOf(AS_WRITTEN, SWITCHED_OFF)) {
+            ToolSession("p72").use { phone ->
+                phone.playToTheEnvelope()
+                spokenScreen(motion, content = { phone.Screen() }) {
+                    val asked = assertNotNull(phone.state.interaction)
+                    nodes().single { it.spoken.isNotEmpty() || it.clickable }.activate()
+                    pick(AWAY)
+                    waits(phone)
+                    assertEquals(asked, phone.state.interaction)
+                    phone.play(Input.Choose(asked.index, ONLY)) { pick(AWAY) }
+                }
             }
         }
+    }
+
+    /** That tap is not lost: it ends the opening, on the way out as anywhere else, and his words lie there at once. */
+    @Test
+    fun aTapEndsTheOpeningWhereverItFalls() {
+        val beside = Offset(ABOVE.toFloat(), EDGE.toFloat())
+        for (tap in listOf<SpokenScreen.() -> Unit>({ pick(AWAY) }, { touch(beside) })) {
+            ToolSession("p72").use { phone ->
+                phone.playToTheEnvelope()
+                spokenScreen({ phone.Screen() }) {
+                    nodes().single { it.spoken.isNotEmpty() || it.clickable }.activate()
+                    // His words are read from the evening on which he said them.
+                    nodes()
+                    phone.time.advanceUntilIdle()
+                    val opening = drawn()
+                    tap()
+                    val open = drawn()
+                    advance(SECOND)
+                    assertTrue(open.sameAs(drawn()) && !open.sameAs(opening))
+                }
+            }
+        }
+    }
 
     /** However long he looks at it, nothing comes. */
     private fun SpokenScreen.waits(phone: ToolSession) {
@@ -180,6 +207,7 @@ internal class EnvelopePluginTest {
         const val EDGE = 20
         const val ABOVE = 140
         const val ONLY = 0
+        const val SWITCHED_OFF = 0f
         const val TWICE = 2
         const val SECOND = 1_000L
         const val HOUR = 3_600_000L

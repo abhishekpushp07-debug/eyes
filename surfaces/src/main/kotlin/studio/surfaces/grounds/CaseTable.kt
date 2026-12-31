@@ -24,6 +24,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -193,6 +194,8 @@ private fun FollowTheHand(
         val more = below || count > before.single()
         before[FIRST] = count
         if (!more) return@LaunchedEffect
+        // What is new has its height only once it was laid out, and until then the end is where it was before.
+        withFrameNanos {}
         if (still) scroll.scrollTo(scroll.maxValue) else scroll.animateScrollTo(scroll.maxValue)
     }
 }

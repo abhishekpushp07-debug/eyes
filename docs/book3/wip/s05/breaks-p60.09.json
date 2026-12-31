@@ -1,0 +1,110 @@
+{
+ "run": [
+  ":script:compiler:test",
+  "--tests",
+  "*AssetFileTest",
+  "--tests",
+  "*MissingTest",
+  ":script:cli:test",
+  "--tests",
+  "*cli.round.*"
+ ],
+ "batches": [
+  [
+   [
+    "aThingComesWithItsPartsAndHasOneDigestForAll",
+    "script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetFile.kt",
+    " && !it.large }",
+    " }"
+   ],
+   [
+    "aRoomIsReleasedOnlyWithTheViewsHeSaidYesTo",
+    "script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt",
+    "thing.first().id to thing.digest() in round.yes",
+    "thing.first().id to thing.first().sha256 in round.yes"
+   ],
+   [
+    "aNoteWithANameOfItsOwnAsksForNoPicture",
+    "script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt",
+    "it.id in films || it.id in notes",
+    "it.id in films"
+   ],
+   [
+    "aViewThatIsAStandInIsAskedAboutByItsName",
+    "script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt",
+    "record?.standIn == true",
+    "record?.standIn == false"
+   ]
+  ],
+  [
+   [
+    "aPictureInAMessageAndOnACardNeedsItsWordsTwice",
+    "script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt",
+    "messages.filter { it.kind == \"voice\" }.map",
+    "messages.map"
+   ],
+   [
+    "aPhotoLacksWhatItsDepthMapLacks",
+    "script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt",
+    "open.filter { file -> open.none { file.isPartOf(it.kind, it.id) } }",
+    "open"
+   ],
+   [
+    "aViewThatWasExchangedAfterTheYesIsAskedAboutAgain",
+    "script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt",
+    "names the digest $digest$all",
+    "names the digest $digest"
+   ]
+  ],
+  [
+   [
+    "aThingComesWithItsPartsAndHasOneDigestForAll",
+    "script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetFile.kt",
+    ".sortedBy { it.id }",
+    ""
+   ],
+   [
+    "theDepthOfAPhotoIsAPartOfIt",
+    "script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetFile.kt",
+    "listOf(\"clip\", \"place\", \"image\")",
+    "listOf(\"clip\", \"place\")"
+   ],
+   [
+    "aViewThatIsAStandInIsAskedAboutByItsName",
+    "script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt",
+    "            lacks + lacks(kind, file?.id ?: id),",
+    "            lacks + file?.let(::lacks).orEmpty(),"
+   ]
+  ],
+  [
+   [
+    "aRoomIsReleasedOnlyWithTheViewsHeSaidYesTo",
+    "script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt",
+    "need.kind, id, thing.digest(), season",
+    "need.kind, id, thing.firstOrNull()?.sha256, season"
+   ]
+  ],
+  [
+   [
+    "aThingComesWithItsPartsAndHasOneDigestForAll",
+    "script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetFile.kt",
+    "${it.id} ${it.sha256}",
+    "${it.sha256}"
+   ],
+   [
+    "aPhotoLacksWhatItsDepthMapLacks",
+    "script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt",
+    "else lacks(file.kind, file.id) + setOf",
+    "else lacks(file) + setOf"
+   ]
+  ],
+  [
+   [
+    "aThingComesWithItsPartsAndHasOneDigestForAll",
+    "script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetFile.kt",
+    "\"view\" -> kind == \"place\" &&",
+    "\"view\" ->"
+   ]
+  ]
+ ]
+}

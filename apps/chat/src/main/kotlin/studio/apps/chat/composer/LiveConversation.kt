@@ -109,14 +109,11 @@ private fun mountedArea(
 ) {
     val request = remember(host, sender) { host.requestFor(sender.thread) }
     val state = frame.value
-    val projected =
-        remember(sender, state.view, state.director.mode, state.director.focus, state.director.locked) {
-            sender.project(state, request)
-        }
+    val projected = sender.rememberBottom(state, request)
     val current = if (sender.busy) request else projected.request
     holdChosenLine(sender, flightDuration(host, state), scroll)
     val bottom = rememberUpdatedState(current)
-    val proof = rememberLiveProof(host, rememberUpdatedState(sender), bottom, scroll)
+    val proof = rememberLiveProof(host, state, rememberUpdatedState(sender), bottom, scroll)
     // The picker changes the timeline's parent, but the unread position belongs to the whole visit.
     val latest = rememberUpdatedState(timeline)
     val conversation = remember(sender) { movableContentOf { latest.value() } }

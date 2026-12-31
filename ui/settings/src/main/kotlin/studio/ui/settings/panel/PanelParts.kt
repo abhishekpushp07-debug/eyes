@@ -14,9 +14,21 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import studio.script.model.words.P57Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
+
+/** The yes that brings the ring: whoever does not give it has none and is told so here, at the door and on his page. */
+@Composable
+internal fun countsRow(
+    given: Boolean,
+    change: (Boolean) -> Unit,
+) {
+    val words = Studio.lexicon
+    val more = "${words.text(P57Words.YES_COUNTS_RING)}\n${words.text(P57Words.YES_COUNTS_MORE)}"
+    yesRow(words.text(P57Words.YES_COUNTS), given, more, change)
+}
 
 /** A yes in his own words. The whole sentence is the button, and [more] says what follows from it. */
 @Composable
@@ -35,7 +47,7 @@ internal fun yesRow(
         }
     Pressable({ change(!given) }, yes.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(vertical = d.space8), Arrangement.spacedBy(d.space12)) {
-            Row(Modifier.size(d.space24).drawBehind { ring(if (given) CLOSED else OPEN, ink) }) {}
+            Row(Modifier.size(d.space24).drawBehind { if (given) ring(CLOSED, ink) else empty(ink) }) {}
             Column(Modifier.weight(CLOSED), Arrangement.spacedBy(d.space4)) {
                 Text(sentence)
                 if (more != null) Text(more, style = Studio.type.bodySmall, color = Studio.colors.onSurfaceMedium)

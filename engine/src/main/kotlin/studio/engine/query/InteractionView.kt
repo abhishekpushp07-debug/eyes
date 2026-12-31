@@ -231,24 +231,18 @@ public fun TitleSession.argumentMessage(
     seq: Int,
 ): Target.Message? = visibleArgumentMessage(frame, thread, seq)
 
-/** A locked, hidden or superseded question has no active controls. */
-private fun TitleSession.activeTargets(
-    frame: SessionState,
-    question: InteractionView? = frame.interaction,
-): List<Target>? {
-    if (question == null || state.value !== frame || frame.decisionContext == null) return null
+/** A locked or hidden question has no active controls. A page asks while it draws, so only the frame it draws is asked. */
+private fun SessionState.activeTargets(question: InteractionView? = interaction): List<Target>? {
+    if (question == null || decisionContext == null) return null
     if (question.present != Present.TOOL && question.present != Present.ACTION) return null
-    val definition =
-        frame.view.pack
-            ?.interactions
-            ?.getOrNull(question.index) ?: return null
-    val pending = frame.view.raw.pending
+    val definition = view.pack?.interactions?.getOrNull(question.index) ?: return null
+    val pending = view.raw.pending
     val tried = pending.attempt(question.index).tried
     return definition.options.filterIndexed { index, _ -> index !in tried }.flatMap { it.targets }
 }
 
 public fun TitleSession.clockInputs(frame: SessionState): InteractionView.ClockInputs? {
-    val targets = activeTargets(frame) ?: return null
+    val targets = frame.activeTargets() ?: return null
     if (frame.interaction?.tool != "clock") return null
     return InteractionView.ClockInputs(
         rows = targets.any { it is InfoTarget || it is LogRowTarget || it is Target.Line || it is Target.Pin },
@@ -257,7 +251,7 @@ public fun TitleSession.clockInputs(frame: SessionState): InteractionView.ClockI
 }
 
 public fun TitleSession.fileAnswers(frame: SessionState): InteractionView.FileAnswers? {
-    val targets = activeTargets(frame) ?: return null
+    val targets = frame.activeTargets() ?: return null
     return InteractionView.FileAnswers(
         line = targets.any { it is Target.Line },
         text = targets.any { it is Target.Text },
@@ -278,7 +272,7 @@ public fun SessionState.infoGrant(target: InfoTarget): PinId? = matchingInfoGran
 public fun SessionState.earlierMessageGrant(thread: ThreadId): PinId? = matchingEarlierGrant(thread)
 
 public fun TitleSession.acceptsAppAnswer(frame: SessionState): Boolean =
-    activeTargets(frame)?.any { it is Target.App } == true
+    frame.activeTargets()?.any { it is Target.App } == true
 
 /** A confirmed, displayed answer enters the journal only if a writer named it, including retry replies. */
 public fun TitleSession.submitAnswer(
@@ -295,7 +289,7 @@ public fun TitleSession.routeAnswer(
     send: (Input.Submit) -> Unit,
 ): Boolean {
     val input = frame.view.asRead(answer)
-    val targets = activeTargets(frame, frame.question(input.interaction)) ?: return false
+    val targets = frame.activeTargets(frame.question(input.interaction)) ?: return false
     if (!permitsAnswer(frame, input, targets)) return false
     val pack = frame.view.pack ?: return false
     val target = input.target

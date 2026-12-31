@@ -1,5 +1,6 @@
 package studio.script.cli.round
 
+import studio.kernel.Problem
 import studio.panel.PanelBook
 import studio.panel.PanelDay
 import studio.panel.PanelLanguage
@@ -40,20 +41,28 @@ internal class RoundCheck(
         val ofTitle =
             try {
                 val read = title()
+                val open = read.open(story)
                 listOf(
                     robots(read),
                     corrections(read),
-                    RoundAnswer.Ran(RoundPart.PLACEHOLDERS, read.open(story)),
+                    RoundAnswer.Ran(RoundPart.PLACEHOLDERS, open),
                     RoundAnswer.Ran(RoundPart.LANGUAGES, round.people.languages.mapNotNull { language(it, read) }),
                     RoundAnswer.Ran(RoundPart.LATER, emptyList()),
+                    RoundAnswer.Ran(RoundPart.RELEASE, read.refusals(story, said = open.isNotEmpty()).map(::refused)),
                 )
             } catch (refusal: Refusal) {
                 val why = RoundFinding(Clears.WRITER, refusal.message.orEmpty())
-                RoundPart.entries.filter { it < RoundPart.LATER }.map {
+                (RoundPart.entries.filter { it < RoundPart.LATER } + RoundPart.RELEASE).map {
                     RoundAnswer.NotRun(it, Clears.WRITER, "there is no title to look at yet")
                 } + RoundAnswer.Ran(RoundPart.LATER, listOf(why))
             }
-        return ofTitle + doors() + RoundAnswer.Ran(RoundPart.DAYS, days())
+        return (ofTitle + doors() + RoundAnswer.Ran(RoundPart.DAYS, days())).sortedBy { it.part }
+    }
+
+    /** By its place and its code. What a problem says may quote a line of the story, and this list is sent around. */
+    private fun refused(problem: Problem): RoundFinding {
+        val place = problem.ref?.let { "${it.file}:${it.line}" } ?: "the title"
+        return RoundFinding(Clears.WRITER, "$place is refused, ${problem.code}. `studioc compile --release` says why")
     }
 
     private fun robots(title: RoundTitle): RoundAnswer {

@@ -1,0 +1,661 @@
+# base 61486f803 (book3/s15, joined round fifteen in it). AUDIT-6 honest-1, honest-3, writer-3, honest-4: mends and their tests, whole. RAN: the 6 new tests without the mends, all 6 RED for the named reason; the mends COMPILE (engine, script, sim, their tests). NOT RUN: any test with the mends, lint, guards, breaks (list: s15-tools/f18.json). Apply: tail -n +2 this | git apply
+diff --git a/docs/bindings/photos.md b/docs/bindings/photos.md
+index f4586f198..a86742660 100644
+--- a/docs/bindings/photos.md
++++ b/docs/bindings/photos.md
+@@ -3,6 +3,9 @@
+ In `eNN.bind.toml`. A picture that arrives in a conversation is in the gallery already. Write a row when its file has something to say about
+ itself, when it lies in an album, or when nobody ever sent it.
+ 
++A row counts only for its own episode, and so does a picture that somebody sends: the next evening its conversation keeps the words and not the
++picture. If a later episode asks about it, write its row there again.
++
+ The player opens them in the gallery, and the phone has one only when `title.toml` lists it. A draft warns of rows without a gallery, a release stops:
+ 
+ ```toml
+@@ -35,7 +38,7 @@ edited = false
+ | `photo` | `kind` | `photo`, `screenshot` or `clip`. Left out: `photo`. |
+ | `photo` | `burst` | One word shared by all frames of one press of the shutter, two at least. |
+ | `photo` | `at` | The line that adds it, as in every binding. Left out: it was there before the episode, so a picture that somebody else sends needs it, and never a line above that message. |
+-| `photo` | `deleted` | When the owner threw it away. It then lies among the deleted ones until its days are over. |
++| `photo` | `deleted` | When the owner threw it away. It then lies among the deleted ones until its days are over. When that is before the episode begins, nobody can see it and the compiler says so. |
+ | `photo` | `made` | When the shutter closed, by the file. Never later than a message that sends it. |
+ | `photo` | `device` | What took it, by the file. |
+ | `photo` | `place` | Where it was taken, by the file. |
+diff --git a/engine/src/main/kotlin/studio/engine/phone/PhoneContents.kt b/engine/src/main/kotlin/studio/engine/phone/PhoneContents.kt
+index 95dff613b..1b23dbbfb 100644
+--- a/engine/src/main/kotlin/studio/engine/phone/PhoneContents.kt
++++ b/engine/src/main/kotlin/studio/engine/phone/PhoneContents.kt
+@@ -52,13 +52,7 @@ internal class PhoneContents(
+     fun photos(): List<Shelved> = shelved().filter { it.shelf != Shelf.Gone }
+ 
+     /** The same with those whose days in the bin are over. */
+-    fun shelved(): List<Shelved> =
+-        table?.photos.orEmpty().mapNotNull { photo ->
+-            if (photo.phone != phone) return@mapNotNull null
+-            val brought = photo.after?.let { frame.view.playedAt(it) ?: return@mapNotNull null }
+-            val shelf = table?.shelf(photo, frame.view.storyClock)
+-            shelf?.let { Shelved(photo, it, brought) }
+-        }
++    fun shelved(): List<Shelved> = frame.view.shelved { it.phone == phone }
+ 
+     private val minutes = mutableMapOf<Int, StoryInstant?>()
+ 
+@@ -107,6 +101,15 @@ internal class PhoneContents(
+     )
+ }
+ 
++/** The rows of the galleries that have come so far, and where each lies now. The phone and a robot both ask here. */
++internal fun RevealedWorld.shelved(wanted: (Photo) -> Boolean): List<PhoneContents.Shelved> {
++    val table = pack?.let(PhotoTable.TABLE::of) ?: return emptyList()
++    return table.photos.filter(wanted).mapNotNull { photo ->
++        val brought = photo.after?.let { playedAt(it) ?: return@mapNotNull null }
++        PhoneContents.Shelved(photo, table.shelf(photo, storyClock), brought)
++    }
++}
++
+ private fun SessionState.conversations(): List<ThreadId> =
+     view.raw.cast.threads
+         .filter { it.kind != ThreadKind.ARCHIVE }
+diff --git a/engine/src/main/kotlin/studio/engine/query/ChatPictures.kt b/engine/src/main/kotlin/studio/engine/query/ChatPictures.kt
+index 30babf0b7..7043e4e6b 100644
+--- a/engine/src/main/kotlin/studio/engine/query/ChatPictures.kt
++++ b/engine/src/main/kotlin/studio/engine/query/ChatPictures.kt
+@@ -41,7 +41,7 @@ internal fun RevealedWorld.chatPictures(threads: Collection<ThreadId>): List<Cha
+ }
+ 
+ /** A delivered message carries the very body of its operation, and the operation names the files. Equal words prove nothing. */
+-private fun EpisodePack.pictures(): Map<Body, List<AssetRef>> {
++internal fun EpisodePack.pictures(): Map<Body, List<AssetRef>> {
+     val found = IdentityHashMap<Body, List<AssetRef>>()
+     for ((pc, files) in header.assetRefs.filter { it.kind == IMAGE }.groupBy { it.op }) {
+         val body = (pc?.let(ops::getOrNull) as? Op.Say)?.body as? Body.Media ?: continue
+diff --git a/engine/src/main/kotlin/studio/engine/query/InHand.kt b/engine/src/main/kotlin/studio/engine/query/InHand.kt
+index be504746b..da468ff8e 100644
+--- a/engine/src/main/kotlin/studio/engine/query/InHand.kt
++++ b/engine/src/main/kotlin/studio/engine/query/InHand.kt
+@@ -5,6 +5,7 @@ import studio.engine.bench.broughtFiles
+ import studio.engine.director.RevealedWorld
+ import studio.engine.edit.onScreen
+ import studio.engine.files.FileTimeline
++import studio.engine.phone.shelved
+ import studio.engine.phone.shutDoors
+ import studio.engine.social.standsOnPage
+ import studio.engine.vm.Step
+@@ -38,6 +39,7 @@ import studio.script.model.story.LockDef.Door
+ import studio.script.model.story.Photo
+ import studio.script.model.story.PhotoTable
+ import studio.script.model.story.SocialTable
++import studio.script.model.story.names
+ 
+ /**
+  * What the player has in hand when everything up to here has come to him. A robot has no screen, so it asks here and hears
+@@ -49,6 +51,7 @@ internal class InHand private constructor(
+     private val timeline: FileTimeline,
+     private val story: StoryRows,
+     private val world: World,
++    private val earlier: List<EpisodePack>,
+ ) : Vm.Hand {
+     /** At the first moment of an evening. What he had open when [before] ended is open still, as long as the season lasts. */
+     constructor(
+@@ -56,7 +59,14 @@ internal class InHand private constructor(
+         pack: EpisodePack,
+         start: World,
+         before: InHand? = null,
+-    ) : this(title, pack, FileTimeline(title).keeping(kept(start, before)), StoryRows.EMPTY, start)
++    ) : this(
++        title,
++        pack,
++        FileTimeline(title).keeping(kept(start, before)),
++        StoryRows.EMPTY,
++        start,
++        before?.run { earlier + this.pack }.orEmpty(),
++    )
+ 
+     private val view by lazy { RevealedWorld(world, world.seq, pack, story) }
+     private val shut by lazy { world.shutDoors(pack) }
+@@ -66,7 +76,7 @@ internal class InHand private constructor(
+         // Only a changed message, a photo and a post ask which line of the script brought a row.
+         val asked = listOf(EditTable.TABLE, PhotoTable.TABLE, SocialTable.TABLE).any { it.of(pack) != null }
+         val rows = if (asked) StoryRows.Builder(story).record(step).build() else story
+-        return InHand(title, pack, timeline.record(step), rows, step.world)
++        return InHand(title, pack, timeline.record(step), rows, step.world, earlier)
+     }
+ 
+     override fun sequence(message: Target.Message): Int? = readable(message).firstOrNull()?.seq
+@@ -128,29 +138,37 @@ internal class InHand private constructor(
+         return near || papers.isEmpty() || files.has(file)
+     }
+ 
+-    /** A picture that no message, no file and no gallery brings belongs to a room, to a film or to the question itself. */
++    /**
++     * A picture that no message, no file and no gallery brings belongs to a room, to a film or to the question itself.
++     * One that an earlier evening brought does so only where this evening names it: its gallery is another one.
++     */
+     private fun shows(picture: AssetId): Boolean {
+         val papers =
+             title.files?.files.orEmpty().filter {
+                 it.id == picture || (it.source as? FileContent.Image)?.id == picture
+             }
+-        val photos =
+-            PhotoTable.TABLE
+-                .of(pack)
+-                ?.photos
+-                .orEmpty()
+-                .filter { it.asset == picture }
+         val shown =
+-            papers.any { files.has(it.id) } || picture in view.broughtFiles() ||
+-                photos.any(::lies) || view.chatPictures(world.threads.keys).any { it.asset == picture }
+-        return shown || (papers.isEmpty() && photos.isEmpty() && !pack.sends(picture))
++            papers.any { files.has(it.id) } || picture in view.broughtFiles() || lies(picture) ||
++                view.chatPictures(world.threads.keys).any { it.asset == picture }
++        val brought = papers.isNotEmpty() || pack.hangs(picture) || pack.sends(picture)
++        return shown || (!brought && (pack.names(picture) || earlier.none { it.hangs(picture) || it.shows(picture) }))
+     }
+ 
+-    /** In the gallery of a phone that is open, in an album that is open. */
+-    private fun lies(photo: Photo): Boolean {
+-        val there = photo.after?.let { view.playedAt(it) != null } ?: true
+-        return there && Door.Phone(photo.phone) !in shut && photo.album?.let { Door.Album(it) in shut } != true
+-    }
++    /** In the gallery of a phone that is open, in an album that is open, and the phone has not forgotten it. */
++    private fun lies(picture: AssetId): Boolean =
++        view.shelved { it.asset == picture && it.isOpen() }.any { it.shelf != PhotoTable.Shelf.Gone }
++
++    private fun Photo.isOpen() = Door.Phone(phone) !in shut && album?.let { Door.Album(it) in shut } != true
++
++    private fun EpisodePack.hangs(picture: AssetId): Boolean =
++        PhotoTable.TABLE
++            .of(this)
++            ?.photos
++            .orEmpty()
++            .any { it.asset == picture }
++
++    private fun EpisodePack.shows(picture: AssetId): Boolean =
++        pictures().values.any { art -> art.any { it.id == picture.value } }
+ 
+     private fun EpisodePack.sends(picture: AssetId): Boolean {
+         val named = header.assetRefs.filter { it.id == picture.value }.mapNotNull { it.op }
+diff --git a/engine/src/main/kotlin/studio/engine/query/OpenCase.kt b/engine/src/main/kotlin/studio/engine/query/OpenCase.kt
+index c98b4d3c6..23ea2b6ed 100644
+--- a/engine/src/main/kotlin/studio/engine/query/OpenCase.kt
++++ b/engine/src/main/kotlin/studio/engine/query/OpenCase.kt
+@@ -94,7 +94,7 @@ internal class OpenCase private constructor(
+         val papers =
+             things.filter { it != said && it != Nothing }.mapNotNull { paper ->
+                 val (thread, seq) = paper.messageRow() ?: return@mapNotNull paper
+-                owner.visibleArgumentMessage(frame, thread, seq)
++                laid(thread, seq) ?: owner.visibleArgumentMessage(frame, thread, seq)
+             }
+         return Cases.Table(said?.claim, papers.distinct().toPersistentList())
+     }
+@@ -107,10 +107,15 @@ internal class OpenCase private constructor(
+     /** The row says the words that he laid. It may be his no longer, and then the message lies there as it reads now. */
+     private fun onTable(paper: Target): Target? {
+         val (thread, seq) = paper.messageRow() ?: return paper.takeIf(::shows)
+-        val laid = frame.held(thread, seq)?.let { Target.Message(thread, it.visibleFragment(), seq) }
+-        return laid?.takeIf(::shows) ?: owner.visibleArgumentMessage(frame, thread, seq)
++        return laid(thread, seq)?.takeIf(::shows) ?: owner.visibleArgumentMessage(frame, thread, seq)
+     }
+ 
++    /** The words of then, when he kept the message. */
++    private fun laid(
++        thread: ThreadId,
++        seq: Int,
++    ): Target.Message? = frame.held(thread, seq)?.let { Target.Message(thread, it.visibleFragment(), seq) }
++
+     private fun option(answer: Target): Int? = question.matchingOption(heard(answer))
+ 
+     /** One thing is said at a time, and in the words of the papers as he laid them. */
+diff --git a/engine/src/test/kotlin/studio/engine/query/KeptTableTest.kt b/engine/src/test/kotlin/studio/engine/query/KeptTableTest.kt
+index badef3b13..b562df9c0 100644
+--- a/engine/src/test/kotlin/studio/engine/query/KeptTableTest.kt
++++ b/engine/src/test/kotlin/studio/engine/query/KeptTableTest.kt
+@@ -10,11 +10,19 @@ import studio.engine.query.CaseFixture.Companion.RECEIPT
+ import studio.engine.query.CaseFixture.Companion.leg
+ import studio.engine.query.CaseFixture.Companion.option
+ import studio.engine.query.CaseFixture.Companion.said
++import studio.engine.session.Intent
+ import studio.engine.session.TitleSession
++import studio.engine.vm.Input
+ import studio.engine.vm.hasText
+ import studio.script.model.ir.ClaimId
++import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.Grounds
++import studio.script.model.ir.Op
++import studio.script.model.ir.SysEvent
+ import studio.script.model.ir.Target
++import studio.script.model.story.Edit
++import studio.script.model.story.EditTable
++import studio.script.model.story.StoryLine
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
+@@ -84,4 +92,35 @@ class KeptTableTest {
+             assertTrue(session.laid().isEmpty())
+         }
+     }
++
++    /** Nell takes her words back while his paper lies there. What he kept stands with the words of then, on the table too. */
++    @Test
++    fun aKeptMessageComesBackWithTheWordsThatHeLaid() {
++        for (kind in listOf(Edit.EDITED, Edit.DELETED)) {
++            val sold = option("He came back", Grounds(listOf(leg(LINE))))
++            CaseFixture(listOf(sold), change = { it.taken(kind) }).open().use { time ->
++                val session = time.director
++                session.intent(Intent.Play(Input.SavePin(LINE.thread, 1)))
++                time.advanceUntilIdle()
++                val papers = assertNotNull(Cases.board(session.state.value)).papers.map { it.target }
++                val his = papers.single { (it as? Target.Message)?.fragment == LINE.fragment }
++                session.keep(null, his)
++                time.advanceUntilIdle()
++                val back = session.table()?.papers.orEmpty()
++                assertEquals<List<Target>>(listOf(his), back, kind)
++                assertTrue(Cases.lay(session, session.state.value, null, back) {}, kind)
++                time.advanceUntilIdle()
++                assertNull(session.state.value.interaction, "$kind: he laid the right one")
++            }
++        }
++    }
++
++    /** The second line of the evening changes the first one. */
++    private fun EpisodePack.taken(kind: String): EpisodePack {
++        val words = if (kind == Edit.EDITED) mapOf(Edit.WORDS to "The kiosk sold it at noon") else emptyMap()
++        val lines = listOf(2, 1).map { StoryLine(header.season, header.episode, it) }
++        val table = EditTable.TABLE.run { mapOf(name to encode(EditTable(listOf(Edit(lines[0], lines[1]))))) }
++        val changed = ops.toMutableList().also { it[2] = Op.Sys(SysEvent(kind, words)) }
++        return EpisodePack(header, changed, interactions, pins = pins, direction = direction + table)
++    }
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt
+index 23bb9a5d7..ec5291d46 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt
+@@ -4,6 +4,7 @@ import studio.kernel.AssetId
+ import studio.kernel.ContactId
+ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
++import studio.kernel.StoryClock
+ import studio.kernel.StoryInstant
+ import studio.kernel.ThreadId
+ import studio.script.compiler.ast.Item
+@@ -35,6 +36,7 @@ internal object PhotoCheck : SeasonCheck {
+                         input.phones.fault(photo.phone)
+                             ?: photo.fault(messages)
+                             ?: input.arrival(episode, photo)
++                            ?: over(episode, table, photo, messages)
+                             ?: input.spoiler(episode, photo, messages)
+                     } +
+                     table.faults()
+@@ -55,6 +57,19 @@ internal object PhotoCheck : SeasonCheck {
+         return "deleted is ${deleted.clock} on ${deleted.date}, but $added"
+     }
+ 
++    /** A row that nobody can ever see, unless it takes a picture from the gallery that a conversation still shows. */
++    private fun over(
++        episode: LoweredEpisode,
++        table: PhotoTable,
++        photo: Photo,
++        messages: List<Sent>,
++    ): String? {
++        val begins = StoryInstant(episode.pack.header.date, StoryClock(MIDNIGHT))
++        if (table.shelf(photo, begins) != PhotoTable.Shelf.Gone || messages.any { it.brings(photo.asset) }) return null
++        val days = "its ${table.keepDays} days are over before this episode begins, so nobody can see it"
++        return "deleted on ${photo.deleted?.date}, $days, delete it later or raise keepDays"
++    }
++
+     /**
+      * A picture that somebody sends to this phone was not in its gallery before. The row must not show it earlier, neither
+      * from the beginning nor from a line above the message. What the owner himself sends he had already.
+@@ -133,6 +148,7 @@ internal object PhotoCheck : SeasonCheck {
+ }
+ 
+ private const val BEFORE = -1
++private const val MIDNIGHT = 0
+ private const val ALBUM = "album"
+ private const val PHOTO = "photo"
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt
+index 3a32e991f..24b31ed52 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt
+@@ -1,5 +1,6 @@
+ package studio.script.compiler.check
+ 
++import studio.kernel.AssetId
+ import studio.kernel.Fold
+ import studio.kernel.PinId
+ import studio.kernel.Problem
+@@ -99,6 +100,7 @@ private class Things(
+     }
+ 
+     private val opening = OpeningFilms(input)
++    private val pictures = Pictures(input)
+ 
+     /** One list for each way to be right, with all that this way needs. Null when one way needs nothing known here. */
+     fun ways(
+@@ -142,12 +144,12 @@ private class Things(
+         when (target) {
+             is Target.Message -> message(at.episode, target)
+             is Target.Pin -> pin(target.id)
+-            is Target.Hotspot -> picture(target.asset.value)
++            is Target.Hotspot -> picture(at.episode, target.asset)
+             is Target.File -> file(target.id.value)
+             is Target.Line -> file(target.file.value)
+             is LogRowTarget -> file(target.file.value)
+             is Target.Text -> opening.words(target.folded, at.ref)
+-            else -> target.paper()?.let { picture(it.value) }
++            else -> target.paper()?.let { picture(at.episode, it) }
+         }
+ 
+     /** A conversation shows the messages of its own episode. */
+@@ -189,22 +191,24 @@ private class Things(
+             .map { Spot(grant.episode, grant.pc.dec(), it) }
+     }
+ 
+-    /** Null when no line shows it: then it belongs to the tool itself. */
+-    private fun picture(asset: String): Thing? {
+-        val from =
+-            input.episodes.flatMapIndexed { index, episode ->
+-                val shown =
+-                    input.tree.episodes
+-                        .first { it.number == episode.pack.header.episode }
+-                        .bindings.overrides
+-                episode.spots(index) { pc, _ ->
+-                    val ref = episode.sources.refs[pc]
+-                    asset in shown.art[ref]?.assets.orEmpty() || shown.pins[ref]?.card == asset
+-                }
+-            }
+-        return if (from.isEmpty()) opening.film(asset) ?: file(asset) else Thing("the picture $asset", from.toSet())
++    /** Null when it is there from the beginning, and when nobody shows it: then it belongs to the tool itself. */
++    private fun picture(
++        episode: Int,
++        asset: AssetId,
++    ): Thing? {
++        val name = "the picture $asset"
++        return when (val shown = pictures.of(episode, asset)) {
++            Pictures.Shown.Always -> null
++            Pictures.Shown.Elsewhere -> paper(asset)?.let { return file(it) } ?: Thing(name, emptySet(), Pictures.ELSEWHERE)
++            is Pictures.Shown.At -> Thing(name, shown.spots)
++            null -> opening.film(asset.value) ?: file(asset.value)
++        }
+     }
+ 
++    /** The file whose page is this picture. */
++    private fun paper(asset: AssetId): String? =
++        files.values.firstOrNull { it.id == asset || (it.link.key == "image" && it.link.value == asset.value) }?.id?.value
++
+     /** Null for a file that is always there, or that another season has opened. */
+     private fun file(id: String): Thing? {
+         val entry = files.entries.find { it.key.value == id }?.value ?: return null
+@@ -235,14 +239,6 @@ private class Things(
+         return episode.spots(index) { pc, _ -> refs[pc] == line }.ifEmpty { null }
+     }
+ 
+-    private fun LoweredEpisode.spots(
+-        index: Int,
+-        brings: (Int, Op) -> Boolean,
+-    ): Set<Spot> =
+-        pack.ops.indices
+-            .filter { brings(it, pack.ops[it]) }
+-            .mapTo(mutableSetOf()) { Spot(index, it) }
+-
+     private fun LoweredEpisode.lines(from: Set<Spot>): String {
+         val lines = from.map { line(it) }.distinct().joinToString()
+         return if (lines.isEmpty()) "" else " of line $lines"
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt
+new file mode 100644
+index 000000000..8cb02da80
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt
+@@ -0,0 +1,86 @@
++package studio.script.compiler.check
++
++import studio.kernel.AssetId
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.model.ir.Body
++import studio.script.model.ir.Op
++import studio.script.model.story.PhotoTable
++import studio.script.model.story.names
++
++/** Which lines of a season show a picture. It lies on the phone on the evening that sends it or has a `[[photo]]` for it. */
++internal class Pictures(
++    private val input: SeasonInput,
++) {
++    sealed interface Shown {
++        /** In the gallery before the episode begins. */
++        data object Always : Shown
++
++        /** Only another evening has it, and its gallery is not tonight's. */
++        data object Elsewhere : Shown
++
++        class At(
++            val spots: Set<Spot>,
++        ) : Shown
++    }
++
++    /** Null when nobody shows it, or something of this [episode] that is no message and no gallery. */
++    fun of(
++        episode: Int,
++        asset: AssetId,
++    ): Shown? {
++        val rows = rows(episode, asset)
++        val sent = input.episodes.indices.flatMap { sent(it, asset.value) }
++        // A film and a voice note stay in their old chat. Of a picture only its words do.
++        val (near, far) = sent.partition { it.episode == episode || !isPicture(it) }
++        val spots = near + rows.mapNotNull { row -> row.after?.let { Spot(episode, it) } }
++        return when {
++            rows.any { it.after == null } -> Shown.Always
++            spots.isNotEmpty() -> Shown.At(spots.toSet())
++            input.episodes[episode].pack.names(asset) -> null
++            far.isNotEmpty() || input.episodes.indices.any { rows(it, asset).isNotEmpty() } -> Shown.Elsewhere
++            else -> null
++        }
++    }
++
++    private fun rows(
++        episode: Int,
++        asset: AssetId,
++    ) = PhotoTable.TABLE
++        .of(input.episodes[episode].pack)
++        ?.photos
++        .orEmpty()
++        .filter { it.asset == asset }
++
++    private fun sent(
++        index: Int,
++        asset: String,
++    ): Set<Spot> {
++        val episode = input.episodes[index]
++        val shown =
++            input.tree.episodes
++                .first { it.number == episode.pack.header.episode }
++                .bindings.overrides
++        return episode.spots(index) { pc, _ ->
++            val ref = episode.sources.refs[pc]
++            asset in shown.art[ref]?.assets.orEmpty() || shown.pins[ref]?.card == asset
++        }
++    }
++
++    private fun isPicture(spot: Spot): Boolean {
++        val body = (input.episodes[spot.episode].pack.ops[spot.pc] as? Op.Say)?.body as? Body.Media
++        return body == null || body.kind in STILLS
++    }
++
++    companion object {
++        const val ELSEWHERE = "only in another episode, write its [[photo]] in this one too"
++        private val STILLS = setOf("photo", "screenshot", "scan")
++    }
++}
++
++internal fun LoweredEpisode.spots(
++    index: Int,
++    brings: (Int, Op) -> Boolean,
++): Set<Spot> =
++    pack.ops.indices
++        .filter { brings(it, pack.ops[it]) }
++        .mapTo(mutableSetOf()) { Spot(index, it) }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayPicturesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayPicturesTest.kt
+new file mode 100644
+index 000000000..163fd2b70
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayPicturesTest.kt
+@@ -0,0 +1,50 @@
++package studio.script.compiler
++
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** A question about a picture needs it on the phone of its own evening, sent to him or in the gallery. */
++@Suppress("MagicNumber") // Lines of the sample.
++internal class FairPlayPicturesTest {
++    @Test
++    fun aPictureThatALineAddsToTheGalleryIsNotThereBeforeIt() {
++        val row = photo("at = 'message(tove, \"The gate\")'\n")
++        assertEquals(emptyList(), find("$DOWN\n$ASK" to row + QUESTION))
++        assertEquals(emptyList(), find("$ASK\n$DOWN" to photo() + QUESTION), "there before the evening")
++        val late = find("$ASK\n$DOWN" to row + QUESTION).single()
++        assertTrue(late.startsWith("3 On every road") && "the picture gate comes later or not at all" in late, late)
++    }
++
++    /** Neither the row nor the message of yesterday puts it into tonight's gallery, and the writer hears what does. */
++    @Test
++    fun aPictureOfTheEveningBeforeHasToBeRepeated() {
++        val sent = "$DOWN [photo]" to "[[art]]\nat = 'message(tove, \"The gate\")'\nassets = [\"gate\"]\n"
++        for (first in listOf(DOWN to photo(), sent)) {
++            val told = find(first, ASK to QUESTION).single()
++            assertTrue("the picture gate comes only in another episode, write its [[photo]] in this one too" in told, told)
++            assertEquals(emptyList(), find(first, ASK to photo() + QUESTION))
++        }
++    }
++
++    /** Each finding with the line of the question, in the episode that asks. */
++    private fun find(vararg evenings: Pair<String, String>): List<String> {
++        val title = SmallTitle(*evenings.map { "@ Tove\n${it.first}" }.toTypedArray())
++        evenings.forEachIndexed { index, (_, rows) -> title.bind(index.inc(), rows) }
++        val found = title.with().problems
++        assertEquals(emptyList(), found.filter { it.severity == Severity.ERROR })
++        return found.filter { it.code == ProblemCode.STORY_ANSWER_ABSENT }.map { "${it.ref?.line} ${it.message}" }
++    }
++
++    private fun photo(at: String = "") = "[[photo]]\nasset = \"gate\"\n${at}made = \"1 Mar 2031, 05.02\"\n"
++
++    private companion object {
++        const val DOWN = "06:09 Tove: The gate is in your gallery."
++        const val ASK = "? What came?\n- [ok] The van => Yes.\n- [x] A bus => No."
++        const val QUESTION =
++            "[[choice]]\nat = \"What came\"\npresent = \"tool\"\ntool = \"search\"\n[[choice.option]]\nat = \"The van\"\n" +
++                "targets = ['detail(gate, made)']\n[[choice.option]]\nat = \"A bus\"\ntargets = ['text(\"bus\")']\n"
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt
+index 9cd1765aa..60c761bdc 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt
+@@ -161,6 +161,20 @@ class PhotoBindingTest {
+         )
+     }
+ 
++    @Test
++    fun `a picture whose days are over before the evening begins is told`() {
++        fun row(
++            deleted: String,
++            asset: String = "gate",
++        ) = "[[photo]]\nasset = \"$asset\"\nphone = \"found\"\ndeleted = \"$deleted\""
++        table(row("9 Apr 2031, 00.01"))
++        val over = "deleted on 8 Apr 2031, its 30 days are over before this episode begins, so nobody can see it"
++        assertEquals(1 to "[[photo]] $over, delete it later or raise keepDays", refused(row("8 Apr 2031, 23.59")))
++        assertEquals(emptyList(), compile(row("8 Apr 2031, 23.59"), top = "keepDays = 31\n").errors)
++        // The gallery has lost what the conversation still shows, and only this row says so.
++        table(row("8 Apr 2031, 23.59", asset = "lane"))
++    }
++
+     @Test
+     fun `a picture cannot be made after the message that sends it, nor say two things`() {
+         fun made(
+diff --git a/script/model/src/main/kotlin/studio/script/model/story/Shows.kt b/script/model/src/main/kotlin/studio/script/model/story/Shows.kt
+index 4cfda104a..700b1ecd4 100644
+--- a/script/model/src/main/kotlin/studio/script/model/story/Shows.kt
++++ b/script/model/src/main/kotlin/studio/script/model/story/Shows.kt
+@@ -2,6 +2,12 @@ package studio.script.model.story
+ 
+ import kotlinx.serialization.ExperimentalSerializationApi
+ import kotlinx.serialization.SerialInfo
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonElement
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import studio.kernel.AssetId
++import studio.script.model.ir.EpisodePack
+ 
+ /**
+  * What an asset id in a story table names: a kind of file (`image`, `clip`, `place`, `bench`, `voice`, `model`), so that a
+@@ -17,3 +23,16 @@ public annotation class Shows(
+         public const val PAPER: String = "paper"
+     }
+ }
++
++/** Whether this evening names [file] outside its galleries: in a room, a film, a model or a post, or in the question itself. */
++public fun EpisodePack.names(file: AssetId): Boolean =
++    (direction.entries + tables.entries).any { (table, rows) ->
++        table != PhotoTable.TABLE.name && rows.names(file.value)
++    }
++
++private fun JsonElement.names(word: String): Boolean =
++    when (this) {
++        is JsonPrimitive -> isString && content == word
++        is JsonArray -> any { it.names(word) }
++        is JsonObject -> any { (key, value) -> key == word || value.names(word) }
++    }
+diff --git a/sim/src/test/kotlin/studio/sim/ProofInHandTest.kt b/sim/src/test/kotlin/studio/sim/ProofInHandTest.kt
+index 2f7aeed97..5f6eeda18 100644
+--- a/sim/src/test/kotlin/studio/sim/ProofInHandTest.kt
++++ b/sim/src/test/kotlin/studio/sim/ProofInHandTest.kt
+@@ -105,6 +105,32 @@ internal class ProofInHandTest {
+         assertEquals(20, season.found.single().without)
+     }
+ 
++    /** The phone forgets a deleted picture at midnight, and nobody can point at what his phone has forgotten. */
++    @Test
++    fun aPictureWhoseDaysEndAtMidnightIsNotInHandAfterIt() {
++        fun asked(minute: String): PlaytestResult {
++            val late = "@ Nell\n23:50 Nell: Look at my gate.\n$minute Nell: Now tell me.\n$FIND"
++            return play("'always'", late, binding = MADE + photo("deleted = \"1 Feb 2031, 10.00\"\n"))
++        }
++        assertEquals(ended, asked("23:55").stops.first(), "its last day")
++        val gone = asked("00:10")
++        assertEquals(still, gone.stops.first())
++        assertEquals(20, gone.found.single().without)
++    }
++
++    /** Tonight's gallery holds what tonight's rows bring, and an old conversation keeps only the words of a picture. */
++    @Test
++    fun aPictureOfTheEveningBeforeIsNotInHandTonight() {
++        val sent = "[[art]]\nat = 'message(nell, \"Look at\")'\nassets = [\"gate\"]\nalt = \"A gate.\"\n"
++        for ((first, row) in listOf(HELLO to photo(), "$HELLO [photo]" to sent)) {
++            val once = play("'always'", first, FIND, binding = MADE, papers = PAPERS + row)
++            assertEquals(listOf(ended, still), once.stops, row)
++            assertEquals("s1.e2:3", once.found.single().place)
++            val again = play("'always'", first, FIND, binding = MADE + photo(), papers = PAPERS + row)
++            assertEquals(listOf(ended, ended), again.stops, row)
++        }
++    }
++
+     private companion object {
+         const val MOVED = "@ Nell\n10:00 Nell: She moved in on the fourteenth of July."
+         const val HELLO = "@ Nell\n10:00 Nell: Look at the list."
+@@ -123,6 +149,11 @@ targets = ['line(keys, 2)']
+ at = "Nobody"
+ targets = ['line(keys, 1)']
+ """
++        val MADE = ASK.replace("line(keys, 2)", "detail(gate, made)")
++
++        fun photo(more: String = "") =
++            "[[photo]]\nasset = \"gate\"\n${more}made = \"30 Jan 2031, 08.02\"\ndevice = \"Rear camera\"\n"
++
+         const val LOCK = """
+ [[lock]]
+ id = "shed"

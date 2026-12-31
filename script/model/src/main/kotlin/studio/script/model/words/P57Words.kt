@@ -6,6 +6,7 @@ public object P57Words {
     public const val LOST_READY: String = "panel.lost.ready"
     public const val LOST_NOTED: String = "panel.lost.noted"
     public const val LOST_ASK: String = "panel.lost.ask"
+    public const val LOST_FULL: String = "panel.lost.full"
     public const val LOST_UNDO: String = "panel.lost.undo"
     public const val LOST_WHO: String = "panel.lost.who"
     public const val LOST_WHAT: String = "panel.lost.what"
@@ -22,6 +23,7 @@ public object P57Words {
     public const val DOOR_OPEN: String = "panel.door.open"
     public const val YES_PROMISE: String = "panel.yes.promise"
     public const val YES_COUNTS: String = "panel.yes.counts"
+    public const val YES_COUNTS_RING: String = "panel.yes.counts.ring"
     public const val YES_COUNTS_MORE: String = "panel.yes.counts.more"
     public const val CODE_NAME: String = "panel.code.name"
     public const val CODE_PASTE: String = "panel.code.paste"
@@ -37,6 +39,25 @@ public object P57Words {
     /** What tells him that he needs no other code. */
     internal val SAME = listOf("wahi", "वही", "same")
 
+    /** What the ring looks like, where it stands and what to do with it. The door and the letter say it alike. */
+    internal val RING =
+        listOf(
+            listOf("chhot[ae] gol[ae]", "sabse upar", "beech mein", "tap"),
+            listOf("छोट[ाे] गोल[ाे]", "सबसे ऊपर", "बीच में", "टैप"),
+            listOf("small ring", "top of the screen", "in the middle", "tap"),
+        )
+
+    /** The way to his page, step by step, as the letter tells it. */
+    internal val WAY =
+        listOf(
+            listOf("andar screen ko upar se neeche", "gear", "app ki settings"),
+            listOf("अंदर स्क्रीन को ऊपर से नीचे", "गियर", "ऐप की सेटिंग्स"),
+            listOf("inside the story pull down from the top", "gear", "app s settings"),
+        )
+
+    /** Whom the letter asks for the file. */
+    internal val TO_ME = listOf("mujhe bhej", "मुझे भेज", "send me")
+
     internal val words =
         PhaseWords(
             "panel.",
@@ -44,6 +65,12 @@ public object P57Words {
             LOST_READY to Line("Tayyar", "तैयार", "Ready"),
             LOST_NOTED to Line("Likh liya", "लिख लिया", "Noted"),
             LOST_ASK to Line("Likh liya. Kya hua?", "लिख लिया। क्या हुआ?", "Noted. What was it?"),
+            LOST_FULL to
+                Line(
+                    "Abhi likha nahi gaya: phone mein jagah nahi hai. Thodi jagah khaali karke wapas aao.",
+                    "अभी लिखा नहीं गया: फ़ोन में जगह नहीं है। थोड़ी जगह ख़ाली करके वापस आओ।",
+                    "Not noted yet: your phone is full. Make some room and come back.",
+                ),
             LOST_UNDO to Line("Hata do", "हटा दो", "Undo"),
             LOST_WHO to Line("Yeh kaun hai?", "यह कौन है?", "Who is this?"),
             LOST_WHAT to Line("Karna kya hai?", "करना क्या है?", "What do I do?"),
@@ -75,9 +102,9 @@ public object P57Words {
                 ),
             DOOR_KEY to
                 Line(
-                    "Yeh phone tumhari chaabi ab nahi padh paata. Wahi code ek baar phir likh do.",
-                    "यह फ़ोन तुम्हारी चाबी अब नहीं पढ़ पाता। वही कोड एक बार फिर लिख दो।",
-                    "This phone can no longer read your key. Enter the same code once more.",
+                    "Yeh phone tumhara code bhool gaya hai. Wahi code ek baar phir likh do.",
+                    "यह फ़ोन तुम्हारा कोड भूल गया है। वही कोड एक बार फिर लिख दो।",
+                    "This phone has forgotten your code. Enter the same code once more.",
                 ),
             DOOR_PROMISE to
                 Line(
@@ -90,9 +117,9 @@ public object P57Words {
             DOOR_OPEN to Line("Khul gayi.", "खुल गई।", "It is open."),
             YES_PROMISE to
                 Line(
-                    "Yeh baat mujh tak rahegi: na kahani, na tasveer.",
-                    "यह बात मुझ तक रहेगी: न कहानी, न तस्वीर।",
-                    "I will keep it to myself: not the story, not a picture of it.",
+                    "Yeh mujh tak rahega: na kahani bahar jaayegi, na uski tasveer.",
+                    "यह मुझ तक रहेगा: न कहानी बाहर जाएगी, न उसकी तस्वीर।",
+                    "I will keep this to myself: I pass on neither the story nor a picture of it.",
                 ),
             YES_COUNTS to
                 Line(
@@ -100,11 +127,17 @@ public object P57Words {
                     "मुझे भी गिन लो: कहाँ रुकना पड़ा, क्या मुश्किल लगा।",
                     "Count me in: where I stopped, and what was hard.",
                 ),
+            YES_COUNTS_RING to
+                Line(
+                    "Isse screen par sabse upar, beech mein, ek chhota gola aata hai. Samajh na aaye, toh use tap kar do.",
+                    "इससे स्क्रीन पर सबसे ऊपर, बीच में, एक छोटा गोला आता है। समझ न आए, तो उसे टैप कर दो।",
+                    "It puts a small ring at the top of the screen, in the middle. Tap it where the story loses you.",
+                ),
             YES_COUNTS_MORE to
                 Line(
-                    "Paanch se kam log hon to kuch nahi dikhta. Kahani iske bina bhi wahi hai.",
-                    "पाँच से कम लोग हों तो कुछ नहीं दिखता। कहानी इसके बिना भी वही है।",
-                    "Nothing is shown for fewer than five people. The story is the same without it.",
+                    "Likhne wale ke page par paanch se kam logon ka kuch nahi dikhta. Haan na karo, tab bhi kahani wahi hai.",
+                    "लिखने वाले के पन्ने पर पाँच से कम लोगों का कुछ नहीं दिखता। हाँ न करो, तब भी कहानी वही है।",
+                    "The writer's page shows nothing about fewer than five people. Without this yes the story is the same.",
                 ),
             CODE_NAME to Line("Tumhara code", "तुम्हारा कोड", "Your code"),
             CODE_PASTE to
@@ -119,13 +152,13 @@ public object P57Words {
                 Line(
                     "Ek akshar galat lagta hai. Message se mila kar dekho.",
                     "एक अक्षर ग़लत लगता है। मैसेज से मिला कर देखो।",
-                    "One sign looks wrong. Compare it with the message.",
+                    "One letter or number looks wrong. Compare it with the message.",
                 ),
             CODE_NONE to
                 Line(
-                    "Ismein ek saaf code nahi mila.",
-                    "इसमें एक साफ़ कोड नहीं मिला।",
-                    "There is no single clear code in this.",
+                    "Ismein tumhara code nahi mila. Jis message mein code aaya tha, wahi poora paste karo.",
+                    "इसमें तुम्हारा कोड नहीं मिला। जिस मैसेज में कोड आया था, वही पूरा पेस्ट करो।",
+                    "Your code was not found in this. Paste the whole message that it came in.",
                 ),
             CODE_OTHER to
                 Line(

@@ -45,9 +45,9 @@ public fun TitleSession.rememberYes(
 }
 
 /**
- * What the story [takes] for the open question, in every frame that a page draws. While it tells something, while he is away
- * and when a frame is overtaken before it is drawn it takes nothing, and that is no answer: its last word stands as long as
- * the question is open, so the page goes on asking him. [takes] is kept from the first time.
+ * What the story [takes] for the open question, in every frame that a page draws. While it tells something and while he is
+ * away it takes nothing, and that is no answer: its last word stands as long as the question is open, so the page goes on
+ * asking him. [takes] is kept from the first time, and it asks the frame it is given, never the story itself.
  */
 @Composable
 public fun <T : Any> TitleSession.rememberAsked(
@@ -74,8 +74,7 @@ private class LastWord<T : Any>(
 
     fun at(frame: SessionState): T? {
         val now = session.takes(frame)
-        val listens = frame.decisionContext != null && session.state.value === frame
-        if (now != null || listens || !frame.asksLike(asked)) {
+        if (now != null || frame.decisionContext != null || !frame.asksLike(asked)) {
             word = now
             asked = frame
         }

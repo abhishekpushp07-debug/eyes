@@ -1,6 +1,7 @@
 package studio.script.cli.round
 
 import studio.panel.round.StandIn
+import studio.script.compiler.emit.Lack
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -23,6 +24,25 @@ class RoundStandInsTest {
         round.photos("e2", "00:05 Nell", "wall", "attic")
         round.bind("e2", "pin(P04)", "cellar")
         return RoundTitle.of(round.title, through).met.standIns()
+    }
+
+    /** Whoever cannot see hears the words of the line that shows it, and a card has none of the message. */
+    @Test
+    fun aPictureInAMessageAndOnACardNeedsItsWordsTwice() {
+        val round = PracticeRound()
+        round.picture("box-front", "attic")
+        round.photos("e2", "00:05 Nell", "attic")
+        round.describe("e2", "attic")
+
+        fun lacks() =
+            RoundTitle
+                .of(round.title, "s1/e2")
+                .met
+                .single { it.second.asset == "attic" }
+                .first.lacks
+        assertEquals(setOf(Lack.STAND_IN), lacks())
+        round.bind("e2", "pin(P04)", "attic")
+        assertEquals(setOf(Lack.STAND_IN, Lack.WORDS), lacks())
     }
 
     @Test

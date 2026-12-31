@@ -9,10 +9,12 @@ import studio.script.compiler.bind.EndingBook
 import studio.script.compiler.bind.invalid
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.player
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.PagePart
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.story.CaseTable
@@ -64,8 +66,21 @@ internal class LastScene(
     fun traps(): List<SourceRef> =
         rows
             .filter { row ->
-                val ask = (evening.pack.ops[row] as? Op.Ask)?.let { evening.pack.interactions[it.interaction] }
-                ask != null && (ask.resolve !in HARMLESS || ask.present == Presentation.PROOF || ask.isSearch())
+                when (val op = evening.pack.ops[row]) {
+                    is Op.Ask -> {
+                        evening.pack.interactions[op.interaction].isTrap()
+                    }
+
+                    is Op.Page -> {
+                        evening.pack.pages[op.page]
+                            .lines
+                            .any { line -> line.any { it is PagePart.Blank } }
+                    }
+
+                    else -> {
+                        false
+                    }
+                }
             }.map { evening.sources.refs[it] }
 }
 
@@ -78,30 +93,48 @@ internal class LastScenes private constructor(
     val bare: Map<Ending, Road>,
 ) {
     companion object {
-        /** Null when there are too many roads: the proof of the endings has said so already. */
+        /**
+         * Every branch is walked beside the table alone. All that a long last evening remembers, taken together, is soon
+         * more than the walk can hold. What is still too much is told.
+         */
         fun of(
             input: SeasonInput,
             table: EndingTable,
-        ): LastScenes? {
+        ): Outcome<LastScenes> {
             val evening = input.episodes.single { it.pack.header.episode == table.after }
-            val blocks = evening.blocks()
-            val watched = table.watched() + blocks.map { evening.enters(it) }
-            val season = input.episodes.map { it.pack }.filter { it.header.episode <= table.after }
-            val roads = (Roads.of(season, watched, input.source.player) as? Outcome.Ok)?.value?.end ?: return null
-            val ends = roads.groupBy { table.matching(it.flags(), it.settled()).singleOrNull() }
             val scenes =
-                blocks.mapNotNull { block ->
-                    val seen = ends.filterValues { some -> some.any { evening.enters(block) in it.facts } }.keys
+                evening.blocks().mapNotNull { block ->
+                    val enters = evening.enters(block)
+                    val ends = input.ends(table, listOf(enters)).orElse { return it }
+                    val seen = ends.filterValues { some -> some.any { enters in it.facts } }.keys
                     seen.singleOrNull()?.let { LastScene(evening, it, block.first, block.last) }
                 }
             val bare =
-                ends.mapNotNull { (ending, some) ->
+                table.endings.mapNotNull { ending ->
                     val own = scenes.filter { it.ending == ending }.map { it.enters }
-                    val without = some.filter { road -> own.none { it in road.facts } }
-                    if (ending == null || without.isEmpty()) null else ending to without.minBy { it.turns.size }
+                    val roads = input.ends(table, own).orElse { return it }[ending].orEmpty()
+                    val without = roads.filter { road -> own.none { it in road.facts } }
+                    without.minByOrNull { it.turns.size }?.let { ending to it }
                 }
-            return LastScenes(scenes, bare.toMap())
+            return Outcome.Ok(LastScenes(scenes, bare.toMap()))
         }
+    }
+}
+
+private inline fun <T> Outcome<T>.orElse(leave: (Outcome.Err) -> Nothing): T =
+    when (this) {
+        is Outcome.Ok -> value
+        is Outcome.Err -> leave(this)
+    }
+
+/** The roads to each ending. Those with none or two are told by the proof. */
+private fun SeasonInput.ends(
+    table: EndingTable,
+    scenes: List<Fact>,
+): Outcome<Map<Ending?, List<Road>>> {
+    val season = episodes.map { it.pack }.filter { it.header.episode <= table.after }
+    return Roads.of(season, table.watched() + scenes, source.player).map { roads ->
+        roads.end.groupBy { table.matching(it.flags(), it.settled()).singleOrNull() }
     }
 }
 
@@ -116,8 +149,11 @@ internal fun lastSceneProblems(
     input: SeasonInput,
     table: EndingTable,
 ): List<Problem> {
-    val found = LastScenes.of(input, table) ?: return emptyList()
     val book = checkNotNull(input.books.of(EndingBook.TABLE))
+    val found =
+        LastScenes.of(input, table).orElse { none ->
+            return none.problems.map { invalid(book.at("ending"), "${it.message} $UNSEEN") }
+        }
     val words = RoadWords(input.episodes)
     val bare =
         found.bare.map { (ending, road) ->
@@ -162,7 +198,17 @@ private fun EpisodePack.texts(op: Op): List<String> =
         }
     }
 
-private fun InteractionDef.isSearch(): Boolean = present == Presentation.TOOL && tool !in OPEN
+private fun InteractionDef.isTrap(): Boolean =
+    resolve !in HARMLESS || present == Presentation.PROOF || isSearch() ||
+        options.any { it.result == ChoiceResult.WRONG }
+
+/** An action has no buttons: he has to find what to touch. One that he may leave alone holds nobody up. */
+private fun InteractionDef.isSearch(): Boolean =
+    when (present) {
+        Presentation.TOOL -> tool !in OPEN
+        Presentation.ACTION -> resolve != Resolution.OPTIONAL
+        else -> false
+    }
 
 private fun Op.shown(): String? = (this as? Op.Say)?.body?.printed() ?: beats().lastOrNull()
 
@@ -172,4 +218,6 @@ private val HARMLESS = setOf(Resolution.COMMIT, Resolution.OPTIONAL)
 
 /** In these tools every touch is one of the options. In any other he has to find something, and may miss it. */
 private val OPEN = setOf(Channels.TOOL, CaseTable.ENVELOPE, "devices", "field", "objection", "plea")
+private const val UNSEEN =
+    "Nobody can say whether every ending has a last scene. Let fewer flags decide what the last evening shows"
 private const val ONE = 1

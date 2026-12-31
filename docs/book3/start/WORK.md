@@ -77,6 +77,15 @@ The serious faults first; the numbers are lines of `../AUDIT-6.md` and decisions
 
 **Who breaks whom.** The old pockets are broken by the crew that holds them now, because nobody in it built them: a new crew begins as strangers to its own branch. For what a crew builds or mends from today on, and for the pockets named in `RESTART.md` under "These want a breaker", you send this order by message; the breaker pushes his tests as a patch on his own branch and names it to the owner of the code: S14 breaks S06 · S09 breaks S01 · S07 breaks S15 · S15 breaks S05 and S14 · S08 breaks S10 · S10 breaks S08 · S01 breaks S14's compiler rules · S13 breaks S04 · S04 breaks S13 · S03 breaks S09 · S12 breaks S07 · S05 breaks S12 · S02 breaks S03 · S06 breaks S02. The examiner breaks S11.
 
+## Owed from the examiner's proof of 31 December, 01:46 UTC (small, each at the next touch of that code)
+
+- S13 P69.08: the walk may compare a world with itself and nobody notices: one changed story that must come out different.
+- S15 P73.19: "an old road that tells another story counts as exact" has no test; a question he never came to gives a cut to the start, and the order says nothing. Before P73.20 uses it.
+- S06 P58.03: cold and alone the first look at 2,000 pictures takes 47 to 55 ms, the limit is 50; 40 ms of it is reading the table. P58.14: S06's own `SmallSheetTest` is the test to keep.
+- S03 P53.02: the examiner's test is a gift (`docs/book3/wip/cto-exam/`), without it the break lives. S11 the same: P65.03, .08, .09, .13, P75.14.
+- S11 P65.14: a deadline before the first window, and an order that ends with no option, both get a yes: red twice.
+- S14 P70.06: a test for two claims in one sentence and for the order of two floors. P70.18: papers lie open at once after the breath, green in two classes.
+
 ## After that
 
 1. When a crew has fewer than six unchecked pockets, it builds what is not begun: S12 28, S14 17, S15 17, S04 15, S01, S05, S11 and S13 13 each, S02 and S03 8 each, S06 4, S10 3, S07 and S09 2, S08 1.
