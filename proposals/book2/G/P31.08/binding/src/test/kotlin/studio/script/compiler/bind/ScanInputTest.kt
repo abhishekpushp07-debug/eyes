@@ -80,4 +80,17 @@ class ScanInputTest {
         assertEquals("BIND_SCAN_PIN", failure(pin, pin))
         assertEquals("BIND_SCAN_TRANSCRIPTION", failure(pin.copy(description = "“other”")))
     }
+
+    @Test fun oneRegionCannotHideTwoTranscribedLines() {
+        val joined = JsonObject(lines[1] + ("words" to JsonPrimitive("b\nc")))
+        val rows = listOf(lines.first(), joined, lines.last())
+        for (release in listOf(false, true)) {
+            val issue = read(rows).getOrNull()!!.bind(release).problemsOrEmpty().single()
+            assertEquals("BIND_SCAN_WORDS", issue.message)
+            assertEquals(SourceRef("paper.toml", 11), issue.ref)
+        }
+        val phrase = JsonObject(joined + ("words" to JsonPrimitive("b c")))
+        val scan = read(listOf(lines.first(), phrase, lines.last())).getOrNull()!!.bind().getOrNull()!!
+        assertEquals(listOf("a", "b c", "d"), scan.scans.getValue("f").fallback.indexedLines().map { it.text })
+    }
 }

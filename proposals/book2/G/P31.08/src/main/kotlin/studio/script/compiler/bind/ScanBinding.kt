@@ -7,6 +7,8 @@ import studio.script.model.ir.Para
 
 /** Input after syntax parsing. Photo facts come from the asset inspector, not the binding. */
 internal object ScanBinding {
+    private val hardBreak = Regex("""\R""")
+
     data class Rect(val left: Double, val top: Double, val right: Double, val bottom: Double) {
         fun valid() = left >= 0 && left < right && right <= 1 && top >= 0 && top < bottom && bottom <= 1
         private fun area() = (right.toBigDecimal() - left.toBigDecimal()) *
@@ -60,7 +62,9 @@ internal object ScanBinding {
             { it.left.toBigDecimal() + it.right.toBigDecimal() },
         )
         for ((index, line) in lines.withIndex()) {
-            if (Fold.tokens(line.words).isEmpty()) return Error("BIND_SCAN_WORDS", index + 1)
+            if (hardBreak.containsMatchIn(line.words) || Fold.tokens(line.words).isEmpty()) {
+                return Error("BIND_SCAN_WORDS", index + 1)
+            }
             val box = line.region ?: continue
             if (!box.valid()) return Error("BIND_REGION_BOUNDS", index + 1)
             if (index > 0 && order.compare(regions[index - 1], box) >= 0) return Error("BIND_REGION_ORDER", index + 1)

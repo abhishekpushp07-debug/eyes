@@ -15,3 +15,9 @@ Use scannedPapers with episode-local legacy documents and inspector facts before
 Check table.failed even on success. The art note comes from the script by pin, never from a binding.
 The test substitutes positioned TOML values and JSON types. Real Tomlj, asset inspection and pack
 emission remain unverified.
+
+For a JVM-only replay without serialization core use `bash binding.sh LIB - BASE`.
+This omits serialization annotations from a temporary model copy. For the regression,
+put a hard line break between b and c in the second of three regions. The four words
+still match the pin, but the compiler must reject the second row at its original
+source position. Ordinary spaces keep one selectable line. See ScanInputTest.
