@@ -10,6 +10,7 @@ import studio.script.compiler.ast.Option
 import studio.script.compiler.bind.BindingFile
 import studio.script.compiler.bind.LockBoundary
 import studio.script.compiler.bind.LockStageBinding
+import studio.script.compiler.bind.OutcomeExit
 import studio.script.compiler.bind.resolve
 import studio.script.compiler.parse.OptionKind
 import studio.script.compiler.parse.OptionResult
@@ -28,12 +29,20 @@ class ResolvedLocksTest {
         vararg selectors: String,
         episode: List<Item> = items,
         bounds: Map<SourceRef, LockBoundary> = clear,
+        exits: Map<SourceRef, Set<OutcomeExit>> = episode.filterIsInstance<Item.Choice>().flatMap { prompt ->
+            prompt.options.mapIndexed { i, opt -> opt.ref to setOf(OutcomeExit(prompt.ref, i, 0, 4)) }
+        }.toMap(),
+        returns: Map<OutcomeExit, LockBoundary> = exits.flatMap { (ref, frames) ->
+            frames.mapNotNull { frame -> bounds[ref]?.let { frame to it } }
+        }.toMap(),
     ): LockStageBinding.Result<SourceRef> {
         val path = Files.createTempFile("lock", ".toml")
         try {
             Files.writeString(path, selectors.joinToString("\n") { "[[stage]]\nat = '$it'\nlock = true\nsettle = 0.1" })
             val file = requireNotNull(BindingFile.readWithStageLocks(path).getOrNull())
-            return LockStageBinding.resolve(episode, file, bounds) { if (it == event.text) "narration" else "card" }
+            return LockStageBinding.resolve(episode, file, bounds, exits, returns) {
+                if (it == event.text) "narration" else "card"
+            }
         } finally {
             Files.deleteIfExists(path)
         }
@@ -89,5 +98,35 @@ class ResolvedLocksTest {
             episode = listOf(event, fourth, items[2]), bounds = clear + (ref(178) to LockBoundary.CLEAR))
         assertEquals("BIND_LOCK_TOO_MANY", result.error)
         assertTrue(result.locks.isEmpty())
+    }
+
+    private val direct = OutcomeExit(choice.ref, 1, 2, 4)
+    private val late = direct.copy(resumePc = 9)
+    private val retry = direct.copy(resumePc = 3)
+    private val paths = mapOf(ref(181) to setOf(direct, late, retry))
+    private val facts = paths.values.flatten().associateWith { LockBoundary.CLEAR }
+
+    @Test fun oneUnsafeReturnRevokesTheWholeSchedule() {
+        val targets = arrayOf("event(\"alpha\")", "outcome(\"rig\")")
+        for (unsafe in listOf(LockBoundary.REAL_TIME, LockBoundary.DEADLINE, LockBoundary.TERMINAL)) {
+            val result = resolve(*targets, exits = paths, returns = facts + (late to unsafe))
+            assertEquals(if (unsafe == LockBoundary.TERMINAL) "BIND_LOCK_LAST" else "BIND_LOCK_SPAN", result.error)
+            assertTrue(result.locks.isEmpty())
+        }
+        assertEquals(2, resolve(*targets, exits = paths, returns = facts).locks.size)
+    }
+
+    @Test fun missingRetryCannotBorrowNormalExit() {
+        val result = resolve("outcome(\"rig\")", exits = paths, returns = facts - retry)
+        assertEquals("BIND_LOCK_BOUNDARY", result.error)
+        assertTrue(result.locks.isEmpty())
+    }
+
+    @Test fun wrongFrameDoesNotProveAnOutcome() {
+        val wrong = listOf(direct.copy(option = 0), direct.copy(choice = event.ref), direct.copy(lastIndex = -1))
+        for (frame in wrong) {
+            val result = resolve("outcome(\"rig\")", exits = mapOf(ref(181) to setOf(frame)))
+            assertEquals("BIND_LOCK_BOUNDARY", result.error)
+        }
     }
 }

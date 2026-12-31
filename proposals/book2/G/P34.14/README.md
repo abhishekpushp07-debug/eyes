@@ -39,3 +39,20 @@ This is a lock-only pass. Keep ordinary stage validation separate. Do not
 send the new selector through the default choice fallback. Linking grammar,
 timeline facts, mixed stage fields, outcome dispatch and the real director
 still needs compiler and engine work. Tests supply synthetic facts.
+
+Outcome locks require two inputs from the same lowered episode. Supply the
+complete set of OutcomeExit frames per Option.ref independently of the
+boundary lookup. Each frame names the unique parent Choice.ref, zero-based
+option ordinal, last emitted outcome op index and main PC after that outcome.
+A matching Ask normally resumes at the next PC. Late answers preserve the
+unrelated PC and retries restore the current PC. Include every reachable
+return, including retries. Empty outcomes have no frame and cannot lock.
+For each frame supply the worst boundary across all paths reaching it.
+Only narration uses the plain SourceRef boundary map.
+
+To reproduce, run the linked suite above. Give option 1 a normal return at
+4, a retry at 3 and a late return at 9 inside a deadline. A single CLEAR
+by source used to permit the lock. The late deadline now rejects the whole
+schedule with BIND_LOCK_SPAN. Removing the retry fact also rejects it.
+The caller still has to prove the frame inventory complete and dispatch
+the option ref only after its last op. These tests do not run a live VM.
