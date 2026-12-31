@@ -93,7 +93,7 @@ Done when:
 Builder L. Depends on: P63.32. Table `finds`: `Stated(file, words, count, pages)`. Result: counted, stated or none.
 
 Done when:
-- [JVM] StatedFindTest: counted wins where the paper is whole; stated where the writer shows a part; none as its own answer; an unknown word in a paper shown in part says "not on these pages" and never "none"
+- [JVM] `engine/src/test/kotlin/studio/engine/find/PaperFindTest.kt` (`aPartOfAPaperSaysOnlyWhatIsKnown`, `aPlaceTheReaderSeesWinsOverAStatedZero`, `aStatedNumberBelongsToOneWordOnly`), `script/model/src/test/kotlin/studio/script/model/story/ExcerptsTest.kt` (`aWordIsKnownInEveryWritingOfItAndUnknownIsNotNone`): counted wins where the paper is whole; stated where the writer shows a part; none as its own answer; an unknown word in a paper shown in part says "not on these pages" and never "none"
 
 ## P63.34 [U] :script:compiler: The number that holds
 
