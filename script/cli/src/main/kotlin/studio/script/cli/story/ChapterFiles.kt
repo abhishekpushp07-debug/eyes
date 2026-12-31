@@ -105,6 +105,14 @@ internal object ChapterFiles {
                 question(ProblemCode.STORY_CHAPTER_UNNAMED, paper.shown, message)
             }
 
+            NONE -> {
+                question(
+                    ProblemCode.SEMANTIC_EPISODE_SEQUENCE,
+                    paper.shown,
+                    "Chapters are counted from 1, a prologue too",
+                )
+            }
+
             paper.called ?: paper.said -> {
                 null
             }
@@ -188,6 +196,7 @@ internal object ChapterFiles {
 
     private fun MatchResult.number() = groupValues.last().toInt()
 
+    private const val NONE = 0
     private const val ONE = 1
     private const val NOTHING: Byte = 0
 
