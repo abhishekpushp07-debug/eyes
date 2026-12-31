@@ -1,0 +1,26 @@
+--- a/PinBinding.kt
++++ b/PinBinding.kt
+@@ -34,6 +34,23 @@
+                 GrantMode.entries.find { it.name.lowercase() == (block["grant"] ?: "auto") }
+                     ?: return Outcome.Err(listOf(invalid(block.ref, "Expected auto or manual")))
+             val binding = PinBinding(pin, mode, block)
++            if ("sources" in block.data) {
++                val papers = block.paperSources(
++                    pin.description, mode == GrantMode.MANUAL,
++                    { anchors.directory?.byId?.get(it) },
++                    { it.precedes(anchors, pin) },
++                )
++                if (papers is PinSourcesBinding.Rejected) {
++                    val code = when (papers.code) {
++                        "BIND_FILE_TARGET_MISSING" -> ProblemCode.BIND_FILE_TARGET_MISSING
++                        "BIND_PIN_SOURCE_UNREACHABLE" -> ProblemCode.BIND_PIN_SOURCE_UNREACHABLE
++                        else -> ProblemCode.BIND_INVALID
++                    }
++                    val detail = papers.file?.let { " file($it)" }.orEmpty()
++                    return Outcome.Err(listOf(invalid(block.ref, papers.code + detail, code)))
++                }
++                return Outcome.Ok(binding)
++            }
+             val source = binding.source
+             if (source != null && source.startsWith("file(") && anchors.fileEntry(source) == null) {
+                 val code = ProblemCode.BIND_FILE_TARGET_MISSING

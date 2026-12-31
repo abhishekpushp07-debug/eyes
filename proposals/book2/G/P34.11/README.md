@@ -30,3 +30,21 @@ including single papers, to the same season review. Never feed arrays to the old
 The test checks passage order, missing text, duplicate files and grant failure using decoded
 tables from the P31.03 fixtures. It omits serialization annotations in a temporary model copy.
 No real TOML parsing, codec, production wiring or pack validation is exercised.
+
+## Resolved grant check
+
+Run `bash binding.sh LIB BASE baseline` to reproduce four failures with the opt-in
+array reader and the original PinBinding. For example, auto accepts an absent
+middle file, while manual rejects a grant inside the same branch as its source.
+Run `bash binding.sh LIB BASE` for the correction. The script applies Grant.patch
+only in a temporary copy. The new branch in PinBinding.read checks the raw array
+against the directory and calls the original precedence rule for manual grants.
+Duplicate files use BIND_INVALID with BIND_PIN_SOURCE_TWICE in the message
+because the pinned ProblemCode lacks that member. Single sources keep their old path.
+
+The runner uses reference Anchors, Ast and BranchBlocks with reduced declarations,
+season registries, grant enum and option types in grant/. It verifies the grant
+decision, not parser or registry construction. The returned block retains the
+array. Its scalar source stays null. Call paperSources for season review as above
+before exporting anything. Wiring the opt-in reader and collecting all accepted
+papers in the production compiler remain open.
