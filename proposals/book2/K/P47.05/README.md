@@ -29,13 +29,13 @@ cache of at most 80 MiB, at most 28 iterations take up to two proposals each, pl
 restore. Each decoder attempt may rebuild and sort its eviction candidates. UI cost is
 unmeasured. Prefer a direct partial-trim operation if the decoder supplies one later.
 
-Run the 39 memory, 15 tier and five viewport tests together with the existing jars and H
-P36.17 at `8d50f3e933f49c47b9a7dd2da1645892ed2218c4`. Set KERNEL_HASH to the kernel
+Run the 39 memory, 18 tier and five viewport tests together with the existing jars and H
+P36.17 at `13e7e4112c43cd6f024339af9e7517125f7e4c0b`. Set KERNEL_HASH to the kernel
 Hash.kt from technical reference 5318a2bce38e7d2a08aaed51390d89613e977155. The runner
 checks both files and the P47.04 wrapper and test sources by SHA-256. The P47.02
 tier enum remains a double. Keep the H94 dual raster and backing failure on a Lite
 viewer request. Charge the original packed source to its owning pool and include it
-in the peer total. P47.04 reserves the verification copy separately before reading.
+in the peer total. H reserves one transient copy per live request for both the array and stream routes.
 A 1,024-byte source and copy plus a 256-byte output fit exactly in 2,304 bytes.
 One extra peer byte blocks the read. Additional decoder allocations still require grow.
 The verification copy cannot pay for 32 extra bytes of raster backing. A decoder that
