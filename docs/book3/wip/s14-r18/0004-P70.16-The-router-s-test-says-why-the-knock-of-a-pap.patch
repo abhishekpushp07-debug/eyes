@@ -1,0 +1,31 @@
+From b3ab62c8fcf9ac365250bfcd9e03aa24f24d062e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 06:20:58 +0000
+Subject: [PATCH 4/5] P70.16: The router's test says why the knock of a paper
+ has no touch of its own [skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y1KhxYkqLTCdo9Yac7eetQ
+---
+ app/src/test/kotlin/studio/app/CueRouterTest.kt | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/app/src/test/kotlin/studio/app/CueRouterTest.kt b/app/src/test/kotlin/studio/app/CueRouterTest.kt
+index b16257dad..4b358f872 100644
+--- a/app/src/test/kotlin/studio/app/CueRouterTest.kt
++++ b/app/src/test/kotlin/studio/app/CueRouterTest.kt
+@@ -50,8 +50,9 @@ internal class CueRouterTest {
+     }
+ 
+     // A message in front of his eyes needs no touch. The page of a call gives each ring its own touch, with the sound,
+-    // and the ring at the other end cannot be felt: a touch from here would be a second one, or a wrong one.
+-    private val untouched = setOf(Sounds.receive, Sounds.ring, Sounds.ringback)
++    // and the ring at the other end cannot be felt: a touch from here would be a second one, or a wrong one. The room of a
++    // hearing does the same with a paper that lands: its knock and its one tick come together from there (HushTest).
++    private val untouched = setOf(Sounds.receive, Sounds.ring, Sounds.ringback, Sounds.paper)
+ 
+     private val calls = mutableListOf<String>()
+     private val target =
+-- 
+2.43.0
+

@@ -1,0 +1,70 @@
+From 242f750df1b52b7d53802996a1862d96e8cfeb09 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 06:20:58 +0000
+Subject: [PATCH 3/5] P71.22: The lists of the other crews know the statement:
+ its phase, its silence, its answers in words [skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y1KhxYkqLTCdo9Yac7eetQ
+---
+ panel/src/main/kotlin/studio/panel/round/PhaseOf.kt           | 2 ++
+ .../src/test/kotlin/studio/script/compiler/AbilitiesTest.kt   | 4 +++-
+ .../model/src/main/kotlin/studio/script/model/ir/Silence.kt   | 2 +-
+ 3 files changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/panel/src/main/kotlin/studio/panel/round/PhaseOf.kt b/panel/src/main/kotlin/studio/panel/round/PhaseOf.kt
+index 6292db667..6615ac0f1 100644
+--- a/panel/src/main/kotlin/studio/panel/round/PhaseOf.kt
++++ b/panel/src/main/kotlin/studio/panel/round/PhaseOf.kt
+@@ -131,6 +131,7 @@ public data class PhaseOf(
+                 "place" to Part.PLACES,
+                 "plea" to Part.HEARING,
+                 "search" to Part.SEARCH,
++                "statement" to Part.STATEMENT,
+                 "timeline" to Part.TIMELINE,
+                 "unlock" to Part.SEIZED,
+             )
+@@ -198,6 +199,7 @@ private enum class Part(
+     PLACES(68, "Places to turn and look into"),
+     STORY_10_TO_12(69, "The story of episodes 10 to 12"),
+     HEARING(70, "Hearings and exhibits"),
++    STATEMENT(71, "Statements he puts together and signs"),
+     CASE(72, "The case and its grounds"),
+     STORY_TO_THE_END(74, "The story from episode 13 to the end"),
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt
+index c196b8ced..f7e0a59a8 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt
+@@ -106,12 +106,14 @@ internal class AbilitiesTest {
+     fun aToolThatIsNotThereNeverHidesItsAnswers() {
+         val limit = "missLimit = 3\n"
+         val never = "optionPolicy = \"never\"\n"
+-        for (tool in listOf("statement", "radar", "serach")) {
++        for (tool in listOf("radar", "serach")) {
+             for (rule in listOf("", limit, never)) assertEquals("always", policy(tool, rule), "$tool $rule")
+         }
+         assertEquals(null, policy("search", limit))
+         assertEquals("never", policy("search", never))
+         assertEquals(null, policy("leak", ""))
++        assertEquals(null, policy("statement", ""), "On the phone since P71.22")
++        assertEquals("never", policy("statement", never))
+         assertEquals(null, policy("radar", "optionDelayMs = 900\n"), "This list opens by itself")
+     }
+ 
+diff --git a/script/model/src/main/kotlin/studio/script/model/ir/Silence.kt b/script/model/src/main/kotlin/studio/script/model/ir/Silence.kt
+index 896482a4b..da04fabd8 100644
+--- a/script/model/src/main/kotlin/studio/script/model/ir/Silence.kt
++++ b/script/model/src/main/kotlin/studio/script/model/ir/Silence.kt
+@@ -9,7 +9,7 @@ public object Silence {
+      * Asked by somebody in a room or on a page of their own, where no line lies over the phone that could carry the button. A
+      * case wants a sentence and a scene outside an order, so there silence is no answer at all.
+      */
+-    private val ownPlace = setOf("case", "chain", "envelope", "exhibit", "field", "objection", "plea")
++    private val ownPlace = setOf("case", "chain", "envelope", "exhibit", "field", "objection", "plea", "statement")
+ 
+     public fun hasButton(
+         present: Presentation,
+-- 
+2.43.0
+

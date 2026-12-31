@@ -1,0 +1,199 @@
+From a76aef637a189d20a14fd0c434f1f93832e86f2a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 01:34:41 +0000
+Subject: [PATCH 1/5] P70.06, P70.21: After his misses every answer stands
+ there in words, and the row he touches is the one that is heard
+
+Since "I have nothing more" can be said at once, a table had two rows of its own, and the phone then never asked for the longer list
+of after his misses. And in a shortened list the place of a row was taken for the number of its answer: whoever touched the second row,
+"I have nothing more", gave another answer. The longer list wins now wherever rows are drawn, and the room goes by the row he saw.
+Red before, in the real app at 360 x 568 with letters of 2.0: P70RoadsTest, two tests. 176 named tests of :ui:phone, :surfaces and :app
+and 146 of the sitting, 0 failed.
+
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y1KhxYkqLTCdo9Yac7eetQ
+(cherry picked from commit 4d3619f9f9fd606c620445519ac7841ff10ec82b)
+---
+ .../kotlin/studio/app/book3/P70RoadsTest.kt   | 34 +++++++++++++++----
+ .../kotlin/studio/surfaces/SessionCard.kt     |  5 +--
+ .../kotlin/studio/surfaces/hearing/Answers.kt | 32 +++++++++++++----
+ .../studio/surfaces/hearing/HearingPlugin.kt  |  5 ++-
+ .../ui/phone/shell/InteractionSurface.kt      |  2 +-
+ 5 files changed, 60 insertions(+), 18 deletions(-)
+
+diff --git a/app/src/test/kotlin/studio/app/book3/P70RoadsTest.kt b/app/src/test/kotlin/studio/app/book3/P70RoadsTest.kt
+index d0c6015b7..7c9e3d10e 100644
+--- a/app/src/test/kotlin/studio/app/book3/P70RoadsTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/P70RoadsTest.kt
+@@ -81,18 +81,38 @@ internal class P70RoadsTest {
+     @Test
+     fun afterThreeMissesEveryWordCanBeReached() =
+         largest {
+-            repeat(MANY) { if (state.interaction?.prompt != CLAIM) answerWithWords(null) }
+-            layDown("Label, carbon copy")
+-            for (paper in listOf("Counter receipt", "Night register", "Counter receipt")) {
+-                if ("Proof 2 of 2: still empty." !in seen()) pressOn("Proof 2 of 2")
+-                layDown(paper)
+-                settle(QUIET)
+-            }
++            missesThreeTimes()
+             val words = goesOn("in words", "One of hers, and Bea's message", "House rules", pull = -FAR)
+             activity.tapAt(words.boundsInWindow.center, "one of hers") { settle(1) }
+             advanceUntil("it goes on") { state.interaction?.prompt != CLAIM }
+         }
+ 
++    /** The row under his finger is the answer that is heard, wherever it stands in the list. */
++    @Test
++    fun theLastRowIsNotTheAnswerOfAnotherOne() =
++        largest {
++            missesThreeTimes()
++            pressOn("I have nothing more")
++            advanceUntil("it goes on") { state.interaction?.prompt != CLAIM }
++            advanceUntil("the bench answers") { recorded().any { "I have what I have" in it } }
++            assertEquals(emptyList(), recorded().filter { "one voice" in it })
++        }
++
++    private fun SlicePlayer.recorded(): List<String> =
++        assertNotNull(SittingReader(session).view(state))
++            .record.lines
++            .map { it.text }
++
++    private fun SlicePlayer.missesThreeTimes() {
++        repeat(MANY) { if (state.interaction?.prompt != CLAIM) answerWithWords(null) }
++        layDown("Label, carbon copy")
++        for (paper in listOf("Counter receipt", "Night register", "Counter receipt")) {
++            if ("Proof 2 of 2: still empty." !in seen()) pressOn("Proof 2 of 2")
++            layDown(paper)
++            settle(QUIET)
++        }
++    }
++
+     /** Along the edge there is room for one or two papers in these letters. He pulls until he sees the one he wants. */
+     private fun SlicePlayer.layDown(paper: String) {
+         repeat(MANY) {
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/SessionCard.kt b/surfaces/src/main/kotlin/studio/surfaces/SessionCard.kt
+index fa67a490f..5346159ca 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/SessionCard.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/SessionCard.kt
+@@ -52,8 +52,9 @@ private class SessionCard(
+         val frame = owner.state.collectAsState().value
+         val prompt = request.interaction
+         val origin = frame.outcomeOrigin(prompt) ?: return
+-        val extra = if (prompt.options.isEmpty()) options?.invoke(frame) else null
+-        val visible = if (extra.isNullOrEmpty()) request else request.copy(interaction = prompt.copy(options = extra))
++        // In a room some rows stand there from the beginning, and his misses add the others.
++        val extra = options?.invoke(frame)?.takeIf { it.size > prompt.options.size }
++        val visible = if (extra == null) request else request.copy(interaction = prompt.copy(options = extra))
+         val info = remember(frame.view, prompt) { frame.decisionInfo(prompt) }
+         val remaining = info?.remaining ?: NO_HINTS
+         val sheet = remember(owner, origin, prompt, remaining) { HintSheet(remaining, info?.revealed) }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/Answers.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/Answers.kt
+index ed60e488b..69acc3a5b 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/hearing/Answers.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/Answers.kt
+@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineStart
+ import kotlinx.coroutines.Job
+ import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.launch
++import studio.engine.query.OptionView
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
+@@ -38,19 +39,22 @@ internal class Answers(
+     private var way: Job? = null
+     private var heard = false
+ 
++    /** The rows under his finger, as they were drawn. The list may be a longer one by the time his touch arrives. */
++    var rows: List<OptionView> = emptyList()
++
+     override fun submit(target: Target) =
+         give { now, done -> session.playFrom(now, Input.Submit(ask, target)) { taken, _ -> done(taken) } }
+ 
+     override fun choose(optionIndex: Int) {
+-        if (room.quiet()) return
++        val touched = rows.getOrNull(optionIndex)
++        if (room.quiet() || touched == null) return
+         give { now, done ->
+             // After his misses the rows are the phone's, and only the phone knows what each of them hands in.
+-            val rows = room.choices?.takeIf { now.interaction?.options.isNullOrEmpty() }?.options(now)
+-            val row = rows?.getOrNull(optionIndex)
+-            if (row == null) {
+-                session.playFrom(now, Input.Choose(ask, optionIndex)) { taken, _ -> done(taken) }
+-            } else if (!room.choices.confirm(now, row, done)) {
+-                done(false)
++            val phones = room.choices?.beyond(now)
++            val row = phones?.firstOrNull { it.index == touched.index }
++            when {
++                phones == null -> session.playFrom(now, Input.Choose(ask, touched.index)) { taken, _ -> done(taken) }
++                row == null || !room.choices.confirm(now, row, done) -> done(false)
+             }
+         }
+     }
+@@ -82,3 +86,17 @@ internal class Answers(
+         return heard || session.state.value === now
+     }
+ }
++
++/** The list of the phone when it holds more than the question itself. In a room it grows with his misses. */
++private fun ToolChoices.beyond(now: SessionState): List<OptionView>? =
++    options(now).takeIf {
++        it.size >
++            now.interaction
++                ?.options
++                .orEmpty()
++                .size
++    }
++
++/** What stands there in words for this question. */
++internal fun ToolChoices?.rowsFor(now: SessionState): List<OptionView> =
++    this?.beyond(now) ?: now.interaction?.options.orEmpty()
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt
+index 1529cd80a..e733d6d7b 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt
+@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.SideEffect
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.remember
+@@ -85,6 +86,8 @@ public class HearingPlugin(
+         val view = remember(state) { reader.view(state) } ?: return
+         val asked = state.interaction
+         val words = rememberAnswers(state.playback, asked?.index)
++        val drawn = choices.rowsFor(state)
++        SideEffect { words.rows = drawn }
+         val breath = rememberBreath(state, view, words)
+         val rows =
+             when {
+@@ -107,7 +110,7 @@ public class HearingPlugin(
+     private fun rememberAnswers(
+         playback: Long,
+         ask: Int?,
+-    ): SurfaceHost<Target> {
++    ): Answers {
+         val scope = rememberCoroutineScope()
+         val lexicon by rememberUpdatedState(Studio.lexicon)
+         return remember(this, playback, ask) {
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InteractionSurface.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InteractionSurface.kt
+index c35e7a416..af520c92b 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InteractionSurface.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InteractionSurface.kt
+@@ -152,7 +152,7 @@ private fun TitleSession.submitInput(
+ private fun ToolChoices.forHiddenOptions(
+     frame: SessionState,
+     prompt: InteractionView,
+-): List<OptionView>? = if (prompt.options.isEmpty()) options(frame) else null
++): List<OptionView>? = options(frame).takeIf { prompt.options.isEmpty() || it.size > prompt.options.size }
+ 
+ private fun ToolChoices?.submitExtra(
+     current: SessionState,
+
+base-commit: 112ce77dd336202f3119ce58eabee0cbd4eb05ba
+-- 
+2.43.0
+

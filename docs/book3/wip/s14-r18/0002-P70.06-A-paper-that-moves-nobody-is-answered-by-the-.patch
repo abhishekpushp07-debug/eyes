@@ -1,0 +1,50 @@
+From eab33236edc04e236e7f8dde56ca0dd8c6e2a447 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 01:38:52 +0000
+Subject: [PATCH 2/5] P70.06: A paper that moves nobody is answered by the
+ bench: "Go on."
+
+Until now the phone said "No matches found." in a courtroom, for our two tables had no line of their own (tool.miss.exhibit, tool.miss.chain).
+P70RoadsTest asks for it in the real app. checkGenericity, mountCheck, P70WordsTest and WordsTest green, P70RoadsTest 5, P70ErrandTest 4.
+
+[skip ci]
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Y1KhxYkqLTCdo9Yac7eetQ
+(cherry picked from commit cdcc2c607e3139c124a7f197738fab8642076fbc)
+---
+ app/src/test/kotlin/studio/app/book3/P70RoadsTest.kt           | 3 +++
+ .../src/main/kotlin/studio/script/model/words/P70Words.kt      | 2 ++
+ 2 files changed, 5 insertions(+)
+
+diff --git a/app/src/test/kotlin/studio/app/book3/P70RoadsTest.kt b/app/src/test/kotlin/studio/app/book3/P70RoadsTest.kt
+index 7c9e3d10e..aa00d33e5 100644
+--- a/app/src/test/kotlin/studio/app/book3/P70RoadsTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/P70RoadsTest.kt
+@@ -110,7 +110,10 @@ internal class P70RoadsTest {
+             if ("Proof 2 of 2: still empty." !in seen()) pressOn("Proof 2 of 2")
+             layDown(paper)
+             settle(QUIET)
++            // A room is no search. The bench lets him go on, and after a refusal it says why.
++            assertTrue("No matches found." !in seen(), "${seen()}")
+         }
++        assertTrue("Go on." in seen(), "${seen()}")
+     }
+ 
+     /** Along the edge there is room for one or two papers in these letters. He pulls until he sees the one he wants. */
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P70Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P70Words.kt
+index 618540d70..2bbf0328a 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P70Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P70Words.kt
+@@ -5,6 +5,8 @@ public object P70Words {
+     internal val words =
+         PhaseWords(
+             "hearing.",
++            "tool.miss.exhibit" to Line("Aage badhiye.", "आगे बढ़िए।", "Go on."),
++            "tool.miss.chain" to Line("Aage badhiye.", "आगे बढ़िए।", "Go on."),
+             "hearing.record" to Line("Record", "रिकॉर्ड", "Record"),
+             "hearing.record.latest" to Line("Aakhri line", "आखिरी पंक्ति", "Latest line"),
+             "hearing.record.line" to
+-- 
+2.43.0
+
