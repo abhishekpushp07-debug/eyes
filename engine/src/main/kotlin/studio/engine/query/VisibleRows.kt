@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.map
 import studio.engine.director.DirectorState
 import studio.engine.session.SessionState
 import studio.engine.world.Item
+import studio.engine.world.PinState
+import studio.engine.world.World
 import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
@@ -50,12 +52,7 @@ internal fun SessionState.visiblePins(): Pins {
     // A carried pin's sequence belongs to an earlier episode and can collide with any item here.
     val visible =
         inventory.pins.filterNot { (id, pin) ->
-            val seq = pin.grantedSeq
-            seq > view.revealed && seq <= world.seq &&
-                (
-                    world.threads.values.any { it.items.drops(id, seq) } ||
-                        world.timelines.values.any { it.drops(id, seq) }
-                )
+            pin.grantedSeq.let { it > view.revealed && it <= world.seq } && world.handed(id, pin)
         }
     // A bookmark can survive an episode change. Its old sequence alone cannot identify a visible item.
     val saved =
@@ -65,6 +62,13 @@ internal fun SessionState.visiblePins(): Pins {
         }
     return Pins(visible.keys.toPersistentSet(), view.offers.keys.toPersistentSet(), saved, viewState.player.names)
 }
+
+/** Whether he was handed the pin in this episode. The row of that number says so, and a carried one has none here. */
+internal fun World.handed(
+    id: PinId,
+    pin: PinState,
+): Boolean =
+    threads.values.any { it.items.drops(id, pin.grantedSeq) } || timelines.values.any { it.drops(id, pin.grantedSeq) }
 
 private fun List<Item>.drops(
     id: PinId,
