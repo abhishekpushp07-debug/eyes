@@ -28,6 +28,7 @@ import studio.app.tap
 import studio.app.titleLexicon
 import studio.engine.session.Intent
 import studio.engine.session.PackSource
+import studio.kernel.AppDispatchers
 import studio.kernel.Lexicon
 import studio.panel.PanelReply
 import studio.script.model.Words
@@ -86,13 +87,17 @@ internal abstract class PanelScreens {
     protected fun tapsTheRing(activity: StudioActivity) {
         seesTheRing(activity)
         elapse(A_WHILE_MS)
+        touchesTheRing(activity)
+        await { activity.shows(inTitle.text(P57Words.LOST_WHO)) }
+    }
+
+    protected fun touchesTheRing(activity: StudioActivity) {
         val tap =
             activity.ring
                 ?.config
                 ?.getOrNull(SemanticsActions.OnClick)
                 ?.action
         assertTrue(assertNotNull(tap)())
-        await { activity.shows(inTitle.text(P57Words.LOST_WHO)) }
     }
 
     protected fun seesTheRing(activity: StudioActivity) {
@@ -157,9 +162,12 @@ internal open class SealedApp : FrameApp() {
     /** What the writer answers in this build. */
     protected open fun replies(): List<PanelReply> = emptyList()
 
+    /** On what the panel works. Its disk is the `io` of it. */
+    protected open fun ofPanel(): AppDispatchers = tasks.dispatchers
+
     override fun createGraph(): AppGraph {
         val packs = mini.install(tasks.dispatchers.copy(io = Dispatchers.IO))
-        return AppGraph(Invited(TestGraph(tasks, packs), PanelHost(packs, tasks.dispatchers, folder)))
+        return AppGraph(Invited(TestGraph(tasks, packs), PanelHost(packs, ofPanel(), folder)))
     }
 
     private class Invited(

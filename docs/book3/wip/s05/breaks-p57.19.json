@@ -110,8 +110,8 @@
    {
     "name": "the ring says noted on a full disk",
     "file": "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt",
-    "old": "noted = kept && (lost || report != null)",
-    "new": "noted = lost || report != null"
+    "old": "noted = kept && (lost || lies)",
+    "new": "noted = lost || lies"
    }
   ],
   [
@@ -126,16 +126,16 @@
    {
     "name": "the ring is open again where he was lost",
     "file": "app/src/main/kotlin/studio/app/book3/P57Wiring.kt",
-    "old": "LostMe(state, Modifier.safeTop(), lost, kept)",
-    "new": "LostMe(state, Modifier.safeTop(), kept = kept)"
+    "old": "LostMe(state, Modifier.safeTop(), lost, kept, held)",
+    "new": "LostMe(state, Modifier.safeTop(), kept = kept, held = held)"
    }
   ],
   [
    {
     "name": "the app never asks whether it was kept",
     "file": "app/src/main/kotlin/studio/app/book3/P57Wiring.kt",
-    "old": "LostMe(state, Modifier.safeTop(), lost, kept)",
-    "new": "LostMe(state, Modifier.safeTop(), lost)"
+    "old": "LostMe(state, Modifier.safeTop(), lost, kept, held)",
+    "new": "LostMe(state, Modifier.safeTop(), lost, held = held)"
    }
   ],
   [
@@ -183,9 +183,9 @@
   [
    {
     "name": "the page is written over itself and not beside",
-    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
-    "old": "        val half = File(drawer, \"$name.half\")\n        half.writeText(text)\n        if (!half.renameTo(this)) throw IOException(\"Cannot replace $name\")\n",
-    "new": "        writeText(text)\n"
+    "file": "panel/src/main/kotlin/studio/panel/PanelDisk.kt",
+    "old": "    val half = File(parentFile, \"$name.half\")\n    half.writeText(text)\n    if (!half.renameTo(this)) throw IOException(\"Cannot replace $name\")\n",
+    "new": "    writeText(text)\n"
    }
   ],
   [

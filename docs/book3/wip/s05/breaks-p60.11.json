@@ -36,8 +36,8 @@
    {
     "name": "nobody invited is fine",
     "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
-    "old": "invited == NOBODY -> \"nobody is invited, and a build without doors opens for everybody\"",
-    "new": "invited == NOBODY -> null"
+    "old": "book.guests.isEmpty() -> \"nobody is invited, and a build without doors opens for everybody\"",
+    "new": "book.guests.isEmpty() -> null"
    },
    {
     "name": "any title will do",
@@ -276,8 +276,8 @@
    {
     "name": "nobody invited is fine",
     "file": "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt",
-    "old": "invited == NOBODY -> \"nobody is invited, and a build without doors opens for everybody\"",
-    "new": "invited == NOBODY -> null"
+    "old": "book.guests.isEmpty() -> \"nobody is invited, and a build without doors opens for everybody\"",
+    "new": "book.guests.isEmpty() -> null"
    },
    {
     "name": "any title will do",
