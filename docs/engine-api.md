@@ -269,6 +269,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$RestartEpisode` | Restarts the current episode from the original carry. |
 | `studio.engine.session.Intent$Resume` | Continues interrupted playback. |
 | `studio.engine.session.Intent$RetryStep` | Retries a failed step from the last valid session state. |
+| `studio.engine.session.Intent$Return` | He is back from a real call: what was being said is said again, and an open question has at least five seconds. |
 | `studio.engine.session.Intent$Route` | Changes only the active phone route and thread in the matching playback. |
 | `studio.engine.session.Intent$Scroll` | Persists a settled, revealed message and its pixel offset for the focused conversation. |
 | `studio.engine.session.Intent$SetPace` | Chooses how quickly to present the next actions. |

@@ -311,6 +311,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$RestartEpisode`
 - `studio.engine.session.Intent$Resume`
 - `studio.engine.session.Intent$RetryStep`
+- `studio.engine.session.Intent$Return`
 - `studio.engine.session.Intent$Route`
 - `studio.engine.session.Intent$Scroll`
 - `studio.engine.session.Intent$SetPace`
