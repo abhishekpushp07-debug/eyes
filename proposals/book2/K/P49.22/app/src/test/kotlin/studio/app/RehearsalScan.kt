@@ -8,9 +8,20 @@ import javax.xml.parsers.DocumentBuilderFactory
 internal object RehearsalScan {
     private val devPackage = Regex("""(^|\.)dev\.""")
     // Jump.kt also declares rehearsal-only types outside the dev package.
-    private const val jumpTypes = "(?:Jump|JumpSelection|Past|Step|LocalSlot|Effect)"
-    private val jumpClass = Regex("""studio\.script\.cli\.$jumpTypes(?:[$].*)?""")
-    private val jumpDescriptor = Regex("""Lstudio/script/cli/$jumpTypes[;$]""")
+    val jumpClasses = setOf(
+        "studio.script.cli.Jump", "studio.script.cli.JumpSelection", "studio.script.cli.Past",
+        "studio.script.cli.Step", "studio.script.cli.LocalSlot", "studio.script.cli.Effect",
+    )
+    private val jumpDescriptor = Regex(jumpClasses.joinToString("|", "L(?:", ")[;$]") {
+        Regex.escape(it.replace('.', '/'))
+    })
+    private val components = setOf(
+        "application", "activity", "activity-alias", "service", "receiver", "provider", "instrumentation",
+    )
+
+    private fun checkClass(name: String) {
+        check(!devPackage.containsMatchIn(name) && name.substringBefore('$') !in jumpClasses)
+    }
 
     fun inspect(manifest: File, mapping: File?, apk: File) {
         val xml = DocumentBuilderFactory.newInstance().apply {
@@ -19,15 +30,31 @@ internal object RehearsalScan {
         }.newDocumentBuilder().parse(manifest)
         val nodes = xml.getElementsByTagName("*")
         check(xml.documentElement.tagName == "manifest")
+        val pkg = xml.documentElement.getAttribute("package")
         for (i in 0 until nodes.length) {
-            val attributes = nodes.item(i).attributes
+            val node = nodes.item(i)
+            val attributes = node.attributes
             for (j in 0 until attributes.length) {
                 val attribute = attributes.item(j)
                 val value = attribute.nodeValue
                 check(attribute.localName != "scheme" || !value.equals("studio", ignoreCase = true))
                 check(!value.contains("studio://title/", ignoreCase = true))
-                check(!jumpClass.matches(value))
-                check(!devPackage.containsMatchIn(value) && !value.contains(".rehearsal", ignoreCase = true))
+                check(!value.contains(".rehearsal", ignoreCase = true))
+                val classField = when (attribute.localName) {
+                    "name" -> node.localName in components
+                    "parentActivityName" -> node.localName == "activity"
+                    "targetActivity" -> node.localName == "activity-alias"
+                    "appComponentFactory", "backupAgent", "manageSpaceActivity", "zygotePreloadName" ->
+                        node.localName == "application"
+                    else -> false
+                }
+                val name = when {
+                    !classField || pkg.isEmpty() -> value
+                    value.startsWith('.') -> pkg + value
+                    '.' !in value -> "$pkg.$value"
+                    else -> value
+                }
+                checkClass(name)
             }
         }
         mapping?.useLines { lines ->
@@ -35,7 +62,7 @@ internal object RehearsalScan {
             for (line in lines) {
                 if (line.startsWith('#') || line.firstOrNull()?.isWhitespace() != false || " -> " !in line) continue
                 val original = line.substringBefore(" -> ")
-                check(!devPackage.containsMatchIn(original) && !jumpClass.matches(original))
+                checkClass(original)
                 count++
             }
             check(count > 0)

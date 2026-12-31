@@ -19,6 +19,12 @@ compile=("${jvm[@]}" -cp "${jars%:}" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
     -Werror -no-reflect -no-stdlib -jvm-target 17)
 "${compile[@]}" -Xexplicit-api=strict -classpath "$lib/kotlin-stdlib-2.5.0.jar" -d "$out/hub" \
     "$here/ui/hub/src/rehearsal"
+# Attribute every emitted class to Jump.kt without guessing from file or class name prefixes.
+"${compile[@]}" -classpath "$lib/kotlin-stdlib-2.5.0.jar" -d "$out/deps" \
+    "$here/../P49.04/script/cli/src/main/kotlin/studio/script/cli/Play.kt" \
+    "$here/../P49.05/sim/src/main/kotlin/studio/sim/route/RouteFinder.kt"
+"${compile[@]}" -Xfriend-paths="$out/deps" -classpath "$out/deps:$lib/kotlin-stdlib-2.5.0.jar" -d "$out/jump" \
+    "$here/../P49.06/script/cli/src/main/kotlin/studio/script/cli/Jump.kt"
 "${compile[@]}" -classpath "$out/hub:${jars%:}" -d "$out/test" \
     "$here/app/src/test" "$here/ui/hub/src/testRehearsal" "$here/verification"
 "${jvm[@]}" -Drehearsal.work="$out" -cp "$out/test:$out/hub:${jars%:}" org.junit.runner.JUnitCore \

@@ -19,8 +19,10 @@ class RehearsalArtifactTest {
         element: String = "",
         source: String = "studio.app.Main",
         secondary: String = "Lstudio/developer/Main;",
+        pkg: String = "studio.app",
     ) {
-        manifest.writeText("""<manifest xmlns:a="http://schemas.android.com/apk/res/android">$element</manifest>""")
+        val namespace = "http://schemas.android.com/apk/res/android"
+        manifest.writeText("""<manifest package="$pkg" xmlns:a="$namespace">$element</manifest>""")
         mapping.writeText("$source -> a.b:\n")
         ZipOutputStream(apk.outputStream()).use { zip ->
             for (entry in listOf("AndroidManifest.xml", "classes.dex", "classes2.dex")) {
@@ -57,22 +59,54 @@ class RehearsalArtifactTest {
         }
     }
 
-    private val jumpTypes = listOf(
-        "JumpSelection", "Jump", "LocalSlot\$Rehearsal", "LocalSlot", "Effect", "Past", "Step", "Jump\$Changed",
-    )
+    private val jumpTypes = work.resolve("jump").run {
+        walkTopDown().filter { it.extension == "class" }.map {
+            it.relativeTo(this).invariantSeparatorsPath.removeSuffix(".class").replace('/', '.')
+        }.sorted().toList()
+    }
+
+    @Test fun exclusionsMatchExactlyWhatJumpEmits() {
+        assertTrue(jumpTypes.isNotEmpty())
+        assertEquals(jumpTypes.map { it.substringBefore('$') }.toSet(), RehearsalScan.jumpClasses)
+    }
 
     @Test fun refuseSurvivingJumpTypesByOriginalName() {
         for (name in jumpTypes) {
-            fixture(source = "studio.script.cli.$name")
+            fixture(source = name)
             assertFailsWith<IllegalStateException>(name) { RehearsalScan.inspect(manifest, mapping, apk) }
         }
     }
 
     @Test fun refuseJumpDescriptorsEvenInUnshrunkSecondaryDex() {
         for (name in jumpTypes.reversed()) {
-            fixture(secondary = "Lstudio/app/Main;Lstudio/script/cli/$name;")
+            fixture(secondary = "Lstudio/app/Main;L${name.replace('.', '/')};")
             assertFailsWith<IllegalStateException>(name) { RehearsalScan.inspect(manifest, null, apk) }
         }
+    }
+
+    @Test fun resolveRelativeComponentNamesAgainstTheManifestPackage() {
+        for (name in jumpTypes) {
+            val simple = name.substringAfterLast('.')
+            for (value in listOf(name, ".$simple", simple)) {
+                fixture("""<activity a:name="$value"/>""", pkg = name.substringBeforeLast('.'))
+                assertFailsWith<IllegalStateException>(value) { RehearsalScan.inspect(manifest, null, apk) }
+            }
+        }
+        fixture("""<activity-alias a:targetActivity=".cli.Jump"/>""", pkg = "studio.script")
+        assertFailsWith<IllegalStateException> { RehearsalScan.inspect(manifest, null, apk) }
+        for (field in listOf("appComponentFactory", "backupAgent", "manageSpaceActivity", "zygotePreloadName")) {
+            fixture("""<application a:$field=".JumpSelection"/>""", pkg = "studio.script.cli")
+            assertFailsWith<IllegalStateException>(field) { RehearsalScan.inspect(manifest, null, apk) }
+        }
+        fixture("""<service a:name="Worker"/>""", pkg = "studio.app.dev")
+        assertFailsWith<IllegalStateException> { RehearsalScan.inspect(manifest, null, apk) }
+    }
+
+    @Test fun leaveOtherPackagesAndNonClassNamesAlone() {
+        fixture("""<activity a:name=".Jump"/><service a:name="Step"/>""")
+        RehearsalScan.inspect(manifest, null, apk)
+        fixture("""<meta-data a:name="Jump"/><activity a:name="studio.other.Jump"/>""", pkg = "studio.script.cli")
+        RehearsalScan.inspect(manifest, null, apk)
     }
 
     @Test fun permitOtherCliTypesAndSimilarNamesInOtherPackages() {

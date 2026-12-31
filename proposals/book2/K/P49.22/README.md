@@ -6,7 +6,9 @@ technical reference 5318a2bce38e7d2a08aaed51390d89613e977155. The three patch pa
 name the required originals. Use Bash, GNU patch, JDK 17+, existing Kotlin 2.5.0
 and JUnit 4.13.2 jars with supporting jars and a fresh output directory.
 The runner applies the diffs only to private copies. It compiles the hub policy
-with explicit API and standard library only, then runs nine isolated JVM checks.
+with explicit API and standard library only, then runs twelve isolated JVM checks.
+Keep P49.04, P49.05 and P49.06 beside this pocket. The runner compiles Play.kt
+and RouteFinder.kt first so that Jump.kt has its own class output directory.
 
 The proposal adds a rehearsal build type with its own suffix, name and platform
 edit icon. It disables backup and removes permission declarations. Keep the hub
@@ -18,9 +20,11 @@ transport or storage ports. Keep JumpLink explicit to the launcher. Add no publi
 filter. Use local app-private storage belonging to the suffixed application ID.
 
 The release audit patch checks merged XML, surviving original names in the R8
-mapping and markers in all DEX entries. It includes the six top-level types from
-P49.06 Jump.kt and their nested classes under studio.script.cli. Keep that list
-aligned with the file when types move. Use the same scan on beta with its own
+mapping and markers in all DEX entries. Resolve short and dot-prefixed component
+names against the explicit merged manifest package. The runner checks the six
+excluded outer names against Jump.kt output and probes every emitted class,
+including nested and compiler-generated names. Update the exclusions when
+declarations change. Use the same scan on beta with its own
 merged manifest and APK. Pass a null mapping only for an unshrunk build.
 The conservative string scan can also flag harmless path literals. Inspect any
 match before proceeding. Tests use staged XML, mappings and ZIPs containing short
