@@ -189,18 +189,66 @@ internal class SocialRoomTest {
                 Op.Sys(SysEvent(Edit.DELETED), day(1, 22, 2)),
                 Op.Lock("Night", true),
             )
+        val room = opened(ops, EditTable(listOf(Edit(pc(3), pc(2)))))
+        assertEquals(listOf<Body?>(Body.Text("I know that key")), room(2).said.map { it.body })
+        assertEquals(listOf<Body?>(null), room(3).said.map { it.body })
+    }
+
+    /** The head of the room names the page on which somebody wrote last. */
+    @Test
+    fun theRoomIsNamedAfterThePageThatWroteLast() {
+        val ops =
+            listOf(
+                Op.Enter(OpContext.InThread(pond)),
+                Op.Sys(SysEvent("app.notice", mapOf("text" to "Ann is live")), day(1, 22)),
+                say("On her page", day(1, 22, 1)),
+                Op.Enter(OpContext.InThread(lake)),
+                say("On his page", day(1, 22, 2), bo),
+                Op.Lock("Night", true),
+            )
+        val room = opened(ops)
+        assertEquals(listOf("", "Ann", "Bo"), (1..3).map { room(it).name })
+        assertEquals(listOf("On her page", "On his page"), room(3).words())
+    }
+
+    /** A broadcast that opens with the second line of these [ops], after so many lines were told. */
+    private fun opened(
+        ops: List<Op>,
+        edits: EditTable = EditTable(),
+    ): (Int) -> Social.RoomView {
         val table = StreamTable(listOf(StreamDef(square, pc(1))))
-        val told = pack(1, ops, edits = EditTable(listOf(Edit(pc(3), pc(2)))))
+        val told = pack(1, ops, edits = edits)
         val live = told.withTables(told.tables, mapOf(StreamTable.TABLE.name to StreamTable.TABLE.encode(table)))
         val step = CheckedVm.run(live, World.start(villageTitle, live))
         val lines = StoryRows.Builder().record(step).build()
-
-        fun said(revealed: Int): List<Body?> {
+        return { revealed ->
             val view = RevealedWorld(step.world, revealed, live, lines)
-            val frame = SessionState(view, DirectorState(revealed = revealed), SessionStatus.PLAYING)
-            return Social.room(frame, square).said.map { it.body }
+            Social.room(SessionState(view, DirectorState(revealed = revealed), SessionStatus.PLAYING), square)
         }
-        assertEquals(listOf<Body?>(Body.Text("I know that key")), said(2))
-        assertEquals(listOf<Body?>(null), said(3))
+    }
+
+    /** People go on writing on the page of somebody else while it runs. The name over the room is that of now. */
+    @Test
+    fun theRoomIsCalledAsThePageThatWasWrittenOnLast() {
+        val ops =
+            listOf(
+                Op.Enter(OpContext.InThread(pond)),
+                Op.Sys(SysEvent("app.notice", mapOf("text" to "Ann is live")), day(1, 22)),
+                say("Whose is it?", day(1, 22, 1), bo),
+                Op.Enter(OpContext.InThread(lake)),
+                say("Come over here", day(1, 22, 2), bo),
+                Op.Lock("Night", true),
+            )
+        val told = pack(1, ops)
+        val table = StreamTable(listOf(StreamDef(square, pc(1))))
+        val live = told.withTables(told.tables, mapOf(StreamTable.TABLE.name to StreamTable.TABLE.encode(table)))
+        val step = CheckedVm.run(live, World.start(villageTitle, live))
+        val lines = StoryRows.Builder().record(step).build()
+        val names =
+            (1..3).map { revealed ->
+                val view = RevealedWorld(step.world, revealed, live, lines)
+                Social.room(SessionState(view, DirectorState(revealed = revealed), SessionStatus.PLAYING), square).name
+            }
+        assertEquals(listOf("", "Ann", "Bo"), names)
     }
 }

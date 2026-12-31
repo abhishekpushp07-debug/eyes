@@ -2,6 +2,7 @@ package studio.engine.edit
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.CheckedVm
 import studio.engine.SessionClock
 import studio.engine.director.Pace
 import studio.engine.followNotices
@@ -13,7 +14,9 @@ import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.engine.sessionClock
 import studio.engine.vm.Input
+import studio.engine.vm.Vm
 import studio.engine.world.Item
+import studio.engine.world.World
 import studio.kernel.AppId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
@@ -127,6 +130,22 @@ internal class StandingTest {
         assertEquals(listOf<Input>(Input.Choose(0, 0)), taken, "the answer was right, and nothing else was laid")
     }
 
+    /** She says the same thing twice and takes the second one back. The first still says it, and the robot finds it there. */
+    @Test
+    fun ofTwoLinesThatReadAlikeOnlyTheChangedOneIsGone() {
+        val ops = listOf(Op.Enter(open), said("Yes", 0), said("Yes", 1), edited(ann, "No", 2))
+        for ((changed, standing) in listOf(2 to 1, 1 to 2)) {
+            val pack = episode(1, ops, Edit(line(3), line(changed)))
+            val world = CheckedVm.run(pack, World.start(title, pack)).world
+            assertEquals(
+                standing,
+                world.standingSequence(pack, Target.Message(well, "Yes")),
+                "line $changed was changed",
+            )
+            assertEquals(3, world.standingSequence(pack, Target.Message(well, "No")))
+        }
+    }
+
     /** The writer calls the changed message exhibit NOTE, so the message laid on the table is that exhibit. */
     @Test
     fun aCaseKnowsTheExhibitBehindAChangedMessage() {
@@ -163,5 +182,18 @@ internal class StandingTest {
                 assertTrue(Cases.lay(this, state.value, null, laid) { error("the exhibit was not known: $it") })
             }
         assertTrue(Target.Pin(note) in ((taken.last() as Input.Submit).target as SetOf).items)
+    }
+
+    /** Whoever keeps no line asks the world. Two lines read alike, and only the one that the writer named was changed. */
+    @Test
+    fun ofTwoLinesThatReadAlikeOnlyTheOneThatWasNamedHasChanged() {
+        val lamp = "Bring the lamp"
+        val ops = listOf(Op.Enter(open), said(lamp, 0), said(lamp, 1), edited(ann, "Bring the rope", 2))
+        val standing =
+            (1..2).map { named ->
+                val pack = episode(1, ops, Edit(line(3), line(named)))
+                Vm.run(pack, World.start(title, pack)).world.standingSequence(pack, Target.Message(well, lamp))
+            }
+        assertEquals(listOf<Int?>(2, 1), standing)
     }
 }

@@ -148,6 +148,28 @@ internal class SocialTitleTest {
         assertContains(says, "is gone at 8 Mar 2031, 07:10")
     }
 
+    /** Pia held a brass key into her camera, and the light went out. Whoever saw it hears of it before he sits down with Rasmus. */
+    @Test
+    fun theBrassKeyOfTheNightIsSpokenOfInTheMorning() {
+        val morning = season { _, _ -> null }.last().world
+        val lines = morning.threads.values.flatMap { thread -> thread.items.filterIsInstance<Item.Bubble>() }
+        val key = lines.filter { "brass one" in (it.body as? Body.Text)?.text.orEmpty() }.sortedBy { it.at }
+        assertEquals(listOf("pia", "rasmus"), key.map { it.from.value })
+        val clocks = key.map { it.at?.clock.toString() }
+        assertTrue(clocks.first() < "08:00", "$clocks: before the first question of the morning")
+    }
+
+    /** At eight the roll proves that Rasmus stood at the till, so it says so itself. Nine minutes later it cannot have "no name on it". */
+    @Test
+    fun theTillRollSaysWhoStoodThere() {
+        val roll =
+            episodes
+                .first()
+                .pack.pins
+                .single { it.id == PinId("P03") }
+        assertContains(roll.description, "Rasmus")
+    }
+
     /** What the writer is told when the [line] is not in his script. */
     private fun without(
         line: String,

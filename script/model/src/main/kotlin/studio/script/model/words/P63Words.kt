@@ -76,6 +76,9 @@ public object P63Words {
     public const val CLIP_FRAME: String = "social.clip.frame"
     public const val CLIP_BY_HAND: String = "social.clip.by.hand"
     public const val CLIP_FAILED: String = "social.clip.failed"
+
+    /** The number 1234567 as the language writes it. Every long count of the app is parted like it. */
+    public const val NUMBER: String = "social.number"
     public const val STREAM_LIVE: String = "social.stream.live"
     public const val STREAM_WATCHING_ONE: String = "social.stream.watching.one"
     public const val STREAM_WATCHING_COUNT: String = "social.stream.watching.count"
@@ -95,6 +98,7 @@ public object P63Words {
     public const val A11Y_STORY_ENDED: String = "social.a11y.story.ended"
     public const val A11Y_STORY_GONE: String = "social.a11y.story.gone"
     public const val STREAM_A11Y_REACTION: String = "social.stream.a11y.reaction"
+    public const val STREAM_A11Y_REACTION_ONE: String = "social.stream.a11y.reaction.one"
     public const val MESSAGE_SET: String = "social.message.set"
     public const val MESSAGE_ITSELF: String = "social.message.itself"
     public const val A11Y_ITSELF: String = "social.a11y.itself"
@@ -219,6 +223,7 @@ public object P63Words {
                     "क्लिप नहीं चल रही। इसके शब्द नीचे हैं।",
                     "The clip does not play. Its words are below.",
                 ),
+            NUMBER to Line("12,34,567", "12,34,567", "1,234,567"),
             STREAM_LIVE to Line("Live", "लाइव", "Live"),
             STREAM_WATCHING_ONE to Line("1 dekh raha hai", "1 देख रहा है", "1 watching"),
             STREAM_WATCHING_COUNT to Line("{count} dekh rahe hain", "{count} देख रहे हैं", "{count} watching"),
@@ -259,6 +264,7 @@ public object P63Words {
                     "{name}’s story, taken down: {time}.",
                 ),
             STREAM_A11Y_REACTION to Line("{symbol} {count} baar", "{symbol} {count} बार", "{count} times {symbol}"),
+            STREAM_A11Y_REACTION_ONE to Line("{symbol} ek baar", "{symbol} एक बार", "{symbol} once"),
             MESSAGE_SET to
                 Line("{date}, {time} par set kiya gaya", "{date}, {time} पर सेट किया गया", "Set at {time}, {date}"),
             MESSAGE_ITSELF to

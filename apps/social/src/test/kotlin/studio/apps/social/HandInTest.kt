@@ -48,12 +48,15 @@ internal class HandInTest {
     @After
     fun back() = RuntimeEnvironment.setFontScale(before)
 
+    /** The way in which the story asks. */
+    private var way: Pair<Presentation, String?> = Presentation.TOOL to "search"
+
     private fun ask(
         prompt: String,
         target: Target,
     ) = InteractionDef(
-        Presentation.TOOL,
-        "search",
+        way.first,
+        way.second,
         Resolution.RETRY,
         prompt,
         null,
@@ -150,6 +153,25 @@ internal class HandInTest {
             handIn()
             waits(null)
         }
+
+    @Test
+    fun asAnActAndWithAToolThatLiesAsideHeHandsItInTheSameWay() {
+        for (other in listOf(Presentation.ACTION to null, Presentation.TOOL to "clock")) {
+            way = other
+            asked(PostTarget("home")) {
+                follow(pond, row(HOME))
+                handIn()
+                waits(null)
+            }
+            asked(CommentTarget("asks")) {
+                follow(pond, row(HOME))
+                assertTrue(checkNotNull(deed(ASKS))())
+                settle()
+                means()
+                waits(null)
+            }
+        }
+    }
 
     /** The page still lies open from the first question. The word on it belongs to the second one now. */
     @Test

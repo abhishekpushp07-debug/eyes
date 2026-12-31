@@ -161,8 +161,6 @@ internal class ChannelReading(
                 blocks[at] in setOf(null, block)
         }
 
-    private val Op.leavesARow get() = this is Op.Say || this is Op.Sys || this is Op.Narrate
-
     private fun thread(id: ThreadId): ThreadDef? =
         input.source.cast.threads
             .find { it.id == id }
@@ -191,3 +189,6 @@ internal class ChannelReading(
         val open = found + ThreadKind.CHAT + ThreadKind.SMS
     }
 }
+
+/** With the first of them a conversation has a place among the chats. */
+internal val Op.leavesARow: Boolean get() = this is Op.Say || this is Op.Sys || this is Op.Narrate

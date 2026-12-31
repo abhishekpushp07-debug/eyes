@@ -1,30 +1,37 @@
 # What the platform can do. The phase that builds a thing changes its number to "ready". A kind that is not here is new.
+# ANSWER is a form of docs/bindings/targets.md. It has a word for each way of asking: first for a tool, then behind the plain words for
+# a search and for an action. "ready" and the test in which a hand gives it so on a screen, "waits" and the pocket or phase that brings
+# the hand, or "no" where nobody plans one. The last column is what a writer does instead. On a card he touches the option itself.
+# A tool of PROMPT that takes only some of the answers names them in one more column, as VisibleToolOptions.kt of the engine does.
+# A row with (photo) speaks of a picture that a chat or the gallery shows. The row without it then speaks of every other thing.
+# (chat photo) is one that a message brings to a phone without a gallery. Its row goes, and with it the word, when
+# ui/phone/src/main/kotlin/studio/ui/phone/media/PictureReading.kt of S06 is in: from then on the chat tells the story of the panel.
 PROMPT	action	ready	a button on the thing itself
-PROMPT	bench	ready	the sound bench
+PROMPT	bench	ready	the sound bench	file heard hotspot moment recording side time
 PROMPT	card	ready	a question on a card
-PROMPT	case	ready	a sentence and the papers that carry it
-PROMPT	chain	ready	papers laid in their order
-PROMPT	channel	ready	choose the way a word is told
+PROMPT	case	ready	a sentence and the papers that carry it	against file info line message phrase pin row set
+PROMPT	chain	ready	papers laid in their order	against file line message phrase pin row sequence set thread
+PROMPT	channel	ready	choose the way a word is told	contact thread
 PROMPT	clock	ready	set the clock
 PROMPT	compare	ready	two things side by side
-PROMPT	cross	ready	a statement against a paper
+PROMPT	cross	ready	a statement against a paper	against file line message phrase pin row sequence set thread
 PROMPT	devices	ready	the page of open devices
 PROMPT	dialog	ready	a window that asks
 PROMPT	envelope	ready	a sealed envelope
-PROMPT	exhibit	ready	a paper laid on the table of a hearing
+PROMPT	exhibit	ready	a paper laid on the table of a hearing	against file line message phrase pin row sequence set thread
 PROMPT	field	65	orders on the plan
-PROMPT	film	ready	a place or a moment in a film
-PROMPT	leak	ready	who passed it on
+PROMPT	film	ready	a place or a moment in a film	camera hotspot moment sequence span stretch thing
+PROMPT	leak	ready	who passed it on	contact message
 PROMPT	night	ready	a thought kept for the night
 PROMPT	objection	ready	an objection in a hearing
-PROMPT	place	ready	a question that is answered in a room
+PROMPT	place	ready	a question that is answered in a room	hotspot length set spot
 PROMPT	plea	70	a paper to sign or to refuse
 PROMPT	proof	ready	show a paper
 PROMPT	reply	ready	an answer in a chat
 PROMPT	search	ready	search the phone
 PROMPT	statement	71	a statement to put together and sign
 PROMPT	timeline	67	the board of a night
-PROMPT	unlock	ready	a lock to open
+PROMPT	unlock	ready	a lock to open	text
 PROMPT	words	71	a written answer to put together
 SCREEN	calls	64	the call app
 SCREEN	casefile	ready	the case file
@@ -105,3 +112,43 @@ NOTE	seen	29	when a message was read
 NOTE	silence	64	what silence means
 NOTE	ticks	29	the ticks beside a message
 TABLE	log	ready	a paper with rows of times
+ANSWER	against	ready MiniToolsTest	proof laid against a claim	no	no	ask it with a tool that lays proof, as cross
+ANSWER	apart	ready MachineSurfaceTest	two papers that are not from one hand	no	no	ask it with tool = "compare"
+ANSWER	app	ready HomeAnswerTest	an app that he touches	ready HomeAnswerTest	ready HomeAnswerTest
+ANSWER	camera	ready CameraAnswerTest	a camera of a wall	no	no	ask it with tool = "film"
+ANSWER	clauses	waits P71.22	a paper of sentences that he signs	no	no	leave tool and targets out, and he answers from the list
+ANSWER	comment	ready HandInTest	a comment that he hands in	ready HandInTest	ready HandInTest
+ANSWER	contact	ready LeakPluginTest	a person that he points at	no	no	ask it with tool = "leak"
+ANSWER	control	waits 58	a recorder that he stops himself	waits 58	waits 58	write app(..) with the app of the recorder, which he touches
+ANSWER	detail	ready PictureAnswerTest	one line of the panel about a picture	ready PictureAnswerTest	ready PictureAnswerTest
+ANSWER	details	no	the panel about a thing	no	no	write details(file(..)) with the name of a photo that a chat or the gallery shows, and ask it with present = "action"
+ANSWER	details(chat photo)	no	the panel about a photo that only a chat shows	no	waits P66.04	write file(..) with its name, or give the title an app of kind = "photos"
+ANSWER	details(photo)	no	the panel about a photo	no	ready PhotoDetailsTest	ask it with present = "action", or write detail(..), one line of that panel
+ANSWER	file	ready TableTest	a file that he hands in	waits P66.04	waits P66.04	ask it with tool = "search" for line(..) or row(..). An action hears file(..) of a photo that a chat or the gallery shows, by the name of its picture
+ANSWER	file(photo)	ready TableTest	a photo that he hands in, or whose panel he opens	waits P66.04	ready PhotoDetailsTest	ask it with present = "action", or write detail(..), one line of its panel
+ANSWER	heard	ready BenchPluginTest	a place in a recording	no	no	ask it with tool = "bench"
+ANSWER	hotspot	ready MiniToolsTest	a place in a picture	waits P66.04	ready InstalledRegionsTest	ask it with present = "action" or with tool = "compare"
+ANSWER	info	ready GroupAnswerTest	a row of an info page	ready GroupAnswerTest	ready GroupAnswerTest
+ANSWER	length	ready PlacePluginTest	a length in a room	no	no	ask it with tool = "place"
+ANSWER	line	ready PaperAnswerTest	a line of a paper	ready PaperAnswerTest	ready PaperAnswerTest
+ANSWER	message	ready MessageAnswerTest	a message that he hands in	ready MessageAnswerTest	ready MessageAnswerTest
+ANSWER	moment	ready FilmAnswerTest	a moment of a film	no	no	ask it with tool = "film"
+ANSWER	nothing	ready SilenceWalkTest	he says or sends nothing	ready SilenceWalkTest	ready SilenceWalkTest
+ANSWER	order	waits P65.23	who stands where in a scene outside	no	no	ask it with tool = "field", which shows its list until then
+ANSWER	paper	ready LayerSurfaceTest	a dent, a layer or a black bar of a paper	no	no	ask it with tool = "compare"
+ANSWER	phrase	waits 63	words inside a message or a line	waits 63	waits 63	write message(..), line(..) or row(..), and he hands in all of it
+ANSWER	pin	ready MiniToolsTest	a pin that he shows	waits P66.04	waits P66.04	ask it with present = "proof", or write message(..) or line(..), what the pin was made of
+ANSWER	post	ready HandInTest	a post that he hands in	ready HandInTest	ready HandInTest
+ANSWER	recording	ready BenchPluginTest	another recording	no	no	ask it with tool = "bench"
+ANSWER	row	ready PaperAnswerTest	a row of a log	ready PaperAnswerTest	ready PaperAnswerTest
+ANSWER	same	ready PaperReaderTest	two papers from one hand	no	no	ask it with tool = "compare"
+ANSWER	sequence	ready MiniToolsTest	things in their order	no	no	ask it with a tool that lays several things, as cross
+ANSWER	set	ready ChainRowTest	several things in any order	no	no	ask it with a tool that lays several things, as cross
+ANSWER	side	ready BenchPluginTest	a side of a recording	no	no	ask it with tool = "bench"
+ANSWER	span	ready LaneSlideTest	a stretch of the story's time	no	no	ask it with tool = "film"
+ANSWER	spot	ready PlaceA11yTest	a thing in a room	no	no	ask it with tool = "place"
+ANSWER	stretch	ready FilmAnswerTest	a stretch of a film	no	no	ask it with tool = "film"
+ANSWER	text	ready UnlockPluginTest	words that he types	ready SearchWordTest	no	ask it with tool = "search"
+ANSWER	thing	ready FilmAnswerTest	a thing in a film	no	no	ask it with tool = "film"
+ANSWER	thread	ready ChannelSheetTest	a chat that he chooses	no	ready CoveredHeaderTest	write message(..) with a line of that chat
+ANSWER	time	ready ClockDeliveryTest	a time of day	ready PaperAnswerTest	no	ask it with tool = "clock"

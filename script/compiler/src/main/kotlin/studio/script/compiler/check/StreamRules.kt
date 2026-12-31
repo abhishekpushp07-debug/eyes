@@ -2,18 +2,49 @@ package studio.script.compiler.check
 
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.script.model.StreamDef
 import studio.script.model.StreamTable
 import studio.script.model.ir.Op
 import studio.script.model.story.StoryLine
+import studio.script.model.words.P63Words
 
 /** A broadcast opens with a notice of its own app, and whatever its block names must be seen before it is over. */
 internal object StreamRules : SeasonCheck {
+    private const val FIRST = 1
+
     override fun check(input: SeasonInput): List<Problem> {
         val lines = SeasonLines(input)
+        val words = StreamCounts.words(input)
         return input.episodes.mapNotNull { it.tables.of(StreamTable.TABLE) }.flatMap { table ->
-            table.faults("stream", table.value.stream, ProblemCode.BIND_STREAM_CUE) { Broadcast(it, lines).fault() }
+            val streams = table.value.stream
+            val faults = table.faults("stream", streams, ProblemCode.BIND_STREAM_CUE) { Broadcast(it, lines).fault() }
+            faults +
+                table
+                    .faults("stream", streams, ProblemCode.BIND_STREAM_CUE) { uncounted(it, lines, words) }
+                    .map { it.copy(severity = Severity.WARNING) }
         }
+    }
+
+    /** A part of a line begins with a number, and the phone names none: this story says "watching" in words of its own. */
+    private fun uncounted(
+        stream: StreamDef,
+        lines: SeasonLines,
+        words: StreamWords,
+    ): Fault? {
+        val told = stream.counts + StreamCounts.found(stream, lines, words)
+        if (told.any { it.viewers != null }) return null
+        for (line in StreamCounts.read(stream)) {
+            val parts = lines.op(line).numbered().flatMap { (beat, text) -> text.split(" · ").map { beat to it } }
+            val (beat, part) = parts.find { (_, text) -> StreamWords.begins(text) != null } ?: continue
+            val known = words.viewers.joinToString(" or ") { "\"$it\"" }
+            val says = "\"$part\" on ${lines.number(line)} is no number of viewers for the phone, which says $known"
+            val where = if (beat == FIRST) "" else "beat = $beat, "
+            val counts = "counts = [{ at = that line, ${where}viewers = ${StreamWords.begins(part)} }]"
+            val own = "or your own word as ${P63Words.STREAM_WATCHING_COUNT} in lexicon.toml"
+            return Fault("open", "$says. If so many watch, write $counts, $own")
+        }
+        return null
     }
 }
 

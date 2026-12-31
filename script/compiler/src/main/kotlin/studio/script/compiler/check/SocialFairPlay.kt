@@ -174,22 +174,24 @@ private class FeedQuestion(
      * everybody while he is still asked is in time.
      */
     private fun need(leaf: Target): Pair<Target, Need>? {
-        val words = words(leaf)
-        val things =
-            when {
-                words != null -> feed.saying(words, episode.sources.refs[pc])
-                leaf is Target.Pin -> feed.shownBy(leaf.id)
-                else -> feed.things(leaf, place)
-            }
-        if (things.isNotEmpty()) {
-            val pins = if (leaf is Target.Pin) setOf(leaf.id) else feed.pins(things)
-            return leaf to Need(things, pins.map(Fact::Held))
-        }
+        val (things, ways) = shown(leaf)
+        if (things.isNotEmpty()) return leaf to Need(things, ways)
         val from = feed.brought(leaf, place)
         val sure = from.filter { it.guard == null || it.guard == pack.guard(pc) }
         val waits = sure.any { it.place.episode == place.episode && it.place.op in open }
         return if (from.isEmpty() || waits) null else leaf to Need(emptyList(), from.map { it.fact })
     }
+
+    /** What shows it and can be gone by now, and what gives it to him all the same. */
+    private fun shown(leaf: Target): Pair<List<FeedThing>, List<Fact>> {
+        val (things, ways) =
+            words(leaf)?.let { feed.saying(it, episode.sources.refs[pc]) }
+                ?: (feed.things(leaf) to emptyList())
+        val pins = if (leaf is Target.Pin) setOf(leaf.id) else feed.pins(things)
+        return things to pins.map(Fact::Held) + ways
+    }
+
+    private fun FeedThings.things(leaf: Target) = if (leaf is Target.Pin) shownBy(leaf.id) else things(leaf, place)
 
     /** What he has to know for an answer that he types or takes from a list. Null when he hands something in. */
     private fun words(leaf: Target): String? =

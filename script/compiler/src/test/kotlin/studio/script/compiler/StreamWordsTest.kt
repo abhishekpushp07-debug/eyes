@@ -18,8 +18,9 @@ internal class StreamWordsTest {
         assertNull(words.countIn("watching 12 doors"))
         assertNull(words.countIn("12 watchings"))
         assertNull(words.countIn("99999999999999999999 watching"), "a number nobody can show")
-        assertEquals(7, StreamWords(viewers = "zuschauer").countIn("7 Zuschauer"))
-        assertNull(StreamWords(viewers = "zuschauer").countIn("7 watching"))
+        val german = StreamWords(viewers = listOf("zuschauer"))
+        assertEquals(7, german.countIn("7 Zuschauer"))
+        assertNull(german.countIn("7 watching"))
     }
 
     @Test
@@ -35,7 +36,7 @@ internal class StreamWordsTest {
 
     @Test
     fun aVowelSignIsAPartOfItsWord() {
-        val hindi = StreamWords(viewers = "लोग", chat = "बात")
+        val hindi = StreamWords(viewers = listOf("लोग"), chat = listOf("बात"))
         assertEquals(7, hindi.countIn("7 लोग देख रहे हैं"))
         assertNull(hindi.countIn("7 लोगों को नोटिस गया"))
         assertEquals("🎈", hindi.symbolsIn("बात: 🎈"))
@@ -48,7 +49,7 @@ internal class StreamWordsTest {
         assertEquals("🎈🎈", words.symbolsIn("the chat: 🎈🎈"))
         assertEquals("❤️ 👍🏽", words.symbolsIn("The chat fills up · \"❤️ 👍🏽\" · nobody leaves"))
         assertEquals("🎈", words.symbolsIn("Chat: 🎈"), "The word may begin the line")
-        assertEquals("🎈", StreamWords(chat = "Publikum").symbolsIn("das PUBLIKUM: 🎈"))
+        assertEquals("🎈", StreamWords(chat = listOf("Publikum")).symbolsIn("das PUBLIKUM: 🎈"))
         assertEquals("👩\u200D🚒", words.symbolsIn("the chat: 👩\u200D🚒"), "Two signs that are one picture")
         assertNull(words.symbolsIn("🎈 before the chat"))
         assertNull(words.symbolsIn("they chatter 🎈"))

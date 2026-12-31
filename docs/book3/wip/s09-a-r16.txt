@@ -24,13 +24,31 @@ GREEN | 06 on an evening without a post of its own the phone finds what ended la
 GREEN | 07 what was taken down in the room still stands there | 
 GREEN | 07 the room has the name of the page where the first word was | 
 GREEN | 07 the later minute wins and not the later line | 
-RED | 07 a cue with symbols alone takes the number away | StreamSelectorTest.halfALineShowsItsBeatsAndNothingElse: java.lang.AssertionError: expected:<Live(open=StoryLine(season=s, episode=1, pc=3), app=live, viewers=1204, caption=[The gate opens, the chat: ðŸ
+RED | 07 a cue with symbols alone takes the number away | StreamSelectorTest.halfALineShowsItsBeatsAndNothingElse: java.lang.AssertionError: expected:<Live(open=StoryLine(season=s, episode=1, pc=3), app=live, viewers=1204, caption=[The gate opens, the chat: 
 RED | 07 the end of the evening is that of the view | SocialPhonesTest.theRoomIsTheOneOfThePhoneInHand: java.lang.AssertionError: expected:<(90, [Whose light is it?, Come down])> but was:<(null, [Whose light is it?, Come down])>; StreamSelectorTest.onlyThePlac
 GREEN | 07 a scene without a clock does not count | 
-== round 2, the unnoticed ones against the new tests; stopped by hand, what is not listed did NOT run
+== round 2, the unnoticed ones against the new tests; stopped by hand, the other 13 ran in round 3
 RED | 02 two pages of an evening lie one after the other and not in the order of the evening | SocialReaderTest.twoPagesAreOneEveningAndAChangeStaysOnItsOwn: java.lang.AssertionError: expected:<[Since when?]> but was:<[]>
 RED | 02 a comment without a name has none at all | SocialFeedTest.twoEpisodesMakeOneFeedNewestFirst: java.lang.AssertionError: a list with two of one name stops the phone expected:<[where, line-2-1]> but was:<[where, ]>
 RED | 02 a change on one page takes the words from another | SocialReaderTest.twoPagesAreOneEveningAndAChangeStaysOnItsOwn: java.lang.AssertionError: expected:<[Home by nine, The boat is back, Last winter]> but was:<[The boat is back, The boat is gone, Last wi
 RED | 03 who watches this very minute is missing | SocialFeedTest.aNumberStandsFromItsMinuteOn: java.lang.AssertionError: in its own minute expected:<[bo]> but was:<[]>
 RED | 03 of two empty rings the older one stands first | StoryLifeTest.theOneThatIsAboutToGoStandsFirstAndTheEmptyOnesLast: java.lang.AssertionError: the one that has just gone out first expected:<[sleeve, lamp]> but was:<[lamp, sleeve]>
 RED | 03 of two empty rings the older one stands first | StoryLifeTest.theOneThatIsAboutToGoStandsFirstAndTheEmptyOnesLast: java.lang.AssertionError: the one that has just gone out first expected:<[sleeve, lamp]> but was:<[lamp, sleeve]>
+== round 3, the 13 that were still open, on 292fb7742 with the tests of today; two of them needed a new one
+GREEN | 03 what he kept is known by its own pins | 
+RED | 04 in the morning nobody of last night has a page | SocialReaderTest.whoWroteOnlyLastNightStillHasHisPageThisMorning: java.lang.AssertionError: expected:<Boats and weather> but was:<null>
+RED | 04 who only comments has no page | SocialAccountTest.whoHasSaidNothingYetHasNoPageAndGivesNothingAway: java.lang.AssertionError: a comment is a word expected:<Nobody has heard of him> but was:<null>
+RED | 04 the picture is the first one for ever | SocialAccountTest.theLastEpisodeSaysWhatStandsUnderTheName: java.lang.AssertionError: expected:<AccountView(about=Early trains, picture=dawn, followers=12)> but was:<AccountView(about=Early t
+RED | 05 new words take a picture away | WordingTest.newWordsWithoutARowPassAPictureBy: java.lang.AssertionError: words cannot take the place of a picture expected: kotlinx.collections.immutable.implementations.immutableList.SmallPersiste
+RED | 05 a change without a minute has the minute of the one before | WordingTest.aChangeWithoutAMinuteHasNone: java.lang.AssertionError: expected:<(Home all night, null)> but was:<(Home all night, StoryInstant(epochMinute=30002383))>
+GREEN | 05 two lines that read alike are one | 
+RED | 06 his own words are not found by his name | SocialSearchTest.aWriterATagAndTheWordsOfAReelAreWaysToo: java.lang.AssertionError: his own name is one like the others expected:<[On my way]> but was:<[]>
+RED | 06 on an evening without a post of its own the phone finds what ended last night | SocialMorningTest.theSearchOfThePhoneFindsNothingThatEndedInTheNight: java.lang.AssertionError: 08:10 expected:<0> but was:<1>
+RED | 07 what was taken down in the room still stands there | SocialRoomTest.whatIsTakenDownWhileItRunsStandsThereWithoutItsWords: java.lang.AssertionError: expected:<[null]> but was:<[Text(text=I know that key)]>
+RED | 07 the room has the name of the page where the first word was | SocialRoomTest.theRoomIsNamedAfterThePageThatWroteLast: java.lang.AssertionError: expected:<[, Ann, Bo]> but was:<[, Ann, Ann]>
+RED | 07 the later minute wins and not the later line | StreamSelectorTest.theOneThatWasOpenedLastIsOnAlsoAtAnEarlierMinute: java.lang.AssertionError: expected:<Live(open=StoryLine(season=s, episode=1, pc=6), app=live, viewers=null, caption
+GREEN | 07 a scene without a clock does not count | 
+RED | 05 two lines that read alike are one | StandingTest.ofTwoLinesThatReadAlikeOnlyTheChangedOneIsGone: java.lang.AssertionError: line 1 was changed expected:<2> but was:<1>
+== green and no hole, by reading
+03 kept by its own pins: both ways ask the same list of wordings for the same pins (SocialFold.kt, kept and held).
+07 a scene without a clock: the engine gives such a scene the running minute (vm/OpsDeliver.kt, scene), so none is without one.

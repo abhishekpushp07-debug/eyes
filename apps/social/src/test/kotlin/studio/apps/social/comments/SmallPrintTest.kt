@@ -120,6 +120,17 @@ internal class SmallPrintTest {
             assertFalse(PostSamples.BEFORE in said())
         }
 
+    /** The words of a comment are one label for the ear. For the eye the day has a line of its own. */
+    @Test
+    fun aCommentOfAnotherDayShowsItsDay() {
+        val dated = PostSamples.plain.run { copy(id = "dated", by = by.copy(day = "Today")) }
+        opened(persistentListOf(PostSamples.plain, dated)) {
+            val (plain, day) =
+                listOf("Ben, 23:49", "Ben, 23:49 · Today").map { node("$it. ${PostSamples.WORDS}").boundsInRoot.height }
+            assertTrue(day > plain, "$day is not higher than $plain")
+        }
+    }
+
     /** What does nothing does not look as if it did. Where words were changed the sign stands beside the change, and there is only one. */
     @Test
     fun whatAnswersATouchShowsIt() {

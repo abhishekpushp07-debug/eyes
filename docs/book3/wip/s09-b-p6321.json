@@ -1,0 +1,113 @@
+{
+ "where": {
+  "NextMorningAnswerTest": ":engine:test",
+  "LastNightsPageTest": ":sim:test"
+ },
+ "breaks": [
+  [
+   "engine/src/main/kotlin/studio/engine/social/Attend.kt",
+   "feedSource(app, past).feed().things().any",
+   "feedSource(app, Social.Past.None).feed().things().any",
+   "63.21 the page of the hand begins empty every morning",
+   "NextMorningAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Attend.kt",
+   "(past.episodes + this).mapNotNull",
+   "listOf(this).mapNotNull",
+   "63.21 what last night alone has named is believed unseen",
+   "NextMorningAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Attend.kt",
+   "return !named || apps.any",
+   "return apps.any",
+   "63.21 a name that nobody has given is missing, without a word",
+   "NextMorningAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+   "rows, step.world, past)",
+   "rows, step.world, Social.Past.None)",
+   "63.21 the robot forgets last night at its first step",
+   "NextMorningAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+   "rows, step.world, past)",
+   "rows, step.world, Social.Past.None)",
+   "63.21 the same in a whole season of the robot",
+   "LastNightsPageTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+   "before?.run { past.episodes + view }",
+   "before?.run { past.episodes }",
+   "63.21 the evening that has just ended is no past",
+   "NextMorningAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+   "before?.run { past.episodes + view }",
+   "before?.run { listOf(view) }",
+   "63.21 the robot knows only the last evening and none before it",
+   "NextMorningAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+   "evenings.filter { it.raw.episode.season == start.episode.season }",
+   "evenings",
+   "63.21 posts of another season stand on the page of the robot",
+   "NextMorningAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+   "is PostTarget -> view.standsOnPage(target.id, past)",
+   "is PostTarget -> view.standsOnPage(target.id, Social.Past.None)",
+   "63.21 the robot has no post of last night",
+   "NextMorningAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+   "is CommentTarget -> view.standsOnPage(target.id, past)",
+   "is CommentTarget -> view.standsOnPage(target.id, Social.Past.None)",
+   "63.21 the robot has no comment under a post of last night",
+   "NextMorningAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionPast.kt",
+   "if (actor.state.value.playback == frame.playback) read = frame.playback to Social.Past(it)",
+   "if (false) read = frame.playback to Social.Past(it)",
+   "63.21 the page never tells the hand what it has read",
+   "NextMorningAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionPast.kt",
+   "if (actor.state.value.playback == frame.playback) read =",
+   "read =",
+   "63.21 an evening that went while it was read leaves its past",
+   "NextMorningAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionPast.kt",
+   "read?.takeIf { it.first == frame.playback }?.second",
+   "read?.second",
+   "63.21 the past of another run is believed in this one",
+   "NextMorningAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt",
+   "is PostTarget -> {\n            frame.view.standsOnPage(target.id, past.read(frame))",
+   "is PostTarget -> {\n            frame.view.standsOnPage(target.id, studio.engine.social.Social.Past.None)",
+   "63.21 the phone takes no post of last night",
+   "NextMorningAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt",
+   "is CommentTarget -> {\n            frame.view.standsOnPage(target.id, past.read(frame))",
+   "is CommentTarget -> {\n            frame.view.standsOnPage(target.id, studio.engine.social.Social.Past.None)",
+   "63.21 the phone takes no comment of last night",
+   "NextMorningAnswerTest"
+  ]
+ ]
+}

@@ -2,8 +2,9 @@ package studio.script.compiler.check
 
 import studio.kernel.Problem
 import studio.kernel.Severity
-import studio.kernel.ThreadId
 import studio.script.compiler.bind.invalid
+import studio.script.compiler.report.Asking
+import studio.script.compiler.report.head
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Presentation
@@ -19,36 +20,35 @@ internal object ActionCheck : SeasonCheck {
 
     /** The same as what keeps a release from being built. */
     fun stops(tree: SeasonTree): List<Problem> {
-        val kinds = tree.cast.threads.associate { it.id to it.kind }
+        val unopened = unopened(tree)
         return tree.episodes.flatMap { episode ->
             val bound = episode.bindings.overrides
             bound.choices.values
                 .filter { it.present == Presentation.ACTION }
                 .filter { choice ->
-                    choice.item.options.none {
-                        bound.targets[it.ref].orEmpty().any { target ->
-                            isThing(target, kinds)
-                        }
+                    choice.item.options.none { option ->
+                        bound.targets[option.ref].orEmpty().any { isThing(it, unopened) }
                     }
                 }.map { invalid(it.block.ref, NOTHING) }
         }
     }
 
     /**
-     * Words and a minute are typed into a tool. In the phone there is nothing to press that says them. A conversation has a
-     * row to press, and a group a page to read, but not every kind: an old one lies in a file, and a call is no chat.
+     * What a tool alone takes is no thing to touch: words, a minute, a place in a film. `abilities.tsv` says so in the rows ANSWER,
+     * and of a hand that is still to come [AnswerHands] speaks. A conversation has a row to press, and a group a page to read,
+     * but not every kind, see [unopened].
      */
     private fun isThing(
         target: Target,
-        kinds: Map<ThreadId, ThreadKind>,
-    ): Boolean =
-        when (target) {
-            is Target.Text, is Target.Time -> false
-            is Target.Thread -> kinds[target.id] !in UNOPENED
-            else -> true
-        }
+        unopened: Set<String>,
+    ): Boolean = if (target is Target.Thread) target.id.value !in unopened else Asking.ACTION.plans(target.head)
 
-    /** All others answer when the player opens them (RouteHost), or reads the page of the group to its end. */
+    /** An old conversation lies in a file, and a call is no chat. All others answer when the player opens them (RouteHost). */
+    fun unopened(tree: SeasonTree): Set<String> =
+        tree.cast.threads
+            .filter { it.kind in UNOPENED }
+            .mapTo(mutableSetOf()) { it.id.value }
+
     private val UNOPENED = setOf(ThreadKind.ARCHIVE, ThreadKind.APP, ThreadKind.CALL)
 
     private const val NOTHING =

@@ -21,7 +21,6 @@ import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import studio.script.model.ir.Target
 import studio.script.model.story.TrailStep
 import studio.script.model.words.P54Words
 import studio.surfaces.answer.Asked
@@ -42,28 +41,32 @@ internal fun TrailBar(
     state: WallState,
     look: WallLook,
     asked: Asked,
-    give: ((Target) -> Unit)?,
+    answers: WallAnswers,
 ) {
     val out = state.walk.now is Way.Out
     val walks =
         state.wall.feeds
             .any { it.exits.isNotEmpty() }
-    val answer = state.walk.trail.answer
+    val way = state.walk.trail.answer
+    val answer = answers.camera(state)
     Row(
         Modifier.fillMaxWidth().heightIn(min = if (walks) HIGH.dp else NONE.dp),
         Arrangement.spacedBy(GAP.dp),
         Alignment.CenterVertically,
     ) {
-        if (answer == null && !out) {
-            Text(state.wall.said(), style = Studio.type.meta, color = Studio.colors.onSurfaceMedium)
+        if (way == null && !out) {
+            val room = Modifier.weight(ALL, fill = false)
+            Text(state.wall.said(), room, style = Studio.type.meta, color = Studio.colors.onSurfaceMedium)
         } else {
             Trail(state, look, Modifier.weight(ALL))
         }
         if (answer == null || out) return@Row
-        Pressable(state.walk::back, description = Studio.lexicon.text(P54Words.TRAIL_BACK)) {
-            Icon(Icons.Reply, null, tint = Studio.colors.onSurfaceMedium)
+        if (way != null) {
+            Pressable(state.walk::back, description = Studio.lexicon.text(P54Words.TRAIL_BACK)) {
+                Icon(Icons.Reply, null, tint = Studio.colors.onSurfaceMedium)
+            }
         }
-        if (give == null) return@Row
+        val give = answers.give ?: return@Row
         HeldAnswer(Studio.lexicon.text(P54Words.GIVE), answer, asked, Modifier.widthIn(max = GIVING.dp), give)
     }
 }

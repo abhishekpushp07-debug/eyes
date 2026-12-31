@@ -8,6 +8,7 @@ import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
 
 private const val ONE = 1L
+private const val END = 1
 private const val GAP = " "
 private const val STOPS = ".!?…।"
 
@@ -25,7 +26,32 @@ internal class SocialWords(
         count: Long,
         one: String,
         many: String,
-    ): String = if (count == ONE) lexicon.text(one) else lexicon.text(many, "count" to count.toString())
+    ): String = if (count == ONE) lexicon.text(one) else lexicon.text(many, "count" to grouped(count))
+
+    /** As this language parts a long number: the title's own example of one shows the sign and how many digits stand between two. */
+    private fun grouped(count: Long): String {
+        val digits = count.toString()
+        val example = lexicon.text(P63Words.NUMBER)
+        val sign = example.find { !it.isDigit() }?.toString() ?: return digits
+        val parts = example.split(sign)
+        val last = parts.last().length
+        val head = digits.dropLast(last)
+        if ("" in parts || head.isEmpty()) return digits
+        // The first group of an example may be a short one, so it says nothing.
+        val above =
+            parts
+                .drop(END)
+                .dropLast(END)
+                .lastOrNull()
+                ?.length ?: last
+        val groups =
+            head
+                .reversed()
+                .chunked(above)
+                .map(String::reversed)
+                .reversed()
+        return (groups + digits.takeLast(last)).joinToString(sign)
+    }
 
     /** Two facts of one line. */
     fun joined(

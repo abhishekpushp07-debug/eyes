@@ -57,6 +57,17 @@ class PictureAnswerTest {
         }
 
     @Test
+    fun soItDoesAsAnActAndWithAToolThatLiesAside() {
+        for ((present, tool) in listOf(Presentation.ACTION to null, Presentation.TOOL to "clock")) {
+            asked(present, tool) { view, session, time ->
+                view.confirm("Rear camera")
+                time.advanceUntilIdle()
+                assertNull(session.state.value.interaction, "$present $tool")
+            }
+        }
+    }
+
+    @Test
     fun aLineNobodyNamedIsSaidInTheWindowOfThePictureAndTheQuestionStays() =
         asked { view, session, _ ->
             val question = assertNotNull(session.state.value.interaction).index
@@ -72,11 +83,15 @@ class PictureAnswerTest {
             assertTrue(picture().isShowing)
         }
 
-    private fun asked(check: (ComposeView, TitleSession, MediaSession) -> Unit) {
+    private fun asked(
+        present: Presentation = Presentation.TOOL,
+        tool: String? = "search",
+        check: (ComposeView, TitleSession, MediaSession) -> Unit,
+    ) {
         val details = PictureDetails(StoryClock(1438), StoryClock(1), "Rear camera")
         val plain = episode.pictureAction("wide", StoryClock(2), details)
         val right = OptionDef("The camera", result = ChoiceResult.RIGHT, targets = listOf(DetailTarget(wide, "device")))
-        val asked = InteractionDef(Presentation.TOOL, "search", Resolution.RETRY, "Whose?", null, listOf(right))
+        val asked = InteractionDef(present, tool, Resolution.RETRY, "Whose?", null, listOf(right))
         val pack = EpisodePack(plain.header, plain.ops, listOf(asked)).withHashes()
         val host =
             episode.cast.threads

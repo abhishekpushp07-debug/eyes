@@ -59,9 +59,11 @@ internal class RoundEnd(
     fun through(season: CheckedSeason): Int = last.getValue(season.tree.season.id)
 
     /** A release passes what stood in finished chapters before it looked (decision 127). */
-    fun judged(season: CheckedSeason): List<Problem> {
+    fun judged(
+        season: CheckedSeason,
+        known: KnownFindings = KnownFindings(source),
+    ): List<Problem> {
         if (!release) return season.problems
-        val known = KnownFindings(source)
         return season.problems.flatMap { problem ->
             when {
                 season.tree.isLater(problem.ref) -> listOf(problem)
@@ -140,7 +142,8 @@ internal class RoundEnd(
          * What a draft may keep and a release may not: a message with a film that runs too long, and a question that nobody
          * can answer who did not keep the words from before a change.
          */
-        val HELD = setOf(ProblemCode.BIND_CLIP_INVALID, ProblemCode.STORY_ANSWER_CHANGED)
+        val HELD =
+            setOf(ProblemCode.BIND_CLIP_INVALID, ProblemCode.STORY_ANSWER_CHANGED, ProblemCode.STORY_ANSWER_WAITS)
 
         /** The script of an episode or its bindings. */
         val EPISODE = Regex("""(?:^|/)e(\d+)\.(?:story|bind\.toml)$""")

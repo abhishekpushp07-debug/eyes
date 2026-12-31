@@ -41,6 +41,7 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
+@Suppress("MagicNumber") // Two questions, and the second of them.
 internal class MessageAnswerTest {
     private val fixture = MediaSessionFixture()
 
@@ -145,6 +146,25 @@ internal class MessageAnswerTest {
         }
     }
 
+    /** A search, an act in the phone, or a tool that he has put aside: he hands it in the same way. */
+    @Test
+    fun whicheverWayHeIsAskedTheMessageIsHandedInWhereItStands() {
+        for ((present, tool) in listOf(Presentation.ACTION to null, Presentation.TOOL to "clock")) {
+            val pack = prompt(Target.Message(fixture.thread, LINE), present = present, tool = tool)
+            fixture.playing(pack).use { time ->
+                val graph = time.install(pack)
+                withMenu(graph, time) { view ->
+                    assertTrue(view.press(graph.host.lex.text(LexKeys.LIVE_MENU_USE)))
+                    view.settleChat(AFTER_DOUBLE_TAP)
+                    assertTrue(view.press(graph.host.lex.text(LexKeys.DECISION_CONFIRM)))
+                    time.advanceUntilIdle()
+                    assertTrue(time.director.state.value.view.ended, "$present $tool")
+                }
+                graph.host.close()
+            }
+        }
+    }
+
     /** Nobody tells him that his yes was lost, so it is not lost. */
     @Test
     fun aYesInAMomentWhenTheStoryDoesNotWaitCountsWhenItDoes() {
@@ -208,10 +228,12 @@ internal class MessageAnswerTest {
     private fun prompt(
         target: Target,
         questions: Int = 1,
+        present: Presentation = Presentation.TOOL,
+        tool: String? = "search",
     ): EpisodePack {
         val peer = fixture.cast.contacts.first { it.kind != ContactKind.ME }
         val option = OptionDef("Done", targets = listOf(target))
-        val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Find", null, listOf(option))
+        val ask = InteractionDef(present, tool, Resolution.COMMIT, "Find", null, listOf(option))
         val script =
             listOf(Op.Enter(fixture.context), Op.Say(peer.id, Body.Text(LINE))) + List(questions, Op::Ask) +
                 Op.Lock("", true)

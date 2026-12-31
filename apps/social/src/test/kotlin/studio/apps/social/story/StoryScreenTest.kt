@@ -30,6 +30,7 @@ import studio.apps.social.story.StorySamples.WORDS
 import studio.apps.social.story.StorySamples.card
 import studio.apps.social.story.StorySamples.gone
 import studio.apps.social.story.StorySamples.over
+import studio.apps.social.tree
 import studio.ui.kit.StudioTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -144,6 +145,7 @@ internal class StoryScreenTest {
             press("2 people watched")
             settle()
             assertTrue(listOf("23:50", "Kabir").all { it in said() })
+            assertTrue("Today" in tree(), "Ben came after midnight: ${tree()}")
         }
 
     @Test

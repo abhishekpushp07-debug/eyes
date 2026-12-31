@@ -1,0 +1,53 @@
+base f339ab1df · breaks of P63.29 by a stranger. Plans: s09-b-p6329.json, s09-b-p6329b.json, and five of mine (A to E). Run with s09-b-mutq.py, the last block with a copy that lays one test on top.
+== s09-b-p6329.json, on 6fa0fd434
+unbroken: ActionCheckTest 2 tests
+unbroken: AnswerRowsTest 11 tests
+unbroken: PhotoAnswerTest 2 tests
+RED | 158 a release is built although no hand can answer | AnswerRowsTest.aRetriedActionNeedsAnotherThingThanTheWrongOne: java.lang.AssertionError: expected:<(ERROR, Nobody can answer this action)> but was:<(WARNING, Nobody can answer this action)>; AnswerRows
+RED | 158 an action waits for a list that never comes | AnswerRowsTest.anActionNeverOpensAList: java.lang.AssertionError: resolve = "retry" expected:<[control(recorder-stop), phrase(message(tove, "The key"), "key")]> but was:<[]>; AnswerRowsTest.aRetriedAction
+RED | 145 a tool whose list lies open is refused all the same | AnswerRowsTest.whereTheListLiesOpenHeTouchesTheOptionItself: java.lang.AssertionError: expected:<[]> but was:<[Problem(code=STORY_ANSWER_WAITS, severity=ERROR, message=No hand can give control(..)
+RED | 145 a search is taken for any other tool | AnswerRowsTest.aDraftHearsOfItAtTheLineOfTheAnswerAndAReleaseStops: java.lang.AssertionError: expected:<(WARNING, No hand can give control(..) to a search yet, so write app(..) with the app of the recorder, whic
+RED | 158 a photo of the gallery is taken for a paper | PhotoAnswerTest.anActionHearsOfAPhotoAndOfNoPaper: java.lang.AssertionError: expected:<[file(gate), details(file(gate)), file(lamp), details( file( lamp ) ), line(keys, 2), detail(gate, made)]> but was
+RED | 158 a photo of a message is taken for a paper | PhotoAnswerTest.aSearchTakesNeitherYet: java.lang.AssertionError: expected:<[(WARNING, No hand can give file(..) of a photo to a search yet, so ask it with present = "action", or write detai; PhotoAnswerTes
+RED | 158 every paper is taken for a photo | PhotoAnswerTest.anActionHearsOfAPhotoAndOfNoPaper: java.lang.AssertionError: expected:<[file(gate), details(file(gate)), file(lamp), details( file( lamp ) ), line(keys, 2), detail(gate, made)]> but was
+RED | 158 the word does not say that it speaks of a photo | PhotoAnswerTest.aSearchTakesNeitherYet: java.lang.AssertionError: expected:<[(WARNING, No hand can give file(..) of a photo to a search yet, so ask it with present = "action", or write detai
+RED | 158 the panel about a file is not seen to be about a photo | PhotoAnswerTest.anActionHearsOfAPhotoAndOfNoPaper: java.lang.AssertionError: expected:<[file(gate), details(file(gate)), file(lamp), details( file( lamp ) ), line(keys, 2), detail(gate, made)]>
+RED | 158 a space inside the bracket makes a paper of a photo | PhotoAnswerTest.anActionHearsOfAPhotoAndOfNoPaper: java.lang.AssertionError: expected:<[file(gate), details(file(gate)), file(lamp), details( file( lamp ) ), line(keys, 2), detail(gate, made)]> bu
+RED | 158 the wrong thing alone is enough where he is asked again | AnswerRowsTest.anActionThatNobodyCanAnswerIsToldOnce: java.lang.AssertionError: expected:<[No hand can give text(..) to an action]> but was:<[]>; AnswerRowsTest.aRetriedActionNeedsAnotherThing
+RED | 158 an action that goes on after any answer wants the right one | AnswerRowsTest.anActionThatNobodyCanAnswerIsToldOnce: java.lang.AssertionError: One thing to touch is enough expected:<[]> but was:<[No hand can give text(..) to an action]>; AnswerRowsTes
+RED | merge: an old conversation is a hand for the right answer | ActionCheckTest.aDraftIsWarnedOfAnActionThatNamesNothingToTouch: java.lang.AssertionError: expected:<[(WARNING, e1.bind.toml, 2), (WARNING, e1.bind.toml, 15), (WARNING, e1.bind.toml, 26), (WARNI
+GREEN | merge: an old conversation is a thing to touch | 
+RED | 138 typed words are a thing to touch | ActionCheckTest.aDraftIsWarnedOfAnActionThatNamesNothingToTouch: java.lang.AssertionError: expected:<[(WARNING, e1.bind.toml, 2), (WARNING, e1.bind.toml, 15), (WARNING, e1.bind.toml, 26), (WARNING, e1.bind.toml, 34)
+RED | 138 one fault is told twice | AnswerRowsTest.anActionThatNobodyCanAnswerIsToldOnce: java.lang.AssertionError: expected:<[Nobody can answer this action]> but was:<[No hand can give text(..) to an action, No hand can give contact(..) to
+RED | 138 a hand that is still to come is passed over where another thing is there | AnswerRowsTest.theSameAnswerIsToldByTheWayOfAsking: java.lang.AssertionError: expected:<[No hand can give control(..) to an action yet]> but was:<[]>
+GREEN | 158 a picture on a card is taken for one that a chat shows. MAY STAY GREEN: no test has such a picture | 
+== A to E and s09-b-p6329b.json, on f339ab1df
+unbroken: ActionCheckTest,AnswerRowsTest,PhotoAnswerTest 17 tests
+unbroken: AnswerRowsTest 11 tests
+unbroken: PhotoAnswerTest 4 tests
+RED | A an old conversation is a hand for AnswerHands | ActionCheckTest.aDraftIsWarnedOfAnActionThatNamesNothingToTouch: java.lang.AssertionError: expected:<[(WARNING, e1.bind.toml, 2), (WARNING, e1.bind.toml, 15), (WARNING, e1.bind.toml, 26), (WARNING, e1.bin
+RED | B an old conversation is a thing to touch for both | ActionCheckTest.aDraftIsWarnedOfAnActionThatNamesNothingToTouch: java.lang.AssertionError: expected:<[(WARNING, e1.bind.toml, 2), (WARNING, e1.bind.toml, 15), (WARNING, e1.bind.toml, 26), (WARNING, e1.
+GREEN | C a call is a chat to open | 
+GREEN | D the feed of an app is a chat to open | 
+GREEN | E an old conversation is a thing for ActionCheck alone | 
+NO BUILD | 158 a photo that comes after the question is a yes for an action | error: unresolved reference 'id' on receiver of type 'Target'.
+RED | 158 a photo that comes into the gallery after the question is a yes | PhotoAnswerTest.aPhotoThatComesOnlyAfterTheQuestionIsNoHand: java.lang.AssertionError: file(lamp) expected:<[(WARNING, On every road this question can come before its answer: the pictu
+GREEN | 158 a photo that always lay in the gallery. MAY STAY GREEN: only one that he sends himself later shows it | 
+RED | 158 the panel in a chat alone is promised | PhotoAnswerTest.withoutAGalleryAPanelWaits: java.lang.AssertionError: expected:<[(WARNING, No hand can give details(..) of a photo that only a chat shows to an action yet, so write file(..) with
+RED | 158 the gallery does not have what a chat shows | PhotoAnswerTest.anActionHearsOfAPhotoAndOfNoPaper: java.lang.AssertionError: expected:<[file(gate), details(file(gate)), file(lamp), details( file( lamp ) ), line(keys, 2), detail(gate, made)]> but was
+RED | 158 a photo of a message is taken for a paper | PhotoAnswerTest.aSearchTakesNeitherYet: java.lang.AssertionError: expected:<[(WARNING, No hand can give file(..) of a photo to a search yet, so ask it with present = "action", or write detai; PhotoAnswerTes
+RED | 158 a photo has no row of its own | PhotoAnswerTest.aSearchTakesNeitherYet: java.lang.AssertionError: expected:<[(WARNING, No hand can give file(..) of a photo to a search yet, so ask it with present = "action", or write detai; PhotoAnswerTest.anActionHe
+RED | 158 file(..) of a photo that only a chat shows is refused | PhotoAnswerTest.withoutAGalleryAPanelWaits: java.lang.AssertionError: expected:<[]> but was:<[(WARNING, No hand can give file(..) to an action yet, so ask it with tool = "search" for line(..) or
+RED | 158 the word does not say of which photo it speaks | PhotoAnswerTest.aSearchTakesNeitherYet: java.lang.AssertionError: expected:<[(WARNING, No hand can give file(..) of a photo to a search yet, so ask it with present = "action", or write detai; PhotoAnsw
+RED | 158 no form of details(..) is planned at all | AnswerRowsTest.everyAnswerHasAWordForEachWayOfAsking: java.lang.AssertionError: Nobody plans a hand for details at all
+== GreenLightTest (new), on f339ab1df, last run
+unbroken: 2 tests. RED: B, C, D, and '158 a photo that comes after the question is a yes for an action' (placed with Presentation.PROOF, because B's own text does not build)
+== judged
+14 and E change nothing for the writer: AnswerHands says the same word for an old conversation, and A and B are red. 18 has no test: a picture on a card. 'always lay in the gallery': test written, not run (s09-a-sharper-tests.patch).
+== holes: a release is green, the robot ends 20 of 20, the phone has no right answer (red tests: s09-breaks-P63.29-red.patch)
+1 optionDelayMs + control(..) with search or cross: the late list shows only what he can hand in (VisibleToolOptions.kt, visibleToolRows). Asking.liesOpen takes it for an open list.
+2 search + optionPolicy = always + control(..) beside a message(..): the plain list is hidden.
+3 one column for all tools: app, contact, text, time with cross, chain, exhibit; app with film, leak, place, channel.
+4 action on thread(kit) before Kit has written: no row in the list of chats (ThreadRows.kt:79).
+5 action on a photo that the phone has forgotten (deleted + 30 days).
+6 only read, not proven: a photo on another phone (PhoneReach.kt, else branch). Today STORY_NEED_PLANNED of Phase 52 stops every such title.

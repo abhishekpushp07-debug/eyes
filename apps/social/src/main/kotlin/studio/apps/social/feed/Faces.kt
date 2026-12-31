@@ -99,7 +99,7 @@ internal class Faces(
         now: StoryInstant?,
     ): StoryFace {
         val line = story.line
-        val by = Signed(person(line.from), lexicon.moment(line.at, now))
+        val by = Signed(person(line.from), moment(line.at, now))
         val watched = story.watchers.map { signed(it.who, it.at, line.at, now?.date) }
         return StoryFace(story.id, by, life(story, now), line.body?.let { said(it) }, watched.toPersistentList(), take)
     }
@@ -108,9 +108,14 @@ internal class Faces(
         story: Social.StoryView,
         now: StoryInstant?,
     ): StoryLife {
-        val until = lexicon.moment(story.endsAt, now)
+        val until = moment(story.endsAt, now)
         return StoryLife(story.left, story.life, until, seen(story.id), story.line.kept, story.takenDown)
     }
+
+    fun moment(
+        at: StoryInstant?,
+        now: StoryInstant?,
+    ): String = lexicon.moment(at, now)
 
     /** Whoever came under a thing. The day is named when it is not the one [of] the thing itself. */
     fun signed(

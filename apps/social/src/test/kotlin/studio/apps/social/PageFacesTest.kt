@@ -163,6 +163,17 @@ internal class PageFacesTest {
         assertEquals("Ben, 08:05 · Today. Alone?", words.spoken(face.comments.first()))
     }
 
+    /** Under a post of last night the minute alone would be read as one of that night. */
+    @Test
+    fun aCommentOfTheNextMorningNamesItsDay() {
+        val morning = at(490) + 1_440
+        val late = Social.CommentView("c", line(2, "Alone?").copy(at = morning + -5))
+        val host = post(line(1, "Home."), late, Social.CommentView("d", line(3, "Good night")))
+        val feed = Social.Feed(morning, persistentListOf(host), persistentListOf(), persistentListOf())
+        val comments = assertNotNull(PageFaces(faces, feed) { true }.post("home")).comments
+        assertEquals(listOf("08:05" to "Today", "23:47" to ""), comments.map { it.by.minute to it.by.day })
+    }
+
     @Test
     fun aReelThatWasTakenDownOpensWhatPeopleWroteAndNoEmptyStage() {
         val clip = Reel("home", StoryLine(SeasonId("s"), 1, 1), AssetId("room"), AssetId("poster"), "A room")

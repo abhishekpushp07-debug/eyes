@@ -60,11 +60,18 @@ internal class HomeAnswerTest {
     private val layout = HomeLayout(apps, apps.associate { it.id to IconContent({ 0 }, Color.Black) {} })
 
     @Test
-    fun bothIconsOfferTheActionAndOnlyAnExplicitCurrentConfirmationCanAnswer() {
+    fun bothIconsOfferTheActionAndOnlyAnExplicitCurrentConfirmationCanAnswer() =
+        listOf(
+            Presentation.TOOL to "search",
+            Presentation.ACTION to null,
+            Presentation.TOOL to "clock",
+        ).forEach(::offers)
+
+    private fun offers(way: Pair<Presentation, String?>) {
         val atHome = mutableStateOf(true)
         var misses = 0
         var displayed: HomeAnswer? = null
-        session().use { run ->
+        session(way = way).use { run ->
             val owner = run.director
             val phone = PhoneSession(owner)
             run.unlock()
@@ -270,18 +277,14 @@ internal class HomeAnswerTest {
     private fun session(
         line: String? = null,
         questions: Int = 1,
+        way: Pair<Presentation, String?> = Presentation.TOOL to "search",
     ): VirtualDirector<TitleSession, SessionState> {
         val story = NoticeProgram(listOf(Op.Enter(OpContext.InScene)) + List(questions, Op::Ask), follow = false)
         val options = listOf(OptionDef("Found", targets = listOf(Target.App(grid.id))))
-        val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Which app?", null, options)
+        val ask = InteractionDef(way.first, way.second, Resolution.COMMIT, "Which app?", null, options)
         val direction = line?.let { mapOf("choice.1" to JsonObject(mapOf("missLine" to JsonPrimitive(it)))) }
-        val episode =
-            EpisodePack(
-                story.episode.header,
-                story.episode.ops,
-                List(questions) { ask },
-                direction = direction.orEmpty(),
-            )
+        val asks = List(questions) { ask }
+        val episode = EpisodePack(story.episode.header, story.episode.ops, asks, direction = direction.orEmpty())
         return VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher

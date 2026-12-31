@@ -61,7 +61,7 @@ internal fun WallPage(
                 Modifier.readAt(FIRST).padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4),
             ) {
                 Text(question, style = Studio.type.body)
-                TrailBar(state, look, asked, answers.give)
+                TrailBar(state, look, asked, answers)
             }
             FrontCamera(state, look, motion)
             if (!open) CameraStrip(state, look)

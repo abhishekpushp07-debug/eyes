@@ -212,6 +212,15 @@ internal class StreamSelectorTest {
         assertEquals(over, road.at(road.rest.world, last, SessionStatus.EPISODE_ENDED))
     }
 
+    /** The evening begins in the yard before anybody told a minute, and comes back to it: he has not been elsewhere. */
+    @Test
+    fun aPlaceFromBeforeTheFirstMinuteIsAPlaceToo() {
+        val early = listOf(ops.first(), Op.Scene(PlaceId("yard"), emptyList(), null))
+        val again = listOf(Op.Enter(OpContext.InScene), Op.Scene(PlaceId("yard"), listOf("Still here"), nine + 9))
+        val road = Road(episode(early + ops.subList(2, 9) + again + ops.last()), persistentSetOf(noEnd))
+        assertEquals(listOf(dark, dark, dark), road.states().takeLast(3))
+    }
+
     @Test
     fun theCaptionNeverHasMoreBeatsThanTheDirectorHasShown() {
         val road = Road(episode())

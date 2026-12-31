@@ -29,3 +29,14 @@ present = "action"
 [[choice.option]]
 at = "Read it"
 targets = ['thread(rask-old)']
+
+# He is asked again after the wrong one, and the right one lies in the file.
+[[choice]]
+at = "Look for the first one"
+present = "action"
+[[choice.option]]
+at = "Last year"
+targets = ['thread(rask-old)']
+[[choice.option]]
+at = "This year"
+targets = ['thread(rask)']

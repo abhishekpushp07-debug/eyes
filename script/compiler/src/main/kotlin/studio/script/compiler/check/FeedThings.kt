@@ -89,7 +89,7 @@ internal class FeedThings(
         input.tree.episodes
             .flatMap { it.ast?.items.orEmpty() }
             .filterNot { it is Item.Pin && it.id in pins }
-            .map { it.ref to Fold.normalize(it.said()).split(' ').toSet() }
+            .flatMap { it.saidWords() }
     }
     private val shown: List<Pair<PinBinding, FeedThing>> =
         input.tree.episodes.flatMap { tree ->
@@ -135,19 +135,27 @@ internal class FeedThings(
         }.takeIf { things -> things.any { it.isFleeting || holds(it) } }.orEmpty()
 
     /**
-     * What in a feed says these [words], in any order, when nothing else before the question [asked] does: then they go with
-     * it. Words that everybody uses are no knowledge.
+     * What in a feed says these [words], in any order, and all from which he can have them elsewhere before the question
+     * [asked], each on some road only: a line, or an answer that he gave. Nothing when no feed says them, or when everybody
+     * hears them elsewhere. Words that everybody uses are no knowledge.
      */
     fun saying(
         words: String,
         asked: SourceRef?,
-    ): List<FeedThing> {
+    ): Pair<List<FeedThing>, List<Fact>> {
         val told = Fold.normalize(words).split(' ').filterNot { it in EverydayWords }
-        if (told.isEmpty()) return emptyList()
-        val from = said.takeWhile { (ref) -> ref != asked }.filter { (_, all) -> all.containsAll(told) }
-        val feeds = from.map { (ref) -> episode(ref)?.place(ref)?.let(lines::line)?.takeIf(lines::inFeed) }
-        return if (null in feeds) emptyList() else feeds.filterNotNull().map(::thing)
+        val from = said.takeWhile { it.ref != asked }.filter { it.words.containsAll(told) }
+        val (answers, spoken) = from.partition { it.option != null }
+        val places = spoken.map { episode(it.ref)?.place(it.ref)?.let(lines::line) }
+        // What was taken down or changed in a chat can be missing there as it can in a feed.
+        val (things, others) = places.filterNotNull().partition { lines.inFeed(it) || it in changes }
+        val known = told.isEmpty() || null in places || things.none(lines::inFeed) || others.any(::isForAll)
+        if (known) return emptyList<FeedThing>() to emptyList()
+        return things.map(::thing) to others.map(StoryLine::passed) + answers.mapNotNull { episode(it.ref)?.chosen(it) }
     }
+
+    private fun isForAll(line: StoryLine) =
+        input.episodes.any { it.pack.header.episode == line.episode && it.pack.guard(line.pc) == null }
 
     private fun episode(ref: SourceRef) = input.episodes.find { ref in it.sources.refs }
 

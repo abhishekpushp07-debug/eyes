@@ -1,0 +1,84 @@
+{
+ "where": {
+  "StandStillTest": ":script:compiler:test"
+ },
+ "breaks": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+   "asked?.let { still.problem(at, it) } ?: asked?.takeIf { ref !in meant }",
+   "asked?.takeIf { ref !in meant }?.let { still.problem(at, it) } ?: asked?.takeIf { ref !in meant }",
+   "158 the word of the writer opens a story that waits for itself",
+   "StandStillTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+   "asked?.let { still.problem(at, it) } ?: ",
+   "",
+   "158 a story that waits for itself is a finding like any other",
+   "StandStillTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/StandStill.kt",
+   "ProblemCode.STORY_ANSWER_WAITS",
+   "ProblemCode.STORY_ANSWER_ABSENT",
+   "158 the list of old findings opens it",
+   "StandStillTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/StandStill.kt",
+   "way == Asking.ACTION || rules",
+   "rules",
+   "158 an action counts as one with a list",
+   "StandStillTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/StandStill.kt",
+   "rules[\"optionPolicy\"] == JsonPrimitive(\"never\")",
+   "true",
+   "158 the list after some misses is no way on",
+   "StandStillTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/StandStill.kt",
+   "question.resolve != Resolution.OPTIONAL && ",
+   "",
+   "158 what he may leave stands still",
+   "StandStillTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/StandStill.kt",
+   " && CLOCKS.none(rules::containsKey)",
+   "",
+   "158 a clock is no way on",
+   "StandStillTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/StandStill.kt",
+   "question.resolve != Resolution.RETRY || ",
+   "",
+   "158 a wrong thing never leads on",
+   "StandStillTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/StandStill.kt",
+   " || result != ChoiceResult.WRONG",
+   " || true",
+   "158 a wrong thing he is asked again after leads on",
+   "StandStillTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/StandStill.kt",
+   "if (way != Asking.ACTION) return targets",
+   "return targets",
+   "158 words nobody types into an action lead on",
+   "StandStillTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/StandStill.kt",
+   "(pack.openUntil(spot.pc) ?: spot.pc) > at.pc",
+   "false",
+   "158 what still lies open is lost",
+   "StandStillTest"
+  ]
+ ]
+}

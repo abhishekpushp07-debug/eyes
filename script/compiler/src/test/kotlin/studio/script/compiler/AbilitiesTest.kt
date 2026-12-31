@@ -100,19 +100,21 @@ internal class AbilitiesTest {
 
     /**
      * Nobody can use a tool that waits, that has no row or that is misspelt, and so nobody misses with it. Whatever the writer
-     * says of misses, all answers lie open. A tool that is there keeps them to itself.
+     * says of misses or of a while, all answers lie open: the phone lists after a while only what the tool takes, and this one
+     * takes nothing. A tool that is there keeps them to itself.
      */
     @Test
     fun aToolThatIsNotThereNeverHidesItsAnswers() {
         val limit = "missLimit = 3\n"
         val never = "optionPolicy = \"never\"\n"
+        val later = "optionDelayMs = 900\n"
         for (tool in listOf("timeline", "radar", "serach")) {
-            for (rule in listOf("", limit, never)) assertEquals("always", policy(tool, rule), "$tool $rule")
+            for (rule in listOf("", limit, never, later)) assertEquals("always", policy(tool, rule), "$tool $rule")
         }
         assertEquals(null, policy("search", limit))
         assertEquals("never", policy("search", never))
         assertEquals(null, policy("leak", ""))
-        assertEquals(null, policy("radar", "optionDelayMs = 900\n"), "This list opens by itself")
+        assertEquals(null, policy("search", later), "Its list opens by itself")
     }
 
     /** The studio opens the list of the field, and does not then blame the writer for an open list. */

@@ -1,0 +1,15 @@
+breaks of P63.10 by the one who mended it, so a stranger has to break it once more. Plan: s09-a-p6310.json, run with s09-b-mutq.py (one class per break there; mine took a list with commas)
+12 breaks, 12 red. The last one was green at first and has an assertion of its own now.
+NOT run: anything of :apps:social (RoomFaceTest: one sign said as one, long numbers parted).
+RED | 10 the phone's words are always English | StreamCountsTest.aStoryInAnotherLanguageIsCountedInItsOwnWords: java.lang.AssertionError: 61,204 dekh rahe hain expected:<[61204]> but was:<[]>
+RED | 10 the title's own word does not count | StreamCountsTest.theTitlesOwnWordForItCounts: java.lang.AssertionError: expected:<[70000, 1]> but was:<[]>
+RED | 10 one single viewer is not read in another language | StreamCountsTest.theTitlesOwnWordForItCounts: java.lang.AssertionError: expected:<[70000, 1]> but was:<[70000]>; StreamCountsTest.aStoryInAnotherLanguageIsCountedInItsOwnWords: ja
+RED | 10 the English word counts in English titles only | StreamCountsTest.aStoryInAnotherLanguageIsCountedInItsOwnWords: java.lang.AssertionError: 61,204 watching expected:<[61204]> but was:<[]>
+RED | 10 a word for people between the number and the verb | StreamCountsTest.aStoryInAnotherLanguageIsCountedInItsOwnWords: java.lang.AssertionError: 61,204 log dekh rahe hain expected:<[61204]> but was:<[]>
+RED | 10 the chat has only its English name | StreamCountsTest.aStoryInAnotherLanguageIsCountedInItsOwnWords: java.lang.AssertionError: expected:<[🔑🔑]> but was:<[]>
+RED | 10 digits of another script are lost | StreamCountsTest.aStoryInAnotherLanguageIsCountedInItsOwnWords: java.lang.AssertionError: ६१,२०४ लोग देख रहे हैं expected:<[61204]> but was:<[]>
+RED | 10 the hint stops the release | StreamCountsTest.theWriterHearsThatHisNumberIsNotCounted: java.lang.AssertionError: expected:<[e1.bind.toml:3 "70.000 schauen zu" on line 3 is no number of viewers for the phone, which says "watching". 
+RED | 10 the hint comes though a number stands | StreamCountsTest.theTitlesOwnWordForItCounts: java.lang.AssertionError: expected:<[]> but was:<[e1.bind.toml:3 "70.000 schauen zu" on line 2 is no number of viewers for the phone, which says 
+RED | 10 the hint names the wrong part | StreamCountsTest.theWriterHearsThatHisNumberIsNotCounted: java.lang.AssertionError: expected:<[e1.bind.toml:3 "70.000 schauen zu" on line 3 is no number of viewers for the phone, which says "watching
+RED | 10 the phone shows 1 pages | FindRulesTest.aBlockIsOnlyForALongPaper: java.lang.AssertionError: expected:<[book/finds.toml:3 The phone shows 1 page. Write how long the whole paper is. If that is all of it, take the block
+RED | 10 what the writer counted himself is no number | StreamCountsTest.theWriterHearsThatHisNumberIsNotCounted: java.lang.AssertionError: he counted on the other line expected:<[]> but was:<[e1.bind.toml:3 "3 Schlüssel" on line 3 is no nu

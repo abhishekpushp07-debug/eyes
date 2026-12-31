@@ -13,6 +13,7 @@ import studio.engine.vm.Input
 import studio.engine.vm.Vm
 import studio.engine.world.Carry
 import studio.engine.world.World
+import studio.kernel.SeasonId
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.CommentTarget
 import studio.script.model.ir.EpisodePack
@@ -31,6 +32,7 @@ import studio.script.model.story.EditTable
 import studio.script.model.story.Post
 import studio.script.model.story.SocialTable
 import studio.script.model.story.Story
+import studio.script.model.story.StoryLine
 import studio.script.model.story.Tally
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -191,5 +193,25 @@ internal class NextMorningAnswerTest {
             assertEquals(all, handed(PostTarget(id), kept = line), id)
             assertEquals(all, handed(PostTarget(id), kept = line, again = true), "$id after a killed app")
         }
+    }
+
+    /** The pages of a season begin empty. What people wrote under a post of the last one is on none of them. */
+    @Test
+    fun whatStoodOnThePagesOfAnotherSeasonTheRobotHasNoMore() {
+        val asks = CommentTarget("asks")
+        val same = morning(asks, liked = false)
+        val summer = SeasonId("summer")
+        val table = SocialTable(comment = listOf(Comment(StoryLine(summer, 2, 1), "home", "asks")))
+        val other =
+            EpisodePack(same.header.copy(season = summer), same.ops, same.interactions)
+                .withTables(emptyMap(), mapOf(SocialTable.TABLE.name to SocialTable.TABLE.encode(table)))
+        assertEquals(
+            true to false,
+            robotHas(listOf(night, same), QUIET, asks) to robotHas(listOf(night, other), QUIET, asks),
+        )
+    }
+
+    private companion object {
+        val QUIET = listOf(Input.Choose(0, 0))
     }
 }

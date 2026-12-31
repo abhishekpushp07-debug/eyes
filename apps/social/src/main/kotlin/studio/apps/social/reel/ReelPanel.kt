@@ -56,7 +56,8 @@ private const val CLEAR = 0f
 
 /**
  * The picture above, everything that is written below it on plain ground and never over it. The words take the room they need, the picture
- * has all the rest, and neither moves when the clip is held still.
+ * has all the rest, and neither moves when the clip is held still. When there are too many words they scroll, and the hands stay with the
+ * picture.
  */
 @Composable
 internal fun ReelPage(
@@ -73,18 +74,28 @@ internal fun ReelPage(
                 ReelStage(look, words, picture, Modifier.aspectRatio(look.reel.shape()))
             }
             if (look.hand != null) TimeLine(look.hand, look.reel.kept)
-            Column(
-                Modifier.heightIn(max = most).verticalScroll(rememberScrollState()),
-                Arrangement.spacedBy(size.space8),
-            ) {
-                if (look.hand != null) Under(look, look.hand, words, acts)
-                Told(look, words)
-                AnswerWord(rememberOffered(PostTarget(look.reel.post.id), words.preview(look.reel.post.said))) {
-                    Box(Modifier.fillMaxWidth().padding(horizontal = size.space16)) { it() }
-                }
-                Print(look.reel.post, words) { acts.open(look.reel.post.id, look.hand?.at) }
+            Column(Modifier.heightIn(max = most), Arrangement.spacedBy(size.space8)) {
+                if (look.hand != null) Under(look, look.hand, words, acts, Modifier.heightIn(max = most / HALF))
+                Words(look, words, acts, Modifier.weight(FULL, fill = false))
             }
         }
+    }
+}
+
+@Composable
+private fun Words(
+    look: ReelLook,
+    words: SocialWords,
+    acts: ReelActs,
+    place: Modifier,
+) {
+    val size = Studio.dimens
+    Column(place.verticalScroll(rememberScrollState()), Arrangement.spacedBy(size.space8)) {
+        Told(look, words)
+        AnswerWord(rememberOffered(PostTarget(look.reel.post.id), words.preview(look.reel.post.said))) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = size.space16)) { it() }
+        }
+        Print(look.reel.post, words) { acts.open(look.reel.post.id, look.hand?.at) }
     }
 }
 
@@ -116,11 +127,12 @@ private fun Under(
     hand: ReelHand,
     words: SocialWords,
     acts: ReelActs,
+    most: Modifier,
 ) {
     val size = Studio.dimens
     look.reel.film
         ?.takeIf { it.words.heard.isNotEmpty() }
-        ?.let { Heard(it, hand) }
+        ?.let { Box(most.verticalScroll(rememberScrollState())) { Heard(it, hand) } }
     val place = Modifier.fillMaxWidth().heightIn(min = size.minTouchTarget).padding(horizontal = size.space4)
     Row(place, Arrangement.SpaceBetween, Alignment.CenterVertically) {
         if (look.playing) return@Row
