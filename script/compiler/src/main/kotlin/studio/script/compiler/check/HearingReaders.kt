@@ -4,8 +4,8 @@ import studio.kernel.FlagId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.story.EndingTable
+import studio.script.model.story.Sitting
 import studio.script.model.story.Sittings
-import studio.script.model.story.Sittings.Sitting
 import studio.script.model.story.option
 
 /** What a hearing shows him: its outcome when it closes, and its record as soon as he has answered. */
