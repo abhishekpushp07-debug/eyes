@@ -27,7 +27,15 @@ internal class SpokenLine private constructor(
             words: String,
             tail: String,
             displayName: (ContactId) -> String?,
-        ): SpokenLine = SpokenLine(surface, displayName(speaker), words, tail)
+        ): SpokenLine {
+            val label = try {
+                displayName(speaker)
+            } catch (_: NoSuchElementException) {
+                // A strict cast lookup can miss a revealed speaker during a language change.
+                null
+            }
+            return SpokenLine(surface, label, words, tail)
+        }
 
         fun player(you: String, words: String, tail: String = ""): SpokenLine =
             SpokenLine(Surface.SCENE, you, words, tail)

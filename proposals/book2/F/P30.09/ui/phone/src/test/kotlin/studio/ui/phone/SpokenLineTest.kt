@@ -2,7 +2,11 @@ package studio.ui.phone
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import studio.kernel.ContactId
+import studio.script.model.Cast
+import studio.script.model.Contact
+import studio.script.model.ContactKind
 import studio.ui.phone.scene.SpokenLine
 import studio.ui.phone.scene.SpokenLine.Part
 import studio.ui.phone.scene.SpokenLine.Role
@@ -43,6 +47,26 @@ internal class SpokenLineTest {
         for (missing in listOf(null, "", " ")) {
             val speech = SpokenLine.heard(Surface.NARRATION_CARD, guest, "", "aside") { missing }
             assertEquals(listOf(Part(Role.UPRIGHT_BODY, ""), Part(Role.SERIF_ITALIC, "aside")), speech.parts)
+        }
+    }
+
+    @Test fun strictCastMissKeepsTheBeatUntilTheCurrentNameIsAvailable() {
+        val self = Contact(ContactId("self"), "Self", kind = ContactKind.ME)
+        val missing = Cast(listOf(self), emptyList())
+        val current = Cast(listOf(self, Contact(guest, "Invitée")), emptyList())
+        val body = listOf(Part(Role.UPRIGHT_BODY, quote), Part(Role.SERIF_ITALIC, " aside "))
+        for (surface in Surface.entries) {
+            fun bind(cast: Cast) = SpokenLine.heard(surface, guest, quote, " aside ") { speaker ->
+                cast.contacts.single { it.id == speaker }.name
+            }
+            val unlabeled = bind(missing)
+            assertEquals(surface, unlabeled.surface)
+            assertEquals(body, unlabeled.parts)
+            assertEquals(listOf(Part(Role.SPEAKER_LABEL, "Invitée")) + body, bind(current).parts)
+            assertEquals(body, unlabeled.parts)
+        }
+        assertFailsWith<IllegalStateException> {
+            SpokenLine.heard(Surface.SCENE, guest, quote, "") { error("invalid host state") }
         }
     }
 }
