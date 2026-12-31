@@ -4,6 +4,8 @@ import android.view.View
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -37,9 +39,20 @@ import studio.script.model.pack.TitlePack
 import studio.script.model.story.PhonesTable
 import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
+import studio.ui.kit.StudioTheme
 import studio.ui.phone.ThreePhones.Companion.SETTLE
+import studio.ui.phone.phone.HandOverPlay
+import studio.ui.phone.phone.PhoneTurn
 import studio.ui.phone.phone.handOver
 import studio.ui.phone.phone.phoneName
+import studio.ui.phone.plugin.PlaybackServices
+import studio.ui.phone.plugin.Plugins
+import studio.ui.phone.plugin.SurfaceHost
+import studio.ui.phone.plugin.SurfacePlugin
+import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.PhoneInstallation
+import studio.ui.phone.shell.PhoneLook
+import studio.ui.phone.shell.StoryPhone
 import studio.ui.phone.shell.look
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -51,7 +64,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
 internal class HandOverVoiceTest {
-    private val title = checkNotNull(TitlePack.decode(Fixtures.bytes("$THREE/title.pack")).getOrNull())
+    private var title = checkNotNull(TitlePack.decode(Fixtures.bytes("$THREE/title.pack")).getOrNull())
     private val episodes =
         listOf("e01", "e02").map { checkNotNull(PackCodec.V1.decode(Fixtures.bytes("$THREE/s1/$it.pack")).getOrNull()) }
     private val words = Words.of(null)
@@ -93,7 +106,13 @@ internal class HandOverVoiceTest {
             episodes,
             { frame, past, _ ->
                 val phone = Phones.inHand(frame)?.phone
-                val held = PhonesTable.TABLE.of(title)?.devices?.single { it.id == phone }?.look(title)?.title
+                val held =
+                    PhonesTable.TABLE
+                        .of(title)
+                        ?.devices
+                        ?.single { it.id == phone }
+                        ?.look(title)
+                        ?.title
                 words.phoneName(title, checkNotNull(held), frame, past)
             },
             known,
@@ -103,6 +122,38 @@ internal class HandOverVoiceTest {
         assertEquals(listOf("Ash ka phone", "Nell ka phone"), night(Words.of("hi-Latn")) { it })
         assertEquals("फ़ोन", night(Words.of("hi")) { Social.Past.None }.first())
     }
+
+    /**
+     * Ash has saved Kit as somebody whom he does not answer. That is the only name that has stood before the player when he
+     * takes up Kit's phone, and the cast knows another one.
+     */
+    @Test
+    fun aPhoneIsCalledByTheNameThatThePhoneBeforeItHasSaved() {
+        val saved = "Do not answer"
+        val (ash, kit, nell) = checkNotNull(PhonesTable.TABLE.of(title)).devices
+        title = title.with(listOf(ash.copy(names = mapOf(kit.owner to saved)), kit, nell))
+        val held = checkNotNull(kit.look(title).title)
+        val voice = season(episodes) { it }.first()
+        val dialog = season(episodes, { frame, past, _ -> words.phoneName(title, held, frame, past) }) { it }.first()
+        assertEquals("This is $saved's phone. It is 09:10." to "$saved’s phone", voice.first() to dialog.first())
+    }
+
+    /** Kit has written on the evening before, and tonight nobody has said a word yet when he finds Kit's phone in his hand. */
+    @Test
+    fun whomHeMetOnTheEveningBeforeHeKnowsTonight() =
+        OpeningSlot(title, *episodes.toTypedArray()).use { slot ->
+            val session = slot.open()
+            slot.timer.advance(NOW)
+            slot.episode(session, episodes.first()) { _, _ -> "" }
+            session.intent(Intent.StartEpisode(episodes.last().header.episode))
+            slot.timer.advance(NOW)
+            val phone = PhoneInstallation(session, title, Plugins(emptyList(), listOf(Bare)), slot.timer.clock) { Bare }
+            withShell({ StudioTheme { StoryPhone(phone, { null }, {}, {}) } }) { view ->
+                slot.timer.advance(NOW)
+                view.settleShell(READER)
+                assertEquals(listOf("This is Kit's phone. It is 23:40."), view.reads())
+            }
+        }
 
     @Test
     fun oneLineIsHeardInTheDarkAndADoubleTapWhereItStandsTakesThePhone() =
@@ -161,6 +212,71 @@ internal class HandOverVoiceTest {
         }
     }
 
+    /** After hours the page of what he missed stands before the phone, and the way in is there. So the line is there too. */
+    @Test
+    fun afterHoursItIsSaidOnThePageOfWhatHeMissed() {
+        enableAccessibility(touchExploration = true)
+        val rig = ThreePhones()
+        val hours = { time: VirtualDirector<TitleSession, SessionState> ->
+            time.unlock()
+            time.director.intent(Intent.Pause)
+            time.advance(HOURS)
+            time.director.intent(Intent.Resume)
+            time.advance(1)
+            assertEquals(
+                true,
+                time.director.state.value.director.recap
+                    ?.page,
+            )
+        }
+        rig.onPhone(rig.devices.first().id, rig.his(), before = hours) { time, view ->
+            time.readsThePast(view)
+            view.settleShell(WHOLE)
+            assertEquals(1 to emptyList<String>(), told() to panes())
+        }
+    }
+
+    /** The same when Android has ended the app in the meantime, and the page comes from the disk. */
+    @Test
+    fun afterANightItIsSaidOnThePageOfWhatHeMissed() {
+        enableAccessibility(touchExploration = true)
+        title = title.with(checkNotNull(PhonesTable.TABLE.of(title)).devices.map { it.copy(owner = ContactId("me")) })
+        OpeningSlot(title, *episodes.toTypedArray()).use { slot ->
+            val evening = slot.open()
+            slot.timer.advanceUntilIdle()
+            evening.intent(
+                Intent.Unlock(
+                    evening.state.value.director.notices
+                        .lastOrNull(),
+                ),
+            )
+            slot.timer.advanceUntilIdle()
+            slot.flush(evening)
+            slot.release(evening)
+            slot.timer.advance(HOURS)
+            val session = slot.open()
+            assertNotNull(session.state.value.restoredRecap)
+            val phone = PhoneInstallation(session, title, Plugins(emptyList(), listOf(Bare)), slot.timer.clock) { Bare }
+            withShell({ StudioTheme { StoryPhone(phone, { null }, {}, {}) } }) { view ->
+                slot.timer.advance(NOW)
+                view.settleShell(WHOLE)
+                assertEquals(1 to emptyList<String>(), told() to panes())
+            }
+        }
+    }
+
+    /** The evenings before are read while the phone already changes hands. What the change says is not taken back. */
+    @Test
+    fun whatIsFoundLateDoesNotTakeThePlaceOfAChange() {
+        val look = PhoneLook(Color.Blue)
+        for (open in listOf(false, true)) {
+            val play = HandOverPlay(PhoneTurn(0, look, null))
+            play.follow(PhoneTurn(1, look, null), reduced = false) { "Changed" }
+            play.finds(open) { "Found" }
+            assertEquals("Changed" to null, play.line to play.found)
+        }
+    }
+
     @Test
     fun aStrangersPhoneThatHeFindsInHisHandNamesNobody() {
         enableAccessibility(touchExploration = true)
@@ -177,7 +293,12 @@ internal class HandOverVoiceTest {
     private fun ThreePhones.his() = title.with(devices.map { it.copy(owner = ContactId("player")) })
 
     private fun VirtualDirector<TitleSession, SessionState>.unlock() {
-        director.intent(Intent.Unlock(director.state.value.director.notices.lastOrNull()))
+        director.intent(
+            Intent.Unlock(
+                director.state.value.director.notices
+                    .lastOrNull(),
+            ),
+        )
         advance(1)
     }
 
@@ -250,7 +371,10 @@ internal class HandOverVoiceTest {
                         node.config
                 }
             val name = node.config.getOrNull(SemanticsProperties.PaneTitle)
-            List(announced + if (focused) 1 else 0) { name ?: node.config[SemanticsProperties.ContentDescription].single() }
+            List(announced + if (focused) 1 else 0) {
+                name
+                    ?: node.config[SemanticsProperties.ContentDescription].single()
+            }
         }
 
     private fun ComposeView.actions(node: SemanticsNode): List<String> =
@@ -330,6 +454,19 @@ internal class HandOverVoiceTest {
         return Input.Submit(question.index, message.thread, row.seq)
     }
 
+    /** A phone without apps, tools and pictures. */
+    private object Bare : PlaybackServices, SurfacePlugin {
+        override val kind = "card"
+
+        override fun close() = Unit
+
+        @Composable
+        override fun Surface(
+            request: SurfaceRequest,
+            host: SurfaceHost<Target>,
+        ) = Unit
+    }
+
     private companion object {
         const val THREE = "build/titles/three"
         const val LINE = "This is another phone. It is 09:05. One message came."
@@ -338,6 +475,7 @@ internal class HandOverVoiceTest {
         const val PANE_CHANGED = AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_TITLE
         const val FIRST = 1
         const val NOW = 0L
+        const val HOURS = 20 * 3_600_000L
         const val STEPS = 60
 
         // The phone is raised from 1500 ms on and held at 2400 ms. A reader learns of a new place within 100 ms.
