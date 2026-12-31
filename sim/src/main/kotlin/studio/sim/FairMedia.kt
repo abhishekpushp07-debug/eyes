@@ -55,7 +55,7 @@ internal class FairMedia(
                     } else {
                         "on the phone in hand. Show it there first."
                     }
-                "${episode.pack.address}:${episode.sources.refs[ask].line} asks about ${need.item}, and in " +
+                "${episode.pack.address}:${episode.line(ask)} asks about ${need.item}, and in " +
                     "${missed[need]} of ${asked[need]} seasons it was not $where"
             }
         }

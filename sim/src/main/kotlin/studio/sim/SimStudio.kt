@@ -74,6 +74,19 @@ public class SimStudio(
     ): ThroughEpisode? =
         stage(request)?.run { RobotRound(inputs.title, episodes, playtest).play(request, closed, torn(request.seed)) }
 
+    /**
+     * The one season that [StuckSeason.seed] or [WentApart.seed] names, which is here the seed of [request]. Its answers go
+     * to [journal] in the form that [step] reads.
+     */
+    public fun again(
+        request: SimRequest,
+        journal: Path,
+    ): SeasonAgain? =
+        stage(request)?.run {
+            val apart = PutDownRun(inputs.title, episodes).again(request.seed)
+            playtest.again(request.seed, episodes, apart, journal)
+        }
+
     /** [seasons] and everything else a round asks, in one reading of the title. Null also while a later episode is not compiled. */
     public fun round(
         request: SimRequest,

@@ -1,0 +1,8 @@
+[
+ ["aSeasonThatStoodStillInABookIsNamedByTheLineOfTheScript", "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt", "diagnosis?.location?.let { episode.line(it.op) }", "diagnosis?.location?.source?.line"],
+ ["anAnswerInABookIsNamedByTheLineOfTheScript", "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt", "OpenAnswer(checkNotNull(episode.line(pc)), it.option.inc())", "OpenAnswer(episode.sources.refs[pc].line, it.option.inc())"],
+ ["theSeasonThatStoodStillIsPlayedAgainAsItIsWrittenThere", "script/cli/src/main/kotlin/studio/script/cli/round/ThroughReport.kt", "--through ${seasons.through} --again $seed", "--through ${seasons.through} --seed $seed"],
+ ["aSeasonThatEndsSaysSoAndNamesNoFault", "script/cli/src/main/kotlin/studio/script/cli/round/RobotSeasons.kt", "if (season.stuck == null && season.apart == null) SUCCESS else CONTENT_ERROR", "if (season.stuck != null && season.apart == null) SUCCESS else CONTENT_ERROR"],
+ ["oneSeasonIsAskedForAloneAndOnlyOfWhatIsCompiled", "script/cli/src/main/kotlin/studio/script/cli/SimCommand.kt", "if (options.keys != setOf(THROUGH, AGAIN)) return null", "if (THROUGH !in options) return null"],
+ ["whereItWentAnotherWayStandsThereToo", "script/cli/src/main/kotlin/studio/script/cli/round/AgainPage.kt", "apart?.let { add(\"${it.episode} went on differently${it.line.place()} after the phone was put down\") }", "apart?.let { add(\"${it.episode} went on differently\") }"]
+]
