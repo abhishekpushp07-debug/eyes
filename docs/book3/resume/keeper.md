@@ -1,6 +1,6 @@
-# The keeper of the join (agent 2): where he stands, 31 December 2026, 02:05 UTC
+# The keeper of the join (agent 2): where he stands, 31 December 2026, 02:50 UTC
 
-**First line after the waking:** `bash /tmp/claude-0/s/504804402993/scratchpad/r18-on.sh &` in the background, then read `r18.txt` beside it. It does nothing while `r18.sh` still runs, and otherwise goes on from the first step (and the first Android module) that has no result, on the same commit. The last line of `r18.txt` is `DONE` when all is through. The scripts stand in `docs/book3/wip/keeper-tools/` too, in case the folder is gone.
+**First line after the waking:** the run of round eighteen is through (02:00:28 to 02:44:56, all steps, no pause). It is red, so it is not joined. Go on in `/home/user/keeper-merge`, branch `keeper/round18` = 112ce77dd: the mends below, then only the red classes again, then guards, ktlintCheck and ledgerCheck.
 
 **Landed:** round seventeen, c49890819, joined by the CTO as 0db6601ed (decision 176).
 
@@ -16,7 +16,24 @@
 
 **Steps of the run,** each with a line in `r18.txt` and a log `r18-<step>.log`: guards with all test sources and APK; StrandsTest alone; 20 Android modules whole (`r18-android.txt`, a line for each module and its reds below it); pure whole with titles; the convention module; ktlintCheck; ledgerCheck.
 
-**Red by crew:** nothing known at 02:05; no test of the run had reported yet. What was red before the run and is mended in the trial: checkGenericity in MomentsTest (S09) and in SameCheck, StoryNote, HandOverVoiceTest (S02); OldChatVoicesTest (S01); the order of P57.13 with 7 files (S05); long lines and imports (S02, S15).
+**Numbers on 112ce77dd:** guards, seams, API, all test sources, APK exit 0 · StrandsTest 11, 0 failed · Android 20 modules, 5,070 tests, 6 failed (`:app` 508/3, `:surfaces` 1,533/2, `:ui:kit` 78/1, the other seventeen 0) · pure 5,148 tests, 10 failed, 1 skipped · convention 135, 0 failed · ktlintCheck red in one file · ledgerCheck red.
+
+**Red, by crew. The cause is read from the message only, nothing has been run again alone:**
+
+| Whose | Test | What it says |
+|---|---|---|
+| keeper | WordKeysTest | my two days `aaj`, `kal` in P52Words count as keys without words: they need another place in the word files |
+| keeper | IntakePageTest | the golden page after the clash of S01 and S04 was put together by hand: read the new page, then renew it |
+| S14 | CueRouterTest, KitShotsTest (`kit-sounds`) | the new sound `ui.paper` |
+| S14 | AbilitiesTest, PhaseOfTest, SilenceTest | the tool `statement`: other crews' lists do not have it, or have it otherwise |
+| S14 | P70RoadsTest, TableTest (picture `table-window` night 1.5) | "No matches found."; picture changed |
+| S03 | P61AuditTest.theStripAndTheFaces | two texts of the strip lie over each other at letters 1.5 |
+| S02 | TableWordsTest, StoryFormsTest | `phones.phone.folders` has no `@Words`; the form of a date |
+| S02 with S04 | MoveInTest | the new warning STORY_PHONE_UNSURE on a season that moves in |
+| not known yet | HostileChaptersTest, EngineApiTest, ToolsTwoShotsTest (picture `cross-order` night 1.0) | find the commit first |
+| S02 | ktlintCheck | HandOverVoiceTest.kt lines 97 and 183: my own ktlint did not find these, so `ktlintCheck` decides |
+
+**ledgerCheck** names beside the reds above: missing results for P19.05 ZoomStateTest and P19.07 RegionsTest in `:apps:chat`, P23.08 SoundSettingsTest and SoundSettingsShotsTest in `:ui:hub`, P66.18 SettledTest in `:script:compiler`. From 320 missing results these five are left; look first whether the tests stand in another module.
 
 **Expected, not a fault of a crew:** `ledgerCheck` names the twelve forms P63.26 to P63.39 "not in pockets.json" until `pockets.py` goes above 25 (the builder, after seventeen). Allowed red by name: ChannelSheetShotsTest in a whole run of `:surfaces` and ReplayerTest's speed limit beside another build, both only if green alone.
 
