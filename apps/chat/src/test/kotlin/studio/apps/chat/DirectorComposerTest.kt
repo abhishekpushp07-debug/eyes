@@ -60,6 +60,19 @@ class DirectorComposerTest {
         }
     }
 
+    /** Every chat lies on one phone. What is half written in another one is not seen on this one, not even as a key that lights up. */
+    @Test
+    fun aHalfWrittenLineOfAnotherChatStaysThere() {
+        for (half in listOf(
+            base.copy(draft = DraftGhost(other, line, DraftPhase.TYPE, 4)),
+            base.copy(composing = Composing(other, line, 4)),
+        )) {
+            selector.update(half)
+            assertEquals(ComposerState.Idle, selector.field.value)
+            assertNull(selector.keyboard.value)
+        }
+    }
+
     @Test
     fun emptyReadyFieldRetainsTheDirectorsSendAuthorization() {
         selector.update(base.copy(ready = ReadyToSend(owner, "")))

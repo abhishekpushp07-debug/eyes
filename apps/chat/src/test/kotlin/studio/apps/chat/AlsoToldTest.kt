@@ -164,7 +164,7 @@ internal class AlsoToldTest {
     @Test
     fun aChatIsCalledAsThePhoneInHandCallsIt() {
         val his = Device(PhoneId("red"), player, title.cast.threads.map { it.id }, names = mapOf(RASK to "Aunt R."))
-        val phones = PhonesTable.TABLE.run { mapOf(name to encode(PhonesTable(listOf(his, Device(BLUE, TOVE))))) }
+        val phones = PhonesTable.TABLE.run { mapOf(name to encode(PhonesTable(listOf(Device(BLUE, TOVE), his)))) }
         val written = title.copy(tables = phones)
         val held = PhoneTurns.TABLE.run { mapOf(name to encode(PhoneTurns(his.id, player))) }
         val story = pack.withTables(held).withHashes()

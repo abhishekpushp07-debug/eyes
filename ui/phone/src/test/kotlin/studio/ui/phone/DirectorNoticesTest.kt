@@ -1,18 +1,23 @@
 package studio.ui.phone
 
 import studio.engine.director.DirectorMode
+import studio.engine.phone.on
 import studio.engine.session.Intent
 import studio.engine.world.Item
 import studio.kernel.AppId
+import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
+import studio.script.model.story.Device
+import studio.script.model.story.PhonesTable
 import studio.ui.phone.NoticePlayback.Companion.app
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sender
+import studio.ui.phone.notify.DirectorNotices
 import studio.ui.phone.notify.Leading
 import studio.ui.phone.notify.NoticeFrame
 import studio.ui.phone.notify.NoticeTarget
@@ -170,6 +175,20 @@ internal class DirectorNoticesTest {
                 listOf("3 missed voice calls · 06:00", "Calling… · 06:01", "1:07 · 06:02"),
                 rows.map { it.preview },
             )
+        }
+    }
+
+    /** The line of the script says who rang. When the call can be seen, he still has the name that this phone has saved. */
+    @Test
+    fun aCallThatIsRevealedKeepsTheNameOfThisPhone() {
+        val missed = Op.Sys(SysEvent("call.missed", mapOf("who" to "Jo Carter")), StoryInstant(360L))
+        val ops = listOf(Op.Enter(chat), missed)
+        val phone = Device(PhoneId("red"), NoticePlayback.player, names = mapOf(sender to "Uncle"))
+        val table = PhonesTable.TABLE.run { mapOf(name to encode(PhonesTable(listOf(phone)))) }
+        val notices = DirectorNotices(NoticeProgram(ops, follow = false).title.copy(tables = table).on(phone.id))
+        NoticePlayback(ops).use { playback ->
+            val row = notices.select(playback.state, notices.prefix(playback.view)).notices.single()
+            assertEquals("Uncle" to "Missed voice call · 06:00", row.sender to row.preview)
         }
     }
 
